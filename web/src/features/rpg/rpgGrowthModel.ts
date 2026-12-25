@@ -5,7 +5,9 @@
  * campaign as `growth`; this file only gives that answer types and lays the abilities out as branches. Nothing here
  * decides what a point buys.
  */
-import { firstNumber, firstString, recordValue } from './rpgAbilityOverview';
+import { firstString } from './rpgAbilityOverview';
+import { asList } from './rpgValues';
+import { firstNumber, recordValue } from './rpgUiRecords';
 
 /** `closed`: another style's mastery rules it out until the hero retrains (perks-and-styles.md, 5.2). */
 export type GrowthNodeState = 'owned' | 'buy' | 'locked' | 'closed';
@@ -204,7 +206,7 @@ export function growthPower(value: unknown): GrowthPower | undefined {
   if (!row || !(source || firstString(row.pushes))) return undefined;
   const said = (key: string) => firstString(row[key]) ?? '';
   return { source, shape: said('shape'), reach: said('reach'), rollsWith: said('rolls_with'), harm: said('harm'), harmDoes: said('harm_does'), plain: row.plain === true,
-    leaves: said('leaves'), finds: list(row.finds).map(String).filter(Boolean), opens: said('opens'), asks: asksOf(row),
+    leaves: said('leaves'), finds: asList(row.finds).map(String).filter(Boolean), opens: said('opens'), asks: asksOf(row),
     putsDown: said('puts_down'), pushes: said('pushes'), refused: said('refused') };
 }
 
@@ -220,13 +222,9 @@ function asksOf(row: Record<string, unknown>): string[] {
     said('working') && `${said('working')}.`,
     said('clash'),
     count('health') > 0 && `Takes ${count('health')} of your health as things stand.`,
-    ...list(row.had_by).map((way) => `${String(way)}.`),
+    ...asList(row.had_by).map((way) => `${String(way)}.`),
     said('risks'),
   ].filter((line): line is string => Boolean(line));
-}
-
-function list(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : [];
 }
 
 function nodeState(value: unknown): GrowthNodeState {
@@ -234,7 +232,7 @@ function nodeState(value: unknown): GrowthNodeState {
 }
 
 function needs(value: unknown): GrowthNeed[] {
-  return list(value).map((row) => {
+  return asList(value).map((row) => {
     const need = recordValue(row) ?? {};
     return { need: firstString(need.need) ?? '', words: firstString(need.words) ?? '' };
   }).filter((need) => need.words);
@@ -263,11 +261,11 @@ function parseSkill(raw: unknown): GrowthSkill {
       maxed: practice.maxed === true,
       canPractise: practice.can_practise === true,
     },
-    ranks: list(skill.ranks).map((row) => {
+    ranks: asList(skill.ranks).map((row) => {
       const rank = recordValue(row) ?? {};
       return { rank: firstNumber(rank.rank) ?? 0, state: nodeState(rank.state), effects: firstString(rank.effects) ?? '', needs: needs(rank.needs), way: growthWay(rank.way) };
     }),
-    styles: list(skill.styles).map((row) => {
+    styles: asList(skill.styles).map((row) => {
       const style = recordValue(row) ?? {};
       const id = firstString(style.style_id) ?? '';
       return { id, name: firstString(style.name) ?? id, summary: firstString(style.summary) ?? '' };
@@ -277,8 +275,8 @@ function parseSkill(raw: unknown): GrowthSkill {
 
 function growthWay(raw: unknown): GrowthWay | undefined {
   const way = recordValue(raw);
-  const steps = list(way?.steps).map(String).filter(Boolean);
-  const ranks = list(way?.ranks).map((row) => {
+  const steps = asList(way?.steps).map(String).filter(Boolean);
+  const ranks = asList(way?.ranks).map((row) => {
     const rank = recordValue(row) ?? {};
     return { name: firstString(rank.name, rank.skill_id) ?? '', rank: firstNumber(rank.rank) ?? 1, practice: firstNumber(rank.practice) ?? 0 };
   });
@@ -314,14 +312,14 @@ function parseAbility(raw: unknown): GrowthAbility {
     levelRequired: firstNumber(ability.level_required) ?? 1,
     points: firstNumber(ability.points) ?? 2,
     skill: skill ? { skillId: firstString(skill.skill_id) ?? '', rank: firstNumber(skill.rank) ?? 1 } : undefined,
-    parents: list(ability.parents).map(String),
+    parents: asList(ability.parents).map(String),
     augment: firstString(ability.augment),
     augmentName: firstString(ability.augment_name),
     cost: numbers(ability.cost),
     cooldown: firstNumber(ability.cooldown) ?? 0,
     lasting: (['sustained', 'readied', 'story'] as const).find((kind) => kind === ability.lasting) ?? '',
     lastingHelp: firstString(ability.lasting_help) ?? '',
-    partlyStory: list(ability.story_effects).length > 0,
+    partlyStory: asList(ability.story_effects).length > 0,
     held: ability.held === true,
     ends: firstString(ability.ends) ?? '',
     power: growthPower(ability.power),
@@ -345,7 +343,7 @@ export function parseGrowthTree(payload: unknown): GrowthTree | undefined {
     points: firstNumber(growth.points) ?? 0,
     pathId: firstString(growth.path_id) ?? '',
     pools: { stamina: firstString(pools.stamina) ?? 'Stamina', power: firstString(pools.power) ?? 'Power' },
-    paths: list(growth.paths).map((raw) => {
+    paths: asList(growth.paths).map((raw) => {
       const path = recordValue(raw) ?? {};
       return {
         id: firstString(path.path_id) ?? '',
@@ -353,11 +351,11 @@ export function parseGrowthTree(payload: unknown): GrowthTree | undefined {
         summary: firstString(path.summary) ?? '',
         capability: firstString(path.capability) ?? '',
         chosen: path.chosen === true,
-        skills: list(path.skills).map(parseSkill),
-        abilities: list(path.abilities).map(parseAbility),
+        skills: asList(path.skills).map(parseSkill),
+        abilities: asList(path.abilities).map(parseAbility),
       };
     }),
-    attributes: list(growth.attributes).map((raw) => {
+    attributes: asList(growth.attributes).map((raw) => {
       const row = recordValue(raw) ?? {};
       return {
         attribute: firstString(row.attribute) ?? '',
@@ -369,11 +367,11 @@ export function parseGrowthTree(payload: unknown): GrowthTree | undefined {
     }),
     services: {
       installer: firstString(services.installer),
-      installerWords: list(services.installer_words).map(String),
+      installerWords: asList(services.installer_words).map(String),
       trainer: firstString(services.trainer),
-      trainerWords: list(services.trainer_words).map(String),
+      trainerWords: asList(services.trainer_words).map(String),
       capacity: firstNumber(services.capacity) ?? 0,
-      augments: list(services.augments).map((raw) => {
+      augments: asList(services.augments).map((raw) => {
         const row = recordValue(raw) ?? {};
         return {
           id: firstString(row.augment_id) ?? '',
@@ -386,7 +384,7 @@ export function parseGrowthTree(payload: unknown): GrowthTree | undefined {
         };
       }),
       respec: { points: firstNumber(respec.points) ?? 0, price: firstString(respec.price) ?? '', offered: respec.offered === true },
-      teaches: list(services.teaches).map((raw) => {
+      teaches: asList(services.teaches).map((raw) => {
         const row = recordValue(raw) ?? {};
         return {
           id: firstString(row.ability_id) ?? '',
@@ -398,12 +396,12 @@ export function parseGrowthTree(payload: unknown): GrowthTree | undefined {
         };
       }).filter((lesson) => lesson.choice),
     },
-    trail: list(growth.trail).map((raw) => {
+    trail: asList(growth.trail).map((raw) => {
       const row = recordValue(raw) ?? {};
       return {
         who: firstString(row.who) ?? 'You',
         owner: firstString(row.owner) ?? '',
-        entries: list(row.entries).map((item) => {
+        entries: asList(row.entries).map((item) => {
           const entry = recordValue(item) ?? {};
           return { place: firstString(entry.place) ?? '', power: firstString(entry.power) ?? '', gone: firstString(entry.gone) ?? '' };
         }),

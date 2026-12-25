@@ -3,8 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { rpgSessionClient } from './api/rpgSessionClient';
 import {
   rpgWorldLibraryClient,
-  type RpgScenarioRevision,
-  type RpgWorldRelease,
   type RpgWorldRevision,
 } from './api/rpgWorldLibraryClient';
 import {
@@ -16,6 +14,8 @@ import {
 } from './rpgCreateCampaignState';
 import { RpgBackstoryField, RpgHeroPathField, RpgStartingItemsPicker, chosenPath, startingItemChoicesFor } from './RpgStartingChoices';
 import './RpgWorldCampaignSetup.css';
+import { asNumber, asRecord, asText, humanizeIdTail } from './rpgValues';
+import { latestScenarioRevision, matchingRelease } from './rpgWorldAuthoringData';
 
 interface RpgWorldCampaignSetupProps {
   onBack: () => void;
@@ -25,43 +25,8 @@ interface RpgWorldCampaignSetupProps {
   worldId: string;
 }
 
-function record(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : {};
-}
-
-function text(value: unknown, fallback = ''): string {
-  return typeof value === 'string' && value.trim() ? value.trim() : fallback;
-}
-
-function number(value: unknown, fallback = 0): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
-}
-
 function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
-}
-
-function humanize(value: string): string {
-  const tail = value.split(':').pop() ?? value;
-  return tail.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
-function latestScenarioRevision(revisions: RpgScenarioRevision[]): RpgScenarioRevision | undefined {
-  return [...revisions].sort((left, right) => right.revision - left.revision)[0];
-}
-
-function matchingRelease(
-  releases: RpgWorldRelease[],
-  revision: RpgScenarioRevision | undefined,
-): RpgWorldRelease | undefined {
-  if (!revision) return undefined;
-  const compatibleRelease = number(record(revision.document).compatible_release);
-  return releases.find((release) => (
-    release.world_revision === revision.world_revision
-    && (!compatibleRelease || release.release === compatibleRelease)
-  ));
 }
 
 /** How far the world's latest World Forge run has got, as the progress panel shows it. */
@@ -69,20 +34,20 @@ function worldForgeProgress(
   generationRun: { status?: unknown; progress?: unknown; plan?: unknown } | undefined,
   importedWorld: boolean,
 ): { generationPercent: number; generationSummary: string; reviewRequired: boolean } {
-  const progress = record(generationRun?.progress);
-  const targets = stringList(progress.target_topic_ids ?? record(generationRun?.plan).topic_ids);
+  const progress = asRecord(generationRun?.progress);
+  const targets = stringList(progress.target_topic_ids ?? asRecord(generationRun?.plan).topic_ids);
   const completed = stringList(progress.accepted_topic_ids);
   const review = stringList(progress.flagged_topic_ids);
   const failedOrBlocked = stringList(progress.failed_topic_ids).length + stringList(progress.blocked_topic_ids).length;
   const active = stringList(progress.active_topic_ids);
-  const explicitPercent = number(progress.percent, -1);
-  const generationPercent = text(generationRun?.status) === 'ready' ? 100 : Math.max(0, Math.min(100, explicitPercent >= 0
+  const explicitPercent = asNumber(progress.percent, -1);
+  const generationPercent = asText(generationRun?.status) === 'ready' ? 100 : Math.max(0, Math.min(100, explicitPercent >= 0
     ? explicitPercent
     : targets.length ? Math.round((completed.length / targets.length) * 100) : 0));
-  const reviewRequired = text(generationRun?.status) === 'review' && !importedWorld;
+  const reviewRequired = asText(generationRun?.status) === 'review' && !importedWorld;
   const message = reviewRequired
     ? `${review.length} topic${review.length === 1 ? '' : 's'} need review before this world can be published.`
-    : text(progress.message)
+    : asText(progress.message)
     || (active.length ? `Generating ${active.join(', ')}` : 'Waiting for the next World Forge task');
   const counts = targets.length
     ? `${completed.length} accepted, ${review.length} awaiting review, ${failedOrBlocked} failed or blocked. `
@@ -91,9 +56,9 @@ function worldForgeProgress(
 }
 
 function protagonistOptionLabel(option: Record<string, unknown>, index: number): string {
-  return text(option.name)
-    || text(option.title)
-    || text(option.label)
+  return asText(option.name)
+    || asText(option.title)
+    || asText(option.label)
     || `Protagonist option ${index + 1}`;
 }
 
@@ -162,7 +127,7 @@ export function RpgWorldCampaignSetup({
     queryFn: () => rpgWorldLibraryClient.detail(worldId),
     enabled: Boolean(worldId),
     refetchInterval: (query) => ['planned', 'running'].includes(
-      text(query.state.data?.generation_runs?.[0]?.status),
+      asText(query.state.data?.generation_runs?.[0]?.status),
     ) ? 2_000 : false,
   });
   const world = detailQuery.data?.world
@@ -187,7 +152,7 @@ export function RpgWorldCampaignSetup({
       .length ?? 0
   ), [detailQuery.data]);
   const generationInProgress = ['planned', 'running'].includes(
-    text(detailQuery.data?.generation_runs?.[0]?.status),
+    asText(detailQuery.data?.generation_runs?.[0]?.status),
   );
   const generationRun = detailQuery.data?.generation_runs?.[0];
   const importedWorld = world?.source_mode === 'imported';
@@ -204,24 +169,24 @@ export function RpgWorldCampaignSetup({
   const selectedRelease = matchingRelease(detailQuery.data?.releases ?? [], selectedRevision);
   const startingItemChoices = startingItemChoicesFor(detailQuery.data?.revisions, selectedRevision?.world_revision);
   const heroPath = chosenPath(detailQuery.data?.hero_paths, pathId);
-  const certification = record(record(selectedRelease?.document).certification);
+  const certification = asRecord(asRecord(selectedRelease?.document).certification);
   const launchReady = Boolean(selectedScenario && selectedRevision && selectedRelease && certification.launch_ready);
-  const protagonistOptions = (record(selectedRevision?.document).protagonist_options ?? []) as unknown[];
+  const protagonistOptions = (asRecord(selectedRevision?.document).protagonist_options ?? []) as unknown[];
   const selectedOptionIndex = protagonistOption === 'custom' ? -1 : Number(protagonistOption);
   const selectedOption = selectedOptionIndex >= 0
-    ? record(protagonistOptions[selectedOptionIndex])
+    ? asRecord(protagonistOptions[selectedOptionIndex])
     : {};
 
   const applyProtagonistOption = (value: string) => {
     setProtagonistOption(value);
     if (value === 'custom') return;
-    const option = record(protagonistOptions[Number(value)]);
-    const player = record(option.player ?? option.protagonist ?? option);
-    setPlayerName(text(player.name, playerName));
-    setPronouns(genderPronouns(text(player.pronouns, pronouns)));
-    setBackground(text(player.background, text(option.background, background)));
-    setBuild(text(player.build, build));
-    setPathId(text(player.path, pathId));
+    const option = asRecord(protagonistOptions[Number(value)]);
+    const player = asRecord(option.player ?? option.protagonist ?? option);
+    setPlayerName(asText(player.name, playerName));
+    setPronouns(genderPronouns(asText(player.pronouns, pronouns)));
+    setBackground(asText(player.background, asText(option.background, background)));
+    setBuild(asText(player.build, build));
+    setPathId(asText(player.path, pathId));
   };
 
   const continueCampaign = useMutation({
@@ -253,10 +218,10 @@ export function RpgWorldCampaignSetup({
 
   useEffect(() => {
     const run = detailQuery.data?.generation_runs?.[0];
-    const runId = text(run?.run_id);
+    const runId = asText(run?.run_id);
     if (
       !runId
-      || (text(run?.status) !== 'ready' && !importedWorld)
+      || (asText(run?.status) !== 'ready' && !importedWorld)
       || !availableOpeningCount
       || scenarios.length
       || prepareOpenings.isPending
@@ -290,7 +255,7 @@ export function RpgWorldCampaignSetup({
             build,
           },
           gameplay: {
-            campaign_template: text(world.metadata.campaign_template, world.genre),
+            campaign_template: asText(world.metadata.campaign_template, world.genre),
             genre: world.genre,
             tone: world.tone,
             difficulty,
@@ -355,7 +320,7 @@ export function RpgWorldCampaignSetup({
             <div className="rpg-authoring-empty">
               <h3>No published opening</h3>
               {generationRun ? (
-                <GenerationProgress percent={generationPercent} reviewRequired={reviewRequired} status={text(generationRun.status, 'pending')} summary={generationSummary} />
+                <GenerationProgress percent={generationPercent} reviewRequired={reviewRequired} status={asText(generationRun.status, 'pending')} summary={generationSummary} />
               ) : null}
               <p>{availableOpeningCount ? `${availableOpeningCount} authored opening scenario${availableOpeningCount === 1 ? ' is' : 's are'} available and ready to prepare for launch.` : 'Publish a launch-ready scenario before starting a campaign.'}</p>
               {reviewRequired ? <button type="button" onClick={onReviewGeneration}>Review World Forge Results</button> : availableOpeningCount ? <button type="button" disabled={prepareOpenings.isPending || generationInProgress} onClick={() => prepareOpenings.mutate()}>{prepareOpenings.isPending || generationInProgress ? 'Preparing world…' : `Prepare ${availableOpeningCount} Opening Scenario${availableOpeningCount === 1 ? '' : 's'}`}</button> : <button type="button" onClick={onEditWorld}>Review World Setup</button>}
@@ -364,7 +329,7 @@ export function RpgWorldCampaignSetup({
             <form onSubmit={(event) => { event.preventDefault(); launch.mutate(); }}>
               <div className="rpg-campaign-form-grid">
                 <label><span>Published opening</span><select value={scenarioId} onChange={(event) => setScenarioId(event.currentTarget.value)}>{scenarios.map((scenario) => <option key={scenario.id} value={scenario.id}>{scenario.title}</option>)}</select></label>
-                <label><span>Character template</span><select value={protagonistOption} onChange={(event) => applyProtagonistOption(event.currentTarget.value)}><option value="custom">Custom protagonist</option>{protagonistOptions.map((option, index) => <option key={`${protagonistOptionLabel(record(option), index)}:${index}`} value={String(index)}>{protagonistOptionLabel(record(option), index)}</option>)}</select></label>
+                <label><span>Character template</span><select value={protagonistOption} onChange={(event) => applyProtagonistOption(event.currentTarget.value)}><option value="custom">Custom protagonist</option>{protagonistOptions.map((option, index) => <option key={`${protagonistOptionLabel(asRecord(option), index)}:${index}`} value={String(index)}>{protagonistOptionLabel(asRecord(option), index)}</option>)}</select></label>
                 <label><span>Name</span><input required value={playerName} onChange={(event) => setPlayerName(event.currentTarget.value)} /></label>
                 <label><span>Gender</span><select value={pronouns} onChange={(event) => setPronouns(event.currentTarget.value)}>{genderOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
                 <label><span>Background</span><input value={background} onChange={(event) => setBackground(event.currentTarget.value)} /></label>
@@ -394,7 +359,7 @@ export function RpgWorldCampaignSetup({
               <h4>Runtime features</h4>
               <div className="rpg-campaign-feature-grid">
                 {(Object.keys(features) as Array<keyof typeof features>).map((feature) => (
-                  <label key={feature}><input type="checkbox" checked={features[feature]} onChange={(event) => toggleFeature(feature, event.currentTarget.checked)} /><span>{humanize(feature)}</span></label>
+                  <label key={feature}><input type="checkbox" checked={features[feature]} onChange={(event) => toggleFeature(feature, event.currentTarget.checked)} /><span>{humanizeIdTail(feature)}</span></label>
                 ))}
               </div>
 
@@ -402,10 +367,10 @@ export function RpgWorldCampaignSetup({
                 ['World', world?.title],
                 ['Opening', selectedScenario?.title],
                 ['Release', selectedRelease ? `r${selectedRevision?.world_revision} / ${selectedRelease.release}` : 'Unavailable'],
-                ['Protagonist', `${playerName} · ${humanize(build)}${heroPath ? ` · ${heroPath.name}` : ''}`],
-                ['Gameplay', `${humanize(difficulty)} · ${humanize(worldActivity)}`],
+                ['Protagonist', `${playerName} · ${humanizeIdTail(build)}${heroPath ? ` · ${heroPath.name}` : ''}`],
+                ['Gameplay', `${humanizeIdTail(difficulty)} · ${humanizeIdTail(worldActivity)}`],
                 ['How it plays', howItPlays(detailQuery.data?.revisions ?? [], selectedRevision?.world_revision)],
-                ['Certification', launchReady ? 'Launch ready' : text((certification.missing_requirements as unknown[] | undefined)?.join(', '), 'Not ready')],
+                ['Certification', launchReady ? 'Launch ready' : asText((certification.missing_requirements as unknown[] | undefined)?.join(', '), 'Not ready')],
               ]} />
               <LaunchButton error={launch.error} pending={launch.isPending} ready={launchReady} />
             </form>

@@ -7,6 +7,7 @@ import type {
 import type { RpgWorldSummary } from './api/rpgWorldLibraryClient';
 import { RpgWorldDocumentBlock } from './RpgWorldDocumentBlocks';
 import './RpgWorldOverviewDesign.css';
+import { assetFileUrl, humanize } from './rpgValues';
 
 interface RpgWorldOverviewDashboardProps {
   bannerAssetId?: string;
@@ -31,14 +32,6 @@ const PROGRESS_GROUPS: ProgressGroup[] = [
   { label: 'Creatures & Bestiary', sectionIds: ['monsters', 'npcs'] },
   { label: 'Magic & Systems', sectionIds: ['classes', 'spells', 'feats', 'items'] },
 ];
-
-function assetUrl(assetId: string): string {
-  return `/api/assets/${encodeURIComponent(assetId)}/file`;
-}
-
-function label(value: string): string {
-  return value.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
 
 function projectedEntities(page: RpgAuthoringDocumentPage): RpgAuthoringEntityCard[] {
   return page.related_entities
@@ -109,7 +102,7 @@ export function RpgWorldOverviewDashboard({
       <div
         className={`rpg-world-overview-hero${bannerAssetId ? ' has-image' : ''}`}
         style={bannerAssetId ? {
-          backgroundImage: `linear-gradient(90deg, color-mix(in srgb, var(--c-blue-130) 96%, transparent), color-mix(in srgb, var(--c-blue-130) 30%, transparent)), url(${JSON.stringify(assetUrl(bannerAssetId))})`,
+          backgroundImage: `linear-gradient(90deg, color-mix(in srgb, var(--c-blue-130) 96%, transparent), color-mix(in srgb, var(--c-blue-130) 30%, transparent)), url(${JSON.stringify(assetFileUrl(bannerAssetId))})`,
         } : undefined}
       >
         <div className="rpg-world-overview-identity">
@@ -119,9 +112,9 @@ export function RpgWorldOverviewDashboard({
             <h2>{world.title}</h2>
             <p>{world.description || page.summary || 'No world summary has been written yet.'}</p>
             <div className="rpg-world-overview-badges">
-              <span>{label(world.genre)}</span><span>{label(world.tone)}</span><span>{label(world.status)}</span>
+              <span>{humanize(world.genre)}</span><span>{humanize(world.tone)}</span><span>{humanize(world.status)}</span>
             </div>
-            <div className="rpg-world-overview-publication"><span className="is-live" />{label(world.status)}<span aria-hidden="true">·</span>Last updated {new Date(world.updated_at).toLocaleString()}</div>
+            <div className="rpg-world-overview-publication"><span className="is-live" />{humanize(world.status)}<span aria-hidden="true">·</span>Last updated {new Date(world.updated_at).toLocaleString()}</div>
           </div>
         </div>
         <button className="rpg-secondary-button" type="button" onClick={onEdit}>Edit world details</button>
@@ -164,7 +157,7 @@ export function RpgWorldOverviewDashboard({
         <section className="rpg-world-overview-panel">
           <div className="rpg-world-overview-panel-heading"><h3>Recent World Activity</h3><button type="button" onClick={() => onOpenSection?.('generation')}>View all</button></div>
           <div className="rpg-world-overview-activity-list">
-            {activity.map((section) => <button key={section.id} type="button" onClick={() => onOpenSection?.(section.id)}><span className={`is-${section.operational_status}`}>{statusIcon(section.operational_status)}</span><div><strong>{section.label}</strong><small>{label(section.operational_status)} · {section.entity_count} entries</small></div></button>)}
+            {activity.map((section) => <button key={section.id} type="button" onClick={() => onOpenSection?.(section.id)}><span className={`is-${section.operational_status}`}>{statusIcon(section.operational_status)}</span><div><strong>{section.label}</strong><small>{humanize(section.operational_status)} · {section.entity_count} entries</small></div></button>)}
           </div>
         </section>
       </div>
@@ -197,11 +190,11 @@ export function RpgWorldOverviewDashboard({
           <div className="rpg-world-overview-panel-heading"><h3>World Summary</h3></div>
           <blockquote>{world.description || page.summary || 'No world summary has been written yet.'}</blockquote>
           <dl>
-            <div><dt>Primary theme</dt><dd>{label(world.genre)}</dd></div>
-            <div><dt>Tone</dt><dd>{label(world.tone)}</dd></div>
-            <div><dt>Status</dt><dd>{label(world.status)}</dd></div>
+            <div><dt>Primary theme</dt><dd>{humanize(world.genre)}</dd></div>
+            <div><dt>Tone</dt><dd>{humanize(world.tone)}</dd></div>
+            <div><dt>Status</dt><dd>{humanize(world.status)}</dd></div>
             <div><dt>Draft revision</dt><dd>{world.draft_revision}</dd></div>
-            <div><dt>Generation</dt><dd>{label(generation?.status || 'not started')}</dd></div>
+            <div><dt>Generation</dt><dd>{humanize(generation?.status || 'not started')}</dd></div>
           </dl>
           <button type="button" onClick={onEdit}>Edit World Details ✎</button>
         </aside>

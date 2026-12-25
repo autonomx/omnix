@@ -10,6 +10,7 @@ import {
   type RpgWorldGenerationRun,
 } from './api/rpgWorldLibraryClient';
 import './RpgWorldGenerationPanel.css';
+import { asRecord, asTexts, humanize } from './rpgValues';
 
 interface RpgWorldGenerationPanelProps {
   generation?: RpgWorldGenerationRun | Record<string, never>;
@@ -40,22 +41,6 @@ export interface RpgWorldGenerationPanelHandle {
   publish: () => void;
 }
 
-function record(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : {};
-}
-
-function stringArray(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === 'string' && Boolean(item.trim()))
-    : [];
-}
-
-function statusLabel(value: string): string {
-  return value.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
 function parseEntityManifest(value: string): Record<string, unknown> {
   const parsed = JSON.parse(value) as unknown;
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
@@ -65,9 +50,9 @@ function parseEntityManifest(value: string): Record<string, unknown> {
 }
 
 function topicLoreQuality(value: unknown): TopicLoreQuality | undefined {
-  const topic = record(record(value).topic);
-  const provenance = record(topic.provenance);
-  const report = record(provenance.lore_quality);
+  const topic = asRecord(asRecord(value).topic);
+  const provenance = asRecord(topic.provenance);
+  const report = asRecord(provenance.lore_quality);
   const score = Number(provenance.lore_quality_selected_score ?? provenance.lore_quality_score ?? report.score);
   if (!Number.isFinite(score)) return undefined;
   const threshold = Number(provenance.lore_quality_threshold ?? report.threshold ?? 80);
@@ -81,15 +66,15 @@ function topicLoreQuality(value: unknown): TopicLoreQuality | undefined {
 }
 
 function generationResultFeedback(result: unknown, prefix: string): string {
-  const response = record(result);
-  const run = record(response.run);
-  const summary = record(response.execution_summary);
-  const route = record(response.resolved_route);
+  const response = asRecord(result);
+  const run = asRecord(response.run);
+  const summary = asRecord(response.execution_summary);
+  const route = asRecord(response.resolved_route);
   const queued = Number(summary.queued_count ?? 0);
   const reused = Number(summary.reused_count ?? 0);
   const protectedCount = Number(summary.protected_count ?? 0);
-  const provider = String(route.provider ?? record(run.settings).provider_route ?? 'unknown');
-  const model = String(route.model ?? record(run.settings).model ?? 'default model');
+  const provider = String(route.provider ?? asRecord(run.settings).provider_route ?? 'unknown');
+  const model = String(route.model ?? asRecord(run.settings).model ?? 'default model');
   const routeLabel = provider === 'deterministic'
     ? 'deterministic reference-safe generator'
     : `${provider}${model ? ` / ${model}` : ''}`;
@@ -101,8 +86,8 @@ function generationResultFeedback(result: unknown, prefix: string): string {
 
 function isPartialReviewRun(run: RpgWorldGenerationRun | undefined): boolean {
   if (run?.status !== 'review') return false;
-  const planned = stringArray(record(run.plan).topic_ids);
-  const nodes = record(run.graph).nodes;
+  const planned = asTexts(asRecord(run.plan).topic_ids);
+  const nodes = asRecord(run.graph).nodes;
   return planned.length > 0 && Array.isArray(nodes) && nodes.length > planned.length;
 }
 
@@ -150,8 +135,8 @@ export const RpgWorldGenerationPanel = forwardRef<
     [sections],
   );
   const currentRun = generation && 'run_id' in generation ? generation as RpgWorldGenerationRun : undefined;
-  const progress = record(currentRun?.progress);
-  const failedTopicIds = stringArray(progress.failed_topic_ids);
+  const progress = asRecord(currentRun?.progress);
+  const failedTopicIds = asTexts(progress.failed_topic_ids);
   const generationBusy = currentRun?.status === 'running' || currentRun?.status === 'planned';
   const canRetryFailed = profileApproved && !generationBusy && failedTopicIds.length > 0;
   const canContinueGeneration = profileApproved && !generationBusy && (
@@ -242,7 +227,7 @@ export const RpgWorldGenerationPanel = forwardRef<
       return rpgWorldLibraryClient.publishGeneration(currentRun.run_id);
     },
     onSuccess: async (result) => {
-      const publication = record(result.publication);
+      const publication = asRecord(result.publication);
       const revision = publication.world_revision;
       const release = publication.world_release;
       setFeedback(
@@ -334,7 +319,7 @@ export const RpgWorldGenerationPanel = forwardRef<
     <section className="rpg-authoring-page rpg-generation-panel" aria-label="World generation">
       <div className="rpg-authoring-page-heading">
         <div><p className="eyebrow">Workspace</p><h2>World Generation</h2><p>Generate the full world or safely target selected, stale, failed, or low-scoring topics.</p></div>
-        {currentRun ? <span>{statusLabel(currentRun.status)} · {Number(progress.percent || 0)}%</span> : <span>Not generated</span>}
+        {currentRun ? <span>{humanize(currentRun.status)} · {Number(progress.percent || 0)}%</span> : <span>Not generated</span>}
       </div>
 
       {!profileApproved ? <p className="rpg-authoring-feedback">World-content controls are locked until the profile preview above is approved.</p> : null}
@@ -422,8 +407,8 @@ export const RpgWorldGenerationPanel = forwardRef<
                 <span>
                   <strong>{section.label}</strong>
                   <small>
-                    {statusLabel(section.operational_status)} · {statusLabel(section.editorial_status)}
-                    {quality ? ` · Lore ${quality.score}/100 (${quality.attempts} attempt${quality.attempts === 1 ? '' : 's'}) · ${statusLabel(quality.status)}` : ''}
+                    {humanize(section.operational_status)} · {humanize(section.editorial_status)}
+                    {quality ? ` · Lore ${quality.score}/100 (${quality.attempts} attempt${quality.attempts === 1 ? '' : 's'}) · ${humanize(quality.status)}` : ''}
                   </small>
                 </span>
               </label>
@@ -442,7 +427,7 @@ export const RpgWorldGenerationPanel = forwardRef<
       {currentRun ? (
         <details className="rpg-authoring-structured-data">
           <summary>Current run details</summary>
-          <pre>{JSON.stringify({ scope: record(currentRun.context).scope, progress: currentRun.progress, plan: currentRun.plan, error: currentRun.error }, null, 2)}</pre>
+          <pre>{JSON.stringify({ scope: asRecord(currentRun.context).scope, progress: currentRun.progress, plan: currentRun.plan, error: currentRun.error }, null, 2)}</pre>
         </details>
       ) : null}
     </section>

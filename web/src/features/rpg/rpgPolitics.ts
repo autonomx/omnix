@@ -1,4 +1,4 @@
-import { firstArray, firstNumber, firstString, recordValue } from './rpgUiRecords';
+import { firstArray, firstNumber, recordsOf, recordValue, textOf, textsOf } from './rpgUiRecords';
 
 /** Who governs where the hero stands (docs/rpg/design/politics.md, section 21). */
 export interface RpgPolityCardPreview {
@@ -58,32 +58,28 @@ export interface RpgPoliticsPreview {
   heard: string[];
 }
 
-const text = (value: unknown): string => firstString(value) ?? '';
 const count = (value: unknown): number => firstNumber(value) ?? 0;
-const texts = (value: unknown): string[] => firstArray(value).map(text).filter(Boolean);
-const records = (value: unknown): Record<string, unknown>[] =>
-  firstArray(value).flatMap((row) => (recordValue(row) ? [recordValue(row) as Record<string, unknown>] : []));
 
 function polityCard(value: unknown): RpgPolityCardPreview | undefined {
   const card = recordValue(value);
-  if (!card || !text(card.sovereign)) return undefined;
+  if (!card || !textOf(card.sovereign)) return undefined;
   const legitimacy = recordValue(card.legitimacy);
   const sitting = recordValue(card.sitting);
   return {
-    sovereign: text(card.sovereign),
-    ...(text(card.form) ? { form: text(card.form) } : {}),
-    ...(legitimacy ? { legitimacy: { word: text(legitimacy.word), tier: text(legitimacy.tier) } } : {}),
-    holders: records(card.holders).map((row) => ({
-      office: text(row.office), ...(text(row.name) ? { name: text(row.name) } : {}), ...(row.vacant === true ? { vacant: true } : {}),
-      ...(text(row.regent) ? { regent: text(row.regent) } : {}),
+    sovereign: textOf(card.sovereign),
+    ...(textOf(card.form) ? { form: textOf(card.form) } : {}),
+    ...(legitimacy ? { legitimacy: { word: textOf(legitimacy.word), tier: textOf(legitimacy.tier) } } : {}),
+    holders: recordsOf(card.holders).map((row) => ({
+      office: textOf(row.office), ...(textOf(row.name) ? { name: textOf(row.name) } : {}), ...(row.vacant === true ? { vacant: true } : {}),
+      ...(textOf(row.regent) ? { regent: textOf(row.regent) } : {}),
     })),
-    differs: records(card.differs).map((row) => ({ authority: text(row.authority), holder: text(row.holder) })),
-    relations: records(card.relations).map((row) => ({ with: text(row.with), state: text(row.state) })),
+    differs: recordsOf(card.differs).map((row) => ({ authority: textOf(row.authority), holder: textOf(row.holder) })),
+    relations: recordsOf(card.relations).map((row) => ({ with: textOf(row.with), state: textOf(row.state) })),
     policies: Object.entries(recordValue(card.policies) ?? {}).flatMap(([policy, value]) =>
       typeof value === 'string' || typeof value === 'number' ? [{ policy, value: String(value) }] : []),
-    vassalages: records(card.vassalages).map((row) => ({ liege: text(row.liege), vassal: text(row.vassal) })),
-    wars: texts(card.wars),
-    ...(sitting ? { sitting: { day: count(sitting.day), ...(text(sitting.matter) ? { matter: text(sitting.matter) } : {}), proposals: texts(sitting.proposals) } } : {}),
+    vassalages: recordsOf(card.vassalages).map((row) => ({ liege: textOf(row.liege), vassal: textOf(row.vassal) })),
+    wars: textsOf(card.wars),
+    ...(sitting ? { sitting: { day: count(sitting.day), ...(textOf(sitting.matter) ? { matter: textOf(sitting.matter) } : {}), proposals: textsOf(sitting.proposals) } } : {}),
   };
 }
 
@@ -91,38 +87,38 @@ function courtCard(card: Record<string, unknown>): RpgCourtCardPreview {
   const matter = recordValue(card.matter);
   const orders = recordValue(card.orders) ?? {};
   return {
-    polity: text(card.polity),
-    office: text(card.office),
+    polity: textOf(card.polity),
+    office: textOf(card.office),
     treasury: count(card.treasury),
     due: count(card.due),
     dueTotal: count(card.due_total),
-    forces: records(card.forces).map((row) => ({
-      strength: count(row.strength), at: text(row.at), orders: text(row.orders), ...(row.commanded === true ? { commanded: true } : {}),
+    forces: recordsOf(card.forces).map((row) => ({
+      strength: count(row.strength), at: textOf(row.at), orders: textOf(row.orders), ...(row.commanded === true ? { commanded: true } : {}),
     })),
-    orders: Object.entries(orders).map(([issue, proposal]) => ({ issue, proposal: text(proposal) })),
+    orders: Object.entries(orders).map(([issue, proposal]) => ({ issue, proposal: textOf(proposal) })),
     ...(matter ? {
       matter: {
-        issue: text(matter.issue),
+        issue: textOf(matter.issue),
         sitting: count(matter.sitting),
-        proposals: texts(matter.proposals),
-        blocs: records(matter.blocs).map((row) => ({ name: text(row.name), stance: text(row.stance) })),
-        ...(text(matter.chosen) ? { chosen: text(matter.chosen) } : {}),
+        proposals: textsOf(matter.proposals),
+        blocs: recordsOf(matter.blocs).map((row) => ({ name: textOf(row.name), stance: textOf(row.stance) })),
+        ...(textOf(matter.chosen) ? { chosen: textOf(matter.chosen) } : {}),
       },
     } : {}),
   };
 }
 
 function warCard(card: Record<string, unknown>): RpgWarCardPreview {
-  const [a = '', b = ''] = texts(card.sides);
+  const [a = '', b = ''] = textsOf(card.sides);
   const [scoreA = 0, scoreB = 0] = firstArray(card.score).map(count);
   return {
     sides: [a, b],
-    aim: text(card.aim),
+    aim: textOf(card.aim),
     score: [scoreA, scoreB],
-    forces: records(card.forces).map((row) => ({ side: text(row.side), strength: count(row.strength), at: text(row.at) })),
-    sieges: texts(card.sieges),
-    occupied: texts(card.occupied),
-    captives: records(card.captives).map((row) => ({ name: text(row.name), heldBy: text(row.held_by) })),
+    forces: recordsOf(card.forces).map((row) => ({ side: textOf(row.side), strength: count(row.strength), at: textOf(row.at) })),
+    sieges: textsOf(card.sieges),
+    occupied: textsOf(card.occupied),
+    captives: recordsOf(card.captives).map((row) => ({ name: textOf(row.name), heldBy: textOf(row.held_by) })),
   };
 }
 
@@ -131,12 +127,12 @@ export function buildPolitics(session: Record<string, unknown> | undefined): Rpg
   const politics = recordValue(session?.politics);
   if (!politics) return undefined;
   const here = polityCard(politics.here);
-  const posts = records(politics.posts).map((row) => ({
-    office: text(row.office), polity: text(row.polity), duties: text(row.duties), lets: text(row.lets), pay: text(row.pay),
+  const posts = recordsOf(politics.posts).map((row) => ({
+    office: textOf(row.office), polity: textOf(row.polity), duties: textOf(row.duties), lets: textOf(row.lets), pay: textOf(row.pay),
   }));
-  const courts = records(politics.courts).map(courtCard);
-  const wars = records(politics.wars).map(warCard);
-  const heard = texts(politics.heard);
+  const courts = recordsOf(politics.courts).map(courtCard);
+  const wars = recordsOf(politics.wars).map(warCard);
+  const heard = textsOf(politics.heard);
   return here || posts.length || courts.length || wars.length || heard.length
     ? { ...(here ? { here } : {}), posts, courts, wars, heard } : undefined;
 }

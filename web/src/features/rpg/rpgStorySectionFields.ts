@@ -1,6 +1,7 @@
 import type { RpgForgedOldStory, RpgPlaySectionsDraft, RpgPlaySectionsReferences } from './api/rpgWorldPlaySectionsClient';
 import type { NameOf, PlayField, PlayRow, PlayRows, PlaySection, RefKind } from './rpgPlaySectionFields';
 import { nextId, text } from './rpgPlaySectionBasics';
+import { asRecord, asRecords } from './rpgValues';
 
 /**
  * What a world writes to be read and what happened in it long ago (finds-and-old-stories.md, section 10): the play
@@ -13,8 +14,6 @@ const FORMS: Array<[string, string]> = [
 ];
 const ANYTHING: RefKind[] = ['people', 'places', 'items', 'creatures', 'regions', 'groups'];
 
-const rowsOf = (value: unknown): PlayRow[] => (Array.isArray(value) ? value as PlayRow[] : []);
-const record = (value: unknown): PlayRow => (value && typeof value === 'object' && !Array.isArray(value) ? value as PlayRow : {});
 const only = (row: PlayRow, keys: readonly string[]): PlayRow => Object.fromEntries(keys.filter((key) => {
   const value = row[key];
   return value !== undefined && value !== null && value !== '' && value !== 0;
@@ -114,7 +113,7 @@ const STORIES: PlayRows = {
 };
 
 function readStories(draft: RpgPlaySectionsDraft): PlayRow[] {
-  return rowsOf((draft as Record<string, unknown>).old_stories).map((story) => ({
+  return asRecords((draft as Record<string, unknown>).old_stories).map((story) => ({
     ...story, enough: (Array.isArray(story.enough) ? story.enough : []).map((pieces) => ({ pieces })),
   }));
 }
@@ -127,9 +126,9 @@ function storedSource(row: PlayRow): PlayRow {
 function writeStories(draft: RpgPlaySectionsDraft, rows: PlayRow[]): RpgPlaySectionsDraft {
   return { ...draft, old_stories: rows.map((story) => ({
     ...story,
-    pieces: rowsOf(story.pieces).map((piece) => ({ ...piece, sources: rowsOf(piece.sources).map(storedSource) })),
-    enough: rowsOf(story.enough).map((one) => (Array.isArray(one.pieces) ? one.pieces : [])),
-    comes_of_it: rowsOf(story.comes_of_it).map((row) => ({ kind: row.kind, ...only(row, COMES[String(row.kind)]?.keys ?? []) })),
+    pieces: asRecords(story.pieces).map((piece) => ({ ...piece, sources: asRecords(piece.sources).map(storedSource) })),
+    enough: asRecords(story.enough).map((one) => (Array.isArray(one.pieces) ? one.pieces : [])),
+    comes_of_it: asRecords(story.comes_of_it).map((row) => ({ kind: row.kind, ...only(row, COMES[String(row.kind)]?.keys ?? []) })),
   })) as never };
 }
 
@@ -145,8 +144,8 @@ const TEXTS: PlayRows = {
 };
 
 function readTexts(draft: RpgPlaySectionsDraft): PlayRow[] {
-  return Object.entries(record((draft as Record<string, unknown>).texts))
-    .map(([id, stored]) => ({ id, form: 'letter', text: '', ...record(stored) }));
+  return Object.entries(asRecord((draft as Record<string, unknown>).texts))
+    .map(([id, stored]) => ({ id, form: 'letter', text: '', ...asRecord(stored) }));
 }
 
 /** The rows by id. Two never share one: a row given an id another has gets it with a number, so no words are lost. */
@@ -207,27 +206,27 @@ const PLACE_FINDS: PlayRows = {
   add: 'Add a place',
 };
 
-const drafted = (draft: RpgPlaySectionsDraft, key: string): PlayRow[] => rowsOf((draft as Record<string, unknown>)[key]);
+const drafted = (draft: RpgPlaySectionsDraft, key: string): PlayRow[] => asRecords((draft as Record<string, unknown>)[key]);
 
 const MADE = /^(?:item|spot|inscription):found-\d+$/;
 
 /** The rows with an id nothing else in the draft has on each spot, inscription or thing just added: the form names a new
  * row by its own list alone, and another place's list may have that id already. */
 function withFreeIds(before: PlayRow[], after: PlayRow[]): PlayRow[] {
-  const listed = (places: PlayRow[]) => places.flatMap((place) => rowsOf(place.spots).flatMap((spot) => [spot, ...rowsOf(spot.things)])
-    .concat(rowsOf(place.inscriptions)));
+  const listed = (places: PlayRow[]) => places.flatMap((place) => asRecords(place.spots).flatMap((spot) => [spot, ...asRecords(spot.things)])
+    .concat(asRecords(place.inscriptions)));
   const ids = listed(after).map((row) => String(row.id ?? ''));
   if (ids.length !== listed(before).length + 1) return after;
   const named = (rows: PlayRow[], earlier: unknown): PlayRow[] => {
     const id = String(rows.at(-1)?.id ?? '');
-    if (rows.length <= rowsOf(earlier).length || !MADE.test(id) || ids.filter((one) => one === id).length < 2) return rows;
+    if (rows.length <= asRecords(earlier).length || !MADE.test(id) || ids.filter((one) => one === id).length < 2) return rows;
     return [...rows.slice(0, -1), { ...rows.at(-1), id: nextId(id.slice(0, id.lastIndexOf('-')), ids.map((one) => ({ id: one })), 'id') }];
   };
   return after.map((place, at) => ({
     ...place,
-    ...(place.spots ? { spots: named(rowsOf(place.spots), before[at]?.spots).map((spot, index) => (spot.things
-      ? { ...spot, things: named(rowsOf(spot.things), rowsOf(before[at]?.spots)[index]?.things) } : spot)) } : {}),
-    ...(place.inscriptions ? { inscriptions: named(rowsOf(place.inscriptions), before[at]?.inscriptions) } : {}),
+    ...(place.spots ? { spots: named(asRecords(place.spots), before[at]?.spots).map((spot, index) => (spot.things
+      ? { ...spot, things: named(asRecords(spot.things), asRecords(before[at]?.spots)[index]?.things) } : spot)) } : {}),
+    ...(place.inscriptions ? { inscriptions: named(asRecords(place.inscriptions), before[at]?.inscriptions) } : {}),
   }));
 }
 
@@ -238,19 +237,19 @@ export function withOldStory(draft: RpgPlaySectionsDraft, forged: RpgForgedOldSt
   for (const more of forged.place_finds as unknown as PlayRow[]) {
     const held = finds.find((row) => row.id === more.id);
     if (!held) finds.push(more);
-    else for (const key of ['spots', 'inscriptions']) held[key] = [...rowsOf(held[key]), ...rowsOf(more[key])];
+    else for (const key of ['spots', 'inscriptions']) held[key] = [...asRecords(held[key]), ...asRecords(more[key])];
   }
   return { ...draft, old_stories: [...drafted(draft, 'old_stories'), forged.story] as never,
-    texts: { ...record((draft as Record<string, unknown>).texts), ...forged.texts } as never, place_finds: finds as never };
+    texts: { ...asRecord((draft as Record<string, unknown>).texts), ...forged.texts } as never, place_finds: finds as never };
 }
 
 /** What a draft may name, with the spots, inscriptions and things its own ``place_finds`` add before it is saved. */
 export function withDraftedFinds(refs: RpgPlaySectionsReferences, draft: RpgPlaySectionsDraft): RpgPlaySectionsReferences {
   const added: Record<'spots' | 'inscriptions' | 'things', PlayRow[]> = { spots: [], inscriptions: [], things: [] };
   for (const place of drafted(draft, 'place_finds')) {
-    added.spots.push(...rowsOf(place.spots));
-    added.inscriptions.push(...rowsOf(place.inscriptions));
-    added.things.push(...rowsOf(place.spots).flatMap((spot) => rowsOf(spot.things)).filter((thing) => thing.reads)
+    added.spots.push(...asRecords(place.spots));
+    added.inscriptions.push(...asRecords(place.inscriptions));
+    added.things.push(...asRecords(place.spots).flatMap((spot) => asRecords(spot.things)).filter((thing) => thing.reads)
       .map((thing) => ({ ...thing, id: String(thing.id ?? '').replace(/^item:/, 'thing:') })));
   }
   const merged = (key: keyof typeof added) => {

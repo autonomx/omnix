@@ -4,6 +4,7 @@ import { creatureLookOf } from './figures/CreatureFigure';
 import type { CreatureLook } from './figures/creatureParts';
 import { personLookOf, type PersonLook } from './figures/PersonFigure';
 import { habitWords } from './rpgHabits';
+import { asNumber, asRecord } from './rpgValues';
 
 /** How a fighter looks (docs/rpg/design/looks.md): a creature's card, or a person's bust; seeded as elsewhere. */
 export type RpgFighterFigure = { kind: 'creature'; look: CreatureLook; seed: string } | { kind: 'person'; look: PersonLook; seed: string };
@@ -38,14 +39,6 @@ export interface RpgFightPreview {
   fighters: RpgFighterPreview[];
 }
 
-function record(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
-function number(value: unknown): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
-}
-
 function figureOf(id: string, row: Record<string, unknown>): RpgFighterFigure | undefined {
   if (row.side === 'enemy' || row.summoned_by || row.animal) {
     const look = creatureLookOf(row.look);
@@ -64,39 +57,39 @@ const CONDITIONS: Record<string, string> = {
 
 /** One condition as the fight's row shows it: its name, what it does, and the turns it has left. */
 function conditionWords(effect: unknown): string {
-  const row = record(effect);
+  const row = asRecord(effect);
   if (typeof row.label === 'string' && row.label) return row.label; // an illness or an injury, in the world's words
   const kind = String(row.kind ?? row.name ?? (typeof effect === 'string' ? effect : ''));
-  const turns = number(row.duration_turns);
-  const does = CONDITIONS[kind] ?? (['burning', 'bleeding', 'poisoned'].includes(kind) && number(row.magnitude) > 0
-    ? `loses ${number(row.magnitude)} a turn` : '');
+  const turns = asNumber(row.duration_turns);
+  const does = CONDITIONS[kind] ?? (['burning', 'bleeding', 'poisoned'].includes(kind) && asNumber(row.magnitude) > 0
+    ? `loses ${asNumber(row.magnitude)} a turn` : '');
   const told = [does, turns > 0 ? `${turns} ${turns === 1 ? 'turn' : 'turns'}` : ''].filter(Boolean).join(', ');
   return kind ? `${kind.replaceAll('_', ' ')}${told ? ` (${told})` : ''}` : '';
 }
 
 /** The fight on, or ``null`` when there is none. ``heroName`` names the hero (the fight calls them "You"). */
 export function buildRpgFight(session: unknown, heroName: string): RpgFightPreview | null {
-  const combat = record(record(record(session).simulation_state).combat_state);
+  const combat = asRecord(asRecord(asRecord(session).simulation_state).combat_state);
   if (combat.active !== true) return null;
-  const participants = record(combat.participants);
+  const participants = asRecord(combat.participants);
   const current = typeof combat.current_actor_id === 'string' ? combat.current_actor_id : '';
   const order = (Array.isArray(combat.initiative_order) ? combat.initiative_order : [])
-    .map((row) => String(record(row).actor_id ?? ''))
+    .map((row) => String(asRecord(row).actor_id ?? ''))
     .filter((id) => id in participants);
   const ids = [...order, ...Object.keys(participants).filter((id) => !order.includes(id))];
   const fighters = ids.map((id): RpgFighterPreview => {
-    const row = record(participants[id]);
-    const hp = Math.max(0, number(row.hp));
-    const maxHp = Math.max(hp, number(row.max_hp), 1);
+    const row = asRecord(participants[id]);
+    const hp = Math.max(0, asNumber(row.hp));
+    const maxHp = Math.max(hp, asNumber(row.max_hp), 1);
     const conditions = [
       ...(Array.isArray(row.status_effects) ? row.status_effects : []),
       ...(Array.isArray(row.conditions) ? row.conditions : []),
     ]
       .map(conditionWords)
-      .concat(number(row.corroded) > 0 ? [`armour −${number(row.corroded)} until the fight ends`] : [])
+      .concat(asNumber(row.corroded) > 0 ? [`armour −${asNumber(row.corroded)} until the fight ends`] : [])
       .concat(row.reacted === true ? ['no reaction until its turn'] : [])
       .filter(Boolean);
-    const gathering = hp > 0 ? String(record(row.preparing).name ?? '') : '';
+    const gathering = hp > 0 ? String(asRecord(row.preparing).name ?? '') : '';
     const habit = row.side === 'enemy' ? habitWords(row.habit) : '';
     const figure = figureOf(id, row);
     return {
@@ -116,12 +109,12 @@ export function buildRpgFight(session: unknown, heroName: string): RpgFightPrevi
       ...(habit ? { habit } : {}),
     };
   });
-  const turn = record(combat.hero_turn);
-  const shots = record(record(session).ammunition);
-  const most = number(turn.max_points);
+  const turn = asRecord(combat.hero_turn);
+  const shots = asRecord(asRecord(session).ammunition);
+  const most = asNumber(turn.max_points);
   return {
-    round: Math.max(1, number(combat.round)),
-    ...(current === 'player' && most > 0 ? { points: { left: number(turn.points_left), most } } : {}),
+    round: Math.max(1, asNumber(combat.round)),
+    ...(current === 'player' && most > 0 ? { points: { left: asNumber(turn.points_left), most } } : {}),
     ...(typeof shots.text === 'string' && shots.text ? { ammunition: { text: shots.text, low: shots.low === true } } : {}),
     yourTurn: current === 'player',
     currentName: fighters.find((fighter) => fighter.current)?.name ?? '',

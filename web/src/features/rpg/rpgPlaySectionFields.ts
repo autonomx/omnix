@@ -11,6 +11,7 @@ import { leavesFields, PUSHES } from './rpgLeavingFields';
 import { CONDITIONS, conditionText, nextId, text } from './rpgPlaySectionBasics';
 import { INTRIGUE_WORDS, NOTHING_SHARED, WATCH, watchRow } from './rpgWatchSectionFields';
 import { WORD_ROWS, readWord, writeWord } from './rpgWordSectionFields';
+import { asRecords } from './rpgValues';
 
 export { CHECK_KINDS, CONDITION_SUBJECTS } from './rpgPlaySectionBasics';
 
@@ -565,7 +566,7 @@ const WAYS: PlayRows = {
     { key: 'sets', label: 'Facts it leaves', kind: 'list', rows: FACT_WRITES },
   ],
   blank: () => ({ conditions: [CONDITIONS.blank([])] }),
-  title: (row, name) => rowsOf(row.conditions).map((condition) => conditionText(condition, name)).join(' and ') || 'New way',
+  title: (row, name) => asRecords(row.conditions).map((condition) => conditionText(condition, name)).join(' and ') || 'New way',
   add: 'Add another way (a branch)',
 };
 
@@ -678,15 +679,11 @@ export function storedEffect(row: PlayRow): PlayRow {
   return { when: row.when ?? {}, [effect]: fields, told: row.told ?? '' };
 }
 
-function rowsOf(value: unknown): PlayRow[] {
-  return Array.isArray(value) ? value as PlayRow[] : [];
-}
-
 export const PLAY_SECTIONS: PlaySection[] = [
   {
     id: 'currency', published: 'economy', label: 'Money', summary: 'What the world calls its money: one to three coins, the smallest worth 1. Empty: gold, silver and copper.',
     rows: COINS,
-    read: (draft) => rowsOf((draft.economy as { currency?: { units?: unknown } } | undefined)?.currency?.units),
+    read: (draft) => asRecords((draft.economy as { currency?: { units?: unknown } } | undefined)?.currency?.units),
     write: (draft, rows) => {
       const { currency: _dropped, ...economy } = (draft.economy ?? {}) as Record<string, unknown>;
       void _dropped;
@@ -696,31 +693,31 @@ export const PLAY_SECTIONS: PlaySection[] = [
   {
     id: 'economy', label: 'Economy', summary: 'Who sells what, at what price and stock, and what they buy back.',
     rows: PROVIDERS,
-    read: (draft) => rowsOf(draft.economy?.providers),
+    read: (draft) => asRecords(draft.economy?.providers),
     write: (draft, rows) => ({ ...draft, economy: { ...draft.economy, providers: rows as never } }),
   },
   {
     id: 'routines', label: 'Routines', summary: 'Where each person is through the day, and what they are after.',
     rows: ROUTINES,
-    read: (draft) => rowsOf(draft.routines),
+    read: (draft) => asRecords(draft.routines),
     write: (draft, rows) => ({ ...draft, routines: rows as never }),
   },
   {
     id: 'knowledge', label: 'Knowledge', summary: 'What each person knows, and on what terms they tell it.',
     rows: KNOWLEDGE,
-    read: (draft) => rowsOf(draft.knowledge),
+    read: (draft) => asRecords(draft.knowledge),
     write: (draft, rows) => ({ ...draft, knowledge: rows as never }),
   },
   {
     id: 'pressures', label: 'Pressures', summary: 'The forces the world’s clock moves, and what eases or worsens them.',
     rows: PRESSURES,
-    read: (draft) => rowsOf(draft.pressures),
+    read: (draft) => asRecords(draft.pressures),
     write: (draft, rows) => ({ ...draft, pressures: rows as never }),
   },
   {
     id: 'bestiary', label: 'Bestiary', summary: 'How the world’s creatures fight, and what they drop.',
     rows: BESTIARY,
-    read: (draft) => rowsOf(draft.bestiary),
+    read: (draft) => asRecords(draft.bestiary),
     write: (draft, rows) => ({ ...draft, bestiary: rows as never }),
   },
   {
@@ -732,19 +729,19 @@ export const PLAY_SECTIONS: PlaySection[] = [
   {
     id: 'quests', label: 'Quests', summary: 'What each quest takes, step by step, and where it branches; a quest left out is done by reaching its places.',
     rows: QUESTS,
-    read: (draft) => rowsOf(draft.quests),
+    read: (draft) => asRecords(draft.quests),
     write: (draft, rows) => ({ ...draft, quests: rows as never }),
   },
   {
     id: 'brokers', label: 'Brokers', summary: 'Who hands out paid work: a guild, a fixer, a notice board. Empty: the world\u2019s genre gives one at launch.',
     rows: BROKERS,
-    read: (draft) => rowsOf((draft as Record<string, unknown>).brokers),
+    read: (draft) => asRecords((draft as Record<string, unknown>).brokers),
     write: (draft, rows) => ({ ...draft, brokers: rows as never }),
   },
   {
     id: 'watch', label: 'Watch', summary: 'Who keeps the peace, where their cells are, and the court that hears a case. Empty: nobody is the law.',
     rows: WATCH,
-    read: (draft) => rowsOf((draft as Record<string, unknown>).watch).map(watchRow),
+    read: (draft) => asRecords((draft as Record<string, unknown>).watch).map(watchRow),
     write: (draft, rows) => ({ ...draft, watch: rows as never }),
   },
   {
@@ -756,13 +753,13 @@ export const PLAY_SECTIONS: PlaySection[] = [
   {
     id: 'fact_effects', label: 'Consequences', summary: 'What the world’s facts change: prices, places, people, standing and quests (EV-1).',
     rows: FACT_EFFECTS,
-    read: (draft) => rowsOf((draft as Record<string, unknown>).fact_effects).map(effectRow),
+    read: (draft) => asRecords((draft as Record<string, unknown>).fact_effects).map(effectRow),
     write: (draft, rows) => ({ ...draft, fact_effects: rows.map(storedEffect) as never }),
   },
   {
     id: 'deed_facts', label: 'Deeds', summary: 'What the hero does to someone outside a quest, and the facts it leaves, now or days later. Each counts once in a campaign.',
     rows: DEED_FACTS,
-    read: (draft) => rowsOf((draft as Record<string, unknown>).deed_facts),
+    read: (draft) => asRecords((draft as Record<string, unknown>).deed_facts),
     write: (draft, rows) => ({ ...draft, deed_facts: rows as never }),
   },
   ...PROFESSION_SECTIONS,

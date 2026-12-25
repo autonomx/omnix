@@ -1,5 +1,6 @@
 import type { RpgPlaySectionsDraft } from './api/rpgWorldPlaySectionsClient';
 import type { PlayField, PlayRow, PlayRows } from './rpgPlaySectionFields';
+import { asRecord } from './rpgValues';
 
 /**
  * A world's words for word (news-and-reputation.md, section 12) as one row: what its people call each fame level and
@@ -35,31 +36,27 @@ export const WORD_ROWS: PlayRows = {
   max: 1,
 };
 
-function asRow(value: unknown): PlayRow {
-  return value && typeof value === 'object' && !Array.isArray(value) ? value as PlayRow : {};
-}
-
 function filled(value: unknown): Record<string, string> {
-  return Object.fromEntries(Object.entries(asRow(value)).map(([key, word]) => [key, String(word ?? '').trim()])
+  return Object.fromEntries(Object.entries(asRecord(value)).map(([key, word]) => [key, String(word ?? '').trim()])
     .filter(([, word]) => word));
 }
 
 /** The draft's words as the form's one row (none when the world wrote none). */
 export function readWord(draft: RpgPlaySectionsDraft): PlayRow[] {
-  const words = asRow((draft as Record<string, unknown>).word);
+  const words = asRecord((draft as Record<string, unknown>).word);
   if (!Object.keys(words).length) return [];
-  const means = words.means ? asRow(words.means) : null;
+  const means = words.means ? asRecord(words.means) : null;
   return [{
     crier: String(words.crier ?? ''),
-    levels: { ...blankWords(LEVELS), ...asRow(words.levels) },
-    traits: { ...blankWords(TRAITS), ...asRow(words.traits) },
+    levels: { ...blankWords(LEVELS), ...asRecord(words.levels) },
+    traits: { ...blankWords(TRAITS), ...asRecord(words.traits) },
     means: means && { ...means, coverage: Array.isArray(means.coverage) ? means.coverage : [] },
   }];
 }
 
 /** The row as the server keeps it: only the words written; no row (or nothing written) removes the world's words. */
 export function writeWord(draft: RpgPlaySectionsDraft, rows: PlayRow[]): RpgPlaySectionsDraft {
-  const row = asRow(rows[0]);
+  const row = asRecord(rows[0]);
   const word: Record<string, unknown> = {};
   const crier = String(row.crier ?? '').trim();
   if (crier) word.crier = crier;
@@ -68,7 +65,7 @@ export function writeWord(draft: RpgPlaySectionsDraft, rows: PlayRow[]): RpgPlay
   const traits = filled(row.traits);
   if (Object.keys(traits).length) word.traits = traits;
   if (row.means) {
-    const means = asRow(row.means);
+    const means = asRecord(row.means);
     const coverage = Array.isArray(means.coverage) ? means.coverage.filter(Boolean) : [];
     const divisor = Math.round(Number(means.divisor ?? 1));
     word.means = { name: String(means.name ?? '').trim(), divisor: Number.isFinite(divisor) ? Math.min(30, Math.max(1, divisor)) : 1,

@@ -1,4 +1,4 @@
-import { firstString, recordValue } from './rpgUiRecords';
+import { firstString, recordsOf, recordValue } from './rpgUiRecords';
 
 /** The work open on the place the hero is in, in words: what is done, how far it is, what it waits for, who pays. */
 export interface RpgPlaceWorkPreview {
@@ -69,7 +69,7 @@ export interface RpgWorkHerePreview {
 
 /** The campaign view's ``works_here``. */
 export function buildWorksHere(session: Record<string, unknown> | undefined): RpgWorkHerePreview[] {
-  return records(session?.works_here).flatMap((row) => {
+  return recordsOf(session?.works_here).flatMap((row) => {
     const id = firstString(row.id);
     const name = firstString(row.name);
     if (!id || !name) return [];
@@ -98,17 +98,17 @@ export interface RpgPlotsPreview {
 export function buildPlots(session: Record<string, unknown> | undefined): RpgPlotsPreview | undefined {
   const row = recordValue(session?.plots);
   if (!row) return undefined;
-  const plots = records(row.plots).flatMap((plot) => {
+  const plots = recordsOf(row.plots).flatMap((plot) => {
     const id = firstString(plot.id);
     const where = firstString(plot.where);
     return id && where ? [{ id, where, offers: buildOffers(plot.offers) }] : [];
   });
-  const kinds = records(row.kinds).flatMap((kind) => {
+  const kinds = recordsOf(row.kinds).flatMap((kind) => {
     const name = firstString(kind.kind);
     return name ? [{ kind: name, plot: firstString(kind.plot) ?? '', building: firstString(kind.building) ?? '',
       least: firstString(kind.least) ?? '' }] : [];
   });
-  const gifts = records(row.gifts).flatMap((gift) => {
+  const gifts = recordsOf(row.gifts).flatMap((gift) => {
     const kind = firstString(gift.kind);
     const name = firstString(gift.name);
     return kind && name ? [{ kind, name, cost: firstString(gift.cost) ?? '', least: firstString(gift.least) ?? '',
@@ -129,7 +129,7 @@ export interface RpgSettlementWorksPreview {
 /** The campaign view's ``settlement_works``; undefined where there is none. */
 export function buildSettlementWorks(session: Record<string, unknown> | undefined): RpgSettlementWorksPreview | undefined {
   const row = recordValue(session?.settlement_works);
-  const stands = records(row?.stands).flatMap((work) => {
+  const stands = recordsOf(row?.stands).flatMap((work) => {
     const name = firstString(work.name);
     return name ? [{ name, outOfUse: work.out_of_use === true }] : [];
   });
@@ -174,7 +174,7 @@ export interface RpgOwnedPreview {
 
 /** The campaign view's ``holdings`` and ``my_works``; undefined for a hero with neither. */
 export function buildOwned(session: Record<string, unknown> | undefined): RpgOwnedPreview | undefined {
-  const holdings = records(session?.holdings).flatMap((row) => {
+  const holdings = recordsOf(session?.holdings).flatMap((row) => {
     const id = firstString(row.id);
     const kind = firstString(row.kind);
     return id && kind ? [{ id, kind, tenure: firstString(row.tenure) ?? '', name: firstString(row.name) ?? '',
@@ -182,7 +182,7 @@ export function buildOwned(session: Record<string, unknown> | undefined): RpgOwn
       costs: firstString(row.costs) || undefined, owed: firstString(row.owed) || undefined,
       rooms: firstString(row.rooms) || undefined, offers: buildOffers(row.offers) }] : [];
   });
-  const works = records(session?.my_works).flatMap((row) => {
+  const works = recordsOf(session?.my_works).flatMap((row) => {
     const id = firstString(row.id);
     const name = firstString(row.name);
     return id && name ? [{ id, name, town: firstString(row.town) ?? '', far: firstString(row.far) ?? '',
@@ -193,16 +193,10 @@ export function buildOwned(session: Record<string, unknown> | undefined): RpgOwn
 }
 
 export function buildOffers(value: unknown): RpgBuildOfferPreview[] {
-  return records(value).flatMap((row) => {
+  return recordsOf(value).flatMap((row) => {
     const label = firstString(row.label);
     const command = firstString(row.command);
     return label && command ? [{ label, command, card: recordValue(row.card) }] : [];
   });
 }
 
-function records(value: unknown): Record<string, unknown>[] {
-  return (Array.isArray(value) ? value : []).flatMap((row) => {
-    const record = recordValue(row);
-    return record ? [record] : [];
-  });
-}

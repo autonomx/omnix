@@ -1,5 +1,6 @@
 import type { RpgPlaySectionsDraft } from './api/rpgWorldPlaySectionsClient';
 import type { NameOf, PlayField, PlayRow, PlayRows, PlaySection } from './rpgPlaySectionFields';
+import { asRecord, asRecords } from './rpgValues';
 
 /**
  * A world's professions (professions.md, section 11), one section of its draft in five lists: its recipes, its special
@@ -16,8 +17,6 @@ const LEVELS: Array<[string, string]> = [
 const RICH: Array<[string, string]> = [['poor', 'Little'], ['fair', 'Some'], ['rich', 'Much']];
 const SHARES = 1000;
 
-const asRow = (value: unknown): PlayRow => (value && typeof value === 'object' && !Array.isArray(value) ? value as PlayRow : {});
-const asRows = (value: unknown): PlayRow[] => (Array.isArray(value) ? value as PlayRow[] : []);
 /** A choice that can be left to the game: chosen as nothing, kept as ``null``. */
 const orNull = (key: string): Pick<PlayField, 'edit'> => ({ edit: (row, next) => ({ ...row, [key]: next || null }) });
 
@@ -45,10 +44,10 @@ const EXACT: PlayRows = {
 
 const RECIPES: PlayRows = {
   fields: [
-    { key: 'makes', label: 'Makes', kind: 'ref', refs: ['items'], read: (row) => asRow(row.makes).item_id,
-      edit: (row, next) => ({ ...row, makes: { quantity: 1, ...asRow(row.makes), item_id: next } }) },
+    { key: 'makes', label: 'Makes', kind: 'ref', refs: ['items'], read: (row) => asRecord(row.makes).item_id,
+      edit: (row, next) => ({ ...row, makes: { quantity: 1, ...asRecord(row.makes), item_id: next } }) },
     { key: 'quantity', label: 'How many (one piece of gear; up to 20 of a thing that is used up; up to 10 bundles of shots)', kind: 'number', min: 1, max: 20,
-      read: (row) => asRow(row.makes).quantity ?? 1, edit: (row, next) => ({ ...row, makes: { ...asRow(row.makes), quantity: next } }) },
+      read: (row) => asRecord(row.makes).quantity ?? 1, edit: (row, next) => ({ ...row, makes: { ...asRecord(row.makes), quantity: next } }) },
     { key: 'trade', label: 'Trade', kind: 'ref', refs: ['making_trades'], optional: 'The usual one for such a thing', ...orNull('trade') },
     { key: 'level', label: 'Made by', kind: 'select', options: LEVELS, nullable: 'As its rarity asks',
       read: (row) => (row.level === '' ? 'anybody' : row.level), edit: (row, next) => ({ ...row, level: next === 'anybody' ? '' : next || null }) },
@@ -63,7 +62,7 @@ const RECIPES: PlayRows = {
     makes: { item_id: '', quantity: 1 }, trade: null, level: null, station: null, hours: null,
     goods: [{ group: '', share: SHARES }], items: [], known: false, note: '',
   }),
-  title: (row, name) => name(asRow(row.makes).item_id),
+  title: (row, name) => name(asRecord(row.makes).item_id),
   add: 'Add recipe',
 };
 
@@ -96,7 +95,7 @@ const YIELDS: PlayRows = {
     { key: 'goods', label: 'What its ground gives (nothing here: it gives nothing at all)', kind: 'list', rows: PLACE_GOODS },
   ],
   blank: () => ({ place: '', goods: [{ good: '', rich: 'fair' }] }),
-  title: (row, name) => `${name(row.place)} — ${asRows(row.goods).map((good) => name(good.good).toLowerCase()).join(', ') || 'nothing'}`,
+  title: (row, name) => `${name(row.place)} — ${asRecords(row.goods).map((good) => name(good.good).toLowerCase()).join(', ') || 'nothing'}`,
   add: 'Add a place',
 };
 
@@ -142,12 +141,12 @@ function tradeName(trade: unknown): string {
 }
 
 /** The draft's section, or an empty one: a draft from before professions has none. */
-const section = (draft: RpgPlaySectionsDraft): PlayRow => asRow((draft as Record<string, unknown>).professions);
+const section = (draft: RpgPlaySectionsDraft): PlayRow => asRecord((draft as Record<string, unknown>).professions);
 
 function part(id: PlaySection['id'], key: string, label: string, summary: string, rows: PlayRows): PlaySection {
   return {
     id, label, summary, rows, published: 'professions',
-    read: (draft) => asRows(section(draft)[key]),
+    read: (draft) => asRecords(section(draft)[key]),
     write: (draft, next) => ({ ...draft, professions: { ...section(draft), [key]: next } as never }),
   };
 }
@@ -160,7 +159,7 @@ export const PROFESSION_SECTIONS: PlaySection[] = [
   {
     id: 'trade_words', label: 'Trade names', summary: 'What the trades are called in this world. One left out keeps its usual name.', published: 'professions',
     rows: TRADE_WORDS,
-    read: (draft) => Object.entries(asRow(section(draft).trade_words)).map(([trade, word]) => ({ trade, word })),
+    read: (draft) => Object.entries(asRecord(section(draft).trade_words)).map(([trade, word]) => ({ trade, word })),
     write: (draft, rows) => {
       const words = Object.fromEntries(rows.map((row) => [String(row.trade), String(row.word ?? '')]));
       if (Object.keys(words).length !== rows.length) return draft;  // a trade has one word

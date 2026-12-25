@@ -3,6 +3,7 @@ import type { HermesRpgSuggestion } from './api/hermesClient';
 import { rpgTurnOutputText } from './rpgStoryState';
 import type { RpgQuickActionPreview, RpgStoryMessagePreview } from './rpgUiTypes';
 import type { RpgJoinedChatter } from './useRpgAddressee';
+import { asList, asRecord } from './rpgValues';
 
 export interface RpgFormValues {
   sessionId: string;
@@ -67,14 +68,6 @@ export function timestampMs(value?: string | null): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function recordValue(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
-}
-
-function arrayValue(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : [];
-}
-
 function firstString(...values: unknown[]): string | null {
   for (const value of values) {
     if (typeof value === 'string' && value.trim()) {
@@ -99,18 +92,18 @@ function cleanSubmittedTurnResponse(response: string | null): string | null {
 }
 
 function submittedTurnResponseContent(job: JobRecord | undefined): string | null {
-  const output = arrayValue(job?.output_refs)
-    .map(recordValue)
+  const output = asList(job?.output_refs)
+    .map(asRecord)
     .find((candidate) => firstString(candidate.type, candidate.kind) === 'rpg_turn_response');
   return cleanSubmittedTurnResponse(rpgTurnOutputText(output) ?? null);
 }
 
 function submittedTurnCommand(job: JobRecord | undefined): string | null {
-  return firstString(recordValue(job?.input_payload).command);
+  return firstString(asRecord(job?.input_payload).command);
 }
 
 function submittedTurnSessionId(job: JobRecord | undefined): string | null {
-  return firstString(recordValue(job?.input_ref).session_id);
+  return firstString(asRecord(job?.input_ref).session_id);
 }
 
 function inferSubmittedResponseSpeaker(response: string): string {
@@ -147,8 +140,8 @@ export function isRpgTurnJobType(type: string): boolean {
 
 function submittedTurnInteractionId(job: JobRecord): string | undefined {
   for (const output of job.output_refs ?? []) {
-    const record = recordValue(output);
-    const turnResponse = recordValue(record.turn_response);
+    const record = asRecord(output);
+    const turnResponse = asRecord(record.turn_response);
     const interactionId = firstString(turnResponse.interaction_id, record.interaction_id);
     if (interactionId) return interactionId;
   }

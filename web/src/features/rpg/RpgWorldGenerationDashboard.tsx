@@ -20,6 +20,7 @@ import {
 import { RpgWorldProfilePreview } from './RpgWorldProfilePreview';
 import './RpgWorldGenerationDashboardDesign.css';
 import './RpgWorldGenerationReview.css';
+import { asRecord, humanize } from './rpgValues';
 
 interface RpgWorldGenerationDashboardProps {
   generation?: RpgWorldGenerationRun | Record<string, never>;
@@ -36,12 +37,6 @@ interface RetryRequest {
   retryScopes?: Record<string, Record<string, unknown>>;
 }
 
-function record(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : {};
-}
-
 function stringArray(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === 'string' && Boolean(item))
@@ -50,10 +45,6 @@ function stringArray(value: unknown): string[] {
 
 function splitValues(value: string): string[] {
   return value.split(/[\n,]/).map((item) => item.trim()).filter(Boolean);
-}
-
-function label(value: string): string {
-  return value.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 function statusIcon(status: string): string {
@@ -132,8 +123,8 @@ function resultDetails(result: RpgWorldGenerationTopicResult | undefined, entity
     const count = findingCount(result);
     return `Accepted with ${count} unresolved finding${count === 1 ? '' : 's'}`;
   }
-  if (result.decision) return `Decision: ${label(result.decision.decision)}`;
-  return result.validation.reason_codes.map(label).join(', ') || `${entityCount || 0} entries`;
+  if (result.decision) return `Decision: ${humanize(result.decision.decision)}`;
+  return result.validation.reason_codes.map(humanize).join(', ') || `${entityCount || 0} entries`;
 }
 
 function AnalyticsGroup({ title, values }: { title: string; values: Record<string, number> }) {
@@ -143,7 +134,7 @@ function AnalyticsGroup({ title, values }: { title: string; values: Record<strin
     <div className="rpg-generation-review-analytics-group">
       <h4>{title}</h4>
       <div className="rpg-generation-review-reasons">
-        {rows.map(([key, count]) => <span key={key}><strong>{label(key)}</strong><b>{count}</b></span>)}
+        {rows.map(([key, count]) => <span key={key}><strong>{humanize(key)}</strong><b>{count}</b></span>)}
       </div>
     </div>
   );
@@ -184,11 +175,11 @@ export function RpgWorldGenerationDashboard({
   const [retryInstructions, setRetryInstructions] = useState('');
   const panelRef = useRef<RpgWorldGenerationPanelHandle>(null);
   const run = generation && 'run_id' in generation ? generation as RpgWorldGenerationRun : undefined;
-  const progress = record(run?.progress);
+  const progress = asRecord(run?.progress);
   const reportedActive = new Set(stringArray(progress.active_topic_ids));
   const topicRows = sections.filter((section) => section.supports_generation);
-  const provider = String(record(run?.settings).provider_route ?? 'Not configured');
-  const model = String(record(run?.settings).model ?? 'Not configured');
+  const provider = String(asRecord(run?.settings).provider_route ?? 'Not configured');
+  const model = String(asRecord(run?.settings).model ?? 'Not configured');
   const reviewReady = Boolean(
     run && (run.status === 'review' || progress.generation_complete === true),
   );
@@ -471,8 +462,8 @@ export function RpgWorldGenerationDashboard({
     <div className="rpg-generation-dashboard is-operational-dashboard">
       <RpgWorldProfilePreview onApprovalChange={setProfileApproved} worldId={worldId} />
       <section className="rpg-generation-dashboard-header" aria-label="Generation status dashboard">
-        <div className="rpg-generation-dashboard-title"><span className="rpg-generation-dashboard-emblem" aria-hidden="true">✥</span><div><p className="eyebrow">World forge</p><h2>World Generation</h2><div className="rpg-generation-dashboard-live-status"><strong>{run ? label(run.status) : 'Ready'}</strong><span>·</span><span>{accepted.size} reviewed · {validated.size} validated · {overridden.size} accepted with overrides · {unresolvedFindings} unresolved findings</span><div role="img" aria-label={`${percent} percent complete`}><i style={{ width: `${percent}%` }} /></div><b>{percent}%</b></div></div></div>
-        <aside className="rpg-generation-provider-card"><span>Provider</span><strong>{label(provider)}</strong><span>Model</span><strong>{model || 'Provider default'}</strong><small>{run?.run_id ?? 'No active run'}</small></aside>
+        <div className="rpg-generation-dashboard-title"><span className="rpg-generation-dashboard-emblem" aria-hidden="true">✥</span><div><p className="eyebrow">World forge</p><h2>World Generation</h2><div className="rpg-generation-dashboard-live-status"><strong>{run ? humanize(run.status) : 'Ready'}</strong><span>·</span><span>{accepted.size} reviewed · {validated.size} validated · {overridden.size} accepted with overrides · {unresolvedFindings} unresolved findings</span><div role="img" aria-label={`${percent} percent complete`}><i style={{ width: `${percent}%` }} /></div><b>{percent}%</b></div></div></div>
+        <aside className="rpg-generation-provider-card"><span>Provider</span><strong>{humanize(provider)}</strong><span>Model</span><strong>{model || 'Provider default'}</strong><small>{run?.run_id ?? 'No active run'}</small></aside>
       </section>
 
       <div className="rpg-generation-primary-actions">
@@ -519,12 +510,12 @@ export function RpgWorldGenerationDashboard({
                 return (
                   <div className={`rpg-generation-topic-table-row is-${section.displayStatus}`} role="row" key={section.id}>
                     <div>{selectable ? <input aria-label={`Select ${section.label} for retry`} type="checkbox" checked={selectedReviewTopics.includes(section.id)} onChange={(event) => { const isChecked = event.currentTarget.checked; setSelectedReviewTopics((current) => isChecked ? [...new Set([...current, section.id])] : current.filter((value) => value !== section.id)); }} /> : null}<span className="rpg-generation-topic-icon">{statusIcon(section.displayStatus)}</span><strong>{section.label}</strong></div>
-                    <span className="rpg-generation-topic-status">{label(section.displayStatus)}</span>
+                    <span className="rpg-generation-topic-status">{humanize(section.displayStatus)}</span>
                     <span className="rpg-generation-topic-details">
                       <span>{resultDetails(result, section.entity_count || 0)}</span>
                       {section.dependencies.length ? (
-                        <small title={`Depends on: ${section.dependencies.map((topicId) => sectionLabels.get(topicId) ?? label(topicId)).join(', ')}`}>
-                          Depends on: {section.dependencies.map((topicId) => sectionLabels.get(topicId) ?? label(topicId)).join(', ')}
+                        <small title={`Depends on: ${section.dependencies.map((topicId) => sectionLabels.get(topicId) ?? humanize(topicId)).join(', ')}`}>
+                          Depends on: {section.dependencies.map((topicId) => sectionLabels.get(topicId) ?? humanize(topicId)).join(', ')}
                         </small>
                       ) : null}
                     </span>
@@ -533,7 +524,7 @@ export function RpgWorldGenerationDashboard({
                 );
               })}
             </div>
-          ) : <ol className="rpg-generation-timeline">{rows.map((section) => <li className={`is-${section.displayStatus}`} key={section.id}><span>{statusIcon(section.displayStatus)}</span><div><strong>{section.label}</strong><p>{label(section.displayStatus)}</p></div></li>)}</ol>}
+          ) : <ol className="rpg-generation-timeline">{rows.map((section) => <li className={`is-${section.displayStatus}`} key={section.id}><span>{statusIcon(section.displayStatus)}</span><div><strong>{section.label}</strong><p>{humanize(section.displayStatus)}</p></div></li>)}</ol>}
         </section>
 
         <aside className="rpg-generation-dashboard-side">
@@ -545,10 +536,10 @@ export function RpgWorldGenerationDashboard({
 
       {inspectedResult ? (
         <section className="rpg-generation-review-inspector" aria-label="Generation candidate review">
-          <header><div><p className="eyebrow">Generation result</p><h3>{label(inspectedResult.topic_id)}</h3><span className={`is-${resultStatus(inspectedResult)}`}>{label(resultStatus(inspectedResult) ?? inspectedResult.status)}</span></div><button type="button" onClick={() => setInspectedTopicId('')}>Close</button></header>
+          <header><div><p className="eyebrow">Generation result</p><h3>{humanize(inspectedResult.topic_id)}</h3><span className={`is-${resultStatus(inspectedResult)}`}>{humanize(resultStatus(inspectedResult) ?? inspectedResult.status)}</span></div><button type="button" onClick={() => setInspectedTopicId('')}>Close</button></header>
           <div className="rpg-generation-review-inspector-grid">
-            <article><h4>Validation evidence</h4>{inspectedResult.validation.issues.length ? inspectedResult.validation.issues.map((issue, index) => <div className="rpg-generation-review-issue" key={`${issue.code}-${index}`}><strong>{label(issue.code)}</strong><span>{[issue.entity_id, issue.field_id].filter(Boolean).join(' · ') || inspectedResult.topic_id}</span><p>{issue.message || inspectedResult.validation.summary}</p></div>) : <p>Validation passed with no outstanding findings.</p>}{isOverridden(inspectedResult) ? <p><strong>Waiver:</strong> {inspectedResult.validation.waiver?.reason || 'Accepted with unresolved findings.'}</p> : null}</article>
-            {inspectedResult.failure_artifact ? <article><h4>Failed attempt artifact</h4><p><strong>{label(inspectedResult.failure_artifact.stage)}</strong> · {inspectedResult.failure_artifact.provider || 'provider'} / {inspectedResult.failure_artifact.model || 'default model'}</p>{inspectedResult.failure_artifact.issues.map((issue, index) => <div className="rpg-generation-review-issue" key={`${issue.code}-${index}`}><strong>{label(issue.code)}</strong><span>{issue.path || inspectedResult.topic_id}</span><p>{issue.message}</p></div>)}<small>Response {inspectedResult.failure_artifact.raw_response_bytes.toLocaleString()} bytes · hash {inspectedResult.failure_artifact.raw_response_hash || 'unavailable'}</small>{inspectedResult.failure_artifact.sanitized_excerpt ? <details><summary>Sanitized response excerpt</summary><pre>{inspectedResult.failure_artifact.sanitized_excerpt}</pre></details> : null}</article> : null}
+            <article><h4>Validation evidence</h4>{inspectedResult.validation.issues.length ? inspectedResult.validation.issues.map((issue, index) => <div className="rpg-generation-review-issue" key={`${issue.code}-${index}`}><strong>{humanize(issue.code)}</strong><span>{[issue.entity_id, issue.field_id].filter(Boolean).join(' · ') || inspectedResult.topic_id}</span><p>{issue.message || inspectedResult.validation.summary}</p></div>) : <p>Validation passed with no outstanding findings.</p>}{isOverridden(inspectedResult) ? <p><strong>Waiver:</strong> {inspectedResult.validation.waiver?.reason || 'Accepted with unresolved findings.'}</p> : null}</article>
+            {inspectedResult.failure_artifact ? <article><h4>Failed attempt artifact</h4><p><strong>{humanize(inspectedResult.failure_artifact.stage)}</strong> · {inspectedResult.failure_artifact.provider || 'provider'} / {inspectedResult.failure_artifact.model || 'default model'}</p>{inspectedResult.failure_artifact.issues.map((issue, index) => <div className="rpg-generation-review-issue" key={`${issue.code}-${index}`}><strong>{humanize(issue.code)}</strong><span>{issue.path || inspectedResult.topic_id}</span><p>{issue.message}</p></div>)}<small>Response {inspectedResult.failure_artifact.raw_response_bytes.toLocaleString()} bytes · hash {inspectedResult.failure_artifact.raw_response_hash || 'unavailable'}</small>{inspectedResult.failure_artifact.sanitized_excerpt ? <details><summary>Sanitized response excerpt</summary><pre>{inspectedResult.failure_artifact.sanitized_excerpt}</pre></details> : null}</article> : null}
           </div>
           {reviewReady && retryable.has(inspectedResult.topic_id) ? <div className="rpg-generation-review-retry-controls"><label>Retry scope<select value={retryScope} onChange={(event) => setRetryScope(event.currentTarget.value as RetryScope)}><option value="topic">Whole topic</option><option value="entities">Selected entities</option><option value="entity_fields">Selected fields</option></select></label>{retryScope !== 'topic' ? <label>Entity IDs<textarea value={retryEntityIds} onChange={(event) => setRetryEntityIds(event.currentTarget.value)} /></label> : null}{retryScope === 'entity_fields' ? <label>Fields<textarea value={retryFields} onChange={(event) => setRetryFields(event.currentTarget.value)} /></label> : null}<label>Instructions<textarea value={retryInstructions} onChange={(event) => setRetryInstructions(event.currentTarget.value)} /></label><button type="button" onClick={retryInspectedTopic}>Retry this scope</button></div> : null}
         </section>

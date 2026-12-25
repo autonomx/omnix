@@ -7,6 +7,7 @@ import {
   type RpgWorldProfileReview,
 } from './api/rpgWorldProfileClient';
 import './RpgWorldProfilePreview.css';
+import { humanize } from './rpgValues';
 
 interface RpgWorldProfilePreviewProps {
   onApprovalChange?: (approved: boolean) => void;
@@ -24,10 +25,6 @@ const IMAGE_ROLES = [
   'cover',
   'map',
 ];
-
-function statusLabel(value: string): string {
-  return value.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
 
 function profileFromReview(review?: RpgWorldProfileReview): RpgWorldGenreProfile | undefined {
   const candidate = review?.profile;
@@ -187,7 +184,7 @@ export function RpgWorldProfilePreview({ onApprovalChange, worldId }: RpgWorldPr
           </div>
           <p>Review the topic catalogue, presentation type, image role and generation size before any world lore is created.</p>
         </div>
-        <span className="rpg-profile-preview-status">{statusLabel(status)}</span>
+        <span className="rpg-profile-preview-status">{humanize(status)}</span>
       </header>
 
       <div id={detailsId} hidden={collapsed}>
@@ -265,7 +262,7 @@ export function RpgWorldProfilePreview({ onApprovalChange, worldId }: RpgWorldPr
                       value={String(presentation.image_role ?? 'none')}
                       onChange={(event) => updatePresentation(index, { image_role: event.currentTarget.value })}
                     >
-                      {IMAGE_ROLES.map((role) => <option key={role} value={role}>{statusLabel(role)}</option>)}
+                      {IMAGE_ROLES.map((role) => <option key={role} value={role}>{humanize(role)}</option>)}
                     </select>
                   </label>
                   <div role="cell" className="rpg-profile-range-inputs">

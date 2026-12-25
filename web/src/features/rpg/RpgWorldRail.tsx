@@ -18,6 +18,7 @@ import { LOADING_LOCATION } from './rpgUiState';
 import type { RpgCheckpointSummaryPreview, RpgHerePreview, RpgJobCardPreview, RpgPersonHerePreview, RpgSaidOfYouPreview, RpgSessionSummaryPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
 import './RpgVisualAssets.css';
 import './RpgWorldRail.css';
+import { asRecord } from './rpgValues';
 
 /** The conditions that change what the hero does now; the rest are in the World panel. */
 const NEAR_CONDITIONS: ReadonlySet<string> = new Set(['Weather', 'Temperature', 'Light', 'Hazards']);
@@ -254,9 +255,9 @@ export function RpgWorldRail({
     queryFn: () => rpgSessionClient.getRpgSession(selectedSessionSummary.id),
     enabled: Boolean(selectedSessionSummary.id.trim()),
   });
-  const sessionRecord = recordValue(liveSessionQuery.data?.session);
-  const stateRecord = recordValue(sessionRecord.state);
-  const mapStateRecord = recordValue(stateRecord.map_state);
+  const sessionRecord = asRecord(liveSessionQuery.data?.session);
+  const stateRecord = asRecord(sessionRecord.state);
+  const mapStateRecord = asRecord(stateRecord.map_state);
   const queriedMapId = typeof mapStateRecord.current_map_id === 'string' ? mapStateRecord.current_map_id.trim() : '';
   const activeMapId = currentMapId?.trim() || queriedMapId;
   const [visibleJobCards, visibleAssets] = [jobCards.slice(0, 3), rpgAssets.slice(0, 3)];
@@ -441,6 +442,3 @@ function RpgRailMapCard({ activeMapId, revision, selectedSessionSummary, session
   );
 }
 
-function recordValue(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
-}

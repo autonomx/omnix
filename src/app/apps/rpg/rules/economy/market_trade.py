@@ -22,6 +22,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import MarketGoodsMoved
+from app.apps.rpg.foundation.state.reads import quest_rows as _quests
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.economy import figures as F, quotes
 from app.apps.rpg.rules.economy.markets import economy_of
@@ -347,3 +348,18 @@ __all__ = ["STALL_GUARANTEE", "active", "ask_for", "ask_split", "asking_at", "bo
            "is_market_offer", "least_at_stalls",
            "licence_bought", "licence_due", "market_here", "market_name", "model_of", "payee", "reward_paid",
            "service_level", "stall_draw", "stall_price", "taxed", "today"]
+
+
+def last_offered(simulation: Mapping[str, Any], source: str) -> dict[tuple[str, str], int]:
+    """The day each market and group last offered work of the kind ``source`` (a haul, a shortage), by quest row or a
+    broker's opportunity (guilds-and-fixers.md, 7)."""
+    from app.apps.rpg.rules.brokers import state as brokers_state
+
+    recent = {(_s(_d(q.get(source)).get("market")), _s(_d(q.get(source)).get("group"))): _int(_d(q.get(source)).get("day"))
+              for q in _quests(simulation) if _d(q.get(source))}
+    for row in brokers_state.opportunities(simulation).values():
+        facts = _d(row.get("facts"))
+        if row.get("source") == source and row.get("state") in {"open", "claimed"}:
+            key = (_s(facts.get("market")), _s(facts.get("group")))
+            recent[key] = max(recent.get(key, 0), _int(facts.get("day")))
+    return recent

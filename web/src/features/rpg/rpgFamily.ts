@@ -1,4 +1,4 @@
-import { firstArray, firstString, recordValue } from './rpgUiRecords';
+import { recordsOf, recordValue, textOf, textsOf } from './rpgUiRecords';
 
 /** The hero's household and the family acts open now (docs/rpg/design/family.md, sections 12 and 17). */
 export interface RpgFamilyCardPreview {
@@ -14,10 +14,6 @@ export interface RpgFamilyCardPreview {
   acts: Array<{ label: string; command: string }>;
 }
 
-const text = (value: unknown): string => firstString(value) ?? '';
-const texts = (value: unknown): string[] => firstArray(value).map(text).filter(Boolean);
-const records = (value: unknown): Record<string, unknown>[] =>
-  firstArray(value).flatMap((row) => (recordValue(row) ? [recordValue(row) as Record<string, unknown>] : []));
 
 /** The campaign view's ``family_card`` as the World panel shows it; undefined for a hero with no household or kin. */
 export function buildFamilyCard(session: Record<string, unknown> | undefined): RpgFamilyCardPreview | undefined {
@@ -26,18 +22,18 @@ export function buildFamilyCard(session: Record<string, unknown> | undefined): R
   const home = recordValue(card.home);
   const tree = recordValue(card.tree) ?? {};
   const branches = (['parents', 'siblings', 'partner', 'children'] as const)
-    .flatMap((branch) => (texts(tree[branch]).length ? [[branch, texts(tree[branch])] as const] : []));
+    .flatMap((branch) => (textsOf(tree[branch]).length ? [[branch, textsOf(tree[branch])] as const] : []));
   return {
-    ...(home ? { home: { place: text(home.place), ...(text(home.keeper) ? { keeper: text(home.keeper) } : {}) } } : {}),
-    children: records(card.children).map((row) => ({
-      name: text(row.name), stage: text(row.stage), ...(text(row.care) ? { care: text(row.care) } : {}),
+    ...(home ? { home: { place: textOf(home.place), ...(textOf(home.keeper) ? { keeper: textOf(home.keeper) } : {}) } } : {}),
+    children: recordsOf(card.children).map((row) => ({
+      name: textOf(row.name), stage: textOf(row.stage), ...(textOf(row.care) ? { care: textOf(row.care) } : {}),
       ...(row.unnamed === true ? { unnamed: true } : {}),
     })),
     tree: Object.fromEntries(branches),
-    ...(text(card.bond) ? { bond: text(card.bond) } : {}),
-    carers: texts(card.carers),
-    requests: texts(card.requests),
-    feuds: texts(card.feuds),
-    acts: records(card.acts).map((row) => ({ label: text(row.label), command: text(row.command) })).filter((row) => row.label && row.command),
+    ...(textOf(card.bond) ? { bond: textOf(card.bond) } : {}),
+    carers: textsOf(card.carers),
+    requests: textsOf(card.requests),
+    feuds: textsOf(card.feuds),
+    acts: recordsOf(card.acts).map((row) => ({ label: textOf(row.label), command: textOf(row.command) })).filter((row) => row.label && row.command),
   };
 }

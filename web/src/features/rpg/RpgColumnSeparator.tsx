@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { rootFontPx } from './useRpgLayout';
 
 export interface RpgColumnSeparatorProps {
   /** The separator's own name, e.g. "Resize the hero column". */
@@ -16,11 +17,6 @@ export interface RpgColumnSeparatorProps {
   onChange: (rem: number) => void;
   /** Home or a double-click: back to the default. */
   onReset: () => void;
-}
-
-function rootFontPx(): number {
-  const size = Number.parseFloat(window.getComputedStyle(document.documentElement).fontSize);
-  return Number.isFinite(size) && size > 0 ? size : 16;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));

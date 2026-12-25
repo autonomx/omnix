@@ -132,7 +132,8 @@ def _creature_pressures(simulation: Mapping[str, Any], world_model: Mapping[str,
     return out
 
 
-def _measure(simulation: Mapping[str, Any], region: str, name: str) -> int:
+def region_measure(simulation: Mapping[str, Any], region: str, name: str) -> int:
+    """A region's causal measure (0-100), 50 where the runtime keeps none."""
     cell = _d(_d(_d(_d(simulation.get("causal_world_runtime")).get("state")).get("cells")).get(region))
     value = _d(cell.get("values")).get(name)
     return max(0, min(100, int(value))) if isinstance(value, (int, float)) and not isinstance(value, bool) \
@@ -183,7 +184,7 @@ def conditions(simulation: Mapping[str, Any], world_model: Mapping[str, Any], mo
         gates = sorted({_s(row.get("a")), _s(row.get("b"))} & shut)
         journeys = {}
         for end in (_s(row.get("a")), _s(row.get("b"))):
-            access = _measure(simulation, _s(_d(places.get(end)).get("region")), "trade_access")
+            access = region_measure(simulation, _s(_d(places.get(end)).get("region")), "trade_access")
             journeys[end] = max(1, access * F.JOURNEYS_AT_NORMAL // F.NORMAL_MEASURE)
         out[key] = {"danger": danger, "open": is_open, "journeys": journeys, **({"shut": gates} if gates else {})}
     return out

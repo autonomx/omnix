@@ -4,75 +4,38 @@ import {
 } from './api/rpgWorldLibraryClient';
 import type { RpgCampaignCharacterStepProps } from './RpgCampaignCharacterStep';
 import { creedChoicesFor, startingItemChoicesFor } from './RpgStartingChoices';
+import { asList, asRecord, asText, humanizeIdTail } from './rpgValues';
+import { latestScenarioRevision, matchingRelease } from './rpgWorldAuthoringData';
 
 /** An opening of a world in the library, as the character step needs it, and its launch with the hero made there. */
 
 type RpgWorldDetail = Awaited<ReturnType<typeof rpgWorldLibraryClient.detail>>;
-
-function record(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : {};
-}
-
-function number(value: unknown, fallback = 0): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
-}
-
-function array(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : [];
-}
-
-function text(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
-}
-
-function humanizeId(value: string): string {
-  const tail = value.split(':').pop() ?? value;
-  return tail.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
 
 function scenarioLocationLabel(
   detail: RpgWorldDetail,
   scenario: RpgScenarioSummary,
   revision: RpgScenarioRevision,
 ): string {
-  const locationId = text(record(revision.document).starting_location_id)
-    || text(record(scenario.metadata).starting_location);
+  const locationId = asText(asRecord(revision.document).starting_location_id)
+    || asText(asRecord(scenario.metadata).starting_location);
   if (!locationId) return 'Published scenario location';
 
   for (const topic of detail.topics) {
-    const content = record(topic.content);
-    for (const value of [...array(content.entities), ...array(content.locations)]) {
-      const row = record(value);
-      const candidateId = text(row.location_id) || text(row.id) || text(row.entity_id);
+    const content = asRecord(topic.content);
+    for (const value of [...asList(content.entities), ...asList(content.locations)]) {
+      const row = asRecord(value);
+      const candidateId = asText(row.location_id) || asText(row.id) || asText(row.entity_id);
       if (candidateId === locationId) {
-        const label = text(row.name) || text(row.title);
+        const label = asText(row.name) || asText(row.title);
         if (label) return label;
       }
     }
   }
-  return humanizeId(locationId);
-}
-
-function latestScenarioRevision(revisions: RpgScenarioRevision[]): RpgScenarioRevision | undefined {
-  return [...revisions].sort((left, right) => right.revision - left.revision)[0];
-}
-
-function matchingRelease(
-  releases: RpgWorldRelease[],
-  scenarioRevision: RpgScenarioRevision | undefined,
-): RpgWorldRelease | undefined {
-  if (!scenarioRevision) return undefined;
-  const compatibleRelease = number(record(scenarioRevision.document).compatible_release);
-  return releases.find((release) => (
-    release.world_revision === scenarioRevision.world_revision
-    && (!compatibleRelease || release.release === compatibleRelease)
-  ));
+  return humanizeIdTail(locationId);
 }
 
 function releaseIsLaunchReady(release: RpgWorldRelease | undefined): boolean {
-  return Boolean(record(record(release?.document).certification).launch_ready);
+  return Boolean(asRecord(asRecord(release?.document).certification).launch_ready);
 }
 
 /** The world's places by name, for where the hero comes from: its places (or locations) topic's entries, but for those
@@ -80,9 +43,9 @@ function releaseIsLaunchReady(release: RpgWorldRelease | undefined): boolean {
 function worldPlaceNames(topics: RpgWorldDetail['topics']): string[] {
   const names = topics
     .filter((topic) => topic.topic_id === 'places' || topic.topic_id === 'locations')
-    .flatMap((topic) => array(record(topic.content).entities))
-    .filter((entity) => record(entity).visibility !== 'hidden_from_player')
-    .map((entity) => text(record(entity).name) || text(record(entity).title))
+    .flatMap((topic) => asList(asRecord(topic.content).entities))
+    .filter((entity) => asRecord(entity).visibility !== 'hidden_from_player')
+    .map((entity) => asText(asRecord(entity).name) || asText(asRecord(entity).title))
     .filter(Boolean);
   return [...new Set(names)].sort((left, right) => left.localeCompare(right));
 }
@@ -104,7 +67,7 @@ export function publishedOpening(detail: RpgWorldDetail, scenarioId: string): Pu
 
 /** What the character step says of the opening, and the choices the world gives the hero. */
 export function characterStepWorld({ detail, scenario, revision }: PublishedOpening): RpgCampaignCharacterStepProps['publishedWorld'] {
-  const place = text(record(revision.document).starting_location_id) || text(record(scenario.metadata).starting_location);
+  const place = asText(asRecord(revision.document).starting_location_id) || asText(asRecord(scenario.metadata).starting_location);
   return {
     genre: detail.world.genre.replace(/[_-]+/g, ' '),
     location: scenarioLocationLabel(detail, scenario, revision),
@@ -131,7 +94,7 @@ export async function launchOpening({ detail: { world }, scenario, revision, rel
       world_release: release.release,
       player: request.player ?? {},
       gameplay: {
-        campaign_template: text(world.metadata.campaign_template) || request.campaign_template,
+        campaign_template: asText(world.metadata.campaign_template) || request.campaign_template,
         genre: world.genre,
         tone: world.tone,
         background: request.background,

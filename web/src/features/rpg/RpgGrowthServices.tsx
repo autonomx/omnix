@@ -1,6 +1,6 @@
 import type { GrowthTree } from './rpgGrowthModel';
-import { titleCase } from './rpgAbilityOverview';
 import './RpgGrowthServices.css';
+import { titleCase } from './rpgUiRecords';
 
 export interface RpgGrowthServicesProps {
   tree: GrowthTree;

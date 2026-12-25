@@ -32,6 +32,8 @@ import './RpgWorldFinalizedDesign.css';
 import './RpgWorldCompletionDesign.css';
 import './RpgWorldShellDesign.css';
 import './RpgWorldShellInteractions.css';
+import { humanize } from './rpgValues';
+import { worldState } from './rpgWorldAuthoringData';
 
 // Its forms are an author's, so a player entering the RPG does not download them (play-screen-look.md, section 7.1).
 const RpgWorldPlaySectionsPanel = lazyWithRetry(() => import('./RpgWorldPlaySectionsPanel')
@@ -131,18 +133,6 @@ const SECTION_ICONS: Record<string, string> = {
   advanced: '⋯',
 };
 
-function statusLabel(value: string): string {
-  return value.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
-function worldState(world: RpgWorldSummary): string {
-  const generation = world.generation;
-  if (world.status === 'archived') return 'Archived';
-  if (generation?.status === 'running' || generation?.status === 'planned') return 'Generating';
-  if (generation?.status === 'failed') return 'Generation failed';
-  return world.status === 'published' ? 'Published' : 'Draft';
-}
-
 function icon(sectionId: string): string {
   return SECTION_ICONS[sectionId] ?? SECTION_ICONS[sectionId.replace(/s$/, '')] ?? '✦';
 }
@@ -227,7 +217,7 @@ export function RpgWorldEditorShell({
     ?? sections.find((section) => section.id === 'overview')
     ?? ({
       id: sectionId,
-      label: statusLabel(sectionId),
+      label: humanize(sectionId),
       group: 'workspace',
       page_kind: 'document',
       topic_ids: [],
@@ -327,7 +317,7 @@ export function RpgWorldEditorShell({
     sections.filter((section) => section.group === group.id),
   ])), [sections]);
   const currentWorld = manifestQuery.data?.world ?? world;
-  const selectedGroup = GROUPS.find((group) => group.id === selectedSection.group)?.label ?? statusLabel(selectedSection.group);
+  const selectedGroup = GROUPS.find((group) => group.id === selectedSection.group)?.label ?? humanize(selectedSection.group);
   const profileInitial = currentWorld.title.trim().slice(0, 1).toUpperCase() || 'W';
   const searchResults = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -369,7 +359,7 @@ export function RpgWorldEditorShell({
                       onClick={() => navigate(section.id)}
                     >
                       <span className="rpg-world-nav-icon" aria-hidden="true">{icon(section.id)}</span>
-                      <span className="rpg-world-nav-copy"><span>{section.label}</span><small>{statusLabel(section.operational_status)}{section.entity_count ? ` · ${section.entity_count}` : ''}</small></span>
+                      <span className="rpg-world-nav-copy"><span>{section.label}</span><small>{humanize(section.operational_status)}{section.entity_count ? ` · ${section.entity_count}` : ''}</small></span>
                     </button>
                   ))}
                 </section>
@@ -399,7 +389,7 @@ export function RpgWorldEditorShell({
               <span>{selectedGroup}</span>
               <span>›</span>
               <strong>{selectedSection.label}</strong>
-              {entityId ? <><span>›</span><strong>{statusLabel(entityId.split(':').slice(-1)[0])}</strong></> : null}
+              {entityId ? <><span>›</span><strong>{humanize(entityId.split(':').slice(-1)[0])}</strong></> : null}
             </nav>
             <div className="rpg-world-topbar-actions">
               <button aria-expanded={searchOpen} aria-label="Search world" className="rpg-world-icon-button" type="button" onClick={() => { setSearchOpen((value) => !value); setNotificationsOpen(false); }}>⌕</button>
@@ -416,7 +406,7 @@ export function RpgWorldEditorShell({
             <aside className="rpg-world-command-popover is-search" aria-label="Search world sections">
               <label><span>Search this world</span><input autoFocus value={searchQuery} onChange={(event) => setSearchQuery(event.currentTarget.value)} placeholder="Regions, factions, history…" /></label>
               <div>
-                {searchResults.map((candidate) => <button key={candidate.id} type="button" onClick={() => navigate(candidate.id)}><span>{icon(candidate.id)}</span><strong>{candidate.label}</strong><small>{statusLabel(candidate.group)} · {statusLabel(candidate.operational_status)}</small></button>)}
+                {searchResults.map((candidate) => <button key={candidate.id} type="button" onClick={() => navigate(candidate.id)}><span>{icon(candidate.id)}</span><strong>{candidate.label}</strong><small>{humanize(candidate.group)} · {humanize(candidate.operational_status)}</small></button>)}
                 {!searchResults.length ? <p>No matching sections.</p> : null}
               </div>
             </aside>
@@ -425,8 +415,8 @@ export function RpgWorldEditorShell({
           {notificationsOpen ? (
             <aside className="rpg-world-command-popover is-notifications" aria-label="World notifications" ref={notificationsRef}>
               <header><strong>World activity</strong><span>{notificationCount || 'All clear'}</span><button aria-label="Close world activity" className="rpg-world-popover-close" type="button" onClick={() => setNotificationsOpen(false)}>×</button></header>
-              {generationRun ? <button type="button" onClick={() => navigate('generation')}><span>⚙</span><strong>Generation {statusLabel(generationRun.status)}</strong><small>Open run diagnostics and activity.</small></button> : null}
-              {attentionSections.map((candidate) => <button key={candidate.id} type="button" onClick={() => navigate(candidate.id)}><span>{icon(candidate.id)}</span><strong>{candidate.label}</strong><small>{statusLabel(candidate.operational_status)} · {statusLabel(candidate.editorial_status)}</small></button>)}
+              {generationRun ? <button type="button" onClick={() => navigate('generation')}><span>⚙</span><strong>Generation {humanize(generationRun.status)}</strong><small>Open run diagnostics and activity.</small></button> : null}
+              {attentionSections.map((candidate) => <button key={candidate.id} type="button" onClick={() => navigate(candidate.id)}><span>{icon(candidate.id)}</span><strong>{candidate.label}</strong><small>{humanize(candidate.operational_status)} · {humanize(candidate.editorial_status)}</small></button>)}
               {!generationRun && !attentionSections.length ? <p>No generation failures, stale sections, or pending reviews.</p> : null}
             </aside>
           ) : null}

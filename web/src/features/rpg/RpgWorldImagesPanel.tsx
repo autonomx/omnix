@@ -8,6 +8,7 @@ import {
 import { RpgWorldCampaignPictures } from './RpgWorldCampaignPictures';
 import { RpgWorldMapPaint } from './RpgWorldMapPaint';
 import './RpgWorldImagesPanel.css';
+import { humanize } from './rpgValues';
 
 interface RpgWorldImagesPanelProps {
   worldId: string;
@@ -19,10 +20,6 @@ function imageUrl(assetId: string | null | undefined): string | undefined {
 
 function latestAsset(target: RpgWorldImageTarget): string | undefined {
   return target.attempts.find((attempt) => attempt.asset_id)?.asset_id ?? undefined;
-}
-
-function label(value: string): string {
-  return value.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 function imageGenerationProgress(targets: RpgWorldImageTarget[]) {
@@ -202,7 +199,7 @@ export function RpgWorldImagesPanel({ worldId }: RpgWorldImagesPanelProps) {
           <span>Category</span>
           <select aria-label="Image category" value={category} onChange={(event) => setCategory(event.currentTarget.value)}>
             <option value="all">All categories ({targets.length})</option>
-            {categories.map((targetType) => <option key={targetType} value={targetType}>{label(targetType)}</option>)}
+            {categories.map((targetType) => <option key={targetType} value={targetType}>{humanize(targetType)}</option>)}
           </select>
         </label>
         <button className="rpg-secondary-button" type="button" onClick={() => setSelected(visibleTargets.filter((target) => ['missing', 'stale', 'failed'].includes(target.status)).map((target) => target.target_id))}>Select Missing &amp; Stale</button>
@@ -262,8 +259,8 @@ export function RpgWorldImagesPanel({ worldId }: RpgWorldImagesPanelProps) {
               </div>
               <div className="rpg-world-image-copy">
                 <h3>{String(target.metadata.entity_name ?? target.target_id)}</h3>
-                <p>{label(target.target_type)} · {label(target.role)}</p>
-                <div className="rpg-chip-row"><span>{label(target.status)}</span><span>{label(target.review_state)}</span>{target.active_asset_id ? <span>Active</span> : null}</div>
+                <p>{humanize(target.target_type)} · {humanize(target.role)}</p>
+                <div className="rpg-chip-row"><span>{humanize(target.status)}</span><span>{humanize(target.review_state)}</span>{target.active_asset_id ? <span>Active</span> : null}</div>
                 <label className="rpg-world-image-prompt"><span>Prompt</span><textarea aria-label={`Prompt for ${String(target.metadata.entity_name ?? target.target_id)}`} rows={4} value={prompts[target.target_id] ?? target.suggested_prompt} onChange={(event) => {
                   const prompt = event.currentTarget.value;
                   setPrompts((current) => ({ ...current, [target.target_id]: prompt }));
@@ -278,7 +275,7 @@ export function RpgWorldImagesPanel({ worldId }: RpgWorldImagesPanelProps) {
                     <summary>Previous images ({target.attempts.length})</summary>
                     {target.attempts.map((attempt) => (
                       <div key={attempt.job_id}>
-                        <span>{label(attempt.status)}</span>
+                        <span>{humanize(attempt.status)}</span>
                         {attempt.asset_id ? <a href={imageUrl(attempt.asset_id)} target="_blank" rel="noreferrer">Open image</a> : null}
                         {attempt.asset_id ? <button className="rpg-link-button" type="button" disabled={review.isPending || target.active_asset_id === attempt.asset_id} onClick={() => review.mutate({ targetId: target.target_id, reviewState: 'approved', assetId: attempt.asset_id ?? undefined })}>Make active</button> : null}
                         {Object.keys(attempt.error ?? {}).length ? <small>{JSON.stringify(attempt.error)}</small> : null}

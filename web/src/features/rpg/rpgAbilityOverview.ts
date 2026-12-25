@@ -1,5 +1,6 @@
 import type { RpgLaunchResponse } from './api/rpgSessionClient';
 import type { RpgHotbarAbilityPreview } from './rpgUiTypes';
+import { firstArray, firstNumber, recordValue, titleCase } from './rpgUiRecords';
 
 type AbilityStatus = 'unlocked' | 'available' | 'locked';
 
@@ -278,41 +279,11 @@ function numericRecord(value: unknown): Record<string, number> {
   return Object.fromEntries(Object.entries(record).map(([key, amount]) => [key, firstNumber(amount) ?? 0]));
 }
 
-export function recordValue(value: unknown): Record<string, unknown> | undefined {
-  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-    return value as Record<string, unknown>;
-  }
-  return undefined;
-}
-
-function firstArray(...values: unknown[]): unknown[] {
-  for (const value of values) {
-    if (Array.isArray(value)) {
-      return value;
-    }
-  }
-  return [];
-}
-
+/** The first text; unlike rpgUiRecords' firstString, a number is no name. */
 export function firstString(...values: unknown[]): string | undefined {
   for (const value of values) {
     if (typeof value === 'string' && value.trim()) {
       return value;
-    }
-  }
-  return undefined;
-}
-
-export function firstNumber(...values: unknown[]): number | undefined {
-  for (const value of values) {
-    if (typeof value === 'number' && Number.isFinite(value)) {
-      return value;
-    }
-    if (typeof value === 'string' && value.trim()) {
-      const parsed = Number(value.replace(/,/g, ''));
-      if (Number.isFinite(parsed)) {
-        return parsed;
-      }
     }
   }
   return undefined;
@@ -332,12 +303,4 @@ function iconForAbility(purpose: string | undefined, dimensions: string[]): stri
   if (text.includes('damage')) return '⚔';
   if (text.includes('mobility')) return '⇥';
   return '✦';
-}
-
-export function titleCase(value: string | undefined): string {
-  return String(value ?? '')
-    .replace(/[_-]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }

@@ -8,9 +8,10 @@ import { RpgItemPanel } from './RpgItemPanel';
 import type { RpgItemUiAction } from './rpgItemUiState';
 import type { RpgHotbarAbilityPreview } from './rpgUiTypes';
 import type { RpgLoadoutTabsProps } from './RpgLoadoutTabs';
-import { abilityDetail, firstNumber, firstString, formatAbilityCost, recordValue } from './rpgAbilityOverview';
+import { abilityDetail, firstString, formatAbilityCost } from './rpgAbilityOverview';
 import type { AbilityOverview, EffectPreview } from './rpgAbilityOverview';
 import './RpgLoadoutPanels.css';
+import { firstNumber, recordValue } from './rpgUiRecords';
 
 /** An item's icon in its slot: its kind's painted picture in a painted world once one is ready, its drawing otherwise
  * (docs/rpg/design/looks.md). */

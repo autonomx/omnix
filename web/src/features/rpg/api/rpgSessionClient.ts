@@ -5,6 +5,7 @@ import { keepAroundYou } from './rpgTalkClient';
 import { withRpgGenesisContract } from './rpgGenesisPresentation';
 
 import type { components } from './generated';
+import { asRecord, asText } from '../rpgValues';
 export type RpgPlayerOptions = components['schemas']['RpgPlayerOptions'];
 
 export type RpgFeatureOptions = components['schemas']['RpgFeatureOptions'];
@@ -84,14 +85,6 @@ function errorLabel(error: unknown): string {
     return error.message;
   }
   return 'request_failed';
-}
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
-}
-
-function stringValue(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
 }
 
 function isNotFound(error: unknown): boolean {
@@ -322,11 +315,11 @@ async function applyForegroundTurn(request: CreateJobRequest): Promise<{ applied
   if (requestRecord.module !== 'rpg' || requestRecord.type !== 'rpg.turn') {
     return { applied: false, job: null };
   }
-  const sessionId = stringValue(asRecord(requestRecord.input_ref).session_id);
-  const command = stringValue(asRecord(requestRecord.input_payload).command);
+  const sessionId = asText(asRecord(requestRecord.input_ref).session_id);
+  const command = asText(asRecord(requestRecord.input_payload).command);
   const card = asRecord(requestRecord.input_payload).card;
-  const addressee = stringValue(asRecord(requestRecord.input_payload).addressee);
-  const joining = stringValue(asRecord(requestRecord.input_payload).joining);
+  const addressee = asText(asRecord(requestRecord.input_payload).addressee);
+  const joining = asText(asRecord(requestRecord.input_payload).joining);
   const chatter = asRecord(requestRecord.input_payload).chatter as { id: number; lines: number } | undefined;
   if (!sessionId || !command) {
     return { applied: false, job: null };

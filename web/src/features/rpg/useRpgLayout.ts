@@ -13,7 +13,7 @@ export function rpgLayoutFor(widthPx: number, rootFontPx: number): RpgLayout {
   return widthPx >= RPG_DOCKED_MIN_REM * rootFontPx ? 'docked' : 'sheet';
 }
 
-function rootFontPx(): number {
+export function rootFontPx(): number {
   const size = Number.parseFloat(window.getComputedStyle(document.documentElement).fontSize);
   return Number.isFinite(size) && size > 0 ? size : 16;
 }

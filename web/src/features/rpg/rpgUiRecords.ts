@@ -135,6 +135,20 @@ export function firstString(...values: unknown[]): string | undefined {
   return undefined;
 }
 
+/** A value's text, or no text. */
+export function textOf(value: unknown): string {
+  return firstString(value) ?? '';
+}
+
+export function textsOf(value: unknown): string[] {
+  return firstArray(value).map(textOf).filter(Boolean);
+}
+
+/** The rows of a list that are records. */
+export function recordsOf(value: unknown): Record<string, unknown>[] {
+  return firstArray(value).map(recordValue).filter((row) => row !== undefined);
+}
+
 export function firstNumber(...values: unknown[]): number | undefined {
   for (const value of values) {
     if (typeof value === 'number' && Number.isFinite(value)) return value;
@@ -184,8 +198,8 @@ export function initialFor(name: string): string {
   return name.trim().charAt(0).toUpperCase() || 'A';
 }
 
-export function titleCase(value: string): string {
-  return value
+export function titleCase(value: string | undefined): string {
+  return (value ?? '')
     .replace(/[_-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()

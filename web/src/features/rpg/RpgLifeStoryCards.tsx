@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { rpgTalkClient, type RpgUndertakingMoveRequest } from './api/rpgTalkClient';
-import { firstArray, firstString, recordValue } from './rpgUiRecords';
+import { firstArray, recordValue, textOf } from './rpgUiRecords';
 import type { RpgSession } from './rpgUiTypes';
 import './RpgUndertakingCards.css';
 import './RpgLifeStoryCards.css';
@@ -53,23 +53,19 @@ export interface RpgLifeStoryFollowing {
   personNotes: Record<string, string[]>;
 }
 
-function text(value: unknown): string {
-  return firstString(value) ?? '';
-}
-
 function moves(rows: unknown, undertakingId?: string): RpgLifeStoryCardMove[] {
   return firstArray(rows).flatMap((item) => {
     const move = recordValue(item);
-    const name = text(move?.move);
-    const label = text(move?.label);
+    const name = textOf(move?.move);
+    const label = textOf(move?.label);
     if (!move || !name || !label) return [];
     const request: RpgUndertakingMoveRequest = { move: name };
     if (undertakingId) request.undertaking_id = undertakingId;
     for (const key of ['target', 'step', 'choice', 'trouble_id', 'money'] as const) {
-      const value = text(move[key]);
+      const value = textOf(move[key]);
       if (value) request[key] = value;
     }
-    return [{ request, label, cost: text(move.cost) }];
+    return [{ request, label, cost: textOf(move.cost) }];
   });
 }
 
@@ -79,28 +75,28 @@ export function buildLifeStoryCards(session: RpgSession | undefined): RpgLifeSto
   return firstArray(sent?.stories).flatMap((row) => {
     const card = recordValue(row);
     const life = recordValue(card?.life);
-    const id = text(card?.id);
+    const id = textOf(card?.id);
     if (!card || !id) return [];
-    const state = text(card.state);
+    const state = textOf(card.state);
     return [{
       id,
-      who: text(life?.who),
-      name: text(life?.name) || 'Someone',
+      who: textOf(life?.who),
+      name: textOf(life?.name) || 'Someone',
       state: state === 'aside' || state === 'over' ? state : 'open',
       chapters: firstArray(card.chapters).flatMap((item) => {
         const chapter = recordValue(item);
-        const told = text(chapter?.text);
+        const told = textOf(chapter?.text);
         const writing = !told && chapter?.writing === true;
         if (!chapter || (!told && !writing)) return [];
-        return [{ n: Number(chapter.n) || 0, title: writing ? '' : text(chapter.title), text: told, writing }];
+        return [{ n: Number(chapter.n) || 0, title: writing ? '' : textOf(chapter.title), text: told, writing }];
       }),
-      notes: firstArray(card.notes).map(text).filter(Boolean),
+      notes: firstArray(card.notes).map(textOf).filter(Boolean),
       plans: firstArray(card.plans).flatMap((item) => {
         const plan = recordValue(item);
-        const planId = text(plan?.id);
+        const planId = textOf(plan?.id);
         if (!plan || !planId) return [];
         return [{
-          id: planId, title: text(plan.title), due: text(plan.due), part: text(plan.part),
+          id: planId, title: textOf(plan.title), due: textOf(plan.due), part: textOf(plan.part),
           moves: moves(plan.moves, planId),
         }];
       }),
@@ -115,9 +111,9 @@ export function buildLifeStoryFollowing(session: RpgSession | undefined): RpgLif
   const notes = recordValue((session as Record<string, unknown> | undefined)?.person_notes) ?? {};
   return {
     followed: buildLifeStoryCards(session).find((card) => card.state === 'open')?.who ?? '',
-    canFollow: firstArray(sent?.can_follow).map(text).filter(Boolean),
+    canFollow: firstArray(sent?.can_follow).map(textOf).filter(Boolean),
     personMoves: Object.fromEntries(Object.entries(byPerson).map(([who, rows]) => [who, moves(rows)])),
-    personNotes: Object.fromEntries(Object.entries(notes).map(([who, rows]) => [who, firstArray(rows).map(text).filter(Boolean)])),
+    personNotes: Object.fromEntries(Object.entries(notes).map(([who, rows]) => [who, firstArray(rows).map(textOf).filter(Boolean)])),
   };
 }
 

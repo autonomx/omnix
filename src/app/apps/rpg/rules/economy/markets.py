@@ -90,14 +90,6 @@ def _land(place: Mapping[str, Any]) -> dict[str, Any]:
     return land_of(place)
 
 
-def _measure(simulation: Mapping[str, Any], region: str, name: str) -> int:
-    """A region's causal measure (0-100), 50 where the runtime keeps none."""
-    cell = _d(_d(_d(_d(simulation.get("causal_world_runtime")).get("state")).get("cells")).get(region))
-    value = _d(cell.get("values")).get(name)
-    return max(0, min(100, int(value))) if isinstance(value, (int, float)) and not isinstance(value, bool) \
-        else F.NORMAL_MEASURE
-
-
 def _definitions(world_model: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     rows = {_s(_d(row).get("id")): _d(row) for row in _l(world_model.get("items")) if _s(_d(row).get("id"))}
     for key, row in _d(world_model.get("item_definitions")).items():
@@ -453,7 +445,7 @@ def _basics(world_model: Mapping[str, Any], simulation: Mapping[str, Any], prior
         region = _s(_d(locations.get(anchor)).get("region_id"))
         wealth = _s(own.get("wealth")) or _s(_d(_d(prior.get("settlements")).get(sid)).get("class"))
         wealth = wealth if wealth in F.CLASSES else F.DEFAULT_CLASS
-        population = _measure(simulation, region, "population_index")
+        population = _routes.region_measure(simulation, region, "population_index")
         made: list[str] = list(F.STAPLES)
         if size in F.TOWNS:
             wares = _l(own.get("makes")) if isinstance(own.get("makes"), list) else F.TOWN_WARES
@@ -465,7 +457,7 @@ def _basics(world_model: Mapping[str, Any], simulation: Mapping[str, Any], prior
             made += ["metal", "stone"]
         out[sid] = {"anchor": anchor, "size": size, "class": wealth, "region": region,
                     "households": max(1, F.HOUSEHOLDS[size] * population // F.NORMAL_MEASURE),
-                    "access": _measure(simulation, region, "resource_access"), "made": made}
+                    "access": _routes.region_measure(simulation, region, "resource_access"), "made": made}
     return out
 
 

@@ -386,26 +386,12 @@ def wrong_claims(text: str, words: Mapping[str, Any]) -> list[str]:
     return sorted(set(wrong))
 
 
-def _recent(simulation: Mapping[str, Any]) -> dict[tuple[str, str], int]:
-    """The day each market and group last asked, by quest row or a broker's opportunity (guilds-and-fixers.md, 7)."""
-    from app.apps.rpg.rules.brokers import state as brokers_state
-
-    recent = {(_s(_d(q.get(SOURCE)).get("market")), _s(_d(q.get(SOURCE)).get("group"))): _int(_d(q.get(SOURCE)).get("day"))
-              for q in _quests(simulation) if _d(q.get(SOURCE))}
-    for row in brokers_state.opportunities(simulation).values():
-        facts = _d(row.get("facts"))
-        if row.get("source") == SOURCE and row.get("state") in {"open", "claimed"}:
-            key = (_s(facts.get("market")), _s(facts.get("group")))
-            recent[key] = max(recent.get(key, 0), _int(facts.get("day")))
-    return recent
-
-
 def _asked(simulation: Mapping[str, Any], market: str, day: int | None = None) -> dict[str, Any]:
     """The shortage quest ``market`` would offer on ``day`` (today by default): its group, good, units and seller;
     {} when none."""
     model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
     day = market_trade.today(simulation) if day is None else day
-    recent = _recent(simulation)
+    recent = market_trade.last_offered(simulation, SOURCE)
     accept = _d(_d(_d(model.get("settlements")).get(market)).get("accept"))
     for group, days in sorted(_shortages(book, market).items(), key=lambda item: (-item[1], item[0])):
         if days < F.SHORT_QUEST_DAYS or group not in accept or (

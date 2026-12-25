@@ -67,7 +67,7 @@ def _load(simulation: Mapping[str, Any], market: str, day: int | None = None) ->
     day = market_trade.today(simulation) if day is None else day
     conditions = routes.conditions(simulation, _d(_sections.world_model_of(simulation)), model)
     room, money = carrying.room(simulation, day), purse(simulation)
-    recent = _recent(simulation)
+    recent = market_trade.last_offered(simulation, SOURCE)
     best: dict[str, Any] = {}
     for route_id, route in sorted(_d(model.get("routes")).items()):
         route = _d(route)
@@ -103,20 +103,6 @@ def _load(simulation: Mapping[str, Any], market: str, day: int | None = None) ->
                             "deposit": surety(model, definition, units),
                             "name": good_name(_d(_sections.world_model_of(simulation)), model, definition)}
     return best
-
-
-def _recent(simulation: Mapping[str, Any]) -> dict[tuple[str, str], int]:
-    """The day each market and group last offered a haul, by quest row or a broker's opportunity."""
-    from app.apps.rpg.rules.brokers import state as brokers_state
-
-    recent = {(_s(_d(q.get(SOURCE)).get("market")), _s(_d(q.get(SOURCE)).get("group"))): _int(_d(q.get(SOURCE)).get("day"))
-              for q in _quests(simulation) if _d(q.get(SOURCE))}
-    for row in brokers_state.opportunities(simulation).values():
-        facts = _d(row.get("facts"))
-        if row.get("source") == SOURCE and row.get("state") in {"open", "claimed"}:
-            key = (_s(facts.get("market")), _s(facts.get("group")))
-            recent[key] = max(recent.get(key, 0), _int(facts.get("day")))
-    return recent
 
 
 def forfeited(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> list[Any]:

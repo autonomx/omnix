@@ -1,4 +1,5 @@
 import type { NameOf, PlayRow, PlayRows, PlaySection } from './rpgPlaySectionFields';
+import { asRecords } from './rpgValues';
 
 /**
  * The games a world's people play (docs/rpg/design/leisure.md, section 6). A festival's contest names one of them, in
@@ -16,7 +17,6 @@ const MOST_GAMES = 12;
 const MOST_PLACES = 12;
 
 const isPlayedWell = (row: PlayRow): boolean => row.kind !== CHANCE;
-const rowsOf = (value: unknown): PlayRow[] => (Array.isArray(value) ? value as PlayRow[] : []);
 
 /** A new game's id: the first ``game_<n>`` no other game has. */
 function nextGameId(siblings: PlayRow[]): string {
@@ -46,7 +46,7 @@ export const LEISURE_SECTIONS: PlaySection[] = [
   {
     id: 'games', label: 'Games', summary: 'What the world’s people play, and what decides it. A festival’s contest names one of them. Empty: they play dice.',
     rows: GAMES,
-    read: (draft) => rowsOf((draft as Record<string, unknown>).games),
+    read: (draft) => asRecords((draft as Record<string, unknown>).games),
     write: (draft, rows) => ({ ...draft, games: rows as never }),
   },
 ];

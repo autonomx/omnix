@@ -17,6 +17,7 @@ import { RpgWorldEditorShell } from './RpgWorldEditorShell';
 import { RpgWorldShareDialog } from './RpgWorldShareDialog';
 import { sharedWorldInfo } from './rpgSharedWorld';
 import './RpgWorldAuthoringWorkspace.css';
+import { worldState } from './rpgWorldAuthoringData';
 
 interface RpgWorldAuthoringWorkspaceProps {
   onBack: () => void;
@@ -43,14 +44,6 @@ function sharedLabel(world: RpgWorldSummary): string | null {
   if (!info.shared) return null;
   if (!info.adopted) return 'Shared · review to play';
   return info.author ? `Shared by @${info.author}` : 'Shared';
-}
-
-function worldState(world: RpgWorldSummary): string {
-  const generation = world.generation;
-  if (world.status === 'archived') return 'Archived';
-  if (generation?.status === 'running' || generation?.status === 'planned') return 'Generating';
-  if (generation?.status === 'failed') return 'Generation failed';
-  return world.status === 'published' ? 'Published' : 'Draft';
 }
 
 export function RpgWorldAuthoringWorkspace({ onBack, onSessionLaunched }: RpgWorldAuthoringWorkspaceProps) {

@@ -1,5 +1,6 @@
 import type { RpgPlaySectionsDraft } from './api/rpgWorldPlaySectionsClient';
 import type { PlayField, PlayRow, PlayRows } from './rpgPlaySectionFields';
+import { asRecord } from './rpgValues';
 
 /**
  * A world's illnesses in its own words (disease-and-medicine.md, section 13): one row for each of the game's six kinds
@@ -40,10 +41,6 @@ function freeKind(taken: Set<string>): string {
   return KINDS.find(([kind]) => !taken.has(kind))?.[0] ?? KINDS[0][0];
 }
 
-function record(value: unknown): PlayRow {
-  return value && typeof value === 'object' && !Array.isArray(value) ? value as PlayRow : {};
-}
-
 function row(kind: string, stored: PlayRow): PlayRow {
   const out: PlayRow = { kind };
   for (const key of WORDS) out[key] = String(stored[key] ?? '');
@@ -57,8 +54,8 @@ function row(kind: string, stored: PlayRow): PlayRow {
 
 /** The draft's illnesses as the form's rows, in the order they were written. */
 export function readIllnesses(draft: RpgPlaySectionsDraft): PlayRow[] {
-  return Object.entries(record((draft as Record<string, unknown>).illnesses))
-    .map(([kind, stored]) => row(kind, record(stored)));
+  return Object.entries(asRecord((draft as Record<string, unknown>).illnesses))
+    .map(([kind, stored]) => row(kind, asRecord(stored)));
 }
 
 /** The rows by kind, only what was written; no row removes the world's illnesses. Two rows never share a kind: one
@@ -71,7 +68,7 @@ export function writeIllnesses(draft: RpgPlaySectionsDraft, rows: PlayRow[]): Rp
     const kind = asked in illnesses ? freeKind(new Set([...wanted, ...Object.keys(illnesses)])) : asked;
     const stored: PlayRow = {};
     for (const key of WORDS) if (String(of[key] ?? '').trim()) stored[key] = of[key];
-    for (const key of SPANS) if (of[key]) stored[key] = [Number(record(of[key]).from), Number(record(of[key]).to)];
+    for (const key of SPANS) if (of[key]) stored[key] = [Number(asRecord(of[key]).from), Number(asRecord(of[key]).to)];
     for (const key of CHANCES) if (of[key] !== null && of[key] !== undefined && of[key] !== '') stored[key] = Number(of[key]);
     illnesses[kind] = stored;
   }

@@ -10,6 +10,7 @@
 import { useState } from 'react';
 import { RpgItemFinds, RpgPlaceFinds } from './RpgFindFields';
 import { RpgTaughtPatterns } from './RpgTaughtPatterns';
+import { asRecord } from './rpgValues';
 
 type Entity = Record<string, unknown>;
 
@@ -50,10 +51,6 @@ export function withClearedFields(opened: Entity, draft: Entity): Entity {
   return cleared.length ? { ...draft, ...Object.fromEntries(cleared.map((key) => [key, null])) } : draft;
 }
 
-function record(value: unknown): Entity {
-  return value && typeof value === 'object' && !Array.isArray(value) ? value as Entity : {};
-}
-
 export function entityPlayKind(entity: Entity): 'item' | 'character' | 'place' | '' {
   const kind = String(entity.kind ?? '').toLowerCase();
   if (ITEM_KINDS.has(kind) || entity.equipment) return 'item';
@@ -66,8 +63,8 @@ export function RpgEntityPlayFields({ entity, title, onChange }: { entity: Entit
   const kind = entityPlayKind(entity);
   if (!kind) return null;
   if (kind === 'item') {
-    const equipment = record(entity.equipment);
-    const stats = record(equipment.stats);
+    const equipment = asRecord(entity.equipment);
+    const stats = asRecord(equipment.stats);
     const setEquipment = (next: Entity) => {
       const rest = { ...entity };
       delete rest.equipment;
@@ -173,10 +170,10 @@ function PlaceFields({ entity, title, onChange }: { entity: Entity; title: strin
 /** Who holds a person when the story begins (stealth-and-intrigue.md, section 15): by whom, where, for what price, and
  * what becomes of them on the day it ends. */
 function Captive({ entity, onChange }: { entity: Entity; onChange: (next: Entity) => void }) {
-  const held = entity.captive && typeof entity.captive === 'object' ? record(entity.captive) : null;
+  const held = entity.captive && typeof entity.captive === 'object' ? asRecord(entity.captive) : null;
   const put = (next: Entity) => onChange({ ...entity, captive: next });
   const then = held?.then;
-  const movedTo = record(then).moved;
+  const movedTo = asRecord(then).moved;
   return (
     <fieldset className="rpg-entity-captive" aria-label="Captive">
       <legend>Captive</legend>
@@ -296,7 +293,7 @@ const AGE_BANDS: Array<[string, string]> = [['', 'an adult (default)'], ['child'
 /** A person's kin and age band (family.md, section 14): each tie names what another person of the world is to them,
  * with an id the editor makes; publishing checks the graph (one partner each, every tie whole). */
 function Kin({ entity, onChange }: { entity: Entity; onChange: (next: Entity) => void }) {
-  const rows = Array.isArray(entity.kin) ? entity.kin.map(record) : [];
+  const rows = Array.isArray(entity.kin) ? entity.kin.map(asRecord) : [];
   const owner = String(entity.id ?? 'person');
   const put = (next: Entity[]) => {
     const out = { ...entity };
@@ -363,13 +360,13 @@ function numbered(entity: Entity, key: string, raw: string): Entity {
 }
 
 function Leanings({ entity, onChange }: { entity: Entity; onChange: (next: Entity) => void }) {
-  const profile = record(entity.profile);
-  if (!Object.keys(record(profile.temperament)).length) {
+  const profile = asRecord(entity.profile);
+  if (!Object.keys(asRecord(profile.temperament)).length) {
     // A profile is kept only whole (temperament and bio, rules/dialogue/profiles.checked_profile): without one, the
     // game writes the person's leanings in play.
     return <p className="rpg-entity-leanings-note">Leanings and romance are part of a written profile (its temperament and bio); without one, they are written in play.</p>;
   }
-  const leanings = record(profile.leanings);
+  const leanings = asRecord(profile.leanings);
   const held = LEANINGS.filter((name) => leanings[name] === 'for' || leanings[name] === 'against').length;
   const set = (name: string, stance: string) => {
     const next = { ...leanings };
