@@ -149,7 +149,7 @@ setting (Off, Slow, Normal, Fast) multiplies the rates; Off never rises.
   critical, to the health drain or to death, the turn is refused once with what would happen ("Your water will run
   out on the second day; you would not live to reach Ashford."), with a confirmation:
   - typed travel: `Resolution` gains `choices`, which `_offered` deals for any mechanic (today only `clarify`); the
-    card's action carries `confirm_supplies: true`, which `_card_turn` reads into a new `PlannedAction.confirmed`
+    card's action carries `confirm_supplies: true`, which `card_act.card` reads into a new `PlannedAction.confirmed`
     (the reason is overwritten with `"card"` today, so it cannot ride there);
   - map travel: refused with 409 `travel_supplies_confirm`; the map action request model and the edge's action dict
     (`rpg_map_routes.py`) gain `confirm_supplies`, and the play screen sends it with a new `client_action_id`.
@@ -355,7 +355,7 @@ not the population fold's (a fold is a model proposal that may never run: popula
   here lists what each sells (today it says no one sells that unless there is one). The stall's hearty meal is how a
   hero becomes Well fed in any world.
 - **Stocking up for the road.** A new action, a trade carrying `for_journey: <target>` (built as a `PlannedAction`
-  field that only `_card_turn` sets from the card, so the intent prompt and gates are untouched by it): session code (which
+  field that only `card_act.card` sets from the card, so the intent prompt and gates are untouched by it): session code (which
   can see the journey's projection; rules cannot import `session/turn/travel`) works out the shortfall in rations and
   waterskins and buys it in one turn from the staples here, several offers at once, at most 10 of each, as far as the
   purse goes; then it deals the journey's choices again (`Resolution.choices`). Typed travel shows it as the

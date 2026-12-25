@@ -27,7 +27,7 @@ points is an old one in games; no other game's numbers, names or text are used.
 | Defending | The whole turn, for +2 defence until the hero's next | `GUARD_BONUS` |
 | Closing in a text fight | The whole turn, for the hero, a companion or a foe. A charge closes and strikes at once, hits harder, and leaves the hero open | `rules/combat/distance.py` |
 | Time | Each action is a minute, and presses on hunger, thirst and the rest | `MINUTES_PER_TURN` |
-| Changing weapons | Free on the gear panel | `run._loadout_turn` |
+| Changing weapons | Free on the gear panel | `screen_acts.loadout` |
 | A diagonal step | Refused when either square beside it is blocked, by a wall or by someone standing there | `map_instance_runtime._neighbors` |
 | Damage, in order | The roll, a critical's extra, less armour (at least 1), halved if resisted, then the campaign's damage setting | `fight._strike` |
 | Conditions | Run down as their bearer's own turn starts, not with each command | `runtime_turns._start_turn` |

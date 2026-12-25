@@ -108,8 +108,9 @@ def test_a_new_game_starts_with_no_trade_and_is_told_nothing() -> None:
 
 
 def test_a_card_of_an_earlier_turn_is_refused() -> None:
-    from app.apps.rpg.session.turn.run import _card_turn
+    from app.apps.rpg.session.turn.asked import Asked
+    from app.apps.rpg.session.turn.card_act import card
 
     doc = goods(forge_city(sells=(KNIFE,)), metal=10, timber=10)
-    refused = _card_turn(None, doc, {"card": {"family": "craft", "target_id": KNIFE, "offered_turn": 99}})
+    refused = card(Asked(doc, {"card": {"family": "craft", "target_id": KNIFE, "offered_turn": 99}})).answer()
     assert refused["error"] == "stale_card" and refused["status_code"] == 409

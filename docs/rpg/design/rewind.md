@@ -28,7 +28,7 @@ refused in hardcore.
 ## As built (RQ-5.7)
 
 `POST /api/rpg/sessions/{id}/rewind` (no body: undo; `{"save_point": name}`: return to it) is a structured-action turn
-(`session/turn/run.py` `_rewind_turn`): the target is the revision before the hero's last turn, walking back past world
+(`session/turn/screen_acts.py` `rewind`): the target is the revision before the hero's last turn, walking back past world
 ticks, upgrades and earlier rewinds (`session/turn/rewind.py` `undo_target`), or the save point's; the repository
 rebuilds that revision's document from the nearest snapshot and the turns' patches, checking every hash
 (`document_at_revision`); `RevisionRestored` puts back the sheet, the simulation, the game's runtime sections and the

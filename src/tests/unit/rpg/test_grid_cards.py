@@ -31,7 +31,7 @@ def _sent(play: GridFight, monkeypatch: pytest.MonkeyPatch, card: Mapping[str, A
     monkeypatch.setattr(run, "run_planned_turn", lambda session, **kept: seen.update(kept) or {"ok": True})
     ctx = type("Ctx", (), {"session_id": "s", "player_input": "I do that.", "trace_id": "t"})()
     document = _with(play, *abilities)
-    assert run._card_turn(ctx, document, {"type": "card", "card": {"rolled": True, **card}}) == {"ok": True}
+    assert run.structured_turn(ctx, document, {"type": "card", "card": {"rolled": True, **card}}) == {"ok": True}
     return seen["planned"], seen["resolution"]
 
 
@@ -97,7 +97,7 @@ def test_what_the_player_confirmed_stays_confirmed_when_they_roll_it_themselves(
     go_on = next(one.action for one in asked.choices if one.label == "Use it anyway")
     ctx = type("Ctx", (), {"session_id": "s", "player_input": "Use it anyway", "trace_id": "t"})()
     with roll_first_scope("1"):
-        offered = run._card_turn(ctx, _with(play, BURST), {"type": "card", "card": go_on})["roll_offer"]["card"]
+        offered = run.structured_turn(ctx, _with(play, BURST), {"type": "card", "card": go_on})["roll_offer"]["card"]
         assert offered["rolled"] is True and offered["catching"] == [MIRA]
         _, turn = _sent(play, monkeypatch, offered, BURST)
     assert not turn.choices and any("Fire Burst" in line for line in turn.lines), turn.lines

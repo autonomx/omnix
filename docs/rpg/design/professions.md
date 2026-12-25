@@ -413,7 +413,7 @@ these acts:
   | an own improvement: hours, rent, goods and the numbers it changes (7) | `improve:<item id>` | 8 |
   | a piece that isn't of the hero's making, for an order (9) | `unmarked:<item id>` | 9 |
 
-- **What says that it was asked.** The "go on" card has `agreed`, the list of the keys that were shown. `_card_turn` copies it to a new field of `PlannedAction`, `agreed`, for `craft` and for `give`; like `confirmed`, only a card can set it, and a reading of the model's never does. The rule works everything out again and asks only
+- **What says that it was asked.** The "go on" card has `agreed`, the list of the keys that were shown. `card_act.card` copies it to a new field of `PlannedAction`, `agreed`, for `craft` and for `give`; like `confirmed`, only a card can set it, and a reading of the model's never does. The rule works everything out again and asks only
   for what isn't in the list. So an answer about one thing is never taken for another, and when something has changed in between, that is asked. The card holds the turn it was offered in, as every card does, and is refused after another turn.
 - **Rolled by the player.** Where the player rolls for themselves, the act that was agreed to is then offered as a roll (`roll_offer`). `offer_card` builds that card from the reading alone, which would lose the list and ask again; it takes `agreed` along.
 - **From the page** (10.3) the plan of a piece is already in view, and its button carries `plan:…`. Anything else is still asked.
@@ -720,7 +720,7 @@ Nothing in the web makes, learns or shows a trade today, and the session's paylo
   | `lessons` | who is here and would teach what, for how much and how long |
   | `hours_left` | of today |
 
-  Every row that can be acted on holds its **card**, made by the server: the family, the target, the slots, what is `agreed` (6.1) and `offered_turn`, the turn of this answer. The web sends it back as it got it. `_card_turn` refuses a card of an earlier turn only when it carries that number, so a card put together in the browser would never be out of date.
+  Every row that can be acted on holds its **card**, made by the server: the family, the target, the slots, what is `agreed` (6.1) and `offered_turn`, the turn of this answer. The web sends it back as it got it. `card_act.card` refuses a card of an earlier turn only when it carries that number, so a card put together in the browser would never be out of date.
   Nothing in it comes from outside `trades.known`. In particular it never says that there is something the hero doesn't know of.
 - **The tab.** "Trades" joins the Character panel (`RpgCharacterTab` and `tabs` in `RpgLoadoutTabs.tsx`), as a component of its own, `RpgTradesTab.tsx`, with a query that is made when the tab is open and again after a turn.
 - **What can be done from it.** Make, study, take a lesson or a pattern, give up: each is its row's card, sent as any card is. Taking apart, and improving from step 8 on, are actions of a thing in the pack (`buildSelectedItemActions`), beside its others. Those send a command and a payload of the loadout today, and know a thing by its name; these two are a kind of action of their own that sends the card the server put on the item's row, with the item's id and the turn. That card stands under a key of its own, `turn_cards`, by kind: `card` on the row is already the item's description (`_with_pack_actions`). `pack_actions` lists the two kinds only outside a fight.

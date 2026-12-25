@@ -4,7 +4,7 @@ The play screen names the player's setting on each turn (``X-Omnix-Rpg-Roll-Firs
 turn whose plan makes a roll of the hero's choosing (a check, a forage, an attack, breaking away) is resolved as
 always, by its pure and seeded rule, and then, instead of being committed, answered with an offer: the roll's name,
 die, bonus and what it is against, and the card that plays it. Nothing is saved, no time passes, and the roll itself
-is not shown. The player's Roll plays the card (``_card_turn``), marked ``rolled``: the rule runs again on the same
+is not shown. The player's Roll plays the card (``card_act.py``), marked ``rolled``: the rule runs again on the same
 campaign and turn, so the numbers offered are the numbers rolled. A card from an older turn is refused, and the play
 screen asks again.
 """

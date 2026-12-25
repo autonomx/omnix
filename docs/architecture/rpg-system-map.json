@@ -526,7 +526,7 @@
       "id": "turn_pipeline",
       "label": "Turn pipeline",
       "layer": "session",
-      "summary": "Steps 1-6 of every turn (roadmap §4.1): load the turn-start campaign and fold in pending proposals; plan a PlannedAction (one PipelineMechanic); the owning rule resolves it as StateChange values, which resolved.py makes the turn's Resolution; the reducer applies them, each stretch of the turn folding into the one TurnWorld (turn_world.py); the body step and the world tick run for the minutes it took, each midnight landing the facts that are due and following what they lead to (rules/later.py FactPass); then what the turn led to (consequences.py, the steps declared in consequence_steps.py, one after another in that order), the local map, what the hero now knows, how people were changed by it and the journal; then the commit stage. Whom each person took the hero for is read once a turn (seen.py, over rules/intrigue/reading.py), and a hero in hiding comes out before an act that can't be done from there (hidden.py). Structured actions (cards, loadout, rewind, grid, settings) skip the intent call.",
+      "summary": "Steps 1-6 of every turn (roadmap §4.1): load the turn-start campaign and fold in pending proposals; plan a PlannedAction (one PipelineMechanic); the owning rule resolves it as StateChange values, which resolved.py makes the turn's Resolution; the reducer applies them, each stretch of the turn folding into the one TurnWorld (turn_world.py); the body step and the world tick run for the minutes it took, each midnight landing the facts that are due and following what they lead to (rules/later.py FactPass); then what the turn led to (consequences.py, the steps declared in consequence_steps.py, one after another in that order), the local map, what the hero now knows, how people were changed by it and the journal; then the commit stage. Whom each person took the hero for is read once a turn (seen.py, over rules/intrigue/reading.py), and a hero in hiding comes out before an act that can't be done from there (hidden.py). Structured actions (cards, loadout, rewind, grid, settings) skip the intent call: structured.py names the act that answers each.",
       "paths": [
         "src/app/apps/rpg/session/turn/",
         "src/app/apps/rpg/session/pipeline.py",
@@ -539,6 +539,7 @@
         "src/app/apps/rpg/session/turn/planning.py",
         "src/app/apps/rpg/session/turn/resolution.py",
         "src/app/apps/rpg/session/turn/resolved.py",
+        "src/app/apps/rpg/session/turn/structured.py",
         "src/app/apps/rpg/session/turn/resolvers.py",
         "src/app/apps/rpg/session/turn/proposals.py",
         "src/app/apps/rpg/session/turn/world_tick.py",
@@ -5178,9 +5179,13 @@
         },
         {
           "node": "turn_pipeline",
-          "action": "_structured_turn dispatches by action (grid, card, loadout, rewind, ability, hotbar, grow, settings)",
+          "action": "structured_turn asks the action's own act (structured.py names one per type: grid, card, loadout, rewind, ability, hotbar, grow, settings, …) for the turn it makes, a refusal, or a roll to offer",
           "files": [
             "src/app/apps/rpg/session/turn/run.py",
+            "src/app/apps/rpg/session/turn/structured.py",
+            "src/app/apps/rpg/session/turn/asked.py",
+            "src/app/apps/rpg/session/turn/screen_acts.py",
+            "src/app/apps/rpg/session/turn/card_act.py",
             "src/app/apps/rpg/session/turn/tactical.py"
           ],
           "n": 6,

@@ -78,7 +78,7 @@ def scenes(needed: set[tuple[str, str, str]]) -> dict[tuple[str, str, str], dict
 def read(document: dict[str, Any], text: str) -> Any:
     from app.apps.rpg.foundation.state import access as sections
     from app.apps.rpg.session.turn.intent import read_with_model
-    from app.apps.rpg.session.turn.run import known_abilities
+    from app.apps.rpg.rules.ability_use import known as known_abilities
     from app.apps.rpg.session.turn.scene import scene_view
 
     simulation = sections.simulation_state_of(document)

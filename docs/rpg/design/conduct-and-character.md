@@ -185,7 +185,7 @@ weights are first values: small 2, plain 5, grave 12.
   a held ability; its rule stands beside `finish` in `rules/combat/yielded.py`. It also needs its place in the tables
   that name every mechanic (`_ACTION_TYPE` and `_FAMILY` in `session/turn/run.py`, `ACTIVITY` in `rules/direction.py`),
   and isn't one of those that do nothing in the world (`_NOTHING_DONE_IN_THE_WORLD`). **It is only a card.** It isn't
-  put among what the scene offers (`scene_view`), because the intent model reads that. `_card_turn` would refuse a card
+  put among what the scene offers (`scene_view`), because the intent model reads that. `card_act.card` would refuse a card
   the scene doesn't know, so it takes this one first and asks the rule itself whether the person yielded and is there.
   No prompt changes. It builds its own turn, as `_let_go_turn` does, and doesn't pass `law_around`: a stop by the watch
   would take the turn, and `let_go` would then settle everyone as walked on from. These cards come first and stand

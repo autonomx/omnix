@@ -7,6 +7,7 @@ taken.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -17,6 +18,8 @@ from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
 from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot
 from app.apps.rpg.world.tactical_spatial import TacticalSpatialError, hero_on_map
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.session.turn.asked import Act, Answer, Asked, button, Offered, Refused
+from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolved import Resolution
 
 
@@ -90,4 +93,28 @@ def grid_answer(snapshot: CampaignMapInstanceSnapshot, action: Mapping[str, Any]
                          **_d(turn.report.get("hero_turn"))}}
 
 
-__all__ = ["GridRefusal", "grid_answer", "grid_command", "hero_on_map", "map_for_turn"]
+def grid(asked: Asked) -> Answer:
+    """The click's turn: what the fight refuses refuses the request, with whom to ask about first."""
+    action, attacks = asked.action, asked.action.get("type") == "tactical_attack"
+    try:
+        _, snapshot = map_for_turn(_s(action.get("map_instance_id")), campaign_id=asked.session_id)
+        turn, resolution = grid_command(asked.session, snapshot, action=action,
+                                        command_id=_s(action.get("command_id")) or f"grid:{asked.turn}")
+    except GridRefusal as exc:
+        return Refused("fight_refused", exc.said, more={"asks": list(exc.asks)} if exc.asks else {})
+    except (KeyError, TacticalSpatialError) as exc:
+        return Refused(str(exc).strip("'"), "", 404 if isinstance(exc, KeyError) else 409)
+    if attacks and action.get("roll_first") is True:
+        # The grid's attack, rolled by the player (dice.md): offered first; Roll sends it again without the ask.
+        from app.apps.rpg.rules.dice import offered
+
+        shown = offered(resolution.rolls)
+        if shown is not None:
+            return Offered({**shown, "card": {}})
+    target, reason = _s(action.get("target_id")), "grid_attack" if attacks else "grid_move"
+    return Act(PlannedAction(mechanic="fight", target_id=target, ticks=0, reason=reason),
+               button("attack" if attacks else "move", target_id=target or None, reason=reason),
+               replace(resolution, action_result=grid_answer(snapshot, action, turn, resolution)))
+
+
+__all__ = ["GridRefusal", "grid", "grid_answer", "grid_command", "hero_on_map", "map_for_turn"]

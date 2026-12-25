@@ -385,11 +385,11 @@ def test_a_move_is_a_turn_of_the_undertaking_mechanic_and_one_it_cant_take_takes
     seen = {}
     monkeypatch.setattr(run, "run_planned_turn", lambda session, **kw: seen.update(kw) or {"ok": True})
     document = _knows(_begun(), WHAT)
-    ctx = type("Ctx", (), {"session_id": "s", "player_input": "You ask to be let in on it."})()
+    ctx = type("Ctx", (), {"session_id": "s", "player_input": "You ask to be let in on it.", "trace_id": "t"})()
     action = {"type": "undertaking", "move": "ask_in", "undertaking_id": U, "target": MIRI}
-    assert run._undertaking_turn(ctx, document, action, 3) == {"ok": True}
+    assert run.structured_turn(ctx, document, action) == {"ok": True}
     assert seen["planned"].mechanic == "undertaking" and seen["planned"].reason == "ask_in"
-    refused = run._undertaking_turn(ctx, document, {**action, "target": TOMAS}, 3)
+    refused = run.structured_turn(ctx, document, {**action, "target": TOMAS})
     assert refused["status_code"] == 409 and "None of them" in refused["detail"]
 
 

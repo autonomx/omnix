@@ -305,10 +305,9 @@ def test_listening_is_a_turn_of_its_own_mechanic_with_its_time_and_a_bad_move_ta
     taken = {}
     monkeypatch.setattr(run, "run_planned_turn", lambda session, **kwargs: taken.update(kwargs) or {"ok": True})
     ctx = SimpleNamespace(session_id="s", player_input="You listen closer.", trace_id="t")
-    assert run._undertaking_turn(ctx, document, {"type": "undertaking", "move": "listen", "conversation_id": thread},
-                                 3) == {"ok": True}
+    assert run.structured_turn(ctx, document, {"type": "undertaking", "move": "listen", "conversation_id": thread}) == {"ok": True}
     assert taken["planned"].mechanic == "undertaking" and taken["resolution"].minutes == checks.MINUTES
     assert [change.type for change in taken["resolution"].changes] == ["turn_counted", "time_advanced",
                                                                       "undertaking_learned"]
-    refused = run._undertaking_turn(ctx, document, {"type": "undertaking", "move": "spoil"}, 3)
+    refused = run.structured_turn(ctx, document, {"type": "undertaking", "move": "spoil"})
     assert refused["error"] == "undertaking_refused" and refused["status_code"] == 409

@@ -71,13 +71,13 @@ def test_the_card_is_a_turn_of_its_own_and_is_refused_once_it_cannot_be_done(mon
     seen: dict = {}
     monkeypatch.setattr(run, "run_planned_turn", lambda session, **kw: seen.update(kw) or {"ok": True})
     document = _document(_simulation(KIN))
-    ctx = type("Ctx", (), {"session_id": "s", "player_input": "I let Lio Venn go."})()
+    ctx = type("Ctx", (), {"session_id": "s", "player_input": "I let Lio Venn go.", "trace_id": "t"})()
     card = {"card": {**_spares(document)[0].action, "turn": 4}, "type": "card"}
-    assert run._card_turn(ctx, document, card) == {"ok": True}
+    assert run.structured_turn(ctx, document, card) == {"ok": True}
     assert seen["planned"].mechanic == "spare" and seen["planned"].target_id == KIN
     assert YieldedSettled(npc_id=KIN, chosen=True) in seen["resolution"].changes
     gone, _ = reduce(document, spare(document["simulation_state"], KIN)[0])
-    assert run._card_turn(ctx, gone, card)["error"] == "card_refused"
+    assert run.structured_turn(ctx, gone, card)["error"] == "card_refused"
 
 
 def test_the_cards_own_words_typed_let_them_go_too(monkeypatch) -> None:

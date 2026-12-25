@@ -168,7 +168,7 @@ def test_the_record_is_neither_in_the_players_view_nor_in_a_turns_report() -> No
 
 
 def test_a_button_of_the_card_is_a_turn_and_one_that_cant_be_done_is_refused(monkeypatch) -> None:
-    from app.apps.rpg.session.turn import matter, run
+    from app.apps.rpg.session.turn import run
 
     document, _ = _turn(_campaign(), _trouble(), _heard(), on=1)
     taken: dict = {}
@@ -176,7 +176,7 @@ def test_a_button_of_the_card_is_a_turn_and_one_that_cant_be_done_is_refused(mon
     ctx = SimpleNamespace(session_id="s", player_input="You follow them.", trace_id="t")
 
     def pressed(move: str, npc_id: str) -> dict:
-        return matter.life_story_turn(ctx, document, {"type": "life_story", "move": move, "npc_id": npc_id})
+        return run.structured_turn(ctx, document, {"type": "life_story", "move": move, "npc_id": npc_id})
 
     assert pressed("follow", TOMAS) == {"ok": True}
     assert taken["planned"].mechanic == "life_story"

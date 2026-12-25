@@ -196,9 +196,9 @@ NODES = [
          "changed by it and the journal; then the commit stage. Whom each person took the hero for is "
          "read once a turn (seen.py, over rules/intrigue/reading.py), and a hero in hiding comes out before an act that "
          "can't be done from there (hidden.py). Structured actions (cards, loadout, rewind, grid, "
-         "settings) skip the intent call.",
+         "settings) skip the intent call: structured.py names the act that answers each.",
          [T, A + "session/pipeline.py", A + "session/loadout.py", A + "session/causal_turn_runtime.py", A + "session/site_maps.py"],
-         key_files=[T + "run.py", T + "planning.py", T + "resolution.py", T + "resolved.py", T + "resolvers.py", T + "proposals.py", T + "world_tick.py",
+         key_files=[T + "run.py", T + "planning.py", T + "resolution.py", T + "resolved.py", T + "structured.py", T + "resolvers.py", T + "proposals.py", T + "world_tick.py",
                     T + "turn_world.py", T + "consequences.py", T + "consequence_steps.py", T + "told.py", T + "body.py", T + "local_map.py", A + "session/pipeline.py"],
          invariants=["Every state change is a turn through this pipeline.", "Rules are pure; only the reducer changes the document (AL019).",
                      "One owning rule per mechanic: PipelineMechanic + MECHANIC_OWNERS/CHANGE_WRITES.",

@@ -70,7 +70,7 @@ Claude's choices inside these, open to change:
 - **The same numbers as the turn.** The preview is computed by the functions the turn uses: `rules/checks.py` splits
   its difficulty and bonus into a pure `preview`, which `check` calls; combat does the same for accuracy and defense.
   A test holds the preview equal to the resolved roll's bonus and difficulty.
-- **The click is the turn.** Roll sends the card turn (`_card_turn`) with the card, as any clicked card is played:
+- **The click is the turn.** Roll sends the card turn (`card_act.card`) with the card, as any clicked card is played:
   no model call, the reading planned directly, the roll made then from its usual seed. The card turn already refuses
   a card from an older turn (`stale_card`). The play screen then asks again with the player's line and shows the new
   offer, so a roll is never made against numbers the player did not see.
@@ -156,7 +156,7 @@ roll first (`X-Omnix-Rpg-Roll-First: 1`, held for the request like the narration
 nothing is saved, no turn is counted, the revision stays. Since every roll is seeded by its purpose and the turn,
 asking again gives the same offer, and the roll made on Roll is the one the rule made when it offered. The offer
 carries the reading as a card (`offer_card`: a check's card, else the reading's own) marked `rolled` and
-`offered_turn`; Roll plays that card (`_card_turn`), which never offers again and refuses a card from an earlier
+`offered_turn`; Roll plays that card (`card_act.card`), which never offers again and refuses a card from an earlier
 turn (`stale_card`), after which the play screen sends the line again for a fresh offer. The grid's attack takes
 `roll_first` in its body and answers the same way; Roll sends it again without it.
 
