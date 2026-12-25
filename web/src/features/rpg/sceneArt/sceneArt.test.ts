@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { drawScene } from './drawScene';
 import { LAYERS } from './layers';
 import { fallingIn } from './weather';
-import { sceneKey, sceneViewOf, type SceneView } from './sceneView';
+import { sceneKey, sceneViewIn, sceneViewOf, type SceneView } from './sceneView';
 
 /** Every word the campaign's card can say (`rules/places/scenery.py`). */
 const GROUNDS = ['room', 'street', 'road', 'fields', 'forest', 'jungle', 'hills', 'mountain', 'snow', 'volcanic', 'swamp',
@@ -41,6 +41,21 @@ describe('the drawn scenes', () => {
       }
     }
   }, 30_000);
+
+  it('draws each kind of place as itself, and an unknown one as a road', () => {
+    for (const style of ['medieval', 'cyber']) {
+      const middles = GROUNDS.map((ground) => drawScene({ ...base, style, ground }).middle());
+      // A city's coast and open water are both its waterfront.
+      expect(new Set(middles).size, style).toBe(style === 'cyber' ? GROUNDS.length - 1 : GROUNDS.length);
+    }
+    expect(drawn({ ...base, ground: 'a later word' })).toEqual(drawn({ ...base, ground: 'road' }));
+  }, 20_000);
+
+  it('reads the place behind the story from the campaign, and draws none it does not name', () => {
+    const scene = { ground: 'room', light: 'lamplight', sky: 'none', season: 'none' };
+    expect(sceneViewIn({ scene: { place_id: 'inn', style: 'cyber', scene } })).toEqual({ ...scene, style: 'cyber', seed: 'inn' });
+    for (const session of [undefined, {}, { scene: {} }, { scene: { scene: { ground: 'room' } } }]) expect(sceneViewIn(session)).toBeUndefined();
+  });
 
   it('draws every sky and season, a word it doesn\'t know included', () => {
     for (const sky of [...SKIES, 'a word from a later version']) {

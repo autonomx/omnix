@@ -72,6 +72,21 @@ describe('RpgStoryScene', () => {
     expect(screen.queryByText('Turn 12')).not.toBeInTheDocument();
   });
 
+  it('draws the place behind the story, but not behind a fight', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    await import('./sceneArt/DrawnScene');
+    const scene = { ground: 'forest', light: 'day', sky: 'rain', season: 'spring', style: '', seed: 'grove' };
+    const story = (stage?: string) => (
+      <RpgStoryScene recentEvents={[]} scene={scene} selectedSessionSummary={previewSessionSummary} stage={stage}><i /></RpgStoryScene>
+    );
+    const { container, rerender } = renderWithProviders(story());
+    await waitFor(() => expect(container.querySelector('.rpg-scene')).toHaveAttribute('data-scene', expect.stringContaining('forest|day|rain')));
+    expect(container.querySelector('.rpg-scene')).toHaveAttribute('aria-hidden', 'true');
+    rerender(story('A fight'));
+    expect(container.querySelector('.rpg-scene')).toBeNull();
+    vi.restoreAllMocks();
+  });
+
   it('gives a fight the stage above the story', () => {
     renderWithProviders(
       <RpgStoryScene

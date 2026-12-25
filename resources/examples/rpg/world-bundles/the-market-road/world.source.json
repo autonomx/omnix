@@ -18,7 +18,7 @@
    "default_scenario_id": "scenario:market-road:rusty-flagon",
    "builtin": "starter",
    "cover": {
-    "ground": "road",
+    "ground": "street",
     "light": "dusk",
     "sky": "none",
     "season": "early_autumn"

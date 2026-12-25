@@ -3,13 +3,13 @@ import { lightOf, type SceneLight } from '../light';
 import { fogOver, layer, skyWith, type SceneDrawing } from '../layers';
 import type { SceneView } from '../sceneView';
 
-const NEON = ['#3fe0ff', '#ff3fb0', '#ffc83e'] as const;
+export const NEON = ['#3fe0ff', '#ff3fb0', '#ffc83e'] as const;
 /** Where the street's lines run together, and the water's edge. */
 const [MIDDLE, WATERLINE] = [1212, 740];
 const GLYPHS = ['M-10 -8h20M0 -8v18M-10 10h20', 'M-10 -9v18h20v-18M-10 0h20', 'M-9 -9l18 18M9 -9l-18 18', 'M-10 -9h20v9h-20v10h20'];
 
 /** The neon's own sky from dusk to dawn; by day the city has the hour's. */
-function cityLight(view: SceneView): SceneLight {
+export function cityLight(view: SceneView): SceneLight {
   const light = lightOf(view.light, view.sky);
   if (view.light === 'day' || view.light === 'dawn') return light;
   return {
@@ -62,11 +62,11 @@ export function drawCity(view: SceneView): SceneDrawing {
   };
 }
 
-const fills = ([['far', '#6a3d86', '#3a2560'], ['middle', '#40306e', '#1c1540'], ['near', '#2a2250', '#0d0a22']] as const)
+export const fills = ([['far', '#6a3d86', '#3a2560'], ['middle', '#40306e', '#1c1540'], ['near', '#2a2250', '#0d0a22']] as const)
   .map(([id, top, foot]) => downward(`front-${id}`, [0, top], [1, foot]) + downward(`side-${id}`, [0, foot], [1, '#07051a'])).join('');
-const signLights = NEON.map((colour, index) => outward(`neon${index}`, [0, colour, .6], [1, colour, 0])).join('');
+export const signLights = NEON.map((colour, index) => outward(`neon${index}`, [0, colour, .6], [1, colour, 0])).join('');
 
-function tower(kit: Kit, x: number, wide: number, top: number, foot: number, depth: 'far' | 'middle' | 'near', lit: number) {
+export function tower(kit: Kit, x: number, wide: number, top: number, foot: number, depth: 'far' | 'middle' | 'near', lit: number) {
   const isLeft = x + wide / 2 < MIDDLE;
   const deep = Math.min(140, Math.abs(MIDDLE - (x + wide / 2)) * .2 + 16);
   const edge = isLeft ? x + wide : x;
@@ -88,11 +88,11 @@ function tower(kit: Kit, x: number, wide: number, top: number, foot: number, dep
 }
 
 /** A sign of light: strokes that stand for no real writing. */
-function sign(x: number, y: number, wide: number, high: number, colour: number) {
+export function sign(x: number, y: number, wide: number, high: number, colour: number) {
   const marks = Math.max(2, Math.floor(high / 48));
   return `<ellipse cx="${x + wide / 2}" cy="${y + high / 2}" rx="${wide * 3 + 80}" ry="${high * .9 + 60}" fill="url(#neon${colour})"/><path d="M${x + wide} ${y}l14 8v${high - 6}l-14 -2z" fill="#0c0820"/><rect x="${x}" y="${y}" width="${wide}" height="${high}" rx="4" fill="#12091f" stroke="${NEON[colour]}" stroke-width="5"/>`
     + Array.from({ length: marks }, (_, index) => `<path d="${GLYPHS[index % 4]}" transform="translate(${x + wide / 2} ${num(y + 28 + (index * (high - 34)) / marks)}) scale(${num(wide / 40)})" stroke="${NEON[colour]}" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('');
 }
 
 /** Somebody under an umbrella at the railing. */
-const UMBRELLA = '<g transform="translate(-60 2) scale(1.2 1.08)"><path d="M945 882q-4 -110 24 -138q-10 -36 18 -42q30 4 21 42q32 30 28 138z" fill="#0a0716"/><path d="M990 702q26 6 18 42q32 30 28 138h-10q0 -96 -28 -134q8 -28 -8 -46z" fill="url(#edge)"/><path d="M984 700V590" stroke="#17102f" stroke-width="7"/><path d="M864 610Q880 520 984 512Q1090 520 1106 610Q1080 590 1050 606Q1018 588 984 606Q950 588 920 606Q892 590 864 610Z" fill="#170f30"/><path d="M984 512Q1090 520 1106 610Q1080 590 1050 606Q1040 540 984 512Z" fill="#7a2a78"/><path d="M864 610Q880 520 984 512Q1090 520 1106 610" fill="none" stroke="url(#edge)" stroke-width="5"/></g>';
+export const UMBRELLA = '<g transform="translate(-60 2) scale(1.2 1.08)"><path d="M945 882q-4 -110 24 -138q-10 -36 18 -42q30 4 21 42q32 30 28 138z" fill="#0a0716"/><path d="M990 702q26 6 18 42q32 30 28 138h-10q0 -96 -28 -134q8 -28 -8 -46z" fill="url(#edge)"/><path d="M984 700V590" stroke="#17102f" stroke-width="7"/><path d="M864 610Q880 520 984 512Q1090 520 1106 610Q1080 590 1050 606Q1018 588 984 606Q950 588 920 606Q892 590 864 610Z" fill="#170f30"/><path d="M984 512Q1090 520 1106 610Q1080 590 1050 606Q1040 540 984 512Z" fill="#7a2a78"/><path d="M864 610Q880 520 984 512Q1090 520 1106 610" fill="none" stroke="url(#edge)" stroke-width="5"/></g>';

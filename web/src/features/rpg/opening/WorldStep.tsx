@@ -4,7 +4,7 @@ import { rpgWorldLibraryClient } from '../api/rpgWorldLibraryClient';
 import { rpgPlayerMessage } from '../rpgPlayerMessage';
 import { useWorldAdoption } from '../RpgWorldOpeningReadiness';
 import { SceneThumb } from '../sceneArt/SceneThumb';
-import { ROAD_AT_NIGHT, type SceneView } from '../sceneArt/sceneView';
+import { INN_AT_NIGHT, type SceneView } from '../sceneArt/sceneView';
 import { RaisedButton } from './RaisedButton';
 import { OpeningStep } from './OpeningStep';
 import { tiltHandlers } from './useTilt';
@@ -32,7 +32,7 @@ export function WorldStep({ onChoose, onTitle, onWorlds }: {
     if (world) onChoose({ ...world, state: 'ready' });
   });
   return (
-    <OpeningStep lead="A new campaign" question="Which world?" view={list[0] ? worldView(list[0]) : ROAD_AT_NIGHT} onTitle={onTitle} onWorlds={onWorlds}>
+    <OpeningStep lead="A new campaign" question="Which world?" view={list[0] ? worldView(list[0]) : INN_AT_NIGHT} onTitle={onTitle} onWorlds={onWorlds}>
       {worlds.isPending ? <p role="status">Looking for worlds…</p> : null}
       {worlds.isError ? (
         <>

@@ -3,13 +3,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { rpgTitleClient, type RpgTitleCard, type RpgTitleResponse } from '../api/rpgTitleClient';
 import { PersonFigure, personLookOf } from '../figures/PersonFigure';
 import { DrawnScene } from '../sceneArt/DrawnScene';
-import { ROAD_AT_NIGHT, sceneViewOf } from '../sceneArt/sceneView';
+import { INN_AT_NIGHT, sceneViewOf } from '../sceneArt/sceneView';
 import { CampaignCard } from './CampaignCard';
 import { DeletedCampaigns } from './DeletedCampaigns';
 import { OpeningIcon } from './openingIcons';
 import { OpeningTop } from './OpeningTop';
 import { placeLine, playedLine } from './openingWords';
 import { RaisedButton } from './RaisedButton';
+import { peopleOf } from './titlePeople';
 
 /** The one in front and up to four others (opening-screen.md, 1.1). */
 const CARDS_SHOWN = 5;
@@ -63,11 +64,12 @@ export function RpgTitlePage({
 
   const isBusy = stage !== 'front';
   const look = personLookOf(front?.hero?.look);
-  const view = front ? sceneViewOf(front) : ROAD_AT_NIGHT;
+  const people = useMemo(() => peopleOf(front), [front]);
+  const view = front ? sceneViewOf(front) : INN_AT_NIGHT;
   const problem = failure || error;
   return (
     <section className={`rpg-opening is-${stage}`} data-own-theme aria-label="Omnix RPG title screen" aria-busy={isBusy}>
-      <DrawnScene view={view} isEntering={isBusy} />
+      <DrawnScene view={view} people={people} isEntering={isBusy} />
       <div className="rpg-opening-shade" aria-hidden="true" />
       <div className="rpg-opening-content">
         <OpeningTop disabled={isBusy} onWorlds={onWorlds} />

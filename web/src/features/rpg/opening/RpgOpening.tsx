@@ -9,7 +9,7 @@ import type { RpgCampaignEntry } from '../rpgUiTypes';
 import {
   openingPlace, readFrontCard, readOpeningMemory, writeFrontCard, writeOpeningMemory,
 } from './openingMemory';
-import { ROAD_AT_NIGHT, sceneViewOf } from '../sceneArt/sceneView';
+import { INN_AT_NIGHT, sceneViewOf } from '../sceneArt/sceneView';
 import { entryOf } from './openingWords';
 import { RpgAllCampaigns } from './RpgAllCampaigns';
 import { RpgFirstVisit } from './RpgFirstVisit';
@@ -164,7 +164,7 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
       ? [...titleData.cards, titleData.remembered].find((card) => card?.id === frontId) ?? titleData.cards[0] : undefined;
     return (
       <RpgAllCampaigns
-        view={front ? sceneViewOf(front) : ROAD_AT_NIGHT}
+        view={front ? sceneViewOf(front) : INN_AT_NIGHT}
         onBack={() => goToTitle(frontId)}
         onEnterCampaign={enterFromElsewhere}
         onNewCampaign={() => setPage('new')}

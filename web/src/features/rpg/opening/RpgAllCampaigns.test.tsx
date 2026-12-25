@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders, stubGateway } from '../../../test/renderWithProviders';
 import { titleCard } from '../../../test/rpgTitleCards';
 import type { RpgTitleCard } from '../api/rpgTitleClient';
-import { ROAD_AT_NIGHT } from '../sceneArt/sceneView';
+import { INN_AT_NIGHT } from '../sceneArt/sceneView';
 import { RpgAllCampaigns } from './RpgAllCampaigns';
 
 const PAGE = 12;
@@ -40,7 +40,7 @@ function stubLibrary(ids: string[], deletedIds: string[] = [], routes: Parameter
 
 function openAll() {
   const calls = { onBack: vi.fn(), onEnterCampaign: vi.fn(), onNewCampaign: vi.fn(), onWorlds: vi.fn() };
-  renderWithProviders(<RpgAllCampaigns view={ROAD_AT_NIGHT} {...calls} />);
+  renderWithProviders(<RpgAllCampaigns view={INN_AT_NIGHT} {...calls} />);
   return calls;
 }
 const campaigns = () => screen.findByRole('list', { name: 'Your campaigns' });

@@ -1,3 +1,5 @@
+import { firstString, recordValue } from '../rpgUiRecords';
+
 /** What a scene is drawn from: the closed words a campaign's card gives (`rules/places/scenery.py`), and a seed. */
 export interface SceneView {
   ground: string;
@@ -18,7 +20,19 @@ export interface SceneSource {
 }
 
 /** The scene while there is no campaign to draw. */
-export const ROAD_AT_NIGHT: SceneView = { ground: 'road', light: 'night', sky: 'clear', season: 'none', style: '', seed: 'road' };
+export const INN_AT_NIGHT: SceneView = { ground: 'street', light: 'night', sky: 'clear', season: 'none', style: '', seed: 'road' };
+
+/** The place behind the story, from the campaign's own read; none until the read says. */
+export function sceneViewIn(session: Record<string, unknown> | undefined): SceneView | undefined {
+  const row = recordValue(session?.scene);
+  const scene = recordValue(row?.scene);
+  const [ground, light, sky, season] = [scene?.ground, scene?.light, scene?.sky, scene?.season].map((word) => firstString(word));
+  if (!ground || !light) return undefined;
+  return {
+    ground, light, sky: sky ?? 'none', season: season ?? 'none',
+    style: firstString(row?.style) ?? '', seed: firstString(row?.place_id) ?? '',
+  };
+}
 
 export function sceneViewOf(card: SceneSource): SceneView {
   return { ...card.scene, style: card.style, seed: card.place_id || card.id };

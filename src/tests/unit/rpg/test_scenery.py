@@ -2,15 +2,17 @@
 a season only where they can be seen."""
 from __future__ import annotations
 
+import json
 from copy import deepcopy
 from types import SimpleNamespace
 
 import pytest
 
 from app.apps.rpg.foundation.core.wayside_spots import wayside_id
-from app.apps.rpg.genesis.worlds.builtin_worlds import STARTER, world_source
+from app.apps.rpg.genesis.worlds.beginning import ground_places
+from app.apps.rpg.genesis.worlds.map_atlas_source import ATLAS_KEY
 from app.apps.rpg.genesis.worlds.published_world_setup import session_world_model
-from app.apps.rpg.rules import weather
+from app.apps.rpg.rules import ecology, weather
 from app.apps.rpg.rules.places import scenery
 from app.apps.rpg.rules.places.scenery import Scene, ground_of, plain_scene, scene_of
 from app.apps.rpg.world.environment import build_initial_environment_seed_state
@@ -106,14 +108,75 @@ def test_the_sky_is_the_weathers_condition_or_none() -> None:
     assert skies <= set(scenery.SKIES) and len(skies) > 1
 
 
-def test_every_place_of_a_world_has_a_scene_the_web_can_draw() -> None:
-    revision = world_source(STARTER)["revision"]
-    model = session_world_model(SimpleNamespace(canon=revision["canon"], topology=revision["topology"], world_id="world:x",
-                                                revision=1, entity_manifest={}), SimpleNamespace(starting_location_id=""))
-    assert model.get("locations")
+def _world(name: str) -> dict:
+    """A campaign's state in one of the three shipped worlds, its places with their ground as a launch gives it."""
+    from tests.rpg.worlds import test_world_polities as shipped
+
+    canon, topology = getattr(shipped, f"_{name}")()
+    revision = SimpleNamespace(canon=canon, topology=topology, world_id="world:x", revision=1, entity_manifest={})
+    model = session_world_model(revision, SimpleNamespace(starting_location_id=""))
+    atlas = shipped.BUNDLES / "vesper-9-city-of-borrowed-minds" / "map-atlas.json"
+    adopted = {ATLAS_KEY: json.loads(atlas.read_text(encoding="utf-8"))} if name == "vesper" else {}
+    ground_places(model, revision, {"metadata": adopted})
     simulation = _simulation(_place())
     simulation["world_model"] = model
-    for place in model["locations"]:
+    return simulation
+
+
+GROUNDS = {
+    "market_road": {"Rusty Flagon Tavern": "room", "Market Square": "street", "Frost Haven": "street",
+                    "The Glimmerdeep": "underground", "Glimmerdeep Pass": "mountain", "Northern Watch": "snow",
+                    "Northern Road": "road", "Old Mill": "fields", "Old Quarry": "fields"},
+    "aurelia": {"Valecourt": "street", "Starfall Grove": "forest", "Wayfarers' Guild": "room"},
+    "vesper": {"The Undertone": "room", "the Old Cistern": "underground", "Saint Voltage Night Market": "street",
+               "Lantern Street": "street", "Slip Nine": "ruin", "the Dead Mile": "ruin"},
+}
+
+
+@pytest.mark.parametrize("name", sorted(GROUNDS))
+def test_every_place_of_a_shipped_world_has_the_scene_it_is(name: str) -> None:
+    simulation = _world(name)
+    grounds = {}
+    skies: dict[str, set[str]] = {}
+    for day in range(40):
+        simulation["environment"]["absolute_minutes"] = 480 + 1440 * day
+        for place, row in simulation["world_model"]["locations"].items():
+            scene = scene_of(simulation, place)
+            assert scene.ground in scenery.GROUNDS and scene.light in scenery.LIGHTS
+            assert scene.sky in scenery.SKIES and scene.season in scenery.SEASONS
+            grounds[row["name"]] = scene.ground
+            skies.setdefault(row["name"], set()).add(scene.sky)
+            if scene.light == "lamplight":
+                assert (scene.sky, scene.season) == ("none", "none"), row["name"]
+    assert GROUNDS[name].items() <= grounds.items()
+    for place, ground in grounds.items():  # it rains on the market, the quarry and the ruined slip, never in a room
+        if ground in {"room", "underground"}:
+            assert skies[place] == {"none"}, place
+    for place in {"Old Quarry", "Market Square", "Saint Voltage Night Market", "Slip Nine", "Valecourt"} & set(grounds):
+        assert "rain" in skies[place], place
+
+
+@pytest.mark.parametrize("exposure", ["indoor", "outdoor", ""])
+@pytest.mark.parametrize("kind", ecology.SITE_KINDS)
+def test_every_kind_of_site_has_a_scene_sheltered_and_open(kind: str, exposure: str) -> None:
+    site = {**_place(kind="site", setting="forest", exposure=exposure), "site_kind": kind}
+    simulation = _simulation(site, others={"room": {**_place(exposure=exposure), "site_id": "here"}})
+    for place in ("here", "room"):
         scene = scene_of(simulation, place)
         assert scene.ground in scenery.GROUNDS and scene.light in scenery.LIGHTS
-        assert scene.sky in scenery.SKIES and scene.season in scenery.SEASONS
+        assert (scene.light == "lamplight") == scenery.closed(simulation, place)
+
+
+def test_a_ruined_building_stands_in_the_rain_with_its_hour() -> None:
+    from .places_world import SMITHY, document, hurt, sim
+
+    standing = _simulation({**_place(kind="building")})
+    simulation = {**sim(hurt(document(), SMITHY, "ruined")), "environment": standing["environment"]}
+    simulation["player_state"] = {**simulation["player_state"], "location_id": SMITHY}
+    skies = set()
+    for day in range(40):
+        simulation["environment"]["absolute_minutes"] = 480 + 1440 * day
+        scene = scene_of(simulation)
+        assert (scene.ground, scene.light) == ("ruin", "day")
+        skies.add(scene.sky)
+    assert "rain" in skies

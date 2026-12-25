@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps -- baseline WP-9.x */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { CONSIDERING, STORYTELLER_WRITING, type RpgTurnUiEntry } from './rpgTurnEntries';
 import type { RpgRollOfferPreview, RpgSessionSummaryPreview, RpgStoryMessagePreview } from './rpgUiTypes';
 import {
@@ -22,9 +22,12 @@ import { RpgTakes } from './RpgTakes';
 import { diceLanded, RpgDiceTray, RpgRollOfferCard } from './RpgDice';
 import { useRpgDiceSettings } from './rpgDiceSettings';
 import { RpgCharacterWords } from './RpgYourCharacter';
+import type { SceneView } from './sceneArt/sceneView';
 import './RpgVisualAssets.css';
 import './RpgOutcomeFacts.css';
 import './RpgStoryScene.css';
+
+const DrawnScene = lazy(async () => ({ default: (await import('./sceneArt/DrawnScene')).DrawnScene }));
 
 interface RpgStorySceneProps {
   children: ReactNode;
@@ -33,6 +36,8 @@ interface RpgStorySceneProps {
   /** How the place stands when it is damaged, closed or in ruins. */
   placeState?: RpgPlaceStatePreview;
   settlementWorks?: RpgSettlementWorksPreview;
+  /** The place, drawn behind the story; a fight's board takes its room. */
+  scene?: SceneView;
   recentEvents: string[];
   selectedSessionSummary: RpgSessionSummaryPreview;
   /** Rolls a roll the game showed first (dice.md): its line and card, played as the turn. None while a turn is on
@@ -47,7 +52,7 @@ interface RpgStorySceneProps {
   timeLabel?: string;
 }
 
-export function RpgStoryScene({ children, developerTools = false, onRoll, placeState, recentEvents, selectedSessionSummary, settlementWorks, stage, storyLoaded = true, storyMessages = [], timeLabel }: RpgStorySceneProps) {
+export function RpgStoryScene({ children, developerTools = false, onRoll, placeState, recentEvents, scene, selectedSessionSummary, settlementWorks, stage, storyLoaded = true, storyMessages = [], timeLabel }: RpgStorySceneProps) {
   const loreLinks = useRpgLoreLinks();
   const dice = useRpgDiceSettings();
   const [, setLandings] = useState(0);
@@ -115,6 +120,7 @@ export function RpgStoryScene({ children, developerTools = false, onRoll, placeS
 
   return (
     <section className={`rpg-card rpg-story-card${stage ? ' has-stage' : ''}`} aria-labelledby="rpg-story-scene-title">
+      {scene && !stage ? <div className="rpg-story-place"><Suspense fallback={null}><DrawnScene view={scene} /></Suspense></div> : null}
       <div className="rpg-story-heading">
         <h1 id="rpg-story-scene-title">{selectedSessionSummary.location}</h1>
         {timeLabel ? <p className="rpg-story-time">{timeLabel}</p> : null}

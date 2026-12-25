@@ -4,7 +4,7 @@ import { enterWorld, openRpgTitle, SESSION_ID, type RpgTitleCard } from './suppo
 
 /** The title screen (opening-screen.md, sections 1 and 2.1): its layout, the keyboard, reduced motion and access. */
 const card = (id: string, title: string, scene: Partial<RpgTitleCard['scene']>, more: Partial<RpgTitleCard> = {}) => ({
-  id, title, place: title, scene: { ground: 'road', light: 'day', sky: 'clear', season: 'summer', ...scene }, ...more,
+  id, title, place: title, scene: { ground: 'street', light: 'day', sky: 'clear', season: 'summer', ...scene }, ...more,
 });
 const CARDS = [
   card(SESSION_ID, 'Glimmerdeep Pass', { light: 'dusk', sky: 'rain' }),

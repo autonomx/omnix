@@ -204,7 +204,7 @@ export function RpgWorkspace({
     bestiary,
     inventoryItems,
     hotbarAbilities,
-    worldStateRows, politics, family, placeState, settlementWorks,
+    worldStateRows, politics, family, placeState, scene, settlementWorks,
     npcRelationships,
     selectedSessionSummary,
     checkpointSummary,
@@ -498,6 +498,7 @@ export function RpgWorkspace({
             developerTools={developerTools}
             onRoll={rollWith(createJobMutation, selectedLiveSessionId, isReconcilingTimedOutTurn)}
             placeState={placeState}
+            scene={scene}
             settlementWorks={settlementWorks}
             recentEvents={recentEvents}
             selectedSessionSummary={selectedSessionSummary}

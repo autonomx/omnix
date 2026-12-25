@@ -392,6 +392,9 @@ The playthrough suite has no expected failures left.
   (`opening/RpgOwnHero.tsx`). The old wizard is gone. Aurelia and Vesper-9 have three ready-made heroes each and a cover
   (`cover` and `protagonist_options` in their bundles; the owner's reading is owed; installed copies need the updated
   bundle), and the demo is the Market Road's last opening, *Start in the middle*.
+  Step 5 is built too: all sixteen grounds are drawn (a city in cyberpunk its own way), the hero and up to three
+  companions stand in the title's picture, and the play screen draws the place the hero is in, dimmed, behind the
+  story. Every place of the three shipped worlds is tested to find a ground of its own over forty days.
 - **After the Vesper-9 playtest** (`improvements-after-vesper-9.md`; every recommendation taken, owner 2026-12-24; all nine
   steps built on branch `rpg-after-vesper`, on `main` since 2026-12-24; document version 81, 77 on its branch). A line's second act is named and offered; an
   opening puts a weapon in the hand; a fight going nowhere is said; every fight is counted by how it ended; a poor hero

@@ -26,6 +26,39 @@
     flex: none;
   }
 
+  /* The place, behind the story: its veil is the theme's own ground, thick enough for the words over any hour, and
+     nothing in it moves but the weather. */
+  .rpg-story-card:has(> .rpg-story-place) {
+    isolation: isolate;
+    position: relative;
+  }
+
+  .rpg-story-card > .rpg-story-place {
+    border-radius: inherit;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    position: absolute;
+    z-index: -1;
+  }
+
+  .rpg-story-place::after {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg-neutral-160) 88%, transparent), color-mix(in srgb, var(--bg-neutral-160) 90%, transparent) 9rem);
+    content: '';
+    inset: 0;
+    position: absolute;
+  }
+
+  .rpg-story-card > .rpg-story-place .rpg-scene-view .rpg-scene-layer {
+    animation: none;
+  }
+
+  .rpg-story-card > .rpg-story-place .rpg-scene-view .rpg-scene-layer img {
+    transform: none;
+    transition: none;
+    will-change: auto;
+  }
+
   .rpg-story-heading {
     align-items: baseline;
     display: flex;

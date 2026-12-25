@@ -1,34 +1,37 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { LAYERS } from './layers';
 import { markupUrl } from './rasterize';
 import { scenePictures } from './scenePictures';
+import { ScenePeople, type ScenePerson } from './ScenePeople';
 import { sceneKey, type SceneView } from './sceneView';
 import { useDepth } from './useDepth';
 import { fallingIn, fallingTile } from './weather';
 import './DrawnScene.css';
 
 const CROSSFADE_MS = 900;
+const NOBODY: readonly ScenePerson[] = [];
 
 interface Shown {
   key: string;
   view: SceneView;
   pictures: readonly string[];
+  people: readonly ScenePerson[];
 }
 
 /** The picture behind the title: a place in layers. Until a new place is drawn, the one before stays. */
-export function DrawnScene({ view, isEntering = false }: { view: SceneView; isEntering?: boolean }) {
+export function DrawnScene({ view, people = NOBODY, isEntering = false }: { view: SceneView; people?: readonly ScenePerson[]; isEntering?: boolean }) {
   const scene = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState<readonly Shown[]>([]);
   const key = sceneKey(view);
-  const latest = useRef(view);
-  useEffect(() => { latest.current = view; });
+  const latest = useRef({ view, people });
+  useEffect(() => { latest.current = { view, people }; });
   useDepth(scene);
 
   useEffect(() => {
     let isGone = false;
     const drawn = latest.current;
-    scenePictures(drawn).then((pictures) => {
-      if (!isGone) setShown((before) => [...before.filter((one) => one.key !== key).slice(-1), { key, view: drawn, pictures }]);
+    scenePictures(drawn.view).then((pictures) => {
+      if (!isGone) setShown((before) => [...before.filter((one) => one.key !== key).slice(-1), { key, ...drawn, pictures }]);
     }, () => undefined);
     return () => { isGone = true; };
   }, [key]);
@@ -44,7 +47,10 @@ export function DrawnScene({ view, isEntering = false }: { view: SceneView; isEn
       {shown.map((one) => (
         <div className="rpg-scene-view" key={one.key}>
           {one.pictures.map((picture, index) => (
-            <div className={`rpg-scene-layer rpg-scene-${LAYERS[index]}`} key={LAYERS[index]}><img alt="" draggable={false} src={picture} /></div>
+            <Fragment key={LAYERS[index]}>
+              {LAYERS[index] === 'near' ? <ScenePeople light={one.view.light} people={one.key === key ? people : one.people} /> : null}
+              <div className={`rpg-scene-layer rpg-scene-${LAYERS[index]}`}><img alt="" draggable={false} src={picture} /></div>
+            </Fragment>
           ))}
           <SceneWeather view={one.view} />
         </div>

@@ -26,7 +26,7 @@ export function titleCard(id: string, changes: Partial<RpgTitleCard> = {}): RpgT
 export const QUICK_START: RpgQuickStartPage = {
   world: 'The Market Road',
   style: 'medieval',
-  scene: { ground: 'road', light: 'dusk', sky: 'none', season: 'early_autumn' },
+  scene: { ground: 'street', light: 'dusk', sky: 'none', season: 'early_autumn' },
   heroes: [
     { id: 'hero:wren', name: 'Wren', what: 'Hunter', sentence: 'Wren sells hides and asks after a brother.', look: { outfit: 'traveller' } },
     { id: 'hero:corin', name: 'Corin', what: 'Caravan guard', sentence: 'Corin is owed a season of pay.', look: { outfit: 'guard' } },
@@ -48,7 +48,7 @@ export function titleAnswer(cards: RpgTitleCard[], rememberedId = ''): RpgTitleR
 export function worldChoice(id: string, changes: Partial<RpgWorldChoice> = {}): RpgWorldChoice {
   return {
     id, title: `World ${id}`, line: `What ${id} is about.`, genre: 'fantasy', style: 'medieval', state: 'ready', picture: '',
-    scene: { ground: 'road', light: 'dusk', sky: 'none', season: 'summer' }, ...changes,
+    scene: { ground: 'street', light: 'dusk', sky: 'none', season: 'summer' }, ...changes,
   };
 }
 

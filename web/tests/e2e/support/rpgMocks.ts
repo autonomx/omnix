@@ -109,13 +109,13 @@ const HERO_LOOK = {
 const DEMO_CARD: RpgTitleCard = {
   id: SESSION_ID, title: 'Glimmerdeep Pass', last_played: '2026-12-18T00:00:00Z', turns: 2, level: 14, readable: true, style: '',
   hero: { name: 'Kaelen', look: HERO_LOOK }, companions: [], place_id: 'place:pass', place: 'Glimmerdeep Pass', day: 4,
-  part_of_day: 'evening', scene: { ground: 'road', light: 'dusk', sky: 'clear', season: 'summer' }, days_left: null,
+  part_of_day: 'evening', scene: { ground: 'street', light: 'dusk', sky: 'clear', season: 'summer' }, days_left: null,
 };
 
 const hero = (id: string, name: string, what: string, outfit: string, sentence: string) => (
   { id, name, what, sentence, look: { style: 'medieval', skin: 'tan', hair: 'short', hair_colour: 'brown', outfit, colour: 'moss' } });
 const QUICK_START = {
-  world: 'The Market Road', style: 'medieval', scene: { ground: 'road', light: 'dusk', sky: 'none', season: 'early_autumn' },
+  world: 'The Market Road', style: 'medieval', scene: { ground: 'street', light: 'dusk', sky: 'none', season: 'early_autumn' },
   heroes: [
     hero('hero:wren', 'Wren Ashby', 'Hunter', 'ranger', 'Wren came down from the hills to sell hides and ask after a brother who took the north road.'),
     hero('hero:corin', 'Corin Hale', 'Caravan guard', 'guard', 'Corin walked beside other people\'s wagons for nine years, and the last of them left without paying.'),
@@ -126,7 +126,7 @@ const QUICK_START = {
 const world = (id: string, title: string, line: string, ground: string, state = 'ready') => (
   { id, title, line, genre: 'fantasy', style: 'medieval', state, picture: '', scene: { ground, light: 'dusk', sky: 'none', season: 'early_autumn' } });
 const WORLDS = [
-  world('world:road', 'The Market Road', 'A market town, an inn and a road north that nobody takes twice.', 'road'),
+  world('world:road', 'The Market Road', 'A market town, an inn and a road north that nobody takes twice.', 'street'),
   world('world:aurelia', 'Aurelia: Echoes Beyond the Gate', 'You wake under a broken gate, in a world that has seen strangers before.', 'forest'),
   world('world:hills', 'The Long Hills', 'Sheep, standing stones and three villages that remember a war differently.', 'hills'),
 ];

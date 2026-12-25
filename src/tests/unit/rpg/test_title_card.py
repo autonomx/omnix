@@ -90,3 +90,13 @@ def test_a_campaign_without_its_world_is_unreadable_and_has_the_plain_card() -> 
     for broken in (None, {}, {"simulation_state": 4}, document):
         card = plain_card(broken)
         assert not card["readable"] and card["hero"] is None and set(card) == set(card_of(_document()))
+
+
+def test_the_play_screen_draws_the_same_place_as_the_title() -> None:
+    from app.apps.rpg.edge.api.payloads.player_view import player_session_view
+
+    document = _document()
+    card, seen = card_of(document), player_session_view(document)["scene"]
+    assert seen == {"place_id": card["place_id"], "style": card["style"], "scene": card["scene"]}
+    document["simulation_state"]["player_state"]["location_id"] = ""
+    assert "scene" not in player_session_view(document)
