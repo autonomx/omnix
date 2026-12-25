@@ -539,7 +539,9 @@ The playthrough suite has no expected failures left.
   knows only what they were told, saw or did: the journal keeps the old line until word comes, no answer to a turn
   shows what waits, and the narrator may not say a price, a seller or a person has changed when the hero can't know it
   (`rules/fact_claims.py`). A world may hang facts on four deeds outside a quest: a gift, help, mercy, a person killed
-  (`deed_facts`, `rules/deeds.py`). The game master may leave a fact for 2 to 14 days on
+  (`deed_facts`, `rules/deeds.py`). Since 2026-12-25 a fact that changes and changes back within one pass leads to what
+  both values bring, and "is gone" and "is no longer in town" are claims the check knows; the count over recorded texts
+  below was made before that. The game master may leave a fact for 2 to 14 days on
   (`rules/later_game_master.py`, direction prompt 11). World Studio writes and checks all of it. No bundled world uses
   it yet. Direction gate on prompt 11 (2026-12-22, Haiku low, `rpg-directions-v11-haiku-low-2026-12-22.json`):
   8 of 10 allowed directions answered (target 80%; 9 of 10 on prompt 7), no impossible one done, no leak; its set
