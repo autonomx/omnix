@@ -14,12 +14,16 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.narration.chatter_sickness import problem as sickness_problem
 from app.apps.rpg.narration.talk_lines import without_directions, words
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, labelled_prompt
 from app.apps.rpg.rules.chatter import ChatterPlan
+from app.apps.rpg.rules.economy.currency import MEDIEVAL
+from app.apps.rpg.rules.nature.claims import claimed as land_claimed
+from app.apps.rpg.rules.nature.land import FLOOD, WILDFIRE
 from app.prompts import prompt_template
 
-PROMPT_VERSION = "2"
+PROMPT_VERSION = "4"
 MIN_LINES, MAX_LINES, MAX_WORDS = 2, 6, 30
 MAX_TOKENS, CALL_SECONDS = 400, 8.0
 PROMPT_MOST = 5400  # characters, about 1,500 tokens, the instruction and the rules included
@@ -50,6 +54,9 @@ _PROMPT = prompt_template(
     "nothing closed, found or hidden; nobody hiring. They have no parent, partner, child, brother or sister unless "
     "family says so, and name no person, place or group of this world that isn't given here. No offer of work or a sale, "
     "no payment, no threat. They don't speak to the stranger or say what the stranger said.\n"
+    "SICKNESS, when given, is one real sickness here: they may speak of it, of nobody else's, never a cure, who else has it "
+    "or how it is going. TODAY is a true thing they may mention. LAND, when given, is what is known here of a real flood "
+    "or wildfire: they may speak of it, and add nobody hurt and nothing lost to it, nor how long it will last.\n"
     "When A_CHILD_IS_THERE is true they talk only of play, food, animals, chores, family and the day: never of "
     "fighting, romance, money, other people's troubles or the stranger.\n"
     "Reply with the lines only. " + WORLD_DATA_RULE + "\nTALK: ",
@@ -76,6 +83,8 @@ def _told(plan: ChatterPlan) -> dict[str, Any]:
     told: dict[str, Any] = {
         "WHERE": plan.place, "WHEN": plan.hour, "WORLD": dict(plan.voice), "PLACE": plan.place_is,
         "MOMENT": plan.moment, "OPENS": plan.opens_with, "ABOUT": {"subject": _ABOUT.get(plan.subject, plan.subject), "given": list(plan.material)},
+        "SICKNESS": plan.sickness.said if plan.sickness else "", "TODAY": plan.today,
+        "LAND": list(plan.land),
         "OLD_NEWS": list(plan.old_news), "A_CHILD_IS_THERE": plan.minor,
         "A": people[0], "B": people[1],
         "LAST_TIME": [[f"{letter.get(line['who'], '?')}: {line['said']}" for line in talk] for talk in plan.last_time],
@@ -140,9 +149,10 @@ def read_reply(text: str, plan: ChatterPlan) -> list[dict[str, str]]:
 
 # -- the check ------------------------------------------------------------------------------------------------------------
 
+_PAID_IN = "|".join(("coins?", "credits?", *(re.escape(coin.name) for coin in MEDIEVAL)))
 # A deal: an offer of work or a sale, a promise of payment, a threat. "I swear" and "I promise" are said all day.
 _DEAL = re.compile(
-    r"\b(?:i'?ll pay you|i will pay you|we'?ll pay|i'?ll give you \w+ (?:coins?|credits?|silver|gold)|take (?:on )?the job|"
+    rf"\b(?:i'?ll pay you|i will pay you|we'?ll pay|i'?ll give you \w+ (?:{_PAID_IN})|take (?:on )?the job|"
     r"i can sell|i'?ll sell you|for sale|i have work|there'?s work|work going|could use your help|"
     r"(?:is|are|they'?re|'s) (?:hiring|looking for (?:two |three |a few |more |new )?(?:someone|somebody|hands|help|men|people|guards?|workers?))|"
     r"needs? (?:someone|somebody|hands|a guard|guards)\b(?! who)|a reward|the reward|the bounty|or else\b|i'?ll kill|i will kill|"
@@ -190,8 +200,6 @@ EVENTS: tuple[tuple[str, re.Pattern[str]], ...] = tuple((name, re.compile(patter
                    r"washed (?:away|out)|caved in|cave-in|collapsed|earthquake|landslide|famine|(?:crops?|harvest) (?:failed|is failing|rotted)|"
                    r"(?:well|river|spring)(?:'s| is| has| ran| went)? (?:gone )?dry|shipwreck(?:ed)?|sank|derailed|explosion|exploded|blew up|"
                    r"(?:blackout|outage) (?:in|at|hit|took|last))\b"),
-    ("a sickness", r"\b(?:(?:is|are) (?:all |still )?coughing|went down with|plague|outbreak|epidemic|quarantined?|fell (?:ill|sick)|taken ill|took (?:ill|sick)|deathbed|"
-                   r"(?:the|a|this) (?:fever|flu|sickness|pox|grippe|cough|illness)(?:'s|(?: \w+)? (?:took|has|is|got|going|went|in the|at the|round|moves))|went down (?:on )?(?:mon|tues|wednes|thurs|fri|satur|sun|yester)day|down with (?:the|a) (?:fever|pox|cough))\b"),
     ("a birth or a wedding", rf"\b(?:gave birth|having (?:a|her|their|the) (?:baby|child|twins)|midwife|had (?:a|her|their|the) (?:baby|child|boy|girl|twins)|with child|pregnant|"
                              rf"expecting (?:a|her|their) (?:baby|child|first|second)|{_BE} (?:getting |to be )?(?:married|wed|engaged|betrothed)|"
                              r"eloped|(?:the|their|his|her) wedding|marry(?:ing)? (?:him|her|off|a|the|an)|marrying|married (?:him|her|off|a|the))\b"),
@@ -331,7 +339,7 @@ def _family(text: str, speaker: str, other: str, family: Mapping[str, Iterable[s
 
 def says_own_name(text: str, mine: str, theirs: str) -> str:
     """A line in which someone says their own name as if it were another's: the writer lost track of who speaks. "I'm
-    Bran" and "they call me Bran" are theirs to say."""
+    Joss" and "they call me Joss" are theirs to say."""
     for part in (word for word in mine.split() if len(word) > 2 and word[0].isupper() and word not in theirs.split()):
         if part.casefold() not in _NOT_A_NAME and re.search(
                 rf"(?<!I'm )(?<!I am )(?<!me )(?<!name's )(?<!name is )(?<!old )\b{re.escape(part)}\b", text.replace("’", "'")):
@@ -341,8 +349,6 @@ def says_own_name(text: str, mine: str, theirs: str) -> str:
 
 def _coins(text: str, coins: tuple[Any, ...]) -> bool:
     """A sum in the world's coins, also said loosely ("two more coppers", "a few silver")."""
-    from app.apps.rpg.rules.economy.currency import MEDIEVAL
-
     names = {_s(coin.name).casefold() for coin in (coins or MEDIEVAL)}
     plain = "|".join(re.escape(name.rstrip("s")) for name in sorted({*names, "coin", "credit", "crown", "sovereign", "shilling", "penny", "pennie"}) if name)
     return bool(re.search(rf"\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|few|couple|handful|dozen|hundred)"
@@ -382,6 +388,10 @@ def check(plan: ChatterPlan, lines: Sequence[Mapping[str, str]], *, world: Mappi
     given, names = _given(plan), _Names(world)
     # an event counts as given only by what they were handed to talk about: one in a person's past isn't news of it
     about = words(" ".join([*plan.material, *plan.old_news, *(line["said"] for talk in plan.last_time for line in talk)]))
+    about |= words(" ".join([plan.today, *plan.land]))
+    # the phrases a flood or a fire they know of is spoken of in, of those that would tell of a disaster
+    about |= words(" ".join(said for kind, said in ((FLOOD, "washed away, washed out"), (WILDFIRE, "the fire, watched it burn"))
+                            if plan.land and plan.land_known.get(kind)))
     hero = "|".join(re.escape(name) for name in plan.hero_names)
     quoted = re.compile(rf"\b(?:{_STRANGER}{'|' + hero if hero else ''})\s+(?:just |once |even )?{_SPEECH}\b", re.I)
     called = rf"(?:{_CALLED}{'|' + hero if hero else ''})"
@@ -409,6 +419,11 @@ def check(plan: ChatterPlan, lines: Sequence[Mapping[str, str]], *, world: Mappi
             return f"hero: line {index} speaks for the hero or to them"
         if event := _event(text, about, has_news=plan.subject in {"old_news", "just_happened"}):
             return f"event: line {index} tells of {event}"
+        if land := land_claimed(text, plan.land_known, " ".join(plan.material)):
+            return f"event: line {index} tells of {land[0]}"
+        if ill := sickness_problem(text, speaker=speaker, other=other, names=plan.names, sickness=plan.sickness,
+                                   about=about, kin=_KIN_WORDS):
+            return f"event: line {index} tells of {ill}"
         if kin := _family(text, speaker, other, plan.family):
             return f"family: line {index} ({kin})"
         if name := names.said(text, given):

@@ -20,6 +20,8 @@ export interface RpgTreeSkill {
   pool?: string;
   words?: string[];
   checks?: string[];
+  /** Two or three ways of mastering it, each a line of abilities (perks-and-styles.md, 5). */
+  styles?: Array<{ style_id: string; name: string; summary?: string }>;
   ranks: Array<{ rank: number; effects: RpgTreeRankEffect[] }>;
 }
 
@@ -33,7 +35,19 @@ export interface RpgTreeAbility {
   kind?: string;
   requires_skill?: { skill_id?: string; rank?: number };
   prerequisites?: string[];
+  /** A perk's (perks-and-styles.md, 4): the name of the rule it changes, and whether in its stronger form. */
+  keeps?: string;
+  stronger?: boolean;
+  /** The style it is a step of, and whether it is that style's mastery. */
+  style?: string;
+  mastery?: boolean;
   requires_augment?: string;
+  /** A power's (powers.md, 3): its source, its kind of harm, its shape and what carries it. */
+  power?: string;
+  harm?: string;
+  shape?: string;
+  carried_by?: string;
+  plain?: boolean;
   resource_cost?: Record<string, number>;
   cooldown_turns?: number;
 }
@@ -44,6 +58,8 @@ export interface RpgGrowthTreeDocument {
   tree_id?: string;
   source?: string;
   pools?: { stamina?: { label?: string }; power?: { label?: string } };
+  powers?: Array<{ source: string; name: string }>;
+  harm_kinds?: Array<{ kind: string; name: string }>;
   paths?: Array<{ path_id: string; name: string; summary?: string; capability?: string; skills: string[] }>;
   skills?: RpgTreeSkill[];
   abilities?: RpgTreeAbility[];
@@ -66,6 +82,8 @@ export type RpgWorldProgressionState = components['schemas']['RpgWorldProgressio
   adopted: RpgGrowthTreeDocument | null;
   proposal: RpgWorldTreeProposal | null;
   generic: RpgGrowthTreeDocument;
+  /** What each kind of perk does, by the name a tree gives it. */
+  perks: Record<string, { words: string; stronger: string }>;
 };
 
 function treeMessage(error: ApiError): string {

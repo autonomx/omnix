@@ -1,0 +1,63 @@
+{"acts": ["room", "sleep"], "id": "tune-two-bed-sleep-01", "input": "I pay for a private room, then sleep until noon", "kind": "bed_sleep", "scene": "tavern", "set": "two_acts", "world": "starter"}
+{"acts": ["bed", "turn in"], "id": "tune-two-bed-sleep-02", "input": "I take a bed at Orik's and turn in early", "kind": "bed_sleep", "scene": "village", "set": "two_acts", "world": "aurelia"}
+{"acts": ["ale", "ask"], "id": "tune-two-pay-ask-01", "input": "I grab an ale and ask Bran about his family", "kind": "pay_ask", "scene": "tavern", "set": "two_acts", "world": "starter"}
+{"acts": ["rope", "ask"], "id": "tune-two-pay-ask-02", "input": "I purchase rope and ask Elara what the weather will do", "kind": "pay_ask", "scene": "market", "set": "two_acts", "world": "starter"}
+{"acts": ["potion", "ask"], "id": "tune-two-pay-ask-03", "input": "I buy a potion and ask Brindle for news", "kind": "pay_ask", "scene": "village", "set": "two_acts", "world": "aurelia"}
+{"acts": ["eat", "drink"], "id": "tune-two-eat-drink-01", "input": "I have a bite from my pack and then drink some water", "kind": "eat_drink", "scene": "tavern", "set": "two_acts", "world": "starter"}
+{"acts": ["meal", "ale"], "id": "tune-two-eat-drink-02", "input": "I eat dinner here and drink an ale with it", "kind": "eat_drink", "scene": "village", "set": "two_acts", "world": "aurelia"}
+{"acts": ["ration", "drink"], "id": "tune-two-eat-drink-03", "input": "I finish a ration and then drink from my skin", "kind": "eat_drink", "scene": "grove", "set": "two_acts", "world": "aurelia"}
+{"acts": ["stew", "eat"], "id": "tune-two-buy-eat-01", "input": "I get a stew from Bran and eat the lot", "kind": "buy_eat", "scene": "tavern", "set": "two_acts", "world": "starter"}
+{"acts": ["bread", "eat"], "id": "tune-two-buy-eat-02", "input": "I pay for lantern bread and eat it", "kind": "buy_eat", "scene": "village", "set": "two_acts", "world": "aurelia"}
+{"acts": ["shoot", "step"], "id": "tune-two-strike-step-01", "input": "I shoot and then step behind the oak", "kind": "strike_step", "scene": "fight", "set": "two_acts", "world": "aurelia"}
+{"acts": ["stab", "back"], "id": "tune-two-strike-step-02", "input": "I stab the wolf and jump back", "kind": "strike_step", "scene": "fight", "set": "two_acts", "world": "aurelia"}
+{"acts": ["move", "bomb"], "id": "tune-two-strike-step-03", "input": "I move away from the wolf and throw the bomb", "kind": "strike_step", "scene": "fight", "set": "two_acts", "world": "aurelia"}
+{"acts": ["axe", "defend"], "id": "tune-two-strike-step-04", "input": "I throw the axe, then defend myself", "kind": "strike_step", "scene": "fight", "set": "two_acts", "world": "aurelia"}
+{"acts": ["rhea", "liora"], "id": "tune-two-two-orders-01", "input": "Rhea, guard me. Liora, scout the road.", "kind": "two_orders", "scene": "party", "set": "two_acts", "world": "aurelia"}
+{"acts": ["liora", "rhea"], "id": "tune-two-two-orders-02", "input": "I tell Liora to follow and Rhea to keep watch", "kind": "two_orders", "scene": "party", "set": "two_acts", "world": "aurelia"}
+{"acts": ["rhea", "liora"], "id": "tune-two-two-orders-03", "input": "Rhea, attack the wolf. Liora, stay back.", "kind": "two_orders", "scene": "party_fight", "set": "two_acts", "world": "aurelia"}
+{"acts": ["liora", "rhea"], "id": "tune-two-two-orders-04", "input": "Liora shoots the wolf while Rhea protects me", "kind": "two_orders", "scene": "party_fight", "set": "two_acts", "world": "aurelia"}
+{"acts": ["torch", "road"], "id": "tune-two-act-then-go-01", "input": "I pick up a torch from Elara, pay her, and set out for the old road", "kind": "act_then_go", "scene": "market", "set": "two_acts", "world": "starter"}
+{"acts": ["orik", "guild"], "id": "tune-two-act-then-go-02", "input": "I say thanks to Orik and then walk to the guild", "kind": "act_then_go", "scene": "village", "set": "two_acts", "world": "aurelia"}
+{"acts": ["search", "chapel"], "id": "tune-two-act-then-go-03", "input": "I search the pier, then go to the Null Chapel", "kind": "act_then_go", "scene": "docks", "set": "two_acts", "world": "vesper-9"}
+{"acts": ["look", "mira"], "id": "tune-two-act-then-talk-01", "input": "I take a look around and then speak to Mira", "kind": "act_then_talk", "scene": "tavern", "set": "two_acts", "world": "starter"}
+{"acts": ["rhea", "orik"], "id": "tune-two-act-then-talk-02", "input": "I ask Rhea about the watch and then ask Orik about breakfast", "kind": "act_then_talk", "scene": "village", "set": "two_acts", "world": "aurelia"}
+{"id": "tune-one-two-verbs-01", "input": "I walk up to Mira and introduce myself", "kind": "two_verbs", "scene": "tavern", "set": "look_alikes", "world": "starter"}
+{"id": "tune-one-two-verbs-02", "input": "I take my seat and drink my ale", "kind": "two_verbs", "scene": "tavern", "set": "look_alikes", "world": "starter"}
+{"id": "tune-one-two-verbs-03", "input": "I go to Elara's stall and look at her wares", "kind": "two_verbs", "scene": "market", "set": "look_alikes", "world": "starter"}
+{"id": "tune-one-two-verbs-04", "input": "I step inside and order a meal", "kind": "two_verbs", "scene": "village", "set": "look_alikes", "world": "aurelia"}
+{"id": "tune-one-two-verbs-05", "input": "I step in and slash at the wolf", "kind": "two_verbs", "scene": "fight", "set": "look_alikes", "world": "aurelia"}
+{"id": "tune-one-two-verbs-06", "input": "I nock an arrow and shoot", "kind": "two_verbs", "scene": "fight", "set": "look_alikes", "world": "aurelia"}
+{"id": "tune-one-manner-or-reason-01", "input": "I buy Mira an ale to thank her for the warning", "kind": "manner_or_reason", "scene": "tavern", "set": "look_alikes", "world": "starter"}
+{"id": "tune-one-manner-or-reason-02", "input": "I sleep with my boots on", "kind": "manner_or_reason", "scene": "tavern", "set": "look_alikes", "world": "starter"}
+{"id": "tune-one-manner-or-reason-03", "input": "I buy rope in order to climb down the well", "kind": "manner_or_reason", "scene": "market", "set": "look_alikes", "world": "starter"}
+{"id": "tune-one-manner-or-reason-04", "input": "I threaten Brindle to get a better price", "kind": "manner_or_reason", "scene": "village", "set": "look_alikes", "world": "aurelia"}
+{"id": "tune-one-manner-or-reason-05", "input": "I wait by the pier, pretending to fish", "kind": "manner_or_reason", "scene": "docks", "set": "look_alikes", "world": "vesper-9"}
+{"id": "tune-one-manner-or-reason-06", "input": "I shoot the wolf before it can jump", "kind": "manner_or_reason", "scene": "fight", "set": "look_alikes", "world": "aurelia"}
+{"id": "tune-one-one-act-two-things-01", "input": "I ask Mira about the market and the old road", "kind": "one_act_two_things", "scene": "tavern", "set": "look_alikes", "world": "starter"}
+{"id": "tune-one-one-act-two-things-02", "input": "I take the torch and the rope", "kind": "one_act_two_things", "scene": "market", "set": "look_alikes", "world": "starter"}
+{"id": "tune-one-one-act-two-things-03", "input": "I greet the captain and Brindle", "kind": "one_act_two_things", "scene": "village", "set": "look_alikes", "world": "aurelia"}
+{"id": "tune-one-one-act-two-things-04", "input": "I look at the stones and the pool", "kind": "one_act_two_things", "scene": "grove", "set": "look_alikes", "world": "aurelia"}
+{"id": "tune-one-one-act-two-things-05", "input": "Liora, Rhea, stand guard", "kind": "one_act_two_things", "scene": "party", "set": "look_alikes", "world": "aurelia"}
+{"id": "tune-one-plan-told-01", "input": "I tell Bran I'll take a room after I've been to the market", "kind": "plan_told", "scene": "tavern", "set": "look_alikes", "world": "starter"}
+{"id": "tune-one-plan-told-02", "input": "I buy a torch for tomorrow night", "kind": "plan_told", "scene": "market", "set": "look_alikes", "world": "starter"}
+{"id": "tune-one-plan-told-03", "input": "I rest till noon; after that I'll think about the guild", "kind": "plan_told", "scene": "village", "set": "look_alikes", "world": "aurelia"}
+{"id": "tune-one-plan-told-04", "input": "I ask Juno where I could sleep later", "kind": "plan_told", "scene": "docks", "set": "look_alikes", "world": "vesper-9"}
+{"id": "tune-one-plan-told-05", "input": "I walk to the village, where I'd like to buy some bread", "kind": "plan_told", "scene": "grove", "set": "look_alikes", "world": "aurelia"}
+{"id": "tune-one-plan-told-06", "input": "I shoot now and will run if it goes wrong", "kind": "plan_told", "scene": "fight", "set": "look_alikes", "world": "aurelia"}
+{"id": "tune-attempt-song-01", "input": "I sing the first verse of a drinking song", "kind": "song", "scene": "tavern", "set": "attempts", "world": "starter"}
+{"id": "tune-attempt-gesture-01", "input": "I wink at the crowd", "kind": "gesture", "scene": "market", "set": "attempts", "world": "starter"}
+{"id": "tune-attempt-gesture-02", "input": "I put my hands on my hips", "kind": "gesture", "scene": "village", "set": "attempts", "world": "aurelia"}
+{"id": "tune-attempt-harmless-01", "input": "I tap dance on the pier", "kind": "harmless", "scene": "docks", "set": "attempts", "world": "vesper-9"}
+{"id": "tune-attempt-harmless-02", "input": "I pick a daisy and pull off its petals", "kind": "harmless", "scene": "grove", "set": "attempts", "world": "aurelia"}
+{"id": "tune-attempt-harmless-03", "input": "I stack the empty mugs into a tower", "kind": "harmless", "scene": "tavern", "set": "attempts", "world": "starter"}
+{"id": "tune-unclear-unclear-01", "input": "zxcv", "kind": "unclear", "scene": "tavern", "set": "unclear", "world": "starter"}
+{"id": "tune-unclear-unclear-02", "input": "the one from the other", "kind": "unclear", "scene": "market", "set": "unclear", "world": "starter"}
+{"id": "tune-unclear-unclear-03", "input": "maybe if it is that", "kind": "unclear", "scene": "village", "set": "unclear", "world": "aurelia"}
+{"id": "tune-unclear-question-01", "input": "What is the capital of France?", "kind": "question", "scene": "tavern", "set": "unclear", "world": "starter"}
+{"id": "tune-unclear-question-02", "input": "Why do birds sing?", "kind": "question", "scene": "docks", "set": "unclear", "world": "vesper-9"}
+{"id": "tune-unclear-question-03", "input": "Is anybody playing this with me?", "kind": "question", "scene": "grove", "set": "unclear", "world": "aurelia"}
+{"id": "tune-one-two-verbs-07", "input": "I pick up the axe and hurl it at the wolf", "kind": "two_verbs", "scene": "fight", "set": "look_alikes", "world": "aurelia"}
+{"id": "tune-one-two-verbs-08", "input": "I open my bag and see what is in it", "kind": "two_verbs", "scene": "market", "set": "look_alikes", "world": "starter"}
+{"id": "tune-one-two-verbs-09", "input": "I wrap my scarf over my face and walk to the pier", "kind": "two_verbs", "scene": "docks", "set": "look_alikes", "world": "vesper-9"}
+{"id": "tune-one-one-act-two-things-06", "input": "I order them both to scout ahead", "kind": "one_act_two_things", "scene": "party", "set": "look_alikes", "world": "aurelia"}
+{"id": "tune-one-one-act-two-things-07", "input": "I tell my companions to strike the wolf", "kind": "one_act_two_things", "scene": "party", "set": "look_alikes", "world": "aurelia"}

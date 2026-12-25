@@ -1,5 +1,5 @@
 import { coins } from './rpgCoins';
-import type { RpgCourtCardPreview, RpgPoliticsPreview, RpgPolityCardPreview, RpgWarCardPreview } from './rpgPolitics';
+import type { RpgCourtCardPreview, RpgPoliticsPreview, RpgPolityCardPreview, RpgPostPreview, RpgWarCardPreview } from './rpgPolitics';
 
 const AUTHORITY_WORDS: Record<string, string> = {
   law: 'Law kept by', market: 'Market run by', customs: 'Customs taken by', occupier: 'Occupied by',
@@ -42,6 +42,20 @@ function PolityCard({ card }: { card: RpgPolityCardPreview }) {
       {card.relations.length ? <p>{card.relations.map((row) => `${row.state} with ${row.with}`).join('; ')}.</p> : null}
       {card.vassalages.length ? <p>{card.vassalages.map((row) => `${row.vassal}, vassal of ${row.liege}`).join('; ')}.</p> : null}
       {card.wars.length ? <p>At war with {card.wars.join(', ')}.</p> : null}
+    </section>
+  );
+}
+
+function PostCard({ post }: { post: RpgPostPreview }) {
+  return (
+    <section aria-label={`Your post: ${post.office}`} className="rpg-card rpg-politics-card">
+      <p className="eyebrow">Your post</p>
+      <h3>{post.office}, {post.polity}</h3>
+      <dl>
+        <dt>Duties</dt><dd>{post.duties}</dd>
+        <dt>What it lets you do</dt><dd>{post.lets}</dd>
+        <dt>Pay</dt><dd>{post.pay}</dd>
+      </dl>
     </section>
   );
 }
@@ -112,6 +126,7 @@ export function RpgPoliticsCards({ politics }: { politics: RpgPoliticsPreview })
           {politics.heard.map((line) => <blockquote key={line}>{line}</blockquote>)}
         </section>
       ) : null}
+      {politics.posts.map((post) => <PostCard key={`${post.polity}|${post.office}`} post={post} />)}
       {politics.courts.map((card) => <CourtCard card={card} key={card.polity} />)}
       {politics.wars.map((card) => <WarCard card={card} key={card.sides.join('|')} />)}
     </div>

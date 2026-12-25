@@ -115,7 +115,7 @@ def test_imported_world_launches_only_after_it_is_adopted(tmp_path, monkeypatch)
         assert revision.provenance["adoption"]["bundle_sha256"] == imported["bundle_sha256"]
         assert release.certification["authorship_source"] == "adopted_shared_world"
         definitions = load_release_definitions(revision, release, database=database)
-        assert validate_scenario_against_release(scenario, release, definitions).map_id
+        assert validate_scenario_against_release(scenario, release, definitions, revision).map_id
 
         again = adopt_shared_world(world_id, bundle_sha256=imported["bundle_sha256"], database=database)
         assert again["reused"] is True

@@ -1100,3 +1100,9 @@ The player should come away thinking:
 
 The player should be able to tell why someone helped, asked or refused. The model makes it sound human, and the rules
 make sure it happened.
+
+## Since the Vesper-9 playtest (2026-12-23)
+
+Paying or handing over what a person asked for is said in the turn, with
+what they will now tell; the hero then has only to ask. A haggle won with them lowers the coin they ask by a tenth for
+that day. What a quest's own step tells is never priced.

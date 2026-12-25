@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { WholeStory } from './RpgDirectorDrafts';
 import { useDirector } from './RpgDirectorPanel';
+import { RpgQuestQuestions } from './RpgQuestQuestions';
 import type { RpgQuestPreview } from './rpgUiTypes';
 import './RpgQuestLog.css';
 
@@ -56,16 +57,19 @@ function questMatchesFilter(quest: RpgQuestPreview, filter: RpgQuestFilter): boo
 function questMatchesSearch(quest: RpgQuestPreview, search: string): boolean {
   const needle = search.trim().toLowerCase();
   if (!needle) return true;
-  return [quest.title, quest.detail, quest.giver ?? '', ...(quest.places ?? [])]
+  return [quest.title, quest.detail, quest.giver ?? '', ...(quest.places ?? []),
+    ...(quest.questions ?? []).flatMap((row) => [row.question, row.answer ?? '', ...row.clues.map((clue) => clue.line)])]
     .some((text) => text.toLowerCase().includes(needle));
 }
 
 /** What the log lets the player do with a quest in this state (dynamic-quests.md, 7). */
 function questActions(quest: RpgQuestPreview): Array<{ action: RpgQuestAction; label: string }> {
   const status = quest.status ?? '';
+  // One that was finished and gone back to can be left again, and has nothing to give up (deep-quests.md, 2).
+  const giveUp: Array<{ action: RpgQuestAction; label: string }> = quest.finished ? [] : [{ action: 'abandon', label: 'Abandon' }];
   if (quest.archived) return [{ action: 'restore', label: 'Bring back' }];
-  if (status === 'active') return [{ action: 'inactive', label: 'Set aside' }, { action: 'abandon', label: 'Abandon' }];
-  if (status === 'inactive') return [{ action: 'active', label: 'Take up again' }, { action: 'abandon', label: 'Abandon' }];
+  if (status === 'active') return [{ action: 'inactive', label: 'Set aside' }, ...giveUp];
+  if (status === 'inactive') return [{ action: 'active', label: 'Take up again' }, ...giveUp];
   if (status === 'awaiting_chapter') return [{ action: 'abandon', label: 'Abandon' }];
   if (status === 'available' && quest.story) return [{ action: 'decline', label: 'Decline' }];
   if (endedStatuses.has(status)) return [{ action: 'archive', label: 'Archive' }];
@@ -85,8 +89,8 @@ const dangerous = new Set<RpgQuestAction>(['abandon', 'decline']);
 
 /** The hero's quests: searchable, filtered by where each stands, and managed from the log. Search also finds
  * archived quests; the plain views leave them out. Quests under way come first. */
-export function RpgQuestLog({ onQuestAction, quests, sessionId }: {
-  onQuestAction?: RpgQuestActionHandler; quests: RpgQuestPreview[]; sessionId?: string;
+export function RpgQuestLog({ onChanged, onQuestAction, quests, sessionId }: {
+  onChanged?: () => void; onQuestAction?: RpgQuestActionHandler; quests: RpgQuestPreview[]; sessionId?: string;
 }) {
   const stories = useDirector(sessionId).data?.stories ?? {};
   const [filter, setFilter] = useState<RpgQuestFilter>('all');
@@ -136,6 +140,7 @@ export function RpgQuestLog({ onQuestAction, quests, sessionId }: {
         return (
           <QuestCard asking={asking} key={quest.id ?? quest.title} onAct={(action) => act(quest, action)}
             onKeep={() => setConfirming(null)} actions={actions} quest={quest}
+            questions={quest.questions ? <RpgQuestQuestions onChanged={onChanged} quest={quest} sessionId={sessionId} /> : null}
             story={quest.id && stories[quest.id] ? <WholeStory story={stories[quest.id]} /> : null} />
         );
       }) : <p className="rpg-quest-empty">{quests.length ? 'No quests match.' : 'No quests yet.'}</p>}
@@ -143,9 +148,9 @@ export function RpgQuestLog({ onQuestAction, quests, sessionId }: {
   );
 }
 
-function QuestCard({ actions, asking, onAct, onKeep, quest, story }: {
+function QuestCard({ actions, asking, onAct, onKeep, quest, questions, story }: {
   actions: Array<{ action: RpgQuestAction; label: string }>; asking: RpgQuestAction | null;
-  onAct: (action: RpgQuestAction) => void; onKeep: () => void; quest: RpgQuestPreview; story: ReactNode;
+  onAct: (action: RpgQuestAction) => void; onKeep: () => void; quest: RpgQuestPreview; questions: ReactNode; story: ReactNode;
 }) {
   const status = statusOf(quest);
   const ongoing = status.tone === 'active' || status.tone === 'waiting' || quest.status === 'inactive';
@@ -164,13 +169,14 @@ function QuestCard({ actions, asking, onAct, onKeep, quest, story }: {
           {quest.places?.length ? <span>{quest.places.join(' · ')}</span> : null}
         </p>
       ) : null}
-      {quest.detail ? (
+      {questions ?? (quest.detail ? (
         <p className="rpg-quest-next">
           {ongoing ? <span className="rpg-quest-next-label">Next</span> : null}
           <span>{quest.detail}</span>
         </p>
-      ) : null}
+      ) : null)}
       <QuestProgress quest={quest} />
+      {quest.heldBy ? <p className="rpg-quest-held">{quest.heldBy}</p> : null}
       {quest.rewards?.length ? (
         <p className="rpg-quest-rewards"><span className="rpg-quest-next-label">Reward</span>{quest.rewards.join(', ')}</p>
       ) : null}

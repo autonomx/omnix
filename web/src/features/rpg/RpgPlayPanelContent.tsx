@@ -13,6 +13,8 @@ import type { RpgTableThemeId } from './rpgTableThemes';
 import type { RpgHeroSummaryPreview, RpgSurvivalPreview } from './rpgUiTypes';
 import { RpgVoicesPanel } from './RpgVoicesPanel';
 import { RpgWorldPanel } from './RpgWorldPanel';
+import { RpgGuiseCard, RpgHearingCard } from './RpgIntrigueCards';
+import { RpgOwnedCard } from './RpgOwned';
 import { RpgYourCharacterCard } from './RpgYourCharacter';
 
 interface RpgPlayPanelContentProps {
@@ -25,22 +27,26 @@ interface RpgPlayPanelContentProps {
   journalTab: RpgNarrativeTab;
   loadout: Omit<ComponentProps<typeof RpgLoadoutTabs>, 'section' | 'statusPanel' | 'statsPanel' | 'initialTab'>;
   loadoutFeedback: Pick<ComponentProps<typeof FeatureSubmitFeedback>, 'error' | 'isError' | 'isPending'>;
+  /** Plays a button's reading as a turn; absent while one runs. */
+  onCardAction?: (command: string, card: Record<string, unknown>) => void;
   onSelectCommand: (command: string) => void;
   /** After a turn the panel itself ran (the settings changed): the story and the sheet as it left them. */
   onTurnApplied?: () => void;
   panel: RpgPlayPanelId | null;
+  /** The campaign being played: what every panel reads and changes. */
+  sessionId: string;
   survival: RpgSurvivalPreview;
   /** The theme this world dresses itself in, for the table theme row's Follow the world (6.7). */
   tableThemeFollows?: RpgTableThemeId;
   /** The map and who is here, on a screen too narrow to keep them beside the story. */
   worldHere?: ReactNode;
-  world: Omit<ComponentProps<typeof RpgWorldPanel>, 'here' | 'onSelectCommand'>;
+  world: Omit<ComponentProps<typeof RpgWorldPanel>, 'animal' | 'here' | 'onCardAction' | 'onSelectCommand' | 'sessionId'>;
 }
 
 /** What each of the play bar's panels holds. */
 export function RpgPlayPanelContent({
-  characterTab = 'status', gameMasterTab, heroSummary, journal, journalTab, loadout, loadoutFeedback, onSelectCommand, onTurnApplied, panel,
-  survival, tableThemeFollows, world, worldHere,
+  characterTab = 'status', gameMasterTab, heroSummary, journal, journalTab, loadout, loadoutFeedback, onCardAction, onSelectCommand, onTurnApplied, panel,
+  sessionId, survival, tableThemeFollows, world, worldHere,
 }: RpgPlayPanelContentProps) {
   return (
     <>
@@ -58,6 +64,9 @@ export function RpgPlayPanelContent({
             <div className="rpg-character-status">
               <p>{heroSummary.subtitle} · {heroSummary.origin}</p>
               {heroSummary.yourCharacter ? <RpgYourCharacterCard card={heroSummary.yourCharacter} /> : null}
+              {heroSummary.owned ? <RpgOwnedCard onCardAction={onCardAction} onSelectCommand={onSelectCommand} owned={heroSummary.owned} /> : null}
+              <RpgGuiseCard intrigue={heroSummary.intrigue} />
+              <RpgHearingCard intrigue={heroSummary.intrigue} />
               <RpgSurvivalCard onSelectCommand={onSelectCommand} survival={survival} />
             </div>
           )}
@@ -72,16 +81,18 @@ export function RpgPlayPanelContent({
         />
       ) : null}
       {panel === 'journal' ? <RpgNarrativeTabs {...journal} initialTab={journalTab} key={journalTab} /> : null}
-      {panel === 'world' ? <RpgWorldPanel {...world} here={worldHere} onSelectCommand={onSelectCommand} /> : null}
-      {panel === 'game-master' ? <RpgGameMasterPanel initialTab={gameMasterTab} key={gameMasterTab ?? 'last'} onApplied={onTurnApplied} /> : null}
-      {panel === 'voices' ? <RpgVoicesPanel /> : null}
+      {panel === 'world' ? (
+        <RpgWorldPanel {...world} sessionId={sessionId} animal={heroSummary.animal} here={worldHere} onCardAction={onCardAction} onSelectCommand={onSelectCommand} />
+      ) : null}
+      {panel === 'game-master' ? <RpgGameMasterPanel initialTab={gameMasterTab} key={gameMasterTab ?? 'last'} sessionId={sessionId} onApplied={onTurnApplied} /> : null}
+      {panel === 'voices' ? <RpgVoicesPanel sessionId={sessionId} /> : null}
       {panel === 'settings' ? (
         <>
           <RpgTableThemePicker follows={tableThemeFollows} />
-          <RpgSettingsPanel onApplied={onTurnApplied} />
+          <RpgSettingsPanel sessionId={sessionId} onApplied={onTurnApplied} />
         </>
       ) : null}
-      {panel === 'prompts' ? <RpgPromptsPanel /> : null}
+      {panel === 'prompts' ? <RpgPromptsPanel sessionId={sessionId} /> : null}
     </>
   );
 }

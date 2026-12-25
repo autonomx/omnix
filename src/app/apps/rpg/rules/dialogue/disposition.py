@@ -51,6 +51,7 @@ class Subject:
     item: str = ""  # an item way's item
     own_business: bool = False
     text: str = ""  # a fact's text: for the grant only, never in the plan before it
+    pressed: bool = False  # a check aimed at them opens it, whatever else they would ask (deep-quests.md, 5)
 
 
 @dataclass(frozen=True)
@@ -80,17 +81,21 @@ def fact_subject(simulation: Mapping[str, Any], npc_id: str, fact: Mapping[str, 
                    concerns=tuple(_s(row) for row in _l(fact.get("concerns")) if _s(row))[:3],
                    shares=_s(fact.get("shares")) or "freely", trust_needed=int(fact.get("trust_needed") or 0),
                    price_copper=copper(_d(fact.get("price"))) if _s(fact.get("shares")) == "for_price" else 0,
-                   own_business=bool(own & set(topics)), text=_s(fact.get("text")))
+                   own_business=bool(own & set(topics)), text=_s(fact.get("text")), pressed=fact.get("pressed") is True)
 
 
 def way_subject(simulation: Mapping[str, Any], way: Any) -> Subject:
     """A gated way of a quest (``rules/quest/marks.Way``), as the disposition reads it."""
     from app.apps.rpg.rules.quest.marks import price_copper, referred
 
+    from app.apps.rpg.rules.intrigue.gate import fooled
+
     giver = _s(way.quest.get("giver_id") or way.quest.get("offered_by"))
     return Subject(kind="way", subject=way.address, weight=way.weight,
                    about=_s(way.step.get("summary")) or "what the hero asks of them",
-                   topics=(way.quest_id,), concerns=way.concerns, arranged=way.arranged, referred=referred(way),
+                   topics=(way.quest_id,), concerns=way.concerns, arranged=way.arranged,
+                   # nobody was told to expect whoever they take the hero for (stealth-and-intrigue.md, 7)
+                   referred=referred(way) and not fooled(simulation, way.person),
                    price_copper=price_copper(way) if way.needs == "item" else 0,
                    item=way.gives[0] if way.needs == "item" and way.gives else "",
                    own_business=bool(giver) and giver == way.person)
@@ -105,8 +110,8 @@ def _own_quests(simulation: Mapping[str, Any], npc_id: str) -> list[str]:
 def weighed(subject: Subject) -> bool:
     """Whether the disposition settles the subject at all: a weighed or priced fact, or a gated way. Weight 1, a hook
     and a person's own business are told as today."""
-    if subject.kind == "fact" and subject.shares == "for_price":  # a price stands, their own business or not
-        return True
+    if subject.kind == "fact" and (subject.shares == "for_price" or subject.pressed):
+        return True  # a price stands, their own business or not, and so does what only pressing them brings out
     if subject.own_business:
         return False
     if subject.kind == "fact":
@@ -121,9 +126,12 @@ def trust_points(trust: int) -> int:
     return -2 if trust < 0 else 0 if trust < 25 else 1 if trust < 50 else 2 if trust < 75 else 3
 
 
-def _trust(simulation: Mapping[str, Any], npc_id: str) -> int:
-    relation = _d(_d(simulation.get("relationship_state")).get(npc_id))
-    return int(relation.get("trust") or relation.get("score") or 0)
+def trust_met(simulation: Mapping[str, Any], npc_id: str) -> int:
+    """How far a person trusts whoever they take the hero for (stealth-and-intrigue.md, 7): what is done for the hero to
+    their face goes by it; what is done for the hero alone (a lender's terms, romance) by ``trust_of``."""
+    from app.apps.rpg.rules.intrigue.esteem import trust_met as met
+
+    return met(simulation, npc_id)
 
 
 def relation_known(simulation: Mapping[str, Any], npc_id: str) -> bool:
@@ -134,13 +142,16 @@ def relation_known(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 def trust_of(simulation: Mapping[str, Any], npc_id: str) -> int:
     """How far a person trusts the hero (-100 to 100): a lender's terms read it (world-economy.md, 18)."""
-    return _trust(simulation, npc_id)
+    from app.apps.rpg.rules.intrigue.esteem import own_trust
+
+    return own_trust(simulation, npc_id)
 
 
 def _standing_points(simulation: Mapping[str, Any], npc_id: str) -> int:
-    from app.apps.rpg.rules.consequences import standing_band, standing_with
+    from app.apps.rpg.rules.consequences import standing_band
+    from app.apps.rpg.rules.intrigue.esteem import standing_met
 
-    group = standing_with(simulation, npc_id)
+    group = standing_met(simulation, npc_id)
     if group is None:
         return 0
     band = standing_band(group[1])
@@ -193,16 +204,54 @@ def _manner_held(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     return held if isinstance(held_day, int) and held_day == today else {}
 
 
+def _at_them(simulation: Mapping[str, Any], npc_id: str, grief: Mapping[str, Any]) -> bool:
+    """Whether their anger is at whoever they take the hero for now (stealth-and-intrigue.md, 7): the look they were
+    told of, or the hero."""
+    from app.apps.rpg.rules.intrigue.seen_as import disguised, seen_as
+
+    at = _s(_d(grief.get("at")).get("look"))
+    return at == (seen_as(simulation, npc_id).look if disguised(simulation) else "")
+
+
 def state_of_mind(simulation: Mapping[str, Any], npc_id: str) -> str:
-    """How they are right now (section 4, version 2), by the first that holds: ``grieving`` (or ``grieving, angry``)
+    """How they are right now, as someone who talks with the hero: ill first, as it shows (disease-and-medicine.md,
+    section 9), then how they are hurt, with their grief beside it; else their ``mood``."""
+    from app.apps.rpg.rules.health.talk import hurts, shows
+
+    ill, hurt, held = shows(simulation, npc_id), hurts(simulation, npc_id), mood(simulation, npc_id)
+    if not ill and not hurt:
+        return held
+    said = ill if not ill or ill.startswith(("ill ", "gravely ill", "recovering")) else f"ill: {ill}"
+    said = "; ".join(part for part in (said, hurt and f"hurt: {hurt}") if part)
+    if held.startswith(WOKEN):  # hurt or not, the hero's words woke them, and that shows first
+        return f"{WOKEN}; {said}" + (f"; {held.removeprefix(WOKEN).strip(', ')}" if "grieving" in held else "")
+    return said + (f"; {held}" if held.startswith("grieving") else "")
+
+
+def mood(simulation: Mapping[str, Any], npc_id: str) -> str:
+    """How they are right now, their health aside (section 4, version 2), by the first that holds: ``grieving`` (or ``grieving, angry``)
     while a death they heard of is fresh (family.md, section 5); ``worried`` when a pressure on their place has
-    escalated; ``busy`` when their day has them at work (where they sell); else ``at ease``. It shapes how
-    they answer, never what they grant."""
+    escalated; ``busy`` when their day has them at work (where they sell); else ``at ease``. At an hour their day has
+    them asleep, the hero's words woke them, and that is told first. It shapes how they answer, never what they
+    grant."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.crime.notice import asleep
+
+    mind = _mind(simulation, npc_id)
+    if not asleep(_d(_sections.world_model_of(simulation)), npc_id, routines.clock(simulation)):
+        return mind
+    return WOKEN if mind in {"busy", "at ease"} else f"{WOKEN}, {mind}"
+
+
+WOKEN = "asleep until the hero's words woke them"
+
+
+def _mind(simulation: Mapping[str, Any], npc_id: str) -> str:
     from app.apps.rpg.rules import routines
 
     grief = grief_of(simulation, npc_id)
     if grief:
-        return "grieving, angry" if grief.get("angry") else "grieving"
+        return "grieving, angry" if grief.get("angry") and _at_them(simulation, npc_id, grief) else "grieving"
     if _pressed(simulation, npc_id):
         return "worried"
     where = routines.whereabouts(simulation, routines.clock(simulation)).get(npc_id)
@@ -235,6 +284,7 @@ def manner_landed(simulation: Mapping[str, Any], npc_id: str, manner: str) -> An
     label; code decides what it is worth."""
     from app.apps.rpg.foundation.state.changes import MANNERS, MannerLanded
     from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.family.kin import of_their_blood
 
     if manner not in MANNERS or manner == "plain" or conversation_ended(simulation, npc_id):
         return None
@@ -243,6 +293,8 @@ def manner_landed(simulation: Mapping[str, Any], npc_id: str, manner: str) -> An
     points = manner_points(profile_of(simulation, npc_id), manner)
     if manner == "flirting" and grief_of(simulation, npc_id):
         points = -1  # no flirting lands with someone grieving (family.md, section 5)
+    if manner == "flirting" and of_their_blood(simulation, npc_id):
+        points = -1  # nor with the hero's own family
     if not points:
         return None
     return MannerLanded(npc_id=npc_id, manner=manner, points=points,
@@ -255,7 +307,7 @@ def willingness(simulation: Mapping[str, Any], npc_id: str, subject: Subject, pr
     manner lands, already counted."""
     profile = profile or profile_of(simulation, npc_id)
     score = profile.trait("warmth") - profile.trait("caution")
-    score += trust_points(_trust(simulation, npc_id)) + _standing_points(simulation, npc_id)
+    score += trust_points(trust_met(simulation, npc_id)) + _standing_points(simulation, npc_id)
     score += GOAL_POINTS if _goal_match(simulation, npc_id, subject) else 0
     score += INTEREST_POINTS if _interest_match(profile, subject) else 0
     score += SHIELD_POINTS if set(shields_of(simulation, npc_id, profile.shields)) & set(subject.concerns) else 0
@@ -346,7 +398,10 @@ def terms(simulation: Mapping[str, Any], npc_id: str, subject: Subject, profile:
 
         return recruit_terms(simulation, npc_id)
     if subject.kind == "fact" and subject.shares == "for_price":
-        return {"coin": max(1, subject.price_copper)}
+        return {"coin": max(1, subject.price_copper), **({"checks": pressing(simulation, npc_id, subject, profile)}
+                                                         if subject.pressed else {})}
+    if subject.pressed:  # they wouldn't tell it for anything they could be given
+        return {"checks": pressing(simulation, npc_id, subject, profile)}
     found: dict[str, Any] = {}
     if subject.kind == "way":
         found["coin"] = subject.price_copper if subject.item and subject.price_copper else coin_amount(
@@ -361,6 +416,12 @@ def terms(simulation: Mapping[str, Any], npc_id: str, subject: Subject, profile:
     if favour:  # a favour (version 2): bring them the item they want
         found["favour"] = favour
     return found
+
+
+def pressing(simulation: Mapping[str, Any], npc_id: str, subject: Subject, profile: Profile | None = None
+             ) -> dict[str, int]:
+    """The checks aimed at a person that open a subject: how hard each is."""
+    return {kind: check_difficulty(simulation, npc_id, subject, kind, profile) for kind in TALK_CHECKS}
 
 
 def sells(simulation: Mapping[str, Any], npc_id: str) -> bool:
@@ -404,14 +465,23 @@ def decide(simulation: Mapping[str, Any], npc_id: str, subject: Subject, *, pres
 
     held = unresolved_ask(simulation, npc_id, subject.subject)
     if held and held.get("status") == "met":
-        return Decision("grant", "met", ask=held)
+        from app.apps.rpg.rules.intrigue.rows import same_one
+
+        if same_one(simulation, npc_id, held):
+            return Decision("grant", "met", ask=held)
+        return Decision("cannot", "met_by_another", ask=held)  # owed to whoever met it (stealth-and-intrigue.md, 18)
     if conversation_ended(simulation, npc_id):
         return Decision("brush", "conversation_ended")
     if subject.kind == "fact":
-        if subject.shares == "never":
-            return Decision("refuse", "never")
-        if subject.shares == "when_trusted" and _trust(simulation, npc_id) < subject.trust_needed:
-            return Decision("refuse", "not_trusted_yet")
+        kept = ("never" if subject.shares == "never" else "not_trusted_yet" if subject.shares == "when_trusted"
+                and trust_met(simulation, npc_id) < subject.trust_needed else "")
+        if kept and subject.pressed:  # they wouldn't tell it, but a check aimed at them can get it out of them
+            return (Decision("ask", "open", ask=held) if held else
+                    Decision("ask", "pressed", terms=terms(simulation, npc_id, subject)))
+        if kept:
+            return Decision("refuse", kept)
+        if subject.pressed and subject.shares != "for_price":
+            return Decision("give", "trusted")
     if _companion(simulation, npc_id):
         return Decision("give", "companion")
     if subject.kind == "fact" and subject.subject in _told(simulation, npc_id):
@@ -448,12 +518,14 @@ def decide(simulation: Mapping[str, Any], npc_id: str, subject: Subject, *, pres
 class Aim:
     """What a talk check on a person is aimed at (real-people.md, 2): the open ask it meets (``ask_id``), or the
     subject whose ask it makes (``subject`` alone), at that ask's ``difficulty``; nothing set is a plain check.
-    ``question``: the check names two subjects, and the hero is asked which."""
+    ``question``: the check names two subjects, and the hero is asked which. ``about``: the one thing of theirs the line
+    names, an ask now or not, to tell this try from another (``foundation/state/tries_book.py``)."""
 
     ask_id: str = ""
     subject: str = ""
     difficulty: int | None = None
     question: str = ""
+    about: str = ""
 
 
 def aim(simulation: Mapping[str, Any], kind: str, npc_id: str, *, step: str = "",
@@ -461,9 +533,11 @@ def aim(simulation: Mapping[str, Any], kind: str, npc_id: str, *, step: str = ""
     """The check's one subject: the gated way the reading's step names; else the weighed fact its topics match that a
     check would meet or make an ask on (two: the question); else, naming no such subject, the person's one open ask. Its open ask is met at that ask's difficulty; with
     no ask on it, the order of a decision is worked out once, on the campaign as the turn starts, and only an answer
-    of "ask" aims the check (the ask step makes the ask from the subject alone). Anything else is a plain check."""
+    of "ask" aims the check (the ask step makes the ask from the subject alone). Anything else is a plain check. What it
+    is ``about`` is told either way."""
+    from app.apps.rpg.foundation.state.tries_book import JOIN, about
     from app.apps.rpg.rules.dialogue.asks import payable_asks, unresolved_ask
-    from app.apps.rpg.rules.dialogue.plan import _facts
+    from app.apps.rpg.rules.dialogue.plan import facts_of
     from app.apps.rpg.rules.quest.marks import open_way
 
     if kind not in TALK_CHECKS or not npc_id:
@@ -484,46 +558,52 @@ def aim(simulation: Mapping[str, Any], kind: str, npc_id: str, *, step: str = ""
         held = unresolved_ask(simulation, npc_id, RECRUIT_SUBJECT)
         level = _d(_d(held.get("ways")).get("checks")).get(kind)
         if held.get("status") == "open" and isinstance(level, int):
-            return Aim(ask_id=_s(held.get("ask_id")), subject=RECRUIT_SUBJECT, difficulty=level)
-        return Aim()
+            return Aim(ask_id=_s(held.get("ask_id")), subject=RECRUIT_SUBJECT, difficulty=level, about=JOIN)
+        return Aim(about=JOIN)
+    known = facts_of(simulation, npc_id, topics) if topics else []
+    whose = about(_s(known[0].get("fact_id"))) if len(known) == 1 else ""
     if step:
         way = open_way(simulation, step)
         named = way is not None and way.person == npc_id
+        whose = about(way.address) if way is not None and named else whose
         if way is not None and way.gated and way.person == npc_id:
             subject = way_subject(simulation, way)
     elif topics:
-        world = _d(_sections.world_model_of(simulation))
-        matched = [fact_subject(simulation, npc_id, fact) for fact in _facts(world, npc_id)
-                   if _s(fact.get("fact_id")) in topics]
+        matched = [fact_subject(simulation, npc_id, fact) for fact in known]
         named = bool(matched)
         matched = [row for row in matched if weighed(row) and askable(row)]
         if len(matched) > 1:
             return Aim(question=f"Which do you mean: {' or '.join(row.about for row in matched[:3])}?")
         subject = matched[0] if matched else None
     if subject is None and named:  # one of theirs that is given, priced, refused or held back: a plain check
-        return Aim()
+        return Aim(about=whose)
     if subject is None:  # naming no subject of theirs: the person's one open ask, when they have exactly one
         open_asks = payable_asks(simulation, npc_id)
         if len(open_asks) != 1:
-            return Aim()
+            return Aim(about=whose)
         row = open_asks[0]
         level = _d(_d(row.get("ways")).get("checks")).get(kind)
         if not isinstance(level, int):
-            return Aim()
-        return Aim(ask_id=_s(row.get("ask_id")), subject=_s(row.get("subject")), difficulty=level)
+            return Aim(about=whose)
+        return Aim(ask_id=_s(row.get("ask_id")), subject=_s(row.get("subject")), difficulty=level,
+                   about=whose or about(_s(row.get("subject"))))
     held = unresolved_ask(simulation, npc_id, subject.subject)
     if held:
         level = _d(_d(held.get("ways")).get("checks")).get(kind)
         if held.get("status") == "open" and isinstance(level, int):
-            return Aim(ask_id=_s(held.get("ask_id")), subject=subject.subject, difficulty=level)
-        return Aim()  # met, or no check among its ways (a price stands): a plain check
+            return Aim(ask_id=_s(held.get("ask_id")), subject=subject.subject, difficulty=level, about=whose)
+        return Aim(about=whose)  # met, or no check among its ways (a price stands): a plain check
     decision = decide(simulation, npc_id, subject)
     level = _d(decision.terms.get("checks")).get(kind) if decision.answer == "ask" and not decision.ask else None
-    return Aim(subject=subject.subject, difficulty=level) if isinstance(level, int) else Aim()
+    return Aim(subject=subject.subject, difficulty=level, about=whose) if isinstance(level, int) else Aim(about=whose)
 
 
 def _told(simulation: Mapping[str, Any], npc_id: str) -> set[str]:
-    return {_s(fact) for fact in _l(_d(_d(_sections.dialogue_of(simulation)).get("known_facts")).get(npc_id))}
+    """What they have told the hero: never what the hero overheard of theirs."""
+    from app.apps.rpg.rules.intrigue.overhearing import never_told
+
+    return {_s(fact) for fact in _l(_d(_d(_sections.dialogue_of(simulation)).get("known_facts")).get(npc_id))
+            } - never_told(simulation, npc_id)
 
 
 def _item_known(simulation: Mapping[str, Any], item_id: str) -> bool:
@@ -533,5 +613,5 @@ def _item_known(simulation: Mapping[str, Any], item_id: str) -> bool:
 
 
 __all__ = ["LADDER", "TALK_CHECKS", "Aim", "Decision", "Subject", "aim", "answer", "check_difficulty", "coin_amount",
-           "conversation_ended", "decide", "fact_subject", "manner_landed", "manner_points", "manner_today", "sells", "state_of_mind", "terms", "trust_points", "way_subject",
+           "conversation_ended", "decide", "fact_subject", "manner_landed", "manner_points", "manner_today", "mood", "sells", "state_of_mind", "terms", "trust_met", "trust_of", "trust_points", "way_subject",
            "weighed", "willingness"]

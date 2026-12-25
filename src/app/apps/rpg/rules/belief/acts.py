@@ -32,6 +32,7 @@ from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.rules.wording import in_sentence
 from app.apps.rpg.foundation.state.changes import (
     CreedLeft, CreedTaken, PenanceLapsed, PenanceSet, PilgrimageBegun, PilgrimageEnded, PurseChanged, RiteObserved,
     SanctuaryTaken, StateChange,
@@ -92,8 +93,18 @@ def _rites(simulation: Mapping[str, Any], creed_id: str) -> list[str]:
 
 
 def officiant_here(simulation: Mapping[str, Any], creed_id: str) -> str:
-    """An officiant of the creed among those present (first by id), else ""."""
-    return next((npc for npc in sorted(_present(simulation)) if C.is_officiant(simulation, npc, creed_id)), "")
+    """An officiant of the creed among those present (first by id, one who knows the hero before one who takes them for
+    somebody else), else ""."""
+    from app.apps.rpg.rules.intrigue.gate import known_first
+
+    return next((npc for npc in known_first(simulation, sorted(_present(simulation))) if C.is_officiant(simulation, npc, creed_id)), "")
+
+
+def _only_knows(simulation: Mapping[str, Any], creed_id: str) -> str:
+    """Why the officiant here won't give the hero a rite: they take them for somebody else (stealth-and-intrigue.md, 7)."""
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
+    return only_knows(simulation, officiant_here(simulation, creed_id))
 
 
 def anathema_here(simulation: Mapping[str, Any], creed_id: str) -> bool:
@@ -117,6 +128,13 @@ def unforgiven(simulation: Mapping[str, Any], creed_id: str) -> list[dict[str, A
                     for entry in _l(_d(row.get("belief")).get("violations")))
             and (point is None or int(row.get("minute") or 0) > point)]
     return sorted(rows, key=lambda row: (int(row.get("minute") or 0), _s(row.get("id"))))
+
+
+def in_good_standing(simulation: Mapping[str, Any], creed_id: str) -> bool:
+    """Whether the hero stands well with a creed, here (powers.md, Q-769): it is the one they hold, nothing they did
+    against it is unforgiven, and no anathema of it has reached this place."""
+    return bool(creed_id) and S.hero_creed(simulation) == creed_id and not unforgiven(simulation, creed_id) \
+        and not anathema_here(simulation, creed_id)
 
 
 def _penances(simulation: Mapping[str, Any], creed_id: str) -> list[str]:
@@ -186,7 +204,9 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     if place_creed and "offering" in _rites(simulation, place_creed):
         out.append((f"{PREFIX}offering:{place_creed}", f"make an offering to {_name(simulation, place_creed)}"))
     if place_creed and "service" in _rites(simulation, place_creed):
-        out.append((f"{PREFIX}service:{place_creed}", f"attend a service of {_name(simulation, place_creed)}"))
+        _day, called = D.next_service(simulation, place_creed, _now(simulation) // MINUTES_PER_DAY)
+        out.append((f"{PREFIX}service:{place_creed}",
+                    f"attend {f'{in_sentence(called)}, ' if called else ''}a service of {_name(simulation, place_creed)}"))
     from . import law as Lw
 
     if place_creed and not Lw.sanctuary_refused(simulation, here, _now(simulation)):  # its own rule (10.1)
@@ -289,12 +309,18 @@ def _service(simulation: Mapping[str, Any], creed_id: str, *, money: str = "") -
     now = _now(simulation)
     day = now // MINUTES_PER_DAY
     if not D.creed_day(simulation, creed_id, day):
-        return _refused(f"No service of {_name(simulation, creed_id)} is held today.")
+        coming, name = D.next_service(simulation, creed_id, day + 1)
+        ahead = coming - day if coming > day else 0
+        return _refused(f"No service of {_name(simulation, creed_id)} is held today." + (
+            f" The next is {'tomorrow' if ahead == 1 else f'in {ahead} days'}{f' ({name})' if name else ''}, from "
+            f"{W.service_hours(simulation, creed_id)[0]}:00." if ahead else ""))
     start, end = W.service_hours(simulation, creed_id)
     if not start * 60 <= now % MINUTES_PER_DAY < end * 60:
         return _refused(f"The service is held from {start}:00 to {end}:00.")
     if not officiant_here(simulation, creed_id):
         return _refused("No one is here to lead a service.")
+    if stranger := _only_knows(simulation, creed_id):
+        return _refused(stranger)
     if S.hero_creed(simulation) != creed_id:
         return Done(lines=[f"You attend a service of {_name(simulation, creed_id)}."], minutes=MINUTES["service"])
     made: list[StateChange] = [RiteObserved(creed=creed_id, rite="service", day=day, place=here, held=True),
@@ -309,6 +335,8 @@ def _initiation(simulation: Mapping[str, Any], creed_id: str, *, money: str = ""
         return _refused(f"You hold {_name(simulation, held)}: renounce it first.")
     if not officiant_here(simulation, creed_id):
         return _refused(f"No one of {_name(simulation, creed_id)} is here to initiate you.")
+    if stranger := _only_knows(simulation, creed_id):
+        return _refused(stranger)
     return Done([CreedTaken(creed=creed_id, day=K.today(simulation))],
                 [f"You are initiated into {_name(simulation, creed_id)}."], MINUTES["initiation"])
 
@@ -333,6 +361,8 @@ def _may_confess(simulation: Mapping[str, Any], creed_id: str) -> str:
         return f"Only one who holds {_name(simulation, creed_id)} confesses to it."
     if not officiant_here(simulation, creed_id):
         return f"No one of {_name(simulation, creed_id)} is here to hear you."
+    if stranger := _only_knows(simulation, creed_id):
+        return stranger
     if S.penance(simulation):
         return "You have a penance to do already."
     if not unforgiven(simulation, creed_id):
@@ -384,4 +414,4 @@ def _pilgrimage(simulation: Mapping[str, Any], creed_id: str, *, money: str = ""
 
 
 __all__ = ["CREED_RITES", "MINUTES", "PREFIX", "Done", "act", "anathema_here", "asked_penance", "choices",
-           "officiant_here", "penance_words", "unforgiven"]
+           "in_good_standing", "officiant_here", "penance_words", "unforgiven"]

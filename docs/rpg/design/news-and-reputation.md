@@ -388,6 +388,7 @@ occurrence twice, never a new one.
 |---|---|---|
 | a person dies, by any of `DEATH_CHANGES` (below) | `death:<person>` | `finished` for `PersonFinished`; `killed` when a death change names its killer; `died` otherwise |
 | a yielded foe let go | `spared:<person>:<day>` | `spared`, from `YieldedSettled(finished=False)` |
+| a captive freed | `rescued:<person>:<day>` | `rescued`, under the look the hero wore |
 | a theft, a break-in, a trespass, any offence that isn't an attack or a killing | crime's incident, `crime:<incident>` | `robbed`, or `offence` for one with no other act |
 | a fight won | `fight:<combat id>` | `defeated` |
 | an attack on someone who didn't start it, an offence or not (an `assault` act is this word, never also `crime:`) | `attack:<combat id>:<person>` | `attacked` |
@@ -423,6 +424,7 @@ reads the same set when it is built; a rule that adds a way to die adds its chan
 | `killed` | 3 | `deadly` |
 | `finished` | 3 | `deadly`, `cruel` |
 | `spared` | 2 | `merciful` |
+| `rescued` (somebody held is freed) | 2 | `brave` |
 | `attacked` | 1 | `cruel` |
 | `defeated` | 2; a creature boss 3; a region master 4 (a person's weight comes from notability, section 4, never "boss": the bestiary counts creature kinds only, `combat/spoils.py:99-116`) | `brave` |
 | `robbed` | 1 | `outlaw` |
@@ -504,7 +506,7 @@ An office the hero takes in their own turn (`serve`: `OfficeFilled(how="appointe
 (section 10).
 
 A crime found later is made by crime's tick, through the maker (section 10). Rules that don't exist yet (healing
-another, a rescue) make word when they are built.
+another) make word when they are built. A rescue does since stealth-and-intrigue.md: the act `rescued`, weight 2.
 
 **Away from a settlement** (Q-410). A deed on a road or in the wilds is released at the nearest settlement by open
 path from its place (ties by id), on the day its witnesses would get there: the deed's day plus that path's days,
@@ -699,7 +701,9 @@ transmissions do.
   maker, as `routines.advance` hears a beat's rumour today;
 - **overheard** (ambient-talk.md, when built): a conversation within the hero's earshot whose `news` topic is a word
   that has reached the settlement, in its telling there, heard in the turn that makes the conversation. Ambient talk
-  owns the conversation; the hearing is `WordHeard`, as any other.
+  owns the conversation; the hearing is `WordHeard`, as any other. A successful `notice` where someone who isn't a
+  companion is awake overhears too (`checks._overheard`): one word going about, all of them on a strong success, and
+  where there is none, what is said of the hero there.
 
 **The best telling heard.** For each word, the hero keeps the best band heard and whether they have heard who did
 it, with where, when and how (`heard: {word: {band, named, day, settlement, how}}`, `how` one of `asked`, `paid`,
@@ -768,7 +772,7 @@ newly known); a repeat, or a boast or crier that only adds weight, refreshes not
      itself), **only where the world's state there contradicts it**:
      - a **lethal** tale (`killed`, `finished`) about a person who is alive: being alive contradicts nothing else;
      - a **non-lethal** tale about a person (`defeated`, `spared`, `attacked`, `gave`, `helped`, `kept_word`,
-       `broke_word`), only where the world's record of that person is complete, so that section 9 has already
+       `broke_word`, `rescued`), only where the world's record of that person is complete, so that section 9 has already
        refused the tale as true where a word shows it and the subject knows it didn't happen. The record is complete
        for every person in a campaign begun with word (`records.upgraded` false, section 13), since every deed of the
        hero's since its start is a word, a record if nothing else (section 3). In a campaign upgraded from before
@@ -815,7 +819,8 @@ made there, or gets an `exposed` transmission from there.
   home). The line writer and greetings read it. `knows_hero_name` and `hears_hero_name` are untouched, so a name
   heard while the hero is known by fame is still recorded, and stays when fame fades (Q-128).
 - **What people say.** The line writer and the narrator are told the fame level and the traits in the world's
-  words, and up to two words (section 6).
+  words, and up to two words (section 6). The hero who asks what folk say of them is told the same: their name at the
+  settlement, its traits, and up to two words told of them there (`reputation.talk_of_you`, 2026-12-22).
 - **Everything else is the owners'.** Reputation doesn't move prices, standing, renown or warrants. Joining the
   party reads willingness (party.md, 1), so a recruit's choice reads reputation without anything new. A broker reads
   its own renown. The politics plan's renown isn't built; when it is, it stays its own tally of deeds, never reading
@@ -1406,8 +1411,8 @@ the hero is `famous` at the nearest settlement and known there as `deadly` or `b
 `reputation`, each settlement the hero has been to that has heard of them, shown in the world rail), and **the word on a
 person's card** (`heard_of_you`, up to two hearsay lines). Its first values and limits: "a season" is a fixed 60 days
 (`challengers.SEASON_DAYS`), not the world calendar's own; the `challenged` list is part of version 53's word section
-but made on the first challenger met, so a new campaign's stored shape is unchanged; no test yet drives a challenger
-through `wayside.due` to `open_encounter` (the rule and its season are tested directly). Where the build departs from the text above, or fills in
+but made on the first challenger met, so a new campaign's stored shape is unchanged; a challenger is drawn
+from no deck and asks no toll (until 2026-12-22 opening one was refused, "not in the deck", and the turn failed). Where the build departs from the text above, or fills in
 what it left open:
 
 - **Modules.** `rules/word/` holds `state.py` (the section's keys), `travel.py`, `records.py` (the one maker, and
@@ -1460,3 +1465,11 @@ what it left open:
   family word starts with a capital, a birth is dated by its day, and a house's match (`MatchMade`) is word where the
   hero is.
 - **Model gates.** Model gates run 2026-12-17 on Haiku low (`scripts/rpg_word_intent_gate.py`, set `resources/benchmarks/rpg/word_set/`, `docs/measurements/rpg-word-intent-haiku-low-2026-12-17.json`): intent 12/12 by family, the 8 `word` lines each with the right telling and word, no false stateful reading; hearsay told as talk by both people asked, never as seen, though vague (neither named the wolf).
+
+## Since the Vesper-9 playtest (2026-12-23)
+
+"What news is going round?" asked of no one tells what the hero has heard
+and who here could tell more (`rules/rumours.news_told`). The word of one pressure is told once in a day, its end
+always; it was told in nearly every turn, "worse" and "held in check" by turns.
+
+After a lost fight the people where the hero wakes saw nothing of it: only those at the fight are its witnesses.

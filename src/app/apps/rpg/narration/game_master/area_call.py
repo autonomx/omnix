@@ -23,13 +23,14 @@ from app.apps.rpg.foundation.state.proposals import Proposal
 from app.apps.rpg.narration.game_master.creature_call import POINTS_RULE, TYPE_RULE
 from app.apps.rpg.narration.game_master.chronicle_digest import RULE as CHRONICLE_RULE, with_chronicle
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
+from app.apps.rpg.rules.unfound import open_places
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
 AREA_TIMEOUT_SECONDS = 90.0
 MAX_ENTRIES = 24
 _PROMPT = prompt_template(
-    "rpg.game_master.area", "4",
+    "rpg.game_master.area", "6",
     "You are the game master of a role-playing campaign, filling in an area of its world before the hero reaches it. "
     "From the AREA's lore and the world's PALETTE, write what the area holds, at most WANTED of each kind: places "
     "(a building, a district, a landmark), sites (a cave, a ruin, a dungeon, usually hidden, with rooms named and "
@@ -39,7 +40,7 @@ _PROMPT = prompt_template(
     "|\"quest\"|\"rumour\"|\"lore\"|\"master\", \"name\", \"description\", \"play\": {{}}, \"told\", \"hidden\", "
     "\"difficulty\", \"site\": {{\"theme\", \"rooms\": [{{\"name\", \"description\"}}], \"boss_id\"}}}}]}}. play is as "
     "an invention's: a place or site {{\"roads\": [{{\"to\", \"travel_time\"}}]}}; a person {{\"location_id\", "
-    "\"role\", \"schedule\", \"knowledge\"}}; an item {{\"type\", \"equipment\", \"location_id\" or \"seller_id\" "
+    "\"role\", \"schedule\", \"knowledge\", \"pronouns\" (she/her, he/him or they/them)}}; an item {{\"type\", \"equipment\", \"location_id\" or \"seller_id\" "
     "and \"price_copper\", \"points\"}}, " + POINTS_RULE + "; a quest {{\"giver_id\", \"objective\", \"steps\", \"reward\"}}. " + TYPE_RULE + " When "
     "MASTER is true, add one master: the area's most dangerous creature, one of a kind, in its own hidden lair: "
     "{{\"kind\": \"master\", \"name\", \"description\", \"play\": a creature's play with \"entrance\" (the line told "
@@ -155,8 +156,10 @@ def fill_area(session_id: str, document: Mapping[str, Any], area_id: str, *, rev
         return {"proposed": 0, "dropped": [], "reason": "the area holds all its budget"}
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
     secrets = list(secrets_held(world.get("npcs")))
-    places = {place_id: {key: _d(row).get(key) for key in ("name", "description")}
-              for place_id, row in _d(world.get("locations")).items() if _s(_d(row).get("region_id")) == area_id}
+    from app.apps.rpg.rules.places.telling import place_read
+
+    places = {place_id: place_read(simulation, place_id, row)
+              for place_id, row in open_places(world).items() if _s(row.get("region_id")) == area_id}
     from app.apps.rpg.narration.game_master.creature_call import design_context
     from app.apps.rpg.rules.designs import designs_allowed, wants_master
 

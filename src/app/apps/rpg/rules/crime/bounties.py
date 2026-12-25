@@ -142,7 +142,7 @@ def _may_post(simulation: Mapping[str, Any], law_id: str) -> bool:
 
     world = L.world_of(simulation)
     return (law_id in L.watch_laws(world) and not L.customs_only(simulation, L.group_of(law_id))
-            and not held(simulation))
+            and not held(simulation) and L.legal_status(simulation, law_id).warrant != "bailed")
 
 
 def _group_name(simulation: Mapping[str, Any], law_id: str) -> str:

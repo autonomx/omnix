@@ -19,9 +19,12 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, pronouns
 
 NARRATOR = "narrator"
+
+# What a voice's own description says, for somebody whose pronouns are stated.
+_SAID_OF_A_VOICE = {pronouns.SHE: " female woman", pronouns.HE: " male man"}
 
 
 def speakers(document: Mapping[str, Any]) -> list[dict[str, str]]:
@@ -35,7 +38,8 @@ def speakers(document: Mapping[str, Any]) -> list[dict[str, str]]:
         row = _d(people.get(npc_id))
         if row:
             found.append({"speaker_id": str(npc_id), "name": _s(row.get("name")) or str(npc_id),
-                          "lore": f"{_s(row.get('role'))} {_s(row.get('description'))}", "voice": _s(row.get("voice"))})
+                          "lore": f"{_s(row.get('role'))} {_s(row.get('description'))}{_SAID_OF_A_VOICE.get(pronouns.of(row), '')}",
+                          "voice": _s(row.get("voice"))})
     return found
 
 

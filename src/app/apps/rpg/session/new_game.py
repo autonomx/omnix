@@ -16,7 +16,7 @@ from app.apps.rpg.session.ability_coverage import write_ability_coverage_snapsho
 from app.apps.rpg.rules.player.growth import generic_tree, infer_character_identity, seat_state
 from app.apps.rpg.rules.contracts import settings_preset as preset
 from app.apps.rpg.session.new_game_settings import build_new_game_setup_effects
-from app.apps.rpg.session.service import archive_session, load_session, save_session
+from app.apps.rpg.session.service import archive_session, load_session, save_session, save_without_playing
 
 NEW_GAME_CONTRACT_VERSION = "rpg_new_game_v1"
 BACKSTORY_MAX_CHARS = 600
@@ -756,5 +756,5 @@ def rename_rpg_session(session_id: str, name: str) -> dict[str, Any]:
     state["title"] = manifest["title"]
     state["updated_at"] = manifest["updated_at"]
     session["state"] = state
-    saved = save_session(session, compact=False)
+    saved = save_without_playing(session)
     return {"ok": True, "session_id": session_id, "session": saved}

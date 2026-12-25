@@ -6,15 +6,20 @@ its troubles grow or ease, and coming back after a while finds it moved on.
 
 ## Starting
 
-Open **RPG** and choose **Campaign Menu**:
+**RPG** opens on a title screen. Nothing moves in your story until you enter it.
 
-- **Continue** picks up your last campaign.
-- **New Campaign** starts one. Choose a world (the bundled Aurelia, Vesper-9 or The Market Road, or one from your
-  library), an opening, and your hero: a name, pronouns and how they fight. With **World Forge** on, describe the
-  campaign you want instead: Omnix makes a new world for it first and then sets out in it.
-- **Save points** returns to a moment you saved (see *Undo and save points*).
-- **Demo Session** opens a ready-made hero (level 14, at Glimmerdeep Pass) to try things out.
-- **Load Game** lists your campaigns to open, rename or delete.
+- **Enter the world** goes on with the campaign in front. The other cards bring another one to the front.
+- **Quick start** asks who you are, one of three ready-made heroes of The Market Road, and begins.
+- **New campaign** starts one your way, in three questions: which world (the bundled Aurelia, Vesper-9 or The Market
+  Road, or one from your library), where it begins, and who you are. Take one of the ready-made heroes, or **Make my
+  own**: a name, pronouns and how they fight. **More choices** has the difficulty, the pace, the story you want and the
+  seed. The Market Road's last opening, **Start in the middle**, drops you into a story already begun.
+- **All campaigns** lists every one, to find by title, hero or place. The button on a card renames it, saves it to a
+  file or deletes it. A deleted campaign can be brought back from **Recently deleted** for the days it shows.
+- **Worlds** is your world library. With **World Forge** on, describe the campaign you want there: Omnix makes a new
+  world for it first and then sets out in it.
+
+**Title screen**, in the play screen's header, comes back here.
 
 A campaign can be started in **hardcore** mode: losing a fight ends the hero's story, and there is no undo.
 
@@ -105,10 +110,16 @@ The journal shows each quest's current step, sometimes with two ways forward. Qu
 someone dies, or you side against the giver. The world's troubles make their own quests ("the roads are dangerous:
 clear the wolves from Skybridge Pass"), and dealing with them eases the trouble.
 
+Some quests are a **question** instead of a list of steps: what happened to somebody, or who did it. The journal keeps
+the question and what you have found out. Nobody tells you where to go: ask people, look at things closely, and tell
+people what you think happened. When you have worked it out, the journal shows the answer and the ways to settle it. You
+can stop there. If something still doesn't add up, the journal says that too, and you can look into it now, later or
+never. If you are stuck for a long while, a hint appears in the quest, closed until you open it.
+
 ## Undo and save points
 
 **Undo** (beside the submit button) takes back your last turn and restores the game as it was before it. Make a
-named save point at any time from **Campaign Menu → Save points**, and return to it later. Neither is available in
+named save point at any time from **Save points** in the header, and return to it later. Neither is available in
 hardcore campaigns.
 
 ## Coming back

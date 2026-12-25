@@ -240,7 +240,7 @@ def ability_fight(made: Row, seed: int, known: Sequence[Row], *, wants: Callable
         for number, (ability, asked) in enumerate([*((row, {}) for row in known), *((None, dict(row)) for row in KEEP_STRIKING)]):
             after, gives = made, None
             if ability is not None:
-                if (ability_use.not_ready(made, ability) or ability_use.refused_in_a_fight(made, ability) or not wants(made, ability)):
+                if (ability_use.not_ready(made, ability) or ability_use.waits_for_peace(ability) or not wants(made, ability)):
                     continue
                 cost = ability_use.spend(made, ability)
                 after, _ = reduce(made, cost)
@@ -426,8 +426,9 @@ ROUGH = ["".join("~" if (x * 7 + y * 3) % 5 == 0 and (x, y) != (20, 10) else "."
 HERO_AT = (20, 10)
 
 
-def grid_fight(made: Row, seed: int, cells: Sequence[tuple[int, int]], *, rows: Sequence[str] = tuple(OPEN)) -> GridFight:
-    """A fight met on a map: so many foes of the one kind, each on its square, the hero in the middle."""
+def grid_fight(made: Row, seed: int, cells: Sequence[tuple[int, int]], *, rows: Sequence[str] = tuple(OPEN),
+               hero: tuple[int, int] = HERO_AT, of: type[GridFight] = GridFight) -> GridFight:
+    """A fight met on a map: so many foes of the one kind, each on its square, the hero in the middle or where told."""
     met = fight(made["simulation_state"], action="confront", target_ref=FOE, turn_key=f"{seed}")
     assert met is not None
     made, _ = reduce(made, met.changes)
@@ -439,7 +440,7 @@ def grid_fight(made: Row, seed: int, cells: Sequence[tuple[int, int]], *, rows: 
         combat["participants"][name] = {**deepcopy(combat["participants"][first]), "actor_id": name}
         combat["initiative_order"].append({"actor_id": name, "initiative": -index, "roll": 1, "bonus": 0})
         names.append(name)
-    return GridFight(made, list(rows), HERO_AT, dict(zip(names, cells, strict=True)), key=f"{seed}:")
+    return of(made, list(rows), hero, dict(zip(names, cells, strict=True)), key=f"{seed}:")
 
 
 def _standing(play: GridFight) -> list[str]:
@@ -452,7 +453,7 @@ def _walk_away(play: GridFight, keep: int = 0) -> bool:
     at = [tuple(play.who(foe)["cell"]) for foe in _standing(play) if play.who(foe).get("cell")]
     found = play.field.heros_ways(play.combat, most=play.left - keep)
     best = max((cell for cell in found if cell != play.field.hero), default=None,
-               key=lambda cell: (min(max(abs(cell[0] - x), abs(cell[1] - y)) for x, y in at), -found[cell][0], cell)) if at else None
+               key=lambda cell: (min(max(abs(cell[0] - x), abs(cell[1] - y)) for x, y in at), -found.cost(cell), cell)) if at else None
     return best is not None and not play.do("step", to=best, confirmed=tuple(_standing(play))).refused
 
 
@@ -513,14 +514,18 @@ WALKS: dict[str, tuple[Callable[[GridFight, int], None], bool]] = {  # the habit
 
 
 def map_fight(play: GridFight, habit: str) -> Row:
-    plays, _ = WALKS[habit]
+    return map_fight_by(play, WALKS[habit][0])
+
+
+def map_fight_by(play: GridFight, plays: Callable[[GridFight, int], None]) -> Row:
+    """One fight on a map to its end, by one habit of the player's."""
     for turn in range(MOST_ROUNDS):
         if not play.active:
             break
         round_before = play.combat["round"]
         plays(play, turn)
-        if play.active and play.going and play.combat["round"] == round_before:
-            play.do("end_turn")
+        if play.active and play.combat["round"] == round_before:  # nobody waits for ever behind their own companions
+            play.do("end_turn" if play.going else "defend")
     return _account(play.document, {"enemy_side_defeated": "victory", "enemy_fled": "foe_fled", "party_side_defeated": "defeat"}
                     .get(str(play.combat.get("ended_reason") or ""), ""))
 

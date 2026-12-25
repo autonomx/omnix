@@ -13,6 +13,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.world.looks import vocabulary as V
 from app.apps.rpg.world.looks.seeded import pick, roll
 
@@ -159,8 +160,10 @@ def _derived(person: Mapping[str, Any], *, key: str, style: str) -> dict[str, An
     hair = ("bald" if words & {"bald", "shaven", "shaved"} else
             pick(V.HAIR_STYLES[style][1:], key, "hair") if roll(key, "bald") > (0.25 if age == "old" else 0.06)
             else "bald")
-    feminine, masculine = bool(words & {"she", "her", "hers", "herself"}), bool(words & {"he", "him", "his",
-                                                                                         "himself"})
+    # Only a beard hangs on who somebody is: as their pronouns state it, else as their line says ("your mother").
+    called = pronouns.of(person)
+    feminine = called == pronouns.SHE if called else bool(words & pronouns.FEMININE)
+    masculine = called == pronouns.HE if called else bool(words & pronouns.MASCULINE)
     beard = ("full" if words & {"bearded", "beard"} else "none" if feminine and not masculine or age == "young"
              else pick(V.BEARDS, key, "beard") if masculine or roll(key, "beard-chance") < 0.4 else "none")
     build = ("heavy" if words & {"fat", "stout", "portly", "heavy", "big"} else
@@ -186,4 +189,9 @@ def _derived(person: Mapping[str, Any], *, key: str, style: str) -> dict[str, An
             "headwear": headwear, "accessory": accessory, "source": "derived"}
 
 
-__all__ = ["hero_look", "outfit_of", "person_look"]
+def work_words() -> frozenset[str]:
+    """Every word for somebody's work that the engine knows, in either style."""
+    return frozenset(word for style in _OUTFIT_WORDS.values() for _outfit, words in style for word in words)
+
+
+__all__ = ["hero_look", "outfit_of", "person_look", "work_words"]

@@ -21,14 +21,19 @@ from app.apps.rpg.foundation.state.changes import (
     ServiceUsed,
     StateChange,
 )
-from app.apps.rpg.rules.combat.stakes import BATTERED, WOUND_RESTS, WOUNDED, conditions, healing
+from app.apps.rpg.rules.combat.stakes import BATTERED, conditions, healing
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.health import effects, injuries
+from app.apps.rpg.rules.places.condition import condition_of, out_of_use
+from app.apps.rpg.rules.rest_hours import (
+    DARK_MINUTE, LIGHT_MINUTE, LONGEST_ASKED, SHORT_REST, RestOffer, ahead, night_length, unkept,
+)
+from app.apps.rpg.rules.routines import clock
+from app.apps.rpg.rules.waiting import said as said_length
 from app.apps.rpg.rules.wording import in_sentence
 
 # kind: (minutes, fatigue, share of missing HP restored, a full rest)
 RESTS = {"room": (480, -60, 0.5, True), "camp": (480, -40, 0.25, True), "while": (60, -15, 0.0, False)}
-WAKE_MINUTE = 8 * 60  # a night's sleep lasts until morning (time.md)
-LONGEST_NIGHT = 12 * 60
 
 
 @dataclass(frozen=True)
@@ -38,10 +43,13 @@ class RestOutcome:
     refused: bool = False
     minutes: int = 0
     kind: str = ""
+    offers: tuple[RestOffer, ...] = ()  # what may be done instead, when the hour named can't be kept
 
 
 def _room(simulation: Mapping[str, Any], location: str) -> dict[str, Any]:
-    """A room the hero paid for from someone who rents rooms here."""
+    """A room the hero paid for from someone who rents rooms here, while the place can be used."""
+    if out_of_use(simulation, location):
+        return {}
     providers = _d(_d(_sections.world_model_of(simulation)).get("providers"))
     for service in reversed(_l(simulation.get("active_services"))):
         service = _d(service)
@@ -52,23 +60,54 @@ def _room(simulation: Mapping[str, Any], location: str) -> dict[str, Any]:
     return {}
 
 
-def _rooms_for_rent(simulation: Mapping[str, Any], location: str) -> list[str]:
+def bed_held_told(simulation: Mapping[str, Any], provider_id: str) -> str:
+    """The bed the hero already has with ``provider_id``, for what they say of it; "" when none, or when they take the
+    hero for somebody else, who has none."""
+    from app.apps.rpg.rules.intrigue.gate import fooled
+
+    beds = [service for row in _l(simulation.get("active_services")) if (service := _d(row)).get("status") == "active"
+            and service.get("service_kind") == "lodging" and _s(service.get("provider_id")) == provider_id]
+    if not beds or fooled(simulation, provider_id):
+        return ""
+    return (f"{in_sentence(_s(beds[-1].get('label')) or 'a bed')} is the hero's already, settled and not slept in yet: "
+            "nothing more is owed for it")
+
+
+def _rooms_for_rent(simulation: Mapping[str, Any], location: str) -> tuple[list[str], str]:
+    """The beds let where the hero is by those about now, and what they hear when there is none though one is let here
+    at some hour ("" when none ever is): a hero with seven credits past midnight was offered eight rooms of people
+    asleep, and told of no other way to sleep."""
+    from app.apps.rpg.rules.economy import early
+    from app.apps.rpg.rules.economy.trade import coins, price_of
+
     world = _d(_sections.world_model_of(simulation))
-    lines = []
+    if out_of_use(simulation, location):
+        return [], ""
+    presence = _d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")
+    lines, let, shut = [], False, ""
     for provider_id, provider in _d(world.get("providers")).items():
         provider = _d(provider)
         if _s(provider.get("location_id")) != location or "lodging" not in _l(provider.get("service_kinds")):
             continue
+        let = True
+        if told := early.told(simulation, _s(provider_id), location):  # shut for the night, though they may be here
+            shut = shut or told
+            continue
+        if presence is not None and _s(provider_id) in _d(world.get("npcs")) and provider_id not in _l(presence):
+            continue  # asleep, or out
         for offer in _l(_d(world.get("offers")).get(provider_id)):
             offer = _d(offer)
             if offer.get("service_kind") == "lodging":
-                lines.append(f"{_s(provider.get('provider_name'))} offers {in_sentence(_s(offer.get('label')))}")
-    return lines
+                price, why = price_of(simulation, provider, offer)
+                lines.append(f"{_s(provider.get('provider_name'))} offers {in_sentence(_s(offer.get('label')))}"
+                             + (f" for {coins(price, simulation)}" if price else f" for nothing: {why[0]}" if why else ""))
+    return lines, shut or ("No one who lets a bed here is about at this hour." if let else "")
 
 
-def _full_rest(simulation: Mapping[str, Any], share: float = 0.0) -> list[StateChange]:
-    """Each of the party: battered ends, and a wound is a night nearer healing; the members get back ``share`` of
-    their missing health, as the hero does, half while wounded (party.md, 4)."""
+def _full_rest(simulation: Mapping[str, Any], share: float, *, began: int, ends: int) -> list[StateChange]:
+    """Each of the party: battered ends, a wound is a night nearer healing, and a fresh concussion mends sooner; the
+    members get back ``share`` of their missing health, as the hero does, half while wounded (party.md, 4) and what an
+    illness allows (disease-and-medicine.md, 3). ``began`` and ``ends`` are the rest's own minutes."""
     player = _d(_sections.player_state_of(simulation))
     from app.apps.rpg.rules.party.members import active_members
 
@@ -77,69 +116,92 @@ def _full_rest(simulation: Mapping[str, Any], share: float = 0.0) -> list[StateC
     changes: list[StateChange] = []
     for actor_id, actor in party:
         held = conditions(actor)
-        kept = []
-        for condition in held:
-            if condition.get("kind") == BATTERED:
-                continue
-            if condition.get("kind") == WOUNDED:
-                left = int(condition.get("rests_left") or WOUND_RESTS) - 1
-                if left <= 0:
-                    continue
-                condition = {**condition, "rests_left": left}
-            kept.append(condition)
+        eased = [injuries.a_rest_less(row, at=ends) for row in held if row.get("kind") != BATTERED]
+        kept = injuries.rested([row for row in eased if row is not None], began=began)
         if kept != held:
             changes.append(ConditionsChanged(actor_id=actor_id, conditions=tuple(kept)))
         if actor_id != "player" and actor.get("max_hp") is not None:
             most, now = int(actor.get("max_hp") or 0), int(actor.get("hp") or 0)
-            back = healing(dict(simulation), actor_id, int((most - now) * share))
+            back = healing(dict(simulation), actor_id, int((most - now) * share)) * effects.healing_share(held, began) // 100
             if back > 0:
                 changes.append(CompanionHpChanged(npc_id=actor_id, hp=min(most, now + back)))
     return changes
 
 
-def rest(simulation: Mapping[str, Any], how: str | None = None) -> RestOutcome:
+def rest(simulation: Mapping[str, Any], how: str | None = None, until_hour: int | None = None,
+         for_minutes: int | None = None) -> RestOutcome:
     """A rest, as the reading names it (EV-9): a while, a night's sleep, or a camp; unnamed, a night in the room the
-    hero has here, else a while."""
+    hero has here, else a while. ``until_hour`` is the hour the player says they sleep to ("till seven"), ``for_minutes`` how long
+    they say they rest ("for two hours"). An hour that can't be kept is refused, with what can be done instead, before any
+    time passes (``rest_hours.unkept``)."""
     player = _d(_sections.player_state_of(simulation))
     location = _s(player.get("location_id"))
     room = _room(simulation, location)
     if not room:  # a room or house the hero rents or owns in this settlement (world-economy.md, 19)
-        from app.apps.rpg.rules.economy.property import home_here
+        from app.apps.rpg.rules.economy.property import home_here, home_place
 
         home = home_here(simulation)
-        room = {"label": home, "own": True} if home else {}
-    if how == "camp":
+        room = {"label": home, "own": True, "place_id": home_place(simulation)} if home else {}
+    helped = None
+    if not room and how == "sleep" and not (for_minutes and for_minutes < SHORT_REST):
+        from app.apps.rpg.rules.family.help import bed_here
+
+        room, helped = bed_here(simulation)  # the bed of somebody close to the hero, in the home they stand in
+    now = int(_d(simulation.get("environment")).get("absolute_minutes") or 0)
+    if until_hour is not None and not for_minutes and how not in {"sleep", "camp"} and ahead(now, until_hour) < SHORT_REST:
+        for_minutes = ahead(now, until_hour)  # "we rest until six", at one in the night, is five hours, a room or none
+    if for_minutes and for_minutes < SHORT_REST:
+        kind = "while"
+    elif how == "camp":
         kind = "camp"
     elif how == "sleep" or room:
         kind = "room" if room else "camp"
         if not room:
-            for_rent = _rooms_for_rent(simulation, location)
-            if for_rent:  # a bed here costs coin: no sleeping in the street
-                return RestOutcome(lines=[f"You have no room here to sleep in. {'; '.join(for_rent)}."],
+            for_rent, none_now = _rooms_for_rent(simulation, location)
+            if none_now:  # a bed here costs coin: no sleeping in the street but as a camp, asked for
+                about = f"{'; '.join(for_rent)}." if for_rent else none_now
+                return RestOutcome(lines=[f"You have no room here to sleep in. {about} You can also sleep rough."],
                                    refused=True)
     else:
         kind = "while"
-    minutes, fatigue, share, full = RESTS[kind]
+    # A room with half its roof gone rests one band less, as a camp under it would (building-and-places.md, 3.1).
+    broken = kind == "room" and condition_of(simulation, _s(room.get("place_id")) or (
+        "" if room.get("own") else location)) == "damaged"
+    minutes, fatigue, share, full = RESTS["camp" if broken else kind]
+    of_it = 100  # percent of the rest's own length; a short rest eases no more than a night does
+    by_day = False
+    if until_hour is not None and not for_minutes:
+        missed = unkept(kind, now, until_hour, minutes)
+        if missed is not None:
+            return RestOutcome(lines=[missed[0]], refused=True, kind=kind, offers=missed[1])
+        if not full:  # "we rest here until eight" was an hour whatever the hour
+            for_minutes = ahead(now, until_hour)
+    if not full and for_minutes:
+        minutes = max(10, min(SHORT_REST, for_minutes))
+        of_it = min(minutes * 100 // RESTS[kind][0], RESTS["room"][1] * 100 // fatigue)
     if full:  # a night's sleep: until the next morning when that is within a night, never shorter than its hours
-        to_morning = (WAKE_MINUTE - int(_d(simulation.get("environment")).get("absolute_minutes") or 0)) % 1440 or 1440
-        if to_morning <= LONGEST_NIGHT:
-            minutes = max(minutes, to_morning)
-    changes, restored = _restored(simulation, kind)
+        minutes = (ahead(now, until_hour) if until_hour is not None and not for_minutes
+                   else max(minutes, min(LONGEST_ASKED, for_minutes)) if for_minutes else night_length(now, minutes))
+        by_day = LIGHT_MINUTE <= now % 1440 and (now % 1440) + minutes <= DARK_MINUTE  # no night in it
+    changes, restored = _restored(simulation, kind, of_it, band="camp" if broken else kind)
     camped = _camp_weather(simulation, kind, None)
     if room and not room.get("own"):
         changes.append(ServiceUsed(offer_id=_s(room.get("offer_id"))))
+    if helped is not None:
+        changes.append(helped)
     if full:
         changes.append(RestTaken(location_id=location))
-        changes.extend(_full_rest(simulation, share))
-    hours = round(minutes / 60)
-    duration = f"{hours} hour{'s' if hours != 1 else ''}"
+        began = clock(simulation)
+        changes.extend(_full_rest(simulation, share, began=began, ends=began + minutes))
+    duration = said_length(minutes)
+    night = "sleep the day away" if by_day else "rest through the night"
     said = {
-        "room": (f"You rest through the night in {_s(room.get('label'))} ({duration})." if room.get("own") else
-                 f"You rest through the night in the room you paid for ({_s(room.get('label')).casefold() or 'a room'}, "
+        "room": (f"You {night} in {_s(room.get('label'))} ({duration})." if room.get("own") else
+                 f"You {night} in the room you paid for ({_s(room.get('label')).casefold() or 'a room'}, "
                  f"{duration})."),
-        "camp": f"You make camp and rest through the night ({duration}).",
+        "camp": f"You make camp and {night} ({duration}).",
         "while": f"You rest a while ({duration}).",
-    }[kind]
+    }[kind] + (" The broken roof makes a poor night of it." if broken else "")
     lines = [said + (f" It restores {restored} health." if restored else ""), *camp_lines(camped)]
     return RestOutcome(changes, lines, minutes=minutes, kind=kind)
 
@@ -152,7 +214,11 @@ def _camp_weather(simulation: Mapping[str, Any], kind: str, under: Any, minute: 
     if kind != "camp" or weather.scale(simulation) == "off":
         return None
     reading = weather.at(simulation, under, weather.now(simulation) if minute is None else minute)
-    return weather.camp(simulation, reading, weather.protection(simulation))
+    from app.apps.rpg.rules.powers.wards import camp_warded
+
+    # A ward worked on the camp the hero makes here is as good as a tent pitched (powers.md, 10); a night on a road has none.
+    warded = under is None and camp_warded(simulation, _s(_d(_sections.player_state_of(simulation)).get("location_id")))
+    return weather.camp(simulation, reading, weather.protection(simulation) | (frozenset({"shelter"}) if warded else frozenset()))
 
 
 def camp_lines(camped: Any) -> list[str]:
@@ -165,19 +231,19 @@ def camp_lines(camped: Any) -> list[str]:
 
 
 def _restored(simulation: Mapping[str, Any], kind: str, share_of_night: int = 100, *, under: Any = None,
-              minute: int | None = None) -> tuple[list[StateChange], int]:
+              minute: int | None = None, band: str = "") -> tuple[list[StateChange], int]:
     """What a rest of ``kind`` gives back, for ``share_of_night`` percent of it: fatigue (half while going without,
     needs.md; a camp's less in the wet and the cold, weather-and-seasons.md 2.3), a share of missing health (none
     while going without, half while sick), and stamina and mana (in full after a whole night, else by health's
-    share)."""
+    share). ``band`` is the rest whose numbers count, when the room itself is broken."""
     from app.apps.rpg.rules import survival
 
-    _minutes, fatigue, share, full = RESTS[kind]
+    _minutes, fatigue, share, full = RESTS[band or kind]
     camped = _camp_weather(simulation, kind, under, minute)
     fatigue = fatigue - camped.amount if camped is not None else fatigue
     player = _d(_sections.player_state_of(simulation))
     hp = _d(_d(player.get("resources")).get("hp"))
-    healing = survival.healing_share(simulation)
+    healing = survival.healing_share(simulation, minute)
     restored = int((int(hp.get("max") or 0) - int(hp.get("current") or 0)) * share * healing * share_of_night
                    // 10_000)
     eased = survival.rest_relief(simulation, fatigue) * share_of_night // 100
@@ -210,7 +276,8 @@ def night(simulation: Mapping[str, Any], *, kind: str = "camp", share_of_night: 
     ``minute``, its start (now when ``None``)."""
     changes, _restored_hp = _restored(simulation, kind, share_of_night, under=under, minute=minute)
     if share_of_night >= 100 and RESTS[kind][3]:
-        changes.extend(_full_rest(simulation, RESTS[kind][2]))
+        began = clock(simulation) if minute is None else minute
+        changes.extend(_full_rest(simulation, RESTS[kind][2], began=began, ends=began + RESTS[kind][0]))
     return RestOutcome(changes, camp_lines(_camp_weather(simulation, kind, under, minute)), kind=kind)
 
 

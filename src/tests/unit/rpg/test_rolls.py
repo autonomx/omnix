@@ -108,3 +108,16 @@ def test_the_heros_accuracy_is_the_sum_of_its_terms() -> None:
     assert blow["attack_total"] - blow["attack_roll"] == numbers["accuracy_bonus"] - 2  # no load penalty (Q-216)
     assert blow["condition_penalty"] == 2
     assert {"label": "Battered", "value": -2} in blow["dice"][0]["terms"]
+
+
+def test_recalling_a_faction_tells_what_the_world_says_of_it_openly() -> None:
+    from app.apps.rpg.rules.checks import _consequence, _target
+
+    simulation = _simulation()
+    simulation.setdefault("world_model", {})["groups"] = {"group:helix": {"name": "Helix", "summary": "A clinic that sells minds."}}
+    kind, record = _target(simulation, "group:helix")
+    assert kind == "group"
+    lines = _consequence(simulation, "recall_lore", "success", kind, "group:helix", record)[1]
+    assert lines == ["You recall what is told of Helix.", "A clinic that sells minds."]
+    # Vesper 9 playthrough: a recall aimed at nothing was told as what is told "of them".
+    assert _consequence(simulation, "recall_lore", "success", "", "", {})[1] == ["What you know of it comes back to you."]

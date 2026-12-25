@@ -7,10 +7,15 @@
  */
 import { firstNumber, firstString, recordValue } from './rpgAbilityOverview';
 
-export type GrowthNodeState = 'owned' | 'buy' | 'locked';
+/** `closed`: another style's mastery rules it out until the hero retrains (perks-and-styles.md, 5.2). */
+export type GrowthNodeState = 'owned' | 'buy' | 'locked' | 'closed';
+
+export const GROWTH_STATE_WORDS: Record<GrowthNodeState, string> = {
+  owned: 'Owned', buy: 'Can buy', locked: 'Locked', closed: 'Closed',
+};
 
 export interface GrowthNeed {
-  /** missing, max, level, practice, point, rank, parent, augment, owned. */
+  /** missing, max, level, practice, point, rank, parent, augment, owned, closed. */
   need: string;
   words: string;
 }
@@ -20,6 +25,24 @@ export interface GrowthRank {
   state: GrowthNodeState;
   effects: string;
   needs: GrowthNeed[];
+  /** The ranks and points still between the hero and it, for a rank beyond the next. */
+  way?: GrowthWay;
+}
+
+/** One line of abilities on a skill that ends in a mastery (perks-and-styles.md, 5). */
+export interface GrowthStyle {
+  id: string;
+  name: string;
+  summary: string;
+}
+
+/** The whole way to an ability from where the hero is: what is still to learn, the ranks it asks for, the points. */
+export interface GrowthWay {
+  steps: string[];
+  /** The ranks it asks for, each with the practice still to earn for it. */
+  ranks: Array<{ name: string; rank: number; practice: number }>;
+  level: number;
+  points: number;
 }
 
 export interface GrowthSkill {
@@ -28,8 +51,33 @@ export interface GrowthSkill {
   role: string;
   description: string;
   rank: number;
-  practice: { earned: number; needed: number; full: boolean; maxed: boolean };
+  /** The ranks earned and waiting for a point, and the bar toward the next rank to earn; `maxed`: none is left. */
+  practice: { waiting: number; toward: number; earned: number; needed: number; maxed: boolean; canPractise: boolean };
   ranks: GrowthRank[];
+  styles: GrowthStyle[];
+}
+
+export interface GrowthPower {
+  /** What the power draws on; '' for an ability that is no power and only pushes whoever it hits. */
+  source: string;
+  shape: string;
+  reach: string;
+  rollsWith: string;
+  harm: string;
+  harmDoes: string;
+  /** A small power that costs nothing but points and leaves no mark. */
+  plain: boolean;
+  /** The condition it leaves on whoever it hits, what it finds, and what it opens. */
+  leaves: string;
+  finds: string[];
+  opens: string;
+  /** What it puts down on the ground of a fight, how far it pushes whoever it hits, and why it would do nothing now
+   * (fight-tactics.md, 12). */
+  putsDown: string;
+  pushes: string;
+  refused: string;
+  /** What it asks for and what of it is to hand, its uses, what it risks and how it is had (powers.md, 3 and 9). */
+  asks: string[];
 }
 
 export interface GrowthAbility {
@@ -40,6 +88,10 @@ export interface GrowthAbility {
   kind: string;
   tier: number;
   capstone: boolean;
+  /** The style it is a step of, and whether it is that style's mastery. */
+  style?: string;
+  mastery: boolean;
+  way?: GrowthWay;
   levelRequired: number;
   points: number;
   skill?: { skillId: string; rank: number };
@@ -56,6 +108,12 @@ export interface GrowthAbility {
   held: boolean;
   /** The ability held now, which using this one ends. */
   ends: string;
+  /** What a power is, in the world's words (powers.md, 4); none for an ordinary ability. */
+  power?: GrowthPower;
+  /** Whom it mends and what it ends on them; '' for one that mends nobody. */
+  mends: string;
+  /** What a perk does by itself, in the game's words, and whether it can't with what is in the hero's hand now. */
+  perk?: { keeps: string; words: string; stronger: boolean; idle: boolean };
   state: GrowthNodeState;
   needs: GrowthNeed[];
   hotbarSlot?: string;
@@ -97,6 +155,24 @@ export interface GrowthServices {
   capacity: number;
   augments: GrowthAugment[];
   respec: { points: number; price: string; offered: boolean };
+  /** The powers somebody here would teach now. */
+  teaches: GrowthLesson[];
+}
+
+export interface GrowthLesson {
+  id: string;
+  name: string;
+  teacher: string;
+  choice: string;
+  price: string;
+  hours: number;
+}
+
+/** What the party's uses left with the owner of a place, and when each is gone. */
+export interface GrowthTrail {
+  who: string;
+  owner: string;
+  entries: { place: string; power: string; gone: string }[];
 }
 
 export interface GrowthTree {
@@ -107,6 +183,7 @@ export interface GrowthTree {
   paths: GrowthPath[];
   attributes: GrowthAttribute[];
   services: GrowthServices;
+  trail: GrowthTrail[];
 }
 
 /** An ability, and the abilities that branch off it (their parent), drawn beneath it. */
@@ -121,12 +198,39 @@ export interface PathLayout {
   loose: GrowthBranch[];
 }
 
+export function growthPower(value: unknown): GrowthPower | undefined {
+  const row = recordValue(value);
+  const source = firstString(row?.source) ?? '';
+  if (!row || !(source || firstString(row.pushes))) return undefined;
+  const said = (key: string) => firstString(row[key]) ?? '';
+  return { source, shape: said('shape'), reach: said('reach'), rollsWith: said('rolls_with'), harm: said('harm'), harmDoes: said('harm_does'), plain: row.plain === true,
+    leaves: said('leaves'), finds: list(row.finds).map(String).filter(Boolean), opens: said('opens'), asks: asksOf(row),
+    putsDown: said('puts_down'), pushes: said('pushes'), refused: said('refused') };
+}
+
+function asksOf(row: Record<string, unknown>): string[] {
+  const said = (key: string) => firstString(row[key]) ?? '';
+  const count = (key: string) => firstNumber(row[key]) ?? 0;
+  return [
+    said('law'),
+    said('tool') && `Needs: ${said('tool')}${row.has_tool === true ? '' : ' (you have none)'}.`,
+    said('supply') && `Uses up ${count('takes')} ${said('supply')} (${count('supply_left')} left).`,
+    said('device') && `Draws on: ${said('device')} ${row.has_device === true ? `(${count('device_left')} left until dawn)` : '(you have none)'}.`,
+    count('uses_most') > 0 && `${count('uses_left')} of ${count('uses_most')} uses left ${said('uses_per') === 'day' ? 'today' : 'this fight'}.`,
+    said('working') && `${said('working')}.`,
+    said('clash'),
+    count('health') > 0 && `Takes ${count('health')} of your health as things stand.`,
+    ...list(row.had_by).map((way) => `${String(way)}.`),
+    said('risks'),
+  ].filter((line): line is string => Boolean(line));
+}
+
 function list(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
 function nodeState(value: unknown): GrowthNodeState {
-  return value === 'owned' || value === 'buy' ? value : 'locked';
+  return value === 'owned' || value === 'buy' || value === 'closed' ? value : 'locked';
 }
 
 function needs(value: unknown): GrowthNeed[] {
@@ -152,16 +256,45 @@ function parseSkill(raw: unknown): GrowthSkill {
     description: firstString(skill.description) ?? '',
     rank: firstNumber(skill.rank) ?? 0,
     practice: {
+      waiting: firstNumber(practice.waiting) ?? 0,
+      toward: firstNumber(practice.toward) ?? 1,
       earned: firstNumber(practice.earned) ?? 0,
       needed: Math.max(1, firstNumber(practice.needed) ?? 50),
-      full: practice.full === true,
       maxed: practice.maxed === true,
+      canPractise: practice.can_practise === true,
     },
     ranks: list(skill.ranks).map((row) => {
       const rank = recordValue(row) ?? {};
-      return { rank: firstNumber(rank.rank) ?? 0, state: nodeState(rank.state), effects: firstString(rank.effects) ?? '', needs: needs(rank.needs) };
+      return { rank: firstNumber(rank.rank) ?? 0, state: nodeState(rank.state), effects: firstString(rank.effects) ?? '', needs: needs(rank.needs), way: growthWay(rank.way) };
     }),
+    styles: list(skill.styles).map((row) => {
+      const style = recordValue(row) ?? {};
+      const id = firstString(style.style_id) ?? '';
+      return { id, name: firstString(style.name) ?? id, summary: firstString(style.summary) ?? '' };
+    }).filter((style) => style.id),
   };
+}
+
+function growthWay(raw: unknown): GrowthWay | undefined {
+  const way = recordValue(raw);
+  const steps = list(way?.steps).map(String).filter(Boolean);
+  const ranks = list(way?.ranks).map((row) => {
+    const rank = recordValue(row) ?? {};
+    return { name: firstString(rank.name, rank.skill_id) ?? '', rank: firstNumber(rank.rank) ?? 1, practice: firstNumber(rank.practice) ?? 0 };
+  });
+  if (!way || !(steps.length || ranks.length)) return undefined;
+  return {
+    steps,
+    ranks,
+    level: firstNumber(way.level) ?? 1,
+    points: firstNumber(way.points) ?? 0,
+  };
+}
+
+function growthPerk(raw: unknown): GrowthAbility['perk'] {
+  const perk = recordValue(raw);
+  const words = firstString(perk?.words);
+  return perk && words ? { keeps: firstString(perk.keeps) ?? '', words, stronger: perk.stronger === true, idle: perk.idle === true } : undefined;
 }
 
 function parseAbility(raw: unknown): GrowthAbility {
@@ -175,6 +308,9 @@ function parseAbility(raw: unknown): GrowthAbility {
     kind: firstString(ability.kind) ?? 'active',
     tier: firstNumber(ability.tier) ?? 1,
     capstone: ability.capstone === true,
+    style: firstString(ability.style),
+    mastery: ability.mastery === true,
+    way: growthWay(ability.way),
     levelRequired: firstNumber(ability.level_required) ?? 1,
     points: firstNumber(ability.points) ?? 2,
     skill: skill ? { skillId: firstString(skill.skill_id) ?? '', rank: firstNumber(skill.rank) ?? 1 } : undefined,
@@ -188,6 +324,9 @@ function parseAbility(raw: unknown): GrowthAbility {
     partlyStory: list(ability.story_effects).length > 0,
     held: ability.held === true,
     ends: firstString(ability.ends) ?? '',
+    power: growthPower(ability.power),
+    mends: firstString(ability.mends) ?? '',
+    perk: growthPerk(ability.perk),
     state: nodeState(ability.state),
     needs: needs(ability.needs),
     hotbarSlot: firstString(ability.hotbar_slot),
@@ -247,7 +386,29 @@ export function parseGrowthTree(payload: unknown): GrowthTree | undefined {
         };
       }),
       respec: { points: firstNumber(respec.points) ?? 0, price: firstString(respec.price) ?? '', offered: respec.offered === true },
+      teaches: list(services.teaches).map((raw) => {
+        const row = recordValue(raw) ?? {};
+        return {
+          id: firstString(row.ability_id) ?? '',
+          name: firstString(row.name, row.ability_id) ?? 'Power',
+          teacher: firstString(row.teacher) ?? 'Somebody',
+          choice: firstString(row.choice) ?? '',
+          price: firstString(row.price) ?? '',
+          hours: firstNumber(row.hours) ?? 1,
+        };
+      }).filter((lesson) => lesson.choice),
     },
+    trail: list(growth.trail).map((raw) => {
+      const row = recordValue(raw) ?? {};
+      return {
+        who: firstString(row.who) ?? 'You',
+        owner: firstString(row.owner) ?? '',
+        entries: list(row.entries).map((item) => {
+          const entry = recordValue(item) ?? {};
+          return { place: firstString(entry.place) ?? '', power: firstString(entry.power) ?? '', gone: firstString(entry.gone) ?? '' };
+        }),
+      };
+    }),
   };
 }
 
@@ -282,11 +443,27 @@ export function freeHotbarSlot(tree: GrowthTree): string | undefined {
   return Array.from({ length: 10 }, (_, index) => String(index + 1)).find((slot) => !held.has(slot));
 }
 
+/** What a node is called to somebody who can't see it. The list and the star view say the same. */
+export function abilityLabel(ability: GrowthAbility): string {
+  return `${ability.name}: ${GROWTH_STATE_WORDS[ability.state]}${ability.mastery ? ', a mastery' : ''}`;
+}
+
+export function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
 /** A cost in the world's words: "6 Stamina · 1 turn cooldown". */
 export function abilityCostLine(ability: GrowthAbility): string {
   const paid = Object.entries(ability.cost).map(([pool, amount]) => `${amount} ${pool}`);
   if (ability.cooldown > 0) paid.push(`${ability.cooldown} turn${ability.cooldown === 1 ? '' : 's'} cooldown`);
   return paid.join(' · ') || 'No cost';
+}
+
+/** The whole way there: "Blades rank 4 (180 more practice), Patient Feint, The Open Door, from level 9: 8 points in all". */
+export function wayLine(way: GrowthWay): string {
+  const asked = [...way.ranks.map((row) => `${row.name} rank ${row.rank}${row.practice ? ` (${row.practice} more practice)` : ''}`), ...way.steps];
+  const level = way.level > 1 ? `, from level ${way.level}` : '';
+  return `${asked.join(', ')}${level}: ${way.points} point${way.points === 1 ? '' : 's'} in all`;
 }
 
 /** How the ability helps and for how long, and which of it is the story's alone. */
@@ -297,6 +474,23 @@ export function abilityLastingLines(ability: GrowthAbility): string[] {
   if (ability.lasting === 'readied') lines.push(`Readied: ${ability.lastingHelp}, spent by your next try.`);
   if (ability.partlyStory) lines.push('The rest of what it does is story only.');
   return lines;
+}
+
+/** What a perk does, said by the game itself, and when it can't act now. */
+export function abilityPerkLines({ perk }: GrowthAbility): string[] {
+  if (!perk) return [];
+  return [`Works by itself: ${perk.words}`, ...(perk.idle ? ['Not with what is in your hand now.'] : [])];
+}
+
+/** A power's own lines: what it is, how far and how wide it goes, and what its kind of harm does. */
+export function abilityPowerLines({ power }: { power?: GrowthPower }): string[] {
+  if (!power) return [];
+  const reach = [power.shape, power.reach && `reach: ${power.reach}`, power.rollsWith && `rolled with ${power.rollsWith}`];
+  const head = [power.source, ...reach].filter(Boolean).join(' · ');
+  return [...(head ? [head] : []), ...(power.harm ? [power.plain ? `${power.harm}: a small blow that leaves no mark, as often as your points allow.` : `${power.harm}: ${power.harmDoes}`] : []),
+    ...[power.putsDown, power.pushes].filter(Boolean).map((line) => `${line}.`),
+    ...(power.leaves ? [`Whoever it hits is ${power.leaves}.`] : []), ...power.finds.map((found) => `${found}.`), ...(power.opens ? [`${power.opens}, without a check.`] : []), ...power.asks,
+    ...(power.refused ? [`Not now: ${power.refused}`] : [])];
 }
 
 /** What stands in the way, in one line: "needs level 3, Marksmanship 2, 2 points". */

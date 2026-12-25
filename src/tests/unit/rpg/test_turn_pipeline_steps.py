@@ -156,6 +156,34 @@ def test_a_question_back_is_a_counted_turn_in_which_no_time_passes() -> None:
     assert result["session"]["simulation_state"]["tick"] == 5
 
 
+def test_a_turn_copies_the_campaign_once_and_leaves_the_one_it_was_given_alone(monkeypatch) -> None:
+    """The first reduction copies the document; the later ones change that copy, which only the turn holds."""
+    from copy import deepcopy
+
+    from app.apps.rpg.session.turn import consequences, run
+
+    campaign = _campaign()
+    before = deepcopy(campaign)
+    owned: list[bool] = []
+
+    def noted(document, changes, *, copying=False, **how):
+        owned.append(bool(how.get("owned")))
+        return reduce(document, changes, **({} if copying else how))
+
+    for module in (run, consequences):
+        monkeypatch.setattr(module, "reduce", noted)
+    result = _run(campaign, "I look around.", IntentCandidate("look"))
+    assert campaign == before
+    assert owned[0] is False and sum(owned) >= 3
+
+    for module in (run, consequences):
+        monkeypatch.setattr(
+            module, "reduce", lambda document, changes, **how: noted(document, changes, copying=True, **how))
+    copied = _run(deepcopy(before), "I look around.", IntentCandidate("look"))
+    assert copied["session"] == result["session"]
+    assert copied["turn_pipeline"]["changes"] == result["turn_pipeline"]["changes"]
+
+
 def test_word_of_a_pressure_turning_reaches_the_hero() -> None:
     """RQ-4.4: the world's turns of fortune are told, the hero's region first, at most two a turn."""
     from app.apps.rpg.world.causal_runtime import bootstrap_causal_runtime
@@ -201,3 +229,29 @@ def test_a_close_look_tells_what_the_world_says_of_the_thing() -> None:
         "You look closely at Liora Fen, the guide: A foxkin warden."]
     assert outcome_lines(PlannedAction(mechanic="look", target_id="iron_dagger"), document) == [
         "You look over your Iron Dagger: Nicked, but sharp."]
+
+
+@pytest.mark.parametrize("mechanic", ["quest", "talk"])
+def test_taking_a_quest_on_in_words_to_the_one_who_asks_is_a_talk_they_answer(monkeypatch, mechanic) -> None:
+    """The Vesper playthrough: "Tell me about that voucher, Dex. I'll take it on" took the quest and left Dex silent;
+    the step it answered was done two lines later, by a line about something else."""
+    from app.apps.rpg.rules.intent.reading import ReadingSlots
+    from app.apps.rpg.session.turn import dialogue
+
+    monkeypatch.setattr(dialogue, "_write_line", lambda *_args, **_kwargs: 'Wren nods. "A day, for a bunk."')
+    quest = {"quest_id": "quest:voucher", "title": "A Day for a Bunk", "status": "available", "giver_id": "npc:wren",
+             "objective": "Hear Wren out", "steps": [
+                 {"id": "voucher", "summary": "Hear Wren out", "all_of": [{"talk": "npc:wren", "about": ["voucher"]}]},
+                 {"id": "worth", "summary": "Find what it is worth", "all_of": [{"check": "notice"}]}]}
+    campaign = _campaign(quest_state={"quests": [quest]})
+    planned = PlannedAction(mechanic=mechanic, target_id="quest:voucher" if mechanic == "quest" else "npc:wren",
+                            slots=ReadingSlots(step="quest:voucher|voucher|0"))
+    resolution = resolve_turn(planned, campaign, "Tell me about that voucher. I'll take it on.")
+    after = reduce(campaign, resolution.changes)[0]["simulation_state"]["quest_state"]["quests"][0]
+    assert resolution.speech and after["status"] == "active" and any("A Day for a Bunk" in line for line in resolution.lines)
+    exchanged = next(change for change in resolution.changes if getattr(change, "type", "") == "dialogue_exchanged")
+    assert exchanged.step == "quest:voucher|voucher|0"  # the line that takes it on is the one that hears them out
+    elsewhere = _campaign(quest_state={"quests": [quest]}, present_npc_state={"present_npc_ids": []})
+    if mechanic == "quest":  # the one who asks is not here to answer: the quest is taken on all the same
+        alone = resolve_turn(planned, elsewhere, "I'll take it on.")
+        assert not alone.speech and not alone.refused

@@ -51,9 +51,13 @@ def attribute_term(simulation: Mapping[str, Any], *attributes: str) -> dict[str,
 EDGES: dict[str, tuple[str, str]] = {
     "parting_blow": ("A parting blow", DISADVANTAGE),
     "saw_first": ("You saw them first", ADVANTAGE),  # the party's first blow of the fight, hit or miss
-    "flanking": ("Flanking", ADVANTAGE),  # a companion ordered to flank
+    "flanking": ("Flanking", ADVANTAGE),  # a companion ordered to flank; on the map, two on opposite sides
+    "knows_the_way": ("Trying again", ADVANTAGE),  # a perk's (perks-and-styles.md, 4.2)
     "tried_again": ("Tried again", DISADVANTAGE),  # the same check, here, within two hours
     "reeling": ("It is reeling", ADVANTAGE),  # its weakness was struck, until the hero's next turn is over
+    "fresh_foe": ("Nobody has hurt it", ADVANTAGE),  # a perk's: the hero's first blow at a foe still unhurt
+    "scent": ("It has the scent", ADVANTAGE),  # the hero's animal, on a hunt (living-nature.md, 5.4)
+    "stooping": ("It stoops", ADVANTAGE),  # one too big for where it stands (fight-tactics.md, 9)
 }
 
 
@@ -76,11 +80,16 @@ def edge_words(rolled: Rolled, causes: Iterable[str] = ()) -> str:
     return f" ({low} and {high}, {rolled.edge}{': ' + ', '.join(said) if said else ''})"
 
 
-def condition_terms(rows: Iterable[Any]) -> list[dict[str, Any]]:
-    """What a body's conditions take from every roll it makes (Q-185: a condition's ``attack_penalty`` counts against
-    attacks and checks alike)."""
-    found: list[dict[str, Any]] = []
-    for row in rows or ():
+def condition_terms(rows: Iterable[Any], kind: str = "", now: int = 0) -> list[dict[str, Any]]:
+    """What a body's conditions take from a roll of ``kind`` made at ``now``: a condition's ``attack_penalty`` from
+    every roll (Q-185: attacks and checks alike), an illness's or an injury's from the kinds it names only (Q-509)."""
+    from app.apps.rpg.rules.health.effects import roll_terms
+
+    rows = list(rows or ())
+    found: list[dict[str, Any]] = roll_terms(rows, kind, now)
+    for row in rows:
+        if _d(row).get("closed") is not None:  # a wound a rest has closed, kept only for its one roll
+            continue
         penalty = int(_d(row).get("attack_penalty") or 0)
         if penalty:
             found.append(term(_s(_d(row).get("kind")).replace("_", " ").capitalize() or "Condition", -penalty))
@@ -122,7 +131,9 @@ def check_body_terms(simulation: Mapping[str, Any], kind: str) -> list[dict[str,
     from app.apps.rpg.foundation.state import access as _sections
 
     player = _d(_sections.player_state_of(simulation))
-    terms = [*condition_terms(_l(player.get("conditions"))), *fatigue_terms(simulation)]
+    from app.apps.rpg.rules.routines import clock
+
+    terms = [*condition_terms(_l(player.get("conditions")), kind, clock(simulation)), *fatigue_terms(simulation)]
     if kind in BODY_CHECKS:
         stats = hero_stats(simulation)
         terms += encumbrance_terms(stats)

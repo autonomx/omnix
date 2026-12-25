@@ -109,6 +109,7 @@ def compile_world(source: dict[str, Any]) -> dict[str, Any]:
             },
         ),
         by_map,
+        world,
     )
     if not release.certification.get("launch_ready"):
         raise ValueError(f"the world {world['id']} is not launch ready: {release.certification.get('missing_requirements')}")
@@ -134,7 +135,7 @@ def compile_world(source: dict[str, Any]) -> dict[str, Any]:
                 for npc_id, spawn_id in opening["place"]
             ],
         )
-        validate_scenario_against_release(scenario, release, by_map)
+        validate_scenario_against_release(scenario, release, by_map, revision)
         scenario_revisions.append(scenario)
         scenarios.append({
             "id": opening["scenario_id"], "title": opening["title"], "description": opening["description"],

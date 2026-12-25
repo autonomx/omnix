@@ -80,7 +80,8 @@ def _definition_id(world_model: Mapping[str, Any], row: Mapping[str, Any]) -> st
 
 def starting_pack(world_model: Mapping[str, Any], rows: Iterable[Mapping[str, Any]], *,
                   level: int = KIT_LEVEL) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """(the world model, the hero's sheet rows as instances made at the kit's level, or at ``level``). A row the kit and
+    """(the world model, the hero's sheet rows as instances made at the kit's level, or at ``level``; a row's own
+    ``level`` is the one it was made at, so that a good starting weapon grows with the hero up to it). A row the kit and
     the world do not know (a starter label of the player's own) gets a definition of its own, by its name and type."""
     world = dict(world_model)
     definitions = dict(world.get("item_definitions") or {})
@@ -94,12 +95,12 @@ def starting_pack(world_model: Mapping[str, Any], rows: Iterable[Mapping[str, An
                 "quantity": arrows.bundle * int(row.get("quantity") or 1)}
         if not gear_items.definition({"world_model": {**world, "item_definitions": definitions}}, definition_id):
             own = {"name": str(row.get("name") or definition_id), "type": str(row.get("type") or ""), "origin": "kit",
-                   **{key: row[key] for key in ("kcal", "ml", "quality") if row.get(key)}}
+                   **{key: row[key] for key in ("kcal", "ml", "quality", "food_of") if row.get(key)}}
             definitions[definition_id] = {**own, "gear": gear_items.derived(world, own)}
         holder = {"world_model": {**world, "item_definitions": definitions}}
         made = gear_items.instance_row(holder, gear_items.definition(holder, definition_id),
-                                       quantity=int(row.get("quantity") or 1), level=level)
-        kept = {key: row[key] for key in ("description", "kcal", "ml", "quality") if row.get(key) and key not in made}
+                                       quantity=int(row.get("quantity") or 1), level=int(row.get("level") or level))
+        kept = {key: row[key] for key in ("description", "kcal", "ml", "quality", "food_of") if row.get(key) and key not in made}
         sheet = {**kept, **{key: value for key, value in made.items() if key != "qty"}, "id": made["item_id"],
                  "quantity": made["qty"], "type": made["category"]}
         held = next((item for item in pack if item["id"] == sheet["id"]), None)
@@ -132,11 +133,24 @@ def outfitted(world_model: Mapping[str, Any], pack: Iterable[Mapping[str, Any]],
     return extra
 
 
+def in_hand(worn: Iterable[Mapping[str, Any]], picked: Iterable[str], pack: Iterable[Mapping[str, Any]],
+            ) -> list[dict[str, Any]]:
+    """What a new hero wears (sheet rows of slot and name), with the first weapon they ``picked`` (the world's item ids)
+    in the hand; what the opening gave them stays in the ``pack`` (instances)."""
+    weapons = {str(row.get("definition_id")): str(row.get("name")) for row in pack
+               if isinstance(row.get("gear"), Mapping) and row["gear"].get("slot") == "main_hand"}
+    first = next((weapons[item_id] for item_id in picked if item_id in weapons), "")
+    rows = [dict(row) for row in worn]
+    if not first:
+        return rows
+    return [{"slot": "Weapon", "name": first}, *(row for row in rows if row.get("slot") != "Weapon")]
+
+
 def starting_uniques(pack: Iterable[Mapping[str, Any]]) -> list[str]:
     """The unique definitions the starting pack holds (registered as made at launch)."""
     return [str(row.get("definition_id")) for row in pack
             if isinstance(row.get("gear"), Mapping) and row["gear"].get("unique") is True]
 
 
-__all__ = ["ARROWS", "KIT_LEVEL", "engine_definitions", "kit_definitions", "kit_id", "outfitted", "starting_pack", "starting_uniques",
-           "with_definitions"]
+__all__ = ["ARROWS", "KIT_LEVEL", "engine_definitions", "in_hand", "kit_definitions", "kit_id", "outfitted", "starting_pack",
+           "starting_uniques", "with_definitions"]

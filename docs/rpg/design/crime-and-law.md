@@ -976,7 +976,8 @@ The band fight with a fine (`fight(band=..., toll=fine_due, fine=True)`). The ca
   - **Where it goes:** section 0c (the base to the settlement's treasury, the value part to the victim).
   - **What it can't do:** pay for an open killing. That stays open, so the hero stays `wanted`, `hostile` and
     `active`. With a killing open, "pay" is offered alongside going quietly, and the cells come either way.
-- **Go quietly:** the cells (section 10). Always offered.
+- **Go quietly:** the cells (section 10). Always offered. Where the offences always go before a court
+  (`stealth-and-intrigue.md`, section 13), the choice says it is to a hearing.
 - **Talk them down:** `persuade` or `deceive` against the band's first member. Offered when every open offence is of
   severity 2 or less. Success: a warning, and the fines halved, paid now or the cells. Failure: the fight rule's
   check, as today.
@@ -1006,7 +1007,8 @@ in hardcore too (Q-252). **Protected people** stay out of the band, as today.
   - everything else is kept in the evidence chest (`law.held`), returned on release;
   - quest items are kept too, and their quests run on.
 - **Served a day at a time.** The cells card offers "wait out the day", "serve the rest" and "try to escape". Each
-  waits as resting does (`rules/rest.py`, `waiting.py`): needs met at the floor with plain food and water, beats at
+  waits as resting does (`rules/rest.py`, `waiting.py`): needs met at the floor with plain food and water (after
+  a wait of 8 hours or more no need is above 40, `cells.KEPT_AT`), beats at
   most `DAYS_AT_ONCE` days of story, deadlines running. "Serve the rest" runs the whole remainder at once.
 - **Release:** `Released {law_id, served: true}` settles every open offence (`served`), a killing included, and gives
   the things back.
@@ -1198,6 +1200,11 @@ in hardcore too (Q-252). **Protected people** stay out of the band, as today.
   | `HushAsked`, `HushSettled` | law |
   | `HuntersBribed` | law |
   | `StandingRecovered {group_id, delta}` | standing, law |
+
+  Added by [stealth-and-intrigue.md](stealth-and-intrigue.md) (section 16): a case's `status` can be `acquitted`, and an offence's
+  kind `impersonation`, `perjury` or `jailbreak`; a decision to report can be put off once (`DecisionDelayed`, `put_off`) or set
+  aside (`DecisionSetAside`); a court can raise a fine (`FineRaised`); the visit has the manner `guised` and keeps the `claim`; a
+  charge against somebody else (`law.others`) has its `hearing`, who `spoke`, what was `found` and whether the hero saw it.
   | `StrongboxRolled {place_id, week, items}` | law; its coin moves as a `MarketGoodsMoved` transfer row (the owner's account to `strongbox:<place>`) |
 
   The standing that `identify` charges is the existing `StandingChanged`. Coin moves are the existing `PurseChanged`
@@ -1261,7 +1268,7 @@ Earlier reviewers' views follow each recommendation.
 
 | Q | Question | Claude's recommendation |
 |---|----------|-------------------------|
-| Q-248 | **Scope of v1.** | Theft (stall, floor, strongbox), pickpocketing (coin), trespass, break-ins, assault, killing (finishing, Q-182), threats (Q-137), bribery, resisting, escape; smuggling taken over from the economy. Not in v1: fraud, forgery, arson, crimes against the hero (Q-261). *Reviews: keep.* |
+| Q-248 | **Scope of v1.** | Theft (stall, floor, strongbox), pickpocketing (coin), trespass, break-ins, assault, killing (finishing, Q-182), threats (Q-137), bribery, resisting, escape; smuggling taken over from the economy. Not in v1: fraud, forgery, arson (since built: building-and-places.md, 4.2), crimes against the hero (Q-261). *Reviews: keep.* |
 | Q-249 | **Who reports?** | By temperament and trust before the act, decided once and stored (section 7); discoveries anonymous. *Reviews: keep.* |
 | Q-250 | **Jurisdiction.** | A watch law is a watch row's group (`faction:<group>`), one record for its towns, word travelling by route days; a row with no group makes no law. A faction with customs and no watch is a customs-only law: a record, standing and payment at its posts, nothing else. *Reviews: keep.* |
 | Q-251 | **The arrest's choices.** | Pay (never a killing), go quietly, talk down (severity ≤ 2), bribe (one offence), break away, fight. *Reviews: keep.* |
@@ -1472,13 +1479,12 @@ simulation and the golden at its end. The model gates run for phases 1 and 3, wh
 ## 23. Out of scope
 
 - Crimes by others against the hero; the world's own criminals acting (Q-261).
-- Disguises.
-- Trials and courts.
+- Disguises, trials and courts: built since by [stealth-and-intrigue.md](stealth-and-intrigue.md).
 - Evidence beyond witnesses, recognized goods and confession.
 - Companions as accomplices.
-- Visiting the cells, or breaking others out.
+- Visiting the cells and breaking others out: the same note, sections 14 and 15.
 - Black-market holders that sell contraband, and crime rings with treasuries (the economy's open items).
-- Rescue.
+- Rescue: the same note, section 15.
 
 ## 24. The test of success
 

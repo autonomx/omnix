@@ -126,9 +126,11 @@ def _reverse_direction(direction: str) -> str:
 # news-and-reputation.md, section 4) reads the same predicate; it is re-exported here for the travel code.
 from app.apps.rpg.rules.ways import (  # noqa: E402, F401 - re-exported for the travel code
     BARRED,
+    CLOSED_BY,
     NO_WAY,
     REQUIRES,
     WALKING,
+    WARDED,
     held_access,
     road_open,
     state_flags as _state_flags,
@@ -137,7 +139,7 @@ from app.apps.rpg.rules.ways import (  # noqa: E402, F401 - re-exported for the 
 
 def closed_line(edge: TravelEdge, state: Mapping[str, Any], name: str, minute: int | None = None) -> str:
     """What the hero is told of a road shut for the season: the world's own words, else when it opens again."""
-    why = road_open(edge, state, minute)
+    why = road_open(edge, state, minute, events="")
     if not why.startswith("closed:"):
         return ""
     if edge.closed_line:

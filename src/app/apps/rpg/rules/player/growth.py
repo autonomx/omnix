@@ -38,11 +38,19 @@ def _ability(ability_id: str, name: str, path_id: str, tier: int, purpose: str, 
              ops: list[dict[str, Any]], *, cost: dict[str, int] | None = None, cooldown: int = 1,
              needs: tuple[str, int] | None = None, parents: tuple[str, ...] = (), kind: str = "active",
              hooks: tuple[str, ...] = ()) -> dict[str, Any]:
+    """One ability of the generic tree, with everything it does in ``ops``."""
     return {"ability_id": ability_id, "name": name, "path_id": path_id, "tier": tier, "purpose": purpose, "icon": icon,
             "description": description, "kind": kind, "effect_ops": ops, "resource_cost": dict(cost or {}),
             "cooldown_turns": cooldown, "level_required": _tree.TIER_LEVEL[tier],
             "requires_skill": {"skill_id": needs[0], "rank": needs[1]} if needs else {},
             "prerequisites": list(parents), "hooks": list(hooks)}
+
+
+def _perk(ability_id: str, name: str, path_id: str, tier: int, purpose: str, icon: str, description: str, keeps: str,
+          skill_id: str) -> dict[str, Any]:
+    """A passive one, which keeps a rule for the hero (``rules/perks.py``): no cost, no cooldown, nothing to use."""
+    return {**_ability(ability_id, name, path_id, tier, purpose, icon, description, [], cooldown=0, kind="passive",
+                       needs=(skill_id, _tree.TIER_RANK[tier])), "keeps": keeps}
 
 
 def _hp(amount: int, target: str = "target") -> dict[str, Any]:
@@ -55,10 +63,6 @@ def _next(check: str, amount: int, turns: int = 1, dimension: str = "position") 
 
 def _clue(tag: str) -> dict[str, Any]:
     return {"dimension": "information", "op": "reveal_clue", "clue_tag": tag, "strength": 1}
-
-
-def _bond(amount: int, relationship: str = "local_contacts") -> dict[str, Any]:
-    return {"dimension": "relationships", "op": "modify_relationship", "relationship": relationship, "amount": amount}
 
 
 _GENERIC_RAW: dict[str, Any] = {
@@ -113,6 +117,8 @@ _GENERIC_RAW: dict[str, Any] = {
         _ability("hold_the_line", "Hold the Line", "fighter", 2, "defense", "▲",
                  "Plant your feet: the next blows find you ready.", [_next("enemy_attack", -2, 2)],
                  cost={"stamina": 10}, cooldown=3, parents=("second_wind",)),
+        _perk("in_one_breath", "In One Breath", "fighter", 2, "utility", "⇡",
+              "Up and over before the others have found a foothold.", "quick_work", "athletics"),
         _ability("battle_rhythm", "Battle Rhythm", "fighter", 3, "damage", "⟡",
                  "Every swing sets up the next.", [_next("melee_attack", 3, 2), _hp(-12)],
                  cost={"stamina": 16}, cooldown=2, needs=("swordsmanship", 3)),
@@ -129,16 +135,20 @@ _GENERIC_RAW: dict[str, Any] = {
                  cost={"stamina": 12}, cooldown=2, needs=("archery", 2)),
         _ability("ambush", "Ambush", "scout", 2, "damage", "⇥", "Strike from where they never looked.",
                  [_next("ranged_attack", 3), _hp(-16)], cost={"stamina": 14}, cooldown=3, parents=("slip_away",)),
+        _perk("patient_hands", "Patient Hands", "scout", 2, "utility", "⟲",
+              "A lock that held once has told you something.", "try_again", "stealth"),
         _ability("read_the_ground", "Read the Ground", "scout", 3, "information_gathering", "⌕",
-                 "Tracks, scuffs, a door used more than the others.", [_clue("hidden_threat"), _clue("local_tracks")],
+                 "Tracks, scuffs, a door used more than the others.", [_next("search", 3, 2, "information"),
+                                                                      _next("notice", 3, 2, "information")],
                  cost={"stamina": 6}, cooldown=2, needs=("investigation", 3)),
         _ability("deadeye", "Deadeye", "scout", 4, "damage", "◎", "The shot people tell stories about.",
                  [_next("ranged_attack", 5), _hp(-30)], cost={"stamina": 22}, cooldown=5, needs=("archery", 4)),
         _ability("call_in_a_favor", "Call in a Favor", "talker", 1, "relationship_building", "☯",
-                 "Someone owes you; now is the time.", [_bond(2)], cost={"stamina": 5}, cooldown=3),
+                 "Someone owes you; now is the time.", [_next("haggle", 2, 1, "relationships")],
+                 cost={"stamina": 5}, cooldown=3),
         _ability("cutting_insight", "Cutting Insight", "talker", 1, "social_manipulation", "✧",
                  "Name the thing they did not want named.",
-                 [_clue("social_leverage"), _next("persuade", 2, 1, "relationships")],
+                 [_next("persuade", 2, 1, "relationships")],
                  cost={"stamina": 6}, cooldown=2, needs=("persuasion", 1)),
         _ability("veiled_threat", "Veiled Threat", "talker", 2, "control", "☗",
                  "Nothing said aloud; everything understood.", [_next("intimidate", 3, 1, "relationships")],
@@ -146,14 +156,18 @@ _GENERIC_RAW: dict[str, Any] = {
         _ability("smooth_story", "Smooth Story", "talker", 2, "social_manipulation", "✎",
                  "A story with no seams in it.", [_next("deceive", 3, 1, "relationships")],
                  cost={"stamina": 8}, cooldown=2, parents=("cutting_insight",)),
+        _perk("a_way_out", "A Way Out", "talker", 3, "escape", "⤺",
+              "When a story starts to sink, you are already telling the next one.", "second_chance", "deception"),
         _ability("web_of_contacts", "Web of Contacts", "talker", 3, "information_gathering", "⌘",
-                 "A friend of a friend knows exactly this.", [_bond(3), _clue("local_rumor")],
+                 "A friend of a friend knows exactly this.", [_next("recall_lore", 4, 1, "information"),
+                                                               _next("haggle", 3, 1, "relationships")],
                  cost={"stamina": 10}, cooldown=4, parents=("call_in_a_favor",)),
         _ability("word_of_command", "Word of Command", "talker", 4, "social_manipulation", "♛",
-                 "You speak, and a room listens.", [_next("persuade", 5, 2, "relationships"), _bond(4)],
+                 "You speak, and a room listens.", [_next("persuade", 5, 2, "relationships"),
+                                                    _next("intimidate", 5, 2, "relationships")],
                  cost={"stamina": 16}, cooldown=6, needs=("persuasion", 4)),
         _ability("read_the_room", "Read the Room", "scholar", 1, "information_gathering", "◇",
-                 "Patterns, symbols, and who is nervous.", [_clue("hidden_context")], cost={"mana": 5}),
+                 "Patterns, symbols, and who is nervous.", [_next("notice", 2, 1, "information")], cost={"mana": 5}),
         _ability("field_aid", "Field Aid", "scholar", 1, "healing", "✚", "Clean, bind and steady a wound.",
                  [_hp(14, "self")], cost={"mana": 8}, cooldown=2, needs=("focus", 1)),
         _ability("careful_plan", "Careful Plan", "scholar", 2, "utility", "☼",
@@ -161,11 +175,13 @@ _GENERIC_RAW: dict[str, Any] = {
                  cost={"mana": 8}, cooldown=2, parents=("read_the_room",)),
         _ability("steady_hands", "Steady Hands", "scholar", 2, "healing", "✚", "A practised hand that mends more.",
                  [_hp(20, "self")], cost={"mana": 12}, cooldown=3, needs=("focus", 2)),
+        _perk("another_shelf", "Another Shelf", "scholar", 2, "information_gathering", "⟲",
+              "If it isn't in one book, it is in the next.", "try_again", "lore"),
         _ability("know_their_weakness", "Know Their Weakness", "scholar", 3, "information_gathering", "⌕",
                  "You have read about this kind of foe.", [_clue("weakness"), _next("attack", 3, 2)],
                  cost={"mana": 12}, cooldown=3, needs=("lore", 3)),
         _ability("master_plan", "Master Plan", "scholar", 4, "utility", "✺",
-                 "Every piece where you want it.", [_next("check", 5, 2, "narrative"), _clue("hidden_route")],
+                 "Every piece where you want it.", [_next("check", 5, 2, "narrative")],
                  cost={"mana": 20}, cooldown=6, needs=("focus", 4)),
     ],
     "augments": [],
@@ -216,7 +232,7 @@ def hero_skill_rows(tree: Mapping[str, Any], ranks: Mapping[str, int],
         rows[skill_id] = {"name": _s(row.get("name")), "role": _s(row.get("role")), "level": rank,
                           "practiced": earned, "xp": int(toward) if earned < _tree.RANK_MAX else 0,
                           "xp_to_next": _tree.practice_needed(earned),
-                          **{key: row[key] for key in ("words", "checks", "pool") if key in row},
+                          **{key: row[key] for key in ("words", "checks", "pool", "attribute") if key in row},
                           "ranks": [dict(item) for item in _l(row.get("ranks"))]}
     return rows
 

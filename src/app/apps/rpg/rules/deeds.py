@@ -51,6 +51,7 @@ from app.apps.rpg.foundation.state.changes import (
     Released,
     StateChange,
     ThreatAnswered,
+    TroubleEased,
     WordMade,
     WordTransmitted,
     YieldedSettled,
@@ -58,7 +59,8 @@ from app.apps.rpg.foundation.state.changes import (
 
 _WON = frozenset({"strong", "success"})
 CRIMES = {"theft": "theft", "pickpocket": "theft", "trespass": "trespass", "break_in": "trespass",
-          "bribery": "bribe_refused", "escape": "escape"}
+          "burn": "arson", "bribery": "bribe_refused", "escape": "escape", "jailbreak": "jailbreak",
+          "cheat": "deceive"}  # at a game: a lie to whoever sits across the table, not a theft (leisure.md, 2.5)
 # What only conduct counts, by the hero's move in someone's undertaking.
 PART_DEEDS = {"threaten": "threatened_plan", "inform": "informed", "answer_need": "need_answered",
               "take_share": "shared_theft", "take_bag": "shared_theft"}
@@ -81,6 +83,16 @@ def read(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> list[
     let_go = spared(changes)
     return [Read(kind, target, change, party)
             for change in changes for kind, target, party in _deeds(simulation, change, let_go)]
+
+
+def _sum_found(simulation: Mapping[str, Any], change: HeroPartChanged) -> bool:
+    """Whether what they answered was a sum, whose coin is noted as found (``undertakings/need.covered``)."""
+    from app.apps.rpg.rules.undertakings.need import COIN
+    from app.apps.rpg.rules.undertakings.steps import live
+
+    why = _s(_d(live(simulation).get(change.undertaking_id, {}).get("why")).get("trouble"))
+    trouble = _d(_d(_d(_sections.undertakings_of(simulation)).get("troubles")).get(why))
+    return _s(trouble.get("kind")) in COIN
 
 
 def _deeds(simulation: Mapping[str, Any], change: StateChange, let_go: Collection[str]) -> Iterator[tuple[str, str, bool]]:
@@ -140,8 +152,14 @@ def _deeds(simulation: Mapping[str, Any], change: StateChange, let_go: Collectio
             yield "lied", "", False
     elif isinstance(change, HeroPartChanged):
         kind = PART_DEEDS.get(_s(change.did.get("move")))
+        if kind == "need_answered" and _sum_found(simulation, change):
+            kind = None  # told by the coin found for it, whether they had a part in a plan or not
         if kind:
             yield kind, _s(change.did.get("with")), False
+    elif isinstance(change, TroubleEased):
+        if _s(change.cause.get("kind")) == "gift":
+            trouble = _d(_d(_d(_sections.undertakings_of(simulation)).get("troubles")).get(change.trouble_id))
+            yield "need_answered", _s(trouble.get("who")), False
     elif isinstance(change, PoliticalActDone):
         if change.act == "bribe":
             yield "bribe_offered", change.subject, False

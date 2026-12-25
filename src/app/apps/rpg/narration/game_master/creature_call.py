@@ -35,15 +35,17 @@ POINTS_RULE = (f"its points, for a weapon or a thing to use, from {PRICE_LEAST} 
 # How a creature type is written: the area call and the top-up give the same shape. Braces doubled: it is formatted.
 TYPE_RULE = (
     "A creature is a type, never its numbers: play is {{\"kind\": one of LISTS.kinds, \"archetype\": one of "
-    "LISTS.archetypes, \"group\": one of LISTS.groups, \"behaviour\": one of LISTS.behaviours, \"weight\": one of "
-    "LISTS.weights (how common it is), \"terrains\": [of LISTS.terrains, those of LAND it lives in], \"site_kinds\": "
+    "LISTS.archetypes, \"group\": one of LISTS.groups, \"behaviour\": one of LISTS.behaviours, \"moves\": one of "
+    "LISTS.moves (how it stands in a fight: press goes up to its prey, surround goes for its far side, hold keeps a "
+    "place, keep_away shoots and stays out of reach), \"size\": one of LISTS.sizes, \"pace\": one of LISTS.paces, "
+    "\"weight\": one of LISTS.weights (how common it is), \"terrains\": [of LISTS.terrains, those of LAND it lives in], \"site_kinds\": "
     "[of LISTS.site_kinds], \"levels\": {{\"low\", \"high\"}} inside BAND, \"traits\": [short words], \"weakness\": "
     "one word, \"resists\": [of LISTS.materials, often none], \"champion_names\": [names a famous one of them is "
     "called], \"drop_names\": {{part word: what that part of it is called}}}}. Code makes its health, damage, "
     "defence, experience, loot and prices: write no number in its words. Make it unlike KINDS_HERE and fit for "
     "the land and its lore.")
 _PROMPT = prompt_template(
-    "rpg.game_master.creatures", "1",
+    "rpg.game_master.creatures", "2",
     "You are the game master of a role-playing campaign, designing kinds of creature for a region before the hero "
     "comes. Design at most WANTED new kinds that live in the REGION, within the world's PALETTE and the region's "
     "lore. WISHES are what the player would like to meet, in their own words: follow one when the region allows, "
@@ -55,6 +57,8 @@ _PROMPT = prompt_template(
 
 def design_context(document: Mapping[str, Any], region_id: str) -> dict[str, Any]:
     """What a design call is told of a region: the closed lists, its land and band, the kinds that live there."""
+    from app.apps.rpg.rules.combat.distance import PACES, SIZE_WORDS
+    from app.apps.rpg.rules.combat.habits import HABITS
     from app.apps.rpg.rules.creature_kinds import ARCHETYPES, KINDS
     from app.apps.rpg.rules.designs import BEHAVIOURS, WEIGHT_WORDS, _materials, region_band, region_kinds, region_land
     from app.apps.rpg.rules.ecology import GROUPS, SITE_KINDS, TERRAINS, definitions
@@ -65,7 +69,8 @@ def design_context(document: Mapping[str, Any], region_id: str) -> dict[str, Any
     band = region_band(simulation, region_id)
     rows = definitions(simulation)
     return {"LISTS": {"kinds": list(KINDS), "archetypes": list(ARCHETYPES), "groups": list(GROUPS),
-                      "behaviours": list(BEHAVIOURS), "weights": list(WEIGHT_WORDS), "terrains": list(TERRAINS),
+                      "behaviours": list(BEHAVIOURS), "moves": list(HABITS), "sizes": list(SIZE_WORDS),
+                      "paces": list(PACES), "weights": list(WEIGHT_WORDS), "terrains": list(TERRAINS),
                       "site_kinds": list(SITE_KINDS), "materials": sorted(_materials(simulation)),
                       "parts": {kind: [part for part, _loot in parts] for kind, parts in KIND_PARTS.items() if parts}},
             "LAND": {"terrains": sorted(lands), "site_kinds": sorted(sites)},
@@ -142,7 +147,9 @@ def top_up(session_id: str, document: Mapping[str, Any], region_id: str, *, revi
     secrets = list(secrets_held(world.get("npcs")))
     wanted = max(1, min(TOP_UP_MOST, room_for(simulation, region_id),
                         TOP_UP_BELOW - len(kinds_at_band(simulation, region_id))))
-    places = {place_id: {key: _d(row).get(key) for key in ("name", "description")}
+    from app.apps.rpg.rules.places.telling import place_read
+
+    places = {place_id: place_read(simulation, place_id, row)
               for place_id, row in _d(world.get("locations")).items() if _s(_d(row).get("region_id")) == region_id
               and not _d(row).get("hidden")}
     context = {"WANTED": wanted, "WORLD": _palette(simulation), **design_context(document, region_id),

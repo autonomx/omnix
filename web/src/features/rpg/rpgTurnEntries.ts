@@ -1,5 +1,6 @@
 /** A turn's response as the play screen reads it, and the story entries it becomes. */
 import type { components } from './api/generated';
+import { readingOf } from './RpgReading';
 import { characterWords } from './RpgYourCharacter';
 import { speakerLabel } from './rpgUiRecords';
 import type { RpgDiceRollPreview, RpgRollOfferPreview, RpgStoryMessagePreview } from './rpgUiTypes';
@@ -87,7 +88,8 @@ export function diceLine(roll: RpgDiceRollPreview): string {
   const against = roll.against !== null && roll.against !== undefined ? ` against ${roll.against}` : '';
   const rolled = roll.edge && roll.other !== null && roll.other !== undefined
     ? `rolled ${roll.natural} and ${roll.other}, ${edgeWords(roll)}, kept ${roll.natural}` : `rolled ${roll.natural}`;
-  return `${roll.label}: ${rolled}${bonus}${against}${roll.result ? `, ${roll.result}` : ''}`;
+  const result = roll.contested ? { success: 'won', failure: 'lost' }[roll.result ?? ''] ?? roll.result : roll.result;
+  return `${roll.label}: ${rolled}${bonus}${against}${roll.result ? `, ${result}` : ''}${(roll.notes ?? []).map((note) => `, ${note}`).join('')}`;
 }
 
 /** The roll the game shows first (dice.md, Q-124): the player's line, and Roll to play it. */
@@ -150,6 +152,9 @@ export function rpgTurnEntriesFromPayload(
       dice: rolls.map((roll) => ({ ...roll })),
     });
   }
+  // The game's own fixed lines (disease-and-medicine.md, 3): a grave illness come, a death of one. Shown word for word
+  // beside the story, which leaves them out.
+  const warnings = (payload.outcome?.presentation?.notices ?? []).map((text) => text.trim()).filter(Boolean);
   const narration = visible.narration?.trim();
   // A person's answer told inside the narration (scene-prose.md, 2): its words are shown there, never again.
   const inScene = (visible.messages || []).filter((message) => (message as { in_scene?: unknown }).in_scene === true);
@@ -194,7 +199,10 @@ export function rpgTurnEntriesFromPayload(
       ...(visible.links?.messages?.[index]?.length && text === message.text ? { links: visible.links.messages[index] } : {}),
     });
   }
-  const fallback = visible.plain_text?.trim() || payload.response?.trim() || payload.content?.trim();
+  const plain = visible.plain_text?.trim() || payload.response?.trim() || payload.content?.trim();
+  // The plain account ends with the warnings, which have lines of their own.
+  const told = warnings.reduceRight((text, warning) => (text?.endsWith(warning) ? text.slice(0, -warning.length).trim() : text), plain);
+  const fallback = told || (warnings.length ? '' : plain);
   const narrationPending = payload.narration?.status === 'pending';
   if (!entries.length && !narrationPending) {
     if (fallback) {
@@ -220,6 +228,21 @@ export function rpgTurnEntriesFromPayload(
       id: `${interactionId}:narration`, sessionId, submissionId, interactionId, status: 'pending', avatar: 'O',
       speaker: 'Omnix (Narrator)', text: fallback || STORYTELLER_WRITING, tone: 'narrator', messageKind: 'narration',
       messageIndex: 0,
+    });
+  }
+  for (const [index, text] of warnings.entries()) {
+    entries.push({
+      id: `${interactionId}:health:${index}`, sessionId, submissionId, interactionId, status: 'complete', avatar: '!',
+      speaker: 'Omnix', text, tone: 'narrator', messageKind: 'notice', messageIndex: index,
+    });
+  }
+  const reading = readingOf(payload.outcome?.action_result);
+  if (reading) {
+    // What the hero read stands beside the story, word for word (finds-and-old-stories.md, 9); the storyteller tells
+    // the reading, never the words.
+    entries.push({
+      id: `${interactionId}:reading`, sessionId, submissionId, interactionId, status: 'complete', avatar: '✉',
+      speaker: reading.name, text: reading.text, tone: 'narrator', messageKind: 'reading', reading,
     });
   }
   const facts = payload.outcome?.presentation?.facts ?? [];

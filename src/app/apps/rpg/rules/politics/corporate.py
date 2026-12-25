@@ -109,6 +109,11 @@ def named_chief(simulation: Mapping[str, Any], row: Mapping[str, Any], polity_id
     return controller if alive(simulation, controller) else ""
 
 
+def holds(simulation: Mapping[str, Any], person: str) -> bool:
+    """Whether a person holds a corporation's voting shares."""
+    return any(is_corporate(_d(row)) and person in voting(_d(row), pid) for pid, row in S.polities(simulation).items())
+
+
 def price(simulation: Mapping[str, Any], polity_id: str) -> int:
     """A share's price: the treasury's cash ÷ 100 × legitimacy ÷ 60, at least 1."""
     cash = _book.cash_of(_d(_sections.world_economy_of(simulation)), A.treasury_of_polity(polity_id))

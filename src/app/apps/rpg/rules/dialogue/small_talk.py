@@ -20,6 +20,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import SmallTalkMark
+from app.apps.rpg.foundation.state.left_behind import as_before, turns_told
 from app.apps.rpg.rules.dialogue.scene import exchanges_shown
 from app.apps.rpg.rules.noticing import may_have
 from app.apps.rpg.rules.hero_knowledge import known_entries, world_entries
@@ -35,7 +36,7 @@ _NO_NAME = frozenset(
     "commander archon warden uncle aunt the old young saint madam sir will may mark grace hope rose rain".split())
 _PLAIN = frozenset("the a an i i'm i've i'd i'll he she it they we you my our his her their this that hero god gods".split())
 # A word for a relative, and how the world's kinship calls the tie (``rules/family/kin.PATH_WORDS``).
-_TIES = {
+TIES = {
     "mother": "parent", "father": "parent", "parent": "parent", "mum": "parent", "mom": "parent", "mam": "parent",
     "dad": "parent", "papa": "parent", "brother": "sibling", "sister": "sibling", "sibling": "sibling", "twin": "sibling",
     "son": "child", "daughter": "child", "wife": "partner", "husband": "partner", "spouse": "partner",
@@ -45,7 +46,7 @@ _TIES = {
     "grandson": "grandchild", "granddaughter": "grandchild", "stepmother": "step_parent", "stepfather": "step_parent",
     "stepson": "stepchild", "stepdaughter": "stepchild", "wives": "partner",
 }
-_RELATIVE = re.compile(rf"\b({'|'.join(_TIES)})s?\b", re.IGNORECASE)
+_RELATIVE = re.compile(rf"\b({'|'.join(TIES)})s?\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -92,13 +93,16 @@ def shown_to(simulation: Mapping[str, Any], runtime: Mapping[str, Any], speaker_
     """What ``speaker_id``'s writer is shown of small talk. ``overheard``: the conversation this turn joins, its shown
     ``lines`` alone. ``turns``: how many of the last interactions are shown as they were told. ``also_id``: whose
     added line the same call writes. By the scene's own rule: what they were there for (``dialogue/scene.py``)."""
+    from app.apps.rpg.rules.intrigue.rows import same_one
+
     here, earlier = exchanges_shown(simulation, speaker_id, also_id)
     listeners = [person for person in (speaker_id, also_id) if person]
     rows = [(row["npc_id"], row) for row in [*earlier, *here]]
     held = {id(row["row"]) for _, row in rows}
-    for interaction in _l(runtime.get("recent_interactions"))[-turns:]:  # someone no longer here, in the last turns told
+    for interaction in turns_told(runtime)[-turns:]:  # someone no longer here, in the last turns told
         row = exchange_of(simulation, _d(interaction))
-        if row and id(row) not in held and may_have(_d(interaction), listeners):
+        if row and id(row) not in held and may_have(_d(interaction), listeners) and all(
+                same_one(simulation, person, row) for person in listeners):
             rows.append((_s(_d(_d(interaction).get("small_talk")).get("with")), {"row": row}))
     said: list[Said] = []
     named: set[str] = set()
@@ -234,7 +238,7 @@ def forgets(simulation: Mapping[str, Any], talk: SmallTalk, *, idle: bool, speak
             theirs = re.search(rf"\b(?:their|his|her|hero's|hero’s)\s+(?:[\w-]+\s+)?{word}", text, re.IGNORECASE)
             if re.search(own, heros, re.IGNORECASE) or (theirs and _first(everything, word, name=False) is None):
                 continue
-            if made_up(word, name=False) and not _knows_the_relative(simulation, [row.who for row in everything], _TIES[word]):
+            if made_up(word, name=False) and not _knows_the_relative(simulation, [row.who for row in everything], TIES[word]):
                 return True
         return False
 
@@ -262,8 +266,7 @@ def links_of(document: Mapping[str, Any], revision: int) -> LinksOf:
     row = rows[at]
     if row.get("small_talk"):
         return LinksOf(only=frozenset(_ids(_d(exchange_of(simulation, row).get("small_talk")), "held")), hears=False)
-    before = {**runtime, "recent_interactions": rows[:at]}
-    return LinksOf(never=shown_to(simulation, before, _s(row.get("speaker_id"))).named)
+    return LinksOf(never=shown_to(simulation, as_before(runtime, int(row.get("sequence") or 0)), _s(row.get("speaker_id"))).named)
 
 
 __all__ = ["LinksOf", "Said", "SmallTalk", "exchange_of", "forgets", "links_of", "mark", "mentioned", "own_topics",

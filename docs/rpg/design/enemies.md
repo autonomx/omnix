@@ -591,7 +591,8 @@ alone, or calls an ally. A beaten master is refused when called up again, and it
 ## 12. Groups: a pack, not one wolf
 
 - **Today** a road encounter and a room hold one creature; an others' fight side may hold one to three; a people's
-  band grows with level (`band_size`); `calls_allies` adds one more mid-fight.
+  band grows with level (`band_size`); `calls_allies` adds one more mid-fight,
+  at its caller's level and of no rank (as a boss's phase does, at a third of its health).
 - **A group's size comes from the creature's habits,** a definition's `group` from a closed list (Q-202), derived
   from its behaviour and traits when not written:
 
@@ -772,7 +773,9 @@ Drafts of the new creatures are written for the owner's review before they go in
 
 - **The drafts** are in `enemies-world-drafts.md`, and in machine form in `enemies-drafts/`. The Market Road has 9 new
   creatures, Aurelia 9 new plus fields for its 5, and Vesper-9 7. `test_enemy_world_drafts.py` checks them.
-  Nothing is in a bundle until the owner approves (Q-248 to Q-251).
+  Nothing was in a bundle until 2026-12-22, when Vesper-9's seven went into its bundle (`lore-additions.json`,
+  `play-sections.json`) at the owner's request to add all that the world lacked. The Market Road's and Aurelia's
+  still wait (Q-248, Q-249, Q-251).
 - **World Forge's threats topic** asks for 6 to 9 creatures at quick depth, 12 to 16 at standard and 16 to 20 at
   epic. Each threat must name its `region_ids` and choose from the closed lists: `creature_kind`, `archetype`,
   `company`, `terrain` and `how_common`, and optionally `fights_by` and `site_kind`. Each list is an enum in the
@@ -793,6 +796,11 @@ As today, the fight's log. New lines: each creature's name with its rank, affixe
 their alpha, guarding the den"); a champion's name; a boss's entrance line and its phases; a group's leader; each drop
 by its type. The narrator may describe a creature from its lore and habitat. It never adds a creature, a rank, an
 affix, a group member, a context or a drop that the log doesn't have.
+
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- Looking for a creature that isn't here says where it keeps and takes no time (`combat/meetings.not_seen_here`); it
+  used to be told as standing there.
 
 ## 15. Who owns what
 

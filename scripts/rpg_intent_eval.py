@@ -18,7 +18,9 @@ commands, and snapshots it. Then, for every item, it measures today's determinis
    decides the family and target (a changed place is a move, a smaller purse a purchase, ...). Without one, the
    reading the turn ran on stands (the grammar's, or the intent call's when the grammar left it to the model; a
    question back is a clarification) and the turn is not stateful. Time passing and needs drifting are not
-   material.
+   material, and neither is the practice a check of lore gives when nothing else changed: "who is Elyra?" is answered
+   by that check, and trying it teaches a little by rule (Q-1050; the owner, 2026-12-24). How many such turns there were
+   is reported as ``taught_by_a_lore_check``.
 
 Metrics, each with its own denominator and Wilson 95% bounds: action family accuracy (all items), target entity
 accuracy (items with a gold target; the prediction is resolved to a catalog entity by id, alias id or name), and the
@@ -55,8 +57,9 @@ from tests.rehearsal.rpg.stats import proportion  # noqa: E402
 
 CORPUS = ROOT / "resources/benchmarks/rpg/intent_corpus"
 HELD_OUT = CORPUS / "held_out.jsonl"
-# Frozen 2026-10-23 (RQ-0.4). Changing the held-out set is a re-freeze: change this pin in a reviewed commit.
-HELD_OUT_SHA256 = "b6c19c4889ed4e173fcf21d527bf8b7c8e0652b305c9744db0b57c2e29be1d2f"
+# Frozen 2026-10-23 (RQ-0.4), again on 2026-10-29 and 2026-12-24 (the corpus's README says why). Changing the held-out
+# set is a re-freeze: change this pin in a reviewed commit.
+HELD_OUT_SHA256 = "ee5d7725d7dbae681dc8f42c0c923482b893d41426a77694587a15b598613aa3"
 STATEFUL_FAMILIES = {"move", "buy", "sell", "attack", "take", "drop", "give", "use_item", "equip", "unequip", "rest",
                      "quest", "practice", "party"}
 
@@ -64,6 +67,20 @@ STATEFUL_FAMILIES = {"move", "buy", "sell", "attack", "take", "drop", "give", "u
 # The kit the corpus's scenes were written for, where a world's own opening now gives another: Vesper-9's hero carries
 # a future world's gear since 2026-10-26, and its frozen items still name the iron dagger and travel cloak.
 CORPUS_KIT = {"vesper-9": ("Iron Dagger", "Travel Cloak", "10 silver")}
+
+
+def people_in_place(session: dict[str, Any], catalog: "Catalog", spec: dict[str, Any]) -> list[str]:
+    """Stand the people a corpus scene names where the hero is, and say which the world has not. People keep their own
+    hours since the corpus was written, so of the three it has at Tidebreak Docks one was there, and every line said to
+    the other two was scored against people who were elsewhere."""
+    simulation = session.setdefault("simulation_state", {})
+    known = {catalog.resolve(npc_id): npc_id for npc_id in (simulation.get("world_model") or {}).get("npcs") or {}}
+    wanted = [catalog.resolve(person) or person for person in spec.get("present") or ()]
+    presence = dict(simulation.get("present_npc_state") or {})
+    there = [*(presence.get("present_npc_ids") or ()), *(known[person] for person in wanted if person in known)]
+    simulation["present_npc_state"] = {**presence, "present_npc_ids": list(dict.fromkeys(there))}
+    session.setdefault("runtime_state", {}).setdefault("current_scene", {})["present_npc_ids"] = list(dict.fromkeys(there))
+    return [person for person in wanted if person not in known]
 
 
 def held_out_digest() -> str:
@@ -203,6 +220,10 @@ def changes(before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, Any
               if key not in before.get("acts", {}) and kind in {"theft", "pickpocket"}]
     if stolen:
         found.append({"kind": "stolen", "ids": stolen})
+    cheated = [key for key, kind in after.get("acts", {}).items()
+               if key not in before.get("acts", {}) and kind == "cheat"]
+    if cheated:
+        found.append({"kind": "cheated", "ids": cheated})
     if after["location"] != before["location"]:
         found.append({"kind": "location", "to": after["location"]})
     if after["combat"] and not before["combat"]:
@@ -239,6 +260,12 @@ def changes(before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, Any
     if after["fatigue"] < before["fatigue"] or after["hp"] > before["hp"]:
         found.append({"kind": "rested"})
     return found
+
+
+def only_lore_learnt(found: list[dict[str, Any]], ran: dict[str, Any]) -> bool:
+    """Whether all a turn changed is the skill practised by a check of what the hero knows: a question, answered."""
+    return [change["kind"] for change in found] == ["skill_changed"] and (ran.get("mechanic"), ran.get("reason")) == (
+        "check", "recall_lore")
 
 
 def observed_reading(found: list[dict[str, Any]], static: dict[str, Any], session: dict[str, Any]) -> dict[str, Any] | None:
@@ -322,13 +349,13 @@ class Worlds:
         self.ran: list[dict[str, Any]] = []
         planned_turn = run.run_planned_turn
 
-        def recorded(session: Any, *, request: Any, planned: Any, reading: Any, resolution: Any) -> Any:
+        def recorded(session: Any, *, request: Any, planned: Any, reading: Any, resolution: Any, **more: Any) -> Any:
             # The reading the turn ran on: the grammar's, or the intent call's when the grammar left it to the model.
             self.ran.append({"mechanic": planned.mechanic, "family": reading.family, "target_ref": reading.target_id,
                              "reason": planned.reason,  # "storyteller_unavailable": the intent call failed
                              "topics": list(reading.slots.topics),
                              "forecast": bool(reading.slots.forecast)})  # reading the sky (weather-and-seasons.md, 2.8)
-            return planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
+            return planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution, **more)
 
         setattr(run, "run_planned_turn", recorded)
         self.client = harness.turn_client()
@@ -360,10 +387,12 @@ class Worlds:
             self.restore(session_id, opening)
             statuses = [status] + [self.turn(session_id, command)[0] for command in spec.get("setup") or ()]
             snapshot = self.harness.load(session_id)
+            missing = people_in_place(snapshot, catalog, spec)
             where = material_state(snapshot)["location"]
             reached = catalog.resolve(where) == catalog.resolve(spec["location_id"])
             self.snapshots[(world, scene)] = snapshot
-            self.scene_report[f"{world}/{scene}"] = {"reached": reached, "location": where, "http": statuses}
+            self.scene_report[f"{world}/{scene}"] = {"reached": reached, "location": where, "http": statuses,
+                                                      "missing": missing}
 
     def evaluate(self, item: dict[str, Any]) -> dict[str, Any]:
         world, scene = item["world"], item["scene"]
@@ -380,7 +409,8 @@ class Worlds:
             after = self.harness.load(session_id)
             found = changes(material_state(snapshot), material_state(after))
             ran = turn_reading(self.ran[-1]) if self.ran else static
-            observed = observed_reading(found, ran, after)
+            learnt = bool(self.ran) and only_lore_learnt(found, self.ran[-1])
+            observed = None if learnt else observed_reading(found, ran, after)
             prediction = {"family": (observed or ran)["family"], "target_ref": (observed or ran)["target_ref"],
                           "stateful": observed is not None, "topics": (observed or ran).get("topics") or []}
             record.update({"http": status, "turn_ms": round(elapsed, 1), "changes": found, "ran": self.ran[-1:],
@@ -421,6 +451,8 @@ def metrics(items: list[dict[str, Any]], records: dict[str, dict[str, Any]]) -> 
         "false_stateful_rate": proportion(false_stateful, len(calm)),
         "missed_stateful_rate": proportion(missed, len(stateful)),
         "resolved_without_model": proportion(gate, len(items)),
+        "taught_by_a_lore_check": sum(only_lore_learnt(record["changes"], record["ran"][-1]) for record in (
+            records[item["id"]] for item in items) if record.get("changes") and record.get("ran")),
     }
 
 

@@ -1,7 +1,8 @@
 /* eslint-disable react-hooks/exhaustive-deps -- baseline WP-9.x */
 import { populationSettings } from './RpgWorldPopulationPanel';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { lazyWithRetry } from '../../app/RouteErrorBoundary';
 import {
   rpgWorldAuthoringClient,
   type RpgAuthoringEntityCard,
@@ -19,11 +20,11 @@ import {
 } from './RpgWorldCompletionModels';
 import { RpgWorldGenerationDashboard } from './RpgWorldGenerationDashboard';
 import { RpgWorldImagesPanel } from './RpgWorldImagesPanel';
-import { RpgWorldPlaySectionsPanel } from './RpgWorldPlaySectionsPanel';
 import { RpgLoreReviewPanel } from './RpgLoreReviewPanel';
 import { RpgWorldScenarioAuthoringPanel } from './RpgWorldScenarioAuthoringPanel';
 import { RpgWorldDrawnMaps } from './RpgWorldDrawnMaps';
 import { RpgWorldBeliefPanel } from './RpgWorldBeliefPanel';
+import { RpgWorldPlaceWorksPanel } from './RpgWorldPlaceWorksPanel';
 import { RpgWorldPolitiesPanel } from './RpgWorldPolitiesPanel';
 import { RpgWorldProgressionPanel } from './RpgWorldProgressionPanel';
 import { RpgWorldVisualMapPanel } from './RpgWorldVisualMapPanel';
@@ -32,8 +33,14 @@ import './RpgWorldCompletionDesign.css';
 import './RpgWorldShellDesign.css';
 import './RpgWorldShellInteractions.css';
 
+// Its forms are an author's, so a player entering the RPG does not download them (play-screen-look.md, section 7.1).
+const RpgWorldPlaySectionsPanel = lazyWithRetry(() => import('./RpgWorldPlaySectionsPanel')
+  .then((module) => ({ default: module.RpgWorldPlaySectionsPanel })));
+
 interface RpgWorldEditorShellProps {
   backLabel?: string;
+  /** Beside a campaign being played the world is only looked at: the address stays the campaign's. */
+  isInPlay?: boolean;
   onBack: () => void;
   onPlay: () => void;
   runtimeLoreCards?: RpgAuthoringEntityCard[];
@@ -48,7 +55,7 @@ const GROUPS: Array<{ id: RpgAuthoringGroup; label: string }> = [
   { id: 'game-master', label: 'Game Master' },
 ];
 
-const DEDICATED_SECTIONS = ['advanced', 'belief', 'generation', 'images', 'map', 'play', 'polities', 'progression', 'scenarios'];
+const DEDICATED_SECTIONS = ['advanced', 'belief', 'generation', 'images', 'map', 'place_works', 'play', 'polities', 'progression', 'scenarios'];
 
 // The world's own settings a dedicated page shows (the game master's stories, dynamic-quests.md Q-21).
 interface WorldSettings {
@@ -63,19 +70,23 @@ const WORLD_PANELS: Record<string, (worldId: string, settings: WorldSettings) =>
   // The maps drawn in code from the world's atlas first (docs/rpg/design/maps.md), then its picture atlas.
   map: (worldId) => <><RpgWorldDrawnMaps key={worldId} worldId={worldId} /><RpgWorldVisualMapPanel worldId={worldId} /></>,
   play: (worldId, { world, saving, onSaveWorld }) => (
-    <RpgWorldPlaySectionsPanel
-      worldId={worldId}
-      storyQuests={(world.metadata as Record<string, unknown> | undefined)?.story_quests !== false}
-      storyQuestsSaving={saving}
-      onStoryQuests={(on) => onSaveWorld({ metadata: { story_quests: on } })}
-      population={populationSettings(world.metadata as Record<string, unknown> | undefined)}
-      onPopulation={(population) => onSaveWorld({ metadata: { population } })}
-    />
+    <Suspense fallback={<p role="status">Loading how this world plays…</p>}>
+      <RpgWorldPlaySectionsPanel
+        worldId={worldId}
+        storyQuests={(world.metadata as Record<string, unknown> | undefined)?.story_quests !== false}
+        storyQuestsSaving={saving}
+        onStoryQuests={(on) => onSaveWorld({ metadata: { story_quests: on } })}
+        population={populationSettings(world.metadata as Record<string, unknown> | undefined)}
+        onPopulation={(population) => onSaveWorld({ metadata: { population } })}
+      />
+    </Suspense>
   ),
   // Who governs: each faction's polity block (politics.md, section 23).
   polities: (worldId) => <RpgWorldPolitiesPanel key={worldId} worldId={worldId} />,
   // What its people believe: creeds, cultures and the places' shares (belief-and-culture.md, section 13).
   belief: (worldId) => <RpgWorldBeliefPanel key={worldId} worldId={worldId} />,
+  // Its buildings, ruins, plots and public works (building-and-places.md, section 12).
+  place_works: (worldId) => <RpgWorldPlaceWorksPanel key={worldId} worldId={worldId} />,
   // How its heroes grow: the world's growth tree (ability-trees.md, Q-41).
   progression: (worldId) => <RpgWorldProgressionPanel key={worldId} worldId={worldId} />,
   review: (worldId) => <RpgLoreReviewPanel worldId={worldId} />,
@@ -92,6 +103,7 @@ const SECTION_ICONS: Record<string, string> = {
   factions: '♜',
   polities: '♛',
   belief: '✺',
+  place_works: '⌗',
   classes: '✣',
   spells: '✦',
   feats: '✧',
@@ -177,22 +189,28 @@ export function mergeRuntimeLoreCards(
   return { ...page, entities: Array.from(cards.values()) };
 }
 
+/** The place in this world that the address names. */
+function routeInto(worldId: string) {
+  const route = parseWorldEditorRoute();
+  return route?.worldId === worldId ? route : null;
+}
+
 export function RpgWorldEditorShell({
   backLabel = 'Back to Worlds',
+  isInPlay = false,
   onBack,
   onPlay,
   runtimeLoreCards = [],
   world,
   worldId,
 }: RpgWorldEditorShellProps) {
-  const initialRoute = parseWorldEditorRoute();
   const queryClient = useQueryClient();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const notificationsRef = useRef<HTMLElement>(null);
-  const routed = initialRoute?.worldId === worldId ? initialRoute : null;
+  const routed = isInPlay ? null : routeInto(worldId);
   const [sectionId, setSectionId] = useState(routed ? routed.sectionId : 'overview');
   const [entityId, setEntityId] = useState<string | null>(routed?.entityId ?? null);
   const manifestQuery = useQuery({
@@ -242,13 +260,13 @@ export function RpgWorldEditorShell({
     setEntityId(nextEntityId);
     setSearchOpen(false);
     setNotificationsOpen(false);
-    pushWorldEditorRoute({ worldId, sectionId: nextSectionId, entityId: nextEntityId ?? undefined }, replace);
+    if (!isInPlay) pushWorldEditorRoute({ worldId, sectionId: nextSectionId, entityId: nextEntityId ?? undefined }, replace);
   };
 
   useEffect(() => {
     const syncRoute = () => {
-      const route = parseWorldEditorRoute();
-      if (!route || route.worldId !== worldId) return;
+      const route = isInPlay ? null : routeInto(worldId);
+      if (!route) return;
       setSectionId(route.sectionId || 'overview');
       setEntityId(route.entityId ?? null);
     };
@@ -258,7 +276,7 @@ export function RpgWorldEditorShell({
       window.removeEventListener('popstate', syncRoute);
       window.removeEventListener('hashchange', syncRoute);
     };
-  }, [worldId]);
+  }, [isInPlay, worldId]);
 
   useEffect(() => {
     if (!notificationsOpen) return undefined;
@@ -285,8 +303,7 @@ export function RpgWorldEditorShell({
   }, [sectionId, sections]);
 
   useEffect(() => {
-    const route = parseWorldEditorRoute();
-    if (!route || route.worldId !== worldId) navigate(sectionId, entityId, true);
+    if (!routeInto(worldId)) navigate(sectionId, entityId, true);
   }, [worldId]);
 
   const updateWorld = useMutation({

@@ -8,6 +8,10 @@ export type RpgPlaySectionsDraft = components['schemas']['PlaySectionsDraft'];
 export type RpgPlaySectionsReferences = components['schemas']['RpgPlaySectionsReferences'];
 export type RpgPlaySectionsReadiness = components['schemas']['RpgPlaySectionsReadiness'];
 
+/** An old story World Forge offers (finds-and-old-stories.md, section 10); kept nowhere until the draft is saved. */
+export type RpgForgedOldStory = components['schemas']['RpgForgedOldStory'];
+export type RpgOldStoryProposal = components['schemas']['RpgOldStoryProposalResponse'];
+
 /** A refused request: its status, its error code and, for a draft of the wrong shape, each error. */
 export class RpgPlaySectionsError extends Error {
   constructor(
@@ -56,6 +60,10 @@ export const rpgWorldPlaySectionsClient = {
 
   draftFromLore(worldId: string): Promise<{ ok: boolean; world_id: string; document: RpgPlaySectionsDraft }> {
     return request(sectionsPath(worldId, '/draft-from-lore'), { method: 'POST' });
+  },
+
+  draftOldStory(worldId: string): Promise<RpgOldStoryProposal> {
+    return request(`/api/rpg/worlds/${encodeURIComponent(worldId)}/old-stories/proposal`, { method: 'POST' });
   },
 
   publish(worldId: string): Promise<RpgPlaySectionsResponse> {

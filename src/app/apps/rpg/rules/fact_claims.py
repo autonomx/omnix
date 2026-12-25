@@ -269,7 +269,7 @@ _PRICE = {
 }
 _SHOP = (r"(?:stall|shop|store|forge|smithy|bakery|counter|booth|business|workshop|tavern|inn|clinic|office|foundry|"
          r"trade|kitchen|bar)")
-_REOPENED = rf"(?:\s+(?:his|her|their|its|the)\s+(?:{_SHOP}|doors)\b|{_NOW})"  # not "reopened the old mill road"
+_REOPENED = rf"(?:\s+(?:his|her|their|its|the)\s+(?:{_SHOP}|doors)\b|{_NOW})"  # not "reopened the north road"
 _TOWN = r"(?:town|the\s+(?:town|city|village|district|region|valley|country))"
 # The place itself, not the first word of something in it ("the village green", "the town hall").
 _PLACE_ENDS = (r"(?=\s*(?:[.,;:!?)\u2014]|$)|\s+(?:now|again|already|today|yesterday|tonight|at|in|on|by|for|from|with|"

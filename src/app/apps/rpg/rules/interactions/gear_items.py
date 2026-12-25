@@ -21,9 +21,13 @@ from app.apps.rpg.foundation.state.sections import COIN_WORTH, copper_in
 from app.apps.rpg.rules.interactions import gear
 
 COPPER = COIN_WORTH
-STAPLE_IDS = ("item:ration", "item:snack", "item:waterskin")
+STAPLE_IDS = ("item:ration", "item:coarse-ration", "item:snack", "item:waterskin")
 # What a pack row keeps of its definition beside the snapshot: a description, food's and drink's size and quality.
-KEPT_FIELDS = ("description", "kcal", "ml", "quality", "augment_id", "permit")  # a permit: the access it gives
+KEPT_FIELDS = ("description", "kcal", "ml", "quality", "food_of", "augment_id", "permit",
+               "device_uses", "teaches_powers",  # a permit: the access it gives; a device, a writing (powers.md, 3 and 9)
+               "teaches_patterns",  # a writing of makings (professions.md, 4.2)
+               "reads", "clue",  # which text it has, and the key it keeps (finds-and-old-stories.md, 3.1)
+               "covers", "passes_for", "disguise_kit")  # what hides who somebody is (stealth-and-intrigue.md, 4)
 
 
 def copper_of(price: Any) -> int:
@@ -56,7 +60,8 @@ def derived(world: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
     equipment = _d(row.get("equipment"))
     found = gear.classify(_s(row.get("name")), type_word=_s(row.get("type") or row.get("category")),
                           authored_kind=_s(row.get("kind")) if _s(row.get("kind")) in gear.KINDS else "",
-                          slot=_s(equipment.get("slot")), world_types=words["types"], world_words=words["words"])
+                          slot=_s(equipment.get("slot")) or ("body" if _s(row.get("passes_for")) else ""),
+                          world_types=words["types"], world_words=words["words"])
     if found.kind == "ammunition":  # shots of a type the world or the engine has; of none, nothing a rule reads
         from app.apps.rpg.rules.interactions.ammunition import named_type
 
@@ -152,6 +157,11 @@ def definition(holder: Mapping[str, Any], definition_id: str, fallback: Mapping[
         from app.apps.rpg.rules.interactions.ammunition import definitions
 
         row = definitions(world).get(definition_id)
+    if row is None and definition_id.startswith("goods:"):  # a good of the ground that no market trades
+        from app.apps.rpg.rules.economy.markets import GOODS_NAMES, derived_good, plain_good
+
+        group = definition_id.removeprefix("goods:")
+        row = plain_good(derived_good(group)) if group in GOODS_NAMES else None
     if row is None and fallback:
         row = {**_d(fallback), "id": definition_id}
     if row is None:

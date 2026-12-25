@@ -89,7 +89,7 @@ def _word_text(simulation: Mapping[str, Any], word: Mapping[str, Any]) -> str:
     if not act or act == "told":
         return ""
     return plain(simulation, act=act, actor="" if hero and _s(word.get("source")) == "crime" else actor,
-                 subjects=[_s(who) for who in _l(word.get("subjects"))])
+                 subjects=[_s(who) for who in _l(word.get("subjects"))], contest=_s(word.get("contest")))
 
 
 def _words(simulation: Mapping[str, Any], changes: Sequence[StateChange], seen: set[str], there: set[str],
@@ -224,6 +224,10 @@ def _quests(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> li
             title = _s(quests.get(change.quest_id, {}).get("title")) or "A quest"
             rows.append(_row(simulation, "quest", change.status, f"{title}: {change.status}.", weight=2,
                              source="quest", witnessed=True))
+        elif isinstance(change, (c.LayerSettled, c.EndingShut)):  # a deep quest's ending taken, or one tried and shut
+            title = _s(quests.get(change.quest_id, {}).get("title")) or "A quest"
+            rows.append(_row(simulation, "quest", "settled" if isinstance(change, c.LayerSettled) else "shut",
+                             f"{title}: {change.told or change.label}", weight=2, source="quest", witnessed=True))
         elif isinstance(change, c.ArcActLinked):
             title = change.title or f"Act {change.act}"
             rows.append(_row(simulation, "story", "act", f"{title} began.", weight=2, source="story",
@@ -241,7 +245,9 @@ def _economy(before: Mapping[str, Any], simulation: Mapping[str, Any]) -> list[d
 
     def under_way(document: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
         day, _ = _clock(document)
-        return events.running(_d(_d(_sections.world_economy_of(document)).get(coin_book.EVENTS)), day)
+        # a flood or a wildfire is told by its word, where that is heard (living-nature.md, 4.3)
+        return {key: row for key, row in events.running(_d(_d(_sections.world_economy_of(document)).get(
+            coin_book.EVENTS)), day).items() if row.get("source") != events.DISASTER}
 
     had, has = under_way(before), under_way(simulation)
     rows = []

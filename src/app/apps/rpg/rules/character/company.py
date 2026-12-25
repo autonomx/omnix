@@ -36,6 +36,7 @@ SEEN_AS: dict[str, frozenset[str]] = {
     C.STOLE: frozenset({"theft"}),
     "tried_to_steal": frozenset({"theft"}),
     "stole_from_poor": frozenset({"theft_poor"}),
+    "set_fire": frozenset({"arson"}),
     C.GAVE_BACK: frozenset({"returned"}),
     "kept_promise": frozenset({"promise_kept"}),
     "broke_promise": frozenset({"promise_broken"}),

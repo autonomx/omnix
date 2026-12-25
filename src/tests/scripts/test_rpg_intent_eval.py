@@ -102,6 +102,16 @@ def test_time_and_needs_drifting_are_not_material():
     assert intent.observed_reading([], {"family": "wait", "target_ref": None}, later) is None
 
 
+def test_a_question_that_only_teaches_a_little_lore_changed_nothing():
+    """"who is Elyra?" is answered by a check of lore, which teaches a little (Q-1050; the owner, 2026-12-24)."""
+    learnt, lore = {"kind": "skill_changed", "ids": ["lore"]}, {"mechanic": "check", "reason": "recall_lore"}
+    assert intent.only_lore_learnt([learnt], lore)
+    assert not intent.only_lore_learnt([learnt, {"kind": "purse", "delta": -9}], lore)
+    assert not intent.only_lore_learnt([], lore)
+    for ran in ({"mechanic": "check", "reason": "persuade"}, {"mechanic": "practice", "reason": "model_reading"}):
+        assert not intent.only_lore_learnt([learnt], ran)
+
+
 def test_the_turn_is_scored_on_the_reading_it_ran_on():
     ran = {"mechanic": "talk", "family": "ask", "target_ref": "npc:liora"}
     assert intent.turn_reading(ran) == {"family": "ask", "target_ref": "npc:liora", "topics": []}
@@ -169,3 +179,16 @@ def test_a_journey_set_out_for_a_place_further_off_is_a_move_to_that_place() -> 
     assert meant == {"family": "move", "target_ref": "ent:places:undertone"}  # arrived on the way there
     moved = intent.observed_reading(found, {"family": "talk", "target_ref": None}, {})
     assert moved == {"family": "move", "target_ref": "ent:places:null-chapel"}
+
+
+def test_a_scenes_people_are_stood_where_the_corpus_has_them() -> None:
+    catalog = intent.Catalog({"scenes": {}, "entities": {
+        "ent:actors:juno": {"names": ["Juno"]}, "ent:actors:kade": {"names": ["Kade"], "alias_ids": ["npc:kade"]}}})
+    session = {"simulation_state": {"world_model": {"npcs": {"ent:actors:juno": {}, "npc:kade": {}}},
+                                    "present_npc_state": {"location_id": "docks", "present_npc_ids": ["ent:actors:juno"]}}}
+    missing = intent.people_in_place(
+        session, catalog, {"present": ["ent:actors:juno", "ent:actors:kade", "ent:actors:nobody"]})
+    assert missing == ["ent:actors:nobody"]
+    assert session["simulation_state"]["present_npc_state"] == {
+        "location_id": "docks", "present_npc_ids": ["ent:actors:juno", "npc:kade"]}
+    assert session["runtime_state"]["current_scene"]["present_npc_ids"] == ["ent:actors:juno", "npc:kade"]

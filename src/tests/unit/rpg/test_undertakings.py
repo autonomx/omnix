@@ -349,7 +349,7 @@ def test_a_stall_that_cannot_pay_closes_sells_off_and_its_keeper_has_their_old_d
 
 # -- what leaves the server ---------------------------------------------------------------------------------------------
 
-PLAN_TYPES = {"trouble_began", "trouble_settled", "undertaking_began", "step_planned", "step_taken",
+PLAN_TYPES = {"trouble_began", "trouble_settled", "trouble_eased", "road_watched", "undertaking_began", "step_planned", "step_taken",
               "undertaking_settled", "undertaking_ended", "settlement_woke", "character_kept", "venture_opened",
               "venture_closed", "work_changed", "plan_changed", "member_changed", "other_act_committed",
               "other_act_moved", "other_doer_moved", "undertaking_learned", "hero_part_changed", "doubt_raised",

@@ -20,6 +20,7 @@ from app.apps.rpg.foundation.state.changes import (
     PurseChanged,
     StateChange,
     StepTaken,
+    TroubleSettled,
     UndertakingEnded,
     UndertakingSettled,
 )
@@ -131,8 +132,10 @@ def raised(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today:
 
 
 def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: int) -> list[StateChange]:
-    """Everything there, it opens; a step failed, it ends without a stall."""
+    """Everything there, it opens, and what it was for is answered; a step failed or spoiled, it ends without one."""
     from app.apps.rpg.rules.economy import market_trade, ventures
+    from app.apps.rpg.rules.undertakings.kinds.talk import trouble_of
+    from app.apps.rpg.rules.undertakings.steps import SETTLED
 
     undertaking_id = _s(undertaking.get("id"))
     settlement = _s(undertaking.get("settlement"))
@@ -142,12 +145,18 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
     failed = next((name for name, state in sorted(states.items()) if state == "failed"), "")
     if failed:
         return ended(undertaking, today, "failed", {"step": failed}, have, settlement)
-    if not all(state == "done" for state in states.values()):
+    if not all(state in SETTLED for state in states.values()):
         return []
+    spoiled = [name for name, state in sorted(states.items()) if state == "spoiled"]
+    if spoiled:  # the hero's doing, seen by nobody: there is nothing left to do and it can't open
+        return ended(undertaking, today, "failed", {"spoiled": spoiled}, have, settlement)
     trade = _s(_d(undertaking.get("aim")).get("trade"))
     if trade in ventures.taken(simulation, settlement, exclude=undertaking_id):
         return ended(undertaking, today, "dropped", {"trade": trade}, have, settlement)
-    return [*ventures.opened(simulation, undertaking, today),
+    trouble = trouble_of(simulation, undertaking)
+    answered = ([TroubleSettled(trouble_id=_s(trouble.get("id")), how="answered", day=today)]
+                if trouble.get("state") == "open" else [])
+    return [*ventures.opened(simulation, undertaking, today), *answered,
             UndertakingSettled(undertaking_id=undertaking_id, result="worked", cause={"step": "s3"}, day=today),
             UndertakingEnded(undertaking_id=undertaking_id, day=today)]
 

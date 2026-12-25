@@ -25,7 +25,7 @@ from typing import Any
 from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.rules.economy import figures as F, market_trade, quotes
+from app.apps.rpg.rules.economy import carrying, figures as F, market_trade, quotes
 
 FENCES = re.compile(r"\b(fence|smuggler|thief|thieves|cutpurse|receiver|black.?market|fixer|underworld)", re.I)
 SMUGGLING = "smuggling"
@@ -54,16 +54,15 @@ def _settlement_of(simulation: Mapping[str, Any], location: str) -> str:
 def is_contraband(simulation: Mapping[str, Any], market: str, definition: str) -> bool:
     from app.apps.rpg.rules.economy.laws import is_banned
 
-    model = market_trade.model_of(simulation)
-    group = _s(_d(_d(model.get("goods")).get(definition)).get("group"))
-    return bool(market) and is_banned(model, market, group, definition)
+    group = _s(carrying.good_of(simulation, definition).get("group"))
+    return bool(market) and is_banned(market_trade.model_of(simulation), market, group, definition)
 
 
-def _banned_entering(model: Mapping[str, Any], market: str, region: str, definition: str) -> bool:
+def _banned_entering(simulation: Mapping[str, Any], market: str, region: str, definition: str) -> bool:
     """Contraband where the hero arrives: banned in its market, or (a place that is none) by a ban on its region."""
     from app.apps.rpg.rules.economy.laws import is_banned
 
-    group = _s(_d(_d(model.get("goods")).get(definition)).get("group"))
+    model, group = market_trade.model_of(simulation), _s(carrying.good_of(simulation, definition).get("group"))
     if market:
         return is_banned(model, market, group, definition)
     return any(_s(_d(row).get("kind")) == "ban" and _s(_d(row).get("region")) == region
@@ -115,8 +114,11 @@ def _worth(simulation: Mapping[str, Any], item: Mapping[str, Any], units: int) -
 
 def fence_sale(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id: str, quantity: int | None) -> Any:
     """Selling to a fence (``TradeOutcome``), or an honest refusal of a stolen item where its theft is known; None
-    when neither applies (the sale goes on as an honest one)."""
+    when neither applies (the sale goes on as an honest one). A fence who keeps a counter buys honest goods over it
+    (Vesper-9's fixer, whose shop deals in weapons, wanted only stolen ones)."""
     from app.apps.rpg.foundation.state.changes import ItemRemoved, PurseChanged
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.economy import early
     from app.apps.rpg.rules.economy.trade import TradeOutcome, coins
     from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 
@@ -125,7 +127,7 @@ def fence_sale(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id:
     name = _s(item.get("name")) or definition
     outlawed = is_contraband(simulation, market, definition)
     known = theft_known(simulation, item, market)
-    fences = fences_here(simulation)
+    fences = [npc for npc in fences_here(simulation) if not early.told(simulation, npc, routines.hero_location(simulation))]
     fence = buyer_id if buyer_id in fences else (fences[0] if fences and not buyer_id and (outlawed or known) else "")
     if not fence:
         if known and not _s(item.get("act_id")):  # a thing the hero stole: the seller reports it (trade.sell)
@@ -135,6 +137,8 @@ def fence_sale(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id:
     npcs = _d(_world(simulation).get("npcs"))
     fence_name = _s(_d(npcs.get(fence)).get("name")) or "the fence"
     if not (outlawed or _s(item.get("stolen_from"))):
+        if _d(_d(_d(_world(simulation).get("providers")).get(fence)).get("buys")):
+            return None
         return TradeOutcome(lines=[f"{fence_name} wants only what an honest dealer won't buy."], refused=True,
                             kind="refused")
     held = max(1, _int(item.get("qty") or item.get("quantity")))
@@ -161,7 +165,6 @@ def at_customs(simulation: Mapping[str, Any], leaving: str, entering: str, *, tu
     """Crossing into ``entering``'s region from ``leaving``'s: customs paid on the goods declared, and what rides
     hidden (contraband, and goods the purse can't pay customs on) smuggled past the post, or seized."""
     from app.apps.rpg.foundation.state.changes import ItemRemoved, PurseChanged
-    from app.apps.rpg.rules.economy import carrying
     from app.apps.rpg.rules.economy.laws import customs_on, treasury_of_faction
     from app.apps.rpg.rules.economy.trade import coins, purse
     from app.apps.rpg.rules.settings import amount
@@ -181,7 +184,7 @@ def at_customs(simulation: Mapping[str, Any], leaving: str, entering: str, *, tu
     carried = carrying.goods_carried(simulation)
     if not carried:
         return collected, collected_said
-    hidden = [row for row in carried if _banned_entering(model, market, region, row[1])]
+    hidden = [row for row in carried if _banned_entering(simulation, market, region, row[1])]
     declared = [row for row in carried if row not in hidden]
     left = purse(simulation) + sum(change.delta_copper for change in collected if isinstance(change, PurseChanged))
     changes: list[Any] = list(collected)
@@ -231,6 +234,7 @@ def _caught(simulation: Mapping[str, Any], faction: str, worth: int, left: int, 
     from app.apps.rpg.rules.crime import law as crime_law, record
     from app.apps.rpg.rules.economy.laws import treasury_of_faction
     from app.apps.rpg.rules.economy.trade import coins
+    from app.apps.rpg.rules.intrigue import marks, tie
 
     law_id = f"faction:{faction}"
     second = record.count_of(simulation, law_id, SMUGGLING) >= F.BOUNTY_AFTER_OFFENCES - 1
@@ -240,11 +244,15 @@ def _caught(simulation: Mapping[str, Any], faction: str, worth: int, left: int, 
     paid = min(left, half, assessed)
     act_id = f"act:{turn_key}:smuggling"
     incident_id = record.incident_of(act_id)
+    guise = marks.shown_now(simulation)
     changes: list[Any] = [
         ActCommitted(act_id=act_id, law_id=law_id, kind=SMUGGLING, place_id=entering, value=worth, band="failure",
-                     outcome="done", day=crime_law.today(simulation), minute=crime_law.now(simulation)),
+                     outcome="done", day=crime_law.today(simulation), minute=crime_law.now(simulation), guise=guise),
         record.known(law_id, incident_id, SMUGGLING, act_id=act_id, place_id=entering, value=worth,
-                     day=crime_law.today(simulation), simulation=simulation),
+                     day=crime_law.today(simulation), simulation=simulation, guise=guise)]
+    # they open the coat with the packs: the look is tied there and then (stealth-and-intrigue.md, 8)
+    changes += tie.tie(simulation, law_id, guise["look"], how="caught", pending=changes,
+                       own={incident_id: (assessed, paid)}) if guise else [
         *record.identify(simulation, law_id=law_id, incident_id=incident_id, kind=SMUGGLING, how="caught",
                          assessed=assessed, paid=paid)]
     if paid:
@@ -263,13 +271,14 @@ def collected_at_posts(simulation: Mapping[str, Any], entering: str) -> tuple[li
     the purse can't cover still owed (crime-and-law.md, 0b)."""
     from app.apps.rpg.rules.crime import law as crime_law, record
     from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.intrigue.tie import unknown_in
 
     changes: list[Any] = []
     lines: list[str] = []
     left = purse(simulation)  # one purse for every post: each faction takes from what the last one left
     for faction in _post_factions(simulation, entering):
         law_id = f"faction:{faction}"
-        if not crime_law.customs_only(simulation, faction):
+        if not crime_law.customs_only(simulation, faction) or unknown_in(simulation, law_id):
             continue
         offences = crime_law.open_offences(simulation, law_id)
         if not crime_law.fine_due(offences):
@@ -322,19 +331,24 @@ def law_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
 
 def _loans_collected(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     from app.apps.rpg.foundation.state.changes import ItemRemoved, LoanChanged, PurseChanged
-    from app.apps.rpg.rules.economy import carrying, credit
+    from app.apps.rpg.rules.economy import credit
     from app.apps.rpg.rules.economy.markets import good_name
     from app.apps.rpg.rules.economy.trade import coins, purse
 
     owed = owed_here(simulation)
     if not owed:
         return [], []
+    from app.apps.rpg.rules.intrigue import debts
+
+    known, looks = debts.collects(simulation)
+    if not known:
+        return looks, []
     market = market_trade.market_here(simulation)
     model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
     today = market_trade.today(simulation)
     left = purse(simulation)
     marked = {_s(_d(row).get("item_id")) for row in _hero_items(simulation) if _s(_d(row).get("act_id"))}
-    goods = [list(row) for row in carrying.goods_carried(simulation) if row[0] not in marked]
+    goods = [list(row) for row in carrying.goods_carried(simulation, traded=True) if row[0] not in marked]
     spent: dict[str, int] = {}  # what this turn's sales took from each buyer
     sold: dict[str, int] = {}  # and how many of each good they sold
     changes: list[Any] = []
@@ -368,10 +382,10 @@ def _loans_collected(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str
         changes.append(LoanChanged(loan_id=key, record={**row, **interest, "owed": rest,
                                                         "state": credit.REPAID if rest <= 0 else credit.DEFAULTED}))
     if not taken_coin and not taken_goods:
-        return [], []
+        return looks, []
     took = ", ".join([*([coins(taken_coin, simulation)] if taken_coin else []), *taken_goods])
     cleared = not any(isinstance(change, LoanChanged) and _int(change.record.get("owed")) > 0 for change in changes)
-    return changes, [f"The watch knows you here: they take {took} for what you owe"
+    return [*looks, *debts.named(simulation, looks), *changes], [f"The watch knows you here: they take {took} for what you owe"
                      + ("; your account is settled." if cleared else ", and you still owe more.")]
 
 

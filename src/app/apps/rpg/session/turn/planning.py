@@ -6,25 +6,28 @@ pipeline are planned here; for anything else ``plan_action`` returns ``None`` an
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
+from dataclasses import replace
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.apps.rpg.rules.intent.reading import NO_SLOTS, IntentCandidate, ReadingSlots
 
 # clarify: the command is unclear whatever is going on, so the turn ends with the game's question (step 3).
 PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_item", "drop", "give", "take", "rest",
                            "quest", "practice", "status", "party", "order", "talk", "fight", "equip", "unequip",
-                           "ability", "let_go", "hotbar", "check", "grow", "growth_service", "rewind", "act", "note_preference", "explore",
+                           "ability", "let_go", "hotbar", "check", "grow", "growth_service", "learn_power", "rewind", "act", "note_preference", "explore",
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
                            "lend", "own", "steal", "law", "ride", "broker", "politics", "kin", "word", "rite",
-                           "undertaking", "spare"]
+                           "undertaking", "spare", "stealth", "treat", "settle", "life_story", "build", "burn", "game",
+                           "animal", "tell_story"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
 _NOT_IN_A_FIGHT = frozenset({"move", "rest", "buy", "sell", "take", "drop", "give", "quest", "practice",
                              "explore", "provision", "pay", "work", "craft", "lend", "own", "steal", "ride",
-                             "party", "talk", "ask", "look", "inspect", "broker"})
+                              "party", "talk", "ask", "look", "inspect", "broker", "treat", "stealth", "burn", "attempt", "game"})
 
 
 class PlannedAction(BaseModel):
@@ -42,6 +45,9 @@ class PlannedAction(BaseModel):
     slots: ReadingSlots = NO_SLOTS  # what the rules need of the line besides its target (EV-9)
     confirmed: bool = False  # the player went on when asked first (needs.md): set only by a card or the map, never the model
     leaving: tuple[str, ...] = ()  # the foes the player was told would strike as the hero leaves them: set only by a card
+    # What the player was asked about an act of a trade and agreed to (professions.md, 6.1): set only by a card.
+    agreed: tuple[str, ...] = ()
+    catching: tuple[str, ...] = ()  # those of their own the player was told an area would catch: set only by a card
     for_journey: str = ""  # a buy that stocks up for the road to this place (needs.md): set only by a card
     # Going in where the hero may not be (crime-and-law.md, 6): openly (a card's "go in anyway") or sneaking (a card,
     # or a line that says to sneak in); unset, the travel asks first.
@@ -57,7 +63,21 @@ class PlannedAction(BaseModel):
     line_id: str = ""
     stop_id: str = ""
     trip_act: Literal["", "board", "go_on", "rejoin", "call", "give_up"] = ""
+    cross: str = ""  # a road a flood or a fire has closed, crossed all the same (living-nature.md, 4.4): only by a card
     days: int = 0
+    # The minute a wait or a journey stops at, because a grave illness begins there (disease-and-medicine.md, section
+    # 3): set only by the turn, which plays the act again up to it; never stored with the plan.
+    stop_at: int | None = Field(default=None, exclude=True)
+    # A second act of the line's, which this turn doesn't do (second_act.py): its card's action ({}: not here to do it
+    # with yet), and its words. Said with the turn, and offered as one press.
+    then: dict[str, Any] = Field(default_factory=dict, exclude_if=lambda then: not then)
+    then_said: str = Field(default="", exclude_if=lambda said: not said)
+
+    @field_validator("target_id", mode="before")
+    @classmethod
+    def _aimed_at_nothing(cls, value: Any) -> Any:
+        """A reading with no target ("I buy a house") plans an act aimed at nothing."""
+        return "" if value is None else value
 
 
 _MEANS = frozenset({"walk", "own", "line"})
@@ -77,7 +97,7 @@ def means_fields(action: Any) -> dict[str, Any]:
         out["ride_act"] = action["ride_act"]
     if action.get("trip_act") in _TRIP_ACTS:
         out["trip_act"] = action["trip_act"]
-    for key in ("ride_id", "line_id", "stop_id"):
+    for key in ("ride_id", "line_id", "stop_id", "cross"):
         if isinstance(action.get(key), str) and 0 < len(action[key]) <= 120:
             out[key] = action[key]
     if isinstance(action.get("days"), int) and not isinstance(action.get("days"), bool) and 0 < action["days"] <= 30:
@@ -86,7 +106,10 @@ def means_fields(action: Any) -> dict[str, Any]:
 
 
 def plan_action(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction | None:
-    """The plan for a reading (``_plan``), carrying the reading's slots to the rule that resolves it (EV-9)."""
+    """The plan for a reading (``_plan``), carrying the reading's slots to the rule that resolves it (EV-9).
+    A reading aimed at nothing ("I'd like to buy a stall") plans with an empty target, never ``None``."""
+    if reading.target_id is None:
+        reading = replace(reading, target_id="")
     planned = (_broker(reading.target_id, fighting) if reading.family == "broker" and reading.target_id.startswith("broker:")
                else _plan(reading, fighting=fighting))
     if planned is None or reading.slots == NO_SLOTS:
@@ -98,13 +121,19 @@ _LET_GO = re.compile(r"^\s*(?:i\s+)?(?:let\s+go(?:\s+of)?|release|stop\s+(?:hold
                      re.IGNORECASE)
 
 
-def lets_go(text: str, ability_id: str, name: str) -> PlannedAction | None:
+def lets_go(text: str, ability_id: str, name: str, known: Iterable[str] = ()) -> PlannedAction | None:
     """A line that lets go of the ability the hero holds ("I let go of Blink", "let go"), matched by code to what is
-    held: no model reads it (edge-reactions-and-sustain.md, 4.4). ``None`` for any other line."""
-    said = _LET_GO.match(text) if ability_id else None
+    held: no model reads it (edge-reactions-and-sustain.md, 4.4). ``None`` for any other line. ``known``, the names of
+    the hero's abilities: one let go of while it is not held is answered so, and costs no time."""
+    said = _LET_GO.match(text)
     if said is None:
         return None
     what = said.group("what").casefold().strip(" \"'")
+    unheld = next((one for one in known if one.casefold() == what and one.casefold() != name.casefold()), "")
+    if unheld:
+        return PlannedAction(mechanic="clarify", ticks=0, reason="not_held", question=f"You are not keeping {unheld} going.")
+    if not ability_id:
+        return None
     bare = "let" in text.casefold() and what in {"", "it", "of it"}
     if not bare and what.removeprefix("the ").removeprefix("my ") != name.casefold():
         return None
@@ -137,6 +166,9 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
             return PlannedAction(mechanic="fight", ticks=0, reason="pay" if reading.slots.wayside == "pay" else "busy")
         return PlannedAction(mechanic="wayside", target_id=reading.target_id or "", ticks=0,
                              reason=reading.slots.wayside or "help")
+    if fighting and (reading.family == "pay" or (reading.family == "lend" and reading.slots.finance in {"give", "repay"})):
+        # Coin handed over to those who bar the way ("I pay them the 6 credits", read as a debt repaid) is their toll.
+        return PlannedAction(mechanic="fight", ticks=0, reason="pay")
     if reading.family == "ability" and reading.target_id:
         # In a fight, aimed at a foe present (to open one), or with no fight on: the ability rule's (combat.md).
         return PlannedAction(mechanic="ability", target_id=reading.target_id, ticks=0,
@@ -145,13 +177,16 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
     if not fighting and reading.family == "grow":  # the hero's growth (ability-trees.md)
         if reading.slots.choice.partition(":")[0] in {"install", "remove", "respec"}:
             # An augment installed or taken out, or a respec: a service of someone here, for money and time.
-            return PlannedAction(mechanic="growth_service", ticks=0, reason="growth_service")
+            return PlannedAction(mechanic="growth_service", second_target_id=reading.second_target_id or "", ticks=0,
+                                 reason="growth_service")
+        if reading.slots.choice.startswith("learn:"):  # a power taught by someone here (powers.md, section 9)
+            return PlannedAction(mechanic="learn_power", ticks=0, reason="learn_power")
         return PlannedAction(mechanic="grow", ticks=0, reason="growth")  # points spent
     if reading.family == "law" and reading.target_id.startswith("law:"):
         # The hero's dealings with the law (crime-and-law.md, 9, 10): at an arrest, going quietly or a bribe is
         # the fight rule's; else the law rule's (paying, turning oneself in, the cells' choices).
         choice = reading.target_id.removeprefix("law:")
-        if fighting and choice in {"go_quietly", "bribe"}:
+        if fighting and choice in {"go_quietly", "bribe", "ask_hearing"}:
             return PlannedAction(mechanic="fight", ticks=0, reason=choice)
         if fighting:
             return PlannedAction(mechanic="fight", ticks=0, reason="busy")
@@ -162,6 +197,13 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
             return PlannedAction(mechanic="fight", ticks=0, reason="busy")
         return PlannedAction(mechanic="politics", target_id=reading.target_id, ticks=0,
                              reason=reading.target_id.removeprefix("politics:").partition(":")[0])
+    if reading.family == "build" and reading.target_id.startswith("build:"):
+        # A building being mended or put up (building-and-places.md, 6.6): hours on it are ``work`` like any other.
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason="busy")
+        verb = reading.target_id.removeprefix("build:").partition(":")[0]
+        return PlannedAction(mechanic="work" if verb == "work" else "build", target_id=reading.target_id, ticks=0,
+                             second_target_id=reading.second_target_id or "", reason=verb)
     if reading.family == "word" and reading.target_id.startswith("word:"):
         # The hero's hand in word (news-and-reputation.md, 9): claim, boast, deny, a tale, carrying word, a crier.
         if fighting:
@@ -174,6 +216,12 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
             return PlannedAction(mechanic="fight", ticks=0, reason="busy")
         return PlannedAction(mechanic="undertaking", target_id=reading.target_id, ticks=0,
                              reason=reading.target_id.split("|")[1] if "|" in reading.target_id else "")
+    if reading.family == "settle":
+        # What the hero does about a deep quest's questions (deep-quests.md, 4): the log's buttons, in typed words.
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason="busy")
+        return PlannedAction(mechanic="settle", target_id=reading.target_id, ticks=0,
+                             reason=reading.target_id.partition("|")[0])
     if reading.family == "rite" and reading.target_id.startswith("funeral:"):
         # A death's funeral, listed with the acts of faith; attending it is family's act (belief-and-culture.md, 11).
         if fighting:
@@ -187,21 +235,53 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
             return PlannedAction(mechanic="fight", ticks=0, reason="busy")
         return PlannedAction(mechanic="rite", target_id=reading.target_id, ticks=0,
                              reason=reading.target_id.removeprefix("rite:").partition(":")[0])
+    if reading.family == "stealth" and reading.target_id.startswith("guise:"):
+        # Covering who one is, or showing one's face again (stealth-and-intrigue.md, 4): never mid-fight.
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason="busy")
+        return PlannedAction(mechanic="stealth", target_id=reading.target_id, ticks=0, reason="guise")
+    if reading.family == "stealth" and reading.target_id.startswith("free:"):
+        # Getting somebody held here out: their price, talk, a dress, the lock or a fight (the same, 15).
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason="busy")
+        return PlannedAction(mechanic="stealth", target_id=reading.target_id, ticks=0, reason="free")
+    if reading.family == "stealth" and reading.target_id:
+        # Hiding, coming out of it, or going after somebody unseen (the same, 10 and 11).
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason="busy")
+        if reading.target_id in {"hide", "hide:out"}:
+            return PlannedAction(mechanic="stealth", target_id=reading.target_id, ticks=0, reason="hide")
+        return PlannedAction(mechanic="stealth", target_id=f"follow:{reading.target_id}", ticks=0, reason="follow")
     if not fighting and (reading.family == "steal" or (reading.family == "check" and reading.reason == "check:steal")):
         # A pocket or a stall (crime-and-law.md, 6 and 7): the crime rules own the try and what it comes to.
         if not reading.target_id:
             return PlannedAction(mechanic="clarify", ticks=0, reason="steal_without_target",
                                  question="What do you want to take, or from whom?")
         return PlannedAction(mechanic="steal", target_id=reading.target_id, ticks=0, reason="steal")
+    if not fighting and reading.family == "burn":  # a building set on fire (building-and-places.md, 4.2)
+        return PlannedAction(mechanic="burn", target_id=reading.target_id or "", ticks=0, reason="burn")
+    if reading.family == "animal" and reading.target_id.startswith("animal:") or reading.reason == "check:handle":
+        # A beast won with food, or the hero's own animal (living-nature.md, 5.2): in a fight, only the food held out to
+        # the foe before any blow.
+        verb = "handle" if reading.family == "check" else reading.target_id.removeprefix("animal:")
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason=verb if verb == "handle" else "busy")
+        return PlannedAction(mechanic="animal", target_id=f"animal:{verb}", ticks=0, reason=verb)
+    if not fighting and reading.family == "check" and reading.reason == "check:medicine" and not reading.slots.step:
+        return PlannedAction(mechanic="treat", target_id=reading.target_id or "", ticks=0, reason="examine")
     if not fighting and reading.family == "check" and reading.reason.startswith("check:"):
         # A try decided by a roll (checks.md); in a fight it is no time for it.
         return PlannedAction(mechanic="check", target_id=reading.target_id or "", ticks=1,
                              reason=reading.reason.removeprefix("check:"))
     if not fighting and reading.family == "manipulate" and reading.reason == "searches":
         return PlannedAction(mechanic="check", target_id=reading.target_id or "", ticks=1, reason="search")
-    if fighting and reading.family == "check" and reading.reason in {"check:sneak", "check:persuade", "check:intimidate"}:
+    if fighting and reading.family == "check" and reading.reason in {"check:sneak", "check:persuade", "check:intimidate",
+                                                                            "check:deceive"}:
         # Before blows are traded, slipping past or talking the foe down (encounters.md): the fight rule's to judge.
         return PlannedAction(mechanic="fight", ticks=0, reason=reading.reason.removeprefix("check:"))
+    if fighting and reading.family == "talk" and reading.slots.manner == "threatening" and not reading.asks:
+        # A threat spoken to those who bar the way, read as talk, is the same try to talk them down.
+        return PlannedAction(mechanic="fight", ticks=0, reason="intimidate")
     if reading.family == "defend" and fighting:  # aimed at one of the party: guarding them (EV-2)
         return PlannedAction(mechanic="fight", target_id=reading.target_id or "", ticks=0, reason="defend")
     if fighting and reading.family == "wait":  # holding back: the turn ends (action-points.md, 4)
@@ -217,9 +297,12 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
     if fighting and reading.family == "use_item" and reading.target_kind == "item" and reading.target_id:
         # Something carried, used in the fight: the hero's turn, and then everyone else's (combat.md).
         return PlannedAction(mechanic="use_item", target_id=reading.target_id, ticks=0, reason="in_fight",
-                             second_target_id=reading.second_target_id or "")  # whom a bomb is thrown at
+                             second_target_id=reading.second_target_id or "")  # whom a bomb is thrown at, or what heals is used on
     if fighting and reading.family == "use_item":  # nothing carried by that name (the playtest: the last potion gone)
         return PlannedAction(mechanic="fight", ticks=0, reason="nothing_to_use")
+    if fighting and (reading.family in {"look", "inspect"} and reading.target_kind in {"", "creature", "person"}
+                     or reading.reason == "check:recall_lore" and reading.target_kind == "creature"):
+        return PlannedAction(mechanic="fight", ticks=0, reason="sizing_up")  # how it stands, at no cost
     if fighting and reading.family in _NOT_IN_A_FIGHT:
         return PlannedAction(mechanic="fight", ticks=0, reason="busy")  # the game says no: the fight goes on
     if fighting and reading.family != "status":
@@ -230,6 +313,8 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
     if reading.family in {"buy", "sell"}:  # the offer or thing, and the seller or buyer, the reading named
         return PlannedAction(mechanic="trade", target_id=reading.target_id or "",
                              second_target_id=reading.second_target_id or "", reason=reading.family)
+    if reading.family == "attempt":  # what no rule covers, named so by the reading and never guessed from its absence
+        return None if reading.asks else PlannedAction(mechanic="act", ticks=1, reason="free_action")
     if reading.family == "look":
         return PlannedAction(mechanic="look", target_id=reading.target_id or "", reason=reading.reason)
     if reading.family == "inspect" and reading.target_id:  # a close look at something here, told by what it is
@@ -279,10 +364,18 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         # names, else of whoever the hero is talking with.
         return PlannedAction(mechanic="talk", target_id=(reading.target_id or "") if reading.target_kind == "person" else "",
                              ticks=0, reason=reading.reason)
+    if reading.family == "talk" and not (reading.asks or reading.slots.step or reading.slots.claim):
+        from app.apps.rpg.rules.finds import TELL
+
+        told = next((topic for topic in reading.slots.topics if topic.startswith(TELL)), "")
+        if told:  # somebody told what became of it (finds-and-old-stories.md, 5.1); asking about it is only talk
+            return PlannedAction(mechanic="tell_story", target_id=reading.target_id or "", second_target_id=told, ticks=0,
+                                 reason=reading.reason)
     if reading.family in {"talk", "ask"} and (reading.target_kind == "person" or not reading.target_id):
         # Someone named, or the one the hero is talking to; whether anyone present is, is the dialogue's to say.
         return PlannedAction(mechanic="talk", target_id=reading.target_id or "", ticks=0, reason=reading.reason)
-    if reading.family == "rest":
+    if reading.family == "rest" or (reading.family == "wait" and reading.slots.rest in {"sleep", "camp"}):
+        # "I sleep until morning" is read as a wait that names its hour as often as a rest (the playtest): it is a sleep.
         return PlannedAction(mechanic="rest", ticks=0, reason=reading.reason)
     if reading.family == "wait":
         return PlannedAction(mechanic="wait", ticks=3, reason=reading.reason)  # a while: half an hour
@@ -293,9 +386,16 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
                                  reason=reading.slots.ride_act)
         return PlannedAction(mechanic="clarify", ticks=0, reason="ride_without_act",
                              question="Do you park it here, take it back, fill its tank, keep it hired longer, or have it mended?")
+    if reading.family == "treat":  # care for the hurt and ill (disease-and-medicine.md, 5)
+        if reading.slots.treatment:
+            return PlannedAction(mechanic="treat", target_id=reading.target_id or "", ticks=0,
+                                 second_target_id=reading.second_target_id or "", reason=reading.slots.treatment)
+        from app.apps.rpg.rules.health.treat import WHICH
+
+        return PlannedAction(mechanic="clarify", ticks=0, reason="treat_without_kind", question=WHICH)
     if reading.family == "provision":  # forage, fill, boil (needs.md); which of them, asked when the reading lacks it
         if reading.slots.provision:
-            return PlannedAction(mechanic="provision", ticks=0, reason=reading.slots.provision)
+            return PlannedAction(mechanic="provision", ticks=0, reason=reading.slots.provision, slots=reading.slots)
         return PlannedAction(mechanic="clarify", ticks=0, reason="provision_without_kind",
                              question="Do you look for food, look for water, fill your waterskin or boil its water?")
     if reading.family == "explore" and reading.slots.forecast and reading.target_kind != "creature":
@@ -306,15 +406,17 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
                              ticks=0, reason="hunt")
     if reading.family == "work":  # paid work here (world-economy.md, 13): the hours, when the line says
         return PlannedAction(mechanic="work", ticks=0, reason=reading.reason)
-    if reading.family == "craft":  # an item made from trade goods carried (world-economy.md, 14)
-        if not reading.target_id:
-            return PlannedAction(mechanic="clarify", ticks=0, reason="craft_without_target",
-                                 question="What do you want to make?")
-        return PlannedAction(mechanic="craft", target_id=reading.target_id, ticks=0, reason=reading.reason)
+    if reading.family == "craft":  # an act of a trade (world-economy.md, 14; professions.md)
+        from app.apps.rpg.session.turn import crafts
+
+        return crafts.planned(reading)
+    if reading.family == "game":  # a game with somebody, or a festival's contest (leisure.md)
+        return PlannedAction(mechanic="game", target_id=reading.target_id or "", ticks=0,
+                             reason=reading.slots.play or "play")
     if reading.family == "lend":  # borrowing, repaying, lending (world-economy.md, 18)
         if not reading.slots.finance:
             return PlannedAction(mechanic="clarify", ticks=0, reason="lend_without_kind",
-                                 question="Do you want to borrow, repay a debt, or lend money?")
+                                 question="Do you want to borrow, repay a debt, lend money or give it away?")
         return PlannedAction(mechanic="lend", target_id=reading.target_id, ticks=0, reason=reading.reason)
     if reading.family == "own":  # property, business and stakes (world-economy.md, 19)
         if not reading.slots.holding:

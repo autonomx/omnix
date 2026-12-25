@@ -201,7 +201,8 @@ def numbers_at(definition: Mapping[str, Any], level: int) -> dict[str, Any]:
     """A definition's fighting numbers at ``level`` (section 7): its written numbers scaled by the level curve's ratio
     between its written level and this one (an author's tough wolf stays tough), then its archetype's changes, and
     its experience scaled to the level. One that names its attacks (action-points.md, 6) has each of them scaled as
-    written, and its archetype's harder or softer blows once a turn (``once_a_turn``)."""
+    written, and its archetype's harder or softer blows once a turn (``once_a_turn``); its powers (powers.md, 7) are
+    scaled as written, and take nothing else."""
     written = written_level(definition)
     level = max(1, int(level))
     then, now = _curve(written), _curve(level)
@@ -217,7 +218,8 @@ def numbers_at(definition: Mapping[str, Any], level: int) -> dict[str, Any]:
             "accuracy_bonus": int(definition.get("accuracy_bonus") or 0) + int(shape["accuracy"]) + steps,
             "initiative_bonus": int(definition.get("initiative_bonus") or 0) + int(shape["initiative"]),
             "armor": int(definition.get("armor") or 0) + int(shape["armor"]),
-            "xp_value": round(xp * level / written) if xp else 25 * level, **_attacks_at(definition, now[1] / then[1], shape)}
+            "xp_value": round(xp * level / written) if xp else 25 * level, **_attacks_at(definition, now[1] / then[1], shape),
+            **_powers_at(definition, now[1] / then[1])}
 
 
 def _attacks_at(definition: Mapping[str, Any], grown: float, shape: Mapping[str, Any]) -> dict[str, Any]:
@@ -227,9 +229,18 @@ def _attacks_at(definition: Mapping[str, Any], grown: float, shape: Mapping[str,
     if not attacks:
         return {}
     for attack in attacks:
-        attack.update({key: max(1, round(int(attack[key]) * grown)) for key in ("damage_min", "damage_max")
-                       if attack.get(key) is not None})
+        attack.update(_grown(attack, grown))
     return {"attacks": attacks, "once_a_turn": int(definition.get("once_a_turn") or 0) + int(shape["damage"])}
+
+
+def _powers_at(definition: Mapping[str, Any], grown: float) -> dict[str, Any]:
+    powers = [_d(power) for power in _l(definition.get("powers"))]
+    return {"powers": [{**power, **_grown(power, grown)} for power in powers]} if powers else {}
+
+
+def _grown(row: Mapping[str, Any], grown: float) -> dict[str, int]:
+    """A blow's written damage at another level; one that does none does none at any."""
+    return {key: max(1, round(int(row[key]) * grown)) for key in ("damage_min", "damage_max") if row.get(key) is not None}
 
 
 __all__ = ["ARCHETYPES", "ARCHETYPE_TABLE", "Archetype", "DEFAULT_ARCHETYPE", "DEFAULT_KIND", "KINDS", "KIND_TABLE",

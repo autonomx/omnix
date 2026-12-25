@@ -48,13 +48,13 @@ def known(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 
 def tells(simulation: Mapping[str, Any], npc_id: str, aspiration: Mapping[str, Any]) -> bool:
     """Whether they tell the hero (section 8): code decides; the model only puts it into words."""
-    from app.apps.rpg.rules.party.members import bond
+    from app.apps.rpg.rules.dialogue.disposition import trust_met
     from app.apps.rpg.rules.undertakings.bent import character_of
 
     shares = _s(aspiration.get("shares"))
     if shares == "never":
         return False
-    trusted = bond(simulation, npc_id) >= TRUSTED
+    trusted = trust_met(simulation, npc_id) >= TRUSTED
     if shares == "freely":
         return True
     if shares == "when_trusted":
@@ -62,10 +62,14 @@ def tells(simulation: Mapping[str, Any], npc_id: str, aspiration: Mapping[str, A
     return trusted or character_of(simulation, npc_id).trait("candour") >= CANDID
 
 
+def trade_words(trade: Any) -> str:
+    return TRADE_WORDS.get(_s(trade), _s(trade).replace("_", " "))
+
+
 def words(simulation: Mapping[str, Any], aspiration: Mapping[str, Any]) -> str:
     """What it is, in plain words from code: "to learn smithing"."""
     of = _d(aspiration.get("of"))
-    trade = TRADE_WORDS.get(_s(of.get("trade")), _s(of.get("trade")).replace("_", " "))
+    trade = trade_words(of.get("trade"))
     wants = _s(aspiration.get("wants"))
     if wants == "learn_trade":
         return f"to learn {trade}"

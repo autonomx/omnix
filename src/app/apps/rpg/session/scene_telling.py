@@ -7,19 +7,37 @@ commit may finish writing after the next turn began, so a re-narration may read 
 """
 from __future__ import annotations
 
+from collections import Counter
+from itertools import takewhile
 import logging
+import re
 from typing import Any, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.witnesses import WITNESSED
+from app.apps.rpg.foundation.state import access as _sections, pronouns
+from app.apps.rpg.foundation.state.left_behind import turns_told
+from app.apps.rpg.foundation.state.witnesses import TOLD_GUISE, WITNESSED
+from app.apps.rpg.rules.combat.alike import told_apart, which_one
+from app.apps.rpg.rules.dialogue.reach import here_told
 from app.apps.rpg.rules.dialogue.scene import SMALL_TALK
 from app.apps.rpg.rules.noticing import may_have
+from app.apps.rpg.rules.wording import health_words
 
 logger = logging.getLogger(__name__)
 
+CREATURES_TOLD = 4  # the kinds of creature one turn's telling is described at most
+PEOPLE_TOLD = 12  # the people one turn's telling is told the pronouns of, at most
+
+
+def _plain(text: str) -> str:
+    return " ".join("".join(letter if letter.isalnum() else " " for letter in text.casefold()).split())
+
+
 SO_FAR = 2  # the interactions before this one the writer is shown
 SO_FAR_CHARS = 1_200  # each one's text, at most
+BEFORE_THAT = 4  # the tellings before those the writer is shown, for their details alone
+BEFORE_THAT_CHARS = 300  # the start of each: where a telling sets its scene
+BEFORE_THAT_READ = 12  # as many of the turns kept are looked at for them
 
 
 def scene_so_far(session: Mapping[str, Any], interaction_id: str = "", people: Iterable[str] = (), *,
@@ -31,30 +49,126 @@ def scene_so_far(session: Mapping[str, Any], interaction_id: str = "", people: I
     all of ``people`` were there for it and missed nothing in it (conduct-and-character.md, step 1b): whoever's line is
     written, or everyone in the scene the narrator tells. One left out is not made up for by an older one.
     ``to_a_person``: for the writer of a person's line, so without a turn that told the hero why something came about:
-    the cause is the hero's alone, in the narrator's words as well (delayed-consequences.md, 8)."""
+    the cause is the hero's alone, in the narrator's words as well (delayed-consequences.md, 8); and without one told of a
+    hero whom somebody there took for another (stealth-and-intrigue.md, 18)."""
     told: list[str] = []
-    people = [person for person in people if person]
-    for row in _before(session, interaction_id):
-        if to_a_person and row.get("told_cause") is True or not may_have(row, people):
-            continue
-        text = _shown(_visible(session, row))
+    rows = _heard(_before(session, interaction_id)[-SO_FAR:], people, to_a_person)
+    tellings = _tellings(session, rows)
+    for row in rows:
+        text = shown_text(tellings.get(_s(row.get("interaction_id")), _d(row.get("visible_response"))))
         if text:  # small talk the hero joined stands under its own heading (npc-chatter.md, 6)
             told.append((f"[{SMALL_TALK}]\n" if row.get("small_talk") else "") + text[:SO_FAR_CHARS])
     return told
 
 
+def told_before(session: Mapping[str, Any], interaction_id: str = "", people: Iterable[str] = ()) -> list[str]:
+    """The start of up to ``BEFORE_THAT`` tellings from before ``scene_so_far``'s, oldest first, so their details are not
+    chosen again: those told where the hero stands now go first, then the newest. By the same rule as ``scene_so_far``
+    of who may have them, and of told turns alone: the game's own plain lines hold no details. One that told the hero why
+    something came about, or of a hero taken for another, is left out for the narrator too: they are warned of such a
+    telling only while it is among the last ``SO_FAR`` (``told_why``)."""
+    from app.apps.rpg.rules.routines import hero_location
+
+    here = hero_location(_d(_sections.simulation_state_of(session)))
+    rows = _heard(_before(session, interaction_id)[:-SO_FAR], people, True)
+    nearest = sorted(reversed(rows), key=lambda row: not here or row.get("place_id") != here)[:BEFORE_THAT_READ]
+    tellings = _tellings(session, nearest)
+    shown = [(row, shown_text(tellings.get(_s(row.get("interaction_id")), _d(row.get("visible_response"))))) for row in nearest
+             if row.get("narrative_response_id") or _s(row.get("interaction_id")) in tellings]
+    kept = [(row, text) for row, text in shown if text][:BEFORE_THAT]
+    return [text[:BEFORE_THAT_CHARS] for row, text in sorted(kept, key=lambda pair: rows.index(pair[0]))]
+
+
+WORN_READ = 30  # the newest tellings of this place whose small things are counted
+WORN_LATELY = 10  # of them, those in which being told twice is enough; over them all it takes ``WORN_TIMES``
+WORN_TIMES = 3
+WORN_TOLD = 24  # as many of them the writer is told to leave, at most
+_SAID = re.compile(r"[\"\u201c][^\"\u201d]*[\"\u201d]")
+_BEFORE_A_THING = frozenset("a an the his her their its your this that these those one two no some another".split())
+_NO_DETAIL = frozenset(  # what no telling can do without, and words that stand where a thing's name would
+    "hand eye face back moment time way side thing place word answer question other same last first long small little few "
+    "near far end bit edge man woman people person young old next own minute hour day night morning evening".split())
+_NO_THING = frozenset(  # what ends a thing's name: "the crane and", "his back against"
+    "and but nor for from with without into onto over under toward towards down back out off before after through while "
+    "against about across along behind below beneath beside between beyond near past where when who whose which than "
+    "then she they you him them has have had was were are been still only just not all".split())
+
+
+def worn_details(session: Mapping[str, Any], interaction_id: str = "", people: Iterable[str] = (), *,
+                 to_a_person: bool = False) -> list[str]:
+    """The small things, sounds and gestures told more than once in the last ``WORN_LATELY`` tellings of where the hero
+    stands, or ``WORN_TIMES`` in the last ``WORN_READ``, the most told first, for the writer to leave out
+    (improvements-after-vesper-9.md, 5): shown the older tellings alone, it went on choosing the same ones, and with
+    the last ten alone counted, each came back as soon as it was off the list. By the same rule as ``scene_so_far`` of
+    who may have them. A thing is one of the two words after "the", "his" and the like ("a wet cloth"), outside what is
+    said; a name is none."""
+    from app.apps.rpg.rules.routines import hero_location
+
+    simulation = _d(_sections.simulation_state_of(session))
+    here = hero_location(simulation)
+    rows = [row for row in _heard(_before(session, interaction_id), people, to_a_person)
+            if not here or row.get("place_id") == here][-WORN_READ:]
+    tellings = _tellings(session, rows)
+    world = _d(_sections.world_model_of(simulation))
+    names = {word for row in (_d(_d(world.get("locations")).get(here)), *_d(world.get("npcs")).values())
+             for word in _words(_s(_d(row).get("name")))}
+    told: Counter[str] = Counter()
+    lately: Counter[str] = Counter()
+    for at, row in enumerate(rows):
+        turn_id = _s(row.get("interaction_id"))
+        if row.get("narrative_response_id") or turn_id in tellings:
+            things = _small_things(_s(tellings.get(turn_id, _d(row.get("visible_response"))).get("narration"))) - names
+            told.update(things)
+            if at >= len(rows) - WORN_LATELY:
+                lately.update(things)
+    return [thing for thing, times in sorted(told.items(), key=lambda pair: (-pair[1], pair[0]))
+            if times >= WORN_TIMES or lately[thing] > 1][:WORN_TOLD]
+
+
+def _small_things(narration: str) -> set[str]:
+    found: set[str] = set()
+    for part in re.split(r"[^a-z\s'\u2019-]+", _SAID.sub(". ", narration).lower()):  # no further than the next comma
+        words = re.findall(r"[a-z]+", part)
+        for at, before in enumerate(words):
+            if before in _BEFORE_A_THING:
+                found.update(_one_of(word) for word in takewhile(_may_be_a_thing, words[at + 1:at + 3]))
+    return found - _NO_DETAIL
+
+
+def _may_be_a_thing(word: str) -> bool:
+    return len(word) > 2 and word not in _BEFORE_A_THING and word not in _NO_THING
+
+
+def _words(text: str) -> list[str]:
+    return [_one_of(word) for word in re.findall(r"[a-z]+", text.lower())]
+
+
+def _one_of(word: str) -> str:
+    """A thing's name for one of it: "cranes" and "crane" are told as the same."""
+    if len(word) > 4 and word.endswith("ies"):
+        return word[:-3] + "y"
+    if len(word) > 4 and word.endswith(("ches", "shes", "sses", "xes")):
+        return word[:-2]
+    return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
+
+
+def _heard(rows: list[Mapping[str, Any]], people: Iterable[str], to_a_person: bool) -> list[Mapping[str, Any]]:
+    people = [person for person in people if person]
+    return [row for row in rows
+            if not (to_a_person and (row.get("told_cause") is True or row.get(TOLD_GUISE) is True))
+            and may_have(row, people)]
+
+
 def told_why(session: Mapping[str, Any], interaction_id: str = "") -> bool:
     """Whether one of the interactions before this one told the hero why something came about."""
-    return any(row.get("told_cause") is True for row in _before(session, interaction_id))
+    return any(row.get("told_cause") is True for row in _before(session, interaction_id)[-SO_FAR:])
 
 
 def _before(session: Mapping[str, Any], interaction_id: str) -> list[Mapping[str, Any]]:
-    rows = [row for row in _l(_d(_sections.runtime_state_of(session)).get("recent_interactions"))
-            if isinstance(row, Mapping)]
+    """The turns kept from before ``interaction_id`` that still count, oldest first."""
+    rows = turns_told(_d(_sections.runtime_state_of(session)))
     ids = [_s(row.get("interaction_id")) for row in rows]
-    if interaction_id and interaction_id in ids:
-        rows = rows[: ids.index(interaction_id)]
-    return rows[-SO_FAR:]
+    return rows[: ids.index(interaction_id)] if interaction_id and interaction_id in ids else rows
 
 
 def witnesses_of(session: Mapping[str, Any], interaction_id: str) -> dict[str, Any]:
@@ -63,26 +177,26 @@ def witnesses_of(session: Mapping[str, Any], interaction_id: str) -> dict[str, A
                  if isinstance(row, Mapping) and interaction_id and row.get("interaction_id") == interaction_id), {})
 
 
-def _visible(session: Mapping[str, Any], row: Mapping[str, Any]) -> Mapping[str, Any]:
-    visible = _d(row.get("visible_response"))
-    if row.get("narrative_response_id"):  # its words were committed with it
-        return visible
-    # Else the row holds at most the game's own plain line: what the player read is the telling the turn shows.
+def _tellings(session: Mapping[str, Any], rows: list[Mapping[str, Any]]) -> dict[str, Mapping[str, Any]]:
+    """What the player read of each of ``rows`` whose words were not committed with it, by interaction id: the telling
+    the turn shows. Such a row itself holds at most the game's own plain line. All are read at once, on the turn's path."""
     campaign_id = _s(_d(session.get("manifest")).get("session_id"))
-    if not campaign_id or not _s(row.get("interaction_id")):
-        return visible
+    wanted = [_s(row.get("interaction_id")) for row in rows
+              if row.get("interaction_id") and not row.get("narrative_response_id")]
+    if not campaign_id or not wanted:
+        return {}
     try:
-        from app.apps.rpg.narration.chosen_response import chosen_response
+        from app.apps.rpg.narration.chosen_response import chosen_responses
         from app.apps.rpg.narration.narrative_engine.projections import canonical_consumer_bundle
 
-        response = chosen_response(campaign_id, _s(row["interaction_id"]))
+        return {turn_id: _d(canonical_consumer_bundle(response).get("visible_response"))
+                for turn_id, response in chosen_responses(campaign_id, wanted).items()}
     except Exception:  # presentation context only: a turn without it is still narrated
         logger.warning("rpg_scene_so_far_unreadable campaign=%s", campaign_id, exc_info=True)
-        return visible
-    return _d(canonical_consumer_bundle(response).get("visible_response")) if response is not None else visible
+        return {}
 
 
-def _shown(visible: Mapping[str, Any]) -> str:
+def shown_text(visible: Mapping[str, Any]) -> str:
     """The narration, then each line said, as the player read them."""
     parts = [_s(visible.get("narration")).strip()]
     for message in _l(visible.get("messages")):
@@ -103,16 +217,112 @@ def _label(speaker: str) -> str:
     return words[:1].upper() + words[1:] if words else ""
 
 
-def moment(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    """The part of the day and whether the hero is indoors, so ambient detail fits them (no sun at midnight, no wind
-    in a cellar)."""
-    from app.apps.rpg.rules import routines
+PLACE_CHARS = 400  # what the writer is told a place looks like, at most
+
+
+def moment(simulation: Mapping[str, Any], setup: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """The part of the day, whether the hero is indoors, where they are and what kind of world it is, so ambient detail
+    fits them: no sun at midnight, no wind in a cellar, no ale and tallow in a nightclub of 2099. Of the place, what it
+    is at first sight: the first paragraph of its description, for the later ones may tell what the hero doesn't
+    know."""
+    from app.apps.rpg.rules import routines, weather
     from app.apps.rpg.rules.dialogue.scene import part_of_day
-    from app.apps.rpg.rules.survival import BUILDINGS, land_of
+    from app.apps.rpg.rules.places.condition import described
 
-    place = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(routines.hero_location(simulation)))
-    return {"part_of_day": part_of_day(routines.clock(simulation)),
-            "indoors": _s(land_of(place).get("kind")) in BUILDINGS}
+    here = routines.hero_location(simulation)
+    row = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(here))
+    first = _s(row.get("description")).strip().split("\n\n", 1)[0]
+    looks = first if len(first) <= PLACE_CHARS else first[:PLACE_CHARS].rsplit(" ", 1)[0]
+    looks = described(simulation, here, looks)  # and how it is now (building-and-places.md, 3.1)
+    place = {key: value for key, value in (("name", _s(row.get("name"))), ("what_it_is", looks)) if value}
+    world = ", ".join(text for key in ("genre", "tone") if (text := _s(_d(setup).get(key)).strip()))[:PLACE_CHARS]
+    from app.apps.rpg.rules.contests import told
+
+    today = " ".join(told(simulation))  # a contest at the fair, and who won it only if the hero saw it (leisure.md, 4)
+    return {"part_of_day": part_of_day(routines.clock(simulation)), "indoors": weather.sheltered(simulation, here),
+            **({"place": place} if place else {}), **({"kind_of_world": world} if world else {}),
+            **({"today": today} if today else {})}
 
 
-__all__ = ["SO_FAR", "moment", "scene_so_far", "told_why", "witnesses_of"]
+def creatures_told(simulation: Mapping[str, Any], outcome: str) -> list[dict[str, Any]]:
+    """The world's creatures the turn's outcome names, each with what it is to anyone who meets it, so a frost of
+    escaped machines is not told as a plant for its name: its line in the world's lore, its kind and its traits; and,
+    in a fight, how hurt it stands, so one worn half down is not told as untouched."""
+    hurt = _hurt(simulation)
+    said = f" {_plain(outcome)} "
+    told = []
+    for row in _d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures")).values():
+        creature = _d(row)
+        name = _plain(_s(creature.get("name")))
+        if name and (f" {name} " in said or f" {name}s " in said):
+            told.append({key: value for key, value in (
+                ("name", _s(creature.get("name"))), ("what_it_is", _s(creature.get("summary"))),
+                ("kind", _s(creature.get("kind"))), ("traits", [_s(tag) for tag in _l(creature.get("tags"))][:6]),
+                ("how_it_stands", ", ".join(hurt.get(name, ()))),
+            ) if value})
+    return told[:CREATURES_TOLD]
+
+
+def people_fought(simulation: Mapping[str, Any], outcome: str) -> list[dict[str, Any]]:
+    """The foes of the fight the outcome names who are people, with how hurt each stands: the outcome gives only names,
+    and a person of a hired crew was told as a machine. Two of one name are two rows, as the outcome names them ("the
+    second Collector")."""
+    said = f" {_plain(outcome)} "
+    combat = _d(_sections.combat_state_of(simulation))
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    told: list[dict[str, Any]] = []
+    for actor_id, row in _d(combat.get("participants")).items():
+        row = _d(row)
+        name = _plain(_s(row.get("name")))
+        if _s(row.get("side")) != "enemy" or _s(row.get("kind")) != "person" or not name or f" {name} " not in said:
+            continue
+        full, up = int(row.get("max_hp") or 0), _s(row.get("status")) == "active"
+        calls = pronouns.of(_d(people.get(actor_id))) or pronouns.of(row)
+        told.append({"name": told_apart(combat, actor_id), **({"pronouns": calls} if calls else {}),
+                     **({"how_they_stand": health_words(int(row.get("hp") or 0), full)} if up and full > 0 else {})})
+    return told[:PEOPLE_TOLD]
+
+
+def people_told(simulation: Mapping[str, Any], outcome: str, here: Iterable[str]) -> list[dict[str, str]]:
+    """What each person of this telling is called, he, she or they, as their maker stated it, or that nothing says
+    (never read out of a name), with whether they are awake and when their service can be had (``reach.told``): those
+    the outcome names, then the others ``here``."""
+    said = f" {_plain(outcome)} "
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    named = [npc_id for npc_id, row in sorted(people.items())
+             if (name := _plain(_s(_d(row).get("name")))) and f" {name} " in said]
+    return here_told(simulation, list(dict.fromkeys([*named, *here]))[:PEOPLE_TOLD])
+
+
+def _hurt(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
+    """How hurt each foe still up in the fight looks, by its name as ``_plain`` gives it; of two of one name, which
+    one is which."""
+    hurt: dict[str, list[str]] = {}
+    combat = _d(_sections.combat_state_of(simulation))
+    for actor_id, row in _d(combat.get("participants")).items():
+        row = _d(row)
+        full = int(row.get("max_hp") or 0)
+        if _s(row.get("side")) != "enemy" or _s(row.get("status")) != "active" or full <= 0:
+            continue
+        words = health_words(int(row.get("hp") or 0), full)
+        if which := which_one(combat, actor_id):
+            words = f"the {which}: {words}"
+        hurt.setdefault(_plain(_s(row.get("name"))), []).append(words)
+    return hurt
+
+
+def fighting_with(session: Mapping[str, Any], outcome: str) -> dict[str, Any]:
+    """What the hero fights with, for the writer: the weapons in their hands, and each ability of theirs the outcome
+    names with what it is, so an ability called a needle is not told as a needle gun."""
+    from app.apps.rpg.rules import ability_use
+    from app.apps.rpg.rules.interactions.equipment_runtime import worn_pieces
+
+    simulation = _d(_sections.simulation_state_of(session))
+    said = f" {_plain(outcome)} "
+    held = [piece["name"] for piece in worn_pieces(simulation) if "hand" in piece["slot"] and piece["name"]]
+    used = [{"name": _s(row.get("name")), "what_it_is": what} for row in ability_use.known(session)
+            if (what := _s(row.get("description") or row.get("summary"))) and f" {_plain(_s(row.get('name')))} " in said]
+    return {"hero_fights_with": {key: value for key, value in (("in_hand", held), ("abilities", used)) if value}}
+
+
+__all__ = ["CREATURES_TOLD", "SO_FAR", "creatures_told", "fighting_with", "moment", "people_fought", "people_told", "scene_so_far", "shown_text", "told_before", "told_why", "witnesses_of", "worn_details"]

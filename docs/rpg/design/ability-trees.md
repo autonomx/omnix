@@ -79,11 +79,21 @@ the checker decides.
 - **Skill ranks:** 0 to 5. Buying rank n + 1 needs a point, the hero's level ≥ n, and the skill's practice for it
   full (Q-44). Practice comes from use: a check with the skill, a blow with its weapon, the Practice action (5, once
   an in-game hour per skill), the amounts today's skill experience uses; 50 × (n + 1) fills it. Practice never
-  raises a rank by itself; it waits, full, until a point is spent. A rank bought empties its practice.
+  raises a rank by itself; it waits, full, until a point is spent. Buying a rank takes only what it needed: practice
+  beyond that stays, and goes on filling while a rank waits, up to two ranks beyond the one bought
+  ([perks-and-styles.md](perks-and-styles.md), 3.2). A failure at difficulty 13 or more teaches half, and the same try
+  again within two hours nothing (3.3).
 - **Tree:** 3 to 4 paths. Each path holds 2 to 4 skills and the abilities that branch off them; an ability needs any
   of a skill rank, a parent ability, a level, an augment. Tiers: tier 1 needs a rank 1 or nothing, tier 2 rank 2 or a
   tier-1 parent and level 3, tier 3 level 6, the capstone level 9 and rank 4. A path chosen at creation gives its
   tier-1 abilities and rank 1 in its first skill free. A hero may buy from any path.
+- **Perks:** a passive ability with `keeps`, one name of a closed list, changes how the hero does something and works
+  by itself ([perks-and-styles.md](perks-and-styles.md), 4; `rules/perks.py`). It hangs on a skill, costs nothing to
+  use and can't be used by hand. `rules/player/perk_check.py` says what a tree may not write of one.
+- **Styles:** a skill may have two or three lines of three or four abilities, each asking for the one before, that end
+  in a mastery ([perks-and-styles.md](perks-and-styles.md), 5; `rules/player/styles.py`). A hero with one mastery of a
+  skill can't buy another of the same skill; everything else stays open, and retraining opens it again. A path holds
+  3 to 14 abilities (8 before the styles), and a world with styles, perks or a longer path is a version 6 file.
 - **Fights:** the weapon's skill is the tree's `weapon` skill whose words match the weapon (else the hero's best
   weapon skill, else none); its rank effects apply. This replaces the hard-coded word list in `rules/combat/fight.py`.
 - **Augments:** an augment node needs its item installed. Install: a turn with a person of the installer role, the
@@ -95,6 +105,17 @@ the checker decides.
   Ranks go back to the path's free ones; the practice the hero earned stays, so the refunded ranks can be bought
   again at once.
 - **Determinism:** spending, installing and respec are turns through the pipeline; no model call decides them.
+
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- **One line may spend several points** ("2 points into strength", or several choices named in one line), up to what
+  the hero has. An answer that names the choice outranks an unsure reading.
+- **Retraining and augments are asked for in words.** The one asked names what they do and the price; "do it, I'll
+  pay" does it. A world sets its own rate (`respec.price_per_point_level`): the engine's 20 made it 2,880 credits at
+  level 9 in Vesper-9, which now has 1. Its augments cost 160 to 360, where the hero had 334 after the whole main
+  story, and the Forge is told 100 to 400.
+- **An ability used from the hotbar** is told by its name.
+- **An ability whose name sounds like talk** ("I talk to the Moth") is that ability when the line is only its name.
 
 ## Where a tree comes from
 

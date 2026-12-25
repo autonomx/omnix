@@ -11,7 +11,7 @@ from app.persistence.database import default_database
 from app.security.tenant_context import current_tenant
 from app.apps.rpg.foundation.persistence.rpg_campaign_bible_repository import campaign_bible_hash
 from app.persistence.unit_of_work import unit_of_work
-from app.apps.rpg.genesis.worlds.published_canon_projection import project_published_canon
+from app.apps.rpg.genesis.worlds.published_canon_projection import project_published_canon, with_what_was_found
 from app.apps.rpg.foundation.safe_values import copy_state, clean_text
 
 from .campaign_lore_store import (
@@ -28,7 +28,7 @@ from .runtime_lore_materialization import (
     enrich_provisional_scene_lore,
     known_scene_entity,
     materialize_scene_lore,
-    scene_lore_entity_is_rich,
+    scene_lore_is_told,
     scene_lore_targets,
 )
 
@@ -107,21 +107,8 @@ def _has_dossier_and_document(
     entity_id: str,
 ) -> bool:
     entity = _mapping(_mapping(bible.get("entities")).get(entity_id))
-    rich = scene_lore_entity_is_rich(entity)
-    target = entity_id.casefold()
-    documented = any(
-        target
-        in {
-            clean_text(value).casefold()
-            for value in (
-                *list(row.get("entity_refs") or ()),
-                *list(row.get("entities") or ()),
-            )
-        }
-        for row in bible.get("documents") or ()
-        if isinstance(row, Mapping)
-    )
-    return rich and documented
+    documents = [row for row in bible.get("documents") or () if isinstance(row, Mapping)]
+    return scene_lore_is_told(entity, documents, entity_id)
 
 
 def _assert_materialized(
@@ -183,7 +170,7 @@ def _pregenerate_scene_lore(
     with unit_of_work(db) as work:
         stored = work.campaign_bibles.get(context, campaign_id)
         bible = deepcopy(stored["document"] if stored is not None else portable)
-        world_canon = _pinned_world_canon(work, context, campaign_id)
+        world_canon = with_what_was_found(_pinned_world_canon(work, context, campaign_id), session)
         if world_canon:
             bible = _merge_published_world_canon(world_canon, bible, campaign_id=campaign_id)
         next_revision = int(stored["revision"]) + 1 if stored is not None else 1
@@ -413,7 +400,7 @@ def ensure_turn_scene_lore(
             _campaign_exists(work, context, campaign_id, session)
             stored = work.campaign_bibles.get(context, campaign_id, for_update=True)
             bible = deepcopy(stored["document"] if stored is not None else portable)
-            world_canon = _pinned_world_canon(work, context, campaign_id)
+            world_canon = with_what_was_found(_pinned_world_canon(work, context, campaign_id), session)
             if world_canon:
                 bible = _merge_published_world_canon(
                     world_canon,

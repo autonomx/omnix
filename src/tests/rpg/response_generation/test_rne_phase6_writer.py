@@ -98,6 +98,39 @@ def test_the_writer_is_told_the_scene_so_far_and_the_moment_but_a_speakers_line_
     assert "dialogue_contract" in spoken and "scene_so_far" not in spoken and "moment" not in spoken
 
 
+def test_the_writer_is_told_its_limit_as_a_rule_and_to_leave_the_games_numbers_out() -> None:
+    """A limit given only as a number was overrun, and the refusal cost the player a second wait."""
+    from dataclasses import replace
+
+    request = _request()
+    evidence = bran_fixture_evidence()
+    plan = DeterministicBeatPlanner().plan(request, evidence)
+    rules = writer_payload(request, plan, evidence)["forbidden_rules"]
+    assert any(f"more than {plan.word_budget[1]} words" in rule for rule in rules)
+    assert any("never mention experience" in rule and "damage" in rule and "health" in rule for rule in rules)
+    speaking = replace(request, metadata={**request.metadata, "dialogue_quality_context": {
+        "llm_prose_required": True, "mode": "dialogue", "speaker_id": "npc:bran"}})
+    spoken = writer_payload(speaking, plan, evidence)["forbidden_rules"]
+    assert not any("never mention experience" in rule for rule in spoken)  # a person may speak of experience
+
+
+def test_the_writer_is_told_what_a_creature_is_but_a_speakers_line_is_not() -> None:
+    from dataclasses import replace
+
+    request = _request()
+    evidence = bran_fixture_evidence()
+    plan = DeterministicBeatPlanner().plan(request, evidence)
+    creatures = [{"name": "Grey Bloom", "what_it_is": "A grey frost of machines.", "kind": "construct"}]
+    context = {**request.metadata, "creatures_here": creatures}
+    told = writer_payload(replace(request, metadata=context), plan, evidence)
+    assert told["creatures_here"] == creatures
+    assert any("creatures_here" in rule and "name alone" in rule for rule in told["forbidden_rules"])
+    assert "creatures_here" not in writer_payload(request, plan, evidence)
+    speaking = {**context, "dialogue_quality_context": {
+        "llm_prose_required": True, "mode": "dialogue", "speaker_id": "npc:bran"}}
+    assert "creatures_here" not in writer_payload(replace(request, metadata=speaking), plan, evidence)
+
+
 def test_the_writer_is_told_that_why_a_thing_came_about_is_the_heros_alone() -> None:
     """delayed-consequences.md, 8: no one in the scene says the cause the hero was told."""
     from dataclasses import replace
@@ -117,7 +150,7 @@ def test_the_narrator_prompt_carries_the_craft_and_keeps_its_bounds() -> None:
     from app.apps.rpg.narration.narrative_provider import _PROMPT_1
 
     text = _PROMPT_1.text
-    assert _PROMPT_1.version == "10"
+    assert _PROMPT_1.version == "15"
     for phrase in ("scene_so_far", "never by naming it", "only when the evidence holds it",
                    "never softened into another", "already in the scene", "never on a sound, creature or stranger",
                    "neither is ever a claim", "ordinary set dressing", "never handed to the hero",

@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "source": "lore",
+  "art_style": "cyber",
+  "sea": "south",
+  "regions": [
+    {
+      "id": "ent:regions:glassline-corridor",
+      "terrain": "urban",
+      "position": "center"
+    },
+    {
+      "id": "ent:regions:drowned-ward",
+      "terrain": "coast",
+      "position": "south"
+    },
+    {
+      "id": "ent:regions:forge-quarter",
+      "terrain": "urban",
+      "position": "east"
+    },
+    {
+      "id": "ent:regions:sump-levels",
+      "terrain": "urban",
+      "position": "west"
+    },
+    {
+      "id": "ent:regions:crown-spires",
+      "terrain": "urban",
+      "position": "north"
+    }
+  ],
+  "places": [
+    {
+      "location_id": "ent:places:lantern-street",
+      "kind": "town",
+      "size": "town",
+      "setting": "coast"
+    },
+    {
+      "location_id": "ent:places:null-chapel",
+      "kind": "building",
+      "host": "ent:places:lantern-street",
+      "role": "shrine",
+      "setting": "coast"
+    },
+    {
+      "location_id": "ent:places:tidebreak-docks",
+      "kind": "site",
+      "site": "port",
+      "role": "storehouse",
+      "setting": "coast"
+    },
+    {
+      "location_id": "ent:places:slip-nine",
+      "kind": "site",
+      "site": "ruin",
+      "setting": "coast"
+    },
+    {
+      "location_id": "ent:places:black-rain-station",
+      "kind": "site",
+      "site": "tower",
+      "role": "hall",
+      "setting": "plain"
+    },
+    {
+      "location_id": "ent:places:dead-mile",
+      "kind": "site",
+      "site": "landmark",
+      "setting": "plain"
+    },
+    {
+      "location_id": "ent:places:saint-voltage-market",
+      "kind": "site",
+      "site": "landmark",
+      "role": "market",
+      "setting": "plain"
+    },
+    {
+      "location_id": "ent:places:undertone",
+      "kind": "site",
+      "site": "landmark",
+      "role": "inn",
+      "setting": "plain"
+    },
+    {
+      "location_id": "ent:places:old-cistern",
+      "kind": "site",
+      "site": "landmark",
+      "setting": "lake"
+    },
+    {
+      "location_id": "ent:places:meridian-stack-77",
+      "kind": "site",
+      "site": "tower",
+      "role": "hall",
+      "setting": "plain"
+    },
+    {
+      "location_id": "ent:places:halcyon-memory-clinic",
+      "kind": "site",
+      "site": "landmark",
+      "role": "healer",
+      "setting": "plain"
+    },
+    {
+      "location_id": "ent:places:sealed-floors",
+      "kind": "site",
+      "site": "landmark",
+      "setting": "plain"
+    }
+  ]
+}

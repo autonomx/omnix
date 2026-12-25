@@ -12,6 +12,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat import points, quickened
+from app.apps.rpg.rules.combat.fighters import blow_price
 from app.apps.rpg.rules.combat.runtime_core import participant
 from app.apps.rpg.rules.interactions.equipment_runtime import worn_pieces
 from app.apps.rpg.rules.interactions.gear_properties import POINTS
@@ -36,9 +37,11 @@ def parts(simulation: Mapping[str, Any], combat: Mapping[str, Any] | None = None
 def begin(simulation: Mapping[str, Any], combat: dict[str, Any]) -> None:
     """The hero's turn comes round: their points, worked out once; what their last turn left them is over."""
     hero = participant(combat, "player")
-    for name in ("unspent", "guarding", "charging", "reacted"):
+    for name in ("unspent", "guarding", "charging", "reacted", "struck_by_hand"):
         hero.pop(name, None)
     made_of = parts(simulation, combat)
+    less = points.slowed(hero, sum(amount for _, amount in made_of), blow_price(simulation))
+    made_of += [("slowed", -less)] if less else []
     quickened.began(combat)
     most = sum(amount for _, amount in made_of)
     combat["hero_turn"] = {"max_points": most, "points_left": most, "parts": [list(part) for part in made_of],
@@ -73,6 +76,13 @@ def pay_whole(combat: dict[str, Any]) -> None:
     pay(combat, left(combat))
 
 
+def gives_back(combat: dict[str, Any], amount: int) -> int:
+    """Points given back, never above what the turn began with: how many."""
+    had = left(combat)
+    combat["hero_turn"]["points_left"] = min(most(combat), had + int(amount))
+    return left(combat) - had
+
+
 def blow(combat: dict[str, Any]) -> int:
     """The number of the blow about to be struck, in this turn."""
     turn = combat["hero_turn"]
@@ -85,9 +95,9 @@ def times(combat: Mapping[str, Any], what: str) -> int:
     return int(_d(record(combat).get("used")).get(what) or 0)
 
 
-def count(combat: dict[str, Any], what: str) -> None:
+def count(combat: dict[str, Any], what: str, *, by: int = 1) -> None:
     used = combat["hero_turn"].setdefault("used", {})
-    used[what] = int(used.get(what) or 0) + 1
+    used[what] = int(used.get(what) or 0) + int(by)
 
 
 def landed(combat: dict[str, Any], skill: str) -> None:
@@ -134,5 +144,5 @@ def view(combat: Mapping[str, Any]) -> dict[str, Any]:
             "first": not acted(combat), "end_defence": points.unspent(left(combat), most(combat))} if turn else {}
 
 
-__all__ = ["acted", "begin", "blow", "count", "end", "keep", "landed", "left", "left_words", "most", "parts", "pay",
+__all__ = ["acted", "begin", "blow", "count", "end", "gives_back", "keep", "landed", "left", "left_words", "most", "parts", "pay",
            "pay_whole", "record", "refusal", "times", "view"]

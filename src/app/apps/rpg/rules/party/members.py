@@ -35,8 +35,16 @@ def active_members(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def waiting_members(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """The members told to wait, each at their ``waiting_at``."""
-    return [row for row in all_members(simulation) if _s(row.get("waiting_at"))]
+    """The members told to wait, each at their ``waiting_at``; one who is held somewhere waits for nobody."""
+    held = held_members(simulation)
+    return [row for row in all_members(simulation) if _s(row.get("waiting_at")) and row.get("npc_id") not in held]
+
+
+def held_members(simulation: Mapping[str, Any]) -> frozenset[str]:
+    """The members held by somebody (stealth-and-intrigue.md, 15): neither with the hero nor waiting."""
+    from app.apps.rpg.foundation.state.captives_book import held
+
+    return frozenset(held(_sections.intrigue_of(simulation)))
 
 
 def member(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any] | None:
@@ -51,11 +59,30 @@ def relation(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 
 def bond(simulation: Mapping[str, Any], npc_id: str) -> int:
     """A member's bond: their trust with the hero, the relation row's one number (party.md, 2)."""
-    row = relation(simulation, npc_id)
-    try:
-        return int(row.get("trust") or row.get("score") or 0)
-    except (TypeError, ValueError):
-        return 0
+    from app.apps.rpg.rules.intrigue.esteem import own_trust
+
+    return own_trust(simulation, npc_id)
+
+
+def travelling(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
+    """What a member with the hero knows of the party, for their words: who else is in it, and how each of them stands,
+    in words. {} for anyone else. Asked how they were, a companion the hero had just patched up answered as a stranger
+    at a counter."""
+    from app.apps.rpg.foundation.state.reducer import member_need_words
+    from app.apps.rpg.rules.wording import health_words
+
+    def stands(row: Mapping[str, Any]) -> str:
+        return ", ".join(word for word in (health_words(int(row.get("hp") or 0), int(row.get("max_hp") or 0)),
+                                           *member_need_words(dict(row))) if word)
+
+    rows = active_members(simulation)
+    own = next((row for row in rows if row.get("npc_id") == npc_id), None)
+    if own is None:
+        return {}
+    told = {"how_they_are": stands(own),
+            "others_in_the_party": [{key: value for key, value in (("name", _s(row.get("name"))), ("how_they_are", stands(row)))
+                                     if value} for row in rows if row is not own]}
+    return {"with_the_hero": True, **{key: value for key, value in told.items() if value}}
 
 
 def limit(simulation: Mapping[str, Any]) -> int:
@@ -71,5 +98,5 @@ def person(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     return {**_d(_d(world.get("npcs")).get(npc_id)), **_d(_d(_sections.npc_index_of(simulation)).get(npc_id))}
 
 
-__all__ = ["DEFAULT_SIZE", "FRIEND", "WAITING_BOND_AFTER", "active_members", "all_members", "bond", "limit", "member", "relation",
-           "person", "waiting_members"]
+__all__ = ["DEFAULT_SIZE", "FRIEND", "WAITING_BOND_AFTER", "active_members", "all_members", "bond", "held_members", "limit", "member", "relation",
+           "person", "travelling", "waiting_members"]

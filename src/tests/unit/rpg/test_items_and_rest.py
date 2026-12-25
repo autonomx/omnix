@@ -7,7 +7,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.changes import ItemRemoved, RegardChanged
 from app.apps.rpg.rules.checks import check
 from app.apps.rpg.rules.interactions.items import GIFT_REGARD, drop_item, give_item, pick_up, use_item
-from app.apps.rpg.rules.rest import rest
+from app.apps.rpg.rules.rest import bed_held_told, rest
 
 
 def _campaign(*, hp=40, items=(), conditions=(), services=(), providers=None, offers=None, ground=None):
@@ -43,6 +43,25 @@ def test_a_potion_heals_a_share_of_strength_and_closes_a_wound() -> None:
     assert after["player_state"]["inventory_state"]["items"][0]["qty"] == 1
 
 
+def test_what_heals_is_used_on_a_companion_and_not_on_a_stranger() -> None:
+    patch = {**POTION, "item_id": "stim", "name": "Stim Patch"}
+    campaign = _campaign(items=[patch, BREAD])
+    campaign["simulation_state"]["player_state"]["party_state"] = {"companions": [
+        {"npc_id": "npc:ines", "name": "Ines", "hp": 2, "max_hp": 24, "status": "active",
+         "conditions": [{"kind": "wounded", "attack_penalty": 1, "rests_left": 2}]}]}
+    used = use_item(campaign["simulation_state"], "stim", on="npc:ines")
+    assert used.lines == ["You use the Stim Patch on Ines. It restores 5 health.", "The wound Ines carries closes."]
+    after = _after(campaign, used)["player_state"]
+    ines = after["party_state"]["companions"][0]
+    assert ines["hp"] == 7 and ines["conditions"] == [] and after["resources"]["hp"]["current"] == 40
+    assert after["inventory_state"]["items"][0]["qty"] == 1
+    stranger = use_item(campaign["simulation_state"], "stim", on="npc:tam")
+    assert stranger.refused and stranger.lines == ["You can use the Stim Patch on yourself or on those who travel with you."]
+    assert use_item(campaign["simulation_state"], "stim").lines == ["You use the Stim Patch. It restores 30 health."]
+    shared = use_item(campaign["simulation_state"], "item:bread", on="npc:ines")  # eaten with them: the hero's own
+    assert shared.lines == ["You eat the Lantern Bread. It eases your hunger."]
+
+
 def test_food_eases_hunger_and_other_things_cannot_be_used_like_that() -> None:
     campaign = _campaign(items=[BREAD, {"item_id": "rope", "name": "Rope", "qty": 1, "category": "tool"}])
     bread = use_item(campaign["simulation_state"], "item:bread")
@@ -67,7 +86,7 @@ def test_things_are_put_down_where_the_hero_stands_and_picked_up_again() -> None
 
 @pytest.mark.parametrize("kind", ["search", "notice"])
 def test_a_search_names_what_lies_where_the_hero_stands_and_nothing_from_elsewhere(kind) -> None:
-    nothing = "You look carefully, and there is nothing hidden here."
+    nothing = "Nothing stands out."
     campaign = _campaign(items=[BREAD])
     before = campaign["simulation_state"]
     before["world_items"]["by_location"]["loc:there"] = [dict(POTION)]
@@ -77,7 +96,7 @@ def test_a_search_names_what_lies_where_the_hero_stands_and_nothing_from_elsewhe
     found = check(after, kind, turn_key="t", difficulty=1)
     assert "Lying here: Lantern Bread." in found.lines and nothing not in found.lines
     missed = check(after, kind, turn_key="t", difficulty=99)
-    assert missed.band == "failure" and "You find nothing of note." in missed.lines
+    assert missed.band == "failure" and "Nothing stands out." in missed.lines
     assert not any("Lantern Bread" in line for line in missed.lines)
 
 
@@ -91,10 +110,14 @@ def test_a_night_in_a_room_paid_for_restores_uses_the_room_and_is_a_full_rest() 
             "label": "A night's lodging"}
     campaign = _campaign(hp=40, services=[room], providers=INN, offers=ROOM_OFFER,
                          conditions=[{"kind": "battered"}, {"kind": "wounded", "rests_left": 2}])
+    # The Vesper-9 playthrough: the keeper named the price again for a bunk the hero had already.
+    assert bed_held_told(campaign["simulation_state"], "npc:orik").startswith("a night's lodging is the hero's already")
+    assert not bed_held_told(campaign["simulation_state"], "npc:else")
     outcome = rest(campaign["simulation_state"], "sleep")
     assert outcome.kind == "room" and outcome.minutes == 480
     after = _after(campaign, outcome)
     assert after["survival"]["fatigue"] == 10 and after["player_state"]["resources"]["hp"]["current"] == 70
+    assert not bed_held_told(after, "npc:orik")
     assert after["active_services"][0]["status"] == "consumed" and after["player_state"]["rest_point"] == "loc:here"
     assert after["player_state"]["conditions"] == [{"kind": "wounded", "rests_left": 1}]
 
@@ -102,7 +125,18 @@ def test_a_night_in_a_room_paid_for_restores_uses_the_room_and_is_a_full_rest() 
 def test_no_sleeping_in_the_street_where_rooms_are_rented_but_camping_in_the_wild() -> None:
     village = _campaign(providers=INN, offers=ROOM_OFFER)
     refused = rest(village["simulation_state"], "sleep")
-    assert refused.refused and refused.lines == ["You have no room here to sleep in. Orik offers a night's lodging."]
+    assert refused.refused and refused.lines == ["You have no room here to sleep in. Orik offers a night's lodging. You can also sleep rough."]
+    priced = {"npc:orik": [{**ROOM_OFFER["npc:orik"][0], "price": {"silver": 5}}]}
+    refused = rest(_campaign(providers=INN, offers=priced)["simulation_state"], "sleep")
+    assert refused.lines == ["You have no room here to sleep in. Orik offers a night's lodging for 5 silver. You can also sleep rough."]
+    owed = _campaign(providers=INN, offers=priced)["simulation_state"]
+    owed["world_model"]["fact_effects"] = [{"waive": {"provider": "npc:orik", "offer": "night", "why": "a welcome"}}]
+    assert rest(owed, "sleep").lines == [
+        "You have no room here to sleep in. Orik offers a night's lodging for nothing: a welcome. You can also sleep rough."]
+    owed["world_model"]["npcs"], owed["present_npc_state"] = {"npc:orik": {"name": "Orik"}}, {"present_npc_ids": []}
+    assert rest(owed, "sleep").lines == [  # a hero past midnight was offered the rooms of eight people asleep
+        "You have no room here to sleep in. No one who lets a bed here is about at this hour. You can also sleep rough."]
+    assert rest(owed, "camp").kind == "camp"
     camp = rest(_campaign()["simulation_state"], "camp")
     assert camp.kind == "camp" and _after(_campaign(), camp)["player_state"]["rest_point"] == "loc:here"
     short = rest(_campaign()["simulation_state"], None)
@@ -150,3 +184,76 @@ def test_a_nights_sleep_lasts_until_morning_and_never_less_than_eight_hours() ->
     assert slept(1440 + 20 * 60 + 36) == 11 * 60 + 24  # 20:36 to 08:00
     assert slept(1440 + 2 * 60) == 480  # 02:00: eight hours, to 10:00
     assert slept(1440 + 14 * 60) == 480  # an afternoon's: eight hours
+    assert slept(1440 + 18 * 60 + 25) == 10 * 60 + 35  # early to bed: to first light, not to 02:25
+
+
+def test_a_sleep_to_a_named_hour_lasts_until_it() -> None:
+    """"I sleep till morning" at ten to six in the evening woke the hero at two in the night."""
+    campaign = _campaign(hp=20)
+    campaign["simulation_state"]["environment"] = {"absolute_minutes": 17 * 60 + 50}
+    assert rest(campaign["simulation_state"], "camp", 7).minutes == 13 * 60 + 10
+
+
+def _asked(at: int, how: str, hour: int):
+    """A sleep or a rest begun at minute ``at`` of the second day, to ``hour``: refused with no change and no time."""
+    campaign = _campaign(hp=20)
+    campaign["simulation_state"]["environment"] = {"absolute_minutes": 1440 + at}
+    outcome = rest(campaign["simulation_state"], how, hour)
+    if outcome.refused:
+        assert not outcome.changes and outcome.minutes == 0 and outcome.offers
+        for offer in outcome.offers:  # what is offered is something the rule takes as offered, to the minute it says
+            if offer.act != "wait":
+                done = rest(campaign["simulation_state"], offer.act, offer.until_hour, offer.minutes)
+                assert not done.refused and (1440 + at + done.minutes) % 1440 == offer.ends, offer
+    return outcome
+
+
+def test_a_sleep_to_an_hour_too_far_off_is_refused_with_what_can_be_done() -> None:
+    """"I sleep until 8 tomorrow morning", said at eleven, slept the day away and woke them at seven that evening, and
+    said so only then."""
+    noon = _asked(12 * 60, "camp", 8)
+    assert noon.lines == ["08:00 is 20 hours away, and you can sleep no longer than 18 hours at once: you have not "
+                          "slept yet. You can sleep now and wake at 20:00, or wait until 21:00 and sleep until 08:00 "
+                          "from then."]
+    assert [(offer.act, offer.until_hour) for offer in noon.offers] == [("camp", None), ("wait", 21)]
+    evening = _asked(17 * 60 + 50, "camp", 17)  # nearly a whole day: waiting until nine still leaves twenty hours
+    assert [offer.act for offer in evening.offers] == ["camp"]
+    night = _asked(22 * 60, "camp", 8)
+    assert not night.refused and night.minutes == 600 and "through the night" in night.lines[0]
+
+
+def test_a_sleep_to_an_hour_too_near_is_refused_with_when_they_would_wake() -> None:
+    early = _asked(60, "sleep", 6)
+    assert early.lines == ["06:00 is only 5 hours away, and a night's sleep takes 8 hours: you have not slept yet. You "
+                           "can sleep and wake at 09:00, or only rest until 06:00."]
+    assert [(offer.act, offer.minutes) for offer in early.offers] == [("camp", 480), ("while", 300)]
+    late = _asked(22 * 60 + 16, "sleep", 6)
+    assert late.lines[0].startswith("06:00 is a little less than 8 hours away, and a night's sleep takes 8 hours")
+    assert [offer.act for offer in _asked(23 * 60, "sleep", 6).offers] == ["camp"]  # seven hours: no rest is that long
+
+
+def test_a_rest_of_a_named_length_lasts_that_long_wherever_it_is_taken() -> None:
+    """"We go home and rest for two hours", at ten to eight in the morning, was eight hours "through the night"."""
+    campaign = _campaign(hp=20)
+    simulation = campaign["simulation_state"]
+    simulation["environment"] = {"absolute_minutes": 1440 + 7 * 60 + 50}
+    simulation["player_state"].setdefault("survival", {})["fatigue"] = 80
+    for how in ("while", "sleep", "camp"):
+        short = rest(simulation, how, None, 120)
+        assert short.minutes == 120 and short.kind == "while" and "You rest a while (2 hours)." in short.lines[0]
+    assert rest(simulation, "while", None, 20).lines[0].startswith("You rest a while (20 minutes).")
+    night = rest(simulation, "camp", None, 10 * 60)
+    assert night.minutes == 600 and "sleep the day away" in night.lines[0]
+
+
+def test_a_rest_to_a_named_hour_lasts_to_it_or_says_when_it_ends() -> None:
+    """"We rest here until 8 in the morning", said at 04:22, was an hour, with no word of eight."""
+    campaign = _campaign(hp=20)
+    simulation = campaign["simulation_state"]
+    simulation["environment"] = {"absolute_minutes": 1440 + 4 * 60 + 22}
+    short = rest(simulation, "while", 8)
+    assert short.minutes == 218 and short.kind == "while" and "You are up again" not in short.lines[0]
+    long = _asked(4 * 60 + 22, "while", 14)
+    assert long.refused and "You can rest until 10:22, or sleep rough until 14:00." in long.lines[0]
+    assert [(offer.act, offer.until_hour) for offer in long.offers] == [("camp", 14), ("while", None)]
+    assert [offer.act for offer in _asked(12 * 60, "while", 8).offers] == ["while"]  # twenty hours: no sleep keeps it

@@ -137,6 +137,24 @@ def test_a_heal_between_blows_holds_in_the_fight() -> None:
     assert 40 <= advanced.combat_state["participants"]["player"]["hp"] <= 45  # healed, then a troll's blow or two
 
 
+def test_a_look_at_a_foe_in_a_fight_says_how_it_stands_at_no_cost() -> None:
+    from app.apps.rpg.rules.combat.ways_out import how_it_stands
+    from app.apps.rpg.rules.player.requests import status
+
+    look = IntentCandidate(family="look", confidence=0.9, target_id="creature:troll", target_kind="creature")
+    assert (plan_action(look, fighting=True).mechanic, plan_action(look, fighting=True).reason) == ("fight", "sizing_up")
+    foe = {"side": "enemy", "status": "active", "name": "Troll", "hp": 7, "max_hp": 9, "armor": 2,
+           "definition_id": "creature:troll"}
+    simulation = _document()["simulation_state"]
+    simulation["ecology"] = {"bestiary": {"creature:troll": {"met": 1, "learned": "Fire"}}}
+    simulation["combat_state"] = {"active": True, "hero_turn": {"points_left": 3, "max_points": 8}, "participants": {
+        "player": {"side": "party", "status": "active", "name": "You", "hp": 40, "max_hp": 50}, "enemy:1": foe}}
+    said = how_it_stands(simulation)
+    assert said == ("You have 40 of 50 health. Troll: 7 of 9 health; weak to fire, it wears armour that turns part of each"
+                    " blow. You have 3 points left this turn.")
+    assert "Troll: 7 of 9 health" in " ".join(status(simulation, ("progress",)).lines)  # "how is the fight going?"
+
+
 def test_in_a_fight_the_hero_strikes_flees_or_uses_something_and_nothing_else() -> None:
     def reading(family: str, **fields: Any) -> IntentCandidate:
         return IntentCandidate(family=family, confidence=0.95, reason=family, **fields)
@@ -146,6 +164,9 @@ def test_in_a_fight_the_hero_strikes_flees_or_uses_something_and_nothing_else() 
     assert plan_action(reading("use_item", target_id="item:potion", target_kind="item"), fighting=True).reason == "in_fight"
     assert plan_action(reading("move", target_id="loc:inn", target_kind="place"), fighting=True).reason == "busy"
     assert plan_action(reading("use_item"), fighting=True).reason == "nothing_to_use"  # the last potion gone
+    from app.apps.rpg.rules.intent.reading import ReadingSlots
+    threat = reading("talk", target_id="npc:x", target_kind="person", slots=ReadingSlots(manner="threatening"))
+    assert plan_action(threat, fighting=True).reason == "intimidate"  # a threat to those barring the way
     assert plan_action(reading("status"), fighting=True).mechanic == "status"
 
 

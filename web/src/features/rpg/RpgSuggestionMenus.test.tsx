@@ -29,6 +29,14 @@ describe('RpgSuggestionMenus in a fight (action-points.md, 8)', () => {
       .toHaveAttribute('title', 'Attack the Echo Wolf. Uses 1 arrow (14 left).');
   });
 
+  it('shows whom a power’s area catches', () => {
+    const burst = { ...strike, label: 'Use Fireball on the wolf', catches: 'Catches the wolf, and the troll by half' };
+    render(<RpgSuggestionMenus actions={[burst]} onAction={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Use Fireball on the wolf, 4 points, Catches the wolf, and the troll by half' }))
+      .toHaveAttribute('title', 'Use Fireball on the wolf. Catches the wolf, and the troll by half.');
+    expect(screen.getByText('Catches the wolf, and the troll by half')).toBeInTheDocument();
+  });
+
   it('dims one the hero can’t pay for, and says why when it is pressed', () => {
     const onAction = vi.fn();
     render(<RpgSuggestionMenus actions={[strike, charge]} onAction={onAction} />);

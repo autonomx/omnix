@@ -23,7 +23,7 @@ belong to, and it ends.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
@@ -32,6 +32,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import (
     MarketGoodsMoved,
+    OtherActCommitted,
     StateChange,
     TroubleSettled,
     UndertakingEnded,
@@ -39,6 +40,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state.undertakings_book import pot_of
 from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.rules.unfound import open_places
 
 KIND = "burgle"
 ANSWERS = ("owes", "short")
@@ -80,7 +82,7 @@ def targets(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list
     own = {npc_id, *K.close_kin(simulation, npc_id)}
     children = K.minors(simulation)  # nothing with a child as victim (section 7)
     found = []
-    for place in sorted(_d(world.get("locations"))):
+    for place in sorted(open_places(world)):
         if M.settlement_of(simulation, place) != settlement or not P.has_strongbox_at(simulation, place):
             continue
         if own & {P.box_owner(simulation, place), *P.household(world, place)} or P.box_owner(simulation, place) in children:
@@ -107,13 +109,13 @@ def _partner(simulation: Mapping[str, Any], npc_id: str, settlement: str, day: i
     from app.apps.rpg.rules.occupation import workmates
     from app.apps.rpg.rules.undertakings.bent import character_of
     from app.apps.rpg.rules.undertakings.choose import busy
-    from app.apps.rpg.rules.undertakings.people import never_picked, residents
+    from app.apps.rpg.rules.undertakings.people import residents, unasked
 
     rng = rng_for(_seed(simulation), day, "undertakings:partner", stable_sub_index(key))
     if rng.randrange(100) >= F.BURGLE_PARTNER_IN:
         return ""
     near = {*K.close_kin(simulation, npc_id), *workmates(simulation, npc_id)}
-    never = never_picked(simulation, lawless=True) | busy(simulation) | {npc_id}
+    never = unasked(simulation, lawless=True) | busy(simulation) | {npc_id}
     fit_ones = [npc for npc in residents(simulation).get(settlement, []) if npc in near and npc not in never
                 and fit(character_of(simulation, npc))]
     return fit_ones[rng.randrange(len(fit_ones))] if fit_ones else ""
@@ -236,6 +238,8 @@ def follows(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
             if share:
                 transfers.append({"from": pot, "to": market_trade.household_of_person(
                     simulation, npc, _book.households_of(settlement)), "amount": share, "why": "a haul shared"})
+        if rest and not takers:  # nobody is left in it to share with
+            transfers.append({"from": pot, "to": _book.households_of(settlement), "amount": rest, "why": "a haul shared"})
         out.append(MarketGoodsMoved(transfers=transfers))
         if trouble.get("state") == "open" and (owed >= int(trouble.get("sum") or 0) or _s(trouble.get("kind")) == "short"):
             out.append(TroubleSettled(trouble_id=_s(trouble.get("id")), how="paid" if owed else "answered", day=today))
@@ -317,8 +321,15 @@ def at_window(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], min
     open the lock; a box already emptied gives nothing. Each but the watch leaves its people wondering about the
     hero, if they had reason to. ``hero``: ``part`` when the hero is there in it, ``watching`` when they lie in wait
     (section 11)."""
-    changes = _settled_at(simulation, undertaking, minute, since)
+    changes = seen_by(_settled_at(simulation, undertaking, minute, since), hero)
     return [*changes, *_with_hero(simulation, undertaking, changes, minute, hero)]
+
+
+def seen_by(changes: Sequence[StateChange], hero: str) -> list[StateChange]:
+    """The act marked as one the hero saw, when they were there for it: they may speak at its doer's hearing
+    (stealth-and-intrigue.md, section 13)."""
+    return [change.model_copy(update={"act": {**change.act, "hero_saw": True}})
+            if hero and isinstance(change, OtherActCommitted) else change for change in changes]
 
 
 def _settled_at(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], minute: int, since: int

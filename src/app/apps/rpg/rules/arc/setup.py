@@ -49,15 +49,19 @@ def checked_main_story(raw: Mapping[str, Any], canon: Mapping[str, Any]) -> dict
     if force_id not in ids:
         raise ArcRefused(f"the force {force_id!r} is none of the world's factions, people or pressures")
     quests = {_s(_d(row).get("id")) for row in _l(canon.get("quests"))}
+    # The quests a ward stops, where the world has any (powers.md, 10): a player may never have the power that opens it.
+    stopped = _d(canon.get("stopped"))
     opening = [_s(quest) for quest in _l(raw.get("opening")) if _s(quest)]
     if any(quest not in quests for quest in opening):
         raise ArcRefused("an opening quest is none of the world's quests")
+    if held := next((quest for quest in opening if quest in stopped), ""):
+        raise ArcRefused(f"the opening quest {held!r} cannot be done: {_s(stopped[held])}, and there is no other way to it")
     # Each of the world's openings may have its own way in, at its own place (Q-144): its scenario's id, then quests.
     # World Forge's form does not edit them, so a quest the world no longer has is dropped, not refused: a stale one
     # never blocks the form's save or the story at launch, and an opening left with none starts on ``opening``.
     stored = _d(raw.get("openings"))
     kept = {key: own for key in sorted(_s(key) for key in stored if _s(key))
-            if (own := [_s(quest) for quest in _l(stored.get(key)) if _s(quest) in quests])}
+            if (own := [_s(quest) for quest in _l(stored.get(key)) if _s(quest) in quests and _s(quest) not in stopped])}
     openings = dict(list(kept.items())[:OPENINGS_MOST])
     facts = {_s(key) for row in _l(canon.get("fact_effects")) for key in _d(_d(row).get("when"))}
     epic = [_s(fact) for fact in _l(raw.get("epic_facts")) if _s(fact)]
@@ -125,11 +129,13 @@ def withheld_offers(simulation: Mapping[str, Any]) -> tuple[list[StateChange], l
     """A seed held back with no giver (Q-118), offered once: from the turn after the main thread's act 1 ended (or
     the thread itself did, as when the player lets it go), the first turn the hero is at one of its places."""
     from app.apps.rpg.rules.arc.threads import threads
+    from app.apps.rpg.rules.finds import quests_waiting
     from app.apps.rpg.rules.routines import hero_location
 
     here = hero_location(simulation)
     world = _d(_sections.world_model_of(simulation))
     logged = {_s(_d(row).get("quest_id") or _d(row).get("id")) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))}
+    logged |= quests_waiting(simulation)  # an old story opens these, whatever becomes of the main one
     changes: list[StateChange] = []
     lines: list[str] = []
     for row in threads(simulation):

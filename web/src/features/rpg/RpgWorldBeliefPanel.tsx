@@ -5,7 +5,7 @@ import { rpgWorldPlaySectionsClient, type RpgPlaySectionsDraft, type RpgPlaySect
 type Block = Record<string, unknown>;
 const PARTS: Array<[key: 'creeds' | 'cultures' | 'places', label: string, empty: unknown]> = [
   ['creeds', 'Creeds (a list: id, name, kind, tenets, taboos, rites, penances, days, places, sanctuary…)', []],
-  ['cultures', 'Cultures (a list: id, name, hospitality, outsiders, naming, taboos, funeral, festivals…)', []],
+  ['cultures', 'Cultures (a list: id, name, hospitality, outsiders, naming, taboos, funeral, festivals, each with its contest’s game and prize…)', []],
   ['places', 'Places (by settlement or region id: the creeds’ shares in thousandths, and the culture)', {}],
 ];
 

@@ -17,6 +17,7 @@ from .rpg_game_master_routes import register_rpg_game_master_routes
 from .rpg_model_call_routes import register_rpg_model_call_routes
 from .rpg_narration_take_routes import register_rpg_narration_take_routes
 from .rpg_geometry_patch_routes import register_rpg_geometry_patch_routes
+from .rpg_games_routes import register_rpg_games_routes
 from .rpg_grid_performance_routes import register_rpg_grid_performance_routes
 from .rpg_lore_link_routes import register_rpg_lore_link_routes
 from .rpg_lore_review_routes import register_rpg_lore_review_routes
@@ -29,6 +30,8 @@ from .rpg_progression_tree_routes import register_rpg_progression_tree_routes
 from .rpg_progressive_map_routes import register_rpg_progressive_map_routes
 from .rpg_session_routes import register_rpg_session_routes
 from .rpg_tactical_spatial_routes import register_rpg_tactical_spatial_routes
+from .rpg_title_routes import register_rpg_title_routes
+from .rpg_trades_routes import register_rpg_trades_routes
 from .rpg_world_authoring_routes import register_rpg_world_authoring_routes
 from .rpg_world_bundle_routes import register_rpg_world_bundle_routes
 from .rpg_world_deletion_routes import register_rpg_world_deletion_routes
@@ -47,6 +50,7 @@ def create_rpg_routes_router(context: FeatureContext) -> APIRouter:
     state = context.runtime_state
     for register_routes in (
         register_rpg_debug_routes,
+        register_rpg_title_routes,
         register_rpg_game_master_routes,
         register_rpg_model_call_routes,
         register_rpg_narration_take_routes,
@@ -62,6 +66,8 @@ def create_rpg_routes_router(context: FeatureContext) -> APIRouter:
         register_rpg_progression_tree_routes,
         register_rpg_bestiary_routes,
         register_rpg_picture_routes,
+        register_rpg_trades_routes,
+        register_rpg_games_routes,
         register_rpg_world_bundle_routes,
         register_rpg_world_sharing_routes,
         register_rpg_world_routes,

@@ -64,7 +64,7 @@ def test_one_time_effects_fire_when_their_condition_comes_to_hold_and_a_band_cha
     after, made, lines = _decided(_document(effects), 0)
     assert c.StandingChanged(group_id=CROWN, delta=30, source="engine") in made
     assert any(isinstance(change, c.QuestOffered) and change.quest_id == "quest:later" for change in made)
-    assert "The Crown now regards you as respected." in lines
+    assert "The Crown now regards you with respect." in lines
     assert after["simulation_state"]["group_standing"] == {CROWN: 30}
     _, again, _ = _led(after, [])
     assert again == []  # nothing new holds: nothing fires again
@@ -155,6 +155,21 @@ def test_a_fact_can_replace_a_persons_day_or_send_them_away() -> None:
     assert whereabouts(simulation, clock(simulation))["npc:princess"].location_id == "location:x"
     broken, _, _ = _decided(document, 1)
     assert whereabouts(broken["simulation_state"], clock(simulation))["npc:princess"].location_id == ""  # gone
+
+
+def test_a_fact_can_keep_somebody_to_certain_hours() -> None:
+    from app.apps.rpg.rules.quest.layers import out_of_world
+
+    evenings = {"npc": "npc:princess", "location": "location:dock", "from_hour": 22, "to_hour": 2}
+    assert FactEffect.model_validate({"when": {"engine": "broken"}, "whereabouts": evenings}).whereabouts
+    with pytest.raises(ValueError):
+        FactEffect.model_validate({"when": {"engine": "broken"}, "whereabouts": {**evenings, "to_hour": None}})
+    document = _document([{"when": {"engine": "broken"}, "whereabouts": evenings}])
+    simulation = _decided(document, 1)[0]["simulation_state"]
+    at = {hour: rule.moved_people(simulation, hour * 60)["npc:princess"][0] for hour in (1, 2, 12, 22, 23)}
+    assert at == {1: "location:dock", 2: "", 12: "", 22: "location:dock", 23: "location:dock"}
+    simulation["world_model"].setdefault("npcs", {})["npc:princess"] = {"name": "The princess"}
+    assert not out_of_world(simulation, "npc:princess")  # nobody finds them by day, and they aren't gone
 
 
 def test_a_fact_written_pulls_a_pressure_lever() -> None:

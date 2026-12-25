@@ -47,6 +47,13 @@ def test_an_oversized_reply_drops_what_is_unread_and_keeps_its_outcome() -> None
     assert outcome.applied_changes == ()  # a change's own state is its bulk; it is whole or absent
 
 
+def test_an_oversized_reply_the_storyteller_still_writes_shows_the_games_own_words() -> None:
+    """A long campaign's every streamed turn opened with "The turn completed, but its presentation was shortened"."""
+    reply = {**_reply(20_000), "visible_response": {"plain_text": "", "status": "pending"}}
+    kept = enforce_turn_response_budget(reply, max_bytes=20_000)
+    assert kept["visible_response"]["plain_text"] == kept["response"] == "You set out along the road."
+
+
 def test_the_last_resort_fallback_still_carries_the_outcome() -> None:
     reply = _reply(20_000)
     reply["visible_response"] = {"narration": "n" * 30_000}  # compacted, still over: the fallback's turn

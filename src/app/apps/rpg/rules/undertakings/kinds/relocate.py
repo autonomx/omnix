@@ -29,21 +29,22 @@ def weight(character: Any) -> int:
 
 
 def takes(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> bool:
+    from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules.crime.others import held_now
     from app.apps.rpg.rules.word.reputation import person_settlement
 
     if _s(trouble.get("kind")) == "wants_out":
         return True
     about, who = _s(trouble.get("about")), _s(trouble.get("who"))
-    return (about.startswith("npc:") and about not in held_now(simulation, int(trouble.get("since") or 0))
+    return (K.is_person(simulation, about) and about not in held_now(simulation, int(trouble.get("since") or 0))
             and person_settlement(simulation, about) == person_settlement(simulation, who))
 
 
 def _closest(simulation: Mapping[str, Any], npc_id: str, people: list[str]) -> list[str]:
     from app.apps.rpg.rules.social import ties
-    from app.apps.rpg.rules.undertakings.people import never_picked
+    from app.apps.rpg.rules.undertakings.people import unasked
 
-    never = never_picked(simulation, lawless=False) | {npc_id}
+    never = unasked(simulation, lawless=False) | {npc_id}
     return sorted((one for one in people if one not in never), key=lambda one: (-ties.warmth(simulation, npc_id, one),
                                                                              -ties.warmth(simulation, one, npc_id),
                                                                              one))
@@ -55,12 +56,16 @@ def destinations(simulation: Mapping[str, Any], npc_id: str, settlement: str) ->
     from app.apps.rpg.foundation.state import coin_book as B
     from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules.economy import market_trade
+    from app.apps.rpg.rules.politics.effective import quarantined
     from app.apps.rpg.rules.social import ties
     from app.apps.rpg.rules.undertakings.people import residents
 
+    shut = quarantined(simulation)  # no one plans a move through a quarantine's gates (disease-and-medicine.md, 7)
+    if settlement in shut:
+        return []
     kin = set(K.close_kin(simulation, npc_id))
     book = market_trade.book_of(simulation)
-    return [place for place, people in residents(simulation).items() if place != settlement
+    return [place for place, people in residents(simulation).items() if place != settlement and place not in shut
             and B.part_of(book, B.households_of(place)) and any(one in kin or ties.warmth(simulation, one, npc_id) >= 1 for one in people)]
 
 
@@ -73,10 +78,10 @@ def successor(simulation: Mapping[str, Any], keeper: str, settlement: str) -> st
     from app.apps.rpg.rules.acquaintance import household
     from app.apps.rpg.rules.aspirations import nature as N
     from app.apps.rpg.rules.occupation import jobs_of
-    from app.apps.rpg.rules.undertakings.people import never_picked, residents
+    from app.apps.rpg.rules.undertakings.people import residents, unasked
 
     jobs = jobs_of(simulation)
-    never = never_picked(simulation, lawless=False) | K.minors(simulation)
+    never = unasked(simulation, lawless=False) | K.minors(simulation)
     for one in sorted(residents(simulation).get(settlement) or ()):
         if one == keeper or one in never or N.keeps_counter(simulation, one) or not household(simulation, keeper, one):
             continue
@@ -109,8 +114,9 @@ def may_leave(simulation: Mapping[str, Any], npc_id: str, settlement: str, day: 
     from app.apps.rpg.rules.homes import living, room_to_move
 
     from app.apps.rpg.rules.brokers import state as broker_state
+    from app.apps.rpg.rules.health.sick import laid_up
 
-    if not room_to_move(simulation, npc_id):
+    if npc_id in laid_up(simulation, day) or not room_to_move(simulation, npc_id):
         return False
     if broker_state.worker_of(simulation, npc_id)[0]:  # a broker's floor is in their town (as a counter keeper)
         return False
@@ -169,6 +175,10 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
         return []
     leader, settlement = T.leader(undertaking), _s(undertaking.get("settlement"))
     place = _s(_d(undertaking.get("aim")).get("to"))
+    from app.apps.rpg.rules.politics.effective import quarantined
+
+    if {place, settlement} & quarantined(simulation, today):  # its gates shut: they wait for them to open
+        return []
     if not may_leave(simulation, leader, settlement, today):  # someone else went first this month, or so
         return T.ended(undertaking, today, "dropped", {"stayed": True})
     from app.apps.rpg.rules.aspirations import nature as N

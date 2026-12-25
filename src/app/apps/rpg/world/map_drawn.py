@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 import threading
 import time
 from collections.abc import Callable, Mapping
@@ -23,6 +22,9 @@ from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.sections import LocationSection
+from app.apps.rpg.rules.places import rooms
+from app.apps.rpg.rules.places.plots import held_lots
+from app.apps.rpg.rules.unfound import open_places
 from app.apps.rpg.world.map_atlas import AtlasLore, AtlasPlace, MapAtlas, atlas_document, stored_atlas, venue_of_part
 from app.apps.rpg.world.map_atlas_assembler import (
     INTERIOR_PREFIX,
@@ -35,6 +37,7 @@ from app.apps.rpg.world.map_atlas_assembler import (
     settlement_map_id,
     world_map_definition,
 )
+from app.apps.rpg.world.map_condition import condition_markers, drawn_ruins, ruin_plan, town_markers
 from app.apps.rpg.world.map_contracts import MapDefinition, MapMarker, MapObjectDefinition, MapOverlay, MapRouteOverlay
 from app.apps.rpg.world.map_geography import WorldGeography
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
@@ -43,9 +46,19 @@ from app.apps.rpg.world.map_interior_assembler import interior_map_definition
 from app.apps.rpg.world.map_site_plans import WAYSIDE, site_plan, wayside_plan
 from app.apps.rpg.world.map_wayside import WaysidePlace, wayside_place, wayside_spot
 from app.apps.rpg.world.map_people import GridStanding, people_at_home, people_in_room, people_on_ground
+from app.apps.rpg.world.map_raised import (
+    RAISED_TAG,
+    base_graph,
+    free_lots,
+    listed,
+    lot_role as _role_of,
+    lots_of,
+    told_of,
+    with_raised,
+)
 from app.apps.rpg.world.map_repository import MapDefinitionNotFound, MapDefinitionRepository
 from app.apps.rpg.world.map_serialization import with_definition_revision
-from app.apps.rpg.world.world_graph import RpgRegionGraph
+from app.apps.rpg.world.world_graph import RpgRegionGraph, travel_minutes
 from app.apps.rpg.world.map_world_integration import (
     CanonicalWorldMapModel,
     canonical_world_map_model,
@@ -57,26 +70,6 @@ if TYPE_CHECKING:  # a type only: the design checker loads with the stored desig
     from app.apps.rpg.world.map_interior_design import InteriorDesign
 
 _ROUTE_STATUSES = {"open", "blocked", "locked", "unknown"}
-
-
-def shut_markers(definition: MapDefinition, simulation: Mapping[str, Any], visible: set[str]
-                 ) -> tuple[MapMarker, ...]:
-    """A mark on each place of a town the hero may not walk into now (crime-and-law.md, 6): a home, a shop after its
-    hours, a restricted place; labelled with why, and "locked" while its lock holds."""
-    from app.apps.rpg.rules.crime.places import mark
-
-    words = {"private": "Private", "shop": "Shut", "restricted": "Restricted"}
-    out = []
-    for item in definition.objects:
-        if item.id not in visible or not item.location_id:
-            continue
-        marked = mark(simulation, item.location_id)
-        if not marked or not marked.get("shut"):
-            continue
-        label = words.get(str(marked.get("access")), "Shut") + (", locked" if marked.get("locked") else "")
-        out.append(MapMarker(id=f"marker:shut:{item.id}", kind="shut", x=item.x, y=item.y, object_id=item.id,
-                             label=label))
-    return tuple(out)
 
 
 class LazyMapRepository(MapDefinitionRepository):
@@ -131,6 +124,8 @@ class DrawnMaps:
     can_design: bool = True  # a model is there to design a place: else none is marked as on its way
     own_grids: frozenset[str] = frozenset()  # places the world gives a grid of their own (authored, or EV-10 rooms)
     authored: Mapping[str, GridMapDefinition] = field(default_factory=dict)  # place -> its authored grid (Q-77)
+    ruins: frozenset[str] = frozenset()  # drawn as ruins: known to be, or where the hero is
+    held: Mapping[str, tuple[int, ...]] = field(default_factory=dict)  # a town's lots that open works hold
     _grounds: frozenset[str] | None = field(default=None, init=False, repr=False)
     _waysides: dict[str, WaysidePlace | None] = field(default_factory=dict, init=False, repr=False)
 
@@ -210,9 +205,9 @@ class DrawnMaps:
         if self.wayside(location_id) is not None:
             return WAYSIDE
         place = self.atlas.place(location_id)
-        if place is None or place.role or location_id not in self.grounds() or self.ground_grid(location_id):
+        if place is None or location_id not in self.grounds() or self.ground_grid(location_id):
             return ""
-        return place.site or "landmark"
+        return place.ground
 
     def ground_grid(self, location_id: str) -> GridMapDefinition | None:
         """The world's own grid a site's ground is drawn from (Q-77), or ``None`` for any other place. That grid is
@@ -281,8 +276,11 @@ class DrawnMaps:
         elif definition.level == "settlement":  # a town's made people at home, in its houses (population.md)
             people = people_at_home(definition, _sections.simulation_state_of(session) or {},
                                     map_id.removeprefix("settlement:generated:"))
-        if definition.level == "settlement":  # its shut and private places, and whether their locks hold (crime 6)
-            people = (*people, *shut_markers(definition, _sections.simulation_state_of(session) or {}, set(visible)))
+        simulation = _sections.simulation_state_of(session) or {}
+        if definition.level == "settlement":  # its shut and private places, whether their locks hold (crime 6), and
+            people = (*people, *town_markers(definition, simulation, set(visible), here))  # what isn't sound
+        elif definition.level != "interior":
+            people = (*people, *condition_markers(definition, simulation, set(visible), here))
         markers = (*((MapMarker(id="marker:player", kind="player", x=hero[0], y=hero[1],
                                 object_id=player.id if player is not None else None, label="You"),)
                      if hero is not None else ()), *people)
@@ -362,37 +360,44 @@ class DrawnMaps:
         return None
 
     def _town(self, town_id: str) -> MapDefinition:
-        """The settlement assembler's town, with the world's own buildings on its lots and every building's inside."""
+        """The settlement assembler's town, with its named buildings on its lots and every building's inside."""
         base = settlement_definition(self.model, self.model.graph.locations[town_id])
-        lots = sorted((item for item in base.objects if item.id.startswith("building:")), key=lambda item: item.id)
-        named: dict[str, str] = {}  # lot object id -> place id
-        for place in sorted(self.atlas.buildings_in(town_id), key=lambda item: item.location_id):
-            free = [item for item in lots if item.id not in named]
-            same = [item for item in free if _role_of(item) == place.role]
-            if free:
-                named[(same or free)[0].id] = place.location_id
+        lots = lots_of(base.objects, self.atlas, self.model.graph, town_id, self.held.get(town_id, ()))
         objects = []
         for item in base.objects:
-            if item.id in named:
-                place_id = named[item.id]
+            if item.id in lots.named:
+                place_id = lots.named[item.id]
                 role = self.atlas.place(place_id).role  # type: ignore[union-attr]
-                tags = ("named", role, *[tag for tag in item.tags if tag.startswith("zone:")])
+                tags = ("named", role, *[tag for tag in item.tags if tag.startswith("zone:")],
+                        *([RAISED_TAG] if item.id in lots.raised else []))
                 # The lot keeps its object id: a turn's stored map state names objects by it.
                 item = replace(item, location_id=place_id,
                                label=self.names.place(place_id), description=self.names.place(place_id),
                                child_map_id=INTERIOR_PREFIX + place_id, tags=tags)
             elif item.id.startswith("building:"):
-                item = replace(item, child_map_id=f"{INTERIOR_PREFIX}{town_id}:{_lot_index(item)}")
+                item = replace(item, child_map_id=f"{INTERIOR_PREFIX}{town_id}:{item.id.split(':')[-2]}")
             elif item.kind == "gate" and item.location_id:
                 item = replace(item, label=f"Road to {self.names.place(item.location_id)}")
             objects.append(item)
+        objects += [listed(town_id, place_id, number, name=self.names.place(place_id),
+                           child_map_id=INTERIOR_PREFIX + place_id, role=self.atlas.place(place_id).role)  # type: ignore[union-attr]
+                    for number, place_id in enumerate(lots.unplaced)]
         return with_definition_revision(replace(base, objects=tuple(objects), art_style=self.atlas.art_style))
+
+    def free_lots(self, town_id: str, *, homes_last: bool = False) -> list[tuple[int, str]] | None:
+        """The lots of a town with nothing on them, each with what it is by, as the hero knows the town; ``None`` for
+        a place with no town's map."""
+        if town_id not in self._towns():
+            return None
+        return free_lots(self.repository.get(settlement_map_id(town_id)).objects, self.held.get(town_id, ()), self._known(),
+                         homes_last=homes_last)
 
     def designable(self, map_id: str) -> str:
         """The place a drawn interior is the inside of, when it is one that may be designed from its description (a
         named building or a venue, with a description and no design yet, not being designed); else ``""``."""
         key = map_id.removeprefix(INTERIOR_PREFIX)
-        if not map_id.startswith(INTERIOR_PREFIX) or self._venue_or_building(key) is None or self.ground_grid(key):
+        if (not map_id.startswith(INTERIOR_PREFIX) or self._venue_or_building(key) is None or self.ground_grid(key)
+                or key in self.ruins):  # a shell is drawn by code, never designed as if it stood
             return ""
         stored = self.design_key(key)
         if not self.can_design or stored in self.designs or stored in self.designing or stored in self.settled:
@@ -422,7 +427,7 @@ class DrawnMaps:
         building or a venue, not being designed now); else ``""``."""
         key = map_id.removeprefix(INTERIOR_PREFIX)
         if (not map_id.startswith(INTERIOR_PREFIX) or self._venue_or_building(key) is None or key in self.designing
-                or self.ground_grid(key)):
+                or self.ground_grid(key) or key in self.ruins):
             return ""
         return key
 
@@ -448,6 +453,10 @@ class DrawnMaps:
                 return grid_ground_definition(grid, map_id=map_id, location_id=key, name=name,
                                               seed=self.model.seed, parent_map_id=parent,
                                               art_style=self.atlas.art_style)
+            if key in self.ruins:  # before its design and its role's plan: both are kept for when it is rebuilt
+                return interior_map_definition(map_id=map_id, location_id=key, name=name, role=place.role,
+                                               seed=self.model.seed, parent_map_id=parent,
+                                               art_style=self.atlas.art_style, plan=ruin_plan(place.role))
             site = self.site_kind(key)
             wayside = self.wayside(key)
             design = self.designs.get(self.design_key(key))
@@ -487,10 +496,12 @@ def campaign_lore(session: Mapping[str, Any], base: AtlasLore | None = None) -> 
     world = _sections.world_model_of(_sections.simulation_state_of(session))
     world = world if isinstance(world, Mapping) else {}
     places = world.get("locations") if isinstance(world.get("locations"), Mapping) else {}
+    added = rooms.by_place(_sections.simulation_state_of(session))
     place_text, region_names = {}, {}
     for location_id, row in places.items():
         if isinstance(row, Mapping):
-            place_text[str(location_id)] = " ".join(str(row.get(key) or "") for key in ("name", "description")).strip()
+            place_text[str(location_id)] = " ".join(
+                (str(row.get("name") or ""), *told_of(row, rooms.called(added.get(str(location_id), ()))), str(row.get("description") or ""))).strip()
             if row.get("region_id") and row.get("region_name"):
                 region_names[str(row["region_id"])] = str(row["region_name"])
     routes = world.get("routes") if isinstance(world.get("routes"), (list, tuple)) else ()
@@ -501,14 +512,6 @@ def campaign_lore(session: Mapping[str, Any], base: AtlasLore | None = None) -> 
                      region_text={**region_names, **base.region_text}, place_text={**place_text, **base.place_text},
                      place_levels=dict(base.place_levels), route_minutes={**minutes, **base.route_minutes},
                      start_location_id=base.start_location_id)
-
-
-def travel_minutes(value: object) -> int | None:
-    """A travel time in minutes from words such as "20 minutes", "4 hours" or "2 days"."""
-    match = re.match(r"\s*(\d+(?:\.\d+)?)\s*(minute|min|hour|hr|day)", str(value or "").casefold())
-    if not match:
-        return None
-    return int(float(match.group(1)) * {"minute": 1, "min": 1, "hour": 60, "hr": 60, "day": 1440}[match.group(2)])
 
 
 # Drawings by everything they are drawn from (graph, seed, atlas, lore; not the hero): drawing a world is costly, so a
@@ -539,12 +542,15 @@ def drawn_maps(session: Mapping[str, Any], *, atlas: Mapping[str, Any] | None = 
     visited = frozenset(location.visited_location_ids) | ({model.current_location_id} - {""})
     graph = {name: value for name, value in source.items() if name not in _HERO_KEYS}
     places = _sections.world_model_of(_sections.simulation_state_of(session) or {}) or {}
-    rows = places.get("locations") if isinstance(places, Mapping) else None
+    rows = dict(_place_rows(open_places(places)))  # found places' grids only
     own_grids = _own_grids(rows)
     maps_of = authored_map_ids(rows)
     grids = {location_id: grid for location_id, grid in (authored or {}).items() if location_id in maps_of}
+    ruins = drawn_ruins(_sections.simulation_state_of(session) or {}, model.current_location_id)
+    held = {town: tuple(lots) for town, lots in held_lots(_sections.simulation_state_of(session) or {}).items()}
     key = hashlib.sha256(json.dumps({"graph": graph, "atlas": atlas, "lore": lore.__dict__, "designs": design_key,
                                      "can_design": can_design, "own_grids": sorted(own_grids),
+                                     **({"ruins": sorted(ruins)} if ruins else {}), **({"held": held} if held else {}),
                                      "authored": sorted((place, grid.definition_hash) for place, grid in grids.items())},
                                     sort_keys=True, default=str).encode()).hexdigest()
     with _CACHE_LOCK:
@@ -555,14 +561,14 @@ def drawn_maps(session: Mapping[str, Any], *, atlas: Mapping[str, Any] | None = 
                          visited=visited, repository=drawing.repository, designs=drawing.designs,
                          designing=drawing.designing, settled=drawing.settled, place_text=drawing.place_text,
                          undoable=drawing.undoable, can_design=drawing.can_design, own_grids=drawing.own_grids,
-                         authored=drawing.authored)
-    atlas_value = stored_atlas(atlas, model.graph, lore)
+                         authored=drawing.authored, ruins=drawing.ruins, held=drawing.held)
+    atlas_value = with_raised(stored_atlas(atlas, base_graph(model.graph), lore), model.graph, lore, atlas)
     names = AtlasNames(regions=dict(lore.region_names),
                        places={location_id: node.name for location_id, node in model.graph.locations.items()})
     maps = DrawnMaps(model=model, atlas=atlas_value, geography=WorldGeography(model.seed, atlas_value, model.graph),
                      names=names, visited=visited, designs=dict(designs or {}), designing=designing,
                      settled=settled, place_text=dict(lore.place_text), undoable=undoable,
-                     can_design=can_design, own_grids=own_grids, authored=grids)
+                     can_design=can_design, own_grids=own_grids, authored=grids, ruins=ruins, held=held)
     with _CACHE_LOCK:
         _CACHE[key] = (time.monotonic(), maps)
         while len(_CACHE) > _CACHE_SIZE:
@@ -572,8 +578,8 @@ def drawn_maps(session: Mapping[str, Any], *, atlas: Mapping[str, Any] | None = 
 
 def housed_graph(graph: RpgRegionGraph, rows: object) -> RpgRegionGraph:
     """Places the world puts in no region (``rows``: the graph's source places; an opening's added rooms and edges)
-    stand in the region of the place their road leads from, rather than in a region of their own. A world with no
-    regions at all is left as it is."""
+    stand in the region of the place their road leads from, rather than in a region of their own. A road of a place
+    that was found houses only what no other road does. A world with no regions at all is left as it is."""
     if not isinstance(rows, Mapping):
         return graph
     homeless = {str(key) for key, row in rows.items()
@@ -587,15 +593,15 @@ def housed_graph(graph: RpgRegionGraph, rows: object) -> RpgRegionGraph:
             parent = parent.rpartition(":")[0]
         if parent:
             regions[key] = regions[parent]
-    routes = sorted(graph.routes, key=lambda route: route.id)
-    found = True
-    while found:  # outward along the roads, in a fixed order: a room, then the edge beyond it
-        found = False
-        for route in routes:
-            for here, there in ((route.from_id, route.to_id), (route.to_id, route.from_id)):
-                if here in homeless and here not in regions and there in regions:
-                    regions[here] = regions[there]
-                    found = True
+    for routes in (sorted(some.routes, key=lambda route: route.id) for some in (base_graph(graph), graph)):
+        moved = True
+        while moved:  # outward along the roads, in a fixed order: a room, then the edge beyond it
+            moved = False
+            for route in routes:
+                for here, there in ((route.from_id, route.to_id), (route.to_id, route.from_id)):
+                    if here in homeless and here not in regions and there in regions:
+                        regions[here] = regions[there]
+                        moved = True
     return replace(graph, locations={key: replace(node, region_id=regions[key]) if key in homeless and key in regions
                                      else node for key, node in graph.locations.items()})
 
@@ -628,13 +634,6 @@ def forget_drawn_maps() -> None:
     with _CACHE_LOCK:
         _CACHE.clear()
 
-
-def _role_of(item: MapObjectDefinition) -> str:
-    return item.tags[1] if len(item.tags) > 1 else "house"
-
-
-def _lot_index(item: MapObjectDefinition) -> str:
-    return item.id.split(":")[-2]
 
 
 __all__ = ["INTERIOR_PREFIX", "DrawnMaps", "LazyMapRepository", "atlas_document", "authored_map_ids", "campaign_lore", "drawn_maps",

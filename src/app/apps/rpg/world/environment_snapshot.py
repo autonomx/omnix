@@ -126,7 +126,8 @@ def _weather_label(condition: str, intensity: str) -> str:
     label = condition.replace('_', ' ').title()
     if condition in _CONDITIONS_WITHOUT_INTENSITY:
         return label
-    return f"{intensity.replace('_', ' ').title()} {label}"
+    # "trace" is the rules' word for the least of it; nobody says "Trace Rain".
+    return f"{'Slight' if intensity == 'trace' else intensity.replace('_', ' ').title()} {label}"
 
 
 def _context_label(exposure: str, scene: dict[str, Any]) -> str:
@@ -226,7 +227,7 @@ def _roads_line(simulation: Mapping[str, Any], place: str, minute: int, protects
     roads = weather.roads_out(simulation, place)
     if not is_wayside(place):
         open_to = {edge.to_location for edge in travel_graph_for_state(simulation).outgoing(place)
-                   if not road_open(edge, simulation, minute)}
+                   if not road_open(edge, simulation, minute, events="known")}
         roads = [(destination, route) for destination, route in roads if destination in open_to]
     slowed = []
     for destination, route in roads:
@@ -254,6 +255,12 @@ def _forages_food(simulation: Mapping[str, Any], place: str) -> bool:
 
     locations = safe_dict(safe_dict(_sections.world_model_of(simulation)).get("locations"))
     return forage_table(safe_dict(locations.get(place)))[2] not in ("", "bought")
+
+
+def _burnt_line(simulation: Mapping[str, Any], place: str, minute: int) -> str:
+    from app.apps.rpg.rules.nature.burnt import forage_line
+
+    return forage_line(simulation, place, minute)
 
 
 def weather_doing(simulation: Mapping[str, Any], reading: weather.Weather, place: str = "",
@@ -293,6 +300,8 @@ def weather_doing(simulation: Mapping[str, Any], reading: weather.Weather, place
         harder = "harder" if forage.amount > 0 else "easier"
         said.append(f"Foraging for food is {harder} ({_plus(forage.amount)}): "
                     f"{_FORAGE_WORDS.get(reading.forage, reading.forage)}.")
+    if _forages_food(simulation, place) and (burnt := _burnt_line(simulation, place, minute)):
+        said.append(burnt)
     if cover:
         level = weather.LEVELS[cover]
         said.append(f"You are {_SEEN_WORDS.get(level, level)} ({reading.daylight}, {reading.visibility} sight): "

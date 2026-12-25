@@ -215,3 +215,13 @@ def test_a_committed_answer_is_adopted_as_the_event_stored_it() -> None:
     reloaded = canonical_consumer_bundle(response)
     assert _quoted(SCENE, reloaded["visible_response"]["voices"]["narration"]) == [
         ("npc:static", '"Bad frame,"'), ("npc:static", '"see Pike."')]
+
+
+def test_a_quote_mark_with_no_words_is_noted_for_the_validator_to_refuse() -> None:
+    from app.apps.rpg.narration.narrative_provider import _unmarked
+
+    raw = {"blocks": [{"beat_id": "b1", "claims": [], "text": "In the booth, <<npc:nell|>> is not the one speaking."},
+                      {"beat_id": "b2", "claims": [], "text": 'At the bench, <<npc:oren|"">> bends low.'},
+                      {"beat_id": "b3", "claims": [], "text": 'Oren looks up. <<npc:oren|"Close the door.">>'}]}
+    first, second, third = _unmarked(raw)["blocks"]
+    assert first["empty_quote"] is True and second["empty_quote"] is True and "empty_quote" not in third

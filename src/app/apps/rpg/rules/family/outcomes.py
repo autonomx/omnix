@@ -37,16 +37,17 @@ def _name(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 
 def family_consequences(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
-                        revision: int = 0, seen: Mapping[str, Any] | None = None) -> tuple[list[StateChange], list[str]]:
+                        revision: int = 0, seen: Mapping[str, Any] | None = None,
+                        whom: Any = None) -> tuple[list[StateChange], list[str]]:
     """The turn's family changes (``simulation`` as romance's step leaves it) and their lines: kin's word passed, the
     turn's news sent and the estates of the dead (both read before a death's ties end, which follow), landed news
-    heard, then the ties romance's vows and endings make."""
+    heard, then the ties romance's vows and endings make. ``whom``: whom each took the hero for (intrigue's reading)."""
     from app.apps.rpg.rules.family.news import estates, heard_memories, news_of, word_passing
     from app.apps.rpg.rules.party.romance import stage_of
 
     passed = word_passing(simulation, changes)
     settled = estates(simulation, changes)
-    sent = news_of(simulation, changes, seen=seen)
+    sent = news_of(simulation, changes, seen=seen, whom=whom)
     heard = heard_memories(simulation, changes, revision=revision)
     resolved: set[str] = set()
     made: list[StateChange] = [*passed, *settled, *sent, *heard]
@@ -61,7 +62,7 @@ def family_consequences(simulation: Mapping[str, Any], changes: Sequence[StateCh
             if K.partner_free(simulation, K.HERO, "couple", other=npc) or K.partner_free(
                     simulation, npc, "couple", other=K.HERO):
                 continue  # romance's ask refuses this; a vow from elsewhere makes no second partner
-            made.append(KinTied(tie=couple_tie(npc, change.day)))
+            made.append(KinTied(tie=couple_tie(npc, K.today(simulation))))  # family's day, not romance's (one more)
         elif isinstance(change, RomanceEnded):
             npc = change.npc_id
             tie = K.partner_tie(simulation, K.HERO, npc)
@@ -133,7 +134,7 @@ def in_laws(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> li
     made: list[StateChange] = []
     for change in changes:
         if not (isinstance(change, RegardChanged) and change.npc_id == spouse and change.delta < 0
-                and change.reason not in IN_LAW_REASONS):
+                and change.reason not in IN_LAW_REASONS and not change.guise and not change.held):
             continue
         if change.reason == "breaking_deed" and spouse not in _d(K.family_of(simulation).get("requests")):
             made.append(MarriageAsked(npc_id=spouse, day=K.today(simulation), why="breaking deed"))

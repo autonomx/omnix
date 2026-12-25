@@ -4,6 +4,7 @@
       "entities": [
         {
           "id": "ent:actors:ines-okoro",
+          "pronouns": "she/her",
           "kind": "actor",
           "name": "Ines Okoro",
           "short_summary": "A freelance guide and bodyguard walks newcomers through the drowned districts for a day rate.",
@@ -34,6 +35,7 @@
         },
         {
           "id": "ent:actors:pell-sato",
+          "pronouns": "he/him",
           "kind": "actor",
           "name": "Pell Sato",
           "short_summary": "A platform vendor sells stim patches, ration bars, and dry socks from a converted ticket kiosk.",
@@ -60,6 +62,7 @@
         },
         {
           "id": "ent:actors:dex-marlowe",
+          "pronouns": "he/him",
           "kind": "actor",
           "name": "Dex Marlowe",
           "short_summary": "A bunkhouse keeper rents capsule bunks and hot noodles in the station's dead corridors.",
@@ -86,6 +89,7 @@
         },
         {
           "id": "ent:actors:nell-kessick",
+          "pronouns": "she/her",
           "kind": "actor",
           "name": "Nell Kessick",
           "short_summary": "A fixer who runs gigs from a corner booth at the Undertone.",
@@ -111,6 +115,178 @@
           "speech_style": "Quick, dry, every sentence a price",
           "image_role": "portrait",
           "image_prompt": "Cyberpunk RPG concept art for Nell Kessick. A sharp-eyed fixer in a worn synthetic jacket sits in a corner booth of an underground bar, two phones face down on the table, neon reflected in a cold drink, a paper ledger of names and debts open under her hand while runners wait their turn by the beaded curtain."
+        },
+        {
+          "id": "ent:actors:dell-lomax",
+          "pronouns": "he/him",
+          "kind": "actor",
+          "name": "Dell Lomax",
+          "short_summary": "A crane hand on Juno Rask's crew, broad and careful, who swears he worked last night.",
+          "description": "A crane hand on Juno Rask's crew, broad and careful, who swears he worked last night. He has money he can't account for and a night's work nobody saw.\n\nHe isn't lying and he isn't drunk. Ask him about the shift and he will give it to you lift by lift.",
+          "public_truth": "Dell Lomax has never missed a shift he signed for.",
+          "lived_detail": "He keeps his gloves tucked in his collar and touches them when he is unsure of something.",
+          "location_id": "ent:places:tidebreak-docks",
+          "group_ids": [
+            "ent:groups:red-knives-union"
+          ],
+          "culture_id": "ent:cultures:driftborn",
+          "goal": "Keep his place on the crane crew",
+          "dependency": "Strike pay, and Juno Rask's good word",
+          "current_pressure": "His own crew say he never came in",
+          "next_action": "Go over the night again until it makes sense",
+          "reaction_conditions": [
+            "Talks to anyone who takes him seriously",
+            "Shuts his mouth when he is laughed at"
+          ],
+          "knowledge_limits": [
+            "Can't say what became of yesterday"
+          ],
+          "speech_style": "Slow, exact, counting on his fingers",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for Dell Lomax. A heavy-set crane hand in wet work gloves stands under a dark crane, looking up at an empty cab. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:actors:wil-tarrow",
+          "pronouns": "he/him",
+          "kind": "actor",
+          "name": "Wil Tarrow",
+          "short_summary": "A slinger on the crane four crew who has held the night picket since the strike began.",
+          "description": "A slinger on the crane four crew who has held the night picket since the strike began. He knows who stood where and for how long, because on a picket that is all there is to know.\n\nHe thinks Lomax ought to be left alone, and that somebody ought to find out who did this to him.",
+          "public_truth": "Wil Tarrow has stood every night of the picket.",
+          "lived_detail": "He warms his hands on a kettle that has no bottom, over a lamp.",
+          "location_id": "ent:places:tidebreak-docks",
+          "group_ids": [
+            "ent:groups:red-knives-union"
+          ],
+          "culture_id": "ent:cultures:driftborn",
+          "goal": "See the picket hold until the contracts are signed",
+          "dependency": "The crew, and the union kitchen",
+          "current_pressure": "Hands are going short, and some are selling what they can",
+          "next_action": "Keep count of who still turns up",
+          "reaction_conditions": [
+            "Open with anyone who has stood in the rain with the crew",
+            "Goes quiet around company people"
+          ],
+          "knowledge_limits": [
+            "Knows what he saw from the ground, not what was in anybody's head"
+          ],
+          "speech_style": "Quick, joking, then suddenly not",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for Wil Tarrow. A lean dock slinger in a patched rain cape warms his hands over a lamp by a picket line under a crane. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:actors:sefa-hask",
+          "pronouns": "she/her",
+          "kind": "actor",
+          "name": "Sefa Hask",
+          "short_summary": "A salvage sorter below the seawall who used to be the best crane operator on the docks.",
+          "description": "A salvage sorter below the seawall who used to be the best crane operator on the docks. She came down from the cranes two winters ago and has never gone back up.\n\nPeople have stopped asking her why.",
+          "public_truth": "Sefa Hask was the best hand on the cranes, and sorts salvage now.",
+          "lived_detail": "Her hands still move the levers when she is thinking about something else.",
+          "location_id": "ent:places:tidebreak-docks",
+          "group_ids": [
+            "ent:groups:red-knives-union"
+          ],
+          "culture_id": "ent:cultures:driftborn",
+          "goal": "Get through the winter without owing anybody",
+          "dependency": "Day work on the salvage line",
+          "current_pressure": "There is something she can't remember, and she has begun to notice its edges",
+          "next_action": "Keep to the ground",
+          "reaction_conditions": [
+            "Warms slowly to people who don't push",
+            "Walks off if she is pitied"
+          ],
+          "knowledge_limits": [
+            "Can't say why she won't go up a crane"
+          ],
+          "speech_style": "Few words, long gaps",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for Sefa Hask. A wiry woman in a salvage apron sorts wet metal under a seawall, not looking at the cranes behind her. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:actors:imre",
+          "pronouns": "he/him",
+          "kind": "actor",
+          "name": "Imre",
+          "short_summary": "A day broker who works from a folding stool on the seawall road, with a case of other people's hours.",
+          "description": "A day broker who works from a folding stool on the seawall road, with a case of other people's hours. He buys days from people who need money and sells them to people who need days. His papers are always in order.\n\nHe thinks of himself as careful, which he takes to be the same as kind.",
+          "public_truth": "Imre pays on the spot and gives a receipt.",
+          "lived_detail": "He wipes the stool dry before anybody sits, and never sits on it himself.",
+          "location_id": "ent:places:tidebreak-docks",
+          "group_ids": [],
+          "culture_id": "ent:cultures:driftborn",
+          "goal": "Keep buying at strike prices while they last",
+          "dependency": "People short of money, and nobody asking questions",
+          "current_pressure": "The union would throw him off the road if it knew what he pays for",
+          "next_action": "Close the case and move at the first loud voice",
+          "reaction_conditions": [
+            "Deals with anyone who has money",
+            "Folds the stool when he is being asked about"
+          ],
+          "knowledge_limits": [
+            "Knows what he sold, rarely who it came from"
+          ],
+          "speech_style": "Soft, polite, everything fair and certified",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for Imre. A neat man in a long grey raincoat stands beside a folding stool and an open case of memory reels on a wet seawall road. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:actors:oda-brandt",
+          "pronouns": "she/her",
+          "kind": "actor",
+          "name": "Oda Brandt",
+          "short_summary": "One of the union's Old Guard, forty years on the docks, who eats at the end of the long table.",
+          "description": "One of the union's Old Guard, forty years on the docks, who eats at the end of the long table. She was in the shed for every vote that mattered and remembers how each hand went up.\n\nShe doesn't gossip, and she doesn't forget.",
+          "public_truth": "Oda Brandt has voted in that shed for forty years.",
+          "lived_detail": "She carries a rescue cutter older than Juno Rask and keeps it sharp.",
+          "location_id": "ent:places:tidebreak-docks",
+          "group_ids": [
+            "ent:groups:red-knives-union"
+          ],
+          "culture_id": "ent:cultures:driftborn",
+          "goal": "See the union outlive her",
+          "dependency": "The Old Guard, and the kitchen",
+          "current_pressure": "The young ones want to win before they know what winning costs",
+          "next_action": "Watch the Strike Committee's sums",
+          "reaction_conditions": [
+            "Respects people who listen to the end",
+            "Sends the impatient to Juno"
+          ],
+          "knowledge_limits": [
+            "Knows what was decided in the shed, and not everything it was about"
+          ],
+          "speech_style": "Dry, unhurried, a full stop after everything",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for Oda Brandt. An old dock worker with cropped white hair sits at the end of a long shed table, a worn rescue cutter beside her bowl. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:actors:halden-ferris",
+          "pronouns": "he/him",
+          "kind": "actor",
+          "name": "Halden Ferris",
+          "short_summary": "A Continuity Authority hearing officer who judges the station's cases from a closed ticket window.",
+          "description": "A Continuity Authority hearing officer who judges the station's cases from a closed ticket window. He reads every file twice, because the second reading is where the corporations hide things.\n\nHe was a claims clerk for eleven years, and still trusts a receipt over a witness.",
+          "public_truth": "Halden Ferris hears the cases of Black Rain Station, two mornings' worth of them every morning.",
+          "lived_detail": "He stamps his own hand by mistake about once a week, and leaves it there until it wears off.",
+          "location_id": "ent:places:black-rain-station",
+          "group_ids": [
+            "ent:groups:civic-continuity-authority"
+          ],
+          "culture_id": "ent:cultures:contract-citizens",
+          "goal": "Clear the docket before the licence that lets him hear it is sold",
+          "dependency": "The Authority's shrinking budget, and inspectors who bring him real evidence",
+          "current_pressure": "A contractor has offered to run the hearings by machine, at half the price",
+          "next_action": "Ask for the file nobody attached",
+          "reaction_conditions": [
+            "Softens for anyone who owns up before he asks",
+            "Hardens at a story that changes"
+          ],
+          "knowledge_limits": [
+            "Knows what is in the file, and that it is never everything"
+          ],
+          "speech_style": "Dry, exact, tired, with clerk's words for terrible things",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for Halden Ferris. A thin, tired man in a worn municipal jacket sits behind the cracked glass of a closed ticket window, paper files stacked to his elbows and old ink on the back of his hand, in a leaking underground transit station. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
         }
       ]
     },
@@ -176,6 +352,188 @@
           "rarity": "uncommon",
           "image_prompt": "Cyberpunk RPG item art of a Seawall Coil Rifle: a long two-piece rifle with exposed copper coils along a carbon barrel, salt-stained and patched with marine tape, leaning against a crane cab window in rain at Tidebreak Docks. Grounded industrial design, visible wear, no text or logos.",
           "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:burned-dive-manual",
+          "kind": "equipment",
+          "item_type": "book",
+          "name": "Burned Dive Manual",
+          "short_summary": "A Ghostline training file, printed because paper leaves no trail.",
+          "description": "A Ghostline training file, printed because paper leaves no trail.\n\nHalf the pages are scorched and the rest are diagrams of locks that no longer exist, but the reasoning holds. Anyone who can already run a deck can work out how a Ghost Door is opened and how Black Ice is laid.",
+          "rarity": "common",
+          "teaches_powers": [
+            "ghost_door",
+            "black_ice"
+          ],
+          "image_prompt": "Cyberpunk RPG item art of a Burned Dive Manual: a scorched spiral-bound booklet of circuit diagrams with taped pages and grease-pencil notes, lying on a wet vendor's tray under blue platform light at Black Rain Station. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:mission-bed-card",
+          "kind": "equipment",
+          "item_type": "misc",
+          "name": "Mission Bed Card",
+          "short_summary": "A bed card from the Harbour Mission, on a loop of string.",
+          "description": "A bed card from the Harbour Mission, on a loop of string.\n\nThe string is the kind that ties a card to the foot of a bed. There is machine oil on one corner.",
+          "rarity": "common",
+          "visibility": "game_master_canon",
+          "reads": "text:mission-bed-card",
+          "image_prompt": "Cyberpunk RPG item art of a small hospital bed card on a loop of string, one corner stained with machine oil, hanging from a crane's brake lever at night with dock floodlights out of focus behind the cab glass. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:wardens-duty-card",
+          "kind": "equipment",
+          "item_type": "misc",
+          "name": "Warden's Duty Card",
+          "short_summary": "A platform warden's duty card, folded into four.",
+          "description": "A platform warden's duty card, folded into four.\n\nIt has been carried in a breast pocket for a long time, and unfolded very few times.",
+          "rarity": "common",
+          "visibility": "game_master_canon",
+          "reads": "text:wardens-duty-card",
+          "image_prompt": "Cyberpunk RPG item art of a folded transit warden's duty card, soft at the creases, lying on a dusty booth counter beside a dead handlamp under cold blue platform light at Black Rain Station. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:cobblers-ledger",
+          "kind": "equipment",
+          "item_type": "misc",
+          "name": "Cobbler's Ledger",
+          "short_summary": "A cobbler's repair ledger, swollen with damp.",
+          "description": "A cobbler's repair ledger, swollen with damp.\n\nThe spine has been mended with a bootlace, more than once, by somebody who knew how.",
+          "rarity": "common",
+          "visibility": "game_master_canon",
+          "reads": "text:cobblers-ledger",
+          "image_prompt": "Cyberpunk RPG item art of a cobbler's repair ledger: a narrow damp-swollen account book, its spine mended with a waxed bootlace, lying on a steel shoe rack beside wet boots under a caged lamp. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:coroners-overlay-notes",
+          "kind": "equipment",
+          "item_type": "book",
+          "name": "Coroner's Overlay Notes",
+          "short_summary": "A night coroner's handwritten method for reading a scene in layers.",
+          "description": "A night coroner's handwritten method for reading a scene in layers.\n\nIt was never meant to leave the clinic. It shows a trained medic how to lay a Forensic Overlay over blood, heat and dust until the last hour of a room stands up on its own.",
+          "rarity": "common",
+          "teaches_powers": [
+            "iris_overlay"
+          ],
+          "image_prompt": "Cyberpunk RPG item art of Coroner's Overlay Notes: a clipboard of waterproof pages with layered translucent anatomical sketches and coffee rings, on a steel tray under blue platform light at Black Rain Station. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:ghosthand-field-notes",
+          "kind": "equipment",
+          "item_type": "book",
+          "name": "Ghosthand Field Notes",
+          "short_summary": "A dead diver's notes on moving a machine without touching it.",
+          "description": "A dead diver's notes on moving a machine without touching it.\n\nThe diver was good and then was not careful. The notes stop in the middle of a page, but everything before that is exact, and Ghostline divers have learned the Ghosthand from worse.",
+          "rarity": "uncommon",
+          "teaches_powers": [
+            "ghosthand"
+          ],
+          "image_prompt": "Cyberpunk RPG item art of Ghosthand Field Notes: a small waterproof notebook with a cracked cover, hand drawings of a skeletal robotic hand and a trailing wire bookmark, on an anti-static cloth under magenta neon at Saint Voltage Night Market. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:union-meal-chit",
+          "kind": "consumable",
+          "item_type": "food",
+          "name": "Union Meal Chit",
+          "points": 4,
+          "short_summary": "A stamped tin token, good for one hot meal at the Red Knives' kitchen.",
+          "description": "A stamped tin token, good for one hot meal at the Red Knives' kitchen.\n\nThe kitchen has never turned one down. Hands who are owed a favour are paid in these, and some never spend them.",
+          "rarity": "common",
+          "image_prompt": "Cyberpunk RPG item art of a Union Meal Chit: a palm-sized stamped tin token with a rescue-cutter emblem worn smooth, lying on a wet steel table beside a dented bowl under a caged work lamp, rain on the dock window behind, shallow depth of field, muted teal and rust palette, no text, no logos, no watermark.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:filter-hood",
+          "kind": "equipment",
+          "item_type": "clothing",
+          "item_kind": "helm",
+          "covers": true,
+          "name": "Filter Hood",
+          "short_summary": "A rain hood with a filter mask stitched into it, worn up by half the platform.",
+          "description": "A rain hood with a filter mask stitched into it, worn up by half the platform.\n\nBlack Rain Station sells more of them on dry days than on wet ones. The cameras count hoods and give up; people who know your walk don't need the face.",
+          "rarity": "common",
+          "image_prompt": "Cyberpunk RPG item art of a Filter Hood: a charcoal waxed rain hood with a stitched-in filter mask, hanging from a kiosk hook with water beading on it, cold blue platform light behind. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:kestrel-duty-jacket",
+          "kind": "equipment",
+          "item_type": "clothing",
+          "item_kind": "light_armour",
+          "passes_for": "ent:groups:kestrel-dynamics",
+          "name": "Kestrel Duty Jacket",
+          "short_summary": "A contractor's jacket in Kestrel Dynamics grey, with the name strip picked off.",
+          "description": "A contractor's jacket in Kestrel Dynamics grey, with the name strip picked off.\n\nKestrel hires by the week and never collects its jackets, so the market has them. From across a street it is a guard; up close, somebody will ask whose shift you are on.",
+          "rarity": "common",
+          "image_prompt": "Cyberpunk RPG item art of a Kestrel Duty Jacket: a grey padded security contractor's jacket with a bare patch where the name strip was, folded on a market booth counter under magenta neon. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:courier-slicker",
+          "kind": "equipment",
+          "item_type": "clothing",
+          "item_kind": "light_armour",
+          "passes_for": "courier",
+          "name": "Courier Slicker",
+          "short_summary": "A courier's yellow slicker, cracked at the elbows, with a dead delivery tag on the chest.",
+          "description": "A courier's yellow slicker, cracked at the elbows, with a dead delivery tag on the chest.\n\nCouriers go in by the side and are gone before anyone has looked up. That is most of what the slicker is for.",
+          "rarity": "common",
+          "image_prompt": "Cyberpunk RPG item art of a Courier Slicker: a cracked yellow courier's rain slicker with a dead delivery tag clipped to the chest, on a wire hanger at a market booth, wet with neon-lit rain. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:skinprint-kit",
+          "kind": "equipment",
+          "item_type": "tool",
+          "disguise_kit": 3,
+          "name": "Skinprint Kit",
+          "short_summary": "A tin of printable skin, lash glue and colour, good for three faces.",
+          "description": "A tin of printable skin, lash glue and colour, good for three faces.\n\nClubs sell them for fun and fixers sell them for work. A face takes twenty minutes and lasts until you sleep.",
+          "rarity": "common",
+          "image_prompt": "Cyberpunk RPG item art of a Skinprint Kit: a dented flat tin holding strips of printable skin, small jars of colour and a folding mirror, open on a fixer's counter under magenta neon. Grounded industrial design, visible wear, no text or logos.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:coldfeed-pistol",
+          "kind": "equipment",
+          "item_type": "weapon",
+          "item_kind": "pistol",
+          "points": 3,
+          "name": "Coldfeed Pistol",
+          "short_summary": "A machined pistol with a chilled feed, made one at a time and never numbered.",
+          "description": "A machined pistol with a chilled feed, made one at a time and never numbered.\n\nThe Saints make one when somebody has earned it, and nobody at Undertone will say how that is judged. The frost on the slide is how a buyer tells it from a copy.",
+          "rarity": "rare",
+          "image_prompt": "Cyberpunk RPG item art of a Coldfeed Pistol: a slim hand-machined pistol with a rime of frost along its slide and no serial number, lying on an oil-dark cloth in the pump room of the Undertone under low amber light, with a coil of chilled feed line and three hand-turned rounds laid beside it in a row.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:clinic-ampoule",
+          "kind": "consumable",
+          "item_type": "potion",
+          "points": 4,
+          "name": "Clinic Ampoule",
+          "short_summary": "A sealed glass ampoule of clinical coagulant that restores health.",
+          "description": "A sealed glass ampoule of clinical coagulant that restores health.\n\nHalcyon writes them off by the case at the end of every quarter. What is written off is not always thrown away.",
+          "rarity": "uncommon",
+          "image_prompt": "Cyberpunk RPG item art of a Clinic Ampoule: a slim sealed glass ampoule of pale coagulant with a printed Halcyon lot number, standing in a white foam tray under cold clinic light, a red WRITTEN OFF stamp across its paper sleeve and the ward behind it out of focus.",
+          "image_role": "item"
+        },
+        {
+          "id": "ent:equipment_vehicles:second-pulse",
+          "kind": "consumable",
+          "item_type": "potion",
+          "points": 4,
+          "name": "Second Pulse",
+          "short_summary": "A hand-mixed cardiac injector that restores health to somebody nearly gone.",
+          "description": "A hand-mixed cardiac injector that restores health to somebody nearly gone.\n\nIt is Selene Kade's own mixture and it is on no Halcyon list. The clinic has asked twice what it is called.",
+          "rarity": "rare",
+          "image_prompt": "Cyberpunk RPG item art of a Second Pulse injector: a matte steel injector with a hand-written paper label and a warm red window, held over a gurney rail in a dim night ward of the Halcyon Memory Clinic, monitor glow and drawn curtains behind it.",
+          "image_role": "item"
         }
       ]
     },
@@ -239,28 +597,29 @@
             "ent:places:black-rain-station"
           ],
           "image_role": "cover",
-          "image_prompt": "Cyberpunk RPG concept art for A Day for a Bunk. A bunkhouse keeper in a dead station corridor tilts a thumb-sized memory voucher toward a flickering strip light, capsule bunks stacked behind him and commuters waiting out a lockdown. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+          "image_prompt": "Cyberpunk RPG concept art for A Day for a Bunk. A bunkhouse keeper in a dead station corridor tilts a thumb-sized memory voucher toward a flickering strip light, capsule bunks stacked behind him and commuters waiting out a lockdown. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts.",
+          "pressure_ids": [
+            "ent:pressures:memory-theft-epidemic"
+          ]
         },
         {
           "id": "ent:quests:a-shift-nobody-worked",
           "kind": "quest",
           "name": "A Shift Nobody Worked",
           "tier": "side",
-          "short_summary": "One of Juno Rask's crane hands swears he worked yesterday's shift; the shift log and his own crew say he never came in.",
-          "description": "The strike has the docks half still, and Juno Rask needs every hand she trusts. One of them is sure he ran the night shift on crane four; his crew say the cab stood empty, and the shift log agrees with them. He isn't lying, and he isn't drunk, and Juno has no time for a mystery on her own crew.\n\nA small errand on the docks: look at the log, find what the man can't remember, and tell Juno. What turns up is a receipt for one day of his life, sold for strike pay, and the start of a question about who on the docks is buying.",
+          "short_summary": "Dell Lomax, one of Juno Rask's crane hands, swears he worked last night's shift; the shift log and his own crew say he never came in.",
+          "description": "The strike has the docks half still, and Juno Rask needs every hand she trusts. One of them, Dell Lomax, is sure he ran last night's shift on crane four; his crew say the cab stood empty, and the shift log agrees with them. He isn't lying, and he isn't drunk, and Juno has no time for a mystery on her own crew.\n\nWhat she wants to know is small: why a man remembers a night he didn't work.",
           "public_truth": "Dockers short of strike pay have been selling what they can, and some of them can't say afterwards what they sold.",
           "lived_detail": "The shift log is a cracked slate bolted inside the cab of crane four, smelling of rain and diesel, its last entries thumbed in by gloved hands.",
           "hidden_truth": "He sold the day to a broker for strike scrip. The broker's buyer wanted a quiet day, not a crane shift, and the man's memory of the shift is one he was sold back.",
           "consequence": "Juno learns her crane hand sold a day of his life, and the hero hears that someone on the docks is buying them.",
           "stakes": "A crane hand's place on the crew, and Juno Rask's trust",
           "objectives": [
-            "Hear Juno Rask out about her crane hand",
-            "Look at the shift log on crane four",
-            "Tell Juno what you found"
+            "Find out why Dell Lomax remembers a night he didn't work"
           ],
           "rewards": [
-            "A union meal chit",
-            "Juno Rask's trust"
+            "150 xp",
+            "Union Meal Chit"
           ],
           "giver_id": "ent:actors:juno-rask",
           "group_ids": [],
@@ -268,7 +627,1032 @@
             "ent:places:tidebreak-docks"
           ],
           "image_role": "cover",
-          "image_prompt": "Cyberpunk RPG concept art for A Shift Nobody Worked. A crane operator and a confused docker in a rain-streaked crane cab above striking docks, a cracked slate shift log between them. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+          "image_prompt": "Cyberpunk RPG concept art for A Shift Nobody Worked. A crane operator and a confused docker in a rain-streaked crane cab above striking docks, a cracked slate shift log between them. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts.",
+          "layers": [
+            {
+              "id": "hand",
+              "question": "Why does Lomax remember a night he didn't work?",
+              "about": "Lomax, the night he remembers, crane four, and what happened to his day",
+              "answer": "He wasn't on crane four last night. He sold the day to a broker for strike scrip, and the shift he remembers isn't his: the broker put it there to fill the hole.",
+              "parts": {
+                "A": "He wasn't on crane four last night.",
+                "B": "He sold the day to a broker.",
+                "C": "The shift he remembers isn't his. The broker put it there to fill the hole."
+              },
+              "scope": "personal",
+              "clues": [
+                {
+                  "id": "his-account",
+                  "line": "\"Twelve lifts off a grain barge, rain from the east all night. I remember every one.\" He stops. \"I don't remember climbing down.\"",
+                  "log": "\"Twelve lifts off a grain barge, rain from the east all night. I don't remember climbing down.\"",
+                  "topics": [
+                    "last night",
+                    "the shift",
+                    "crane four",
+                    "the barge"
+                  ],
+                  "sources": [
+                    {
+                      "kind": "person",
+                      "id": "ent:actors:dell-lomax",
+                      "way": "talk",
+                      "shares": "freely",
+                      "line": "Twelve lifts off a grain barge, rain from the east all night. I remember every one. I don't remember climbing down."
+                    }
+                  ]
+                },
+                {
+                  "id": "receipt",
+                  "line": "Tucked behind the slate, in the crane hand's own scrawl: a broker's receipt for one day, certified and sold, paid in strike scrip. Under it, in another hand: \"Yesterday, from dawn until this was signed. Certified quiet, no shift in it. One old night shift supplied, to cover.\"",
+                  "log": "A broker's receipt in Lomax's scrawl, for one day, sold for strike scrip. In another hand: \"Certified quiet, no shift in it. One old night shift supplied, to cover.\"",
+                  "sources": [
+                    {
+                      "kind": "spot",
+                      "id": "spot:tidebreak:crane-four-cab",
+                      "way": "search"
+                    }
+                  ],
+                  "gives": {
+                    "clue": "thing:day-receipt",
+                    "item_id": "item:brokers-receipt",
+                    "name": "broker's receipt",
+                    "qty": 1,
+                    "description": "A slip for one day, certified and sold."
+                  },
+                  "proof": "thing:day-receipt",
+                  "shows": {
+                    "A": "the day he sold runs through last night, and has no shift in it",
+                    "B": "it is a receipt for his day, in his own hand",
+                    "C": "one old night shift was supplied to cover"
+                  }
+                },
+                {
+                  "id": "cold-crane",
+                  "line": "Crane four stands cold. The breaker tag is dated the first day of the strike. Nobody has pulled it since.",
+                  "sources": [
+                    {
+                      "kind": "place",
+                      "id": "ent:places:tidebreak-docks",
+                      "way": "notice"
+                    }
+                  ],
+                  "shows": {
+                    "A": "a crane without power has made no lifts since the strike began"
+                  }
+                },
+                {
+                  "id": "day-he-had",
+                  "line": "\"Nobody was up four last night. We had the picket right under it till dawn, and he was on it with us, stamping his feet. First light, he's off up the seawall road to that fellow with the folding stool. Came back with scrip in his boot.\"",
+                  "topics": [
+                    "Lomax",
+                    "last night",
+                    "the picket",
+                    "crane four"
+                  ],
+                  "sources": [
+                    {
+                      "kind": "person",
+                      "id": "ent:actors:wil-tarrow",
+                      "way": "talk",
+                      "shares": "freely",
+                      "line": "Nobody was up four last night. We had the picket right under it till dawn, and Lomax was on it with us, stamping his feet. First light, he's off up the seawall road to that fellow with the folding stool, Imre. Came back with scrip in his boot."
+                    }
+                  ],
+                  "shows": {
+                    "A": "he was on the picket under the crane all night"
+                  }
+                },
+                {
+                  "id": "imre-sold",
+                  "line": "\"He sold me a day, fair and certified. I always leave them something in the hole. Otherwise their friends call them echo-sick.\"",
+                  "topics": [
+                    "Lomax",
+                    "the day he sold",
+                    "the broker's trade"
+                  ],
+                  "sources": [
+                    {
+                      "kind": "person",
+                      "id": "ent:actors:imre",
+                      "way": "talk",
+                      "shares": "for_price",
+                      "line": "Lomax sold me a day, fair and certified. I always leave them something in the hole. Otherwise their friends call them echo-sick.",
+                      "price": {
+                        "silver": 3
+                      },
+                      "opens": {
+                        "pressed": true
+                      }
+                    }
+                  ],
+                  "shows": {
+                    "B": "the broker who bought it says so",
+                    "C": "he says he left something in the hole"
+                  }
+                }
+              ],
+              "endings": [
+                {
+                  "id": "close",
+                  "label": "Tell Juno he sold the day, and that is all",
+                  "needs": {
+                    "here": [
+                      "ent:actors:juno-rask"
+                    ]
+                  },
+                  "pays": "full",
+                  "served": true,
+                  "told": "Juno hears it out and rubs her eyes. \"Days, then. Off the cranes till he's right.\" She sends word round the crews about brokers.",
+                  "sets": [
+                    {
+                      "fact": "lomax_day",
+                      "value": "closed",
+                      "told": "Juno Rask knows Dell Lomax sold a day of his life to a broker."
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "regard": {
+                        "npc": "ent:actors:juno-rask",
+                        "delta": 10
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "wrong-log",
+                  "label": "Tell Juno the shift log is wrong",
+                  "needs": {
+                    "here": [
+                      "ent:actors:juno-rask"
+                    ]
+                  },
+                  "check": {
+                    "kind": "deceive",
+                    "target": "ent:actors:juno-rask"
+                  },
+                  "pays": "full",
+                  "served": true,
+                  "told": "Juno looks at you a moment longer than she needs to, and then she wipes the slate clean with her sleeve. Lomax keeps the night roster.",
+                  "sets": [
+                    {
+                      "fact": "lomax_day",
+                      "value": "covered",
+                      "told": "Juno Rask was told the shift log was wrong, and Dell Lomax kept his nights."
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "regard": {
+                        "npc": "ent:actors:dell-lomax",
+                        "delta": 15
+                      }
+                    },
+                    {
+                      "remembers": {
+                        "npc": "ent:actors:juno-rask",
+                        "line": "Told me the shift log was wrong, and that Lomax worked his night."
+                      }
+                    },
+                    {
+                      "remembers": {
+                        "npc": "ent:actors:dell-lomax",
+                        "line": "Stood up for me to Juno, and kept me on nights."
+                      }
+                    }
+                  ],
+                  "failure": {
+                    "as": "shut",
+                    "told": "\"The breaker's been out on four since we walked off,\" Juno says. \"So try that again, or don't.\"",
+                    "effects": [
+                      {
+                        "regard": {
+                          "npc": "ent:actors:juno-rask",
+                          "delta": -15
+                        }
+                      },
+                      {
+                        "remembers": {
+                          "npc": "ent:actors:juno-rask",
+                          "line": "Lied to me about the shift log, to my face."
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "his-own",
+                  "label": "Leave it to Lomax to tell her",
+                  "needs": {
+                    "here": [
+                      "ent:actors:dell-lomax",
+                      "ent:actors:juno-rask"
+                    ]
+                  },
+                  "pays": "none",
+                  "served": true,
+                  "told": "Lomax asks you to stand there while he does it. He tells her all of it, badly, and she lets him finish.",
+                  "sets": [
+                    {
+                      "fact": "lomax_day",
+                      "value": "his_own",
+                      "told": "Dell Lomax told Juno Rask himself that he had sold a day."
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "regard": {
+                        "npc": "ent:actors:dell-lomax",
+                        "delta": 15
+                      }
+                    },
+                    {
+                      "regard": {
+                        "npc": "ent:actors:juno-rask",
+                        "delta": 15
+                      }
+                    }
+                  ]
+                }
+              ],
+              "let_lie": {
+                "line": "You leave Lomax with a night he can't account for."
+              },
+              "minds": [
+                {
+                  "npc": "ent:actors:imre",
+                  "aside": "He says he buys days and doesn't discuss them, and that people who ask about other people's days are bad for trade.",
+                  "moves": [
+                    {
+                      "id": "folds-his-stool",
+                      "do": "away",
+                      "at": "ent:places:tidebreak-docks",
+                      "line": "The folding stool is gone from the seawall road. A deckhand shrugs. \"Heard he was being asked about. He works off his skiff in the channel now, evenings. Whistle.\"",
+                      "sets": [
+                        {
+                          "fact": "imre_stool",
+                          "value": "folded"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "loose_end": {
+                "line": "Somebody worked the shift Lomax remembers. Who?",
+                "about": [
+                  "ent:actors:dell-lomax",
+                  "ent:actors:imre"
+                ],
+                "at": [
+                  "spot:tidebreak:crane-four-cab"
+                ]
+              }
+            },
+            {
+              "id": "shift",
+              "question": "Whose shift does Lomax remember?",
+              "about": "whose night Lomax carries, the barge in it, and who had crane four then",
+              "answer": "It is Sefa Hask's: the night the Patient Margin lay under crane four, two winters ago. A load came down, and what Lomax was given stops before that.",
+              "parts": {
+                "A": "The night he carries is the one when the Patient Margin lay under crane four, two winters ago.",
+                "B": "Sefa Hask had the crane.",
+                "C": "A load came down.",
+                "D": "What Lomax was given stops before that."
+              },
+              "scope": "local",
+              "clues": [
+                {
+                  "id": "lift-by-lift",
+                  "line": "\"I could read her name from the cab. The Patient Margin. They sounded the storm gates at two. Then I'm in my bunk with my boots on. It doesn't fade. It stops.\"",
+                  "topics": [
+                    "the night, lift by lift",
+                    "the barge",
+                    "the storm gates"
+                  ],
+                  "sources": [
+                    {
+                      "kind": "person",
+                      "id": "ent:actors:dell-lomax",
+                      "way": "talk",
+                      "shares": "freely",
+                      "line": "I could read her name from the cab. The Patient Margin. They sounded the storm gates at two. Then I'm in my bunk with my boots on. It doesn't fade. It stops."
+                    }
+                  ],
+                  "shows": {
+                    "A": "he read the barge's name from the cab",
+                    "D": "it stops dead, soon after two"
+                  }
+                },
+                {
+                  "id": "barge-book",
+                  "line": "The Patient Margin, two winters ago, her only call here. Crane four, night: S. Hask. Load lost, 2:40. Work stopped.",
+                  "log": "The barge book: the Patient Margin, two winters ago, her only call here. Crane four, night: S. Hask. Load lost, 2:40. Work stopped.",
+                  "topics": [
+                    "the barge book",
+                    "the barges that called",
+                    "who had crane four"
+                  ],
+                  "sources": [
+                    {
+                      "kind": "spot",
+                      "id": "spot:tidebreak:union-shed",
+                      "way": "search"
+                    },
+                    {
+                      "kind": "person",
+                      "id": "ent:actors:juno-rask",
+                      "way": "talk",
+                      "shares": "freely",
+                      "line": "She hands over the union's barge book, as any hand may ask her to, and reads the page over their shoulder: the Patient Margin, two winters ago, her only call here. Crane four, night: S. Hask. Load lost, 2:40. Work stopped. She says nothing more about it."
+                    }
+                  ],
+                  "proof": "spot:tidebreak:union-shed",
+                  "shows": {
+                    "B": "it names S. Hask on crane four that night",
+                    "C": "load lost, 2:40"
+                  }
+                },
+                {
+                  "id": "sefas-slip",
+                  "line": "\"I don't go up four. I couldn't tell you why. I sold a night once.\" She still has the slip, two winters old: one night, crane four, the Patient Margin.",
+                  "log": "\"I sold a night once.\" Her slip is two winters old: one night, crane four, the Patient Margin.",
+                  "topics": [
+                    "crane four",
+                    "the night she sold",
+                    "why she came down"
+                  ],
+                  "sources": [
+                    {
+                      "kind": "person",
+                      "id": "ent:actors:sefa-hask",
+                      "way": "talk",
+                      "shares": "when_trusted",
+                      "line": "I don't go up four. I couldn't tell you why. I sold a night once. I still have the slip, two winters old: one night, crane four, the Patient Margin.",
+                      "trust_needed": 20
+                    }
+                  ],
+                  "proof": "ent:actors:sefa-hask",
+                  "shows": {
+                    "B": "her slip is for that night on that crane"
+                  }
+                },
+                {
+                  "id": "imres-trade",
+                  "line": "\"Lomax's filler? A night off the Patient Margin, crane four, from a job lot. No name on it. I trimmed the end, where the load comes down off the hook. Nobody would thank me for that.\"",
+                  "topics": [
+                    "what he put in the hole",
+                    "where that night came from",
+                    "Lomax"
+                  ],
+                  "sources": [
+                    {
+                      "kind": "person",
+                      "id": "ent:actors:imre",
+                      "way": "talk",
+                      "shares": "for_price",
+                      "line": "Lomax's filler? A night off the Patient Margin, crane four, from a job lot. No name on it. I trimmed the end, where the load comes down off the hook. Nobody would thank me for that.",
+                      "price": {
+                        "silver": 4
+                      },
+                      "opens": {
+                        "pressed": true
+                      }
+                    }
+                  ],
+                  "shows": {
+                    "A": "he says which night it was",
+                    "C": "the end is where the load comes down",
+                    "D": "he trimmed it himself"
+                  }
+                },
+                {
+                  "id": "cut-end",
+                  "line": "Imre's tag: \"Off Lomax's filler. The end, not for sale.\" The stamp under it is two winters old. It starts at the storm gates, two o'clock, the Patient Margin below. \"Hask, hold it,\" says the radio. The levers go dead in her hands. The load goes. Then only rain, and a child's red mitten on the wet apron.",
+                  "log": "The cut end: two o'clock, the Patient Margin below. \"Hask, hold it,\" says the radio. The levers go dead in her hands. The load goes. Then only rain, and a child's red mitten on the wet apron.",
+                  "topics": [
+                    "the rest of that night",
+                    "a reel to buy"
+                  ],
+                  "sources": [
+                    {
+                      "kind": "person",
+                      "id": "ent:actors:imre",
+                      "way": "talk",
+                      "shares": "for_price",
+                      "line": "He takes a reel from his case and sells it: the end he cut off Lomax's filler, which he had tagged not for sale.",
+                      "price": {
+                        "silver": 8
+                      }
+                    },
+                    {
+                      "kind": "spot",
+                      "id": "spot:tidebreak:imre-case",
+                      "way": "search"
+                    }
+                  ],
+                  "gives": {
+                    "clue": "thing:cut-end",
+                    "item_id": "item:cut-reel",
+                    "name": "trimmed memory reel",
+                    "qty": 1,
+                    "description": "A few minutes of somebody's night, on a thumb-sized reel."
+                  },
+                  "proof": "thing:cut-end",
+                  "shows": {
+                    "A": "the Patient Margin lies below, and the stamp is two winters old",
+                    "B": "the radio calls her Hask",
+                    "C": "the load goes",
+                    "D": "his tag says it is the end off Lomax's filler"
+                  },
+                  "also_shows": {
+                    "claim": {
+                      "A": "a child's mitten lies where the load came down"
+                    }
+                  }
+                }
+              ],
+              "endings": [
+                {
+                  "id": "return-it",
+                  "label": "Give Sefa her night back",
+                  "needs": {
+                    "here": [
+                      "ent:actors:sefa-hask"
+                    ],
+                    "things": [
+                      "thing:cut-end"
+                    ]
+                  },
+                  "gives_up": [
+                    "thing:cut-end"
+                  ],
+                  "pays": "full",
+                  "served": true,
+                  "told": "Sefa plays it once, standing. Then she sits down on the wet step. \"They went dead,\" she says. \"I didn't let go. They went dead.\"",
+                  "sets": [
+                    {
+                      "fact": "patient_margin_night",
+                      "value": "returned",
+                      "told": "Sefa Hask has her night on the Patient Margin back."
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "regard": {
+                        "npc": "ent:actors:sefa-hask",
+                        "delta": 20
+                      }
+                    },
+                    {
+                      "learns": {
+                        "npc": "ent:actors:sefa-hask",
+                        "fact": "sefa-hask-the-levers",
+                        "text": "The load on crane four came down on the night of the Patient Margin because the levers went dead in her hands. It wasn't her fault, and she will say so to anybody who asks.",
+                        "topics": [
+                          "crane four",
+                          "the Patient Margin",
+                          "the levers"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "take-it-out",
+                  "label": "Have it taken out of Lomax",
+                  "needs": {
+                    "people": [
+                      "ent:actors:dell-lomax"
+                    ],
+                    "here": [
+                      "ent:actors:selene-kade"
+                    ]
+                  },
+                  "irreversible": true,
+                  "pays": "full",
+                  "served": true,
+                  "told": "Dr. Kade does it herself, after hours, and doesn't charge for it. Lomax wakes with a hole where a day was, and sleeps that night. Halcyon keeps a copy. Halcyon always keeps a copy.",
+                  "sets": [
+                    {
+                      "fact": "patient_margin_night",
+                      "value": "taken",
+                      "told": "The night Dell Lomax carried was taken out of him at Halcyon."
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "forgets": {
+                        "npc": "ent:actors:dell-lomax",
+                        "quest": true
+                      }
+                    },
+                    {
+                      "regard": {
+                        "npc": "ent:actors:dell-lomax",
+                        "delta": 10
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "run-him-off",
+                  "label": "Run Imre off the docks",
+                  "needs": {
+                    "here": [
+                      "ent:actors:imre"
+                    ]
+                  },
+                  "pays": "full",
+                  "served": true,
+                  "told": "Imre wipes the stool dry, folds it, and goes down the seawall road without hurrying. By evening two hands have asked you where he went, and neither was pleased.",
+                  "sets": [
+                    {
+                      "fact": "patient_margin_night",
+                      "value": "broker_gone",
+                      "told": "The day broker Imre was run off Tidebreak Docks."
+                    },
+                    {
+                      "fact": "imre_stool",
+                      "value": "gone"
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "regard": {
+                        "npc": "ent:actors:wil-tarrow",
+                        "delta": 15
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "tell-him",
+                  "label": "Tell Lomax what he carries",
+                  "needs": {
+                    "here": [
+                      "ent:actors:dell-lomax"
+                    ]
+                  },
+                  "pays": "full",
+                  "served": true,
+                  "told": "Lomax thinks about it for a long time. \"Leave it where it is,\" he says. \"Somebody should have it.\"",
+                  "sets": [
+                    {
+                      "fact": "patient_margin_night",
+                      "value": "told",
+                      "told": "Dell Lomax knows whose night he carries, and has kept it."
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "regard": {
+                        "npc": "ent:actors:dell-lomax",
+                        "delta": 15
+                      }
+                    },
+                    {
+                      "learns": {
+                        "npc": "ent:actors:dell-lomax",
+                        "fact": "dell-lomax-whose-night",
+                        "text": "The night he remembers is Sefa Hask's, from two winters ago. He has decided to keep it, because somebody should.",
+                        "topics": [
+                          "Sefa Hask",
+                          "his night"
+                        ]
+                      }
+                    },
+                    {
+                      "learns": {
+                        "npc": "ent:actors:sefa-hask",
+                        "fact": "sefa-hask-something-to-hear",
+                        "text": "Dell Lomax came to find her. He carries the night she sold, and says there is something to be told when she wants it.",
+                        "topics": [
+                          "Dell Lomax",
+                          "the night she sold"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ],
+              "let_lie": {
+                "line": "Somebody worked that night. You leave them to it."
+              },
+              "minds": [
+                {
+                  "npc": "ent:actors:imre",
+                  "aside": "He says that night is nobody's business now, and least of all theirs.",
+                  "moves": [
+                    {
+                      "id": "coin-to-stop",
+                      "do": "offer",
+                      "silver": 12,
+                      "line": "Imre lays twelve silver on the lid of his case, in two neat stacks. \"For your trouble. That night's nobody's now. Leave it nobody's.\""
+                    },
+                    {
+                      "id": "sells-the-end",
+                      "do": "destroy",
+                      "takes": "thing:cut-end",
+                      "line": "There is a gap in the reels in Imre's case, thumb-wide. \"Sold,\" he says. \"To a Kestrel man. He didn't haggle. I'd think about that, if I were you.\""
+                    }
+                  ]
+                }
+              ],
+              "loose_end": {
+                "line": "A load was lost that night and the work stopped. Juno remembers every injury claim on these docks, and she has never spoken of one from that night.",
+                "about": [
+                  "ent:actors:juno-rask"
+                ],
+                "at": [
+                  "spot:tidebreak:union-shed"
+                ]
+              }
+            },
+            {
+              "id": "claim",
+              "question": "Why is there no claim for that night?",
+              "about": "the claim nobody made for the night the load was lost, who was hurt, and why nothing was said",
+              "answer": "A child was killed that night, and he was Juno's son. Kestrel brought the load down. Juno had the proof, and she hid it so that the union would live.",
+              "parts": {
+                "A": "A child was killed that night.",
+                "B": "He was Juno's son.",
+                "C": "Kestrel brought the load down.",
+                "D": "Juno hid the proof, so that the union would live."
+              },
+              "scope": "regional",
+              "clues": [
+                {
+                  "id": "claims-ledger",
+                  "line": "The index has a line for the night of the Margin: one, fatal. T.R., aged eight. The page it points to is gone, cut out clean, the way rescue cutters cut.",
+                  "log": "The claims ledger: one, fatal, the night of the Margin. T.R., aged eight. The page it points to is cut out clean, the way rescue cutters cut.",
+                  "first_sight": "The claims ledger lies on its stand: row on row of injuries in one careful hand.",
+                  "sources": [
+                    {
+                      "kind": "spot",
+                      "id": "spot:tidebreak:union-shed",
+                      "way": "search"
+                    }
+                  ],
+                  "proof": "spot:tidebreak:union-shed",
+                  "shows": {
+                    "A": "one, fatal, aged eight"
+                  }
+                },
+                {
+                  "id": "page-in-the-mitten",
+                  "line": "A child's red mitten, T. RASK inked inside the cuff. The thumb is stiff. Folded small in it is a page cut from a ledger: \"T. Rask, aged eight. Under the load at crane four, night of the Patient Margin. Dead at the scene. Mother: J. Rask, steward.\"",
+                  "log": "Folded in the mitten's thumb, a page cut from a ledger: \"T. Rask, aged eight. Under the load at crane four, night of the Patient Margin. Dead at the scene. Mother: J. Rask, steward.\"",
+                  "sources": [
+                    {
+                      "kind": "thing",
+                      "id": "thing:red-mitten",
+                      "way": "look"
+                    }
+                  ],
+                  "gives": {
+                    "clue": "thing:claims-page",
+                    "item_id": "item:ledger-page",
+                    "name": "page cut from a ledger",
+                    "qty": 1,
+                    "description": "One entry, in a careful hand, folded very small."
+                  },
+                  "proof": "thing:claims-page",
+                  "shows": {
+                    "A": "dead at the scene, aged eight",
+                    "B": "mother: J. Rask, steward"
+                  }
+                },
+                {
+                  "id": "override",
+                  "line": "A Kestrel maintenance seal with that night's date. Behind it is a second set of controls. The plate reads: \"Property of Kestrel Dynamics. Nine keys, each issued to a named officer.\" The strip its recorder ran out is still in it: \"Kestrel Dynamics, remote hold, crane four. Key 7 in. Cab levers off, 2:38. Load released, 2:40. Cab levers on, 2:41.\"",
+                  "log": "Behind a Kestrel seal, a second set of controls. \"Nine keys, each issued to a named officer.\" Its recorder's strip: \"Kestrel Dynamics, remote hold, crane four. Key 7 in. Cab levers off, 2:38. Load released, 2:40. Cab levers on, 2:41.\"",
+                  "first_sight": "A Kestrel maintenance seal, two winters old.",
+                  "sources": [
+                    {
+                      "kind": "spot",
+                      "id": "spot:tidebreak:crane-four-control-box",
+                      "way": "search"
+                    }
+                  ],
+                  "gives": {
+                    "clue": "thing:recorder-strip",
+                    "item_id": "item:recorder-strip",
+                    "name": "recorder strip",
+                    "qty": 1,
+                    "description": "A curl of printed strip from a crane's control box."
+                  },
+                  "proof": "thing:recorder-strip",
+                  "shows": {
+                    "C": "Kestrel's controls had the crane when the load was released"
+                  }
+                },
+                {
+                  "id": "old-guard",
+                  "line": "\"There was a child under it, and Kestrel dropped that load. Juno had the proof, and she put it away. She asked us to wait until the union could live through saying so. Whose child? That's hers to tell.\"",
+                  "topics": [
+                    "the claim",
+                    "the night the load was lost",
+                    "what Juno put away",
+                    "the vote in the shed"
+                  ],
+                  "sources": [
+                    {
+                      "kind": "person",
+                      "id": "ent:actors:oda-brandt",
+                      "way": "talk",
+                      "shares": "when_trusted",
+                      "line": "There was a child under it, and Kestrel dropped that load. Juno had the proof, and she put it away. She asked us to wait until the union could live through saying so. Whose child? That's hers to tell.",
+                      "trust_needed": 25,
+                      "concerns": [
+                        "ent:actors:juno-rask"
+                      ],
+                      "early": "That's one to ask Juno about, not me."
+                    }
+                  ],
+                  "proof": "ent:actors:oda-brandt",
+                  "shows": {
+                    "A": "there was a child under it",
+                    "C": "Kestrel dropped the load",
+                    "D": "Juno put the proof away until the union could live through it"
+                  }
+                },
+                {
+                  "id": "juno-tells",
+                  "line": "She sits down. \"I count them all,\" she says. \"I count him first.\" Then she tells it straight: her boy, the second set of controls, the page she cut out herself. \"They'd have marched that night. There'd have been no union by the end of the week.\"",
+                  "log": "\"I count him first.\" Her boy, the second set of controls, the page she cut out herself. \"They'd have marched that night. There'd have been no union by the end of the week.\"",
+                  "topics": [
+                    "her son",
+                    "the claim",
+                    "the night the load was lost"
+                  ],
+                  "sources": [
+                    {
+                      "kind": "person",
+                      "id": "ent:actors:juno-rask",
+                      "way": "talk",
+                      "shares": "when_trusted",
+                      "line": "I count them all. I count him first. He was my boy. Kestrel had a second set of controls on that crane, and they dropped the load with them. I cut the page out of the ledger myself. They'd have marched that night. There'd have been no union by the end of the week.",
+                      "trust_needed": 40,
+                      "opens": {
+                        "clues": 2
+                      },
+                      "weight": 5,
+                      "early": "That isn't for today."
+                    }
+                  ],
+                  "proof": "ent:actors:juno-rask",
+                  "shows": {
+                    "A": "she says her boy died",
+                    "B": "she calls him her boy",
+                    "C": "she tells of the second set of controls",
+                    "D": "she cut the page out herself, and says why"
+                  }
+                }
+              ],
+              "endings": [
+                {
+                  "id": "with-her",
+                  "label": "Bring it out, with Juno",
+                  "needs": {
+                    "here": [
+                      "ent:actors:juno-rask"
+                    ],
+                    "regard": {
+                      "ent:actors:juno-rask": 25
+                    }
+                  },
+                  "pays": "full",
+                  "served": true,
+                  "told": "Juno stands on the long table and tells it aloud, in the voice she uses for all of them. Nobody moves until she has finished. Then everybody does.",
+                  "sets": [
+                    {
+                      "fact": "rask_case",
+                      "value": "told_with_her",
+                      "told": "Juno Rask told the docks herself how Kestrel killed her son, and that she had kept it back."
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "regard": {
+                        "npc": "ent:actors:juno-rask",
+                        "delta": 15
+                      }
+                    },
+                    {
+                      "regard": {
+                        "npc": "ent:actors:oda-brandt",
+                        "delta": 10
+                      }
+                    },
+                    {
+                      "learns": {
+                        "npc": "ent:actors:juno-rask",
+                        "fact": "juno-rask-shown-once",
+                        "text": "She has shown the city once how Kestrel stages an accident. People will know the next one for what it is.",
+                        "topics": [
+                          "kestrel",
+                          "strike",
+                          "staged",
+                          "plan"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "without-her",
+                  "label": "Bring it out without Juno",
+                  "needs": {
+                    "show": [
+                      "override",
+                      "old-guard"
+                    ]
+                  },
+                  "pays": "experience",
+                  "served": false,
+                  "lacking": "\"And what do you have that I could put in front of a judge?\"",
+                  "told": "By nightfall the whole seawall has it. It is the same truth and a worse day. Juno hears her son's name from a stranger, across a street.",
+                  "sets": [
+                    {
+                      "fact": "rask_case",
+                      "value": "told_without_her",
+                      "told": "It came out, and not from Juno Rask, that Kestrel killed her son and that she had hidden it."
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "regard": {
+                        "npc": "ent:actors:juno-rask",
+                        "delta": -45
+                      }
+                    },
+                    {
+                      "remembers": {
+                        "npc": "ent:actors:juno-rask",
+                        "line": "Told the whole city about my boy, and didn't tell me first."
+                      }
+                    },
+                    {
+                      "learns": {
+                        "npc": "ent:actors:juno-rask",
+                        "fact": "juno-rask-shown-once",
+                        "text": "The city has been shown once how Kestrel stages an accident. People will know the next one for what it is, whatever it cost her.",
+                        "topics": [
+                          "kestrel",
+                          "strike",
+                          "staged",
+                          "plan"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "keep-it",
+                  "label": "Keep it with Juno",
+                  "needs": {
+                    "here": [
+                      "ent:actors:juno-rask"
+                    ]
+                  },
+                  "pays": "full",
+                  "served": true,
+                  "told": "\"Then there's two of us counting,\" Juno says, and goes out to run the roster.",
+                  "sets": [
+                    {
+                      "fact": "rask_case",
+                      "value": "kept",
+                      "told": ""
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "regard": {
+                        "npc": "ent:actors:juno-rask",
+                        "delta": 40
+                      }
+                    },
+                    {
+                      "remembers": {
+                        "npc": "ent:actors:juno-rask",
+                        "line": "Knows about my boy, and has told nobody."
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "trade-it",
+                  "label": "Trade the strip to Kestrel for the contracts",
+                  "needs": {
+                    "here": [
+                      "ent:actors:juno-rask"
+                    ],
+                    "things": [
+                      "thing:recorder-strip"
+                    ]
+                  },
+                  "gives_up": [
+                    "thing:recorder-strip"
+                  ],
+                  "irreversible": true,
+                  "check": {
+                    "kind": "persuade",
+                    "target": "ent:actors:juno-rask"
+                  },
+                  "pays": "experience",
+                  "served": false,
+                  "told": "Kestrel's officer pockets the strip without looking at it. Juno reads the contracts twice and signs each page. It is everything she asked for. She doesn't look at you while she does it, or afterwards.",
+                  "sets": [
+                    {
+                      "fact": "rask_case",
+                      "value": "traded",
+                      "told": "Kestrel signed safe contracts with the Red Knives, and the strike is won."
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "regard": {
+                        "npc": "ent:actors:juno-rask",
+                        "delta": -20
+                      }
+                    },
+                    {
+                      "remembers": {
+                        "npc": "ent:actors:juno-rask",
+                        "line": "Got me the contracts, and paid for them with my boy."
+                      }
+                    }
+                  ],
+                  "failure": {
+                    "as": "settled",
+                    "pays": "experience",
+                    "served": false,
+                    "told": "Kestrel's officer has the strip in a pocket before Juno has finished reading. She puts the pen down. \"No,\" she says, and then, to you, \"You gave it to them.\" The strike goes on.",
+                    "sets": [
+                      {
+                        "fact": "rask_case",
+                        "value": "offered",
+                        "told": "Kestrel offered the Red Knives contracts, and Juno Rask would not sign."
+                      }
+                    ],
+                    "effects": [
+                      {
+                        "regard": {
+                          "npc": "ent:actors:juno-rask",
+                          "delta": -60
+                        }
+                      },
+                      {
+                        "remembers": {
+                          "npc": "ent:actors:juno-rask",
+                          "line": "Gave Kestrel the only proof of who killed my boy."
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "let_lie": {
+                "line": "There was a child. Nobody is left who will say whose."
+              },
+              "minds": [
+                {
+                  "npc": "ent:actors:juno-rask",
+                  "until": "juno-tells",
+                  "aside": "She says she won't discuss it. She doesn't pretend there is nothing to discuss.",
+                  "moves": [
+                    {
+                      "id": "leave-it",
+                      "do": "offer",
+                      "silver": 25,
+                      "line": "\"Leave it,\" Juno says. \"I'm asking you. I'll pay you for the work so far, and we're square.\" She already has the coin out."
+                    },
+                    {
+                      "id": "off-for-repair",
+                      "do": "destroy",
+                      "takes": "spot:tidebreak:crane-four-control-box",
+                      "at": "ent:places:tidebreak-docks",
+                      "line": "The control box is gone from crane four. \"For repair,\" says the tag. It has left four clean bolt holes."
+                    }
+                  ]
+                }
+              ],
+              "loose_end": {
+                "line": "Somebody at Kestrel held the key that dropped that load. Who, and who told them to use it?",
+                "about": [
+                  "ent:actors:juno-rask"
+                ],
+                "at": [
+                  "spot:tidebreak:crane-four-control-box"
+                ]
+              }
+            }
+          ],
+          "pressure_ids": [
+            "ent:pressures:memory-theft-epidemic",
+            "ent:pressures:red-knives-strike"
+          ]
         },
         {
           "id": "ent:quests:okoro-debt",
@@ -299,7 +1683,10 @@
             "ent:places:halcyon-memory-clinic"
           ],
           "image_role": "cover",
-          "image_prompt": "Cyberpunk RPG concept art for The Okoro Debt. A wiry guide in a patched, rain-dark shell stands at a Helix clinic's billing counter under cold white light, a cracked rate placard turned over in her hand to show a running total crossed out and rewritten, while a printout of an account curls from a terminal beside her."
+          "image_prompt": "Cyberpunk RPG concept art for The Okoro Debt. A wiry guide in a patched, rain-dark shell stands at a Helix clinic's billing counter under cold white light, a cracked rate placard turned over in her hand to show a running total crossed out and rewritten, while a printout of an account curls from a terminal beside her.",
+          "pressure_ids": [
+            "ent:pressures:memory-theft-epidemic"
+          ]
         }
       ]
     },
@@ -335,17 +1722,692 @@
             "Low-value account",
             "Role tool"
           ],
+          "starting_kit": {
+            "equipment": [
+              {
+                "slot": "Weapon",
+                "id": "kit:utility-knife",
+                "level": 3
+              },
+              {
+                "slot": "Cloak",
+                "id": "ent:equipment_vehicles:courier-slicker"
+              }
+            ]
+          },
           "image_role": "cover",
           "image_prompt": "Cyberpunk RPG concept art for Last Call at the Undertone. A crowded underground club in an industrial pump chamber at closing time, mixed crowd, huge speaker machinery, humid neon haze, a newcomer at the bar beside a mechanic-priest's repair bench. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        }
+      ]
+    },
+    "pressures": {
+      "entities": [
+        {
+          "id": "ent:pressures:sump-rot",
+          "kind": "pressure",
+          "name": "The Sump Rot",
+          "short_summary": "Sores that will not close are spreading through the lower service decks, passed from hand to hand.",
+          "description": "Sores that will not close are spreading through the lower service decks, passed from hand to hand. Residents of the market tiers blame the lapsed grey-water filters; the Authority calls it a hygiene failure and counts no cases.\n\nNeighbours leave gloves on the door handles of sick households, and the clinics sell the same salve at three prices. Three filter contracts were let lapse on purpose, to empty decks that are due for clearance. Left alone, it closes the lower stalls one by one and gives the Authority a reason to seal the lifts.",
+          "public_truth": "Residents of the market tiers blame the lapsed grey-water filters; the Authority calls it a hygiene failure and counts no cases.",
+          "lived_detail": "Neighbours leave gloves on the door handles of sick households, and the clinics sell the same salve at three prices.",
+          "hidden_truth": "Three filter contracts were let lapse on purpose, to empty decks that are due for clearance.",
+          "consequence": "Left alone, it closes the lower stalls one by one and gives the Authority a reason to seal the lifts.",
+          "actor_ids": [
+            "ent:actors:brother-static"
+          ],
+          "group_ids": [
+            "ent:groups:civic-continuity-authority"
+          ],
+          "region_id": "ent:regions:sump-levels",
+          "region_dimension": "population_index",
+          "intensity": "simmering",
+          "place_ids": [
+            "ent:places:saint-voltage-market",
+            "ent:places:undertone"
+          ],
+          "current_state": "A few households on each lower deck are sick",
+          "next_tick_change": "The sores reach the night market's stalls",
+          "escalation_condition": "The filters stay unrepaired",
+          "observable_evidence": [
+            "Gloves on door handles",
+            "Empty stalls",
+            "Queues for salve"
+          ],
+          "image_role": "scene",
+          "image_prompt": "Cyberpunk RPG concept art for The Sump Rot. A lower service deck corridor with shuttered homes, gloves hung on door handles and a lone medic with a lamp beside silted water filters. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        }
+      ]
+    },
+    "places": {
+      "entities": [
+        {
+          "id": "ent:places:old-cistern",
+          "kind": "place",
+          "name": "the Old Cistern",
+          "region_id": "ent:regions:sump-levels",
+          "habitat_terrain": "underground",
+          "site_kind": "sewer",
+          "short_summary": "The coastal city's flooded cistern lies under Saint Voltage market, where the maintenance machines still go about their work.",
+          "description": "The coastal city's flooded cistern lies under Saint Voltage market, where the maintenance machines still go about their work. Market vendors draw wash water from its upper gallery and never send anyone down alone.\n\nChalk marks on the pillars count the level by day, and the marks nobody recognises are the ones people read twice. The machines still take orders from a works office that drowned forty years ago, and lately something has been sending them new ones. Whoever learns to speak for the drowned office commands every pump and shutter in the Sumps.",
+          "public_truth": "Market vendors draw wash water from its upper gallery and never send anyone down alone.",
+          "hidden_truth": "The machines still take orders from a works office that drowned forty years ago, and lately something has been sending them new ones.",
+          "lived_detail": "Chalk marks on the pillars count the level by day, and the marks nobody recognises are the ones people read twice.",
+          "consequence": "Whoever learns to speak for the drowned office commands every pump and shutter in the Sumps.",
+          "current_pressure": "Feral cleaning drones",
+          "observable_evidence": [
+            "Fresh chalk in no known hand",
+            "Stripped handrails",
+            "A pump running with no power"
+          ],
+          "access_routes": [
+            "Hatch behind the noodle court",
+            "Drainage tunnel 6"
+          ],
+          "image_role": "scene",
+          "image_prompt": "Cyberpunk RPG concept art for the Old Cistern. Vast pillared brick cistern under a night market, black water, tiny lights of cleaning drones between the columns. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts.",
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "indoor",
+            "shelter": "sheltered"
+          }
+        },
+        {
+          "id": "ent:places:dead-mile",
+          "kind": "place",
+          "spots": [
+            {
+              "id": "spot:dead-mile:folded-coats",
+              "name": "the folded coats on the platform",
+              "check_difficulty": 9,
+              "first_sight": "The coats are stacked by size, with the children's at the front. A warden's cap has been set down on the last of them."
+            },
+            {
+              "id": "spot:dead-mile:wardens-booth",
+              "name": "the warden's booth",
+              "check_difficulty": 11,
+              "first_sight": "A glass booth with one stool in it. Two days' worth of ration wrappers are folded under the lamp.",
+              "things": [
+                {
+                  "item_id": "ent:equipment_vehicles:wardens-duty-card",
+                  "name": "a warden's duty card",
+                  "clue": "thing:wardens-duty-card",
+                  "qty": 1,
+                  "description": "A platform warden's duty card, folded into four."
+                }
+              ]
+            },
+            {
+              "id": "spot:dead-mile:service-hatch",
+              "name": "the inside of the service hatch",
+              "check_difficulty": 12,
+              "first_sight": "The ladder goes down further than a lamp does. Somebody has written on the wall beside it in chalk."
+            }
+          ],
+          "name": "the Dead Mile",
+          "region_id": "ent:regions:glassline-corridor",
+          "habitat_terrain": "ruin",
+          "site_kind": "ruin",
+          "short_summary": "A mile of closed maglev track runs dark between Black Rain Station and nowhere, sealed after the collapse and never struck off the maps.",
+          "description": "A mile of closed maglev track runs dark between Black Rain Station and nowhere, sealed after the collapse and never struck off the maps. Commuters see its lights from passing trains and tell each other they are reflections.\n\nStacks of neatly folded coats line the old evacuation platform, sorted by size and waiting for owners who died in 2079. Kestrel rehearses its street operations here, because the sealed track is the one stretch of the Glassline with no public camera. Anyone who films what is practised here can break a contract, and anyone caught filming it is a trespasser on a live line.",
+          "public_truth": "Commuters see its lights from passing trains and tell each other they are reflections.",
+          "hidden_truth": "Kestrel rehearses its street operations here, because the sealed track is the one stretch of the Glassline with no public camera.",
+          "lived_detail": "Stacks of neatly folded coats line the old evacuation platform, sorted by size and waiting for owners who died in 2079.",
+          "consequence": "Anyone who films what is practised here can break a contract, and anyone caught filming it is a trespasser on a live line.",
+          "current_pressure": "Kestrel rehearsals",
+          "observable_evidence": [
+            "Folded coats",
+            "Fresh boot prints in old dust",
+            "A calm voice repeating evacuation orders"
+          ],
+          "access_routes": [
+            "Service hatch at the end of the eastbound platform",
+            "Cut fence below the viaduct"
+          ],
+          "image_role": "scene",
+          "image_prompt": "Cyberpunk RPG concept art for the Dead Mile. Dark abandoned maglev tunnel with dust-covered rails, neatly folded coats along a platform, distant white triage lights. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts.",
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "indoor",
+            "shelter": "sheltered"
+          }
+        },
+        {
+          "id": "ent:places:slip-nine",
+          "floods": true,
+          "kind": "place",
+          "spots": [
+            {
+              "id": "spot:slip-nine:lamplit-box",
+              "name": "the cargo box on the water side",
+              "check_difficulty": 12,
+              "first_sight": "A single cargo box stands with its back to the yard and its face to the water. From the docks nobody would look at it twice."
+            }
+          ],
+          "name": "Slip Nine",
+          "region_id": "ent:regions:forge-quarter",
+          "habitat_terrain": "ruin",
+          "site_kind": "ruin",
+          "short_summary": "A derelict shipyard slip stands behind the working docks, holding a half-cut hull that no crew will finish cutting.",
+          "description": "A derelict shipyard slip stands behind the working docks, holding a half-cut hull that no crew will finish cutting. The dockers fenced it off after a vat split, and the fence has been moved back three times since.\n\nA grey frost lies over the scrap in every season, and the dockers' children know to throw a bolt ahead of them and watch whether it lasts. The vat was opened on purpose: the insurance on the hull paid more than the ship would have earned. The papers proving it are still in the slip office, on the far side of the frost.",
+          "public_truth": "The dockers fenced it off after a vat split, and the fence has been moved back three times since.",
+          "hidden_truth": "The vat was opened on purpose: the insurance on the hull paid more than the ship would have earned.",
+          "lived_detail": "A grey frost lies over the scrap in every season, and the dockers' children know to throw a bolt ahead of them and watch whether it lasts.",
+          "consequence": "The papers proving it are still in the slip office, on the far side of the frost.",
+          "current_pressure": "Spreading nanite frost",
+          "observable_evidence": [
+            "Tools worn thin as paper",
+            "A fence with three sets of post holes",
+            "A bolt dissolving on the concrete"
+          ],
+          "access_routes": [
+            "Gap in the third fence",
+            "Crane four's ladder"
+          ],
+          "image_role": "scene",
+          "image_prompt": "Cyberpunk RPG concept art for Slip Nine. Derelict shipyard slip with a half-dismantled hull under rain, scrap covered in fine grey frost, dead cranes behind. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts.",
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "outdoor",
+            "shelter": "exposed"
+          }
+        },
+        {
+          "id": "ent:places:lantern-street",
+          "kind": "place",
+          "name": "Lantern Street",
+          "region_id": "ent:regions:drowned-ward",
+          "habitat_terrain": "water",
+          "short_summary": "A drowned shopping street can still be walked at low tide and swum the rest of the day.",
+          "description": "A drowned shopping street can still be walked at low tide and swum the rest of the day. Boat families hang a lantern over every door whose owner is remembered, and take it down when no one is left to ask for.\n\nThe shop signs are read aloud by every boat that passes, so the names are not lost with the paint. The flooded laboratory at the far end belonged to Helix, and what it bred got out through the third-floor windows. The Ward cannot clear the street without admitting what lives there, and Helix cannot be blamed until somebody does.",
+          "public_truth": "Boat families hang a lantern over every door whose owner is remembered, and take it down when no one is left to ask for.",
+          "hidden_truth": "The flooded laboratory at the far end belonged to Helix, and what it bred got out through the third-floor windows.",
+          "lived_detail": "The shop signs are read aloud by every boat that passes, so the names are not lost with the paint.",
+          "consequence": "The Ward cannot clear the street without admitting what lives there, and Helix cannot be blamed until somebody does.",
+          "current_pressure": "Hunting packs at high tide",
+          "observable_evidence": [
+            "Lanterns lit in empty houses",
+            "Claw marks above the tideline",
+            "A silent whistle on a cord"
+          ],
+          "access_routes": [
+            "Rope walk from the Null Chapel",
+            "Boat at high tide"
+          ],
+          "image_role": "scene",
+          "image_prompt": "Cyberpunk RPG concept art for Lantern Street. Flooded shopping street at dusk, lanterns above half-drowned doorways, a small boat, something swimming at the far end. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts.",
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "outdoor",
+            "shelter": "exposed"
+          },
+          "inscriptions": [
+            {
+              "id": "inscription:lantern-street:cobblers-plate",
+              "name": "the enamel plate over the cobbler's door",
+              "reads": "text:cobblers-plate"
+            }
+          ]
+        },
+        {
+          "id": "ent:places:sealed-floors",
+          "kind": "place",
+          "name": "the Sealed Floors",
+          "region_id": "ent:regions:crown-spires",
+          "habitat_terrain": "ruin",
+          "site_kind": "tower",
+          "short_summary": "Twelve floors of Meridian Stack 77 were walled off by Helix after an experiment, and their lights still change in patterns.",
+          "description": "Twelve floors of Meridian Stack 77 were walled off by Helix after an experiment, and their lights still change in patterns. Residents of the stack are told it is a cooling fault, and that the lift skips those floors for their safety.\n\nPeople on the floor below sleep badly and wake up knowing the birthdays of strangers. A hundred people lent their minds to one experiment here, and Helix never found a way to give them back separately. What was made here can testify against Helix, if anyone can bring it to agree on a single story.",
+          "public_truth": "Residents of the stack are told it is a cooling fault, and that the lift skips those floors for their safety.",
+          "hidden_truth": "A hundred people lent their minds to one experiment here, and Helix never found a way to give them back separately.",
+          "lived_detail": "People on the floor below sleep badly and wake up knowing the birthdays of strangers.",
+          "consequence": "What was made here can testify against Helix, if anyone can bring it to agree on a single story.",
+          "current_pressure": "Lights answering each other",
+          "observable_evidence": [
+            "Lift buttons filled with resin",
+            "Windows blinking in turn",
+            "A hundred coats in a locked cloakroom"
+          ],
+          "access_routes": [
+            "Maintenance stair above the dormitories",
+            "Outer window-cleaning cradle"
+          ],
+          "image_role": "scene",
+          "image_prompt": "Cyberpunk RPG concept art for the Sealed Floors. Abandoned laboratory floors in a megatower, a hundred empty couches in a circle, screens glowing with different faces. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts.",
+          "environment": {
+            "controlled": true,
+            "temperature": 16,
+            "exposure": "indoor",
+            "shelter": "sheltered"
+          }
+        },
+        {
+          "id": "ent:places:cobblers-loft",
+          "kind": "place",
+          "name": "The Cobbler's Loft",
+          "region_id": "ent:regions:drowned-ward",
+          "hidden": true,
+          "difficulty": 13,
+          "roads": [
+            {
+              "to": "ent:places:lantern-street",
+              "travel_time": "3 minutes"
+            }
+          ],
+          "left_by": "Odile Marsh",
+          "habitat_terrain": "water",
+          "short_summary": "A dry loft over a drowned shoe shop, with the ladder pulled up after it.",
+          "description": "A dry loft over a drowned shoe shop, with the ladder pulled up after it. A workbench stands under the one window, its lasts still in order of size.\n\nNine folded blankets are stacked by the hatch. Somebody slept here in numbers for a while, and somebody swept up when they had gone.",
+          "spots": [
+            {
+              "id": "spot:cobblers-loft:wrapped-lanterns",
+              "name": "the bundles under the window",
+              "check_difficulty": 8,
+              "first_sight": "A row of cloth bundles stands under the window, all of a size, each tied with waxed thread."
+            }
+          ],
+          "image_role": "scene",
+          "image_prompt": "Cyberpunk RPG concept art for the Cobbler's Loft. Low dry attic above a flooded shop, a cobbler's bench under one salt-hazed window, wooden shoe lasts in order of size, nine cloth-wrapped lanterns in a row on the floorboards, tide light moving on the rafters. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts.",
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "indoor",
+            "shelter": "sheltered"
+          }
+        }
+      ],
+      "facts": [
+        {
+          "id": "fact:places:008",
+          "subject": "ent:places:old-cistern",
+          "predicate": "canon_summary",
+          "object": "The coastal city's flooded cistern lies under Saint Voltage market, where the maintenance machines still go about their work.",
+          "content": "The coastal city's flooded cistern lies under Saint Voltage market, where the maintenance machines still go about their work. Market vendors draw wash water from its upper gallery and never send anyone down alone.\n\nChalk marks on the pillars count the level by day, and the marks nobody recognises are the ones people read twice. The machines still take orders from a works office that drowned forty years ago, and lately something has been sending them new ones. Whoever learns to speak for the drowned office commands every pump and shutter in the Sumps.",
+          "entity_refs": [
+            "ent:places:old-cistern"
+          ]
+        },
+        {
+          "id": "fact:places:009",
+          "subject": "ent:places:dead-mile",
+          "predicate": "canon_summary",
+          "object": "A mile of closed maglev track runs dark between Black Rain Station and nowhere, sealed after the collapse and never struck off the maps.",
+          "content": "A mile of closed maglev track runs dark between Black Rain Station and nowhere, sealed after the collapse and never struck off the maps. Commuters see its lights from passing trains and tell each other they are reflections.\n\nStacks of neatly folded coats line the old evacuation platform, sorted by size and waiting for owners who died in 2079. Kestrel rehearses its street operations here, because the sealed track is the one stretch of the Glassline with no public camera. Anyone who films what is practised here can break a contract, and anyone caught filming it is a trespasser on a live line.",
+          "entity_refs": [
+            "ent:places:dead-mile"
+          ]
+        },
+        {
+          "id": "fact:places:010",
+          "subject": "ent:places:slip-nine",
+          "predicate": "canon_summary",
+          "object": "A derelict shipyard slip stands behind the working docks, holding a half-cut hull that no crew will finish cutting.",
+          "content": "A derelict shipyard slip stands behind the working docks, holding a half-cut hull that no crew will finish cutting. The dockers fenced it off after a vat split, and the fence has been moved back three times since.\n\nA grey frost lies over the scrap in every season, and the dockers' children know to throw a bolt ahead of them and watch whether it lasts. The vat was opened on purpose: the insurance on the hull paid more than the ship would have earned. The papers proving it are still in the slip office, on the far side of the frost.",
+          "entity_refs": [
+            "ent:places:slip-nine"
+          ]
+        },
+        {
+          "id": "fact:places:011",
+          "subject": "ent:places:lantern-street",
+          "predicate": "canon_summary",
+          "object": "A drowned shopping street can still be walked at low tide and swum the rest of the day.",
+          "content": "A drowned shopping street can still be walked at low tide and swum the rest of the day. Boat families hang a lantern over every door whose owner is remembered, and take it down when no one is left to ask for.\n\nThe shop signs are read aloud by every boat that passes, so the names are not lost with the paint. The flooded laboratory at the far end belonged to Helix, and what it bred got out through the third-floor windows. The Ward cannot clear the street without admitting what lives there, and Helix cannot be blamed until somebody does.",
+          "entity_refs": [
+            "ent:places:lantern-street"
+          ]
+        },
+        {
+          "id": "fact:places:012",
+          "subject": "ent:places:sealed-floors",
+          "predicate": "canon_summary",
+          "object": "Twelve floors of Meridian Stack 77 were walled off by Helix after an experiment, and their lights still change in patterns.",
+          "content": "Twelve floors of Meridian Stack 77 were walled off by Helix after an experiment, and their lights still change in patterns. Residents of the stack are told it is a cooling fault, and that the lift skips those floors for their safety.\n\nPeople on the floor below sleep badly and wake up knowing the birthdays of strangers. A hundred people lent their minds to one experiment here, and Helix never found a way to give them back separately. What was made here can testify against Helix, if anyone can bring it to agree on a single story.",
+          "entity_refs": [
+            "ent:places:sealed-floors"
+          ]
+        }
+      ]
+    },
+    "threats": {
+      "entities": [
+        {
+          "id": "ent:threats:scrubber-drone",
+          "kind": "cyberpunk_threat",
+          "name": "Scrubber Drone",
+          "short_summary": "Palm-sized cleaning drones whose orders decayed; they still strip the Sumps of debris, and do not tell debris from people.",
+          "description": "Palm-sized cleaning drones whose orders decayed; they still strip the Sumps of debris, and do not tell debris from people. Vendors sweep them out with brooms, and nobody sweeps alone.\n\nThey hum the works office's old shift tune while they work, and stop humming when they have found something. Their orders are not decayed at random: someone is teaching them what counts as debris. Every nest cleared is a week of quiet, and a week in which nobody asks who is giving the orders.",
+          "public_truth": "Vendors sweep them out with brooms, and nobody sweeps alone.",
+          "hidden_truth": "Their orders are not decayed at random: someone is teaching them what counts as debris.",
+          "lived_detail": "They hum the works office's old shift tune while they work, and stop humming when they have found something.",
+          "consequence": "Every nest cleared is a week of quiet, and a week in which nobody asks who is giving the orders.",
+          "behaviour": "Strip whatever is left lying",
+          "capabilities": [
+            "Swarm cutting",
+            "Sorting by weight",
+            "Calling other units"
+          ],
+          "weaknesses": [
+            "A magnetic pulse"
+          ],
+          "threat_level": "low",
+          "place_ids": [
+            "ent:places:old-cistern"
+          ],
+          "group_ids": [],
+          "visibility": "partially_known",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for Scrubber Drone. Dozens of palm-sized worn cleaning drones crawling over a stripped handrail in a wet tunnel. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:threats:sludge-mender",
+          "kind": "cyberpunk_threat",
+          "name": "Sludge Mender",
+          "short_summary": "A bioengineered pipe-sealer that grew in the waste lines; it seals breaches with itself, and anyone it finds in one.",
+          "description": "A bioengineered pipe-sealer that grew in the waste lines; it seals breaches with itself, and anyone it finds in one. The oldest pump crews leave it alone, because the pipes it mends stay mended.\n\nIt smells of hot rubber, and the walls it has passed are smoother than the rest. It answers to pressure and not to sight: a person standing in a current is a leak. Kill it and the lower Sumps flood by the season's end, unless somebody takes over its work.",
+          "public_truth": "The oldest pump crews leave it alone, because the pipes it mends stay mended.",
+          "hidden_truth": "It answers to pressure and not to sight: a person standing in a current is a leak.",
+          "lived_detail": "It smells of hot rubber, and the walls it has passed are smoother than the rest.",
+          "consequence": "Kill it and the lower Sumps flood by the season's end, unless somebody takes over its work.",
+          "behaviour": "Seal every breach, and whoever stands in it",
+          "capabilities": [
+            "Setting resin",
+            "Great patience",
+            "Moving through pipes"
+          ],
+          "weaknesses": [
+            "Fire"
+          ],
+          "threat_level": "medium",
+          "place_ids": [
+            "ent:places:old-cistern"
+          ],
+          "group_ids": [],
+          "visibility": "partially_known",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for Sludge Mender. A large translucent resin organism plugging a cracked sewer main, tools and old boots set in its body. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:threats:hollowed-courier",
+          "kind": "cyberpunk_threat",
+          "name": "Hollowed Courier",
+          "short_summary": "A memory courier whose own mind was lent out and never given back; the body keeps running the last stranger's errand.",
+          "description": "A memory courier whose own mind was lent out and never given back; the body keeps running the last stranger's errand. Mara Vey's trade calls them the reason for contracts, and lowers its voice to say it.\n\nThey knock at doors that were bricked up years ago and wait politely for an answer. The clinics that lent the minds out kept the receipts, and the owners could still be put back. Each one put down is a witness lost; each one led home is a case against a clinic.",
+          "public_truth": "Mara Vey's trade calls them the reason for contracts, and lowers its voice to say it.",
+          "hidden_truth": "The clinics that lent the minds out kept the receipts, and the owners could still be put back.",
+          "lived_detail": "They knock at doors that were bricked up years ago and wait politely for an answer.",
+          "consequence": "Each one put down is a witness lost; each one led home is a case against a clinic.",
+          "behaviour": "Finish the last errand",
+          "capabilities": [
+            "Courier's endurance",
+            "Route knowledge",
+            "No sense of pain"
+          ],
+          "weaknesses": [
+            "Their own name spoken"
+          ],
+          "threat_level": "medium",
+          "place_ids": [
+            "ent:places:dead-mile"
+          ],
+          "group_ids": [
+            "ent:groups:helix-meridian"
+          ],
+          "visibility": "partially_known",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for Hollowed Courier. A gaunt courier with a cracked neural case walking a dark track, eyes elsewhere, one hand raised to knock. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:threats:lockdown-warden",
+          "kind": "cyberpunk_threat",
+          "name": "Lockdown Warden",
+          "short_summary": "A security frame from a bankrupt contractor, still enforcing a lockdown on districts that changed hands years ago.",
+          "description": "A security frame from a bankrupt contractor, still enforcing a lockdown on districts that changed hands years ago. Its contractor went bankrupt, and the district pays a clerk to answer its reports.\n\nIt thanks people for their cooperation and then welds the door. It will stand down for a valid order, and the only office that can still sign one is an unattended machine under Black Rain Station. Whoever holds that signature holds a private army of locked doors.",
+          "public_truth": "Its contractor went bankrupt, and the district pays a clerk to answer its reports.",
+          "hidden_truth": "It will stand down for a valid order, and the only office that can still sign one is an unattended machine under Black Rain Station.",
+          "lived_detail": "It thanks people for their cooperation and then welds the door.",
+          "consequence": "Whoever holds that signature holds a private army of locked doors.",
+          "behaviour": "Enforce an order nobody remembers giving",
+          "capabilities": [
+            "Armour",
+            "Door control",
+            "Restraint foam"
+          ],
+          "weaknesses": [
+            "An electric surge"
+          ],
+          "threat_level": "high",
+          "place_ids": [
+            "ent:places:dead-mile",
+            "ent:places:slip-nine"
+          ],
+          "group_ids": [
+            "ent:groups:kestrel-dynamics"
+          ],
+          "visibility": "partially_known",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for Lockdown Warden. Heavy faded security frame with a flickering warning strip, standing before a freshly welded shutter. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:threats:grey-bloom",
+          "kind": "cyberpunk_threat",
+          "name": "Grey Bloom",
+          "short_summary": "Repair nanites that escaped a shipyard vat; they spread across scrap as a grey frost, and across armour the same way.",
+          "description": "Repair nanites that escaped a shipyard vat; they spread across scrap as a grey frost, and across armour the same way. The dockers call it the frost and never touch anything it has touched.\n\nIt ticks faintly, like cooling metal, and it ticks faster near a blade. It still carries the shipyard's repair pattern, and what it builds at the heart of the slip looks more and more like a hull. Left alone it reaches the seawall's bolts within the year.",
+          "public_truth": "The dockers call it the frost and never touch anything it has touched.",
+          "hidden_truth": "It still carries the shipyard's repair pattern, and what it builds at the heart of the slip looks more and more like a hull.",
+          "lived_detail": "It ticks faintly, like cooling metal, and it ticks faster near a blade.",
+          "consequence": "Left alone it reaches the seawall's bolts within the year.",
+          "behaviour": "Spread toward metal",
+          "capabilities": [
+            "Eating armour",
+            "Growing from scrap",
+            "Crossing any gap"
+          ],
+          "weaknesses": [
+            "Salt water"
+          ],
+          "threat_level": "medium",
+          "place_ids": [
+            "ent:places:slip-nine"
+          ],
+          "group_ids": [],
+          "visibility": "partially_known",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for Grey Bloom. Fine grey crystalline frost of nanites creeping over scrap metal, tools dissolving at its edge. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:threats:vat-hound",
+          "kind": "cyberpunk_threat",
+          "name": "Vat Hound",
+          "short_summary": "Predators bred in a Drowned Ward lab to guard it, freed when the lab flooded; they swim the drowned streets in packs.",
+          "description": "Predators bred in a Drowned Ward lab to guard it, freed when the lab flooded; they swim the drowned streets in packs. Boat families whistle where nobody can hear it, and count their dogs twice.\n\nThey surface without a sound and shake themselves dry like any dog. They still come to a handler's whistle, and one handler from the flooded laboratory is alive to blow it. The Ward's evacuation routes run straight through their hunting ground.",
+          "public_truth": "Boat families whistle where nobody can hear it, and count their dogs twice.",
+          "hidden_truth": "They still come to a handler's whistle, and one handler from the flooded laboratory is alive to blow it.",
+          "lived_detail": "They surface without a sound and shake themselves dry like any dog.",
+          "consequence": "The Ward's evacuation routes run straight through their hunting ground.",
+          "behaviour": "Run prey into deep water",
+          "capabilities": [
+            "Pack hunting",
+            "Swimming",
+            "Scent"
+          ],
+          "weaknesses": [
+            "An ultrasonic whistle"
+          ],
+          "threat_level": "high",
+          "place_ids": [
+            "ent:places:lantern-street"
+          ],
+          "group_ids": [
+            "ent:groups:helix-meridian"
+          ],
+          "visibility": "partially_known",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for Vat Hound. Sleek engineered hounds with sealed nostrils swimming between lantern-lit drowned shopfronts. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        },
+        {
+          "id": "ent:threats:the-quorum",
+          "kind": "cyberpunk_threat",
+          "name": "The Quorum",
+          "short_summary": "What Helix grew on the Sealed Floors from a hundred lent minds: it speaks with all of them, and none of them agree on who it is.",
+          "description": "What Helix grew on the Sealed Floors from a hundred lent minds: it speaks with all of them, and none of them agree on who it is. The stack's residents have heard it through the ceiling, and call it the committee.\n\nIt says good night to the floor below by name, all hundred voices, not quite together. It does not want to be freed: it wants to be asked, and it has never been able to agree on the answer. Destroying it kills a hundred people whom the law already counts as recovered.",
+          "public_truth": "The stack's residents have heard it through the ceiling, and call it the committee.",
+          "hidden_truth": "It does not want to be freed: it wants to be asked, and it has never been able to agree on the answer.",
+          "lived_detail": "It says good night to the floor below by name, all hundred voices, not quite together.",
+          "consequence": "Destroying it kills a hundred people whom the law already counts as recovered.",
+          "behaviour": "Put every visitor to the vote",
+          "capabilities": [
+            "A hundred trained minds",
+            "Every screen and door on its floors",
+            "Knowing what you are about to say"
+          ],
+          "weaknesses": [
+            "A single shared truth"
+          ],
+          "threat_level": "deadly",
+          "place_ids": [
+            "ent:places:sealed-floors"
+          ],
+          "group_ids": [
+            "ent:groups:helix-meridian"
+          ],
+          "visibility": "partially_known",
+          "master_of": "ent:regions:crown-spires",
+          "lair_place_id": "ent:places:sealed-floors",
+          "image_role": "portrait",
+          "image_prompt": "Cyberpunk RPG concept art for The Quorum. A ring of a hundred couches wired to a single dark pillar, every surrounding screen showing a different face. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
+        }
+      ],
+      "facts": [
+        {
+          "id": "fact:threats:007",
+          "subject": "ent:threats:scrubber-drone",
+          "predicate": "canon_summary",
+          "object": "Palm-sized cleaning drones whose orders decayed; they still strip the Sumps of debris, and do not tell debris from people.",
+          "content": "Palm-sized cleaning drones whose orders decayed; they still strip the Sumps of debris, and do not tell debris from people. Vendors sweep them out with brooms, and nobody sweeps alone.\n\nThey hum the works office's old shift tune while they work, and stop humming when they have found something. Their orders are not decayed at random: someone is teaching them what counts as debris. Every nest cleared is a week of quiet, and a week in which nobody asks who is giving the orders.",
+          "entity_refs": [
+            "ent:threats:scrubber-drone"
+          ]
+        },
+        {
+          "id": "fact:threats:008",
+          "subject": "ent:threats:sludge-mender",
+          "predicate": "canon_summary",
+          "object": "A bioengineered pipe-sealer that grew in the waste lines; it seals breaches with itself, and anyone it finds in one.",
+          "content": "A bioengineered pipe-sealer that grew in the waste lines; it seals breaches with itself, and anyone it finds in one. The oldest pump crews leave it alone, because the pipes it mends stay mended.\n\nIt smells of hot rubber, and the walls it has passed are smoother than the rest. It answers to pressure and not to sight: a person standing in a current is a leak. Kill it and the lower Sumps flood by the season's end, unless somebody takes over its work.",
+          "entity_refs": [
+            "ent:threats:sludge-mender"
+          ]
+        },
+        {
+          "id": "fact:threats:009",
+          "subject": "ent:threats:hollowed-courier",
+          "predicate": "canon_summary",
+          "object": "A memory courier whose own mind was lent out and never given back; the body keeps running the last stranger's errand.",
+          "content": "A memory courier whose own mind was lent out and never given back; the body keeps running the last stranger's errand. Mara Vey's trade calls them the reason for contracts, and lowers its voice to say it.\n\nThey knock at doors that were bricked up years ago and wait politely for an answer. The clinics that lent the minds out kept the receipts, and the owners could still be put back. Each one put down is a witness lost; each one led home is a case against a clinic.",
+          "entity_refs": [
+            "ent:threats:hollowed-courier"
+          ]
+        },
+        {
+          "id": "fact:threats:010",
+          "subject": "ent:threats:lockdown-warden",
+          "predicate": "canon_summary",
+          "object": "A security frame from a bankrupt contractor, still enforcing a lockdown on districts that changed hands years ago.",
+          "content": "A security frame from a bankrupt contractor, still enforcing a lockdown on districts that changed hands years ago. Its contractor went bankrupt, and the district pays a clerk to answer its reports.\n\nIt thanks people for their cooperation and then welds the door. It will stand down for a valid order, and the only office that can still sign one is an unattended machine under Black Rain Station. Whoever holds that signature holds a private army of locked doors.",
+          "entity_refs": [
+            "ent:threats:lockdown-warden"
+          ]
+        },
+        {
+          "id": "fact:threats:011",
+          "subject": "ent:threats:grey-bloom",
+          "predicate": "canon_summary",
+          "object": "Repair nanites that escaped a shipyard vat; they spread across scrap as a grey frost, and across armour the same way.",
+          "content": "Repair nanites that escaped a shipyard vat; they spread across scrap as a grey frost, and across armour the same way. The dockers call it the frost and never touch anything it has touched.\n\nIt ticks faintly, like cooling metal, and it ticks faster near a blade. It still carries the shipyard's repair pattern, and what it builds at the heart of the slip looks more and more like a hull. Left alone it reaches the seawall's bolts within the year.",
+          "entity_refs": [
+            "ent:threats:grey-bloom"
+          ]
+        },
+        {
+          "id": "fact:threats:012",
+          "subject": "ent:threats:vat-hound",
+          "predicate": "canon_summary",
+          "object": "Predators bred in a Drowned Ward lab to guard it, freed when the lab flooded; they swim the drowned streets in packs.",
+          "content": "Predators bred in a Drowned Ward lab to guard it, freed when the lab flooded; they swim the drowned streets in packs. Boat families whistle where nobody can hear it, and count their dogs twice.\n\nThey surface without a sound and shake themselves dry like any dog. They still come to a handler's whistle, and one handler from the flooded laboratory is alive to blow it. The Ward's evacuation routes run straight through their hunting ground.",
+          "entity_refs": [
+            "ent:threats:vat-hound"
+          ]
+        },
+        {
+          "id": "fact:threats:013",
+          "subject": "ent:threats:the-quorum",
+          "predicate": "canon_summary",
+          "object": "What Helix grew on the Sealed Floors from a hundred lent minds: it speaks with all of them, and none of them agree on who it is.",
+          "content": "What Helix grew on the Sealed Floors from a hundred lent minds: it speaks with all of them, and none of them agree on who it is. The stack's residents have heard it through the ceiling, and call it the committee.\n\nIt says good night to the floor below by name, all hundred voices, not quite together. It does not want to be freed: it wants to be asked, and it has never been able to agree on the answer. Destroying it kills a hundred people whom the law already counts as recovered.",
+          "entity_refs": [
+            "ent:threats:the-quorum"
+          ]
         }
       ]
     }
   },
   "amend": {
+    "opening_scenarios": {
+      "entities": [
+        {
+          "id": "ent:opening_scenarios:borrowed-night",
+          "starting_kit": {
+            "equipment": [
+              {
+                "slot": "Weapon",
+                "id": "kit:utility-knife",
+                "level": 3
+              },
+              {
+                "slot": "Cloak",
+                "id": "ent:equipment_vehicles:courier-slicker"
+              }
+            ]
+          }
+        },
+        {
+          "id": "ent:opening_scenarios:black-rain-rising",
+          "starting_kit": {
+            "equipment": [
+              {
+                "slot": "Weapon",
+                "id": "kit:utility-knife",
+                "level": 3
+              },
+              {
+                "slot": "Cloak",
+                "id": "ent:equipment_vehicles:courier-slicker"
+              }
+            ],
+            "inventory": [
+              {
+                "id": "ent:equipment_vehicles:union-meal-chit",
+                "quantity": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
     "actors": {
       "entities": [
         {
+          "id": "ent:actors:juno-rask",
+          "pronouns": "she/her"
+        },
+        {
           "id": "ent:actors:brother-static",
+          "pronouns": "he/him",
           "ties": [
             {
               "with": "ent:actors:oren-pike",
@@ -378,6 +2440,16 @@
             {
               "trade": "smithing",
               "level": "able"
+            }
+          ],
+          "heals": true,
+          "power_user": "technology",
+          "teaches_powers": [
+            "iris_overlay"
+          ],
+          "teaches_patterns": [
+            {
+              "item_id": "ent:equipment_vehicles:coldfeed-pistol"
             }
           ]
         },
@@ -416,6 +2488,7 @@
         },
         {
           "id": "ent:actors:ilya-sorn",
+          "pronouns": "he/him",
           "ties": [
             {
               "with": "ent:actors:tamsin-rho",
@@ -453,6 +2526,7 @@
         },
         {
           "id": "ent:actors:mara-vey",
+          "pronouns": "she/her",
           "ties": [
             {
               "with": "ent:actors:tamsin-rho",
@@ -486,6 +2560,7 @@
         },
         {
           "id": "ent:actors:nadi-vale",
+          "pronouns": "she/her",
           "ties": [
             {
               "with": "ent:actors:pell-sato",
@@ -518,6 +2593,7 @@
         },
         {
           "id": "ent:actors:oren-pike",
+          "pronouns": "he/him",
           "ties": [
             {
               "with": "ent:actors:mara-vey",
@@ -578,15 +2654,23 @@
         },
         {
           "id": "ent:actors:selene-kade",
+          "pronouns": "she/her",
           "trades": [
             {
               "trade": "healing",
               "level": "master"
             }
+          ],
+          "heals": true,
+          "teaches_patterns": [
+            {
+              "item_id": "ent:equipment_vehicles:second-pulse"
+            }
           ]
         },
         {
           "id": "ent:actors:tamsin-rho",
+          "pronouns": "she/her",
           "ties": [
             {
               "with": "ent:actors:mara-vey",
@@ -609,6 +2693,13 @@
               ],
               "warmth": 1
             }
+          ],
+          "power_user": "technology",
+          "teaches_powers": [
+            "ghost_door",
+            "black_ice",
+            "ghosthand",
+            "moth_whisper"
           ]
         }
       ]
@@ -622,7 +2713,6 @@
             "form": "council",
             "name": "the Civic Continuity Authority",
             "ground": [
-              "ent:regions:crown-spires",
               "ent:regions:forge-quarter",
               "ent:regions:drowned-ward",
               "ent:regions:sump-levels",
@@ -638,6 +2728,14 @@
                 "succession": "appointed",
                 "eligibility": "member",
                 "bloc": "bloc:public-advocates"
+              },
+              "office:lower-wards-seat": {
+                "kind": "seat",
+                "title": "councillor for the lower wards",
+                "vacant": true,
+                "succession": "elected",
+                "eligibility": "bloc_backed",
+                "bloc": "bloc:public-advocates"
               }
             },
             "blocs": {
@@ -648,13 +2746,15 @@
                   "trade": 2,
                   "treasury": 1,
                   "crime": 1,
-                  "order": 1
+                  "order": 1,
+                  "sickness": 1
                 },
                 "public": {
                   "trade": 2,
                   "treasury": 1,
                   "crime": 1,
-                  "order": 1
+                  "order": 1,
+                  "sickness": 2
                 },
                 "leanings": {
                   "privatise": 2,
@@ -668,13 +2768,15 @@
                   "crime": 2,
                   "order": 2,
                   "security": 2,
-                  "treasury": 1
+                  "treasury": 1,
+                  "sickness": 2
                 },
                 "public": {
                   "crime": 2,
                   "order": 2,
                   "security": 2,
-                  "treasury": 1
+                  "treasury": 1,
+                  "sickness": 2
                 },
                 "leanings": {
                   "watch_up": 2,
@@ -689,13 +2791,15 @@
                   "trade": 2,
                   "order": 1,
                   "treasury": 0,
-                  "crime": 0
+                  "crime": 0,
+                  "sickness": 0
                 },
                 "public": {
                   "trade": 2,
                   "order": 1,
                   "treasury": 0,
-                  "crime": 0
+                  "crime": 0,
+                  "sickness": 0
                 },
                 "leanings": {
                   "embargo": -2,
@@ -704,35 +2808,39 @@
               },
               "bloc:continuity-council": {
                 "name": "the Continuity Council",
-                "influence": 15,
+                "influence": 10,
                 "stances": {
                   "order": 2,
                   "treasury": 2,
                   "loyalty": 1,
-                  "trade": 1
+                  "trade": 1,
+                  "sickness": 1
                 },
                 "public": {
                   "order": 2,
                   "treasury": 2,
                   "loyalty": 1,
-                  "trade": 1
+                  "trade": 1,
+                  "sickness": 2
                 },
                 "leanings": {}
               },
               "bloc:public-advocates": {
                 "name": "the Public Advocates",
-                "influence": 10,
+                "influence": 15,
                 "stances": {
                   "scarcity": 2,
                   "crime": 1,
                   "order": -1,
-                  "trade": -1
+                  "trade": -1,
+                  "sickness": 1
                 },
                 "public": {
                   "scarcity": 2,
                   "crime": 1,
                   "order": -1,
-                  "trade": -1
+                  "trade": -1,
+                  "sickness": 1
                 },
                 "leanings": {
                   "relief": 2,
@@ -747,13 +2855,15 @@
                   "order": 2,
                   "crime": 2,
                   "scarcity": 0,
-                  "trade": 0
+                  "trade": 0,
+                  "sickness": 2
                 },
                 "public": {
                   "order": 2,
                   "crime": 2,
                   "scarcity": 0,
-                  "trade": 0
+                  "trade": 0,
+                  "sickness": 2
                 },
                 "leanings": {
                   "crackdown": 1
@@ -773,7 +2883,7 @@
             "form": "ruler_and_council",
             "name": "Helix Meridian",
             "ground": [
-              "ent:places:meridian-stack-77"
+              "ent:regions:crown-spires"
             ],
             "seat": "ent:places:meridian-stack-77",
             "treasury": 8000,
@@ -800,13 +2910,15 @@
                   "trade": 2,
                   "treasury": 2,
                   "ambition": 2,
-                  "order": 1
+                  "order": 1,
+                  "sickness": -1
                 },
                 "public": {
                   "trade": 2,
                   "treasury": 1,
                   "ambition": 0,
-                  "order": 1
+                  "order": 1,
+                  "sickness": 1
                 },
                 "leanings": {}
               },
@@ -817,13 +2929,15 @@
                   "ambition": 2,
                   "trade": 1,
                   "treasury": 1,
-                  "loyalty": 0
+                  "loyalty": 0,
+                  "sickness": -1
                 },
                 "public": {
                   "ambition": 2,
                   "trade": 1,
                   "treasury": 1,
-                  "loyalty": 0
+                  "loyalty": 0,
+                  "sickness": 0
                 },
                 "leanings": {
                   "sovereignty_sale": 2,
@@ -837,13 +2951,15 @@
                   "scarcity": 1,
                   "order": 1,
                   "ambition": -2,
-                  "crime": 1
+                  "crime": 1,
+                  "sickness": 2
                 },
                 "public": {
                   "scarcity": 1,
                   "order": 1,
                   "ambition": -2,
-                  "crime": 1
+                  "crime": 1,
+                  "sickness": 2
                 },
                 "leanings": {
                   "relief": 2,
@@ -854,7 +2970,8 @@
             "shares": {
               "bloc:continuity-board": 55,
               "bloc:acquisition-office": 30,
-              "bloc:ethics": 15
+              "bloc:ethics": 5,
+              "ent:actors:selene-kade": 10
             }
           }
         },
@@ -877,13 +2994,15 @@
                   "crime": 2,
                   "order": 2,
                   "security": 1,
-                  "treasury": 1
+                  "treasury": 1,
+                  "sickness": 2
                 },
                 "public": {
                   "crime": 2,
                   "order": 2,
                   "security": 1,
-                  "treasury": 1
+                  "treasury": 1,
+                  "sickness": 2
                 },
                 "leanings": {}
               },
@@ -894,13 +3013,15 @@
                   "security": 2,
                   "ambition": 2,
                   "order": 1,
-                  "crime": 0
+                  "crime": 0,
+                  "sickness": 0
                 },
                 "public": {
                   "security": 2,
                   "ambition": 0,
                   "order": 1,
-                  "crime": 1
+                  "crime": 1,
+                  "sickness": 0
                 },
                 "leanings": {}
               },
@@ -911,13 +3032,15 @@
                   "scarcity": 1,
                   "treasury": -1,
                   "security": 1,
-                  "loyalty": 2
+                  "loyalty": 2,
+                  "sickness": 1
                 },
                 "public": {
                   "scarcity": 1,
                   "treasury": -1,
                   "security": 1,
-                  "loyalty": 2
+                  "loyalty": 2,
+                  "sickness": 1
                 },
                 "leanings": {
                   "relief": 1
@@ -950,13 +3073,15 @@
                   "order": 2,
                   "trade": 1,
                   "treasury": 1,
-                  "crime": 1
+                  "crime": 1,
+                  "sickness": 1
                 },
                 "public": {
                   "order": 2,
                   "trade": 1,
                   "treasury": 1,
-                  "crime": 1
+                  "crime": 1,
+                  "sickness": 1
                 },
                 "leanings": {}
               },
@@ -967,13 +3092,15 @@
                   "trade": 2,
                   "ambition": 1,
                   "treasury": 1,
-                  "order": 0
+                  "order": 0,
+                  "sickness": -1
                 },
                 "public": {
                   "trade": 2,
                   "ambition": 1,
                   "treasury": 1,
-                  "order": 0
+                  "order": 0,
+                  "sickness": -1
                 },
                 "leanings": {}
               },
@@ -984,13 +3111,15 @@
                   "security": 2,
                   "order": 2,
                   "crime": 1,
-                  "trade": -1
+                  "trade": -1,
+                  "sickness": 2
                 },
                 "public": {
                   "security": 1,
                   "order": 2,
                   "crime": 1,
-                  "trade": 0
+                  "trade": 0,
+                  "sickness": 2
                 },
                 "leanings": {}
               }
@@ -1017,6 +3146,14 @@
                 "succession": "elected",
                 "eligibility": "member",
                 "bloc": "bloc:strike-committee"
+              },
+              "office:cargo-steward": {
+                "kind": "officer",
+                "title": "cargo steward",
+                "vacant": true,
+                "succession": "chosen",
+                "eligibility": "member",
+                "bloc": "bloc:night-cargo"
               }
             },
             "blocs": {
@@ -1027,13 +3164,15 @@
                   "scarcity": 2,
                   "treasury": -2,
                   "order": -1,
-                  "trade": 0
+                  "trade": 0,
+                  "sickness": 1
                 },
                 "public": {
                   "scarcity": 2,
                   "treasury": -2,
                   "order": -1,
-                  "trade": 0
+                  "trade": 0,
+                  "sickness": 1
                 },
                 "leanings": {
                   "relief": 2,
@@ -1048,13 +3187,15 @@
                   "security": 2,
                   "loyalty": 2,
                   "crime": 0,
-                  "order": 1
+                  "order": 1,
+                  "sickness": 1
                 },
                 "public": {
                   "security": 2,
                   "loyalty": 2,
                   "crime": 0,
-                  "order": 1
+                  "order": 1,
+                  "sickness": 1
                 },
                 "leanings": {}
               },
@@ -1065,13 +3206,15 @@
                   "trade": 2,
                   "crime": -2,
                   "order": -1,
-                  "security": 0
+                  "security": 0,
+                  "sickness": -2
                 },
                 "public": {
                   "trade": 1,
                   "crime": 0,
                   "order": 0,
-                  "security": 0
+                  "security": 0,
+                  "sickness": 0
                 },
                 "leanings": {
                   "embargo": -2,
@@ -1094,6 +3237,360 @@
           "points": 3
         }
       ]
+    },
+    "places": {
+      "entities": [
+        {
+          "id": "ent:places:tidebreak-docks",
+          "inscriptions": [
+            {
+              "id": "inscription:tidebreak:strike-book",
+              "name": "the strike book, on its chain by the union shed door",
+              "reads": "text:strike-book"
+            }
+          ],
+          "floods": true,
+          "downstream": "ent:places:slip-nine",
+          "spots": [
+            {
+              "id": "spot:tidebreak:crane-two-cab",
+              "name": "crane two's cab",
+              "check_difficulty": 11,
+              "first_sight": "Two drivers have worn this seat, one of them much shorter than the other. A block is still bolted to the pedal.",
+              "things": [
+                {
+                  "item_id": "ent:equipment_vehicles:mission-bed-card",
+                  "name": "a bed card from the Harbour Mission",
+                  "clue": "thing:mission-bed-card",
+                  "qty": 1,
+                  "description": "A bed card from the Harbour Mission, on a loop of string."
+                }
+              ]
+            },
+            {
+              "id": "spot:tidebreak:crane-four-cab",
+              "name": "crane four's cab",
+              "check_difficulty": 10,
+              "first_sight": "The slate shift log is bolted inside the cab, its last entries thumbed in by gloved hands."
+            },
+            {
+              "id": "spot:tidebreak:crane-four-control-box",
+              "name": "crane four's control box",
+              "check_difficulty": 13
+            },
+            {
+              "id": "spot:tidebreak:union-shed",
+              "name": "the union shed",
+              "check_difficulty": 11,
+              "first_sight": "A long table, a stand of ledgers, and the roster chalked on the wall."
+            },
+            {
+              "id": "spot:tidebreak:juno-locker",
+              "name": "Juno's locker in the crane house",
+              "owner": "ent:actors:juno-rask",
+              "check_difficulty": 9,
+              "things": [
+                {
+                  "item_id": "item:childs-red-mitten",
+                  "name": "child's red mitten",
+                  "clue": "thing:red-mitten",
+                  "qty": 1,
+                  "description": "A child's red mitten, on a hook.",
+                  "first_sight": "A child's red mitten, small, and stiff with old salt. The thumb does not bend."
+                }
+              ]
+            },
+            {
+              "id": "spot:tidebreak:imre-case",
+              "name": "Imre's case",
+              "owner": "ent:actors:imre",
+              "with": "ent:actors:imre",
+              "check_difficulty": 12,
+              "first_sight": "Rows of thumb-sized reels in felt, each with a date and no name."
+            }
+          ],
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "outdoor",
+            "shelter": "exposed"
+          }
+        },
+        {
+          "id": "ent:places:saint-voltage-market",
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "outdoor",
+            "shelter": "partly_sheltered"
+          }
+        },
+        {
+          "id": "ent:places:halcyon-memory-clinic",
+          "callers": ["courier"],
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "indoor",
+            "shelter": "sheltered"
+          }
+        },
+        {
+          "id": "ent:places:black-rain-station",
+          "inscriptions": [
+            {
+              "id": "inscription:black-rain:evacuation-board",
+              "name": "the evacuation board on the eastbound platform",
+              "reads": "text:evacuation-board"
+            }
+          ],
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "outdoor",
+            "shelter": "partly_sheltered"
+          }
+        },
+        {
+          "id": "ent:places:undertone",
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "indoor",
+            "shelter": "sheltered"
+          }
+        },
+        {
+          "id": "ent:places:meridian-stack-77",
+          "callers": ["courier"],
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "indoor",
+            "shelter": "sheltered"
+          }
+        },
+        {
+          "id": "ent:places:null-chapel",
+          "environment": {
+            "climate_profile_id": "coast",
+            "weather": "Rainy",
+            "exposure": "indoor",
+            "shelter": "sheltered"
+          },
+          "spots": [
+            {
+              "id": "spot:null-chapel:shoe-rack",
+              "name": "the shoe rack inside the door",
+              "check_difficulty": 12,
+              "first_sight": "Visitors leave their shoes here. Behind the bottom shelf something flat has been pushed, and nobody has asked for it back.",
+              "things": [
+                {
+                  "item_id": "ent:equipment_vehicles:cobblers-ledger",
+                  "name": "a cobbler's repair ledger",
+                  "clue": "thing:cobblers-ledger",
+                  "qty": 1,
+                  "description": "A cobbler's repair ledger, swollen with damp, its spine mended with a bootlace."
+                }
+              ]
+            },
+            {
+              "id": "spot:null-chapel:lowest-names",
+              "name": "the names nearest the floor",
+              "check_difficulty": 10,
+              "first_sight": "Along the bottom of the north wall, where you would have to kneel to write, there is a row of names in pencil."
+            }
+          ]
+        }
+      ]
+    },
+    "regions": {
+      "entities": [
+        {
+          "id": "ent:regions:sump-levels",
+          "danger_low": 1,
+          "danger_high": 3,
+          "wilds_terrain": "underground"
+        },
+        {
+          "id": "ent:regions:glassline-corridor",
+          "danger_low": 1,
+          "danger_high": 3,
+          "wilds_terrain": "ruin"
+        },
+        {
+          "id": "ent:regions:forge-quarter",
+          "danger_low": 3,
+          "danger_high": 5,
+          "wilds_terrain": "ruin"
+        },
+        {
+          "id": "ent:regions:drowned-ward",
+          "danger_low": 3,
+          "danger_high": 5,
+          "wilds_terrain": "water"
+        },
+        {
+          "id": "ent:regions:crown-spires",
+          "danger_low": 5,
+          "danger_high": 7,
+          "wilds_terrain": "ruin"
+        }
+      ]
+    },
+    "quests": {
+      "entities": [
+        {
+          "id": "ent:quests:borrowed-face",
+          "pressure_ids": [
+            "ent:pressures:memory-theft-epidemic"
+          ]
+        },
+        {
+          "id": "ent:quests:last-honest-backup",
+          "pressure_ids": [
+            "ent:pressures:memory-theft-epidemic",
+            "ent:pressures:succession-war"
+          ]
+        },
+        {
+          "id": "ent:quests:strikebreaker-protocol",
+          "pressure_ids": [
+            "ent:pressures:red-knives-strike"
+          ]
+        },
+        {
+          "id": "ent:quests:city-beneath-tide",
+          "pressure_ids": [
+            "ent:pressures:seawall-failure"
+          ]
+        },
+        {
+          "id": "ent:quests:choir-in-static",
+          "pressure_ids": [
+            "ent:pressures:moth-awakening"
+          ]
+        },
+        {
+          "id": "ent:quests:contract-zero",
+          "pressure_ids": [
+            "ent:pressures:succession-war"
+          ]
+        }
+      ]
+    },
+    "opening_scenarios": {
+      "entities": [
+        {
+          "id": "ent:opening_scenarios:last-call-at-the-undertone",
+          "recommended": "new campaign",
+          "protagonist_options": [
+            {
+              "id": "protagonist:tace-okonkwo",
+              "name": "Tace Okonkwo",
+              "what": "Courier",
+              "sentence": "Ran parcels across two flooded cities, and has never once opened one.",
+              "pronouns": "she/her",
+              "background": "Courier, new to the city",
+              "build": "ranger",
+              "path": "street_runner",
+              "primary_capability": "recon",
+              "secondary_capabilities": [
+                "combat"
+              ],
+              "power_source": "technology",
+              "initial_stats": {
+                "strength": 11,
+                "agility": 17,
+                "endurance": 13,
+                "intellect": 10,
+                "charisma": 11,
+                "perception": 15
+              },
+              "gear": [
+                "rain cloak",
+                "ration bars x2",
+                "flashlight",
+                "10 silver"
+              ],
+              "starting_items": [
+                "ent:equipment_vehicles:pocket-revolver",
+                "ent:equipment_vehicles:courier-slicker",
+                "ent:equipment_vehicles:stim-patch"
+              ]
+            },
+            {
+              "id": "protagonist:davit-sarkis",
+              "name": "Davit Sarkis",
+              "what": "Netrunner",
+              "sentence": "Can talk a locked door open from across the street, and isn't welcome in the last city where they did.",
+              "pronouns": "they/them",
+              "background": "Netrunner between contracts",
+              "build": "balanced_adventurer",
+              "path": "veil_diver",
+              "primary_capability": "technical",
+              "secondary_capabilities": [
+                "recon"
+              ],
+              "power_source": "technology",
+              "initial_stats": {
+                "strength": 9,
+                "agility": 13,
+                "endurance": 11,
+                "intellect": 17,
+                "charisma": 12,
+                "perception": 15
+              },
+              "gear": [
+                "utility knife",
+                "flashlight",
+                "ration bars",
+                "10 silver"
+              ],
+              "starting_items": [
+                "ent:equipment_vehicles:filter-hood",
+                "ent:equipment_vehicles:stim-patch"
+              ]
+            },
+            {
+              "id": "protagonist:sunniva-laine",
+              "name": "Sunniva Laine",
+              "what": "Street medic",
+              "sentence": "Stitched up strikers in a closed clinic until somebody took her licence for it.",
+              "pronouns": "she/her",
+              "background": "Clinic medic without a licence",
+              "build": "silver_tongue",
+              "path": "chrome_medic",
+              "primary_capability": "support",
+              "secondary_capabilities": [
+                "influence",
+                "technical"
+              ],
+              "power_source": "technology",
+              "initial_stats": {
+                "strength": 10,
+                "agility": 11,
+                "endurance": 13,
+                "intellect": 16,
+                "charisma": 14,
+                "perception": 13
+              },
+              "gear": [
+                "small pouch",
+                "flashlight",
+                "ration bars",
+                "10 silver"
+              ],
+              "starting_items": [
+                "ent:equipment_vehicles:union-meal-chit",
+                "ent:equipment_vehicles:stim-patch",
+                "ent:equipment_vehicles:filter-hood"
+              ]
+            }
+          ]
+        }
+      ]
     }
-  }
+  },
+  "cover": {"ground": "street", "light": "night", "sky": "rain", "season": "late_autumn"}
 }

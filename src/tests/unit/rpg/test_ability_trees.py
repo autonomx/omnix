@@ -177,7 +177,7 @@ def test_the_checker_names_each_problem_in_words_a_writer_can_repair() -> None:
     joined = "\n".join(errors)
     assert "paths: 3 to 4 paths" in joined
     assert "skill pistols rank 1: effect must be one of hit, damage" in joined
-    assert "skill hardware: hit is a weapon skill's effect" in joined
+    assert "skill hardware: hit is a weapon or a power skill's effect" in joined
     assert "ability everyone_owes_you: a capstone needs rank 4 in a skill of its path" in joined
     assert "ability ricochet: prerequisite short_circuit is on another path" in joined
     assert "ability dead_eye: requires_augment names an augment the tree does not have" in joined
@@ -315,6 +315,82 @@ def test_an_installer_supplies_an_augment_the_hero_does_not_carry_and_room_is_li
     assert services.install(full, "smartlink").lines == ["You have no room for another augment (5 of 5)."]
 
 
+def test_several_buys_named_in_one_line_are_made_in_turn() -> None:
+    """The Vesper-9 playthrough: "I learn Black Ice, Ping and Short Circuit" was asked back about."""
+    from app.apps.rpg.session.turn import intent
+
+    document = _document(_cyber_tree(), path="gunslinger", level=3, points=4)
+    choices = intent._all_growth(document)
+    said = intent._each_named(document, choices, "I learn Black Ice, Smooth Talk, and Ricochet")
+    assert said == "ability:black_ice+ability:smooth_talk+ability:ricochet"
+    assert intent._each_named(document, choices, "I learn Smooth Talk") == ""
+    done = progression.spend_times(document, said, None)
+    assert not done.refused and any("Smooth Talk" in line for line in done.lines)
+    assert any("Black Ice" in line and "needs" in line for line in done.lines), done.lines
+    grown, _ = reduce(document, done.changes)
+    assert {"smooth_talk", "ricochet"} <= set(grown["state"]["ability_state"]["unlocked"])
+
+
+def test_a_power_taught_here_is_learned_of_its_teacher_when_the_line_says_no_points(monkeypatch) -> None:
+    from app.apps.rpg.foundation import llm_app_gateway
+    from app.apps.rpg.session.turn import intent
+    from app.apps.rpg.session.turn.scene import SceneView
+
+    class Gateway:
+        def generate(self, _prompt, **_kwargs):
+            return '{"readings": [{"family": "grow", "confidence": 0.9, "slots": {"choice": "learn:smooth_talk"}}]}'
+
+    monkeypatch.setattr(llm_app_gateway, "build_app_llm_gateway", lambda: Gateway())
+    document = _document(_cyber_tree(), path="gunslinger", level=3, points=4)
+    monkeypatch.setattr(intent, "_level_choices", lambda *_: ["ability:smooth_talk", "learn:smooth_talk"])
+    for line, choice in (("I pay Vex and learn Smooth Talk", "learn:smooth_talk"),
+                         ("I spend points to learn Smooth Talk", "ability:smooth_talk")):
+        read = intent.read_with_model(document, SceneView(()), line).reading
+        assert read is not None and read.slots.choice == choice, line
+
+
+def test_a_line_that_is_an_abilitys_name_uses_it_whatever_the_name_sounds_like(monkeypatch) -> None:
+    """The Vesper-9 playthrough: "I talk to the Moth", an ability of the hero's, was said to someone standing by."""
+    from app.apps.rpg.foundation import llm_app_gateway
+    from app.apps.rpg.session.turn import intent
+    from app.apps.rpg.session.turn.scene import SceneEntity, SceneView
+
+    class Gateway:
+        def generate(self, _prompt, **_kwargs):
+            return '{"readings": [{"family": "talk", "target_id": "vex", "confidence": 0.5}]}'
+
+    monkeypatch.setattr(llm_app_gateway, "build_app_llm_gateway", lambda: Gateway())
+    document = _document(_cyber_tree(), path="gunslinger", present=(("vex", "fixer"),))
+    scene = SceneView((SceneEntity("vex", "person", ("Vex",), here=True), SceneEntity("moth", "ability", ("Talk to the Moth",))))
+    read = intent.read_with_model(document, scene, "I talk to the Moth").reading
+    assert read is not None and (read.family, read.target_id) == ("ability", "moth")
+    said = intent.read_with_model(document, scene, "I talk to Vex about the Moth").reading
+    assert said is not None and said.family == "talk"
+
+
+def test_paying_a_teacher_with_no_power_named_learns_the_one_they_teach_or_asks_which(monkeypatch) -> None:
+    """The Vesper-9 playthrough: "I pay Tamsin Rho and learn it" was talk, and she counted coins nobody had paid."""
+    from app.apps.rpg.foundation import llm_app_gateway
+    from app.apps.rpg.session.turn import intent
+    from app.apps.rpg.session.turn.scene import SceneEntity, SceneView
+
+    class Gateway:
+        def generate(self, _prompt, **_kwargs):
+            return '{"readings": [{"family": "grow", "target_id": "vex", "confidence": 0.6}]}'
+
+    monkeypatch.setattr(llm_app_gateway, "build_app_llm_gateway", lambda: Gateway())
+    document = _document(_cyber_tree(), path="gunslinger", present=(("vex", "fixer"),))
+    vex = document["simulation_state"]["world_model"]["npcs"]["vex"]
+    scene = SceneView((SceneEntity("vex", "person", ("Vex",), here=True),))
+    monkeypatch.setattr(intent, "_level_choices", lambda *_: ["learn:ricochet", "learn:smooth_talk"])
+    vex["teaches_powers"] = [{"power": "ricochet"}]
+    read = intent.read_with_model(document, scene, "I pay Vex and learn it").reading
+    assert read is not None and (read.family, read.slots.choice, read.second_target_id) == ("grow", "learn:ricochet", None)
+    vex["teaches_powers"].append({"power": "smooth_talk"})
+    between = intent.read_with_model(document, scene, "I pay Vex and learn it").between
+    assert between is not None and [row.slots.choice for row in between] == ["learn:ricochet", "learn:smooth_talk"]
+
+
 def test_a_respec_gives_every_point_back_keeps_practice_and_costs_by_points_and_level() -> None:
     tree = _cyber_tree()
     document = _document(tree, path="gunslinger", level=3, points=5, copper=5000, present=(("vex", "fixer"),))
@@ -329,6 +405,12 @@ def test_a_respec_gives_every_point_back_keeps_practice_and_costs_by_points_and_
     refunded = services.refund(document)
     assert refunded == PointsRefunded(points=5, skills={"pistols": 1, "reflexes": 0}, abilities=("ricochet",),
                                       max_stamina_loss=5)
+    told = services.asked_told(document, "vex", "respec")  # asked first: that they do it, and its price
+    assert "all 5 points" in told and "3 gold" in told and "evening" in told
+    assert services.asked_told(document, "nobody", "respec") == "retraining the hero is not their work; here it is Vex's"
+    two = _document(tree, path="gunslinger", level=3, points=5, present=(("ada", "fixer"), ("vex", "fixer")))
+    assert services.provider_here(two["simulation_state"], ["fixer"]) == ("ada", "Ada")
+    assert services.provider_here(two["simulation_state"], ["fixer"], asked="vex") == ("vex", "Vex")  # the one asked
     done = services.respec(document)
     assert done.changes[0] == PurseChanged(delta_copper=-300, reason="Vex retrained you",
                                            counterparty="sink:service")  # 20 x 5 points x level 3
@@ -349,6 +431,10 @@ def test_services_on_offer_are_those_someone_here_does() -> None:
     assert services.service_choices(_document(tree, path="face", present=(("doc", "ripperdoc"), ("vex", "fixer")))) \
         == ["install:smartlink", "respec"]
     assert services.service_choices(_document(tree, path="face")) == []
+    asked = _document(tree, path="face", present=(("doc", "ripperdoc"), ("vex", "fixer")))
+    told = services.asked_told(asked, "doc", "install")  # asked what they could fit, with none named
+    assert "Smartlink, " in told and "has only to say which" in told
+    assert services.asked_told(asked, "vex", "install") == ""
 
 
 # -- the campaign -------------------------------------------------------------------------------------------------------
@@ -447,7 +533,7 @@ def test_the_tree_view_says_of_every_node_what_the_rules_say() -> None:
     assert gunslinger["path_id"] == "gunslinger" and gunslinger["chosen"]
     pistols = gunslinger["skills"][0]
     assert [rank["state"] for rank in pistols["ranks"]] == ["owned", "buy", "locked", "locked", "locked"]
-    assert pistols["ranks"][1]["effects"] == "+2 damage" and pistols["practice"]["full"]
+    assert pistols["ranks"][1]["effects"] == "+2 damage" and pistols["practice"]["waiting"] == 1
     reflexes = gunslinger["skills"][1]
     assert reflexes["ranks"][0]["needs"] == [{"need": "practice", "words": "practice (0/50)"}]
     nodes = {row["ability_id"]: row for row in gunslinger["abilities"]}

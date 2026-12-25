@@ -7,9 +7,9 @@ import pytest
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import ChangeRejected
 from app.apps.rpg.rules import checks
-from app.apps.rpg.rules.undertakings import card, doubts, moves, view, window
+from app.apps.rpg.rules.undertakings import card, doubts, finding, moves, view, window
 from tests.unit.rpg.test_undertakings_finding import U, _begun, _rolled
-from tests.unit.rpg.test_undertakings_law import DEBT, GUILD, MIRI, ORIK, TOMAS, _apply, _sim
+from tests.unit.rpg.test_undertakings_law import DEBT, ELARA, GUILD, MIRI, ORIK, TOMAS, _apply, _sim
 
 DAY = 1440
 CAPTAIN = "npc:captain-rhea-sunward"
@@ -85,6 +85,7 @@ def test_a_lawless_plan_turns_away_someone_it_doesnt_trust_remembers_it_and_take
     assert _move(after, "ask_in", target=MIRI).lines == ["Miri Kestrel has given you their answer."]
     taken = _move(_trust(_knows(_begun(), WHAT), MIRI, 40), "ask_in", target=MIRI)
     assert taken.changes[0].part == "taking_part"
+    assert taken.lines[0].startswith("Miri Kestrel lets you in on it: a break-in, ")  # and says what it is
     assert {change.fact for change in taken.changes if isinstance(change, c.UndertakingLearned)} >= {"what", "who"}
     assert _move(_begun(), "ask_in", target=MIRI).lines == ["You know of nothing like that under way."]
 
@@ -209,24 +210,35 @@ def test_a_leader_talked_out_of_it_alone_ends_it_and_a_failure_is_known(monkeypa
     document = _knows(_begun(members=(ORIK,)), WHAT)
     monkeypatch.setattr(checks, "check", _rolled("success"))
     turned = _move(document, "turn", target=ORIK)
-    assert [type(change) for change in turned.changes] == [c.MemberChanged, c.HeroPartChanged, c.UndertakingSettled,
-                                                           c.UndertakingEnded]
-    assert turned.changes[2].cause == {"turned": ORIK}
+    assert [type(change) for change in turned.changes] == [c.UndertakingLearned, c.MemberChanged, c.HeroPartChanged,
+                                                           c.UndertakingSettled, c.UndertakingEnded]
+    assert turned.changes[3].cause == {"turned": ORIK}
     monkeypatch.setattr(checks, "check", _rolled("failure"))
     assert [change.what for change in _move(document, "turn", target=ORIK).changes
             if isinstance(change, c.DoubtRaised)] == ["turning"]
     assert _move(_knows(_begun(), WHAT), "turn", target=MIRI).lines == ["Not with the others there."]
 
 
+def test_one_talked_out_of_it_says_what_it_was_and_one_who_wasnt_does_not(monkeypatch) -> None:
+    """A hero who knew only who was in it was told "you turned them from it" and "you don't know what it was"."""
+    document = _knows(_begun(members=(ORIK,)), WHO)
+    monkeypatch.setattr(checks, "check", _rolled("failure"))
+    assert not [one for one in _move(document, "turn", target=ORIK).changes if isinstance(one, c.UndertakingLearned)]
+    monkeypatch.setattr(checks, "check", _rolled("success"))
+    after = _apply(document, _move(document, "turn", target=ORIK).changes)
+    assert [(row["value"], row["how"], row["source"]) for row in finding.known_facts(_sim(after), U)
+            if row["fact"] == "what"] == [("burgle", "told", ORIK)]
+
+
 def test_the_hero_settles_the_debt_and_the_plan_ends_at_once_with_that_as_its_cause() -> None:
     document = _there(_knows(_begun(members=(ORIK,)), WHAT, ("why", DEBT["id"], "told", ORIK)), TOMAS)  # scenario 17
     paid = _move(document, "answer_need", target=TOMAS)
-    assert [type(change) for change in paid.changes] == [c.PurseChanged, c.TroubleSettled, c.HeroPartChanged,
-                                                         c.UndertakingSettled, c.UndertakingEnded]
+    assert [type(change) for change in paid.changes] == [c.PurseChanged, c.TroubleEased, c.HeroPartChanged,
+                                                         c.TroubleSettled, c.UndertakingSettled, c.UndertakingEnded]
     assert paid.changes[0].delta_copper == -DEBT["sum"]
     after = _apply(document, paid.changes)
     assert U not in _sim(after)["undertakings"]["live"]
-    assert _sim(after)["undertakings"]["ended"][-1]["end"]["cause"] == {"need_answered": DEBT["id"]}
+    assert _sim(after)["undertakings"]["ended"][-1]["end"]["cause"]["need_answered"] == DEBT["id"]
     assert "for" in _move(_there(_knows(_begun(members=(ORIK,)), WHAT), TOMAS), "answer_need", target=TOMAS).lines[0]
 
 
@@ -326,6 +338,40 @@ def test_the_card_says_the_heros_part_and_offers_only_what_the_rules_would_take(
     assert next(row for row in shown["moves"] if row["move"] == "spoil")["cost"]
 
 
+def test_coin_toward_its_sum_is_what_the_line_names_never_the_whole_purse() -> None:
+    from app.apps.rpg.rules.economy.trade import purse
+
+    step = {"step": "s2", "does": "raise_sum", "who": ORIK, "at": GUILD, "from": 3 * DAY, "to": 5 * DAY}
+    document = _in(_knows(_begun(steps=[step], aim={"sum": 90}), WHAT, WHO))
+    sim = _sim(document)
+    assert purse(sim) == 160
+    choice = f"um|help|{U}|s2"
+    asked = moves.chosen(sim, choice, turn_key="t", money="")
+    assert asked.refused and asked.lines[0].startswith("How much would you put toward it?")
+    assert moves.chosen(sim, choice, turn_key="t", money="20 copper").changes[0].delta_copper == -20
+    assert moves.chosen(sim, choice, turn_key="t", money="all of it").changes[0].delta_copper == -90
+    assert moves.chosen(sim, choice, turn_key="t", money="9 gold").refused
+    assert _move(document, "help", step="s2").changes[0].delta_copper == -90  # the button, which says so
+    [button] = [row for row in moves.offers(sim, U) if row["move"] == "help"]
+    assert button["cost"] == "9 silver, theirs once given."
+
+
+def test_someone_whose_plan_the_hero_found_out_knows_of_it_when_spoken_to() -> None:
+    document = _knows(_begun(), WHAT)
+    assert card.in_hand_told(_sim(document), ORIK) == ""  # the hero doesn't know whose it is
+    found = _knows(document, WHO)
+    assert card.in_hand_told(_sim(found), ORIK).startswith("a break-in: they keep it to themself")
+    assert card.in_hand_told(_sim(found), MIRI) == ""
+    assert "the hero is in it with them" in card.in_hand_told(_sim(_in(found)), ORIK)
+
+
+def test_an_invitation_is_taken_up_not_asked_for() -> None:
+    asked = _apply(_there(_knows(_begun(), WHAT, WHO), ORIK),
+                   [c.HeroPartChanged(undertaking_id=U, part="invited", by=ORIK, day=2)])
+    [row] = [row for row in moves.offers(_sim(asked), U) if row["move"] == "ask_in" and row["target"] == ORIK]
+    assert row["label"].startswith("Tell ") and "cost" not in row
+
+
 def test_the_report_carries_the_heros_part_and_never_a_doubt() -> None:
     document = _knows(_begun(), WHAT)
     refused = _move(document, "ask_in", target=MIRI).changes
@@ -365,13 +411,61 @@ def test_typed_words_are_read_into_the_same_moves_and_only_where_the_hero_knows_
     assert moves.choices(_sim(_begun())) == []  # nothing known: nothing to read typed words into
     document = _knows(_begun(), WHAT)
     listed = dict(moves.choices(_sim(document)))
-    move_id = next(key for key, name in listed.items() if name == "ask miri kestrel to let you in on it")
+    assert all(name.endswith("(someone: a break-in)") for name in listed.values())  # which of them it is of
+    move_id = next(key for key, name in listed.items() if name.startswith("ask miri kestrel to let you in on it"))
     assert move_id == f"um|ask_in|{U}|{MIRI}"
     assert moves.chosen(_sim(document), move_id, turn_key="t").changes[0].did["move"] == "ask_in"
     assert moves.chosen(_sim(document), "um|ask_in|nothing", turn_key="t").refused
     reading = IntentCandidate(family="undertaking", target_id=move_id, confidence=0.9)
     planned = plan_action(reading)
     assert (planned.mechanic, planned.reason) == ("undertaking", "ask_in")
+
+
+def test_listening_in_on_two_named_in_typed_words_is_the_same_as_from_the_card(monkeypatch) -> None:
+    """The Vesper-9 playthrough: "I listen in on what Ilse and Teodor are talking about" was a try at noticing."""
+    from app.apps.rpg.rules.undertakings import finding
+    from app.apps.rpg.session.turn import intent
+    from app.apps.rpg.session.turn.scene import SceneEntity, SceneView
+    from tests.unit.rpg.test_turn_intent import _gateway
+
+    document = _begun()
+    heard = moves.listen_choice(_sim(document), [MIRI, ORIK])
+    assert heard == f"um|listen|{U}|{MIRI},{ORIK}"
+    assert moves.listen_choice(_sim(document), [MIRI, ELARA]) == moves.listen_choice(_sim(document), [MIRI]) == ""
+    assert not moves.chosen(_sim(document), heard, turn_key="t").refused
+    scene = SceneView((SceneEntity(MIRI, "person", ("Miri Kestrel", "Miri"), here=True),
+                       SceneEntity(ORIK, "person", ("Orik",), here=True)))
+    tried = '{"readings": [{"family": "check", "check": "notice", "confidence": 0.4}]}'
+    _gateway(monkeypatch, *[tried] * 6)
+    read = intent.read_with_model(document, scene, "I listen in on what Miri and Orik are saying.").reading
+    assert read is not None and (read.family, read.target_id) == ("undertaking", heard)
+    monkeypatch.setattr(finding, "pair_here", lambda *_: None)
+    read = intent.read_with_model(document, scene, "I listen in on what Miri and Orik are saying.").reading
+    assert read is None or read.family == "check"
+
+
+def test_listening_in_is_a_try_at_hearing_and_not_a_question_of_what_was_found_out(monkeypatch) -> None:
+    """The Vesper-9 playthrough: "I listen in on what they are saying" was told what the hero had found out so far."""
+    from app.apps.rpg.session.turn import intent
+    from app.apps.rpg.session.turn.scene import SceneEntity, SceneView
+    from tests.unit.rpg.test_turn_intent import _gateway
+
+    scene = SceneView((SceneEntity(MIRI, "person", ("Miri Kestrel", "Miri"), here=True),))
+    _gateway(monkeypatch, *['{"readings": [{"family": "status", "confidence": 0.8, "slots": {"status": "doings"}}]}'] * 4)
+    read = intent.read_with_model(_begun(), scene, "I listen in on what they are saying.").reading
+    assert read is not None and (read.family, read.reason) == ("check", "check:notice")
+    read = intent.read_with_model(_begun(), scene, "What were those two planning?").reading
+    assert read is not None and read.family == "status"
+
+
+def test_what_the_hero_has_found_out_of_others_is_told_when_asked_of_no_one() -> None:
+    """The Vesper-9 playthrough: "what were Ilse and Teodor up to?" was a look round the station."""
+    from app.apps.rpg.rules.player.requests import status
+
+    assert status(_sim(_begun()), ("doings",)).lines == ["You have found out nothing of what others are up to."]
+    lines = status(_sim(_knows(_begun(), WHAT, ("who", MIRI, "seen", ""))), ("doings",)).lines
+    assert lines[0].startswith("Miri Kestrel: ") and any(line.startswith("Here you could: ") for line in lines)
+    assert "None" not in " ".join(lines)
 
 
 def test_a_box_robbed_first_gives_them_nothing_and_they_wonder_about_the_hero_who_knew(monkeypatch) -> None:

@@ -16,6 +16,7 @@ from app.apps.rpg.foundation.state.changes import (
     CasesCompacted,
     DecisionSetAside,
     HushSettled,
+    LieFound,
     OffenceSettled,
     ReportMade,
     StandingChanged,
@@ -27,7 +28,8 @@ from app.apps.rpg.rules.crime import record as R
 
 WEEK_DAYS = 7
 RECOVERY = 1  # standing back per week while a law has no open offence
-CLOSED = frozenset({"returned", "paid", "served", "pardoned", "dropped", "cold"})
+CLOSED = frozenset({"returned", "paid", "served", "pardoned", "dropped", "cold", "acquitted"})
+SOUGHT_DAYS = 28  # how long a look is looked for, from the day its case became known (stealth-and-intrigue.md, Q-953)
 PENDING_DECISIONS = frozenset({"report_later", "hush", "ask_back"})
 
 
@@ -38,18 +40,20 @@ def _int(value: Any) -> int:
 def due_reports(simulation: Mapping[str, Any], *, after: int, pending: Sequence[StateChange] = ()) -> list[StateChange]:
     """The stored decisions that fall due by ``after``: reports carried out (``ReportMade``, then the offence
     identified), unpaid hushes reported, and those of people gone from the world set aside."""
+    from app.apps.rpg.rules.crime import perjury
     from app.apps.rpg.rules.dialogue.asks import gone
 
     section = L.state(simulation)
     hushed = _d(section.get(LB.HUSHED))
     changes: list[StateChange] = []
     identified: set[str] = set()
+    told = {(change.act_id, change.npc_id) for change in pending if isinstance(change, ReportMade)}  # before a court
     for act_id, act in sorted(_d(section.get(LB.ACTS)).items()):
         act = _d(act)
         for row in act.get("decisions") or ():
             row = _d(row)
             npc, decision = str(row.get("npc_id") or ""), str(row.get("decision") or "")
-            if row.get("done") or decision not in {"report_later", "hush"}:
+            if row.get("done") or (act_id, npc) in told or decision not in {"report_later", "hush"}:
                 continue
             if decision == "hush":
                 hush = _d(hushed.get(f"{act_id}|{npc}"))
@@ -69,6 +73,7 @@ def due_reports(simulation: Mapping[str, Any], *, after: int, pending: Sequence[
             if act_id not in identified:
                 identified.add(act_id)
                 changes += R.reported(simulation, act, how="witness", pending=[*pending, *changes])
+                changes += perjury.comes_out(simulation, R.incident_of(act_id), pending=[*pending, *changes])
     return changes
 
 
@@ -103,7 +108,13 @@ def _act_live(simulation: Mapping[str, Any], act_id: str, act: Mapping[str, Any]
         return True
     law_id = str(act.get("law_id") or "")
     case = LB.case(L.state(simulation), law_id, R.incident_of(act_id)) if law_id else {}
-    return bool(case) and case.get("status") == LB.OPEN and bool(case.get("identified"))
+    return bool(case) and case.get("status") == LB.OPEN and (bool(case.get("identified")) or sought(simulation, case))
+
+
+def sought(simulation: Mapping[str, Any], case: Mapping[str, Any]) -> bool:
+    """Whether a case known under a look is still open and its look still looked for."""
+    return (case.get("status") == LB.OPEN and bool(case.get("guise")) and not case.get("identified")
+            and L.today(simulation) < _int(case.get("known_day")) + SOUGHT_DAYS)
 
 
 def compacted(simulation: Mapping[str, Any]) -> list[StateChange]:
@@ -130,12 +141,17 @@ def compacted(simulation: Mapping[str, Any]) -> list[StateChange]:
             if status == LB.OPEN and not case.get("identified") and act_id in dropped:
                 status = "cold"  # an anonymous case whose act is dropped: nothing more can come of it
                 cold.append(incident_id)
+            elif (status == LB.OPEN and case.get("guise") and not case.get("identified") and act_id not in acts
+                    and not sought(simulation, case)):
+                status = "cold"  # a look's case with no act of its own (a threat, resisting, a bribe)
+                cold.append(incident_id)
             if status not in CLOSED or (act_id and act_id in acts and act_id not in dropped):
                 continue  # a case kept while its act lives: a report still due finds it settled, not new
             fine = _d(case.get("fine"))
             incident_ids.append(incident_id)
             summaries.append({"kind": case.get("kind"), "day": _int(case.get("day")), "place_id": case.get("place_id"),
-                              "status": status, "fine": _int(fine.get("assessed"))})
+                              "status": status, "fine": _int(fine.get("assessed")),
+                              **({"unnamed": True} if case.get("guise") and not case.get("identified") else {})})
         if cold:
             changes.append(OffenceSettled(law_id=law_id, incident_ids=cold, how="cold"))
         if incident_ids or first:
@@ -147,22 +163,27 @@ def compacted(simulation: Mapping[str, Any]) -> list[StateChange]:
     return changes
 
 
-def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: int = 0,
+def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: int = 0, road_until: int = 0,
              pending: Sequence[StateChange] = ()) -> tuple[list[StateChange], list[str]]:
     """The law's tick, from ``before`` to ``after`` (campaign minutes), on turn ``turn``: a stay in the cells served
     out, the watch's alerts arriving (it opens nothing: the arrest waits for the hero's turn), those who come on the
     hero where they may not be, the hero's unseen acts found, decisions due, bounties posted, raised or withdrawn,
     and on a week's turn recovery and compaction. ``pending`` is what the world's tick already changed (people's
-    comings and goings)."""
-    from app.apps.rpg.rules.crime import bounties, cells, discover, goods, reach, trespass
+    comings and goings); ``road_until`` is when the turn's journey, if any, brings the hero where they are going."""
+    from app.apps.rpg.rules.crime import bounties, cells, court, discover, goods, reach, trespass
+    from app.apps.rpg.rules.crime.record import applied
 
     if not L.state(simulation):
         return [], []
     told: list[str] = []
     changes: list[StateChange] = []
     stay = cells.held(simulation)
-    if stay and int(stay.get("until") or 0) <= after:
-        changes, told = cells.released(simulation)
+    row = court.hearing(simulation)
+    if row:  # a hearing of the hero's: opened, ended, put off, missed (stealth-and-intrigue.md, section 13)
+        changes, told = court.due(simulation, before=before, after=after, road_until=road_until)
+    if stay and int(stay.get("until") or 0) <= after and stay.get("law_id") != row.get("law_id"):
+        out, said = cells.released(applied(simulation, changes) if changes else simulation, now=after)  # as court left it
+        changes, told = [*changes, *out], [*told, *said]
     arrived, said = reach.alerts_due(simulation, after=after, pending=pending)
     changes, told = [*changes, *arrived], [*told, *said]
     came, said = trespass.staying(simulation, before=before, after=after, turn=turn, pending=changes)
@@ -173,6 +194,15 @@ def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: in
     if not stay:  # owners who see their stolen things on the hero (section 14), with what this tick records
         known, said = goods.seen_worn(simulation, pending=changes)
         changes, told = [*changes, *known], [*told, *said]
+    if any(isinstance(change, LieFound) for change in changes):
+        from app.apps.rpg.rules.crime.perjury import SAID
+
+        told = [*told, SAID]
+    from app.apps.rpg.rules.intrigue import marks, tie
+
+    changes += marks.looks_of(simulation, changes)
+    named, said = tie.due(simulation, pending=[*pending, *changes])  # looks put to the hero (stealth-and-intrigue.md, 8.2)
+    changes, told = [*changes, *named], [*told, *said]
     posted, said = bounties.postings(simulation)
     changes, told = [*changes, *posted], [*told, *said]
     from app.apps.rpg.rules.economy.market_trade import week

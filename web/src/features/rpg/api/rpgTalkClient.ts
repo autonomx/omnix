@@ -46,13 +46,43 @@ export interface RpgListenTarget {
 export const LISTEN_COMMAND = 'You listen closer.';
 /** A move's line, likewise: the server writes the move's own. */
 export const UNDERTAKING_COMMAND = 'You take a hand in it.';
+/** A quest's own button, likewise (deep-quests.md, 4). */
+export const MATTER_COMMAND = 'You act on what you know.';
+
+/** The choice of whose story to follow, likewise (life-stories.md, 2). */
+export const LIFE_STORY_COMMAND = 'You choose whose story to follow.';
 
 /** A move the card offered (undertakings.md, 9), sent back as it came. */
 export type RpgUndertakingMoveRequest = components['schemas']['RpgUndertakingMove'];
 
+/** Following someone's story, or leaving it where it stands. */
+export type RpgLifeStoryMoveRequest = components['schemas']['RpgLifeStoryMove'];
+
+/** The festival's contest where the hero is (leisure.md, 5), as it stands for them now. */
+export interface RpgContestState {
+  id: string;
+  name: string;
+  festival: string;
+  place: string;
+  stage: string;
+  said: string;
+  /** In words; empty where nothing is paid. */
+  fee: string;
+  first_prize: string;
+  second_prize: string;
+  actions: { label: string; command: string; card: Record<string, unknown> }[];
+  rounds: { name: string; bouts: { winner: string; loser: string; score: string }[] }[];
+}
+
 export interface RpgAroundYouState {
   shown?: boolean;
   threads?: RpgTalkThread[];
+  /** What the hero knows of a flood or a wildfire about them (living-nature.md, 8), a sentence each. */
+  signs?: string[];
+  /** The beast being won with food near here (living-nature.md, 5.2), as ``handlingOf`` reads it. */
+  handling?: unknown;
+  /** Only on a day with one; shown whether the conversations are or not. */
+  contest?: RpgContestState;
   /** A shortened turn reply left the lines out: read them by id. */
   lines_dropped?: boolean;
   /** A shortened turn reply left the strip out: read it again. */
@@ -75,6 +105,13 @@ export function keepAroundYou(sessionId: string, state: unknown): void {
   else fromTheTurn.delete(sessionId);
 }
 
+/** Why the server refused a turn, in the game's words: its answer holds them at either depth. */
+function refusal(error: unknown, fallback: string): string {
+  const detail = (error as { detail?: unknown }).detail;
+  const said = typeof detail === 'object' && detail ? (detail as { detail?: unknown }).detail : detail;
+  return typeof said === 'string' && said ? said : fallback;
+}
+
 /** A turn on an undertaking, listening closer included: why it was refused, in the game's words, or "". */
 async function undertakingTurn(
   sessionId: string,
@@ -86,9 +123,7 @@ async function undertakingTurn(
     params: { path: { session_id: sessionId } },
     body: { command, undertaking },
   });
-  if (!error) return '';
-  const detail = (error as { detail?: unknown }).detail;
-  return typeof detail === 'string' && detail ? detail : fallback;
+  return error ? refusal(error, fallback) : '';
 }
 
 export const rpgTalkClient = {
@@ -113,6 +148,26 @@ export const rpgTalkClient = {
    * in the game's words, or "" when it was. */
   undertakingMove: (sessionId: string, move: RpgUndertakingMoveRequest): Promise<string> =>
     undertakingTurn(sessionId, UNDERTAKING_COMMAND, move, 'That cannot be done just now.'),
+
+  /** A button of a quest that is a question (deep-quests.md, 4), as the log offered it: a turn. Why it couldn't be
+   * done, in the game's words, or "" when it was. */
+  async matter(sessionId: string, matterId: string): Promise<string> {
+    const { error } = await api.POST('/api/rpg/sessions/{session_id}/turn', {
+      params: { path: { session_id: sessionId } },
+      body: { command: MATTER_COMMAND, matter: { matter_id: matterId } },
+    });
+    return error ? refusal(error, 'That cannot be done just now.') : '';
+  },
+
+  /** Following the story of someone's life, or no longer (life-stories.md, 2). Why it couldn't be done, in the game's
+   * words, or "" when it was. */
+  async lifeStory(sessionId: string, move: RpgLifeStoryMoveRequest): Promise<string> {
+    const { error } = await api.POST('/api/rpg/sessions/{session_id}/turn', {
+      params: { path: { session_id: sessionId } },
+      body: { command: LIFE_STORY_COMMAND, life_story: move },
+    });
+    return error ? refusal(error, 'That cannot be done just now.') : '';
+  },
 
   async overheard(sessionId: string): Promise<RpgTalkThread[]> {
     const response = await unwrap(api.GET('/api/rpg/sessions/{session_id}/overheard', {

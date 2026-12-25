@@ -53,6 +53,14 @@ def _document(**simulation) -> dict:
                                  "player_state": {"location_id": "millbrook"}, "word": S.empty(), **simulation}}
 
 
+def test_a_region_is_said_by_the_name_its_places_carry() -> None:
+    """The Vesper-9 playthrough: "Those who heal in sump levels", for a published world keeps no list of regions."""
+    simulation = _document()["simulation_state"]
+    simulation["world_model"]["locations"]["mill"].update(region_id="ent:regions:sump-levels", region_name="The Sump Levels")
+    assert Tl.name_of(simulation, "ent:regions:sump-levels") == "The Sump Levels"
+    assert Tl.name_of(simulation, "ent:regions:far-side") == "far side"  # none carries it: the id, readably
+
+
 def _sim(document: dict) -> dict:
     return document["simulation_state"]
 
@@ -165,6 +173,8 @@ def test_section_7s_example_by_the_rules() -> None:
     sim = _sim(_millbrook(_document()))
     assert Rep.reputation(sim, "millbrook", NOW) | {"words": []} == {"fame": 36, "level": "known",
                                                                      "traits": ["brave", "helpful"], "words": []}
+    told = Rep.told_of_hero(sim, "millbrook", NOW, most=9)
+    assert len(Rep.told_of_hero(sim, "millbrook", NOW, most=9, told_by="npc:miller")) == len(told) - 1  # not of themself
     ashford = Rep.reputation(sim, "ashford", NOW + 2)
     assert (ashford["fame"], ashford["level"]) == (21, "heard_of")
     assert Rep.reputation(sim, "ashford", NOW + 1)["fame"] == 0  # two days later, not one
@@ -249,6 +259,40 @@ def test_a_true_deed_with_a_record_is_carried_not_told_as_a_tale() -> None:
     told = Tales.tale(_sim(document), "defeated", "npc:b", settlement="millbrook", day=NOW, turn_key="1")
     assert not told.refused and told.changes[0].transmission["kind"] == "carried"
     assert told.changes[0].transmission["start_band"] == "near"
+
+
+def test_a_deed_passed_on_is_told_as_told_here_with_the_quest_it_ended_and_where_it_was() -> None:
+    """The playtest: "You pass it on: You did a service for Tamsin Rho." was narrated as the service done there and
+    then, with its giver standing by, half a city away."""
+    document = _document()
+    sim = _sim(document)
+    sim["quest_state"] = {"quests": [{"quest_id": "q:2", "giver_id": "npc:smith", "title": "Nails"}]}
+    record = R.made(R.word_row(word_id=f"quest:q:2:{NOW - 1}", act="helped", day=NOW - 1, minute=0, source="seen",
+                               actor=S.HERO, subjects=["npc:smith"], place="mill"))
+    document, _ = reduce(document, [record])
+    sim = _sim(document)
+    people, places = sim["world_model"]["npcs"], sim["world_model"]["locations"]
+    [said] = Tales.act(sim, f"word:carry:quest:q:2:{NOW - 1}", turn_key="1").lines
+    where = f" at {places['mill']['name']}" if places["mill"].get("name") else ""
+    name = people["npc:smith"].get("name") or "smith"
+    assert said == (f'You tell the people here of your own deed: you did a service for {name}, in "Nails", '
+                    f"yesterday{where}.")
+
+
+def test_word_is_told_only_where_someone_is_by_to_hear_it() -> None:
+    """Out in the wild with nobody by, a fight's word is not passed on to a settlement's people: refused, unoffered."""
+    document = _document()
+    record = R.made(R.word_row(word_id="fight:9", act="defeated", day=NOW, minute=0, source="seen", actor=S.HERO,
+                               subjects=["npc:red"], place="road"))
+    document, _ = reduce(document, [record])
+    sim = _sim(document)
+    assert any(act_id == "word:carry:fight:9" for act_id, _ in Tales.choices(sim))
+    sim["player_state"]["location_id"] = "fen"  # a settlement where no one lives, and no one is about
+    assert Tales.choices(sim) == [] and Tales.tale_choices(sim) == []
+    told = Tales.act(sim, "word:carry:fight:9", turn_key="1")
+    assert told.refused and told.lines == ["There is no one here to tell."]
+    sim["present_npc_state"] = {"location_id": "fen", "present_npc_ids": ["npc:trapper"]}
+    assert not Tales.act(sim, "word:carry:fight:9", turn_key="1").refused
 
 
 def test_exposure_makes_one_lied_word_at_the_lies_weight() -> None:
@@ -485,6 +529,15 @@ def test_a_famous_brave_hero_draws_a_challenger_at_most_once_a_season(monkeypatc
     document, _ = reduce(document, [c.ChallengerMet(day=NOW)])
     assert Challengers.due(_sim(document), "road", turn_key="2") is None  # one a season
     assert Challengers.due(_sim(_document()), "road", turn_key="1") is None  # unknown: no one comes
+
+
+def test_asked_what_folk_say_of_them_the_hero_hears_their_name_and_the_words_told_of_it() -> None:
+    from app.apps.rpg.rules.player.requests import status
+
+    lines = status(_sim(_millbrook(_document())), ("standing",)).lines
+    assert "Your name here: known (brave, helpful)." in lines
+    assert any(line.startswith("They say: you ") for line in lines)
+    assert not any("Your name here" in line for line in status(_sim(_document()), ("standing",)).lines)
 
 
 def test_what_people_say_of_you_and_a_persons_card() -> None:

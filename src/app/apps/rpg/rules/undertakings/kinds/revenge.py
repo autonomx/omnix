@@ -168,10 +168,12 @@ def at_window(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], min
     return out
 
 
-def warned(simulation: Mapping[str, Any], applied: Sequence[StateChange] = ()) -> tuple[list[StateChange], list[str]]:
+def warned(simulation: Mapping[str, Any], applied: Sequence[StateChange] = (),
+           whom: Any = None) -> tuple[list[StateChange], list[str]]:
     """The sign (section 10): once its asking around is done, word of it reaches the hero after their turn, wherever
     they are, and they know who and what. Once."""
     from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.intrigue.as_seen import show_first
     from app.apps.rpg.rules.undertakings.finding import known, person_name
     from app.apps.rpg.rules.undertakings.steps import live
 
@@ -185,6 +187,7 @@ def warned(simulation: Mapping[str, Any], applied: Sequence[StateChange] = ()) -
         if not any(_s(_d(step).get("state")) == "done" for step in _l(row.get("steps"))):
             continue
         npc = _s(_d(next(iter(_l(row.get("members"))), {})).get("npc_id"))
+        out += show_first(simulation, npc, whom)  # one who had found the hero out: the word tells that they did
         out += [UndertakingLearned(undertaking_id=undertaking_id, fact="who", value=npc, how="word", day=day),
                 UndertakingLearned(undertaking_id=undertaking_id, fact="what", value=KIND, how="word", day=day)]
         lines.append(f"Word reaches you that {person_name(simulation, npc)} has been asking about you.")

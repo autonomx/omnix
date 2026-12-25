@@ -65,6 +65,28 @@ def test_a_member_told_to_wait_stays_there_out_of_the_active_count_and_comes_bac
     assert joining.join(left, DACE, revision=7).changes == [CompanionReturned(npc_id=DACE, limit=3)]
 
 
+def test_a_member_drinks_from_the_waterskin_before_a_night_and_beside_the_hero_at_a_well() -> None:
+    from app.apps.rpg.foundation.state.changes import MemberNeedsChanged
+    from app.apps.rpg.rules import survival
+    from app.apps.rpg.session.turn.resolution import _lived
+
+    simulation = _simulation(members=[_member(DACE)], profiles={}, trust={DACE: 20})
+    simulation["survival"] = {"enabled": True, "waterskin": {"draughts": 5, "quality": "clean"}}
+    simulation["player_state"].setdefault("inventory_state", {})["items"] = [
+        {"item_id": "item:waterskin", "name": "Waterskin", "quantity": 1}]
+    simulation["world_model"]["locations"]["loc:square"]["land"] = {
+        "kind": "town", "size": "town", "setting": "plain", "terrain": "temperate", "settlement": "loc:square"}
+    document = reduce(_document(simulation), [MemberNeedsChanged(npc_id=DACE, thirst=70)])[0]
+    lived = _lived(document, 480, "asleep", stop_at="drain", segment="sleep")
+    assert not lived.stopped
+    after = reduce(document, lived.changes)[0]["simulation_state"]
+    assert survival.member_bodies(after)[0][2]["thirst"] < survival.NEED_WARNING_AT
+    at_the_well = survival.provision(document["simulation_state"], "fill", turn_key="t", now=600)
+    assert not at_the_well.refused and at_the_well.lines[-1] == "Dace drinks their fill too."
+    drunk = reduce(document, at_the_well.changes)[0]["simulation_state"]
+    assert survival.member_bodies(drunk)[0][2]["thirst"] == 0
+
+
 def test_the_party_size_counts_only_those_travelling_and_a_full_party_refuses_a_return() -> None:
     simulation = _simulation(members=[_member(DACE), _member(INES), _member(KIN)], profiles={},
                              trust={DACE: 20, INES: 20, KIN: 20})
@@ -150,7 +172,7 @@ def test_a_member_scouting_ahead_adds_to_a_search_and_one_waiting_helps_nothing(
 def test_an_order_names_whom_to_guard_or_which_foe_to_strike() -> None:
     simulation = _simulation(members=[_member(DACE), _member(INES)], profiles={})
     guarding = order(simulation, DACE, "guard", target=INES)
-    assert guarding is not None and guarding.lines == ["Dace will guard Ines."]
+    assert guarding is not None and guarding.lines[0].startswith("Dace will guard Ines. Beside them, ")
     assert guarding.changes == [CompanionOrdered(npc_id=DACE, order="guard Ines", stance="guard", target=INES)]
     document, _ = reduce(_document(simulation), guarding.changes)
     row = document["simulation_state"]["player_state"]["party_state"]["companions"][0]
@@ -215,15 +237,13 @@ def test_a_member_s_body_is_carried_along_the_hero_s_time_and_eats_from_the_pack
     from app.apps.rpg.session.turn.body import members_said
 
     simulation = _fed(_simulation(members=[_member(DACE)], profiles={}))
-    [carried] = survival.members_lived(simulation, minutes=8 * 60, activity="awake", key="t")
+    [carried] = survival.members_lived(simulation, now=0, minutes=8 * 60, activity="awake", key="t")
     assert carried.npc_id == DACE and 16 <= carried.hunger <= 17 and 33 <= carried.thirst <= 34
-    assert survival.members_lived(_waiting(simulation, DACE), minutes=480, activity="awake", key="t") == []
+    assert survival.members_lived(_waiting(simulation, DACE), now=0, minutes=480, activity="awake", key="t") == []
     hungry = _fed(simulation, hunger=70)
-    meals: list = []
-    fed, used = survival.provisions(hungry, minutes=60, activity="awake", now=600, roll_key="t", hero=False,
-                                    fed_members=meals)
+    fed, used = survival.provisions(hungry, minutes=60, activity="awake", now=600, roll_key="t", hero=False)
     assert fed[0] == ItemRemoved(item_id="item:bread", quantity=1) and isinstance(fed[1], MemberNeedsChanged)
-    assert fed[1].hunger == -13 and used == {"Bread": 1} and meals == [("Dace", "Bread")]
+    assert fed[1].hunger == -13 and used == {"Bread": 2}  # until the hunger is under fifty
     document, _ = reduce(_document(simulation), [MemberNeedsChanged(npc_id=DACE, hunger=70, fatigue=90)])
     assert document["state"]["party"][0]["body"] == ["hungry", "exhausted"]  # the party card, in words
     assert members_said(_document(simulation), document) == ["Dace is hungry and exhausted."]

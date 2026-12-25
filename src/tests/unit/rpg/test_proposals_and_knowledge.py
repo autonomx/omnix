@@ -8,7 +8,7 @@ from pathlib import Path
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.proposals import Proposal
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.rules.hero_knowledge import entries_met, heard_of, known_entries, seeded_record
+from app.apps.rpg.rules.hero_knowledge import asked_of_places, entries_met, heard_of, known_entries, places_told, seeded_record
 from app.apps.rpg.session.campaign_state import CURRENT_SCHEMA_VERSION, upcast_campaign_document
 from app.apps.rpg.session.turn.proposals import fold_in
 
@@ -27,7 +27,7 @@ def _proposal(proposal_id: str, kind: str = "heard_of", **payload) -> Proposal:
 def test_the_upgrade_seeds_the_record_from_what_the_campaign_kept() -> None:
     document = _document()
     simulation = document["simulation_state"]
-    assert document["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 69
+    assert document["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION == 82
     known = known_entries(simulation)
     here = simulation["player_state"]["location_id"]
     assert known[here] == "visited"
@@ -46,6 +46,20 @@ def test_a_name_heard_folds_in_once_and_a_known_one_is_dropped() -> None:
     assert known_entries(folded["simulation_state"])[ELYRA] == "heard_of"
     assert record.changes == (c.EntryMet(entry_id=ELYRA, kind="heard_of", source="narration"),)
     assert ELYRA not in known_entries(document["simulation_state"])  # pure: the document handed in is as it was
+
+
+def test_the_places_the_hero_knows_are_told_by_district_where_they_stand_first() -> None:
+    simulation = {"player_state": {"location_id": "l:bar"}, "hero_knowledge": {"entries": {
+        "l:bar": {"kind": "visited"}, "l:tunnel": {"kind": "heard_of"}, "l:docks": {"kind": "visited"}, "npc:wil": {"kind": "met"}}},
+        "world_model": {"locations": {"l:bar": {"name": "The Bar", "region_name": "The Sump"},
+                                      "l:tunnel": {"name": "The Tunnel", "region_name": "The Sump"},
+                                      "l:docks": {"name": "The Docks", "region_name": "The Quay"},
+                                      "l:vault": {"name": "The Vault", "region_name": "The Sump"}}}}
+    assert places_told(simulation) == ["The Sump: you have been to The Bar; you have heard of The Tunnel.",
+                                       "The Quay: you have been to The Docks."]
+    asked = ("What places do I know around the Sump Levels?", "Where have I been so far?", "I check my map", "Which places have I heard of?")
+    assert all(map(asked_of_places, asked))
+    assert not any(map(asked_of_places, ("What places does Juno know?", "Where is the clinic?", "I give Juno my map")))
 
 
 def test_what_no_rule_owns_or_the_world_lacks_is_dropped_with_its_reason() -> None:
@@ -96,3 +110,19 @@ def test_facts_and_standing() -> None:
     reset, _ = reduce(learned, [c.FactSet(fact_id="fact:gate", value="open", known=False)])
     assert reset["simulation_state"]["world_facts"]["fact:gate"] == {**reset["simulation_state"]["world_facts"]["fact:gate"],
                                                                     "value": "open", "known": True}  # still known
+
+
+def test_a_walk_to_a_place_nobody_knows_is_asked_back_and_never_told_as_taken():
+    # "We walk to Lantern Market", of a city with a Lantern Street, cost ten minutes and was told as walking off.
+    from app.apps.rpg.rules.intent.reading import SceneEntity, SceneView
+    from app.apps.rpg.session.turn.intent_asked import no_such_place
+
+    scene = SceneView((SceneEntity("street", "place", ("Lantern Street",)), SceneEntity("vault", "place", ("The Coat Vault",)),
+                       SceneEntity("vale", "person", ("Inspector Vale",))))
+    assert no_such_place(scene, "We walk to Lantern Market") == \
+        "You know of no place called Lantern Market. Do you mean Lantern Street?"
+    assert no_such_place(scene, "I head over to Old Harbour.") == \
+        "You know of no place called Old Harbour. Where do you mean to go?"
+    for known in ("We walk to Lantern Street", "I go to Inspector Vale", "I walk to the door", "I go to sleep",
+                  "Can we walk to Lantern Market?"):
+        assert no_such_place(scene, known) == "", known

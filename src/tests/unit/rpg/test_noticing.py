@@ -11,6 +11,7 @@ from app.apps.rpg.foundation.state.changes import (
     ActNoticed,
     BribeTaken,
     CheckResolved,
+    CombatAdvanced,
     DialogueExchanged,
     HeroPartChanged,
     LieExposed,
@@ -25,7 +26,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.witnesses import WITNESSED
 from app.apps.rpg.rules import noticing
 from app.apps.rpg.rules.dialogue.scene import scene_context
-from app.apps.rpg.rules.word.deeds import deeds, presence
+from app.apps.rpg.rules.word.deeds import deeds, presence, witnesses
 from app.apps.rpg.session.scene_telling import scene_so_far
 
 BRAN, MIRA, OLD, LIO, ZOE = "npc:bran", "npc:mira", "npc:old-tom", "npc:lio", "npc:zoe"  # Lio keeps the hero company
@@ -307,3 +308,15 @@ def test_a_turn_left_out_is_not_made_up_for_by_an_older_one() -> None:
         scene.turn(told=told)
     scene.turn(_theft(), told="Third.")
     assert scene_so_far({"runtime_state": scene.runtime}, "", [BRAN]) == ["Second."]
+
+
+def test_whoever_is_where_the_hero_wakes_saw_nothing_of_the_fight_they_lost() -> None:
+    before = Scene(here=(BRAN,)).simulation
+    after = Scene(here=(BRAN,)).simulation
+    after["player_state"]["location_id"] = YARD
+    after["present_npc_state"] = {"location_id": YARD, "present_npc_ids": [MIRA, OLD, ZOE]}
+    lost = CombatAdvanced(combat_state={"active": False, "ended_reason": "defeat", "toll": 12})
+    assert witnesses(before, after, [lost])["place"] == INN
+    assert BRAN in witnesses(before, after, [lost])["awake"] and MIRA not in witnesses(before, after, [lost])["awake"]
+    assert witnesses(before, after, [])["place"] == YARD  # a journey: what is done, is done where they arrive
+    assert witnesses(before, before, [lost])["place"] == INN

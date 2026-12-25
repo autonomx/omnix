@@ -16,7 +16,7 @@ miss fails it. A step that took place is ``done``; who was there and awake notic
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -98,20 +98,41 @@ def reserved_at(simulation: Mapping[str, Any], minute: int) -> dict[str, Reserve
             for npc in (_s(step.get("who")), _s(step.get("with"))):
                 if npc and npc not in found:
                     found[npc] = Reserved(place, activity, undertaking_id, _s(step.get("step")))
+    _peace_holds(simulation, minute, found)
     return found
 
 
+def _peace_holds(simulation: Mapping[str, Any], minute: int, found: dict[str, Reserved]) -> None:
+    """The hour the hero named for two people at odds holds both, as a meeting does (life-stories-next.md, section
+    4)."""
+    from app.apps.rpg.rules.undertakings.peace import meetings_of
+
+    for name, pair, meeting in meetings_of(simulation):
+        leave, start, end, back = _span(meeting)
+        if not leave <= minute < back:
+            continue
+        way = _d(meeting.get("way"))
+        on_road = (minute < start and int(way.get("there") or 0) >= F.ON_THE_ROAD) or (
+            minute >= end and int(way.get("back") or 0) >= F.ON_THE_ROAD)
+        for npc in pair:
+            found.setdefault(npc, Reserved("" if on_road else _s(meeting.get("at")),
+                                           ON_THE_ROAD if on_road else INNOCENT[0], "", f"peace:{name}"))
+
+
 def _taken_hours(simulation: Mapping[str, Any], npc_id: str, day: int) -> set[int]:
-    """The hours of ``day`` another reservation already holds for ``npc_id``."""
-    hours: set[int] = set()
-    for row in live(simulation).values():
-        for step in map(_d, _l(row.get("steps"))):
-            if npc_id not in (_s(step.get("who")), _s(step.get("with"))) or _s(step.get("state")) != "planned":
-                continue
-            leave, _, _, back = _span(step)
-            for minute in range(leave - leave % 60, back, 60):
-                if minute // MINUTES_PER_DAY == day:
-                    hours.add((minute % MINUTES_PER_DAY) // 60)
+    """The hours of ``day`` another reservation already holds for ``npc_id``, a lesson's and the way to it among them."""
+    from app.apps.rpg.rules.aspirations.lessons import hours_taken
+
+    hours = hours_taken(simulation, npc_id, day)
+    from app.apps.rpg.rules.undertakings.peace import meetings_of
+
+    held = [step for row in live(simulation).values() for step in map(_d, _l(row.get("steps")))
+            if npc_id in (_s(step.get("who")), _s(step.get("with"))) and _s(step.get("state")) == "planned"]
+    for step in [*held, *(meeting for _, pair, meeting in meetings_of(simulation) if npc_id in pair)]:
+        leave, _, _, back = _span(step)
+        for minute in range(leave - leave % 60, back, 60):
+            if minute // MINUTES_PER_DAY == day:
+                hours.add((minute % MINUTES_PER_DAY) // 60)
     return hours
 
 
@@ -210,27 +231,39 @@ def _awake_at(simulation: Mapping[str, Any], places: list[str], minute: int) -> 
     return counts
 
 
-def plan_meeting(simulation: Mapping[str, Any], npc_id: str, other: str, places: list[str], first_day: int,
-                 settlement: str) -> dict[str, Any] | None:
-    """The first hour free for both, with time to get there and back, at whichever of ``places`` in reach of both has
-    fewest people awake then (ties by id): ``{"at", "from", "to", "way"}``, or None."""
+def meetings(simulation: Mapping[str, Any], npc_id: str, other: str, places: list[str], first_day: int,
+             settlement: str, *, theirs: str = "", opens: Callable[[str, int], bool] | None = None
+             ) -> Iterator[dict[str, Any]]:
+    """Each hour free for both, day by day and from the end of ``npc_id``'s work, with time to get there and back, at
+    whichever of ``places`` in reach of both has fewest people awake then (ties by id): ``{"at", "from", "to",
+    "way"}``. ``theirs`` is the other's settlement where it isn't the same, ``opens`` whether a place will do then."""
     one, two = _free(simulation, npc_id), _free(simulation, other)
     if not places:
-        return None
+        return
     for day in range(first_day, first_day + PLAN_DAYS):
         busy_one, busy_two = _busy(simulation, npc_id, day), _busy(simulation, other, day)
         for hour in one.order:
             if hour not in two.hours or hour in busy_one | busy_two:
                 continue
             start = day * MINUTES_PER_DAY + hour * 60
-            counts = _awake_at(simulation, places, start + 30)
-            for place in sorted(places, key=lambda place: (counts[place], place)):
+            reached = {}
+            for place in places:
+                if opens is not None and not opens(place, start):
+                    continue
                 way = _ways(simulation, npc_id, place, hour, settlement, busy_one, one.unfree)
-                theirs = _ways(simulation, other, place, hour, settlement, busy_two, two.unfree)
-                if way is not None and theirs is not None:
-                    return {"at": place, "from": start, "to": start + F.STEP_MINUTES,
-                            "way": {key: max(way[key], theirs[key]) for key in way}}
-    return None
+                back = _ways(simulation, other, place, hour, theirs or settlement, busy_two, two.unfree) if way else None
+                if way is not None and back is not None:
+                    reached[place] = {key: max(way[key], back[key]) for key in way}
+            if reached:
+                counts = _awake_at(simulation, list(reached), start + 30)
+                place = min(reached, key=lambda place: (counts[place], place))
+                yield {"at": place, "from": start, "to": start + F.STEP_MINUTES, "way": reached[place]}
+
+
+def plan_meeting(simulation: Mapping[str, Any], npc_id: str, other: str, places: list[str], first_day: int,
+                 settlement: str) -> dict[str, Any] | None:
+    """The first of the hours the two have (``meetings``), or None."""
+    return next(meetings(simulation, npc_id, other, places, first_day, settlement), None)
 
 
 def _noticed(simulation: Mapping[str, Any], undertaking_id: str, step: Mapping[str, Any], minute: int,
@@ -294,9 +327,12 @@ def take(simulation: Mapping[str, Any], undertaking_id: str, step: Mapping[str, 
     """What became of a step at its last minute: done where they were there for it, else missed and planned once more,
     and failed on the second miss."""
     from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.undertakings.settled_life import settled_lives
 
     undertaking = live(simulation).get(undertaking_id) or {}
     minute = int(step.get("to") or 0) - 1
+    if _s(step.get("does")) == "recruit" and _s(step.get("with")) in settled_lives(simulation):
+        return [StepTaken(undertaking_id=undertaking_id, step_id=_s(step.get("step")), state="failed", minute=minute)]
     where = routines.whereabouts(simulation, minute, since=min(since, minute))
     doers = [npc for npc in (_s(step.get("who")), _s(step.get("with"))) if npc]
     there = all(getattr(where.get(npc), "location_id", None) == _s(step.get("at")) for npc in doers)
@@ -333,5 +369,5 @@ def take(simulation: Mapping[str, Any], undertaking_id: str, step: Mapping[str, 
                                                               "tries": tries + 1, "seen_by": [], "gave": {}})]
 
 
-__all__ = ["HOURLY", "INNOCENT", "ON_THE_ROAD", "PLAN_DAYS", "Reserved", "due", "gave", "innocent", "live", "plan",
-           "plan_meeting", "reserved_at", "take"]
+__all__ = ["HOURLY", "INNOCENT", "ON_THE_ROAD", "PLAN_DAYS", "Reserved", "due", "gave", "innocent", "live", "meetings",
+           "plan", "plan_meeting", "reserved_at", "take"]

@@ -11,6 +11,7 @@ The journal, the game master's panel and the lore links (EV-12) read the record 
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
@@ -55,6 +56,38 @@ def known_entries(simulation: Mapping[str, Any]) -> dict[str, str]:
     """What the hero knows, by entry id: "visited", "met" or "heard_of"."""
     entries = _d(_d(_sections.hero_knowledge_of(simulation)).get("entries"))
     return {str(entry_id): _s(_d(row).get("kind")) for entry_id, row in entries.items()}
+
+
+# "What places do I know around the Sump Levels?", "Where have I been?", "I look at my map".
+_ASKS_PLACES = re.compile(r"^\W*(?:(?:what|which) (?:other |all )?(?:places|locations|districts|streets|spots)\b.*\b(?:do|have) i\b.*"
+                          r"\b(?:know|heard|been|visited|seen)\b|where have i been\b|"
+                          r"(?:i )?(?:check|open|look at|consult|study|show me) (?:my|the) map\W*$)", re.IGNORECASE)
+MOST_PLACES_TOLD = 8
+
+
+def asked_of_places(text: str) -> bool:
+    return bool(_ASKS_PLACES.search(text))
+
+
+def places_told(simulation: Mapping[str, Any]) -> list[str]:
+    """The places the hero knows, by district, where they stand first: been to before heard of."""
+    places, here = _d(_d(_sections.world_model_of(simulation)).get("locations")), _here(simulation)
+    by_region: dict[str, dict[str, list[str]]] = {}
+    for place, kind in {**known_entries(simulation), here: "visited"}.items():
+        row = _d(places.get(place))
+        if _s(row.get("name")):
+            found = by_region.setdefault(_s(row.get("region_name")), {"visited": [], "heard_of": []})
+            found["visited" if kind == "visited" else "heard_of"].append(_s(row["name"]))
+    if not by_region:
+        return ["You know of no place but this."]
+    ours = _s(_d(places.get(here)).get("region_name"))
+    lines = []
+    for region in sorted(by_region, key=lambda name: (name != ours, not name, name)):
+        been, heard = (sorted(by_region[region][kind])[:MOST_PLACES_TOLD] for kind in ("visited", "heard_of"))
+        said = "; ".join(part for part in (f"you have been to {', '.join(been)}" if been else "",
+                                           f"you have heard of {', '.join(heard)}" if heard else "") if part)
+        lines.append(f"{region or 'Elsewhere'}: {said}.")
+    return lines
 
 
 def _hidden(row: Mapping[str, Any]) -> bool:
@@ -148,4 +181,4 @@ def seeded_record(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return {"entries": record}
 
 
-__all__ = ["entries_met", "heard_of", "known_entries", "seeded_record", "world_entries"]
+__all__ = ["asked_of_places", "entries_met", "heard_of", "known_entries", "places_told", "seeded_record", "world_entries"]

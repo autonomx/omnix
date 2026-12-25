@@ -24,6 +24,14 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.facts_book import facts_as_known
 
 MARK = re.compile(r"\[\[([^\[\]|]{1,120})\|([^\[\]|]{1,200})\]\]")
+# "The [[the Undertone|...]]": the article written before a mark whose words begin with one.
+_ARTICLE_TWICE = re.compile(r"\b([Tt]he|[Aa]n?) \[\[(?:[Tt]he|[Aa]n?) ([^\[\]|]{1,120}\|)")
+# "the Clean Licence Frame [[Clean Licence Frame|...]]": a name written, and then its mark.
+_NAME_TWICE = re.compile(r"\b([^\[\]|\n]{2,80}?) \[\[(?=\1\|)")
+# "Nell [[Nell Kessick|...]]": the first of a name's words written, and then the whole name's mark.
+_FIRST_TWICE = re.compile(r"\b([A-Z][\w'\u2019-]+) \[\[(?=\1 [^\[\]|]+\|)")
+# "It ends. [[the Dead Mile|...]] has been": a marked name's article that begins a sentence (not after an ellipsis).
+_BEGINS = re.compile(r"(\A|\n\s*|(?<!\.\.)[.!?][\"”’']?\s+)\[\[(the|an?)\b")
 _OPEN = re.compile(r"\[\[[^\]]*$")  # a mark the writer has begun and not closed yet (a draft)
 _BROKEN = re.compile(r"\[\[([^\[\]|]{1,120})\|[^\s\]]*\]?\]?")  # a final text's mark never closed: its words kept
 _NAME_KEYS = ("name", "title", "display_name")
@@ -39,13 +47,29 @@ QUOTE = re.compile(r"<<([^<>|]{1,200})\|([^<>]{1,802})>>")
 # A double-quoted part of a person's answer, quotation marks included: every one is theirs (scene-prose.md, 2).
 _SPOKEN = re.compile('["“][^"“”]+["”]')
 _OPEN_QUOTE = re.compile(r"<<[^>]*$")
+# A quote mark with no words in it: its sentence was written round a quote that is not there.
+EMPTY_QUOTE = re.compile(r"<<[^<>|]{1,200}\|[\s\"“”']*>>")
+# A quote mark whose words were written with no quotation mark at all: shown, nobody could tell it is speech.
+_UNQUOTED = re.compile(r"<<([^<>|]{1,200})\|(\s*)([^\s<>\"“”'‘][^<>\"“”]{0,798}?)(\s*)>>")
 _QUOTES: ContextVar[tuple[tuple[str, str], ...]] = ContextVar("RPG_QUOTE_MARKS", default=())
+
+
+def _once(text: Any) -> str:
+    """A mark's words written once: not the name before its mark, nor an article before one that begins with it; its
+    article a capital where it begins a sentence."""
+    once = _FIRST_TWICE.sub("[[", _NAME_TWICE.sub("[[", _ARTICLE_TWICE.sub(r"[[\1 \2", _s(text))))
+    return _BEGINS.sub(lambda match: f"{match.group(1)}[[{match.group(2).capitalize()}", once)
+
+
+def quoted(text: Any) -> str:
+    """``text`` with quotation marks round a marked quote written without any, so it is shown as speech."""
+    return _UNQUOTED.sub(r'<<\1|\2"\3"\4>>', _s(text))
 
 
 def strip_marks(text: str, *, draft: bool = False) -> str:
     """``text`` as it is shown: each mark's words, without the mark. In a ``draft``, a mark still being written is
     left out; in a final text, a mark never closed keeps its words, and a stray bracket is dropped."""
-    plain = QUOTE.sub(lambda match: match.group(2), MARK.sub(lambda match: match.group(1), _s(text)))
+    plain = QUOTE.sub(lambda match: match.group(2), MARK.sub(lambda match: match.group(1), _once(quoted(text))))
     if draft:
         return _OPEN_QUOTE.sub("", _OPEN.sub("", plain))
     plain = _BROKEN.sub(lambda match: match.group(1), plain).replace("[[", "").replace("]]", "")
@@ -54,6 +78,7 @@ def strip_marks(text: str, *, draft: bool = False) -> str:
 
 def note(text: str) -> str:
     """Keep the marks a model wrote in ``text`` for this response's links, and return it without them."""
+    text = _once(quoted(text))
     found = tuple((match.group(1).strip(), match.group(2).strip()) for match in MARK.finditer(_s(text)))
     if found:
         _MARKS.set((*_MARKS.get(), *found))
@@ -369,15 +394,18 @@ def _with_you(simulation: Mapping[str, Any], npc_id: str, secrets: list[str]) ->
     """A person and the hero, as the hero could tell it: how they take the hero, whether they know the hero's name
     (Q-128), what they remember of the hero (Q-75), the hero's trades with them, what they sell, and the quests they
     gave. Never their trust as a number, a secret, or a quest the log does not hold."""
-    from app.apps.rpg.rules.contracts import memories_of
     from app.apps.rpg.rules.dialogue.names import knows_hero_name
-    from app.apps.rpg.rules.dialogue.plan import stance_toward_hero
-    from app.apps.rpg.rules.economy.trade import dealings_with, stock_left
+    from app.apps.rpg.rules.economy.dealings import dealings_with
+    from app.apps.rpg.rules.economy.trade import stock_left
+    from app.apps.rpg.rules.intrigue.esteem import shown_to_hero
+    from app.apps.rpg.rules.intrigue.view import on_card
     from app.apps.rpg.rules.secrets import for_the_model
+
+    regard, memories = shown_to_hero(simulation, npc_id)  # as the hero could know it, whatever a guise has done
 
     remembers = [{"day": int(row.get("day") or 1), "text": _s(row.get("text")),
                   **({"promise": _s(row.get("status")) or "open"} if row.get("kind") == "promised" else {})}
-                 for _, row in sorted(enumerate(memories_of(simulation, npc_id)), reverse=True,
+                 for _, row in sorted(enumerate(memories), reverse=True,
                                       key=lambda item: (int(item[1].get("day") or 1), item[0])) if _s(row.get("text"))]
     dealings = [re.sub(r"^the hero ", "You ", line) for line in dealings_with(simulation, npc_id)]
     world = _d(_sections.world_model_of(simulation))
@@ -387,10 +415,10 @@ def _with_you(simulation: Mapping[str, Any], npc_id: str, secrets: list[str]) ->
               for quest in (_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests")))
               if npc_id in {_s(quest.get("giver_id")), _s(quest.get("offered_by"))} and _s(quest.get("title"))
               and _s(quest.get("status")) != "held"]
-    return {"regard": stance_toward_hero(simulation, npc_id), "knows_your_name": knows_hero_name(simulation, npc_id),
+    return {"regard": regard, "knows_your_name": knows_hero_name(simulation, npc_id),
             "remembers": [{**row, "text": for_the_model(row["text"], secrets)} for row in remembers],
             "dealings": for_the_model(dealings, secrets), "sells": list(dict.fromkeys(sells)), "quests": quests,
-            **_kin_lines(simulation, npc_id)}
+            **_kin_lines(simulation, npc_id), **on_card(simulation, npc_id)}
 
 
 def _kin_lines(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
@@ -427,5 +455,5 @@ def _mentions(text: str, names: Iterable[str]) -> bool:
     return any(re.search(rf"(?<![\w']){re.escape(name)}(?![\w'])", text, re.IGNORECASE) for name in names)
 
 
-__all__ = ["MARK", "QUOTE", "family_scene", "member_reaction", "member_romances", "quiet_members", "quote_speakers", "spoken_spans", "taken_quotes", "voices", "entry_view", "heard_of_now", "linkable", "linked_entries", "links_to", "note", "noted", "propose_heard_of", "spans",
+__all__ = ["MARK", "QUOTE", "family_scene", "member_reaction", "member_romances", "quiet_members", "quote_speakers", "quoted", "spoken_spans", "taken_quotes", "voices", "entry_view", "heard_of_now", "linkable", "linked_entries", "links_to", "note", "noted", "propose_heard_of", "spans",
            "strip_marks", "taken", "visible_links", "with_links"]

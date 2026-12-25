@@ -13,8 +13,10 @@ from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.conduct import ways as conduct_ways
 from app.apps.rpg.rules.contracts import hero_ways, step_address
+from app.apps.rpg.rules.intrigue.guise import passes_for
 from app.apps.rpg.rules.quest.marks import way_marks
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.wording import the
 
 _LOGGER = logging.getLogger(__name__)
 MAX_SUGGESTIONS = 6
@@ -24,7 +26,8 @@ MAX_STORY = 8
 def card(label: str, command: str, family: str, target_id: str = "", *, second_target_id: str = "", check: str = "",
          group: str = "", quest: str = "", reason: str = "", **slots: Any) -> Suggestion:
     """A card: what it shows, the command its log keeps, the reading it plays, where the play screen files it
-    (``Suggestion.group``), and why it is there when that is the hero's conduct (``reason``: no model reads it)."""
+    (``Suggestion.group``), and why it is there where the label doesn't say (``reason``: the hero's conduct, whom a
+    quest sends them to; no model reads it)."""
     action: dict[str, Any] = {"family": family, **({"target_id": target_id} if target_id else {}),
                               **({"second_target_id": second_target_id} if second_target_id else {}),
                               **({"check": check} if check else {}),
@@ -132,6 +135,8 @@ def _wayside(simulation: Mapping[str, Any]) -> list[Suggestion]:
             if first:
                 offered.append(card(f"Help {_s(side.get('name'))}", f"I help {_s(side.get('name'))}.", "wayside", first,
                                     wayside="help"))
+        if wayside.can_be_talked_down(simulation):
+            offered.append(card("Talk them down", "I try to talk both sides out of it.", "check", check="persuade"))
         offered.append(card("Stand aside", "I stand aside and watch.", "wayside", wayside="stand_aside"))
     elif shape == "situation":
         tried = _s(_d(encounter.get("situation")).get("try")) or "Try it"
@@ -139,6 +144,57 @@ def _wayside(simulation: Mapping[str, Any]) -> list[Suggestion]:
     if shape in {"traveller", "situation"}:
         offered.append(card("Go on your way", "I go on my way.", "wayside", wayside="go_on"))
     return offered
+
+
+_CARE_MOST = 3
+_CARE = {"dress": ("Dress {} wound", "I dress {} wound"), "set": ("Set {} broken limb", "I set {} broken limb"),
+         "nurse": ("Nurse {}", "I nurse {}"), "dose": ("Give {} a remedy", "I give {} a remedy"),
+         "examine": ("Look {} over", "I look {} over")}
+
+
+def _helped(simulation: Mapping[str, Any], people: Sequence[tuple[str, str]]) -> list[Suggestion]:
+    """What somebody close to a hero in need gives them for nothing (improvements-after-vesper-9.md, 3): food, or a bed."""
+    from app.apps.rpg.rules.family import help as family_help, offered
+
+    rows: list[Suggestion] = []
+    if fed := next(((npc_id, name) for npc_id, name in people if offered.meal_now(simulation, npc_id)), None):
+        rows.append(card(f"Eat with {fed[1]}", f"I ask {fed[1]} for something to eat.", "party", fed[0], kin="meal", group="more"))
+    if (given := family_help.bed_here(simulation)[1]) is not None:
+        name = next((name for npc_id, name in people if npc_id == given.npc_id), "") or family_help.name_of(simulation, given.npc_id)
+        rows.append(card(f"Sleep in the bed {name} gives you", "I lie down to sleep until morning.", "rest", rest="sleep", group="more"))
+    elif bed := next(((npc_id, name) for npc_id, name in people if offered.bed_now(simulation, npc_id)), None):
+        rows.append(card(f"Ask {bed[1]} for a bed", f"I ask {bed[1]} for a bed for the night.", "party", bed[0], kin="bed", group="more"))
+    return rows
+
+
+def _care(simulation: Mapping[str, Any], people: Sequence[tuple[str, str]]) -> list[Suggestion]:
+    """What would do the hero or a companion here some good (disease-and-medicine.md, 5 and 6): asked of a healer
+    here at their price, else done with what is carried. A healer's remedy names both prices, what a dose costs and
+    what the look costs when none is given, so the card tells nothing of what they will find."""
+    from app.apps.rpg.rules.economy.trade import coins
+    from app.apps.rpg.rules.health import treat
+    from app.apps.rpg.rules.party.members import active_members
+
+    healer, called = next(((npc_id, name) for npc_id, name in people if not treat.may_ask(simulation, npc_id)), ("", ""))
+    here = set(treat.here(simulation))
+    party = [(npc_id, _s(row.get("name")) or npc_id) for row in active_members(simulation)
+             if (npc_id := _s(row.get("npc_id"))) in here]
+    offered: list[Suggestion] = []
+    for actor, name in [("", ""), *party]:
+        for treatment in treat.wanted(simulation, actor or treat.HERO):
+            whose = (f"{name}'s" if name else "my") if treatment in {"dress", "set"} else name or "myself"
+            label, command = (words.format(whose if name else {"my": "your", "myself": "yourself"}[whose])
+                              if index == 0 else words.format(whose) for index, words in enumerate(_CARE[treatment]))
+            if healer:
+                price = coins(treat.fee(simulation, healer, treatment), simulation)
+                if treatment == "dose":
+                    price += f", or {coins(treat.fee(simulation, healer, 'examine'), simulation)} for the look alone"
+                asked = command[2:].replace("myself", "me")
+                offered.append(card(f"{label}: ask {called} ({price})", f"I ask {called}: {asked}.", "treat", actor,
+                                    second_target_id=healer, treatment=treatment, group="more"))
+            elif treat.can(simulation, treatment):
+                offered.append(card(label, f"{command}.", "treat", actor, treatment=treatment, group="more"))
+    return offered[:_CARE_MOST]
 
 
 def _growth(document: Mapping[str, Any]) -> list[Suggestion]:
@@ -228,7 +284,11 @@ class _QuestCards:
         self.offered: list[Suggestion] = []
 
     def where(self, npc_id: str) -> str:
-        """Where someone is now (none for one the hero cannot go to find)."""
+        """Where someone is now (none for one the hero cannot go to find, or doesn't know where to)."""
+        from app.apps.rpg.rules.intrigue.captives import unknown_place
+
+        if npc_id in unknown_place(self.simulation):
+            return ""
         if self._where is None:
             self._where = routines.whereabouts(self.simulation, routines.clock(self.simulation))
         found = self._where.get(npc_id)
@@ -245,11 +305,30 @@ class _QuestCards:
         """Someone a step names: their name when they are here, else the road to where they are."""
         if npc_id in self.present:
             return self.present[npc_id]
-        self.go(self.where(npc_id), title, quest_places, reason)
+        name = _s(_d(self.npcs.get(npc_id)).get("name"))  # why there: the card alone said only the place
+        self.go(self.where(npc_id), title, quest_places, reason or (f"{name} is there now." if name else ""))
         return ""
+
+    def log(self, quest: Mapping[str, Any]) -> None:
+        """What a deep quest's log offers (deep-quests.md, 4): the endings that can be taken now, and what to look
+        into. Never a clue still to be found."""
+        from app.apps.rpg.rules.quest.log import row
+
+        title = _s(quest.get("title"))
+        for asked in _l(row(quest, self.simulation).get("questions")):
+            for ending in _l(_d(asked).get("settle")):
+                self.offered.append(card(_s(ending.get("label")), _s(ending.get("label")), "settle", _s(ending.get("id")),
+                                         group="story", quest=title))
+            loose = _d(_d(asked).get("loose_end"))
+            if _s(loose.get("id")):
+                self.offered.append(card("Look into it", f"I look into it: {_s(loose.get('line'))}", "settle",
+                                         _s(loose.get("id")), group="story", quest=title))
 
     def step(self, quest: Mapping[str, Any]) -> None:
         """What a quest's open step asks now, each way of it open to this hero."""
+        if _l(quest.get("layers")):
+            self.log(quest)
+            return
         steps, stage = [_d(step) for step in _l(quest.get("steps"))], int(_d(quest.get("progress")).get("stage") or 0)
         if quest.get("status") != "active" or stage >= len(steps):
             return
@@ -266,7 +345,7 @@ class _QuestCards:
         if condition.get("defeat"):
             name = _s(_d(self.creatures.get(_s(condition["defeat"]))).get("name"))
             if name and (self.here in quest_places or (not quest_places and routines.is_wild(self.simulation))):
-                self.offered.append(card(f"Fight the {name}", f"I attack the {name}.", "attack", _s(condition["defeat"]),
+                self.offered.append(card(f"Fight {the(name)}", f"I attack {the(name)}.", "attack", _s(condition["defeat"]),
                                          group="story", quest=title, reason=why))
             elif name and quest_places:  # where the quest meets it: the road there
                 self.go(sorted(quest_places)[0], title, quest_places, why)
@@ -277,6 +356,14 @@ class _QuestCards:
             if name:  # the step answered by what is said to them (EV-3): the card names it
                 self.offered.append(card(f"Ask {name} about {title}", f"I ask {name} about {title}.", "talk",
                                          _s(condition["talk"]), group="story", quest=title, reason=why, step=address))
+        elif condition.get("guise"):  # to be said while taken for one of them: the road there, and the words once dressed
+            target = _s(condition.get("target"))
+            name = self.seek(target, title, quest_places, why)
+            if name and _s(condition["guise"]) in passes_for(self.simulation):
+                self.offered.append(card(f"Ask {name} about {title}", f"I ask {name} about {title}.", "talk", target,
+                                         group="story", quest=title, reason=why, step=address))
+        elif condition.get("freed"):  # the road there once the hero knows where; the ways to free them have their cards
+            self.seek(_s(condition["freed"]), title, quest_places, why)
         elif condition.get("give") and _s(condition["give"]) in self.held:
             target, item = _s(condition.get("target")), self.held[_s(condition["give"])] or "it"
             name = self.seek(target, title, quest_places, why) if target else ""
@@ -338,14 +425,40 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
         from app.apps.rpg.session.turn.fight_cards import fight_cards
 
         return [*fight_cards(document, written), *standing_cards(True)]
+    from app.apps.rpg.rules.crime import cells
+
+    if cells.held(simulation):  # in the cells, or before the court: nothing else is open (stealth-and-intrigue.md, 18)
+        from app.apps.rpg.session.turn.stealth_cards import law_cards
+
+        return [*law_cards(simulation, held=True), *standing_cards(True)]
     people = _people_here(simulation)
     spared = _yielded(simulation)  # who yielded in the fight just won: outside the scene's six, before all else
+    from app.apps.rpg.session.turn.nature_stop import stay_or_leave
+
     offered = _ultimatum(simulation)  # "Her or me" waits on the hero before anything else (party.md, 8)
+    offered += stay_or_leave(document)  # a place under water or burning (living-nature.md, 4.4)
     offered += _wayside(simulation)  # the road's encounter first: it is what stands before the hero
     from app.apps.rpg.session.turn.passage_ride import line_choices, trip_choices
 
     offered += trip_choices(document)  # the open trip's ticket (travel-modes.md, section 10)
+    offered += _helped(simulation, people)
+    offered += _care(simulation, people)  # the hurt and ill of the party, by the hero's hands or a healer's
+    from app.apps.rpg.session.turn.stealth_cards import asked_cards, law_cards, stealth_cards
+
+    offered = asked_cards(simulation) + law_cards(simulation, held=False) + offered  # a guard who waits to see a face (stealth-and-intrigue.md, 18)
     offered += _growth(document)
+    from app.apps.rpg.session.turn.power_cards import power_cards
+
+    offered += power_cards(document)  # a working that could be begun here, a ward in reach (powers.md, section 10)
+    from app.apps.rpg.session.turn.building import building_cards
+
+    offered += building_cards(simulation)  # the buildings being mended or put up here (building-and-places.md, 14)
+    from app.apps.rpg.session.turn.animals import animal_cards
+
+    offered += animal_cards(simulation)  # the beast being won with food here, the animal hurt (living-nature.md, 8)
+    from app.apps.rpg.session.turn.leisure import table_cards
+
+    offered = table_cards(simulation) + offered  # the stake just won, to be given back (leisure.md, 2.7)
     focus, name = _talking_to(document, people)
     # Only to the one the hero is still talking with, here (``replying_to``: their id).
     said = [Suggestion(label=reply, command=reply, group="story", reply_to=name)
@@ -377,13 +490,23 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
     from app.apps.rpg.session.turn.travel import travel_choices
     from app.apps.rpg.session.turn.travel_search import Memo
 
+    from app.apps.rpg.session.turn import bed
+
+    held = bed.cards(document)  # too ill for the road (disease-and-medicine.md, section 8): the ways left open
+    if held is not None:
+        return [row for row in _once([*story, *scene, *held, *bed.help_cards(document), *standing_cards(False)])
+                if not row.action or bed.still_open(document, row.action)]
+    from app.apps.rpg.session.turn.nature_stop import ways_through
+
+    roads += ways_through(document)  # shut in by a flood or a fire: a closed road to get through (living-nature.md, 4.4)
+    roads += bed.help_cards(document)  # a companion as ill, waiting here, taken to a healer
     memo = Memo()  # one turn's edge times for every card's estimate (travel-modes.md, section 5)
     for place in _exits(simulation):
         # With rides, each road offers each means with its time (travel-modes.md, section 1); else "Go to".
         roads += (travel_choices(document, places.get(place, ""), memo=memo)
                   or [card(f"Go to {place}", f"go to {place}", "move", places.get(place, ""), group="go")])
     roads += line_choices(document, [places.get(place, "") for place in _exits(simulation) if places.get(place)])
-    return _once([*spared, *story, *scene, *roads, *standing_cards(False)])
+    return _once([*spared, *story, *scene, *_once(stealth_cards(simulation)), *roads, *standing_cards(False)])
 
 
 MEANS_KEYS = ("means", "ride_id", "ride_act", "line_id", "trip_act")
@@ -394,8 +517,12 @@ def travel_means(document: Mapping[str, Any], place_id: str) -> list[dict[str, s
     on foot, by each own ride, by each line that stops there. Each is its label and the means the map sends back."""
     from app.apps.rpg.session.turn.passage_ride import line_choices
     from app.apps.rpg.session.turn.travel import travel_choices
+    from app.apps.rpg.session.turn import bed
 
-    offered = [*travel_choices(document, place_id), *line_choices(document, [place_id], to=place_id)]
+    if not bed.may_go(document, place_id):  # too ill for that road (disease-and-medicine.md, section 8)
+        return []
+    offered = [*travel_choices(document, place_id),
+               *line_choices(bed.setting_out(document, place_id), [place_id], to=place_id)]
     return [{"label": row.label, **{key: _s(row.action.get(key)) for key in MEANS_KEYS if _s(row.action.get(key))}}
             for row in offered]
 

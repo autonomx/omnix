@@ -7,14 +7,17 @@ import type { LaunchResponseWithProgress } from './RpgCampaignCharacterParts';
 import { RpgBackstoryField, RpgHeroCreedField, RpgMainStoryPremiseField, RpgStartingItemsPicker, type CreedChoice, type StartingItemChoice } from './RpgStartingChoices';
 import { RpgHeroFamilyField } from './RpgHeroFamilyField';
 import type { HeroFamily } from './rpgHeroFamily';
+import type { RpgWizardDefaults } from './rpgWizardDefaults';
 
 /** The character step of the one campaign flow: world → opening → character → play (RQ-7.4). */
-interface RpgCampaignCharacterStepProps {
+export interface RpgCampaignCharacterStepProps {
   onCreateCampaign?: (
     request: RpgNewGameRequest,
     onProgress?: (response: RpgLaunchResponse) => void,
   ) => Promise<RpgLaunchResponse>;
   onEnterWorld?: () => void;
+  /** What the rules, the premise and the seed begin as: the player's saved defaults and earlier choices. */
+  defaults?: RpgWizardDefaults;
   publishedWorld: {
     genre: string;
     location: string;
@@ -32,6 +35,20 @@ interface RpgCampaignCharacterStepProps {
     worldId?: string;
   };
 }
+
+const PLAIN_SEED = '482193';
+const PLAIN_DEFAULTS: RpgWizardDefaults = {
+  difficulty: 'normal',
+  worldActivity: 'standard',
+  economyPressure: 'normal',
+  combatLethality: 'normal',
+  systems: {
+    autosave: true, companions: true, permadeath: false, grounding: true, softAudit: true,
+    narration: true, images: false, tts: true, stt: true,
+  },
+  premise: '',
+  seed: PLAIN_SEED,
+};
 
 const MOTIVATION_OPTIONS = ['survival', 'knowledge', 'freedom', 'family', 'justice', 'renown'];
 
@@ -52,7 +69,38 @@ function OriginField({ value, onChange, places }: { value: string; onChange: (va
   );
 }
 
-export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publishedWorld }: RpgCampaignCharacterStepProps) {
+/** The setup folded away: what it is, and the way back in. */
+function CollapsedSetup({ onOpen }: { onOpen: () => void }) {
+  return (
+    <section className="rpg-create-campaign-card rpg-create-campaign-card-collapsed" aria-label="Create Campaign">
+      <div>
+        <p className="eyebrow">Campaign setup</p>
+        <h3>Create Campaign</h3>
+        <p>Open the deeper RPG setup flow with point-buy stats, starter gear, story hooks, world rules, and creation progress.</p>
+      </div>
+      <button className="rpg-primary-button" type="button" onClick={onOpen}>
+        New Campaign
+      </button>
+    </section>
+  );
+}
+
+/** What the hero starts with: the opening's own kit, and the world's things picked for it. */
+function StartingPack({ picked }: { picked: StartingItemChoice[] }) {
+  return (
+    <div className="rpg-starter-kit">
+      <strong>Starting pack</strong>
+      <ul>
+        <li>The opening's own kit</li>
+        {picked.map((item) => (
+          <li key={item.id}>{item.name}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function RpgCampaignCharacterStep({ defaults = PLAIN_DEFAULTS, onCreateCampaign, onEnterWorld, publishedWorld }: RpgCampaignCharacterStepProps) {
   const progressTimers = useRef<Array<ReturnType<typeof window.setTimeout>>>([]);
   const [isExpanded, setIsExpanded] = useState(true);
   const [characterName, setCharacterName] = useState('');
@@ -63,7 +111,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
   const [powerSource, setPowerSource] = useState('mundane');
   const [origin, setOrigin] = useState('');
   const [backstory, setBackstory] = useState('');
-  const [mainStoryPremise, setMainStoryPremise] = useState('');
+  const [mainStoryPremise, setMainStoryPremise] = useState(defaults.premise);
   const [heroFamily, setHeroFamily] = useState<HeroFamily>({ band: 'adult', relatives: [] });
   const [heroCreed, setHeroCreed] = useState('');
   const [startingItems, setStartingItems] = useState<string[]>([]);
@@ -71,13 +119,13 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
   const [motivationTarget, setMotivationTarget] = useState('');
   const [flaw, setFlaw] = useState('cautious');
   const [values, setValues] = useState('agency, loyalty');
-  const [difficulty, setDifficulty] = useState('normal');
-  const [worldActivity, setWorldActivity] = useState('standard');
-  const [economyPressure, setEconomyPressure] = useState('normal');
-  const [combatLethality, setCombatLethality] = useState('normal');
+  const [difficulty, setDifficulty] = useState(defaults.difficulty);
+  const [worldActivity, setWorldActivity] = useState(defaults.worldActivity);
+  const [economyPressure, setEconomyPressure] = useState(defaults.economyPressure);
+  const [combatLethality, setCombatLethality] = useState(defaults.combatLethality);
   const [openingPace, setOpeningPace] = useState('balanced');
   const [relationshipPreset, setRelationshipPreset] = useState('unknown-outsider');
-  const [seed, setSeed] = useState('482193');
+  const [seed, setSeed] = useState(defaults.seed || PLAIN_SEED);
   const [stats, setStats] = useState<Record<string, number>>(initialStats);
   const [capabilities, setCapabilities] = useState<Record<Capability, boolean>>({
     combat: true,
@@ -87,17 +135,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
     knowledge: false,
     support: false,
   });
-  const [systems, setSystems] = useState<Record<SystemKey, boolean>>({
-    autosave: true,
-    companions: true,
-    permadeath: false,
-    grounding: true,
-    softAudit: true,
-    narration: true,
-    images: false,
-    tts: true,
-    stt: true,
-  });
+  const [systems, setSystems] = useState<Record<SystemKey, boolean>>(defaults.systems);
   const [progress, setProgress] = useState(0);
   const [isCreating, setIsCreating] = useState(false);
   const [isCreated, setIsCreated] = useState(false);
@@ -303,18 +341,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
   };
 
   if (!isExpanded) {
-    return (
-      <section className="rpg-create-campaign-card rpg-create-campaign-card-collapsed" aria-label="Create Campaign">
-        <div>
-          <p className="eyebrow">Campaign setup</p>
-          <h3>Create Campaign</h3>
-          <p>Open the deeper RPG setup flow with point-buy stats, starter gear, story hooks, world rules, and creation progress.</p>
-        </div>
-        <button className="rpg-primary-button" type="button" onClick={() => setIsExpanded(true)}>
-          New Campaign
-        </button>
-      </section>
-    );
+    return <CollapsedSetup onOpen={() => setIsExpanded(true)} />;
   }
 
   return (
@@ -352,7 +379,6 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
             <OptionSelect label="Background" value={background} onChange={setBackground} options={backgrounds} detail={selectedBackground.detail} />
             <OptionSelect label="Power source" value={powerSource} onChange={setPowerSource} options={powerSources} detail={selectedPower.detail} />
             <RpgBackstoryField className="rpg-create-field-wide" value={backstory} onChange={setBackstory} />
-            <RpgMainStoryPremiseField className="rpg-create-field-wide" value={mainStoryPremise} onChange={setMainStoryPremise} />
             <RpgHeroFamilyField className="rpg-create-field-wide" value={heroFamily} onChange={setHeroFamily}
               suggest={publishedWorld.worldId ? {
                 worldId: publishedWorld.worldId,
@@ -426,9 +452,10 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
           </div>
         </div>
 
-        <div className="rpg-create-section rpg-create-section-world">
-          <h4>World and rules</h4>
+        <details className="rpg-create-section rpg-create-section-world rpg-create-more">
+          <summary>More choices</summary>
           <div className="rpg-create-field-grid">
+            <RpgMainStoryPremiseField className="rpg-create-field-wide" value={mainStoryPremise} onChange={setMainStoryPremise} />
             <div>
               <strong>Starting location</strong>
               <small>{publishedWorld.location}</small>
@@ -442,12 +469,9 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
               <input value={seed} onChange={(event) => setSeed(event.target.value)} placeholder="Random visible seed" />
             </label>
           </div>
-        </div>
-
-        <div className="rpg-create-section rpg-create-section-systems">
           <h4>Supported systems</h4>
           <SystemToggles systems={systems} onToggle={toggleSystem} />
-        </div>
+        </details>
 
         <aside className="rpg-create-summary" aria-label="Campaign setup summary">
           <div>
@@ -469,15 +493,7 @@ export function RpgCampaignCharacterStep({ onCreateCampaign, onEnterWorld, publi
             <SummaryRow label="Rules" value={`${difficulty} · ${worldActivity} · ${economyPressure} economy · ${combatLethality} combat`} />
             <SummaryRow label="Seed" value={seed || 'Random visible seed'} />
           </dl>
-          <div className="rpg-starter-kit">
-            <strong>Starting pack</strong>
-            <ul>
-              <li>The opening's own kit</li>
-              {pickedItems.map((item) => (
-                <li key={item.id}>{item.name}</li>
-              ))}
-            </ul>
-          </div>
+          <StartingPack picked={pickedItems} />
           <div role="group" className="rpg-derived-stats" aria-label="Derived stat preview">
             {statDefinitions.slice(0, 6).map((stat) => (
               <span key={stat.key}>{stat.label}: {derivedStats[stat.key]}</span>

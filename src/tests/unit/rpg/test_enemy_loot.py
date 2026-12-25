@@ -43,6 +43,9 @@ def test_a_kinds_parts_are_defined_as_drops_beside_the_worlds_items() -> None:
     assert (pelt["name"], pelt["loot"], pelt["origin"], pelt["price"]) == ("Wolf Pelt", "material", "drop", {"copper": 2})
     assert rows["item:drop:wolf:fang:flawless"]["rarity"] == "rare"
     assert loot.drop_definitions("creature:bandit", BANDIT) == {}  # people carry coin, not parts
+    # A creature its lore names all of leaves one of them's parts (the playtest: "Glass Wasps Gears").
+    of_many = loot.drop_definitions("creature:wasp", {"name": "Glass Wasps", "kind": "beast", "level": 1})
+    assert {row["name"].partition(" Pelt")[0] for row in of_many.values() if row["rarity"] == "common"} & {"Glass Wasp"}
 
 
 def test_what_a_creature_leaves_follows_its_rank() -> None:

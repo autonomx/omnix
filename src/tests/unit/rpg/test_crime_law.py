@@ -91,6 +91,7 @@ def test_a_theft_a_guard_sees_is_an_arrest_with_the_thing_returned_first() -> No
     _, tried = _key(doc, lambda got: _act(got.changes).outcome == "done"
                     and any(row["npc_id"] == ALDRIC for row in _act(got.changes).decisions),
                     lambda d, k: steal.steal(_sim(d), TORCH, turn_key=k))
+    assert not any(TORCH in line for line in tried.lines), tried.lines  # the ware by its name, never its id
     act = _act(tried.changes)
     assert act.kind == "theft" and act.taken and act.taken[0]["item_id"].endswith(f"!{act.act_id}")
     assert tried.arrest == {"law_id": TOWN, "npc_ids": [ALDRIC]}

@@ -111,7 +111,7 @@ def test_a_siege_closes_the_routes_and_a_shortage_surrenders_the_place() -> None
     starving["simulation_state"]["world_economy"].setdefault("counters", {}).setdefault(town, {})["shortage"] = {
         "food": W.SURRENDER_DAYS}
     document, events = _war_day(starving, day + 1)
-    assert events == [{"kind": "occupied", "place": town, "by": HAVEN}]
+    assert events == [{"kind": "occupied", "place": town, "by": HAVEN, "how": "starved"}]
     assert (A.occupier_of(_sim(document), town), A.law_authority_of(_sim(document), town),
             A.sovereign_of(_sim(document), town)) == (HAVEN, HAVEN, COUNCIL)
     assert W.blockaded(_sim(document)) == set()
@@ -239,6 +239,52 @@ def test_a_siege_is_lifted_when_its_war_ends() -> None:
     assert W.blockaded(_sim(document)) == set()
 
 
+def _besieged(strength: int, morale: int = W.MORALE) -> tuple[dict, str, str, int]:
+    document, _ = _at_war()
+    day, town = _day(document) + 5, _town(document)
+    fid, attacker = _of(document, HAVEN)
+    defender_id, _ = _of(document, COUNCIL)
+    del _sim(document)["politics"]["forces"][defender_id]
+    _sim(document)["politics"]["forces"][fid] = {
+        **attacker, "at": town, "ready": 0, "strength": strength, "morale": morale,
+        "orders": {"kind": "hold", "target": town, "objective": "capture"}}
+    document, _ = _war_day(document, day)
+    return document, town, fid, day
+
+
+def _sally(document: dict, town: str, day: int, bonus: int = 300) -> None:
+    _sim(document)["politics"]["hero"] = {"battle": {"place": town, "side": COUNCIL, "bonus_k": bonus, "day": day}}
+
+
+def test_a_sally_costs_the_besiegers_bands_heart_and_a_day_and_is_counted_once() -> None:
+    document, town, fid, day = _besieged(10)
+    _sally(document, town, day + 1)
+    document, events = _war_day(document, day + 1)
+    assert events == [{"kind": "sallied", "place": town, "by": HAVEN}]
+    force = _forces(document)[fid]
+    assert force["strength"] < 10 and force["morale"] == W.MORALE - W.SALLY_MORALE
+    siege = _sim(document)["politics"]["sieges"][f"siege:{town}"]
+    assert siege["since"] == day + 1
+    document, events = _war_day(document, day + 2)  # yesterday's sally is still on the record
+    assert events == [] and _forces(document)[fid]["strength"] == force["strength"]
+    _, events = _war_day(document, day + W.HOLD_DAYS)
+    assert events == []  # a day later than it would have fallen
+    _, events = _war_day(document, day + W.HOLD_DAYS + 1)
+    assert events == [{"kind": "occupied", "place": town, "by": HAVEN, "how": "held"}]
+
+
+def test_a_sally_driven_back_changes_nothing_and_one_against_a_failing_host_lifts_the_siege() -> None:
+    document, town, fid, day = _besieged(10, morale=30)
+    _sally(document, town, day + 1, bonus=-200)
+    document, events = _war_day(document, day + 1)
+    assert events == [] and _forces(document)[fid]["strength"] == 10
+    _sally(document, town, day + 2)
+    document, events = _war_day(document, day + 2)
+    assert [event["kind"] for event in events] == ["sallied", "lifted"]
+    assert W.blockaded(_sim(document)) == set()
+    assert fid not in _forces(document) or _forces(document)[fid]["at"] != town
+
+
 def test_a_siege_is_lifted_when_its_force_is_gone() -> None:
     document, _ = _at_war()
     day, town = _day(document) + 5, _town(document)
@@ -270,7 +316,7 @@ def test_a_won_town_liberated_has_its_sovereigns_law_back() -> None:
     assert A.law_authority_of(_sim(document), town) == HAVEN
     run = W._Day(_sim(document), day)
     run.wars["war:x"] = {"a": COUNCIL, "b": HAVEN, "state": "on"}
-    W._occupy(run, town, COUNCIL, "")
+    W._occupy(run, town, COUNCIL, "", "gate")
     document = reduce(document, [c.WarMoved(polity_id=COUNCIL, day=day, **{p: dict(r) for p, r in run.patch.items() if r}),
                                  *run.authority])[0]
     assert A.law_authority_of(_sim(document), town) == COUNCIL
@@ -288,4 +334,23 @@ def test_an_occupation_ends_when_its_garrison_is_gone() -> None:
     assert A.occupier_of(_sim(document), town) == HAVEN
     _sim(document)["politics"]["forces"].clear()
     document, events = _war_day(document, _day(document) + 6)
-    assert {"kind": "liberated", "place": town} in events and A.occupier_of(_sim(document), town) == ""
+    assert {"kind": "left", "place": town} in events and A.occupier_of(_sim(document), town) == ""
+
+
+def test_a_levy_without_a_war_is_no_more_than_its_treasury_keeps_and_goes_home() -> None:
+    document = _linked(households=80)
+    sim, day = _sim(document), _day(document)
+    treasury = sim["world_economy"]["treasuries"].setdefault(A.treasury_of_polity(HAVEN), {})
+    treasury["cash"] = 3 * W.LEVY_DAYS * W._band_upkeep(sim)
+    assert (W.levy_bands(sim, HAVEN), W.levy_bands(sim, HAVEN, at_war=True)) == (3, 8)
+    sim["politics"]["polities"][HAVEN]["kit"] = "corporate"  # it hires, whatever ground it holds
+    assert W.levy_bands(sim, HAVEN, at_war=True) == 3
+    sim["politics"]["polities"][HAVEN]["kit"] = "feudal"
+    document = reduce(document, [W.raised(sim, HAVEN, day)])[0]
+    fid, force = _of(document, HAVEN)
+    assert force["strength"] == 3
+    last = force["ready"] + W.LEVY_DAYS
+    document, _ = _war_day(document, last - 1)
+    assert fid in _forces(document)
+    document, _ = _war_day(document, last)
+    assert fid not in _forces(document) and f"upkeep:{fid}" not in _sim(document)["politics"]["obligations"]

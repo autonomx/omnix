@@ -27,6 +27,7 @@ CULTURE_TABOOS = (*SACRED_PLACE_TABOOS, "burial_disturbed")
 GOODS_TABOOS = ("eat:", "drink:")
 HARM_HOST = "harm_host"  # a culture's, by ``guest_right`` alone
 RITES = ("offering", "service", "initiation", "confession", "pilgrimage")
+LED_RITES = frozenset({"service", "initiation", "confession"})  # what an officiant leads (section 6.1)
 PENANCES = ("fast", "pilgrimage", "gift")
 HOSPITALITY = ("guest_right", "ordinary", "wary")
 OUTSIDERS = ("warm", "ordinary", "cold")
@@ -263,8 +264,16 @@ def _annual(raw: Any, most: int, calendar: Mapping[str, Any], where: str, findin
             continue
         kept.append({"name": _s(row.get("name")) or "the day",
                      **{key: row[key] for key in ("day_of_year", "month", "day") if isinstance(row.get(key), int)},
-                     "no_work": row.get("no_work") is True})
+                     "no_work": row.get("no_work") is True,
+                     **({"contest": contest} if (contest := _contest(row)) else {})})
     return kept
+
+
+def _contest(row: Mapping[str, Any]) -> dict[str, str]:
+    """What a festival's fair plays for (leisure.md, 2.6): the game, and the author's thing for the winner. An
+    observance day may carry none: only a culture's festival is asked for one."""
+    raw = _d(row.get("contest"))
+    return {key: _s(raw.get(key)) for key in ("game", "prize") if _s(raw.get(key))} if _s(raw.get("game")) else {}
 
 
 def _creed(raw: Mapping[str, Any], *, calendar: Mapping[str, Any], locations: Mapping[str, Any],
@@ -478,9 +487,13 @@ def creed_choices(raw: Any, locations: Mapping[str, Any] | None = None) -> list[
 
 
 def release_findings(cleaned: Mapping[str, Any]) -> list[str]:
-    """What a release reports without refusing (section 13): a creed with no observance place in the world."""
-    return [f"belief_release:creeds.{creed_id}:no_observance_place"
-            for creed_id, row in sorted(_d(cleaned.get("creeds")).items()) if not _l(_d(row).get("observance_places"))]
+    """What a release reports without refusing (section 13): a creed with no observance place in the world, and one
+    whose rites nobody could ever lead (its ``officiant_roles`` are empty)."""
+    creeds_ = sorted(_d(cleaned.get("creeds")).items())
+    return [*(f"belief_release:creeds.{creed_id}:no_observance_place"
+              for creed_id, row in creeds_ if not _l(_d(row).get("observance_places"))),
+            *(f"belief_release:creeds.{creed_id}:rites_without_officiants" for creed_id, row in creeds_
+              if not _l(_d(row).get("officiant_roles")) and LED_RITES & set(_l(_d(row).get("rites"))))]
 
 
 __all__ = ["creed_choices", "CREED_TABOOS", "CULTURE_TABOOS", "DEVOTIONS", "EVERYDAY_TABOOS", "FUNERALS", "GOODS_TABOOS", "HARM_HOST",

@@ -48,6 +48,7 @@ _TEMPLATE_ROLES: tuple[tuple[str, Role], ...] = (
     ("rpg.ai_world_scene_narrator_prompts.prompt_2", Role.WORLD),
     ("rpg.ai_world_scene_narrator_prompts.prompt_3", Role.CHOICES),
     ("rpg.ai_world_scene_narrator_prompts.", Role.NARRATION),
+    ("rpg.narration_odd_check", Role.AUDIT),  # a deep quest's scene read before it is shown (deep-quests.md, 6)
     ("rpg.narration_", Role.NARRATION),
     ("rpg.narrative_", Role.NARRATION),
     ("rpg.session_genesis_", Role.LORE),
@@ -163,6 +164,15 @@ def _addressee(call: ModelCall, wanted: str) -> dict[str, Any]:
     return present[0]
 
 
+def _what_they_have_to_tell(prompt: str) -> str:
+    """The facts a person's plan has them share on this line, in their own words as written; "" with none."""
+    held = list(re.finditer(r'"may_reveal":\s*\[', prompt))
+    if not held:
+        return ""
+    facts, _ = json.JSONDecoder().raw_decode(prompt[held[-1].end() - 1:])
+    return " ".join(str(fact).replace('"', "'") for fact in facts)
+
+
 class ScriptedRoleModel:
     """A provider whose every call is answered by role; records the role of each call it saw."""
 
@@ -174,6 +184,7 @@ class ScriptedRoleModel:
         self._queued: dict[Role, list[Answer]] = {}
         self.calls: list[ModelCall] = []
         self.writer_payloads: list[dict[str, Any]] = []
+        self.readings: dict[str, Any] = {}  # a line, and the raw answer the intent model gives it
         self.session_id = ""  # the campaign the scenario plays: its lines are read against it (EV-9)
 
     # -- scripting ---------------------------------------------------------------------------------
@@ -184,6 +195,11 @@ class ScriptedRoleModel:
     def queue(self, role: Role, *values: Answer) -> None:
         """Answer the next calls of this role with ``values``, in order, then fall back to ``answer``."""
         self._queued.setdefault(role, []).extend(values)
+
+    def reads(self, line: str, answer: Any) -> None:
+        """Read this very line so, before any grammar: the intent call's whole answer, or a string sent as it is (a broken
+        one)."""
+        self.readings[line] = answer
 
     def roles(self, since: int = 0) -> list[str]:
         return [call.role.value for call in self.calls[since:]]
@@ -213,6 +229,9 @@ class ScriptedRoleModel:
         return read_line(document, call.player_text) if document else {}
 
     def _render(self, call: ModelCall) -> str:
+        if call.role is Role.INTENT and call.player_text in self.readings:
+            given = self.readings[call.player_text]
+            return given if isinstance(given, str) else json.dumps(given)
         if call.role is Role.INTENT:
             # What the grammar reads and the game acted on is read so; anything else is the scenario's to script, as
             # the model's fallback was before every line went to it.
@@ -227,6 +246,8 @@ class ScriptedRoleModel:
                 return json.dumps({"speaker": str(npc.get("name") or speaker or ""), "text": line, "kind": "statement"})
             if call.template_id.startswith("rpg.npc_dialogue_intelligence."):
                 return json.dumps({"line": line})
+            if line == DEFAULT_LINE and call.template_id.startswith("rpg.ai_compact_dialogue."):
+                return _what_they_have_to_tell(call.text) or line  # a storyteller tells what the plan has them tell
             return str(line)
         if call.role is Role.NARRATION:
             prose = str(self._scripted(call, DEFAULT_NARRATION))

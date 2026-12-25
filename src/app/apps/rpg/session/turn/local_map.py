@@ -226,7 +226,7 @@ def _people_turned_foes(definition: Any, snapshot: Any, document: Mapping[str, A
     participants = {str(key): dict(row) for key, row in _d(combat.get("participants")).items()}
     turned = {key: {**row, "cell": standing[key]} for key, row in participants.items()
               if row.get("side") == "enemy" and key in standing and not isinstance(row.get("cell"), list)}
-    return {**combat, "participants": {**participants, **turned}} if turned else dict(combat)
+    return {**combat, "on_grid": True, "participants": {**participants, **turned}} if turned else dict(combat)
 
 
 def _struck_by_hand(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> str:
@@ -316,7 +316,9 @@ def on_the_local_map(
     place this turn; ``pending_map_event``: the hero's walk this turn, not yet written."""
     from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
     from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot
-    from app.apps.rpg.rules.combat.distance import hero_weapon, melee_reach
+    from app.apps.rpg.rules.combat.distance import hero_weapon, in_reach, melee_reach, on_the_grid
+    from app.apps.rpg.rules.combat.foe_powers import laid
+    from app.apps.rpg.rules.combat.others import placed_as
     from app.apps.rpg.world.tactical_field import field_of
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -326,8 +328,7 @@ def on_the_local_map(
     current = _s(_d(document.get("state")).get("current_map_instance_id"))
     combat = _d(_sections.combat_state_of(simulation))
     fighting = combat.get("active") is True
-    begins = fighting and not any(isinstance(_d(row).get("cell"), list)  # no foe on the grid yet
-                                  for row in _d(combat.get("participants")).values())
+    begins = fighting and combat.get("on_grid") is not True and not combat.get("off_grid")  # not on the grid yet
     changes: list[StateChange] = []
     created: list[dict[str, Any]] = []
     events: list[dict[str, Any]] = []
@@ -376,11 +377,10 @@ def on_the_local_map(
         from app.apps.rpg.session.turn.fighting import way_event
 
         struck, reach = _struck_by_hand(simulation, standing), melee_reach(hero_weapon(simulation))
-        if struck not in ground.standing(standing):  # one with no square yet comes to stand beside them
+        if struck not in ground.foes(standing):  # one with no square yet comes to stand beside them
             return ground
         ground.read(standing, reach=reach)
-        way = (None if _d(_d(standing.get("participants")).get(struck)).get("in_reach")
-               else ground.approach(standing, struck, reach=reach))
+        way = None if in_reach(standing, struck) else ground.approach(standing, struck, reach=reach)
         if way is None:
             return ground
         if created and created[-1]["map_instance_id"] == snapshot.map_instance_id:  # made this turn: with the hero there
@@ -416,8 +416,11 @@ def on_the_local_map(
             if ground is not None and begins and not pending_map_event:
                 ground = up_to_the_one_struck(ground, snapshot, standing)
             if ground is not None:
-                ground.enter(standing)
+                ground.enter(standing, role_of=lambda npc_id: placed_as(simulation, npc_id), leaving=True,
+                             struck=_struck_by_hand(simulation, standing) if begins else "")
                 ground.read(standing, reach=melee_reach(hero_weapon(simulation)))
+                if begins and on_the_grid(standing):  # a power begun before the squares were known is put on them (powers.md, 7)
+                    laid(standing, ground)
             if standing != combat:
                 changes.append(CombatAdvanced(combat_state=standing))
     return changes, created, events

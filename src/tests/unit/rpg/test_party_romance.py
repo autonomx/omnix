@@ -270,10 +270,10 @@ def test_a_vow_wants_eighty_devoted_and_their_story_behind_them() -> None:
     document = _romance(_party(_document()), **together)
     _personal_row(document, status="abandoned")
     assert asked(document) == ["Liora Fen is not ready for that: you abandoned what they asked of you."]
-    document = _romance(_party(_document()), **together)
-    _personal_row(document, status="completed")
-    outcome = romance.ask(_sim(document), LIORA)
-    assert [change.stage for change in outcome.changes] == ["committed"]
+    for over in ("completed", "failed"):  # it ended, well or badly: it is behind them
+        document = _romance(_party(_document()), **together)
+        _personal_row(document, status=over)
+        assert [change.stage for change in romance.ask(_sim(document), LIORA).changes] == ["committed"], over
     # No story can exist for her (none authored, the stories off): thirty days together stand in for it.
     document = _romance(_party(_document(story_quests=False)), **together)
     day = _day(document)
@@ -564,8 +564,35 @@ def test_an_extension_fills_a_field_the_author_wrote_wrongly_and_is_not_asked_ag
 
 def test_a_launched_relation_row_carries_affection_and_a_romance() -> None:
     from app.apps.rpg.foundation.state.affection import romance_default
-    from app.apps.rpg.genesis.worlds import published_launch
+    from app.apps.rpg.genesis.worlds import published_opening_state
 
-    source = published_launch.__file__
+    source = published_opening_state.__file__
     text = open(source, encoding="utf-8").read()
     assert '"affection": 0,' in text and "romance_default()" in text and romance_default()["stage"] == "none"
+
+
+def test_no_romance_grows_with_the_heros_own_family() -> None:
+    """The playtest: fights beside the hero's own mother raised her affection for them, toward a courtship."""
+    document = _romance(_party(_document()), stage="interested", affection=45)
+    simulation = _sim(document)
+    simulation.setdefault("family", {})["ties"] = {
+        "tie:1": {"id": "tie:1", "kind": "parent", "a": LIORA, "b": "hero"}}
+    asked = romance.ask(simulation, LIORA)
+    assert asked.refused and asked.changes == [] and "is your parent" in asked.lines[0]
+    assert disposition.manner_landed(simulation, LIORA, "flirting").points == -1
+    made, _ = romance.romance_consequences(simulation, [_talk()])
+    assert [(change.type, change.stage) for change in made] == [("romance_stage_changed", "none")]
+
+
+def test_their_authors_story_done_another_way_is_behind_them_all_the_same() -> None:
+    """The playtest: the world's story of a companion, seen through before they were a friend, was not known as
+    theirs, and their vow waited for ever."""
+    from app.apps.rpg.rules.party import stories
+
+    document = _romance(_party(_document()), stage="together", affection=80, trust=75)
+    simulation = _sim(document)
+    simulation["world_model"]["npcs"][LIORA]["personal_story"] = "quest:toll"
+    simulation["quest_state"]["quests"].append(
+        {"quest_id": "quest:toll", "title": "The Toll", "status": "completed", "giver_id": LIORA})
+    assert stories.had_story(simulation, LIORA)
+    assert [change.stage for change in romance.ask(simulation, LIORA).changes] == ["committed"]

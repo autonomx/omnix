@@ -15,6 +15,7 @@ from functools import cached_property
 from math import hypot
 
 from app.apps.rpg.world.map_atlas import AtlasPlace, MapAtlas
+from app.apps.rpg.world.map_raised import beside, is_laid, laid_nodes
 from app.apps.rpg.world.world_graph import RpgRegionGraph
 
 Point = tuple[int, int]
@@ -201,31 +202,73 @@ class WorldGeography:
 
     @cached_property
     def positions(self) -> dict[str, Point]:
-        """Every town's and site's world position (a building stands at its town's)."""
-        placed: dict[str, Point] = {}
-        places = sorted((item for item in self.atlas.places if item.kind != "building"),
-                        key=lambda item: (item.kind != "town", -_size_rank(item.size), item.location_id))
-        for place in places:
-            node = self.graph.locations.get(place.location_id)
-            if node is None:
-                continue
-            placed[place.location_id] = self._place(place, node.region_id, placed)
+        """Every town's and site's world position (a building stands at its town's). What was raised or found in play
+        comes last, in the order it came and inside its region's window (building-and-places.md, section 8.4)."""
+        placed: dict[str, Point] = dict(self._own_positions)
+        for node in laid_nodes(self.graph):
+            place = self.atlas.place(node.id)
+            if place is not None and place.kind != "building":
+                placed[node.id] = self._raised_point(place, node.region_id, placed)
         for place in self.atlas.places:
             if place.kind == "building":
                 placed[place.location_id] = placed.get(place.host) or self.anchors.get(
                     self.graph.locations[place.location_id].region_id, _CENTER)
         return placed
 
+    @cached_property
+    def _own_positions(self) -> dict[str, Point]:
+        """Where the world's own towns and sites stand, whatever was raised or found."""
+        placed: dict[str, Point] = {}
+        laid = {node.id for node in laid_nodes(self.graph)}
+        places = sorted((item for item in self.atlas.places if item.kind != "building" and item.location_id not in laid),
+                        key=lambda item: (item.kind != "town", -_size_rank(item.size), item.location_id))
+        for place in places:
+            node = self.graph.locations.get(place.location_id)
+            if node is None:
+                continue
+            placed[place.location_id] = self._place(place, node.region_id, placed)
+        return placed
+
+    def _raised_point(self, place: AtlasPlace, region_id: str, placed: Mapping[str, Point]) -> Point:
+        """The nearest free land in the region to the place it was raised beside or leads to (a building's town), inside
+        the region's window."""
+        left, top = self.region_window(region_id)
+        by = beside(self.graph, place.location_id)
+        end = self.atlas.place(by)
+        at = placed.get(end.host if end is not None and end.host else by) or self.anchors.get(region_id, _CENTER)
+        for spacing in (_PLACE_SPACING // 2, _PLACE_SPACING // 4, _PLACE_SPACING // 8):
+            near = [(hypot(x - at[0], y - at[1]), x, y)
+                    for y in range(top + 250, top + REGION_SPAN[1] - 249, 125)
+                    for x in range(left + 250, left + REGION_SPAN[0] - 249, 125)
+                    if self._open_land(x, y, region_id)
+                    and all(hypot(x - px, y - py) >= spacing for px, py in placed.values())]
+            if near:
+                return min(near)[1:]
+        return at
+
+    def _open_land(self, x: int, y: int, region_id: str) -> bool:
+        column, row = self.cell_of(x, y)
+        return self.grid[row][column] not in _WATER and self.regions_grid[row][column] == region_id
+
     def region_window(self, region_id: str) -> tuple[int, int]:
         """The top-left world corner of a region map's window, kept inside the world."""
         ax, ay = self.anchors.get(region_id, _CENTER)
-        members = [point for location_id, point in self.positions.items()
+        members = [point for location_id, point in self._window_members()
                    if (node := self.graph.locations.get(location_id)) is not None and node.region_id == region_id]
         if members:
             ax = (ax + sum(x for x, _ in members) // len(members)) // 2
             ay = (ay + sum(y for _, y in members) // len(members)) // 2
         width, height = REGION_SPAN
         return _clamp(ax - width // 2, 0, WORLD_WIDTH - width), _clamp(ay - height // 2, 0, WORLD_HEIGHT - height)
+
+    def _window_members(self) -> list[tuple[str, Point]]:
+        """The world's own places with the points they stand at, buildings at their towns: what was raised or found
+        moves no region's window."""
+        points = [(place.location_id, self._own_positions.get(place.host) or self.anchors.get(
+                      self.graph.locations[place.location_id].region_id, _CENTER))
+                  for place in self.atlas.places if place.kind == "building"
+                  and not is_laid(self.graph.locations[place.location_id])]
+        return [*self._own_positions.items(), *points]
 
     def _place(self, place: AtlasPlace, region_id: str, placed: Mapping[str, Point]) -> Point:
         """The best land in the place's region at least a spacing from the others; in a crowded region the spacing

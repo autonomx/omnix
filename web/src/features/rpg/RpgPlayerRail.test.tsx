@@ -1,8 +1,9 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { RpgPicturesValue } from './figures/pictures';
+import { animalOf } from './rpgAnimal';
 import { currentGoals, RpgPlayerRail } from './RpgPlayerRail';
-import { activeQuests, heroStats as previewHeroStats, partyMembers, previewHeroSummary, previewSurvival } from './rpgUiPreview';
+import { activeQuests, heroStats as previewHeroStats, partyMembers, previewHeroSummary, previewSurvival } from '../../test/rpgUiFixtures';
 import { renderWithProviders } from '../../test/renderWithProviders';
 
 
@@ -34,6 +35,18 @@ describe('RpgPlayerRail', () => {
     expect(screen.queryByText('Longbow of the Boreal Wind')).not.toBeInTheDocument();
   });
 
+  it('shows the guise under the name, a held companion on their line, and what waits beside the quests', () => {
+    const [first, ...others] = partyMembers;
+    const intrigue = { guise: { look: 'a hooded stranger', name: '', holds: '', wanted: [], seenThrough: [] },
+      captives: [{ npcId: 'npc:held', name: first.name, companion: true, by: 'the Ash Band', where: 'the mill' }],
+      help: { name: 'Mira', brought: 'a second key' } };
+    renderWithProviders(<RpgPlayerRail {...baseRailProps} heroSummary={{ ...previewHeroSummary, intrigue }}
+      partyMembers={[{ ...first, npcId: 'npc:held' }, ...others]} />);
+    expect(screen.getByLabelText('Your guise')).toHaveTextContent('Going as a hooded stranger');
+    expect(screen.getByRole('region', { name: 'Party members' })).toHaveTextContent('Held by the Ash Band at the mill');
+    expect(screen.getByRole('region', { name: 'Waiting on you' })).toHaveTextContent('They brought you a second key.');
+  });
+
   it('says when growth points wait and opens where they are spent', () => {
     const onOpenLevelChoice = vi.fn();
     const { rerender } = renderWithProviders(<RpgPlayerRail {...baseRailProps} onOpenLevelChoice={onOpenLevelChoice} />);
@@ -55,10 +68,27 @@ describe('RpgPlayerRail', () => {
     expect(onSelectCommand).toHaveBeenCalledWith('I rest');
   });
 
+  it('says what ails the hero and a companion, and a grave illness plainly (disease-and-medicine.md, 9)', () => {
+    const { rerender } = renderWithProviders(<RpgPlayerRail {...baseRailProps} />);
+    expect(screen.queryByRole('group', { name: /What ails/ })).toBeNull();
+
+    rerender(<RpgPlayerRail {...baseRailProps} heroSummary={{ ...previewHeroSummary, conditions: [{ label: 'hurt with a broken arm, set' }] }}
+      partyMembers={[{ ...partyMembers[0], conditions: [{ label: 'feverish and weak', grave: true }] }]} />);
+    const hero = screen.getByRole('group', { name: `What ails ${previewHeroSummary.name}` });
+    expect(hero).toHaveTextContent('hurt with a broken arm, set');
+    expect(hero).not.toHaveTextContent('Gravely ill');
+    const member = screen.getByRole('group', { name: `What ails ${partyMembers[0].name}` });
+    expect(member).toHaveTextContent('Gravely ill');
+    expect(member).toHaveTextContent('feverish and weak');
+
+    rerender(<RpgPlayerRail {...baseRailProps} heroSummary={{ ...previewHeroSummary, conditions: [{ label: 'gravely ill with a fever', grave: true }] }} />);
+    expect(screen.getByRole('group', { name: `What ails ${previewHeroSummary.name}` }).textContent).toBe('gravely ill with a fever');
+  });
+
   it('shows the hero large: painted when ready, else drawn from their look, else their initial', () => {
     const look = { style: 'village', skin: 'tan', hair: 'tied', hairColour: 'auburn', beard: 'none', build: 'average', age: 'adult',
       outfit: 'rogue', colour: 'ink', trim: 'bone', headwear: 'hood', accessory: 'none' } as const;
-    const hero = { ...previewHeroSummary, source: 'live' as const };
+    const hero = previewHeroSummary;
     const card = () => screen.getByRole('region', { name: 'Your hero' });
     const { rerender } = renderWithProviders(<RpgPlayerRail {...baseRailProps} heroSummary={hero} />);
     expect(card().querySelector('.rpg-hero-portrait')).toBeNull();
@@ -83,6 +113,22 @@ describe('RpgPlayerRail', () => {
     renderWithProviders(<RpgPlayerRail {...baseRailProps} partyMembers={members} />);
     expect(screen.getByText('Dov Hale').querySelector('.rpg-person-badge svg')).not.toBeNull();
     expect(screen.getByText('Ines Okoro').querySelector('svg')).toBeNull();
+  });
+
+  it("shows the hero's animal with what it can be told, with no one else in the party too (living-nature.md, 8)", () => {
+    const onCardAction = vi.fn();
+    const card = { family: 'animal', target_id: 'animal:stay' };
+    const animal = animalOf({ animal: { name: 'Ash', kind: 'Grey Wolf', where: 'at your side', manner: 'watchful', hp: 5, max_hp: 12,
+      hurt: false, hungry: true, guards: true, orders: [{ label: 'Tell Ash to stay', command: 'I tell Ash to stay here.', card }] } });
+    renderWithProviders(<RpgPlayerRail {...baseRailProps} heroSummary={{ ...previewHeroSummary, animal }} onCardAction={onCardAction}
+      onSelectCommand={vi.fn()} partyMembers={[]} />);
+    const shown = screen.getByRole('article', { name: 'Your animal, Ash' });
+    expect(shown).toHaveTextContent('5 / 12');
+    expect(shown).toHaveTextContent('Grey Wolf · watchful');
+    expect(shown).toHaveTextContent('at your side · guards you · hungry');
+    fireEvent.click(screen.getByRole('button', { name: /Tell Ash to stay/ }));
+    expect(onCardAction).toHaveBeenCalledWith('I tell Ash to stay here.', card);
+    expect(animalOf({ animal: {} })).toBeUndefined();
   });
 
   it('shows a hireling with their wage and a companion without one (party.md, 1)', () => {
@@ -126,6 +172,17 @@ describe('RpgPlayerRail', () => {
     expect(onApplyLoadoutAction).toHaveBeenCalledWith({ action: 'grow', choice: 'member:npc:dace:hit', ability_name: 'Dace learns +1 to hit' });
     fireEvent.click(screen.getByRole('button', { name: 'Let them choose' }));
     expect(onApplyLoadoutAction).toHaveBeenLastCalledWith({ action: 'grow', choice: 'member:npc:dace:let', ability_name: 'I let Dace choose what to learn' });
+  });
+
+  it("shows a member's powers, and offers those they could take for a pick (powers.md, 8)", () => {
+    const onApplyLoadoutAction = vi.fn();
+    const members = [{ avatar: 'D', name: 'Dace', role: 'guard', hp: 'HP 22 / 22', percent: 100, npcId: 'npc:dace', learn: 1,
+      powers: [{ id: 'mend', name: 'Mend', lines: ['Closes a wound.'], usedToday: true }],
+      canLearn: [{ id: 'spark', name: 'Spark', lines: ['Magic · one foe'], usedToday: false }] }];
+    renderWithProviders(<RpgPlayerRail {...baseRailProps} onApplyLoadoutAction={onApplyLoadoutAction} partyMembers={members} />);
+    expect(screen.getByTitle('Closes a wound.')).toHaveTextContent('Mend (spent until dawn)');
+    fireEvent.click(screen.getByRole('button', { name: 'Spark' }));
+    expect(onApplyLoadoutAction).toHaveBeenCalledWith({ action: 'grow', choice: 'member:npc:dace:power:spark', ability_name: 'Dace learns Spark' });
   });
 
   it("shows what a member wears, and takes back what the hero lent them (party.md, 5)", () => {

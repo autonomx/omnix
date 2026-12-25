@@ -67,6 +67,8 @@ def instantiate_campaign_creature(
     definition = campaign_creature_definition(simulation_state, creature_ref)
     if definition is None:
         return None
+    from app.apps.rpg.rules.combat.habits import of_creature
+
     if level is not None:
         from app.apps.rpg.rules.creature_kinds import numbers_at
 
@@ -79,6 +81,8 @@ def instantiate_campaign_creature(
         # An authored family member keeps its own name (Elder Icefang Wolf); a champion has its own.
         definition = {**ranked(definition, rank, affixes),
                       "name": name or (own if definition.get("rank") else rank_name(own, rank, kind_of(definition)))}
+    from app.apps.rpg.rules.ranks import one_named
+
     definition_id = clean_text(definition.get("definition_id"))
     actor_id = f"enemy:{_slug(definition_id)}:{max(1, int(instance_index))}"
     hp = max(1, int(definition.get("hp") or 1))
@@ -87,7 +91,8 @@ def instantiate_campaign_creature(
         "enemy_id": actor_id,
         "definition_id": definition_id,
         "definition_revision": int(definition.get("definition_revision") or 1),
-        "name": clean_text(definition.get("name")) or definition_id,
+        # One of its kind, whatever its lore calls them all; a name given it (a champion's) is its own.
+        "name": name or one_named(clean_text(definition.get("name"))) or definition_id,
         "side": "enemy",
         "level": int(definition.get("level") or 1),
         "hp": hp,
@@ -107,6 +112,7 @@ def instantiate_campaign_creature(
             definition.get("condition_immunities") or ()
         ),
         "vulnerabilities": deepcopy(list(definition.get("vulnerabilities") or ())),
+        **({"harm": deepcopy(dict(definition["harm"]))} if definition.get("harm") else {}),  # how it stands to each kind
         # EV-2: copied into the fight when the creature joins it, as its behaviour is.
         "resists": [clean_text(tag).casefold() for tag in definition.get("resists") or () if clean_text(tag)],
         "phases": deepcopy(list(definition.get("phases") or ())),
@@ -116,16 +122,29 @@ def instantiate_campaign_creature(
         # combat depth (combat.md): how it picks its prey, whether it leads, its rank and kind (enemies.md)
         **{key: clean_text(definition.get(key)) for key in ("tactics", "rank", "creature_kind")
            if clean_text(definition.get(key))},
+        **of_creature(definition),  # how it likes to stand and move (fight-tactics.md, 6)
         **({"leader": True} if definition.get("leader") is True else {}),
         **({"traits": [clean_text(trait) for trait in definition.get("traits") or () if clean_text(trait)]}
            if definition.get("traits") else {}),
+        **({"carries": clean_text(definition.get("carries"))} if clean_text(definition.get("carries")) else {}),
         "speaks": definition.get("speaks") is True,
         # How many points it has, the attacks it names, and what it adds to one of them a turn (action-points.md, 6).
         **({"points": int(definition["points"])} if definition.get("points") else {}),
         **({"attacks": deepcopy(list(definition["attacks"]))} if definition.get("attacks") else {}),
         **({"once_a_turn": int(definition["once_a_turn"])} if definition.get("once_a_turn") else {}),
+        # Its powers, or the mark that it has one of a source of the world's (powers.md, 7).
+        **({"powers": deepcopy(list(definition["powers"]))} if definition.get("powers") else {}),
+        **({"power_user": clean_text(definition["power_user"])} if definition.get("power_user") else {}),
         **({"rank": rank, "affixes": list(affixes)} if rank else {}),
         "status": "active",
         "status_effects": [],
         "mechanics_source": "campaign_mechanics_catalog",
     }
+
+
+def one_like(simulation_state: Mapping[str, Any], actor: Mapping[str, Any], instance_index: int) -> dict[str, Any] | None:
+    """Another of a creature's kind, called into its fight: an ordinary one at the caller's own level, not at the level
+    its definition is written at, so what a small one calls is no greater than itself (enemies.md, 12)."""
+    level = int(actor.get("level") or 0)
+    return instantiate_campaign_creature(simulation_state, clean_text(actor.get("definition_id")),
+                                         instance_index=instance_index, level=level or None)

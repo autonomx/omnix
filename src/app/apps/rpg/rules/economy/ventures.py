@@ -68,11 +68,14 @@ def sum_for(simulation: Mapping[str, Any], settlement: str) -> int:
 
 
 def pitch_day(simulation: Mapping[str, Any], settlement: str) -> int:
-    """A pitch's rent a day: a stall's upkeep, as a hero's stall pays it."""
+    """A pitch's rent a day: a stall's upkeep, as a hero's stall pays it; a third less under a market hall's roof."""
     from app.apps.rpg.rules.economy.property import STALL, price_of
+    from app.apps.rpg.rules.places import standing
 
     week = max(1, market_trade.week(simulation))
-    return max(1, EF.share(price_of(simulation, STALL, settlement), EF.UPKEEP_WEEK_K) // week)
+    rent = max(1, EF.share(price_of(simulation, STALL, settlement), EF.UPKEEP_WEEK_K) // week)
+    return max(1, EF.share(rent, standing.PITCH_K)) if standing.stands(simulation, settlement, standing.MARKET_HALL) \
+        else rent
 
 
 def taken(simulation: Mapping[str, Any], settlement: str, *, exclude: str = "") -> set[str]:

@@ -3,6 +3,7 @@
 import { creatureLookOf } from './figures/CreatureFigure';
 import type { CreatureLook } from './figures/creatureParts';
 import { personLookOf, type PersonLook } from './figures/PersonFigure';
+import { habitWords } from './rpgHabits';
 
 /** How a fighter looks (docs/rpg/design/looks.md): a creature's card, or a person's bust; seeded as elsewhere. */
 export type RpgFighterFigure = { kind: 'creature'; look: CreatureLook; seed: string } | { kind: 'person'; look: PersonLook; seed: string };
@@ -18,6 +19,10 @@ export interface RpgFighterPreview {
   down: boolean;
   current: boolean;
   conditions: string[];
+  /** A foe's power being gathered, let loose on its next turn (powers.md, 7). */
+  gathering?: string;
+  /** How a foe fights, once the hero has seen it (fight-tactics.md, 15). */
+  habit?: string;
   figure?: RpgFighterFigure;
 }
 
@@ -42,13 +47,31 @@ function number(value: unknown): number {
 }
 
 function figureOf(id: string, row: Record<string, unknown>): RpgFighterFigure | undefined {
-  if (row.side === 'enemy') {
+  if (row.side === 'enemy' || row.summoned_by || row.animal) {
     const look = creatureLookOf(row.look);
     // seeded by its definition, as its bestiary card is, so a creature looks the same in both
     return look ? { kind: 'creature', look, seed: typeof row.definition_id === 'string' && row.definition_id ? row.definition_id : id } : undefined;
   }
   const look = personLookOf(row.look);
   return look ? { kind: 'person', look, seed: id } : undefined;
+}
+
+/** What a condition does to its holder, in a word or two (docs/rpg/design/powers.md, section 5). */
+const CONDITIONS: Record<string, string> = {
+  slowed: 'fewer action points', dimmed: 'hits less often', off_guard: 'easier to hit', pinned: "can't move",
+  silenced: 'no powers', stunned: 'loses its turn',
+};
+
+/** One condition as the fight's row shows it: its name, what it does, and the turns it has left. */
+function conditionWords(effect: unknown): string {
+  const row = record(effect);
+  if (typeof row.label === 'string' && row.label) return row.label; // an illness or an injury, in the world's words
+  const kind = String(row.kind ?? row.name ?? (typeof effect === 'string' ? effect : ''));
+  const turns = number(row.duration_turns);
+  const does = CONDITIONS[kind] ?? (['burning', 'bleeding', 'poisoned'].includes(kind) && number(row.magnitude) > 0
+    ? `loses ${number(row.magnitude)} a turn` : '');
+  const told = [does, turns > 0 ? `${turns} ${turns === 1 ? 'turn' : 'turns'}` : ''].filter(Boolean).join(', ');
+  return kind ? `${kind.replaceAll('_', ' ')}${told ? ` (${told})` : ''}` : '';
 }
 
 /** The fight on, or ``null`` when there is none. ``heroName`` names the hero (the fight calls them "You"). */
@@ -69,13 +92,18 @@ export function buildRpgFight(session: unknown, heroName: string): RpgFightPrevi
       ...(Array.isArray(row.status_effects) ? row.status_effects : []),
       ...(Array.isArray(row.conditions) ? row.conditions : []),
     ]
-      .map((effect) => String(record(effect).kind ?? record(effect).name ?? (typeof effect === 'string' ? effect : '')))
+      .map(conditionWords)
+      .concat(number(row.corroded) > 0 ? [`armour −${number(row.corroded)} until the fight ends`] : [])
+      .concat(row.reacted === true ? ['no reaction until its turn'] : [])
       .filter(Boolean);
+    const gathering = hp > 0 ? String(record(row.preparing).name ?? '') : '';
+    const habit = row.side === 'enemy' ? habitWords(row.habit) : '';
     const figure = figureOf(id, row);
     return {
       id,
       ...(figure ? { figure } : {}),
-      name: id === 'player' ? heroName || 'You' : String(row.name ?? id),
+      // of two foes of one name, which one the telling means
+      name: id === 'player' ? heroName || 'You' : `${String(row.name ?? id)}${typeof row.which === 'string' && row.which ? ` (${row.which})` : ''}`,
       side: row.side === 'enemy' ? 'enemy' : 'party',
       hp,
       maxHp,
@@ -84,6 +112,8 @@ export function buildRpgFight(session: unknown, heroName: string): RpgFightPrevi
       down: hp <= 0 || ['defeated', 'fled', 'yielded', 'left'].includes(String(row.status)),
       current: id === current,
       conditions: [...new Set(conditions)],
+      ...(gathering ? { gathering } : {}),
+      ...(habit ? { habit } : {}),
     };
   });
   const turn = record(combat.hero_turn);

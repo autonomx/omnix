@@ -288,8 +288,9 @@ Two rules, for two reasons:
 **What someone provides** has one answer, `occupation.services_of`, a typed list: the kinds on their provider row,
 and, from a closed table, what is had from people without one: lending, officiating, dealing in stolen goods, mending,
 and handing out work to the hero (hauls, shortages, hunts), by the rules that find such people today, and **healing from
-the start**. No rule offers a healer's care yet, so until disease-and-medicine.md brings its `heals` mark, whoever is
-`able` in healing and works at it counts. It is one more use of the twenty readers that move to `role_of`.
+the start**. No rule offers a healer's care yet, so until disease-and-medicine.md brings its one reader of
+who is a healer (`is_healer`, its section 6), whoever is `able` in healing and works at it counts.
+It is one more use of the twenty readers that move to `role_of`.
 
 **Not all of it is needed.** The second rule is only for what a town can't do without: healing, mending and officiating,
 a closed list in code. The only fence, lender or giver of work to the hero may go; the hero finds another or does
@@ -485,7 +486,8 @@ first group of later kinds. Each aspiration needs its kind built first:
 goal with `aspires` and beats, or a person marking two, is refused by the world's own checks), nothing for an author's
 person whose goals are unmarked, else nature: four in ten by a seeded draw, a second by the weights among the kinds open
 to them, under 25 twice as likely to want a trade or better work, an elder 30 to pass theirs on; never anyone
-undertakings never picks. What it is of is settled when the row is written (`of_for`). Trades
+undertakings never picks. What it is of is settled when the row is written (`of_for`); whoever wants to
+learn and has no trade of their own in mind takes the one somebody near wants to pass on. Trades
 (`rules/aspirations/trades.py`): the ten of section 4, read from rows, the author's `trades`, a made person's job words
 (`WORDS`) and, for whoever trades from a place, `shopkeeping` and the craft their own job names; a level not given is
 drawn (able for half at twenty, nine in ten at forty, seven in ten with no age). `learn` reads it. Telling the hero

@@ -5,7 +5,7 @@ from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.foundation.state.changes import CheckResolved, CombatAdvanced, DialogueExchanged
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules.quest.arrival import quest_rewards
-from app.apps.rpg.rules.quest.progress import accepted_step, open_steps, quest_progress
+from app.apps.rpg.rules.quest.progress import accepted_step, open_steps, quest_progress, taken_on, told_to
 
 RATS = {"quest_id": "quest:rats", "title": "Cellar Rats", "status": "active", "giver_id": "npc:bran",
         "rewards": ["5 silver"], "steps": [
@@ -37,6 +37,14 @@ def _quest(document: dict) -> dict:
     return document["simulation_state"]["quest_state"]["quests"][0]
 
 
+def test_a_step_written_with_its_own_full_stop_is_told_with_one() -> None:
+    """The Vesper-9 playthrough: "Reach the booth before the same sale.. Next: ..."."""
+    from app.apps.rpg.rules.quest.progress import _stop
+
+    assert [_stop(said) for said in ("Clear the rats", "Clear the rats.", "Who is it?")] \
+        == ["Clear the rats.", "Clear the rats.", "Who is it?"]
+
+
 def test_a_stage_done_advances_the_quest_and_the_last_completes_it_with_its_rewards() -> None:
     document, _, lines = _advance(_document(RATS), [_won("creature:rat")])
     assert _quest(document)["progress"]["counts"] == {"creature:rat": 1} and not lines  # one of two
@@ -47,6 +55,26 @@ def test_a_stage_done_advances_the_quest_and_the_last_completes_it_with_its_rewa
     assert _quest(document)["status"] == "completed" and _quest(document)["progress"]["branches"] == [
         {"stage": 1, "branch": 1}]  # the other way through: a persuading word
     assert any(change.type == "purse_changed" for change in changes) and lines[-1].startswith("Quest complete")
+
+
+def _asking(quest_id: str) -> dict:
+    return {"quest_id": quest_id, "title": quest_id, "status": "active", "steps": [
+        {"id": "lie", "summary": "Get in", "all_of": [{"reach": "loc:inn"}, {"check": "deceive"}]},
+        {"id": "tell", "summary": "Tell", "all_of": [{"talk": "npc:bran"}]}]}
+
+
+def test_one_try_does_one_quests_step_the_one_the_line_named_else_the_first_that_asks() -> None:
+    document = _document(_asking("quest:a"))
+    document["simulation_state"]["quest_state"]["quests"].append(_asking("quest:b"))
+    simulation = document["simulation_state"]
+
+    def done(subject: str) -> list[str]:
+        tried = CheckResolved(kind="deceive", natural=15, band="success", subject=subject)
+        changes, _ = quest_progress(simulation, [tried], lambda quest: ([], ""))
+        return [change.quest_id for change in changes if change.type == "quest_step_completed"]
+
+    assert done("") == ["quest:a"] and done("quest:a") == ["quest:a"] and done("quest:b") == ["quest:b"]
+    assert done("fact:other") == ["quest:a"]  # what it was about is no quest that asks for it here
 
 
 def test_a_quests_stored_reward_pays_its_coin_and_experience() -> None:
@@ -75,6 +103,41 @@ def test_a_deadline_gone_by_fails_the_quest_and_costs_the_givers_trust() -> None
     assert [(change.npc_id, change.delta) for change in changes if change.type == "regard_changed"] == [("npc:bran", -10)]
 
 
+def _with_dead(quest: dict, *dead: str) -> dict:
+    document = _document(quest)
+    document["simulation_state"]["world_model"]["npcs"] = {
+        npc_id: {"name": name, **({"dead": True} if npc_id in dead else {})}
+        for npc_id, name in (("npc:bran", "Bran"), ("npc:mira", "Mira"), ("npc:orik", "Orik"))}
+    return document
+
+
+def test_a_step_only_the_dead_could_help_with_fails_the_quest_and_says_why() -> None:
+    """Q-838: another way of the step if there is one, else the quest fails and says why."""
+    either = {**RATS, "steps": [{"id": "ask", "summary": "Ask Bran or Mira", "any_of": [
+        {"talk": "npc:bran"}, {"all_of": [{"give": "item:key", "target": "npc:mira"}], "told": "Mira nods."}]}]}
+    document, _, lines = _advance(_with_dead(either, "npc:bran"), [])
+    assert _quest(document)["status"] == "active" and not lines, "Mira can still be asked"
+    document, changes, lines = _advance(_with_dead(either, "npc:bran", "npc:mira"), [])
+    assert _quest(document)["status"] == "failed"
+    assert lines == ["Cellar Rats has failed: Bran and Mira are dead, and it can't be done without any of them."]
+    only = {**RATS, "giver_id": "npc:orik", "steps": [{"id": "ask", "summary": "Ask Bran", "all_of": [{"talk": "npc:bran"}]}]}
+    document, changes, lines = _advance(_with_dead(only, "npc:bran"), [])
+    assert lines == ["Cellar Rats has failed: Bran is dead, and it can't be done without them."]
+    assert [(change.npc_id, change.delta) for change in changes if change.type == "regard_changed"] == [("npc:orik", -10)]
+
+
+def test_what_the_dead_gave_first_counts_and_a_later_step_is_judged_when_it_comes() -> None:
+    document, _, lines = _advance(_with_dead(RATS, "npc:bran"), [])
+    assert _quest(document)["status"] == "active" and not lines, "the rats come first"
+    last = {**RATS, "steps": [{"id": "ask", "summary": "Ask Bran", "all_of": [{"talk": "npc:bran"}]}]}
+    document, _, _ = _advance(_with_dead(last, "npc:bran"), [DialogueExchanged(npc_id="npc:bran")])
+    assert _quest(document)["status"] == "completed", "said in the turn they died"
+    thought = {**RATS, "steps": [{"id": "earn", "summary": "Earn Bran's regard and reach the inn", "all_of": [
+        {"regard": "npc:bran", "at_least": 0}, {"reach": "loc:mill"}]}]}
+    document, _, _ = _advance(_with_dead(thought, "npc:bran"), [])
+    assert _quest(document)["status"] == "active", "what they thought of the hero is settled already"
+
+
 def test_a_talk_about_something_needs_the_line_to_answer_its_step() -> None:
     """EV-3: a step that asks something particular of someone is done by a line whose reading names it (its address,
     accepted by the plan); talking to them of anything else does not do it, and no word of the line is matched."""
@@ -84,7 +147,7 @@ def test_a_talk_about_something_needs_the_line_to_answer_its_step() -> None:
     assert _quest(document)["status"] == "active"  # the words alone do nothing
     document, _, _ = _advance(document, [DialogueExchanged(npc_id="npc:bran", step="quest:rumor|ask|1")])
     assert _quest(document)["status"] == "active"  # a way the step does not have
-    assert open_steps(document["simulation_state"], "npc:bran") == [("quest:rumor|ask|0", "Ask Bran (about: rumor, rumour)")]
+    assert open_steps(document["simulation_state"], "npc:bran") == [("quest:rumor|ask|0", "Ask Bran (done by speaking with them about any of: rumor, rumour)")]
     assert accepted_step(document["simulation_state"], "npc:orik", "quest:rumor|ask|0") == ""  # not Orik's to answer
     document, _, _ = _advance(document, [DialogueExchanged(npc_id="npc:bran", step="quest:rumor|ask|0")])
     assert _quest(document)["status"] == "completed"
@@ -116,6 +179,35 @@ def test_a_way_taken_tells_what_came_of_it() -> None:
     assert _quest(document)["status"] == "completed" and _quest(document)["progress"]["branches"] == [
         {"stage": 0, "branch": 1}]
     assert lines[0] == "The gate becomes a guarded bridge." and lines[1].startswith("Quest complete: The Gate.")
+
+
+def test_a_thing_brought_to_someone_is_brought_when_it_is_handed_to_them() -> None:
+    """The Vesper playthrough: "I hand Brother Static the frame" took it from the pack, and the step to bring it to him
+    (hold it, and speak with him about it) could never be done again."""
+    from app.apps.rpg.foundation.state.changes import ItemRemoved
+    from app.apps.rpg.rules.quest.progress import given_for_a_quest
+
+    frame = {"quest_id": "quest:frame", "title": "Frame", "status": "active", "giver_id": "npc:bran", "steps": [
+        {"id": "back", "summary": "Bring the frame back to Bran",
+         "all_of": [{"reach": "loc:inn"}, {"hold": "def:frame"}, {"talk": "npc:bran", "about": ["frame"]}]}]}
+    handed = ItemRemoved(item_id="item:1", definition_id="def:frame", to_npc="npc:bran")
+    document, _, _ = _advance(_document(frame), [handed.model_copy(update={"to_npc": "npc:orik"})])
+    assert _quest(document)["status"] == "active"  # handed to someone else, it is not brought to Bran
+    document, _, _ = _advance(document, [handed.model_copy(update={"to_npc": ""})])
+    assert _quest(document)["status"] == "active"  # nor used up
+    assert given_for_a_quest(document["simulation_state"], [], handed)  # what the quest asked for is no gift
+    document, _, _ = _advance(document, [handed])
+    assert _quest(document)["status"] == "completed"
+
+    # His help still has to be won where the way says so: a thing pressed on him is not his yes.
+    needs = {**frame, "steps": [{**frame["steps"][0], "needs": "information"}]}
+    assert _advance(_document(needs), [handed])[1] == []
+
+    # Several are asked for: those handed over and those still carried count together.
+    many = {**frame, "steps": [{"id": "back", "summary": "Bring three",
+                                "all_of": [{"talk": "npc:bran"}, {"hold": "def:frame", "count": 3}]}]}
+    assert _advance(_document(many), [handed.model_copy(update={"quantity": 2})])[1] == []
+    assert _quest(_advance(_document(many), [handed.model_copy(update={"quantity": 3})])[0])["status"] == "completed"
 
 
 def test_give_fact_and_regard_steps_each_complete_a_stage() -> None:
@@ -161,3 +253,87 @@ def test_the_editor_writes_give_fact_and_regard_conditions_as_the_quest_rule_rea
     assert back == [{"kind": "give", "subject": "item:key", "target": "npc:bran"},
                     {"kind": "fact", "subject": "gate:open", "value": False},
                     {"kind": "regard", "subject": "npc:bran", "at_least": 20}]
+
+
+def test_a_quest_on_offer_is_a_step_its_giver_may_be_answered() -> None:
+    """The Vesper playthrough: "I'll find out why the speakers are singing", said to the man who had offered the job,
+    was read as talk and took nothing on, for only quests under way had steps a line could answer."""
+    choir = {"quest_id": "quest:choir", "title": "Choir", "status": "available", "giver_id": "npc:bran", "steps": [
+        {"id": "brief", "summary": "Hear Bran out", "all_of": [{"talk": "npc:bran", "about": ["melody"]}]},
+        {"id": "trace", "summary": "Trace it", "all_of": [{"reach": "loc:station"}]}]}
+    offered = _document(choir)["simulation_state"]
+    [(address, asks)] = open_steps(offered, "npc:bran")
+    assert address == "quest:choir|brief|0" and "Choir" in asks and "take on" in asks
+    assert open_steps(offered, "npc:orik") == []  # not Orik's offer
+    # Read as taking the quest on, it is said to the one who asked; under any other quest, or none, to no one.
+    assert told_to(offered, "quest:choir", address) == "npc:bran" and not told_to(offered, "quest:rats", address)
+    assert taken_on(offered, "npc:bran", address) == "quest:choir" and taken_on(offered, "npc:orik", address) == ""
+    under_way = _document({**choir, "status": "active"})["simulation_state"]
+    assert taken_on(under_way, "npc:bran", address) == ""  # already theirs: the line answers its step
+    # One whose first step is elsewhere is taken on by an address of its own, which is no step of the quest.
+    rats = _document({**RATS, "status": "available"})["simulation_state"]
+    [(address, _)] = open_steps(rats, "npc:bran")
+    assert taken_on(rats, "npc:bran", address) == "quest:rats"
+    assert accepted_step(_document(RATS)["simulation_state"], "npc:bran", address) == ""
+
+
+def test_a_look_where_a_quest_asks_for_a_watch_is_that_watch() -> None:
+    """"I watch the lockers: who comes and goes", read as a look around, is the check the quest's step names."""
+    from app.apps.rpg.session.turn.planning import PlannedAction
+    from app.apps.rpg.session.turn.resolution import resolve_turn
+
+    quest = {"quest_id": "quest:q", "status": "active", "steps": [
+        {"id": "watch", "all_of": [{"reach": "place:street"}, {"check": "notice"}]}]}
+    there = _document(quest)
+    there["simulation_state"]["player_state"]["location_id"] = "place:street"
+    look = PlannedAction(mechanic="look", target_id="", ticks=0, reason="model_reading")
+    watched = resolve_turn(look, there, "I watch who comes and goes")
+    assert (watched.action_result or {}).get("kind") == "notice"
+    elsewhere = _document(quest)
+    assert (resolve_turn(look, elsewhere, "I watch who comes and goes").action_result or {}).get("kind") != "notice"
+
+
+def test_what_a_step_asks_here_is_told_by_a_look_and_to_the_reading() -> None:
+    """Vesper 9 playthrough: "I talk the believers down" at the vigil was read as talk with whoever stood by, and a
+    look for the vigil said nothing of one, for neither was told what the quest asks at the place."""
+    from app.apps.rpg.session.turn.intent import _scene_rows
+    from app.apps.rpg.session.turn.planning import PlannedAction
+    from app.apps.rpg.session.turn.resolvers import outcome_lines
+    from app.apps.rpg.session.turn.scene import scene_view
+
+    quest = {"quest_id": "quest:q", "title": "The Vigil", "status": "active", "steps": [
+        {"id": "vigil", "summary": "Keep the vigil safe", "any_of": [
+            {"all_of": [{"reach": "place:street"}, {"check": "persuade"}]},
+            {"all_of": [{"reach": "place:street"}, {"check": "intimidate"}]}]}]}
+    there, elsewhere = _document(quest), _document(quest)
+    there["simulation_state"]["player_state"]["location_id"] = "place:street"
+    look = PlannedAction(mechanic="look", target_id="", ticks=0, reason="model_reading")
+    told = "What the hero is here to do: Keep the vigil safe. The crowd it is about is here, unnamed."
+    assert told in outcome_lines(look, there) and told not in outcome_lines(look, elsewhere)
+
+    def row(document):
+        return next(row for row in _scene_rows(scene_view(document["simulation_state"])) if row["id"] == "quest:q")
+
+    assert (row(there)["now"], row(there)["checks"]) == ("Keep the vigil safe", ["persuade", "intimidate"])
+    assert "now" not in row(elsewhere)
+
+
+def test_a_search_is_asked_for_only_where_its_step_sent_the_hero() -> None:
+    from app.apps.rpg.rules.quest.progress import check_asked
+
+    quest = {"quest_id": "quest:q", "title": "The Painted Sign", "status": "active", "steps": [
+        {"id": "look", "all_of": [{"reach": "place:street"}, {"check": "search"}]}]}
+    there = _document(quest)
+    there["simulation_state"]["player_state"]["location_id"] = "place:street"
+    assert check_asked(there["simulation_state"], "search")
+    assert not check_asked(there["simulation_state"], "sneak")
+    from app.apps.rpg.rules.checks import _consequence
+
+    found = _consequence(there["simulation_state"], "search", "success", "", "", {})[1]
+    assert found == ["You find what you came here to look for (The Painted Sign)."]
+    # A thing that happens to lie there is said to be something else: "the very thing you came to find" was a gaff.
+    there["simulation_state"]["world_items"] = {"by_location": {"place:street": [{"name": "Ferrous Gaff"}]}}
+    assert _consequence(there["simulation_state"], "search", "success", "", "", {})[1] == [
+        "You find what you came here to look for (The Painted Sign).",
+        "Something else, not what you came for. Lying here: Ferrous Gaff."]
+    assert not check_asked(_document(quest)["simulation_state"], "search")

@@ -1,0 +1,2273 @@
+{
+ "schema_version": 1,
+ "measurement": "RPG life stories: chapters written from their briefs",
+ "measured_on": "2026-12-24",
+ "provider": {
+  "model": "haiku",
+  "effort": "low"
+ },
+ "elapsed_s": 166.4,
+ "chapters": 32,
+ "told": 32,
+ "at_first_try": 25,
+ "refused_at_the_fold": [],
+ "failed": {},
+ "tries_refused": {
+  "0": 25,
+  "1": 7
+ },
+ "call_ms": {
+  "median": 11030.5,
+  "max": 26852
+ },
+ "rows": [
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "leave",
+   "seed": 1,
+   "n": 1,
+   "day": 3,
+   "ms": 12622,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Short of Coin at the Flagon",
+    "text": "Bran keeps the Rusty Flagon, and Bran is short of coin. The roads choke trade, and that is why. It would take 1 gold to cover what Bran is short of. As it stands now, Bran is still short.",
+    "concern": "Keeping the Rusty Flagon paid and calm while the choked roads cut trade",
+    "goal": "goal:bran:orderly-tavern",
+    "lead": "trouble:2:npc:bran:road"
+   },
+   "plain": {
+    "title": "Short of Coin",
+    "text": "Bran is short of coin, because the roads choke trade. It would take 1 gold. What matters to Bran: keep the tavern calm, paid, and orderly."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Bran",
+     "work": "innkeeper of the Rusty Flagon",
+     "description": "Bran keeps the Rusty Flagon running, watches debts carefully, and treats rumors as useful only when they come from reliable mouths. He has heard every story the road can tell and believes about a third of them."
+    },
+    "ABOUT": "Bran is short of coin.",
+    "CHAPTER": {
+     "n": 1,
+     "first": true,
+     "last": false
+    },
+    "OPEN": {
+     "O1": "Bran is short of coin, because the roads choke trade. It would take 1 gold."
+    },
+    "GOALS": {
+     "G1": "Keep the tavern calm, paid, and orderly.",
+     "G2": "Hear reliable news from the roads."
+    },
+    "WAYS": [
+     "Give Bran coin toward what they are short of: 1 gold would cover it.",
+     "Lend Bran coin for what they are short of: 1 gold would cover it."
+    ]
+   },
+   "sides": [],
+   "caused": false
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "leave",
+   "seed": 1,
+   "n": 2,
+   "day": 8,
+   "ms": 8957,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Asking for What Is Owed",
+    "text": "Bran set about asking for what they are owed, and it went wrong for them, ending today. That leaves Bran further from being paid than before. Bran is still short of coin, and it is still open: 1 gold would cover it.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:2:npc:bran:road"
+   },
+   "plain": {
+    "title": "Short of Coin",
+    "text": "Bran had set about asking for what they're owed. It went wrong for them. Bran is still short of coin. It would take 1 gold."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Bran",
+     "work": "innkeeper of the Rusty Flagon",
+     "description": "Bran keeps the Rusty Flagon running, watches debts carefully, and treats rumors as useful only when they come from reliable mouths. He has heard every story the road can tell and believes about a third of them."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "5 days ago",
+      "title": "Short of Coin at the Flagon",
+      "text": "Bran keeps the Rusty Flagon, and Bran is short of coin. The roads choke trade, and that is why. It would take 1 gold to cover what Bran is short of. As it stands now, Bran is still short."
+     }
+    ],
+    "ABOUT": "Bran is short of coin.",
+    "CONCERN": "Keeping the Rusty Flagon paid and calm while the choked roads cut trade",
+    "CHAPTER": {
+     "n": 2,
+     "first": false,
+     "last": false
+    },
+    "HAPPENED": [
+     {
+      "means": "This sets it back.",
+      "when": "ended today",
+      "lines": [
+       "Bran had set about asking for what they're owed.",
+       "It went wrong for them."
+      ]
+     }
+    ],
+    "OPEN": {
+     "O1": "Bran is still short of coin. It would take 1 gold."
+    },
+    "WHAT_MATTERS_TO_THEM": "Keep the tavern calm, paid, and orderly.",
+    "WAYS": [
+     "Give Bran coin toward what they are short of: 1 gold would cover it.",
+     "Lend Bran coin for what they are short of: 1 gold would cover it."
+    ]
+   },
+   "sides": [],
+   "caused": false
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "leave",
+   "seed": 1,
+   "n": 3,
+   "day": 79,
+   "ms": 10099,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "The Last of the Coin",
+    "text": "When you first followed this, Bran was short of coin. Bran still lives in Market Square, and their work is innkeeper of the Rusty Flagon. Bran no longer needs the coin, as of yesterday. Bran is friendly toward you. Nothing of it is left open. You knew of it, and let it be.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   },
+   "plain": {
+    "title": "How It Came Out",
+    "text": "Bran no longer needs the coin. When you first followed this, Bran was short of coin. Bran still lives in Market Square, and their work is innkeeper of the Rusty Flagon. Bran is friendly toward you. Nothing of it is left open. You knew of it, and let it be."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Bran",
+     "work": "innkeeper of the Rusty Flagon",
+     "description": "Bran keeps the Rusty Flagon running, watches debts carefully, and treats rumors as useful only when they come from reliable mouths. He has heard every story the road can tell and believes about a third of them."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "76 days ago",
+      "title": "Short of Coin at the Flagon",
+      "text": "Bran keeps the Rusty Flagon, and Bran is short of coin. The roads choke trade, and that is why. It would take 1 gold to cover what Bran is short of. As it stands now, Bran is still short."
+     },
+     {
+      "n": 2,
+      "told": "71 days ago",
+      "title": "Asking for What Is Owed",
+      "text": "Bran set about asking for what they are owed, and it went wrong for them, ending today. That leaves Bran further from being paid than before. Bran is still short of coin, and it is still open: 1 gold would cover it."
+     }
+    ],
+    "ABOUT": "Bran is short of coin.",
+    "CONCERN": "Keeping the Rusty Flagon paid and calm while the choked roads cut trade",
+    "CHAPTER": {
+     "n": 3,
+     "first": false,
+     "last": true
+    },
+    "HAPPENED": [
+     {
+      "means": "With this it is over.",
+      "when": "yesterday",
+      "lines": [
+       "Bran no longer needs the coin."
+      ]
+     }
+    ],
+    "NO_LONGER_OPEN": [
+     "Bran is short of coin, because the roads choke trade. It would take 1 gold."
+    ],
+    "WHAT_MATTERS_TO_THEM": "Keep the tavern calm, paid, and orderly.",
+    "ANSWERS": {
+     "where": [
+      "When you first followed this, Bran was short of coin.",
+      "Bran still lives in Market Square, and their work is innkeeper of the Rusty Flagon."
+     ],
+     "changed": [
+      "Bran no longer needs the coin.",
+      "Bran is friendly toward you."
+     ],
+     "open": [
+      "Nothing of it is left open."
+     ],
+     "part": [
+      "You knew of it, and let it be."
+     ]
+    }
+   },
+   "sides": [],
+   "caused": false
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "lend",
+   "seed": 1,
+   "n": 1,
+   "day": 3,
+   "ms": 9926,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "The Coin Bran Is Short",
+    "text": "Bran keeps the Rusty Flagon, and Bran is short of coin. The roads have choked trade, and the tavern is not bringing in what it needs. It would take 1 gold to cover what Bran is short.",
+    "concern": "Bran keeping the Rusty Flagon running and paid, while trade on the roads is choked",
+    "goal": "goal:bran:orderly-tavern",
+    "lead": "trouble:2:npc:bran:road"
+   },
+   "plain": {
+    "title": "Short of Coin",
+    "text": "Bran is short of coin, because the roads choke trade. It would take 1 gold. What matters to Bran: keep the tavern calm, paid, and orderly."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Bran",
+     "work": "innkeeper of the Rusty Flagon",
+     "description": "Bran keeps the Rusty Flagon running, watches debts carefully, and treats rumors as useful only when they come from reliable mouths. He has heard every story the road can tell and believes about a third of them."
+    },
+    "ABOUT": "Bran is short of coin.",
+    "CHAPTER": {
+     "n": 1,
+     "first": true,
+     "last": false
+    },
+    "OPEN": {
+     "O1": "Bran is short of coin, because the roads choke trade. It would take 1 gold."
+    },
+    "GOALS": {
+     "G1": "Keep the tavern calm, paid, and orderly.",
+     "G2": "Hear reliable news from the roads."
+    },
+    "WAYS": [
+     "Give Bran coin toward what they are short of: 1 gold would cover it.",
+     "Lend Bran coin for what they are short of: 1 gold would cover it."
+    ]
+   },
+   "sides": [],
+   "caused": false
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "lend",
+   "seed": 1,
+   "n": 2,
+   "day": 5,
+   "ms": 9307,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "A Loan to the Flagon",
+    "text": "You lent Bran 1 gold, and with it Bran got the coin the tavern needed. The shortfall that stood against the Rusty Flagon is covered now. Bran owes you that 1 gold, due in 26 days.",
+    "concern": "",
+    "goal": "",
+    "lead": "loan:hero:npc:bran:3"
+   },
+   "plain": {
+    "title": "What Bran Owes You",
+    "text": "You lent Bran 1 gold. With what you lent, Bran got the coin they needed. Bran owes you 1 gold, due in 26 days."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Bran",
+     "work": "innkeeper of the Rusty Flagon",
+     "description": "Bran keeps the Rusty Flagon running, watches debts carefully, and treats rumors as useful only when they come from reliable mouths. He has heard every story the road can tell and believes about a third of them."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "2 days ago",
+      "title": "The Coin Bran Is Short",
+      "text": "Bran keeps the Rusty Flagon, and Bran is short of coin. The roads have choked trade, and the tavern is not bringing in what it needs. It would take 1 gold to cover what Bran is short."
+     }
+    ],
+    "ABOUT": "Bran owes you coin.",
+    "CONCERN": "Bran keeping the Rusty Flagon running and paid, while trade on the roads is choked",
+    "CHAPTER": {
+     "n": 2,
+     "first": false,
+     "last": false
+    },
+    "HAPPENED": [
+     {
+      "means": "This is what it has become.",
+      "when": "2 days ago",
+      "lines": [
+       "You lent Bran 1 gold."
+      ]
+     },
+     {
+      "means": "This is what it has become.",
+      "when": "2 days ago",
+      "lines": [
+       "With what you lent, Bran got the coin they needed."
+      ]
+     }
+    ],
+    "OPEN": {
+     "O1": "Bran owes you 1 gold, due in 26 days."
+    },
+    "NO_LONGER_OPEN": [
+     "Bran is short of coin, because the roads choke trade. It would take 1 gold."
+    ],
+    "WHAT_MATTERS_TO_THEM": "Keep the tavern calm, paid, and orderly."
+   },
+   "sides": [
+    "for"
+   ],
+   "caused": true
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "lend",
+   "seed": 1,
+   "n": 3,
+   "day": 7,
+   "ms": 16990,
+   "refusals": [
+    "it steps outside the tale ('the story'): the hero is 'you'"
+   ],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Tomas Pays What He Owed",
+    "text": "Tomas, the porter of the market square, has paid what he owed today. That brings the 1 gold Bran owes you nearer to being settled. It is due in 24 days.",
+    "concern": "",
+    "goal": "",
+    "lead": "loan:hero:npc:bran:3"
+   },
+   "plain": {
+    "title": "What Bran Owes You",
+    "text": "What Tomas owed is paid. Bran owes you 1 gold, due in 24 days."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Bran",
+     "work": "innkeeper of the Rusty Flagon",
+     "description": "Bran keeps the Rusty Flagon running, watches debts carefully, and treats rumors as useful only when they come from reliable mouths. He has heard every story the road can tell and believes about a third of them."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "4 days ago",
+      "title": "The Coin Bran Is Short",
+      "text": "Bran keeps the Rusty Flagon, and Bran is short of coin. The roads have choked trade, and the tavern is not bringing in what it needs. It would take 1 gold to cover what Bran is short."
+     },
+     {
+      "n": 2,
+      "told": "2 days ago",
+      "title": "A Loan to the Flagon",
+      "text": "You lent Bran 1 gold, and with it Bran got the coin the tavern needed. The shortfall that stood against the Rusty Flagon is covered now. Bran owes you that 1 gold, due in 26 days."
+     }
+    ],
+    "ABOUT": "Bran owes you coin.",
+    "CONCERN": "Bran keeping the Rusty Flagon running and paid, while trade on the roads is choked",
+    "CHAPTER": {
+     "n": 3,
+     "first": false,
+     "last": false
+    },
+    "HAPPENED": [
+     {
+      "means": "This brings it nearer to being settled.",
+      "when": "today",
+      "lines": [
+       "What Tomas owed is paid."
+      ]
+     }
+    ],
+    "OPEN": {
+     "O1": "Bran owes you 1 gold, due in 24 days."
+    },
+    "NO_LONGER_OPEN": [
+     "Bran is short of coin, because the roads choke trade. It would take 1 gold."
+    ],
+    "WHAT_MATTERS_TO_THEM": "Keep the tavern calm, paid, and orderly.",
+    "PEOPLE": [
+     {
+      "name": "Tomas",
+      "work": "porter of the market square"
+     }
+    ]
+   },
+   "sides": [
+    "for"
+   ],
+   "caused": true
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "lend",
+   "seed": 1,
+   "n": 4,
+   "day": 32,
+   "ms": 10992,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "The Debt Bran Repaid",
+    "text": "When you first followed this, Bran was short of coin, with the roads choking trade at the Rusty Flagon. You lent Bran 1 gold, and with it Bran got the coin the tavern needed. Bran still lives in Market Square and keeps the Rusty Flagon as innkeeper. Yesterday Bran paid you back, and with that payment the debt is over. Nothing of it is left open.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   },
+   "plain": {
+    "title": "How It Came Out",
+    "text": "Bran has paid you back. When you first followed this, Bran was short of coin. Bran still lives in Market Square, and their work is innkeeper of the Rusty Flagon. Bran is short of coin, but that is another matter. You lent Bran 1 gold. With what you lent, Bran got the coin they needed. Bran is friendly toward you. Nothing of it is left open. Looking back, you helped."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Bran",
+     "work": "innkeeper of the Rusty Flagon",
+     "description": "Bran keeps the Rusty Flagon running, watches debts carefully, and treats rumors as useful only when they come from reliable mouths. He has heard every story the road can tell and believes about a third of them."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "29 days ago",
+      "title": "The Coin Bran Is Short",
+      "text": "Bran keeps the Rusty Flagon, and Bran is short of coin. The roads have choked trade, and the tavern is not bringing in what it needs. It would take 1 gold to cover what Bran is short."
+     },
+     {
+      "n": 2,
+      "told": "27 days ago",
+      "title": "A Loan to the Flagon",
+      "text": "You lent Bran 1 gold, and with it Bran got the coin the tavern needed. The shortfall that stood against the Rusty Flagon is covered now. Bran owes you that 1 gold, due in 26 days."
+     },
+     {
+      "n": 3,
+      "told": "25 days ago",
+      "title": "Tomas Pays What He Owed",
+      "text": "Tomas, the porter of the market square, has paid what he owed today. That brings the 1 gold Bran owes you nearer to being settled. It is due in 24 days."
+     }
+    ],
+    "ABOUT": "Bran owes you coin.",
+    "CONCERN": "Bran keeping the Rusty Flagon running and paid, while trade on the roads is choked",
+    "CHAPTER": {
+     "n": 4,
+     "first": false,
+     "last": true
+    },
+    "HAPPENED": [
+     {
+      "means": "With this it is over.",
+      "when": "yesterday",
+      "lines": [
+       "Bran has paid you back."
+      ]
+     }
+    ],
+    "NO_LONGER_OPEN": [
+     "Bran is short of coin, because the roads choke trade. It would take 1 gold.",
+     "Bran owes you 1 gold, due in 24 days."
+    ],
+    "WHAT_MATTERS_TO_THEM": "Keep the tavern calm, paid, and orderly.",
+    "ANSWERS": {
+     "where": [
+      "When you first followed this, Bran was short of coin.",
+      "Bran still lives in Market Square, and their work is innkeeper of the Rusty Flagon.",
+      "Bran is short of coin, but that is another matter."
+     ],
+     "changed": [
+      "You lent Bran 1 gold.",
+      "With what you lent, Bran got the coin they needed.",
+      "Bran has paid you back.",
+      "Bran is friendly toward you."
+     ],
+     "open": [
+      "Nothing of it is left open."
+     ],
+     "part": [
+      "Looking back, you helped.",
+      "You lent Bran 1 gold.",
+      "With what you lent, Bran got the coin they needed."
+     ]
+    },
+    "PEOPLE": [
+     {
+      "name": "Tomas",
+      "work": "porter of the market square"
+     }
+    ]
+   },
+   "sides": [
+    "for"
+   ],
+   "caused": true
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "talk",
+   "seed": 1,
+   "n": 1,
+   "day": 3,
+   "ms": 14192,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Short of Coin at the Rusty Flagon",
+    "text": "Bran keeps the Rusty Flagon, and Bran is short of coin. The roads choke trade, and that is why. It would take 1 gold to cover what Bran is short of, and it is still not covered.",
+    "concern": "Keeping the Rusty Flagon paid while the roads choke trade",
+    "goal": "goal:bran:orderly-tavern",
+    "lead": "trouble:2:npc:bran:road"
+   },
+   "plain": {
+    "title": "Short of Coin",
+    "text": "Bran is short of coin, because the roads choke trade. It would take 1 gold. What matters to Bran: keep the tavern calm, paid, and orderly."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Bran",
+     "work": "innkeeper of the Rusty Flagon",
+     "description": "Bran keeps the Rusty Flagon running, watches debts carefully, and treats rumors as useful only when they come from reliable mouths. He has heard every story the road can tell and believes about a third of them."
+    },
+    "ABOUT": "Bran is short of coin.",
+    "CHAPTER": {
+     "n": 1,
+     "first": true,
+     "last": false
+    },
+    "OPEN": {
+     "O1": "Bran is short of coin, because the roads choke trade. It would take 1 gold."
+    },
+    "GOALS": {
+     "G1": "Keep the tavern calm, paid, and orderly.",
+     "G2": "Hear reliable news from the roads."
+    },
+    "WAYS": [
+     "Give Bran coin toward what they are short of: 1 gold would cover it.",
+     "Lend Bran coin for what they are short of: 1 gold would cover it."
+    ]
+   },
+   "sides": [],
+   "caused": false
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "talk",
+   "seed": 1,
+   "n": 2,
+   "day": 5,
+   "ms": 10233,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Asking for What Is Owed",
+    "text": "Bran had set about asking for what they're owed. Because you turned them from it, it came to nothing, and that ended today. Bran is still short of coin: it would take 1 gold to cover it.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:2:npc:bran:road"
+   },
+   "plain": {
+    "title": "Short of Coin",
+    "text": "Bran had set about asking for what they're owed. Because you turned them from it, it came to nothing. Bran is still short of coin. It would take 1 gold."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Bran",
+     "work": "innkeeper of the Rusty Flagon",
+     "description": "Bran keeps the Rusty Flagon running, watches debts carefully, and treats rumors as useful only when they come from reliable mouths. He has heard every story the road can tell and believes about a third of them."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "2 days ago",
+      "title": "Short of Coin at the Rusty Flagon",
+      "text": "Bran keeps the Rusty Flagon, and Bran is short of coin. The roads choke trade, and that is why. It would take 1 gold to cover what Bran is short of, and it is still not covered."
+     }
+    ],
+    "ABOUT": "Bran is short of coin.",
+    "CONCERN": "Keeping the Rusty Flagon paid while the roads choke trade",
+    "CHAPTER": {
+     "n": 2,
+     "first": false,
+     "last": false
+    },
+    "HAPPENED": [
+     {
+      "means": "This sets it back.",
+      "when": "ended today",
+      "lines": [
+       "Bran had set about asking for what they're owed.",
+       "Because you turned them from it, it came to nothing."
+      ]
+     }
+    ],
+    "OPEN": {
+     "O1": "Bran is still short of coin. It would take 1 gold."
+    },
+    "WHAT_MATTERS_TO_THEM": "Keep the tavern calm, paid, and orderly.",
+    "WAYS": [
+     "Give Bran coin toward what they are short of: 1 gold would cover it.",
+     "Lend Bran coin for what they are short of: 1 gold would cover it."
+    ]
+   },
+   "sides": [
+    "against"
+   ],
+   "caused": true
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "talk",
+   "seed": 1,
+   "n": 3,
+   "day": 7,
+   "ms": 9109,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Tomas Pays What He Owed",
+    "text": "Tomas paid what he owed today, and that brings Bran nearer to being settled. Bran is still short of coin, and it would take 1 gold to cover it.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:2:npc:bran:road"
+   },
+   "plain": {
+    "title": "Short of Coin",
+    "text": "What Tomas owed is paid. Bran is still short of coin. It would take 1 gold."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Bran",
+     "work": "innkeeper of the Rusty Flagon",
+     "description": "Bran keeps the Rusty Flagon running, watches debts carefully, and treats rumors as useful only when they come from reliable mouths. He has heard every story the road can tell and believes about a third of them."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "4 days ago",
+      "title": "Short of Coin at the Rusty Flagon",
+      "text": "Bran keeps the Rusty Flagon, and Bran is short of coin. The roads choke trade, and that is why. It would take 1 gold to cover what Bran is short of, and it is still not covered."
+     },
+     {
+      "n": 2,
+      "told": "2 days ago",
+      "title": "Asking for What Is Owed",
+      "text": "Bran had set about asking for what they're owed. Because you turned them from it, it came to nothing, and that ended today. Bran is still short of coin: it would take 1 gold to cover it."
+     }
+    ],
+    "ABOUT": "Bran is short of coin.",
+    "CONCERN": "Keeping the Rusty Flagon paid while the roads choke trade",
+    "CHAPTER": {
+     "n": 3,
+     "first": false,
+     "last": false
+    },
+    "HAPPENED": [
+     {
+      "means": "This brings it nearer to being settled.",
+      "when": "today",
+      "lines": [
+       "What Tomas owed is paid."
+      ]
+     }
+    ],
+    "OPEN": {
+     "O1": "Bran is still short of coin. It would take 1 gold."
+    },
+    "WHAT_MATTERS_TO_THEM": "Keep the tavern calm, paid, and orderly.",
+    "WAYS": [
+     "Give Bran coin toward what they are short of: 1 gold would cover it.",
+     "Lend Bran coin for what they are short of: 1 gold would cover it."
+    ],
+    "PEOPLE": [
+     {
+      "name": "Tomas",
+      "work": "porter of the market square"
+     }
+    ]
+   },
+   "sides": [
+    "against"
+   ],
+   "caused": true
+  },
+  {
+   "world": "market",
+   "person": "npc:bran",
+   "hero": "talk",
+   "seed": 1,
+   "n": 4,
+   "day": 79,
+   "ms": 11069,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Bran No Longer Needs the Coin",
+    "text": "When you first followed this, Bran was short of coin. Bran still lives in Market Square, and their work is innkeeper of the Rusty Flagon. Bran no longer needs the coin. Bran is friendly toward you. Bran had set about asking for what they're owed. Because you turned them from it, it came to nothing. Looking back, you stood against it. Nothing of it is left open.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   },
+   "plain": {
+    "title": "How It Came Out",
+    "text": "Bran no longer needs the coin. When you first followed this, Bran was short of coin. Bran still lives in Market Square, and their work is innkeeper of the Rusty Flagon. Bran is friendly toward you. Nothing of it is left open. Looking back, you stood against it. Bran had set about asking for what they're owed. Because you turned them from it, it came to nothing."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Bran",
+     "work": "innkeeper of the Rusty Flagon",
+     "description": "Bran keeps the Rusty Flagon running, watches debts carefully, and treats rumors as useful only when they come from reliable mouths. He has heard every story the road can tell and believes about a third of them."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "76 days ago",
+      "title": "Short of Coin at the Rusty Flagon",
+      "text": "Bran keeps the Rusty Flagon, and Bran is short of coin. The roads choke trade, and that is why. It would take 1 gold to cover what Bran is short of, and it is still not covered."
+     },
+     {
+      "n": 2,
+      "told": "74 days ago",
+      "title": "Asking for What Is Owed",
+      "text": "Bran had set about asking for what they're owed. Because you turned them from it, it came to nothing, and that ended today. Bran is still short of coin: it would take 1 gold to cover it."
+     },
+     {
+      "n": 3,
+      "told": "72 days ago",
+      "title": "Tomas Pays What He Owed",
+      "text": "Tomas paid what he owed today, and that brings Bran nearer to being settled. Bran is still short of coin, and it would take 1 gold to cover it."
+     }
+    ],
+    "ABOUT": "Bran is short of coin.",
+    "CONCERN": "Keeping the Rusty Flagon paid while the roads choke trade",
+    "CHAPTER": {
+     "n": 4,
+     "first": false,
+     "last": true
+    },
+    "HAPPENED": [
+     {
+      "means": "With this it is over.",
+      "when": "yesterday",
+      "lines": [
+       "Bran no longer needs the coin."
+      ]
+     }
+    ],
+    "NO_LONGER_OPEN": [
+     "Bran is short of coin, because the roads choke trade. It would take 1 gold."
+    ],
+    "WHAT_MATTERS_TO_THEM": "Keep the tavern calm, paid, and orderly.",
+    "ANSWERS": {
+     "where": [
+      "When you first followed this, Bran was short of coin.",
+      "Bran still lives in Market Square, and their work is innkeeper of the Rusty Flagon."
+     ],
+     "changed": [
+      "Bran no longer needs the coin.",
+      "Bran is friendly toward you."
+     ],
+     "open": [
+      "Nothing of it is left open."
+     ],
+     "part": [
+      "Looking back, you stood against it.",
+      "Bran had set about asking for what they're owed.",
+      "Because you turned them from it, it came to nothing."
+     ]
+    },
+    "PEOPLE": [
+     {
+      "name": "Tomas",
+      "work": "porter of the market square"
+     }
+    ]
+   },
+   "sides": [
+    "against"
+   ],
+   "caused": true
+  },
+  {
+   "world": "market",
+   "person": "npc:elandra",
+   "hero": "absent",
+   "seed": 1000,
+   "n": 1,
+   "day": 0,
+   "ms": 11409,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "A Falling-Out Between Companions",
+    "text": "Elandra and Kael have fallen out. Elandra is a mage who studies the old stone of the north, and the Frostbound Relic is the reason she came and the reason she stays. How things stand between her and Kael is still unsettled.",
+    "concern": "Mending a falling-out with Kael, her fellow companion, while she stays for the Frostbound Relic",
+    "goal": "goal:elandra:relic",
+    "lead": "trouble:0:npc:elandra:quarrel:npc:kael"
+   },
+   "plain": {
+    "title": "A Falling Out",
+    "text": "Elandra and Kael have fallen out. What matters to Elandra: recover the Frostbound Relic."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Elandra",
+     "work": "mage and companion",
+     "description": "Elandra studies the old stone of the north, which remembers more than it should. The Frostbound Relic is the reason she came, and the reason she stays."
+    },
+    "ABOUT": "Elandra and Kael have fallen out.",
+    "CHAPTER": {
+     "n": 1,
+     "first": true,
+     "last": false
+    },
+    "OPEN": {
+     "O1": "Elandra and Kael have fallen out."
+    },
+    "GOALS": {
+     "G1": "Recover the Frostbound Relic."
+    },
+    "WAYS": [
+     "Speak to Elandra on Kael's behalf: If they won't hear it, they will trust you less.",
+     "Speak to Kael on Elandra's behalf: If they won't hear it, they will trust you less.",
+     "Take Elandra's side against Kael: Kael will trust you less, and you can't make peace between them for a month.",
+     "Take Kael's side against Elandra: Elandra will trust you less, and you can't make peace between them for a month."
+    ],
+    "PEOPLE": [
+     {
+      "name": "Kael",
+      "work": "rogue and companion"
+     }
+    ]
+   },
+   "sides": [],
+   "caused": false
+  },
+  {
+   "world": "market",
+   "person": "npc:elandra",
+   "hero": "absent",
+   "seed": 1000,
+   "n": 2,
+   "day": 5,
+   "ms": 11594,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "The Peace Between Elandra and Kael",
+    "text": "When you first followed this, Elandra and Kael had fallen out. Today Elandra and Kael made it up. Thorin Ironfist made the peace between them. Elandra still lives in Frost Haven, where her work is as mage and companion. Elandra is neither warm nor wary toward you. Nothing of it is left open. You knew of it, and let it be.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   },
+   "plain": {
+    "title": "How It Came Out",
+    "text": "Elandra and Kael have made it up. Thorin Ironfist made the peace between them. When you first followed this, Elandra and Kael had fallen out. Elandra still lives in Frost Haven, and their work is mage and companion. Elandra is neither warm nor wary toward you. Nothing of it is left open. You knew of it, and let it be."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Elandra",
+     "work": "mage and companion",
+     "description": "Elandra studies the old stone of the north, which remembers more than it should. The Frostbound Relic is the reason she came, and the reason she stays."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "5 days ago",
+      "title": "A Falling-Out Between Companions",
+      "text": "Elandra and Kael have fallen out. Elandra is a mage who studies the old stone of the north, and the Frostbound Relic is the reason she came and the reason she stays. How things stand between her and Kael is still unsettled."
+     }
+    ],
+    "ABOUT": "Elandra and Kael have fallen out.",
+    "CONCERN": "Mending a falling-out with Kael, her fellow companion, while she stays for the Frostbound Relic",
+    "CHAPTER": {
+     "n": 2,
+     "first": false,
+     "last": true
+    },
+    "HAPPENED": [
+     {
+      "means": "With this it is over.",
+      "when": "today",
+      "lines": [
+       "Elandra and Kael have made it up.",
+       "Thorin Ironfist made the peace between them."
+      ]
+     }
+    ],
+    "LAST_HEARD": [
+     "Elandra and Kael have fallen out."
+    ],
+    "WHAT_MATTERS_TO_THEM": "Recover the Frostbound Relic.",
+    "ANSWERS": {
+     "where": [
+      "When you first followed this, Elandra and Kael had fallen out.",
+      "Elandra still lives in Frost Haven, and their work is mage and companion."
+     ],
+     "changed": [
+      "Elandra and Kael have made it up.",
+      "Thorin Ironfist made the peace between them.",
+      "Elandra is neither warm nor wary toward you."
+     ],
+     "open": [
+      "Nothing of it is left open."
+     ],
+     "part": [
+      "You knew of it, and let it be."
+     ]
+    },
+    "PEOPLE": [
+     {
+      "name": "Kael",
+      "work": "rogue and companion"
+     },
+     {
+      "name": "Thorin Ironfist",
+      "work": "warrior and sworn companion"
+     }
+    ]
+   },
+   "sides": [],
+   "caused": false
+  },
+  {
+   "world": "market",
+   "person": "npc:elandra",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 1,
+   "day": 0,
+   "ms": 10709,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "A Falling Out",
+    "text": "Elandra and Kael have fallen out. It is still unsettled between them.",
+    "concern": "Mending her falling-out with Kael, her fellow companion, while the rift stands between them",
+    "goal": "goal:elandra:relic",
+    "lead": "trouble:0:npc:elandra:quarrel:npc:kael"
+   },
+   "plain": {
+    "title": "A Falling Out",
+    "text": "Elandra and Kael have fallen out. What matters to Elandra: recover the Frostbound Relic."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Elandra",
+     "work": "mage and companion",
+     "description": "Elandra studies the old stone of the north, which remembers more than it should. The Frostbound Relic is the reason she came, and the reason she stays."
+    },
+    "ABOUT": "Elandra and Kael have fallen out.",
+    "CHAPTER": {
+     "n": 1,
+     "first": true,
+     "last": false
+    },
+    "OPEN": {
+     "O1": "Elandra and Kael have fallen out."
+    },
+    "GOALS": {
+     "G1": "Recover the Frostbound Relic."
+    },
+    "WAYS": [
+     "Speak to Elandra on Kael's behalf: If they won't hear it, they will trust you less.",
+     "Speak to Kael on Elandra's behalf: If they won't hear it, they will trust you less.",
+     "Take Elandra's side against Kael: Kael will trust you less, and you can't make peace between them for a month.",
+     "Take Kael's side against Elandra: Elandra will trust you less, and you can't make peace between them for a month."
+    ],
+    "PEOPLE": [
+     {
+      "name": "Kael",
+      "work": "rogue and companion"
+     }
+    ]
+   },
+   "sides": [],
+   "caused": false
+  },
+  {
+   "world": "market",
+   "person": "npc:elandra",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 2,
+   "day": 2,
+   "ms": 9468,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Words Carried to Elandra",
+    "text": "Two days ago you spoke to Elandra for Kael, and she was ready to talk. That brings the matter nearer to being settled. Elandra and Kael have not yet made it up.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:0:npc:elandra:quarrel:npc:kael"
+   },
+   "plain": {
+    "title": "A Falling Out",
+    "text": "You spoke to Elandra for Kael, and they were ready to talk. Elandra and Kael still haven't made it up."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Elandra",
+     "work": "mage and companion",
+     "description": "Elandra studies the old stone of the north, which remembers more than it should. The Frostbound Relic is the reason she came, and the reason she stays."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "2 days ago",
+      "title": "A Falling Out",
+      "text": "Elandra and Kael have fallen out. It is still unsettled between them."
+     }
+    ],
+    "ABOUT": "Elandra and Kael have fallen out.",
+    "CONCERN": "Mending her falling-out with Kael, her fellow companion, while the rift stands between them",
+    "CHAPTER": {
+     "n": 2,
+     "first": false,
+     "last": false
+    },
+    "HAPPENED": [
+     {
+      "means": "This brings it nearer to being settled.",
+      "when": "2 days ago",
+      "lines": [
+       "You spoke to Elandra for Kael, and they were ready to talk."
+      ]
+     }
+    ],
+    "OPEN": {
+     "O1": "Elandra and Kael still haven't made it up."
+    },
+    "WHAT_MATTERS_TO_THEM": "Recover the Frostbound Relic.",
+    "WAYS": [
+     "Take Elandra's side against Kael: Kael will trust you less, and you can't make peace between them for a month.",
+     "Take Kael's side against Elandra: Elandra will trust you less, and you can't make peace between them for a month."
+    ],
+    "PEOPLE": [
+     {
+      "name": "Kael",
+      "work": "rogue and companion"
+     }
+    ]
+   },
+   "sides": [
+    "for"
+   ],
+   "caused": false
+  },
+  {
+   "world": "market",
+   "person": "npc:elandra",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 3,
+   "day": 5,
+   "ms": 15135,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Back Together",
+    "text": "When you first followed this, Elandra and Kael had fallen out. Elandra still lives in Frost Haven, and their work is mage and companion. You brought them together to talk. Elandra and Kael have made it up. Elandra is neither warm nor wary toward you. Nothing of it is left open. Looking back, you helped. You spoke to Elandra for Kael, and they were ready to talk.",
+    "concern": "Mending her falling-out with Kael, her fellow companion",
+    "goal": "",
+    "lead": ""
+   },
+   "plain": {
+    "title": "How It Came Out",
+    "text": "You brought them together to talk. Elandra and Kael have made it up. When you first followed this, Elandra and Kael had fallen out. Elandra still lives in Frost Haven, and their work is mage and companion. Elandra is neither warm nor wary toward you. Nothing of it is left open. Looking back, you helped. You spoke to Elandra for Kael, and they were ready to talk."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Elandra",
+     "work": "mage and companion",
+     "description": "Elandra studies the old stone of the north, which remembers more than it should. The Frostbound Relic is the reason she came, and the reason she stays."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "5 days ago",
+      "title": "A Falling Out",
+      "text": "Elandra and Kael have fallen out. It is still unsettled between them."
+     },
+     {
+      "n": 2,
+      "told": "3 days ago",
+      "title": "Words Carried to Elandra",
+      "text": "Two days ago you spoke to Elandra for Kael, and she was ready to talk. That brings the matter nearer to being settled. Elandra and Kael have not yet made it up."
+     }
+    ],
+    "ABOUT": "Elandra and Kael have fallen out.",
+    "CONCERN": "Mending her falling-out with Kael, her fellow companion, while the rift stands between them",
+    "CHAPTER": {
+     "n": 3,
+     "first": false,
+     "last": true
+    },
+    "HAPPENED": [
+     {
+      "means": "With this it is over.",
+      "when": "today",
+      "lines": [
+       "You brought them together to talk.",
+       "Elandra and Kael have made it up."
+      ]
+     }
+    ],
+    "LAST_HEARD": [
+     "Elandra and Kael have fallen out."
+    ],
+    "WHAT_MATTERS_TO_THEM": "Recover the Frostbound Relic.",
+    "ANSWERS": {
+     "where": [
+      "When you first followed this, Elandra and Kael had fallen out.",
+      "Elandra still lives in Frost Haven, and their work is mage and companion."
+     ],
+     "changed": [
+      "You brought them together to talk.",
+      "Elandra and Kael have made it up.",
+      "Elandra is neither warm nor wary toward you."
+     ],
+     "open": [
+      "Nothing of it is left open."
+     ],
+     "part": [
+      "Looking back, you helped.",
+      "You spoke to Elandra for Kael, and they were ready to talk.",
+      "You brought them together to talk.",
+      "Elandra and Kael have made it up."
+     ]
+    },
+    "PEOPLE": [
+     {
+      "name": "Kael",
+      "work": "rogue and companion"
+     }
+    ]
+   },
+   "sides": [
+    "for"
+   ],
+   "caused": true
+  },
+  {
+   "world": "market",
+   "person": "npc:elandra",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 1,
+   "day": 0,
+   "ms": 21162,
+   "refusals": [
+    "'Elandra is trying to mend her falling-out with Kael, her companion': BRIEF says Elandra and Kael have fallen out and that it is open, but it says nothing of Elandra trying to mend it. That is a plan of Elandra's stated as fact."
+   ],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Elandra and Kael Fall Out",
+    "text": "Elandra, a mage who studies the old stone of the north, and Kael, her rogue and companion, have fallen out. The Frostbound Relic is the reason she came, and the reason she stays. The falling-out between them is still open.",
+    "concern": "Recovering the Frostbound Relic with Kael, her companion, after their falling-out",
+    "goal": "goal:elandra:relic",
+    "lead": "trouble:0:npc:elandra:quarrel:npc:kael"
+   },
+   "plain": {
+    "title": "A Falling Out",
+    "text": "Elandra and Kael have fallen out. What matters to Elandra: recover the Frostbound Relic."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Elandra",
+     "work": "mage and companion",
+     "description": "Elandra studies the old stone of the north, which remembers more than it should. The Frostbound Relic is the reason she came, and the reason she stays."
+    },
+    "ABOUT": "Elandra and Kael have fallen out.",
+    "CHAPTER": {
+     "n": 1,
+     "first": true,
+     "last": false
+    },
+    "OPEN": {
+     "O1": "Elandra and Kael have fallen out."
+    },
+    "GOALS": {
+     "G1": "Recover the Frostbound Relic."
+    },
+    "WAYS": [
+     "Speak to Elandra on Kael's behalf: If they won't hear it, they will trust you less.",
+     "Speak to Kael on Elandra's behalf: If they won't hear it, they will trust you less.",
+     "Take Elandra's side against Kael: Kael will trust you less, and you can't make peace between them for a month.",
+     "Take Kael's side against Elandra: Elandra will trust you less, and you can't make peace between them for a month."
+    ],
+    "PEOPLE": [
+     {
+      "name": "Kael",
+      "work": "rogue and companion"
+     }
+    ]
+   },
+   "sides": [],
+   "caused": false
+  },
+  {
+   "world": "market",
+   "person": "npc:elandra",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 2,
+   "day": 4,
+   "ms": 14267,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "A Quarrel That Came to Nothing",
+    "text": "Today Kael's attempt to make up the quarrel came to nothing, because you turned them from it. Elandra and Kael still haven't made it up.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:0:npc:kael:quarrel:npc:elandra"
+   },
+   "plain": {
+    "title": "A Falling Out",
+    "text": "Kael had set about making up a quarrel. Because you turned them from it, it came to nothing. Elandra and Kael still haven't made it up."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Elandra",
+     "work": "mage and companion",
+     "description": "Elandra studies the old stone of the north, which remembers more than it should. The Frostbound Relic is the reason she came, and the reason she stays."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "4 days ago",
+      "title": "Elandra and Kael Fall Out",
+      "text": "Elandra, a mage who studies the old stone of the north, and Kael, her rogue and companion, have fallen out. The Frostbound Relic is the reason she came, and the reason she stays. The falling-out between them is still open."
+     }
+    ],
+    "ABOUT": "Elandra and Kael have fallen out.",
+    "CONCERN": "Recovering the Frostbound Relic with Kael, her companion, after their falling-out",
+    "CHAPTER": {
+     "n": 2,
+     "first": false,
+     "last": false
+    },
+    "HAPPENED": [
+     {
+      "means": "This sets it back.",
+      "when": "ended today",
+      "lines": [
+       "Kael had set about making up a quarrel.",
+       "Because you turned them from it, it came to nothing."
+      ]
+     }
+    ],
+    "OPEN": {
+     "O1": "Elandra and Kael still haven't made it up."
+    },
+    "WHAT_MATTERS_TO_THEM": "Recover the Frostbound Relic.",
+    "PEOPLE": [
+     {
+      "name": "Kael",
+      "work": "rogue and companion"
+     }
+    ]
+   },
+   "sides": [
+    "against"
+   ],
+   "caused": true
+  },
+  {
+   "world": "market",
+   "person": "npc:elandra",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 3,
+   "day": 60,
+   "ms": 22559,
+   "refusals": [
+    "'so the Relic is further off than it was': BRIEF says only that the attempt made things worse between Elandra and Kael. It gives no link between that and the Relic, and says nothing about the Relic being further off."
+   ],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Kael's Attempt Makes It Worse",
+    "text": "Today Kael had something in hand, and you don't know what it was. You were against it, and it went wrong for them. It only made things worse between them, and the falling-out is further from ending. Elandra and Kael still haven't made it up.",
+    "concern": "",
+    "goal": "",
+    "lead": "trouble:0:npc:kael:quarrel:npc:elandra"
+   },
+   "plain": {
+    "title": "A Falling Out",
+    "text": "Kael had something in hand, and you don't know what it was. You were against it. It went wrong for them. It only made things worse between them. Elandra and Kael still haven't made it up."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Elandra",
+     "work": "mage and companion",
+     "description": "Elandra studies the old stone of the north, which remembers more than it should. The Frostbound Relic is the reason she came, and the reason she stays."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "60 days ago",
+      "title": "Elandra and Kael Fall Out",
+      "text": "Elandra, a mage who studies the old stone of the north, and Kael, her rogue and companion, have fallen out. The Frostbound Relic is the reason she came, and the reason she stays. The falling-out between them is still open."
+     },
+     {
+      "n": 2,
+      "told": "56 days ago",
+      "title": "A Quarrel That Came to Nothing",
+      "text": "Today Kael's attempt to make up the quarrel came to nothing, because you turned them from it. Elandra and Kael still haven't made it up."
+     }
+    ],
+    "ABOUT": "Elandra and Kael have fallen out.",
+    "CONCERN": "Recovering the Frostbound Relic with Kael, her companion, after their falling-out",
+    "CHAPTER": {
+     "n": 3,
+     "first": false,
+     "last": false
+    },
+    "HAPPENED": [
+     {
+      "means": "This sets it back.",
+      "when": "ended today",
+      "lines": [
+       "Kael had something in hand, and you don't know what it was.",
+       "You were against it.",
+       "It went wrong for them.",
+       "It only made things worse between them."
+      ]
+     }
+    ],
+    "OPEN": {
+     "O1": "Elandra and Kael still haven't made it up."
+    },
+    "WHAT_MATTERS_TO_THEM": "Recover the Frostbound Relic.",
+    "WAYS": [
+     "Speak to Elandra on Kael's behalf: If they won't hear it, they will trust you less.",
+     "Speak to Kael on Elandra's behalf: If they won't hear it, they will trust you less."
+    ],
+    "PEOPLE": [
+     {
+      "name": "Kael",
+      "work": "rogue and companion"
+     }
+    ]
+   },
+   "sides": [
+    "against"
+   ],
+   "caused": true
+  },
+  {
+   "world": "market",
+   "person": "npc:elandra",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 4,
+   "day": 117,
+   "ms": 15579,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Where the Quarrel Stands",
+    "text": "When you first followed this, Elandra and Kael had fallen out. Kael had something in hand, and you don't know what it was. You were against it. It went wrong for them, and it only made things worse between them. When you last heard, Elandra and Kael had fallen out. How it stands now you don't know. Elandra still lives in Frost Haven, and their work is mage and companion. You took Kael's side against Elandra.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   },
+   "plain": {
+    "title": "No More Was Heard",
+    "text": "When you first followed this, Elandra and Kael had fallen out. Elandra still lives in Frost Haven, and their work is mage and companion. It has come to no end that you have heard of. The last you heard: Kael had something in hand, and you don't know what it was. You were against it. It went wrong for them. It only made things worse between them. Elandra is neither warm nor wary toward you. When you last heard, Elandra and Kael had fallen out. How it stands now you don't know. Looking back, you stood against it. Kael had set about making up a quarrel. Because you turned them from it, it came to nothing. You took Kael's side against Elandra."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Elandra",
+     "work": "mage and companion",
+     "description": "Elandra studies the old stone of the north, which remembers more than it should. The Frostbound Relic is the reason she came, and the reason she stays."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "117 days ago",
+      "title": "Elandra and Kael Fall Out",
+      "text": "Elandra, a mage who studies the old stone of the north, and Kael, her rogue and companion, have fallen out. The Frostbound Relic is the reason she came, and the reason she stays. The falling-out between them is still open."
+     },
+     {
+      "n": 2,
+      "told": "113 days ago",
+      "title": "A Quarrel That Came to Nothing",
+      "text": "Today Kael's attempt to make up the quarrel came to nothing, because you turned them from it. Elandra and Kael still haven't made it up."
+     },
+     {
+      "n": 3,
+      "told": "57 days ago",
+      "title": "Kael's Attempt Makes It Worse",
+      "text": "Today Kael had something in hand, and you don't know what it was. You were against it, and it went wrong for them. It only made things worse between them, and the falling-out is further from ending. Elandra and Kael still haven't made it up."
+     }
+    ],
+    "ABOUT": "Elandra and Kael have fallen out.",
+    "CONCERN": "Recovering the Frostbound Relic with Kael, her companion, after their falling-out",
+    "CHAPTER": {
+     "n": 4,
+     "first": false,
+     "last": true
+    },
+    "LAST_HEARD": [
+     "Elandra and Kael have fallen out.",
+     "Elandra and Kael have fallen out."
+    ],
+    "WHAT_MATTERS_TO_THEM": "Recover the Frostbound Relic.",
+    "ANSWERS": {
+     "where": [
+      "When you first followed this, Elandra and Kael had fallen out.",
+      "Elandra still lives in Frost Haven, and their work is mage and companion."
+     ],
+     "changed": [
+      "It has come to no end that you have heard of. The last you heard:",
+      "Kael had something in hand, and you don't know what it was.",
+      "You were against it.",
+      "It went wrong for them.",
+      "It only made things worse between them.",
+      "Elandra is neither warm nor wary toward you."
+     ],
+     "open": [
+      "When you last heard, Elandra and Kael had fallen out.",
+      "How it stands now you don't know."
+     ],
+     "part": [
+      "Looking back, you stood against it.",
+      "Kael had set about making up a quarrel.",
+      "Because you turned them from it, it came to nothing.",
+      "Kael had something in hand, and you don't know what it was.",
+      "You were against it.",
+      "It went wrong for them.",
+      "It only made things worse between them.",
+      "You took Kael's side against Elandra."
+     ]
+    },
+    "PEOPLE": [
+     {
+      "name": "Kael",
+      "work": "rogue and companion"
+     }
+    ]
+   },
+   "sides": [
+    "against"
+   ],
+   "caused": true
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:brother-static",
+   "hero": "absent",
+   "seed": 1000,
+   "n": 1,
+   "day": 0,
+   "ms": 16034,
+   "refusals": [
+    "the brief says nothing of Saints"
+   ],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Brother Static's Teaching",
+    "text": "Brother Static is a mechanic-priest who maintains bodies and radios and keeps the trust of the community. They teach that repaired systems should show their repairs, since hidden damage serves sellers and tyrants. What Brother Static wants is to pass on what they know of healing, and that is still open.",
+    "concern": "Passing on healing to someone who will mend bodies without hiding the repair",
+    "goal": "brother-static-teaches",
+    "lead": "aspiration:ent:actors:brother-static:1"
+   },
+   "plain": {
+    "title": "What Brother Static Wants",
+    "text": "What Brother Static wants is to pass on what they know of healing. What matters to Brother Static: protect rejected bodies and identities"
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Brother Static",
+     "work": "Chromatic Saint mechanic-priest",
+     "description": "A Chromatic Saint mechanic-priest maintains bodies, radios, and community trust. He teaches that repaired systems should display their repairs because hidden damage serves sellers and tyrants.\n\nStatic sings calibration values during surgery, feeds waiting patients, and charges executives triple. He can translate technical uncertainty into mass care or accidentally turn Moth into an unquestionable god."
+    },
+    "ABOUT": "What Brother Static wants is to pass on what they know of healing.",
+    "CHAPTER": {
+     "n": 1,
+     "first": true,
+     "last": false
+    },
+    "OPEN": {
+     "O1": "What Brother Static wants is to pass on what they know of healing."
+    },
+    "GOALS": {
+     "G1": "Protect rejected bodies and identities",
+     "G2": "Teach somebody to mend a body without hiding the repair"
+    }
+   },
+   "sides": [],
+   "caused": false
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:brother-static",
+   "hero": "absent",
+   "seed": 1000,
+   "n": 2,
+   "day": 30,
+   "ms": 6885,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Nobody to Teach",
+    "text": "Today Brother Static has found nobody to teach. What they want to pass on has to wait. It is still open.",
+    "concern": "",
+    "goal": "",
+    "lead": "aspiration:ent:actors:brother-static:1"
+   },
+   "plain": {
+    "title": "What Brother Static Wants",
+    "text": "Brother Static has found nobody to teach. What Brother Static wants is to pass on what they know of healing."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Brother Static",
+     "work": "Chromatic Saint mechanic-priest",
+     "description": "A Chromatic Saint mechanic-priest maintains bodies, radios, and community trust. He teaches that repaired systems should display their repairs because hidden damage serves sellers and tyrants.\n\nStatic sings calibration values during surgery, feeds waiting patients, and charges executives triple. He can translate technical uncertainty into mass care or accidentally turn Moth into an unquestionable god."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "30 days ago",
+      "title": "Brother Static's Teaching",
+      "text": "Brother Static is a mechanic-priest who maintains bodies and radios and keeps the trust of the community. They teach that repaired systems should show their repairs, since hidden damage serves sellers and tyrants. What Brother Static wants is to pass on what they know of healing, and that is still open."
+     }
+    ],
+    "ABOUT": "What Brother Static wants is to pass on what they know of healing.",
+    "CONCERN": "Passing on healing to someone who will mend bodies without hiding the repair",
+    "CHAPTER": {
+     "n": 2,
+     "first": false,
+     "last": false
+    },
+    "HAPPENED": [
+     {
+      "means": "What Brother Static wants has to wait.",
+      "when": "today",
+      "lines": [
+       "Brother Static has found nobody to teach."
+      ]
+     }
+    ],
+    "OPEN": {
+     "O1": "What Brother Static wants is to pass on what they know of healing."
+    },
+    "WHAT_MATTERS_TO_THEM": "Teach somebody to mend a body without hiding the repair"
+   },
+   "sides": [],
+   "caused": false
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:brother-static",
+   "hero": "absent",
+   "seed": 1000,
+   "n": 3,
+   "day": 32,
+   "ms": 10172,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Waiting on Coin",
+    "text": "Yesterday, what Brother Static wants had to wait. They are short of coin, and it waits until that is settled. It is still open.",
+    "concern": "",
+    "goal": "",
+    "lead": "aspiration:ent:actors:brother-static:1"
+   },
+   "plain": {
+    "title": "What Brother Static Wants",
+    "text": "What Brother Static wants waits until something else is settled: they are short of coin. What Brother Static wants is to pass on what they know of healing."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Brother Static",
+     "work": "Chromatic Saint mechanic-priest",
+     "description": "A Chromatic Saint mechanic-priest maintains bodies, radios, and community trust. He teaches that repaired systems should display their repairs because hidden damage serves sellers and tyrants.\n\nStatic sings calibration values during surgery, feeds waiting patients, and charges executives triple. He can translate technical uncertainty into mass care or accidentally turn Moth into an unquestionable god."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "32 days ago",
+      "title": "Brother Static's Teaching",
+      "text": "Brother Static is a mechanic-priest who maintains bodies and radios and keeps the trust of the community. They teach that repaired systems should show their repairs, since hidden damage serves sellers and tyrants. What Brother Static wants is to pass on what they know of healing, and that is still open."
+     },
+     {
+      "n": 2,
+      "told": "2 days ago",
+      "title": "Nobody to Teach",
+      "text": "Today Brother Static has found nobody to teach. What they want to pass on has to wait. It is still open."
+     }
+    ],
+    "ABOUT": "What Brother Static wants is to pass on what they know of healing.",
+    "CONCERN": "Passing on healing to someone who will mend bodies without hiding the repair",
+    "CHAPTER": {
+     "n": 3,
+     "first": false,
+     "last": false
+    },
+    "HAPPENED": [
+     {
+      "means": "What Brother Static wants has to wait.",
+      "when": "yesterday",
+      "lines": [
+       "What Brother Static wants waits until something else is settled: they are short of coin."
+      ]
+     }
+    ],
+    "OPEN": {
+     "O1": "What Brother Static wants is to pass on what they know of healing."
+    },
+    "WHAT_MATTERS_TO_THEM": "Teach somebody to mend a body without hiding the repair"
+   },
+   "sides": [],
+   "caused": false
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:brother-static",
+   "hero": "absent",
+   "seed": 1000,
+   "n": 4,
+   "day": 63,
+   "ms": 26852,
+   "refusals": [
+    "'What they want to pass on now waits until that debt is settled, where before it waited only on coin.': BRIEF says the wait is now on the money owed, and SO_FAR says it waited on coin. It does not say the coin shortage has ended or that the wait has switched from coin to debt, so 'now' and 'only on coin' add a change in what the wait depends on."
+   ],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "A Debt to Settle",
+    "text": "Today Brother Static owes money. What they want to pass on has to wait until that debt is settled. It is still open.",
+    "concern": "",
+    "goal": "",
+    "lead": "aspiration:ent:actors:brother-static:1"
+   },
+   "plain": {
+    "title": "What Brother Static Wants",
+    "text": "What Brother Static wants waits until something else is settled: they owe money. What Brother Static wants is to pass on what they know of healing."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Brother Static",
+     "work": "Chromatic Saint mechanic-priest",
+     "description": "A Chromatic Saint mechanic-priest maintains bodies, radios, and community trust. He teaches that repaired systems should display their repairs because hidden damage serves sellers and tyrants.\n\nStatic sings calibration values during surgery, feeds waiting patients, and charges executives triple. He can translate technical uncertainty into mass care or accidentally turn Moth into an unquestionable god."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "63 days ago",
+      "title": "Brother Static's Teaching",
+      "text": "Brother Static is a mechanic-priest who maintains bodies and radios and keeps the trust of the community. They teach that repaired systems should show their repairs, since hidden damage serves sellers and tyrants. What Brother Static wants is to pass on what they know of healing, and that is still open."
+     },
+     {
+      "n": 2,
+      "told": "33 days ago",
+      "title": "Nobody to Teach",
+      "text": "Today Brother Static has found nobody to teach. What they want to pass on has to wait. It is still open."
+     },
+     {
+      "n": 3,
+      "told": "31 days ago",
+      "title": "Waiting on Coin",
+      "text": "Yesterday, what Brother Static wants had to wait. They are short of coin, and it waits until that is settled. It is still open."
+     }
+    ],
+    "ABOUT": "What Brother Static wants is to pass on what they know of healing.",
+    "CONCERN": "Passing on healing to someone who will mend bodies without hiding the repair",
+    "CHAPTER": {
+     "n": 4,
+     "first": false,
+     "last": false
+    },
+    "HAPPENED": [
+     {
+      "means": "What Brother Static wants has to wait.",
+      "when": "today",
+      "lines": [
+       "What Brother Static wants waits until something else is settled: they owe money."
+      ]
+     }
+    ],
+    "OPEN": {
+     "O1": "What Brother Static wants is to pass on what they know of healing."
+    },
+    "WHAT_MATTERS_TO_THEM": "Teach somebody to mend a body without hiding the repair"
+   },
+   "sides": [],
+   "caused": false
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:brother-static",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 1,
+   "day": 0,
+   "ms": 16039,
+   "refusals": [
+    "the brief says nothing of Saints"
+   ],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "The Repair Shown",
+    "text": "Brother Static is a mechanic-priest who keeps bodies, radios and community trust in working order. Static holds that a repaired system should show its repairs, since hidden damage serves sellers and tyrants. What Static wants is to pass on what they know of healing, and that is still open.",
+    "concern": "Passing on healing with the repairs shown, against hidden damage that serves sellers and tyrants",
+    "goal": "brother-static-teaches",
+    "lead": "aspiration:ent:actors:brother-static:1"
+   },
+   "plain": {
+    "title": "What Brother Static Wants",
+    "text": "What Brother Static wants is to pass on what they know of healing. What matters to Brother Static: protect rejected bodies and identities"
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Brother Static",
+     "work": "Chromatic Saint mechanic-priest",
+     "description": "A Chromatic Saint mechanic-priest maintains bodies, radios, and community trust. He teaches that repaired systems should display their repairs because hidden damage serves sellers and tyrants.\n\nStatic sings calibration values during surgery, feeds waiting patients, and charges executives triple. He can translate technical uncertainty into mass care or accidentally turn Moth into an unquestionable god."
+    },
+    "ABOUT": "What Brother Static wants is to pass on what they know of healing.",
+    "CHAPTER": {
+     "n": 1,
+     "first": true,
+     "last": false
+    },
+    "OPEN": {
+     "O1": "What Brother Static wants is to pass on what they know of healing."
+    },
+    "GOALS": {
+     "G1": "Protect rejected bodies and identities",
+     "G2": "Teach somebody to mend a body without hiding the repair"
+    }
+   },
+   "sides": [],
+   "caused": false
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:brother-static",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 2,
+   "day": 5,
+   "ms": 7377,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "A Lesson in Healing",
+    "text": "Dell Lomax has agreed to learn from Brother Static. It was you who asked Dell Lomax for Brother Static. What Static wants, passing on what they know of healing, is still open.",
+    "concern": "",
+    "goal": "",
+    "lead": "aspiration:ent:actors:brother-static:1"
+   },
+   "plain": {
+    "title": "What Brother Static Wants",
+    "text": "Dell Lomax agreed to learn from Brother Static. It was you who asked Dell Lomax for Brother Static. What Brother Static wants is to pass on what they know of healing."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Brother Static",
+     "work": "Chromatic Saint mechanic-priest",
+     "description": "A Chromatic Saint mechanic-priest maintains bodies, radios, and community trust. He teaches that repaired systems should display their repairs because hidden damage serves sellers and tyrants.\n\nStatic sings calibration values during surgery, feeds waiting patients, and charges executives triple. He can translate technical uncertainty into mass care or accidentally turn Moth into an unquestionable god."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "5 days ago",
+      "title": "The Repair Shown",
+      "text": "Brother Static is a mechanic-priest who keeps bodies, radios and community trust in working order. Static holds that a repaired system should show its repairs, since hidden damage serves sellers and tyrants. What Static wants is to pass on what they know of healing, and that is still open."
+     }
+    ],
+    "ABOUT": "What Brother Static wants is to pass on what they know of healing.",
+    "CONCERN": "Passing on healing with the repairs shown, against hidden damage that serves sellers and tyrants",
+    "CHAPTER": {
+     "n": 2,
+     "first": false,
+     "last": false
+    },
+    "HAPPENED": [
+     {
+      "means": "This brings Brother Static nearer to what they want.",
+      "when": "today",
+      "lines": [
+       "Dell Lomax agreed to learn from Brother Static.",
+       "It was you who asked Dell Lomax for Brother Static."
+      ]
+     }
+    ],
+    "OPEN": {
+     "O1": "What Brother Static wants is to pass on what they know of healing."
+    },
+    "WHAT_MATTERS_TO_THEM": "Teach somebody to mend a body without hiding the repair",
+    "PEOPLE": [
+     {
+      "name": "Dell Lomax",
+      "work": "crane hand on Juno Rask's crew"
+     }
+    ]
+   },
+   "sides": [
+    "for"
+   ],
+   "caused": true
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:brother-static",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 3,
+   "day": 40,
+   "ms": 8928,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Halfway Through the Lessons",
+    "text": "Dell Lomax is halfway through the lessons with Brother Static, as of today. This brings Static nearer to passing on what they know of healing. Whether the rest of the lessons get taught is still open.",
+    "concern": "",
+    "goal": "",
+    "lead": "aspiration:ent:actors:brother-static:1"
+   },
+   "plain": {
+    "title": "What Brother Static Wants",
+    "text": "Dell Lomax is halfway through the lessons with Brother Static. What Brother Static wants is to pass on what they know of healing."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Brother Static",
+     "work": "Chromatic Saint mechanic-priest",
+     "description": "A Chromatic Saint mechanic-priest maintains bodies, radios, and community trust. He teaches that repaired systems should display their repairs because hidden damage serves sellers and tyrants.\n\nStatic sings calibration values during surgery, feeds waiting patients, and charges executives triple. He can translate technical uncertainty into mass care or accidentally turn Moth into an unquestionable god."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "40 days ago",
+      "title": "The Repair Shown",
+      "text": "Brother Static is a mechanic-priest who keeps bodies, radios and community trust in working order. Static holds that a repaired system should show its repairs, since hidden damage serves sellers and tyrants. What Static wants is to pass on what they know of healing, and that is still open."
+     },
+     {
+      "n": 2,
+      "told": "35 days ago",
+      "title": "A Lesson in Healing",
+      "text": "Dell Lomax has agreed to learn from Brother Static. It was you who asked Dell Lomax for Brother Static. What Static wants, passing on what they know of healing, is still open."
+     }
+    ],
+    "ABOUT": "What Brother Static wants is to pass on what they know of healing.",
+    "CONCERN": "Passing on healing with the repairs shown, against hidden damage that serves sellers and tyrants",
+    "CHAPTER": {
+     "n": 3,
+     "first": false,
+     "last": false
+    },
+    "HAPPENED": [
+     {
+      "means": "This brings Brother Static nearer to what they want.",
+      "when": "today",
+      "lines": [
+       "Dell Lomax is halfway through the lessons with Brother Static."
+      ]
+     }
+    ],
+    "OPEN": {
+     "O1": "What Brother Static wants is to pass on what they know of healing."
+    },
+    "WHAT_MATTERS_TO_THEM": "Teach somebody to mend a body without hiding the repair",
+    "PEOPLE": [
+     {
+      "name": "Dell Lomax",
+      "work": "crane hand on Juno Rask's crew"
+     }
+    ]
+   },
+   "sides": [
+    "for"
+   ],
+   "caused": true
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:brother-static",
+   "hero": "helping",
+   "seed": 1000,
+   "n": 4,
+   "day": 75,
+   "ms": 14101,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Healing Passed On",
+    "text": "Looking back, you helped. When you first followed this, Brother Static wanted to pass on what they know of healing. It was you who asked Dell Lomax for Brother Static. Dell Lomax agreed to learn from Brother Static. You gave Brother Static 27 credits and 13 credits. Brother Static has what they wanted: to pass on what they know of healing. Brother Static is neither warm nor wary toward you. Nothing of it is left open.",
+    "concern": "",
+    "goal": "",
+    "lead": ""
+   },
+   "plain": {
+    "title": "How It Came Out",
+    "text": "Brother Static has what they wanted: to pass on what they know of healing. When you first followed this, Brother Static wanted to pass on what they know of healing. Brother Static is neither warm nor wary toward you. Nothing of it is left open. Looking back, you helped. Dell Lomax agreed to learn from Brother Static. It was you who asked Dell Lomax for Brother Static. You gave Brother Static 27 credits. You gave Brother Static 13 credits."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Brother Static",
+     "work": "Chromatic Saint mechanic-priest",
+     "description": "A Chromatic Saint mechanic-priest maintains bodies, radios, and community trust. He teaches that repaired systems should display their repairs because hidden damage serves sellers and tyrants.\n\nStatic sings calibration values during surgery, feeds waiting patients, and charges executives triple. He can translate technical uncertainty into mass care or accidentally turn Moth into an unquestionable god."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "75 days ago",
+      "title": "The Repair Shown",
+      "text": "Brother Static is a mechanic-priest who keeps bodies, radios and community trust in working order. Static holds that a repaired system should show its repairs, since hidden damage serves sellers and tyrants. What Static wants is to pass on what they know of healing, and that is still open."
+     },
+     {
+      "n": 2,
+      "told": "70 days ago",
+      "title": "A Lesson in Healing",
+      "text": "Dell Lomax has agreed to learn from Brother Static. It was you who asked Dell Lomax for Brother Static. What Static wants, passing on what they know of healing, is still open."
+     },
+     {
+      "n": 3,
+      "told": "35 days ago",
+      "title": "Halfway Through the Lessons",
+      "text": "Dell Lomax is halfway through the lessons with Brother Static, as of today. This brings Static nearer to passing on what they know of healing. Whether the rest of the lessons get taught is still open."
+     }
+    ],
+    "ABOUT": "What Brother Static wants is to pass on what they know of healing.",
+    "CONCERN": "Passing on healing with the repairs shown, against hidden damage that serves sellers and tyrants",
+    "CHAPTER": {
+     "n": 4,
+     "first": false,
+     "last": true
+    },
+    "HAPPENED": [
+     {
+      "means": "With this it is over.",
+      "when": "today",
+      "lines": [
+       "Brother Static has what they wanted: to pass on what they know of healing."
+      ]
+     }
+    ],
+    "NO_LONGER_OPEN": [
+     "What Brother Static wants is to pass on what they know of healing."
+    ],
+    "WHAT_MATTERS_TO_THEM": "",
+    "ANSWERS": {
+     "where": [
+      "When you first followed this, Brother Static wanted to pass on what they know of healing."
+     ],
+     "changed": [
+      "Brother Static has what they wanted: to pass on what they know of healing.",
+      "Brother Static is neither warm nor wary toward you."
+     ],
+     "open": [
+      "Nothing of it is left open."
+     ],
+     "part": [
+      "Looking back, you helped.",
+      "Dell Lomax agreed to learn from Brother Static.",
+      "It was you who asked Dell Lomax for Brother Static.",
+      "You gave Brother Static 27 credits.",
+      "You gave Brother Static 13 credits."
+     ]
+    },
+    "PEOPLE": [
+     {
+      "name": "Dell Lomax",
+      "work": "crane hand on Juno Rask's crew"
+     }
+    ]
+   },
+   "sides": [
+    "for"
+   ],
+   "caused": true
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:brother-static",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 1,
+   "day": 0,
+   "ms": 9896,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Repairs Left Showing",
+    "text": "Brother Static is a Chromatic Saint mechanic-priest who maintains bodies, radios, and the trust of the community. Static teaches that repaired systems should show their repairs, because hidden damage serves sellers and tyrants. What Brother Static wants is to pass on what they know of healing, and that is still open.",
+    "concern": "Passing on healing knowledge so repairs stay visible, against sellers and tyrants who profit from hidden damage",
+    "goal": "brother-static-teaches",
+    "lead": "aspiration:ent:actors:brother-static:1"
+   },
+   "plain": {
+    "title": "What Brother Static Wants",
+    "text": "What Brother Static wants is to pass on what they know of healing. What matters to Brother Static: protect rejected bodies and identities"
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Brother Static",
+     "work": "Chromatic Saint mechanic-priest",
+     "description": "A Chromatic Saint mechanic-priest maintains bodies, radios, and community trust. He teaches that repaired systems should display their repairs because hidden damage serves sellers and tyrants.\n\nStatic sings calibration values during surgery, feeds waiting patients, and charges executives triple. He can translate technical uncertainty into mass care or accidentally turn Moth into an unquestionable god."
+    },
+    "ABOUT": "What Brother Static wants is to pass on what they know of healing.",
+    "CHAPTER": {
+     "n": 1,
+     "first": true,
+     "last": false
+    },
+    "OPEN": {
+     "O1": "What Brother Static wants is to pass on what they know of healing."
+    },
+    "GOALS": {
+     "G1": "Protect rejected bodies and identities",
+     "G2": "Teach somebody to mend a body without hiding the repair"
+    }
+   },
+   "sides": [],
+   "caused": false
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:brother-static",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 2,
+   "day": 30,
+   "ms": 9183,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Nobody to Teach",
+    "text": "Today Brother Static has found nobody to teach, so what they want to pass on about healing has to wait. It is still open.",
+    "concern": "",
+    "goal": "",
+    "lead": "aspiration:ent:actors:brother-static:1"
+   },
+   "plain": {
+    "title": "What Brother Static Wants",
+    "text": "Brother Static has found nobody to teach. What Brother Static wants is to pass on what they know of healing."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Brother Static",
+     "work": "Chromatic Saint mechanic-priest",
+     "description": "A Chromatic Saint mechanic-priest maintains bodies, radios, and community trust. He teaches that repaired systems should display their repairs because hidden damage serves sellers and tyrants.\n\nStatic sings calibration values during surgery, feeds waiting patients, and charges executives triple. He can translate technical uncertainty into mass care or accidentally turn Moth into an unquestionable god."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "30 days ago",
+      "title": "Repairs Left Showing",
+      "text": "Brother Static is a Chromatic Saint mechanic-priest who maintains bodies, radios, and the trust of the community. Static teaches that repaired systems should show their repairs, because hidden damage serves sellers and tyrants. What Brother Static wants is to pass on what they know of healing, and that is still open."
+     }
+    ],
+    "ABOUT": "What Brother Static wants is to pass on what they know of healing.",
+    "CONCERN": "Passing on healing knowledge so repairs stay visible, against sellers and tyrants who profit from hidden damage",
+    "CHAPTER": {
+     "n": 2,
+     "first": false,
+     "last": false
+    },
+    "HAPPENED": [
+     {
+      "means": "What Brother Static wants has to wait.",
+      "when": "today",
+      "lines": [
+       "Brother Static has found nobody to teach."
+      ]
+     }
+    ],
+    "OPEN": {
+     "O1": "What Brother Static wants is to pass on what they know of healing."
+    },
+    "WHAT_MATTERS_TO_THEM": "Teach somebody to mend a body without hiding the repair"
+   },
+   "sides": [],
+   "caused": false
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:brother-static",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 3,
+   "day": 32,
+   "ms": 23844,
+   "refusals": [
+    "'that has to be settled before they can pass anything on': BRIEF says the wait is on passing on what they know of healing (O1 and HAPPENED), not on passing on anything. Widening it to \"anything\" adds a scope BRIEF does not give."
+   ],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Waiting on Coin",
+    "text": "Yesterday what Brother Static wants to pass on about healing had to wait. The reason given is that they are short of coin. What they want is still open.",
+    "concern": "",
+    "goal": "",
+    "lead": "aspiration:ent:actors:brother-static:1"
+   },
+   "plain": {
+    "title": "What Brother Static Wants",
+    "text": "What Brother Static wants waits until something else is settled: they are short of coin. What Brother Static wants is to pass on what they know of healing."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Brother Static",
+     "work": "Chromatic Saint mechanic-priest",
+     "description": "A Chromatic Saint mechanic-priest maintains bodies, radios, and community trust. He teaches that repaired systems should display their repairs because hidden damage serves sellers and tyrants.\n\nStatic sings calibration values during surgery, feeds waiting patients, and charges executives triple. He can translate technical uncertainty into mass care or accidentally turn Moth into an unquestionable god."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "32 days ago",
+      "title": "Repairs Left Showing",
+      "text": "Brother Static is a Chromatic Saint mechanic-priest who maintains bodies, radios, and the trust of the community. Static teaches that repaired systems should show their repairs, because hidden damage serves sellers and tyrants. What Brother Static wants is to pass on what they know of healing, and that is still open."
+     },
+     {
+      "n": 2,
+      "told": "2 days ago",
+      "title": "Nobody to Teach",
+      "text": "Today Brother Static has found nobody to teach, so what they want to pass on about healing has to wait. It is still open."
+     }
+    ],
+    "ABOUT": "What Brother Static wants is to pass on what they know of healing.",
+    "CONCERN": "Passing on healing knowledge so repairs stay visible, against sellers and tyrants who profit from hidden damage",
+    "CHAPTER": {
+     "n": 3,
+     "first": false,
+     "last": false
+    },
+    "HAPPENED": [
+     {
+      "means": "What Brother Static wants has to wait.",
+      "when": "yesterday",
+      "lines": [
+       "What Brother Static wants waits until something else is settled: they are short of coin."
+      ]
+     }
+    ],
+    "OPEN": {
+     "O1": "What Brother Static wants is to pass on what they know of healing."
+    },
+    "WHAT_MATTERS_TO_THEM": "Teach somebody to mend a body without hiding the repair"
+   },
+   "sides": [],
+   "caused": false
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:brother-static",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 4,
+   "day": 63,
+   "ms": 8383,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "A Debt Comes First",
+    "text": "Today what Brother Static wants to pass on about healing has to wait, because they owe money. It waits until that is settled, and until then it is still open.",
+    "concern": "",
+    "goal": "",
+    "lead": "aspiration:ent:actors:brother-static:1"
+   },
+   "plain": {
+    "title": "What Brother Static Wants",
+    "text": "What Brother Static wants waits until something else is settled: they owe money. What Brother Static wants is to pass on what they know of healing."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Brother Static",
+     "work": "Chromatic Saint mechanic-priest",
+     "description": "A Chromatic Saint mechanic-priest maintains bodies, radios, and community trust. He teaches that repaired systems should display their repairs because hidden damage serves sellers and tyrants.\n\nStatic sings calibration values during surgery, feeds waiting patients, and charges executives triple. He can translate technical uncertainty into mass care or accidentally turn Moth into an unquestionable god."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "63 days ago",
+      "title": "Repairs Left Showing",
+      "text": "Brother Static is a Chromatic Saint mechanic-priest who maintains bodies, radios, and the trust of the community. Static teaches that repaired systems should show their repairs, because hidden damage serves sellers and tyrants. What Brother Static wants is to pass on what they know of healing, and that is still open."
+     },
+     {
+      "n": 2,
+      "told": "33 days ago",
+      "title": "Nobody to Teach",
+      "text": "Today Brother Static has found nobody to teach, so what they want to pass on about healing has to wait. It is still open."
+     },
+     {
+      "n": 3,
+      "told": "31 days ago",
+      "title": "Waiting on Coin",
+      "text": "Yesterday what Brother Static wants to pass on about healing had to wait. The reason given is that they are short of coin. What they want is still open."
+     }
+    ],
+    "ABOUT": "What Brother Static wants is to pass on what they know of healing.",
+    "CONCERN": "Passing on healing knowledge so repairs stay visible, against sellers and tyrants who profit from hidden damage",
+    "CHAPTER": {
+     "n": 4,
+     "first": false,
+     "last": false
+    },
+    "HAPPENED": [
+     {
+      "means": "What Brother Static wants has to wait.",
+      "when": "today",
+      "lines": [
+       "What Brother Static wants waits until something else is settled: they owe money."
+      ]
+     }
+    ],
+    "OPEN": {
+     "O1": "What Brother Static wants is to pass on what they know of healing."
+    },
+    "WHAT_MATTERS_TO_THEM": "Teach somebody to mend a body without hiding the repair"
+   },
+   "sides": [],
+   "caused": false
+  }
+ ]
+}

@@ -1,0 +1,231 @@
+{
+  "schema_version": 1,
+  "measurement": "RPG turn overhead without model time (WP-5.6)",
+  "revision": "c0807f1fa2dbd6030501e110dd0406842a5a5937",
+  "python": "3.11.12",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "database": "omnix_test_gw91",
+  "budget_p95_ms": 150,
+  "budget_statements_per_turn": 20,
+  "results": [
+    {
+      "state_kb_requested": 100,
+      "state_bytes": 377352,
+      "turns": 200,
+      "turn_request_ms": {
+        "p50": 122.8,
+        "p95": 184.1,
+        "max": 221.4
+      },
+      "turn_request_ms_by_50_turns": [
+        {
+          "p50": 112.1,
+          "p95": 173.7,
+          "max": 221.4
+        },
+        {
+          "p50": 125.6,
+          "p95": 175.5,
+          "max": 218.7
+        },
+        {
+          "p50": 123.1,
+          "p95": 180.4,
+          "max": 205.6
+        },
+        {
+          "p50": 124.6,
+          "p95": 193.2,
+          "max": 196.8
+        }
+      ],
+      "statements_by_50_turns": [
+        {
+          "p50": 31.0,
+          "p95": 32.0,
+          "max": 32.0
+        },
+        {
+          "p50": 35.5,
+          "p95": 40.0,
+          "max": 42.0
+        },
+        {
+          "p50": 34.0,
+          "p95": 36.0,
+          "max": 36.0
+        },
+        {
+          "p50": 34.0,
+          "p95": 35.0,
+          "max": 36.0
+        }
+      ],
+      "state_bytes_after": 593300,
+      "persist_foreground_turn_ms": {
+        "p50": 33.0,
+        "p95": 59.5,
+        "max": 87.3
+      },
+      "statements_per_turn": {
+        "p50": 34.0,
+        "p95": 37.0,
+        "max": 42.0
+      },
+      "wal_bytes_per_turn": {
+        "p50": 108104.0,
+        "p95": 272224.0,
+        "max": 881040.0
+      },
+      "model_calls_per_turn": 2.0
+    },
+    {
+      "state_kb_requested": 1024,
+      "state_bytes": 1050826,
+      "turns": 200,
+      "turn_request_ms": {
+        "p50": 124.9,
+        "p95": 204.3,
+        "max": 281.1
+      },
+      "turn_request_ms_by_50_turns": [
+        {
+          "p50": 115.4,
+          "p95": 181.5,
+          "max": 204.3
+        },
+        {
+          "p50": 127.5,
+          "p95": 195.9,
+          "max": 225.4
+        },
+        {
+          "p50": 126.8,
+          "p95": 213.0,
+          "max": 214.8
+        },
+        {
+          "p50": 126.7,
+          "p95": 238.3,
+          "max": 281.1
+        }
+      ],
+      "statements_by_50_turns": [
+        {
+          "p50": 31.0,
+          "p95": 32.0,
+          "max": 33.0
+        },
+        {
+          "p50": 35.5,
+          "p95": 40.0,
+          "max": 44.0
+        },
+        {
+          "p50": 34.0,
+          "p95": 36.0,
+          "max": 36.0
+        },
+        {
+          "p50": 34.0,
+          "p95": 35.0,
+          "max": 36.0
+        }
+      ],
+      "state_bytes_after": 1266774,
+      "persist_foreground_turn_ms": {
+        "p50": 33.1,
+        "p95": 77.5,
+        "max": 134.0
+      },
+      "statements_per_turn": {
+        "p50": 34.0,
+        "p95": 37.0,
+        "max": 44.0
+      },
+      "wal_bytes_per_turn": {
+        "p50": 101576.0,
+        "p95": 284760.0,
+        "max": 658736.0
+      },
+      "model_calls_per_turn": 2.0
+    }
+  ],
+  "world_tick": {
+    "requested_in_game_hours": 24,
+    "elapsed_seconds_given_to_resume": 86400,
+    "resume_catchup_tick_cap": 12,
+    "state_bytes": 385931,
+    "cases": {
+      "resume_turn": {
+        "runs": 20,
+        "ms": {
+          "p50": 95.6,
+          "p95": 175.9,
+          "max": 175.9
+        },
+        "statements": {
+          "p50": 42.0,
+          "p95": 42.0,
+          "max": 42.0
+        },
+        "clock_advance": {
+          "environment_minutes": {
+            "p50": 120.0,
+            "p95": 120.0,
+            "max": 120.0
+          },
+          "calendar_minutes": {
+            "p50": 0.0,
+            "p95": 0.0,
+            "max": 0.0
+          },
+          "simulation_ticks": {
+            "p50": 12.0,
+            "p95": 12.0,
+            "max": 12.0
+          }
+        },
+        "ticks_applied": null,
+        "http_statuses": [
+          200
+        ]
+      },
+      "wait_turn": {
+        "runs": 20,
+        "ms": {
+          "p50": 104.7,
+          "p95": 186.0,
+          "max": 186.0
+        },
+        "statements": {
+          "p50": 31.0,
+          "p95": 32.0,
+          "max": 32.0
+        },
+        "clock_advance": {
+          "environment_minutes": {
+            "p50": 10.0,
+            "p95": 10.0,
+            "max": 10.0
+          },
+          "calendar_minutes": {
+            "p50": 10.0,
+            "p95": 10.0,
+            "max": 10.0
+          },
+          "simulation_ticks": {
+            "p50": 1.0,
+            "p95": 1.0,
+            "max": 1.0
+          }
+        },
+        "ticks_applied": null,
+        "http_statuses": [
+          200
+        ]
+      }
+    },
+    "budget_p95_ms": 500
+  }
+}

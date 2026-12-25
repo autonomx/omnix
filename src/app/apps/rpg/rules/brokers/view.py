@@ -15,6 +15,7 @@ from app.apps.rpg.rules.brokers import board as Board
 from app.apps.rpg.rules.brokers import dealings as D
 from app.apps.rpg.rules.brokers import jobs as J
 from app.apps.rpg.rules.brokers import ladder as L
+from app.apps.rpg.rules.brokers import members as M
 from app.apps.rpg.rules.brokers import state as S
 from app.apps.rpg.rules.brokers import world as W
 
@@ -38,6 +39,22 @@ def _standing(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str
                      else f"{grade}: once the test is passed")
     return {"member": True, "grade": L.label(row, index),
             "standing": L.words(row, S.renown(simulation, broker_id), index), "promotion": promotion}
+
+
+def told_standing(simulation: Mapping[str, Any]) -> list[str]:
+    """Where the hero stands with each broker they know, for one who asks: their grade, or what joining still asks."""
+    lines = []
+    for row in W.brokers(simulation):
+        if not _known(simulation, row):
+            continue
+        held, name = _standing(simulation, row), W.name(row)
+        if held["member"]:
+            lines.append(f"With {name}, your {W.word(row, 'grade')} is {held['grade']!r}: {held['standing']}.")
+            continue
+        asks = M.joining_asks(simulation, row)
+        lines.append(f"You don't belong to {name}. To {W.word(row, 'join')} them you "
+                     + (f"still need {' and '.join(asks)}." if asks else "need only ask."))
+    return lines
 
 
 def _held(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[dict[str, Any]]:

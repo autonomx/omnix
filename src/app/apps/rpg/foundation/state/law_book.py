@@ -57,8 +57,9 @@ def _int(value: Any) -> int:
 
 def fine_outstanding(case: Mapping[str, Any]) -> int:
     """What is still owed on a case: assessed, less what was remitted and paid; never stored (section 8)."""
-    fine = _d(case.get("fine"))
-    return max(0, _int(fine.get("assessed")) - _int(fine.get("remitted")) - _int(fine.get("paid")))
+    fine = _d(case.get("fine"))  # ``warned``: let off by a warning before the case had a name (Q-902's guises)
+    return max(0, _int(fine.get("assessed")) - _int(fine.get("remitted")) - _int(fine.get("paid"))
+               - _int(case.get("warned")))
 
 
 def act(section: Mapping[str, Any], act_id: str) -> dict[str, Any]:
@@ -96,7 +97,7 @@ def _existing_case(section: Mapping[str, Any], law_id: str, incident_id: str) ->
 def act_committed(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
     if act(section, change.act_id):
         raise LawRefused(f"act {change.act_id} is already recorded")
-    row = change.model_dump(exclude={"type"})
+    row = change.model_dump(exclude={"type", *(name for name in ("doer", "guise") if not getattr(change, name))})
     row["decisions"] = [{**_d(item), "done": ""} for item in change.decisions]
     return _with(section, ACTS, change.act_id, row)
 
@@ -108,7 +109,8 @@ def act_noticed(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
     decisions = [_d(item) for item in row.get("decisions") or ()]
     if any(item.get("npc_id") == change.npc_id for item in decisions):
         raise LawRefused(f"{change.npc_id} has already decided about {change.act_id}")
-    decisions.append({"npc_id": change.npc_id, "decision": change.decision, "due": change.due, "done": ""})
+    decisions.append({"npc_id": change.npc_id, "decision": change.decision, "due": change.due, "done": "",
+                      **({"saw": change.saw} if change.saw else {})})
     return _with(section, ACTS, change.act_id, {**row, "decisions": decisions})
 
 
@@ -126,8 +128,22 @@ def decision_done(section: Mapping[str, Any], act_id: str, npc_id: str, done: st
     return _with(section, ACTS, act_id, {**row, "decisions": decisions})
 
 
+def decision_delayed(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
+    """A report still to be made, put off: once only (``put_off``)."""
+    row = act(section, change.act_id)
+    decisions = [_d(item) for item in row.get("decisions") or ()]
+    found = next((item for item in decisions if item.get("npc_id") == change.npc_id), None)
+    if found is None or found.get("done") or found.get("put_off") or found.get("decision") != "report_later":
+        raise LawRefused(f"{change.npc_id} has no report of {change.act_id} to put off")
+    found.update(due=_int(found.get("due")) + change.minutes, put_off=True)
+    return _with(section, ACTS, change.act_id, {**row, "decisions": decisions})
+
+
 def incident_known(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
-    if case(section, change.law_id, change.incident_id):
+    before = case(section, change.law_id, change.incident_id)
+    if before and change.guise and not before.get("guise") and not before.get("identified"):
+        return _with_case(section, change.law_id, change.incident_id, {**before, "guise": dict(change.guise)})
+    if before:
         raise LawRefused(f"case {change.incident_id} is already known")
     return _with_case(section, change.law_id, change.incident_id, {
         "incident_id": change.incident_id, "act_id": change.act_id, "kind": change.kind, "day": change.day,
@@ -135,7 +151,8 @@ def incident_known(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
         "how": change.how, "identified": False, "fine": {"assessed": 0, "base": 0, "remitted": 0, "paid": 0},
         "severity": 1, "bounty": "", "status": OPEN,
         # the law's notice, days relative to each reader's base (news-and-reputation.md, section 4)
-        **({"notice": dict(change.notice)} if getattr(change, "notice", None) else {})})
+        **({"notice": dict(change.notice)} if getattr(change, "notice", None) else {}),
+        **({"guise": dict(change.guise)} if change.guise else {})})
 
 
 def offence_identified(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
@@ -167,12 +184,22 @@ def fine_paid(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
 def fine_remitted(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
     row = _existing_case(section, change.law_id, change.incident_id)
     fine = _d(row.get("fine"))
+    if change.why == "warning" and not row.get("identified"):  # its own number: what is identified later keeps it
+        return _with_case(section, change.law_id, change.incident_id, {
+            **row, "warned": _int(row.get("warned")) + change.coins})
     room = max(0, _int(fine.get("assessed")) - _int(fine.get("base")) - _int(fine.get("remitted")))
     if not row.get("identified"):  # restitution before identification: what is assessed later starts remitted
         room = change.coins
-    elif change.why == "warning":  # talked down: at most what is outstanding
+    elif change.why in {"warning", "court"}:  # talked down, or a lesser finding: at most what is outstanding
         room = fine_outstanding(row)
     fine = {**fine, "remitted": _int(fine.get("remitted")) + min(room, change.coins)}
+    return _with_case(section, change.law_id, change.incident_id, {**row, "fine": fine})
+
+
+def fine_raised(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
+    row = _existing_case(section, change.law_id, change.incident_id)
+    fine = _d(row.get("fine"))
+    fine = {**fine, "assessed": _int(fine.get("assessed")) + change.coins, "base": _int(fine.get("base")) + change.coins}
     return _with_case(section, change.law_id, change.incident_id, {**row, "fine": fine})
 
 
@@ -209,7 +236,8 @@ def cases_compacted(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
         while len(summaries) > SUMMARIES_KEPT:
             oldest = summaries.pop(0)
             kind = str(oldest.get("kind") or "")
-            if oldest.get("status") not in {"cold", "returned"}:  # the counts are of identified offences
+            if oldest.get("status") not in {"cold", "returned", "acquitted"} and not oldest.get("unnamed"):  # the counts are of
+                # identified offences
                 counts[kind] = counts.get(kind, 0) + 1
         for kind, count in change.folded.items():
             counts[kind] = counts.get(kind, 0) + count
@@ -300,6 +328,8 @@ def apply(section: Mapping[str, Any], change: Any) -> dict[str, Any]:  # noqa: C
         return decision_done(section, change.act_id, change.npc_id, "reported")
     if kind == "decision_set_aside":
         return decision_done(section, change.act_id, change.npc_id, change.why or "set_aside")
+    if kind == "decision_delayed":
+        return decision_delayed(section, change)
     if kind == "incident_known":
         return incident_known(section, change)
     if kind == "offence_identified":
@@ -308,6 +338,8 @@ def apply(section: Mapping[str, Any], change: Any) -> dict[str, Any]:  # noqa: C
         return fine_paid(section, change)
     if kind == "fine_remitted":
         return fine_remitted(section, change)
+    if kind == "fine_raised":
+        return fine_raised(section, change)
     if kind == "offence_settled":
         return offence_settled(section, change)
     if kind == "bribe_taken":

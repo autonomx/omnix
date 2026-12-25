@@ -53,7 +53,7 @@ _CHOICES = (
     "when every ending reads facts written before it) sets none: its ways differ in what is told. "
 )
 _FIRST = prompt_template(
-    "rpg.game_master.director", "5",
+    "rpg.game_master.director", "7",
     "You are the game master of a role-playing campaign. A DIRECTOR wrote a BRIEF: the premise of a quest, or its "
     "whole story. Write the story it describes as a quest the hero can play, of exactly SIZE: its chapters, stages "
     "a chapter, ways a stage, endings, and at most its new people, places, items and creatures. The BRIEF is binding: "
@@ -79,7 +79,7 @@ _FIRST = prompt_template(
     "hero's choices for them. " + _HERO_RULE + _PEOPLE_RULE + "Reply with JSON only, shaped as this example: "
     "{{\"title\": \"...\", \"premise\": \"...\", \"stakes\": \"...\", \"truth\": \"...\", \"keeper\": \"npc id or key\", "
     "\"giver\": \"npc id or key\", \"reveal_stage\": 1, "
-    "\"people\": [{{\"key\": \"clerk\", \"name\": \"...\", \"description\": \"...\", \"role\": \"...\", \"location_id\": "
+    "\"people\": [{{\"key\": \"clerk\", \"name\": \"...\", \"pronouns\": \"she/her\", \"description\": \"...\", \"role\": \"...\", \"location_id\": "
     "\"place id or key\", \"schedule\": [{{\"from_hour\": 8, \"to_hour\": 20, \"location_id\": \"place id or key\", "
     "\"activity\": \"...\"}}]}}], \"places\": [{{\"key\": \"cellar\", \"name\": \"...\", \"description\": \"...\", "
     "\"roads\": [{{\"to\": \"place id or key\", \"travel_time\": \"20 minutes\"}}]}}], \"items\": [{{\"key\": "
@@ -99,7 +99,7 @@ _FIRST = prompt_template(
     "NOTE, when given, is the director's wish for this draft. " + ECONOMY_RULE + WORLD_DATA_RULE + "\nCONTEXT: ",
 )
 _NEXT = prompt_template(
-    "rpg.game_master.director_chapter", "3",
+    "rpg.game_master.director_chapter", "4",
     "You are the game master of a role-playing campaign, writing a DIRECTOR's quest a chapter at a time. STORY is the "
     "story so far: its cast (ids and keys), truth, opposition, endings and the chapters written. Write chapter "
     "CHAPTER: its stages only, of SIZE's stages a chapter and ways a stage, each stage a summary and its ways, each "

@@ -373,7 +373,8 @@ unique.
 **Who talks** (Q-434): **two people**, from those `routines.whereabouts` puts at the hero's place at the turn's end
 minute, awake (`crime.notice.asleep`, the one reader of sleep), within earshot. **The hero is never a speaker**: they are outside the pool, never given words (section
 8). Conversations of three are later work (section 13); in this version, a topic about **another person** present who
-would not be one of its two speakers isn't chosen, so no one is talked about in their hearing without a say. The hero
+would not be one of its two speakers isn't chosen, so no one is talked about in their hearing without a say; `news`, told in the third
+person, isn't chosen where anyone it is about is present, its two speakers included. The hero
 is the one exception: a `the_hero` topic is about the hero, and needs them present (they may listen, or join in). The
 speakers:
 
@@ -933,8 +934,8 @@ starvation count, the 7 days, the 3 hours a thread stays open, the 20 closed thr
 
 **Out of scope in this version:**
 
-- Eavesdropping: sneaking up on a private talk, plotting foes, secrets said in confidence. Later, with stealth; it
-  would be the one way overhearing gives a secret, under its own rules.
+- Eavesdropping: sneaking up on a private talk, plotting foes, secrets said in confidence. Built since by
+  stealth-and-intrigue.md (section 12); it is the one way overhearing gives a secret, under its own rules.
 - Distances and acoustics within a place: earshot is the place's `talk`.
 - Conversations away from the hero: people talking where the hero isn't makes nothing the hero could ever know.
 - Conversations that change the world: no one learns from another, agrees to anything, sells anything or falls out

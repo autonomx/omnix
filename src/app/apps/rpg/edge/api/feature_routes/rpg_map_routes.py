@@ -429,7 +429,8 @@ def _redesign(session: dict[str, Any], maps: Any, location_id: str, instructions
             scope=f"campaign:{MetaSection.from_document(session).campaign_id}", location_id=location_id,
             name=maps.place_name(location_id), description=maps.description(location_id),
             art_style=maps.atlas.art_style, genre=lore.genre if lore is not None else "", library=designs.library,
-            current=designs.designs.get(location_id), change=instructions, site=maps.site_kind(location_id))
+            current=designs.designs.get(location_id), change=instructions, site=maps.site_kind(location_id),
+            rooms=_added_rooms(session, location_id))
     except RedesignRefused as exc:
         status = 503 if str(exc) == "no_design_model" else 409
         raise HTTPException(status_code=status, detail={"ok": False, "error": str(exc)}) from exc
@@ -452,7 +453,11 @@ def _register_world_atlas_routes(router: APIRouter) -> None:
     @router.post("/api/rpg/worlds/{world_id}/map-atlas/adopt", response_model=RpgWorldMapAtlasResponse,
                  tags=["rpg-world"])
     def rpg_adopt_world_map_atlas(world_id: str) -> dict[str, Any]:
-        return _atlas_call(lambda: atlas.adopt_world_atlas(world_id))
+        from app.apps.rpg.genesis.worlds.scenery_authoring import request_world_scenery
+
+        adopted = _atlas_call(lambda: atlas.adopt_world_atlas(world_id))
+        request_world_scenery(world_id)  # with its maps, once; off this request
+        return adopted
 
     @router.post("/api/rpg/worlds/{world_id}/map-atlas/discard", response_model=RpgWorldMapAtlasResponse,
                  tags=["rpg-world"])
@@ -548,8 +553,17 @@ def _project_overlay_payload(session: dict[str, Any], definition: Any, overlay: 
     markers = project_living_map_markers(session, definition)
     living = project_living_map_state(session, definition)
     politics = _map_politics(session)
+    nature = _map_nature(session)
     return {**merge_living_overlay_payload(payload, markers.markers, living), "lines": _map_lines(session),
-            **({"politics": politics} if politics else {})}
+            **({"politics": politics} if politics else {}), **({"nature": nature} if nature else {})}
+
+
+def _map_nature(session: dict[str, Any]) -> dict[str, Any]:
+    """The floods, wildfires, closed roads and burnt ground the hero knows of (living-nature.md, section 8)."""
+    from app.apps.rpg.foundation.state.access import simulation_state_of
+    from app.apps.rpg.world.nature_map import on_the_map
+
+    return on_the_map(simulation_state_of(session) or {})
 
 
 def _map_politics(session: dict[str, Any]) -> dict[str, Any]:
@@ -562,6 +576,7 @@ def _map_politics(session: dict[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.rules.politics import government
     from app.apps.rpg.rules.politics import state as S
     from app.apps.rpg.rules.politics import war
+    from app.apps.rpg.rules.unfound import open_places
 
     simulation = simulation_state_of(session) or {}
     if not S.has_politics(simulation):
@@ -570,8 +585,8 @@ def _map_politics(session: dict[str, Any]) -> dict[str, Any]:
     polities = S.polities(simulation)
     colour = {pid: index for index, pid in enumerate(sorted(polities))}
     name = {pid: str(row.get("name") or pid) for pid, row in polities.items()}
-    scopes = sorted({*(world.get("locations") or {}), *(str(row.get("region_id") or "") for row in
-                                                        (world.get("locations") or {}).values() if row)} - {""})
+    places = open_places(world)
+    scopes = sorted({*places, *(str(row.get("region_id") or "") for row in places.values())} - {""})
     sovereigns, occupied = {}, {}
     for scope in scopes:
         pid, by = A.sovereign_of(simulation, scope), A.occupier_of(simulation, scope)
@@ -708,6 +723,7 @@ def _design_when_first_drawn(session: dict[str, Any], maps: Any, map_id: str) ->
     (Q-16); the role's plan stands in until it is ready."""
     location_id = maps.designable(map_id)
     if not location_id:
+        _design_added_rooms(session, maps, map_id)
         return
     from app.apps.rpg.foundation.state.sections import MetaSection, WorldSection
     from app.apps.rpg.genesis.worlds.map_atlas_source import campaign_map_inputs
@@ -725,9 +741,35 @@ def _design_when_first_drawn(session: dict[str, Any], maps: Any, map_id: str) ->
             world_id=WorldSection.from_document(session).world_id, scope=scope, location_id=location_id,
             name=maps.place_name(location_id), description=maps.description(location_id),
             art_style=maps.atlas.art_style, genre=lore.genre if lore is not None else "", library=designs.library,
-            site=maps.site_kind(location_id))
+            site=maps.site_kind(location_id), rooms=_added_rooms(session, location_id))
     except Exception:  # noqa: BLE001 - asking for a design never fails the map it was asked from
         _LOGGER.warning("rpg_interior_design_not_requested map=%s", map_id, exc_info=True)
+
+
+def _added_rooms(session: dict[str, Any], location_id: str) -> list[str]:
+    from app.apps.rpg.foundation.state import access as sections
+    from app.apps.rpg.rules.places import rooms
+
+    return rooms.by_place(sections.simulation_state_of(session)).get(location_id, [])
+
+
+def _design_added_rooms(session: dict[str, Any], maps: Any, map_id: str) -> None:
+    """A building of the hero's that had a room added since its inside was designed is designed once more, with it
+    (building-and-places.md, 9.1). Until that is ready, or where nothing can be asked, the design it has stands."""
+    from app.apps.rpg.rules.places.rooms import called
+
+    location_id = maps.redesignable(map_id)
+    added = _added_rooms(session, location_id) if location_id else []
+    if not added:
+        return
+    try:
+        designs = _interior_designs(session)
+        if designs is None or location_id not in designs.designs or set(added) <= designs.rooms.get(location_id, frozenset()):
+            return
+        new = [room for room in added if room not in designs.rooms.get(location_id, frozenset())]
+        _redesign(session, maps, location_id, f"Built onto it since: {called(new)}. Keep the rest as it is.")
+    except Exception:  # noqa: BLE001 - as above: also HTTPException, for no model or a design on its way
+        _LOGGER.info("rpg_added_rooms_not_designed map=%s", map_id)
 
 
 def _drawn_overlay(session: dict[str, Any], map_id: str) -> tuple[Any, Any] | None:
@@ -759,7 +801,12 @@ def _grid_standing(session: dict[str, Any], map_id: str, ground: Any = None) -> 
     from app.apps.rpg.session.turn.tactical import map_for_turn
     from app.apps.rpg.world.map_interior_grid import drawn_grid_map_id
     from app.apps.rpg.world.map_people import GridStanding
-    from app.apps.rpg.world.tactical_spatial import foes_on_grid, hero_on_map, people_on_grid
+    from app.apps.rpg.world.tactical_spatial import (
+        fighters_on_grid,
+        hero_on_map,
+        in_the_fight_on_grid,
+        people_on_grid,
+    )
 
     campaign_id = MetaSection.from_document(session).campaign_id
     current = str(dict(session.get("state") or {}).get("current_map_instance_id") or "")
@@ -776,16 +823,21 @@ def _grid_standing(session: dict[str, Any], map_id: str, ground: Any = None) -> 
     combat = combat if isinstance(combat, dict) else {}
     participants = combat.get("participants") if isinstance(combat.get("participants"), dict) else {}
     hero_id = hero_on_map(campaign_id)
-    seen = foes_on_grid(snapshot, combat)
+    seen = fighters_on_grid(snapshot, combat)
     hero = next((actor.cell for actor in seen.actors if actor.actor_id == hero_id), None)
-    foes = tuple((actor.actor_id, str(dict(participants.get(actor.actor_id) or {}).get("name") or "Foe"), actor.cell)
-                 for actor in seen.actors if actor.actor_id in participants)
+    rows = {actor.actor_id: dict(participants.get(actor.actor_id) or {}) for actor in seen.actors
+            if actor.actor_id in participants}
+    foes = tuple((actor.actor_id, str(rows[actor.actor_id].get("name") or "Foe"), actor.cell)
+                 for actor in seen.actors if rows.get(actor.actor_id, {}).get("side") == "enemy")
+    friends = tuple((actor.actor_id, str(rows[actor.actor_id].get("name") or "Friend"), actor.cell)
+                    for actor in seen.actors if rows.get(actor.actor_id, {}).get("side") not in {None, "enemy"})
     people: tuple[tuple[str, tuple[int, int]], ...] = ()
     if ground is not None:  # the grid's own rule places the people present (as the play screen's grid shows them)
         placed = people_on_grid(definition, seen, simulation, sections.runtime_state_of(session) or {})
         people = tuple((actor.actor_id, actor.cell) for actor in placed.actors
                        if actor.actor_id != hero_id and actor.actor_id not in participants)
-    return GridStanding(hero=hero, foes=foes, fight=combat.get("active") is True, people=people)
+    return GridStanding(hero=hero, foes=foes, fight=combat.get("active") is True, friends=friends,
+                        away=frozenset(in_the_fight_on_grid(simulation)), people=people)
 
 
 def _map_action_request(raw: object) -> MapActionRequest:

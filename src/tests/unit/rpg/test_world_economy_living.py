@@ -170,13 +170,13 @@ def test_the_direction_call_offers_economic_events_only_with_an_economy_and_drop
     simulation = doc["simulation_state"]
     assert "gm_economic_event" in direction_call._kinds(simulation)
     told = direction_call._economy(simulation)
-    assert told["event_kinds"] == sorted(events.KINDS) and told["regions"]
+    assert told["event_kinds"] == sorted(set(events.KINDS) - set(events.OF_NATURE)) and told["regions"]
     kept, dropped = direction_call.checked(doc, [
         {"kind": "gm_economic_event", "payload": {"kind": "fire", "place": CITY, "told": "Smoke over the roofs."}},
         {"kind": "gm_economic_event", "payload": {"kind": "flood", "place": CITY}},
         {"kind": "gm_economic_event", "payload": {"kind": "fire", "place": "location:nowhere"}}])
     assert [row["payload"]["kind"] for row in kept] == ["fire"]
-    assert dropped == ["gm_economic_event: no such economic event", "gm_economic_event: no such place in the economy"]
+    assert dropped == ["gm_economic_event: no flood can begin there", "gm_economic_event: no such place in the economy"]
     bare = {**simulation, "world_economy": {}}
     assert "gm_economic_event" not in direction_call._kinds(bare) and direction_call._economy(bare) == {}
 
@@ -262,6 +262,70 @@ def test_price_news_is_told_as_the_past_with_its_age_and_forgotten_in_time() -> 
     assert outcome is not None and any(text.startswith("Word from") for text in outcome.lines)
     simulation["world_economy"][B.COUNTERS][story.NEWS][CITY][VILLAGE]["day"] = today - F.NEWS_KEPT_DAYS - 1
     assert story.news_line(simulation, CITY) == ""
+
+
+def test_a_worlds_own_wares_by_place_are_what_its_towns_trade() -> None:
+    """The Vesper-9 playthrough: five districts of one city made every ware alike, so each held the same stock at the
+    same price, and no caravan ever set out. A world says what each place makes and how rich it is (section 25)."""
+    from app.apps.rpg.genesis.worlds.world_play_sections import parse_play_sections
+
+    towns = {"locations": {name: _place(name, "town") for name in ("market", "east")},
+             "routes": [{"id": "road:east", "from": "market", "to": "east", "travel_time": "1 day"}]}
+    model, book, stands = _founded(towns)
+    assert not economy_world.advance(model, book, 1, 90, stands).get(B.CARAVANS)
+    sections, findings = parse_play_sections({"economy": {"settlements": [
+        {"settlement": "market", "makes": ["cloth", "luxury"]},
+        {"settlement": "east", "wealth": "poor", "makes": ["tools", "medicine"]},
+        {"settlement": "east", "makes": ["swords"]}]}})
+    assert [finding.split(":")[1] for finding in findings] == ["economy.settlements[2]"]
+    rows = [row.model_dump(mode="json", exclude_none=True) for row in sections.settlements]
+    model, book, stands = _founded({**towns, markets.WORLD_SETTLEMENTS: rows})
+    market, east = model["settlements"]["market"], model["settlements"]["east"]
+    assert market["received"] == ["medicine", "tools"] and "maker:market:goods:tools" not in model["holders"]
+    assert (market["class"], east["class"], east["received"]) == ("common", "poor", ["cloth"])  # the poor buy no luxury
+    after = economy_world.advance(model, book, 1, 90, stands)
+    assert after["ledger"][B.LEDGER_TRIPS]["caravan_arrived"] > 0 and after[B.COUNTERS][story.NEWS]
+
+
+def test_a_trader_can_say_what_the_market_makes_and_what_its_neighbours_buy_in() -> None:
+    simulation = _at(CITY)["simulation_state"]
+    market_trade.model_of(simulation)["routes"] = {f"route:{VILLAGE}|{CITY}": {"a": VILLAGE, "b": CITY, "days": 2}}
+    told = " ".join(story.trade_told(simulation))
+    assert "(costs " in told and ", sells for " in told
+    assert told.startswith("Trade goods in ") and "Made here: " in told and "Starfall Village, 2 days off by caravan, makes " in told
+    assert "No caravan has brought word of prices elsewhere lately." in told
+    assert story.trade_told(_at("location:nowhere")["simulation_state"]) == ["There is no market here to trade in."]
+    book = market_trade.book_of(simulation)
+    book[B.CARAVANS] = {"caravan:1": {"state": "travelling", "origin": CITY, "destination": VILLAGE, "load": {"goods:cloth": 6},
+                                      "departed": market_trade.today(simulation)}}
+    assert "A caravan left here for Starfall Village today with 6 " in " ".join(story.trade_told(simulation))
+    assert story.goods_priced(simulation, "What does cloth sell for here?") == ("goods:cloth",)
+    for text in ("What do you know of cloth?", "I sell the cloth here.", "How much for a cloth cap?"):
+        assert story.goods_priced(simulation, text) == (), text
+    [line] = story.trade_told(simulation, only=("goods:cloth",))
+    assert "cloth (" in line and "sells for" in line and "Made here" not in line
+    alone = story.trade_told(simulation, caravans=True)  # "Are there any caravans on the road?" got every price too
+    assert len(alone) == 2 and alone[0].startswith("A caravan left here for Starfall Village today with 6 ")
+    book[B.CARAVANS] = {}
+    assert story.trade_told(simulation, caravans=True)[0] == "No caravan is on the road to or from here today."
+    assert story.asked_of_caravans("Are there any caravans on the road?") and story.asked_of_caravans("When is the next caravan due?")
+    assert not story.asked_of_caravans("What goods could I send by caravan for a profit?")
+    for text in ("Which caravans run through here?", "What goods are cheap here that I could sell for a profit in another district?",
+                 "Which trade goods does the next town want?"):
+        assert story.asked_of_trade(text), text
+    for text in ("I sell the goods in the next town.", "Do you sell food?", "What do you know of the other district?"):
+        assert not story.asked_of_trade(text), text
+
+
+def test_where_a_thing_is_sold_or_hired_names_who_here_has_it() -> None:
+    simulation = _at(CITY)["simulation_state"]
+    cloth = trade.where_sold(simulation, "Where can I buy some cloth?")
+    assert cloth and all("cloth" in offer for offer in cloth)
+    assert "offers: Cloth (" in " ".join(trade.offers_told(simulation, cloth))
+    mule = trade.where_sold(simulation, "Who hires out a pack mule for a day?")
+    assert all("hire" in offer for offer in mule)
+    for text in ("Where can I hire some cloth?", "I buy some cloth.", "Where can I find a dragon?", "Is the cloth good?"):
+        assert trade.where_sold(simulation, text) == (), text
 
 
 def test_caravans_carry_the_word_of_their_origins_prices() -> None:

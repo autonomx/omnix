@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { RpgMapDefinition } from './api/rpgMapClient';
 import drawnFixture from './mapArt/drawnMaps.fixture.json';
 import { RpgWorldRail } from './RpgWorldRail';
-import { previewHere, previewJobs, previewSessionSummary, previewWorldStateRows } from './rpgUiPreview';
+import { previewHere, previewJobs, previewSessionSummary, previewWorldStateRows } from '../../test/rpgUiFixtures';
 import { renderWithProviders } from '../../test/renderWithProviders';
 
 const drawn = drawnFixture as unknown as Record<'interior' | 'region' | 'world', RpgMapDefinition>;
@@ -11,7 +11,7 @@ const drawn = drawnFixture as unknown as Record<'interior' | 'region' | 'world',
 const baseProps = {
   autoplayRunning: false,
   autoplayStatusLabel: 'Autoplay off',
-  checkpointSummary: { label: 'Latest checkpoint', detail: 'checkpoint-001.json', source: 'live' as const },
+  checkpointSummary: { label: 'Latest checkpoint', detail: 'checkpoint-001.json' },
   developerTools: true, // the jobs card is a developer panel
   isAutoplayPending: false,
   isRefreshingJobs: false,
@@ -98,7 +98,7 @@ describe('RpgWorldRail', () => {
       return new Response('not found', { status: 404 });
     }));
     try {
-      renderWithProviders(<RpgWorldRail {...baseProps} selectedSessionSummary={{ ...previewSessionSummary, id: 'session:live', location: 'The Rust Club', source: 'live' }} />);
+      renderWithProviders(<RpgWorldRail {...baseProps} selectedSessionSummary={{ ...previewSessionSummary, id: 'session:live', location: 'The Rust Club' }} />);
       const card = screen.getByRole('region', { name: 'Map' });
       expect(await within(card).findByRole('img', { name: 'Map of The Rust Club' })).toHaveAttribute('data-map-id', drawn.interior.map_id);
       const world = within(card).getByRole('button', { name: 'Show the map around this place' });
@@ -140,8 +140,8 @@ describe('RpgWorldRail', () => {
       <RpgWorldRail
         {...baseProps}
         jobCards={[
-          { id: 'job-1', title: 'rpg.turn.1', status: 'Completed', progress: 100, detail: 'First job', source: 'live' },
-          { id: 'job-2', title: 'rpg.turn.2', status: 'Completed', progress: 100, detail: 'Second job', source: 'live' },
+          { id: 'job-1', title: 'rpg.turn.1', status: 'Completed', progress: 100, detail: 'First job' },
+          { id: 'job-2', title: 'rpg.turn.2', status: 'Completed', progress: 100, detail: 'Second job' },
           {
             id: 'job-3',
             title: 'rpg.report.last10',
@@ -149,9 +149,8 @@ describe('RpgWorldRail', () => {
             progress: 66,
             detail: 'Report job retained in job history',
             errorDetail: 'Last 10 turn report failed before ZIP creation.',
-            source: 'live',
           },
-          { id: 'job-4', title: 'rpg.turn.4', status: 'Queued', progress: 0, detail: 'Fourth job', source: 'live' },
+          { id: 'job-4', title: 'rpg.turn.4', status: 'Queued', progress: 0, detail: 'Fourth job' },
         ]}
         rpgJobCount={4}
       />,
@@ -203,11 +202,21 @@ describe('RpgWorldRail', () => {
     expect(people.getByRole('button', { name: 'Tamsin' }).querySelector('svg')).toBeNull();
   });
 
+  it('says how a person here is ill, and nothing of the well', () => {
+    const talkTo = [{ id: 'npc:osk', name: 'Osk', ailing: 'feverish and weak' }, { id: 'npc:wen', name: 'Wen' },
+      { id: 'npc:mira', name: 'Mira', ailing: 'ill with a fever' }];
+    renderWithProviders(<RpgWorldRail {...baseProps} here={{ ...previewHere, talkTo }} />);
+    expect(screen.getByText('Osk is feverish and weak')).toBeInTheDocument();
+    expect(screen.getByText('Mira is ill with a fever')).toBeInTheDocument();
+    expect(screen.queryByText(/Wen is /)).toBeNull();
+  });
+
   it('lists what a person here remembers of the hero, read-only', () => {
     const here = {
       people: ['Brother Static', 'Nadi Vale'], exits: [],
       talkTo: [{ id: 'npc:static', name: 'Brother Static', remembers: [
         { id: 'memory:9:npc:static:said0', day: 4, text: 'The hero promised to find my brother.', promise: 'open' },
+        { id: 'memory:3:npc:static:said0', day: 2, text: 'The hero promised me a sword.', promise: 'void' },
         { id: 'memory:2:npc:static:gift', day: 1, text: 'The hero gave me Lantern Bread.' },
       ] }, { id: 'npc:nadi', name: 'Nadi Vale' }],
     };
@@ -216,10 +225,17 @@ describe('RpgWorldRail', () => {
     const list = screen.getByRole('list', { name: 'What Brother Static remembers of you' });
     expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'Day 4The hero promised to find my brother. (promise still open)',
+      'Day 2The hero promised me a sword. (promise came to nothing)',
       'Day 1The hero gave me Lantern Bread.',
     ]);
     expect(within(list).queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByText('What Nadi Vale remembers')).not.toBeInTheDocument();
+  });
+
+  it('says which name the hero has given somebody here', () => {
+    const here = { people: ['Tam'], exits: [], talkTo: [{ id: 'npc:tam', name: 'Tam', toldName: 'Wren' }] };
+    renderWithProviders(<RpgWorldRail {...baseProps} developerTools={false} here={here} />);
+    expect(screen.getByText('You have told Tam you are Wren.')).toBeInTheDocument();
   });
 
   it('shows what a person has heard of the hero and what people say of them, as hearsay', () => {

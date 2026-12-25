@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { latestNarration, RpgStoryScene } from './RpgStoryScene';
 import { getRpgTurnUiEntries, resetRpgTurnUiStoreForTests, beginRpgTurnUiSubmission, completeRpgTurnUiSubmission } from './rpgTurnUiStore';
-import { previewHeroSummary, previewSessionSummary } from './rpgUiPreview';
+import { previewSessionSummary } from '../../test/rpgUiFixtures';
 
 const TURN = 'interaction:4';
 const PATH = `/api/rpg/sessions/live/turns/${TURN}/takes`;
@@ -71,8 +71,8 @@ describe('RpgTakes', () => {
   });
 
   const play = () => renderWithProviders(
-    <RpgStoryScene heroSummary={previewHeroSummary} recentEvents={[]}
-      selectedSessionSummary={{ ...previewSessionSummary, id: 'live', source: 'live' }} storyMessages={[]}>
+    <RpgStoryScene recentEvents={[]}
+      selectedSessionSummary={{ ...previewSessionSummary, id: 'live' }} storyMessages={[]}>
       <span />
     </RpgStoryScene>,
   );

@@ -1,5 +1,6 @@
-import { NOT_TRACKED } from './rpgUiPreview';
-import type { RpgSession, RpgStatPreview } from './rpgUiTypes';
+import type { RpgConditionPreview, RpgSession, RpgStatPreview } from './rpgUiTypes';
+
+export const NOT_TRACKED = 'Not tracked yet';
 
 export function getEnvironmentSnapshot(session: RpgSession | undefined): Record<string, unknown> | undefined {
   const state = recordValue(session?.state);
@@ -17,6 +18,15 @@ export function emptyStat(label: string, tone: RpgStatPreview['tone']): RpgStatP
 
 export function emptyHeroStats(): RpgStatPreview[] {
   return [emptyStat('HP', 'danger'), emptyStat('Stamina', 'success'), emptyStat('Mana', 'mana')];
+}
+
+/** A body's conditions as the server words them (disease-and-medicine.md, 9): what hurts or ails it, and which of them
+ * is a grave illness. */
+export function conditionsOf(value: unknown): RpgConditionPreview[] {
+  return firstArray(value).flatMap((row) => {
+    const label = firstString(recordValue(row)?.label);
+    return label ? [{ label, ...(recordValue(row)?.stage === 'grave' ? { grave: true } : {}) }] : [];
+  });
 }
 
 export function getPlayerRecord(session: RpgSession | undefined): Record<string, unknown> | undefined {

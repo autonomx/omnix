@@ -73,8 +73,9 @@ arc of their own.
 - **Fights** (`rules/combat/fight.py`): companions take part in the initiative order and fight with their calling's
   numbers (a scout or a guard as a fighter, a guide as the hardy). The damage setting applies to blows on them. If
   the hero is defeated, companions who are there end up `battered`. A win together gives each companion still
-  standing `RegardChanged(+2, "fought_beside")`. `guard` and `flank` are the only orders the fight reads.
-- **Orders** (`ORDERS`): watch, guard, stay, follow, scout and flank. No rule reads watch, stay or scout. "Wait here"
+  standing `RegardChanged(+2, "fought_beside")`. The fight reads `guard`, `flank` and `back` ("hang back", added
+  after the Vesper-9 playthrough); see fight-tactics.md, section 8.
+- **Orders** (`ORDERS`): watch, guard, stay, follow, scout, flank and back. No rule reads watch, stay or scout. "Wait here"
   is stored, but `rules/routines` keeps every companion with the hero.
 - **Talk** (real-people.md, Q-138): a companion is always `friendly`. They ask nothing, share facts others would sell,
   know all of the hero's quests and never react to a threat. Routines and the main story treat them as protected.
@@ -165,6 +166,10 @@ manner today), then these, from the campaign alone:
 | The author marks them `recruitable: never`, or `story` and no story has asked yet | refuse, `not_their_road` |
 | Their bond would start in `leaving` (trust below −15) | refuse, `not_you` |
 | All active slots are taken (section 3, "Party size") | refuse, `party_full` (no turn) |
+
+Someone who already travels with the hero isn't asked again: "come with me" on the way somewhere is the journey.
+A companion is told they travel with the hero and how the party stands. Asked how everyone is, the hero hears of the
+whole party's health.
 
 A reason they share (an open quest of the hero's matching their goals or interests) is **already** in the
 disposition's willingness (its goal-topic +2). It is not counted again here.
@@ -439,7 +444,8 @@ two or more. It shows on the dice (dice.md) as a named bonus ("+1 Ines").
   Witnesses gain a `saw` memory (through `people_memory.witnessed`), and their personal story and any romance close.
 - **Wages:** a hireling's wage is paid at each day's start from the purse (`CompanionPaid`), once for **each** day
   boundary a turn crosses (a three-day journey pays three times). With not enough coin, the hireling warns once
-  ("Tomorrow, or I'm gone") and leaves at the next boundary.
+  ("Tomorrow, or I'm gone") and leaves at the next boundary. Paying them what they are owed before it answers the
+  warning (`rules/party/upkeep.py` `pay_what_is_owed`); the bond the missed day cost stays lost.
 
 ### 5. Growth: level, path and gear (Q-166, Q-167)
 
@@ -497,7 +503,9 @@ the committed reason (never a canned line while the model is up, per the owner's
 
 Each member has one **personal story**: a short thread (2 to 4 steps) from their bio, wants and public goals.
 
-- **Authored:** a world can attach a quest to a person as `personal_story`.
+- **Authored:** a world can attach a quest to a person as `personal_story`. If a world fact rules that quest out for good
+  (an effect `closes` it, or its `forbids` hold) before it is offered, the person counts as having none, and the game
+  master may write one.
 - **Written:** otherwise the game master writes it the first time the member's bond reaches `friend`. It uses director
   quests' writer and checks (director-quests.md), with a **brief built by code** from the member's public profile, so
   no player or author brief is needed. Unlike a director quest, it **honours the author's switch** for game-master
@@ -1140,6 +1148,14 @@ D. **Combat depth**, after step 4, once fights with a levelled party have been p
 
 Each step ships with its scenarios and the focused tests. Steps 1, 2 and 6 run the full RPG gate, and so do step C's
 part 2 and step D.
+
+## Since the improvements after Vesper-9 (2026-12-24)
+
+- **Food and water come round to everybody** (`rules/survival.py`): over each stretch of time the hero and the members
+  with them eat and drink from one pack, each when they need to, and a member is not left thirsty beside a full skin.
+- **Running short is said in time** (`rules/party/supplies.py`): once when food or water is low for the party, and once
+  when it is gone. It is said again only after the party has filled up past the mark. A hero alone is told nothing: the
+  needs on their own sheet say it.
 
 ## Out of scope
 

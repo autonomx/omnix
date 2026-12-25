@@ -475,7 +475,7 @@ class InteractionsSection(Section):
 
     PATHS = tuple(("runtime_state", key) for key in (
         "interaction_timeline", "interaction_seq", "state_revision", "recent_interactions", "last_interaction",
-        "interaction_lifecycles", "interaction_id_by_turn"))
+        "interaction_lifecycles", "interaction_id_by_turn", "turns_left_behind"))
 
     sequence: int = 0
     revision: int = 0
@@ -532,6 +532,19 @@ class LaterFactsSection(Section):
     @classmethod
     def from_document(cls, document: Mapping[str, Any]) -> LaterFactsSection:
         return cls(later_facts=_mapping(read_path(document, ("simulation_state", "later_facts"))))
+
+
+class PlaceWorksSection(Section):
+    """The world's buildings since the campaign began (docs/rpg/design/building-and-places.md, section 14); written by
+    its changes alone (``foundation/state/places_book.py``)."""
+
+    PATHS = (("simulation_state", "place_works"),)
+
+    place_works: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> PlaceWorksSection:
+        return cls(place_works=_mapping(read_path(document, ("simulation_state", "place_works"))))
 
 
 class DirectionSection(Section):
@@ -623,6 +636,24 @@ class PassageSection(Section):
         held = _mapping(read_path(document, ("simulation_state", "passage")))
         return cls(trip=_mapping(held.get("trip")), next_ride_number=max(1, _int(held.get("next_ride_number"), 1)),
                    extensions=_split(held, {"trip", "next_ride_number"}))
+
+
+class PowersSection(Section):
+    """What the campaign's powers left behind (docs/rpg/design/powers.md, section 12): the ones the party found, the
+    trails its uses left with the owners of places, who knows of them, and the laws against a source the hero knows."""
+
+    PATHS = (("simulation_state", "powers"),)
+
+    found: dict[str, Any] = Field(default_factory=dict)
+    trails: dict[str, Any] = Field(default_factory=dict)
+    known: dict[str, Any] = Field(default_factory=dict)
+    told: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> PowersSection:
+        held = _mapping(read_path(document, ("simulation_state", "powers")))
+        named = {key: _mapping(held.get(key)) for key in ("found", "trails", "known", "told")}
+        return cls(**named, extensions=_split(held, set(named)))
 
 
 class BrokersSection(Section):
@@ -768,6 +799,45 @@ class AspirationsSection(Section):
         return cls(aspirations=_mapping(read_path(document, ("simulation_state", "aspirations"))))
 
 
+class LifeStoriesSection(Section):
+    """The life story the player follows, those put aside and those over (docs/rpg/design/life-stories.md, section 4),
+    with what the hero hasn't heard of in them; written by its changes alone (``foundation/state/life_stories_book.py``)."""
+
+    PATHS = (("simulation_state", "life_stories"),)
+
+    life_stories: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> LifeStoriesSection:
+        return cls(life_stories=_mapping(read_path(document, ("simulation_state", "life_stories"))))
+
+
+class HealthSection(Section):
+    """Outbreaks, the world's people's illnesses, and what healers gave today (docs/rpg/design/disease-and-medicine.md,
+    section 10); written by its changes alone (``foundation/state/health_book.py``)."""
+
+    PATHS = (("simulation_state", "health"),)
+
+    health: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> HealthSection:
+        return cls(health=_mapping(read_path(document, ("simulation_state", "health"))))
+
+
+class NatureSection(Section):
+    """What the land does: the signs of creatures on the move, floods and wildfires (docs/rpg/design/living-nature.md,
+    section 6); written by its changes alone (``foundation/state/nature_book.py``). Never sent as it stands."""
+
+    PATHS = (("simulation_state", "nature"),)
+
+    nature: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> NatureSection:
+        return cls(nature=_mapping(read_path(document, ("simulation_state", "nature"))))
+
+
 class HomesSection(Section):
     """Where the world's people live now and the goods they hold (docs/rpg/design/lives-that-change.md, section 3;
     undertakings.md, Q-720); written by its changes alone (``foundation/state/homes_book.py``)."""
@@ -779,6 +849,58 @@ class HomesSection(Section):
     @classmethod
     def from_document(cls, document: Mapping[str, Any]) -> HomesSection:
         return cls(homes=_mapping(read_path(document, ("simulation_state", "homes"))))
+
+
+class CraftsSection(Section):
+    """The hero's trades (docs/rpg/design/professions.md, section 10): levels, patterns, what was made, the grounds worked
+    (``foundation/state/crafts_book.py``). Absent until first used."""
+
+    PATHS = (("simulation_state", "crafts"),)
+
+    crafts: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> "CraftsSection":
+        return cls(crafts=_mapping(read_path(document, ("simulation_state", "crafts"))))
+
+
+class FindsSection(Section):
+    """What the hero read, and the old stories they came upon (docs/rpg/design/finds-and-old-stories.md, section 7;
+    ``foundation/state/finds_book.py``). Absent until first used."""
+
+    PATHS = (("simulation_state", "finds"),)
+
+    finds: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> "FindsSection":
+        return cls(finds=_mapping(read_path(document, ("simulation_state", "finds"))))
+
+
+class LeisureSection(Section):
+    """Games, wagers and contests (docs/rpg/design/leisure.md, section 3; ``foundation/state/leisure_book.py``)."""
+
+    PATHS = (("simulation_state", "leisure"),)
+
+    leisure: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> LeisureSection:
+        return cls(leisure=_mapping(read_path(document, ("simulation_state", "leisure"))))
+
+
+class IntrigueSection(Section):
+    """What the hero hides (docs/rpg/design/stealth-and-intrigue.md, section 16): the looks they wear, what each person
+    made of them and whom each takes them for (``foundation/state/intrigue_book.py``). Absent until first used. Never
+    sent as it stands: it says who was fooled."""
+
+    PATHS = (("simulation_state", "intrigue"),)
+
+    intrigue: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> "IntrigueSection":
+        return cls(intrigue=_mapping(read_path(document, ("simulation_state", "intrigue"))))
 
 
 class ConductSection(Section):
@@ -845,6 +967,7 @@ SECTIONS: dict[str, type[Section]] = {
     "arc": ArcSection,
     "law": LawSection,
     "passage": PassageSection,
+    "powers": PowersSection,
     "brokers": BrokersSection,
     "family": FamilySection,
     "politics": PoliticsSection,
@@ -855,10 +978,18 @@ SECTIONS: dict[str, type[Section]] = {
     "undertakings": UndertakingsSection,
     "social": SocialSection,
     "aspirations": AspirationsSection,
+    "life_stories": LifeStoriesSection,
+    "health": HealthSection,
+    "nature": NatureSection,
     "homes": HomesSection,
     "conduct": ConductSection,
+    "intrigue": IntrigueSection,
+    "crafts": CraftsSection,
+    "finds": FindsSection,
+    "leisure": LeisureSection,
     "characters": CharactersSection,
     "later_facts": LaterFactsSection,
+    "place_works": PlaceWorksSection,
     "meta": MetaSection,
 }
 SECTION_PATHS: dict[str, tuple[Path, ...]] = {name: section.PATHS for name, section in SECTIONS.items()}

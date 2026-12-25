@@ -910,6 +910,12 @@ minutes (`run.py:415-416, 431`). In live play the only long turns are travel. So
 If Q-369 is answered the narrower way (scheduler-state equivalence), the gate covers politics, war, the economy and
 the law, and lists each other section it leaves out.
 
+**What the causal history keeps (2026-12-22).** The day's drift is applied as its own batch, and the history is
+trimmed only when replaying it gives the state it stands at. The replay took every event as one batch, so in a world
+with politics it never matched and nothing was ever trimmed: 1,077 events, 5.9 MB of a 15-day campaign, copied on each
+turn and replayed every hour. `causal_runtime.replay_causal_events` replays the batches as they were applied. A
+campaign that grew this way is trimmed at its next tick.
+
 ## 11. Sittings, agendas and votes
 
 **The agenda** for a polity due to sit:
@@ -1160,6 +1166,39 @@ Three distinct states for each place (Q-347, Q-356):
     sovereign's law back);
   - **lost:** the resistance's influence is halved, and its named people are captured.
 
+**As designed for play** (improvements-after-vesper-9.md, 7). What the hero can do about an occupation, built in
+`rules/politics/resistance.py`. The numbers are first values.
+
+- **Who gives the work:** a living, grown person whose home is the occupied place, in no office or bloc of the
+  occupier's: first those tied to the sovereign (its offices, watch, blocs and groups), then any resident while the
+  place's allegiance to its sovereign is above 0. Whoever gave the last job there stays the one to ask. A hero in an
+  office of the occupier's is offered nothing. With nobody loyal left there is no work, and asked, the game says so and
+  what else would end the occupation: the garrison beaten or gone, or a peace.
+- **The jobs are quests,** offered like a trader's load by a loyal person the hero stands with: one open at a time in a
+  place, one offered a day, an untaken one lapsing after a day, all of them ended with the occupation. They pay no coin.
+  - While the resistance is under 30, **carry word** to another of the place's people or **bring food** to the one who
+    asks, in turn: each done raises it by 10.
+  - At 30 or more, while the garrison is too strong for a rising, **an ambush on a patrol**: the act
+    `politics:ambush:<place>`, three checks of d20 + half the hero's level against 11, two of them needed. Won, the
+    garrison loses a quarter of the bands that took the place (a half rounded up, at least 1), never its last. Lost, the
+    garrison loses nothing and the job is over; another is offered another day. A fourth check is for not being seen: a
+    hero who fails it has committed `sabotage` under the occupier's law. One ambush a day. It isn't offered against a
+    last band.
+  - Once a rising is possible there is no job: the promise takes its place.
+- **The promise** `politics:promise:<place>`: whoever gives the work asks the hero to fight in the rising, names the
+  night and says that it can fail. It is kept with the place and the week (`hero.rising`). It counts if the hero is
+  anywhere in that settlement when the week is rolled, asleep or not, and not on the road. The roll ends it.
+- **Paid weeks:** at each week's end the sovereign sends the resistance a week's upkeep of one band, to the place's
+  households, when its treasury keeps four such weeks behind it. A payment the economy made counts one week
+  (`occupied.<place>.paid`); a lost rising starts the count again.
+- **The chance** each week: 15%, + 10 points while the hero counts, + 5 for each week paid, at the Politics setting's
+  rate (Turbulent half as much again), at most 90%. On Calm a rising is rolled only where the hero counts, at the
+  Normal rate.
+- **The night itself** has no scene of its own. The day's close tells how it went, a lost rising too, and that the hero
+  was in it. A garrison that leaves is told as leaving, and no longer as thrown out.
+- **Deferred:** wounds from an ambush, a partisan encounter without the hero, and the capture of the resistance's named
+  people after a lost rising.
+
 **Sovereignty changes** (a peace that cedes, a grant, a sale):
 
 - the new sovereign's kit decides which authorities it takes (section 4);
@@ -1397,6 +1436,12 @@ knight can command but can't buy a board seat.
 | **Fight** for a side | battle scenes, sieges, raids, resistance, war jobs from brokers | battles, sieges, occupation |
 | **Remove** a holder | the crime system | vacancy and succession; the record and the blocs' memories |
 | **Serve** | an office offered (section 19) | the first rung of rule |
+
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- A petition says what it is about, and a second one replaces the first and says so.
+- The rolls of a petition, a bribe, a battle, a feint and a scouting carry what the play screen shows of a roll
+  (`politics/acts`). Without it, every one was saved and then answered with a server error.
 
 ## 19. The hero in power (Q-338)
 
@@ -1898,7 +1943,7 @@ the scheduler's own cost is known before politics adds to it.
 ## 28. Out of scope
 
 - A tactical battle map, formations, or soldiers simulated one by one.
-- Places erased or rebuilt, or new places on the map (founding takes an existing ungoverned place).
+- Places that fall, are rebuilt or are raised: building-and-places.md has them, and a council's public works among them (its section 10.2). Founding still takes an existing ungoverned place.
 - Diplomacy as dialogue trees between polities: relations move by decisions only.
 - Marriage, until the party plan's romance is built (Q-360).
 - Polities invented by the game master (Q-87). Runtime polities are politics' own, made by rules.
@@ -1915,3 +1960,26 @@ a bribe, proof, shares or a sword. If they want it, they can climb to rule and t
 
 Under it the engine has one economy, one law, one combat, one quest engine and one population, as before. Ten days
 of travel give the world that ten days of living would have.
+
+## Since the Vesper-9 playtest (2026-12-23)
+
+- **Asked, it is told** (`rules/politics/told.py`, at no time): who governs where the hero stands and who holds what of
+  it, an occupier said as one; the offices open and how each is come by; the hero's own offices, seats and shares, what
+  each lets them do and what is before the next sitting; what the last sitting came to and how the hero's own vote fell;
+  who holds a corporation's shares and at what price; how a war stands, what the hero could do in it here, and a force
+  marching on this place with the day it arrives. A question of one of these is answered with that one.
+- **An office an author leaves open** is founded open: succession fills it, or the hero may serve or stand for it. A
+  bloc may have named members, and one of 15 or more with a person of theirs who trusts the hero 25 or more backs them.
+- **A council seat is a vote.** Where a council decides by its seats, the hero who holds one votes on what is before it,
+  and is told the next day what the vote came to. Word of an office gained, lost or given to another reaches them
+  wherever they are.
+- **A petition is on the matter the line names.** One that isn't pressing is refused with what does press; it is never
+  put on the nearest matter instead.
+- **War on the ground.** Forces are said in people, not bands. The hero has one part in a day's fighting at a place, and
+  a sally that tells costs the besiegers bands and heart. Soldiers standing in a place are seen on coming in and
+  on looking round.
+- **What a post is** (2026-12-24): taking one, being given one or being elected to one says its duties, what it lets the
+  hero do, and that it pays no wage (`rules/politics/posts.py`); a card on the politics tab says the same. The words
+  come from the polity's own row, so they never promise what the post can't do.
+- An occupation is answered by the resistance's work, ambushes and a promised rising (section 14, *As designed for
+  play*).

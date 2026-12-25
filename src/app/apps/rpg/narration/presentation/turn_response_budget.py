@@ -81,7 +81,8 @@ def _compact_payload(
     if "command" in compacted:
         compacted["command"] = _truncate_utf8(compacted.get("command"), 2_000)
 
-    visible = _compact_visible_response(compacted.get("visible_response"))
+    visible = _compact_visible_response(compacted.get("visible_response"),
+                                        account=compacted.get("response") or compacted.get("content"))
     compacted["visible_response"] = visible
     visible_text = _truncate_utf8(visible.get("plain_text"), 12_000)
     compacted["response"] = visible_text
@@ -204,7 +205,9 @@ def _around_you_without_lines(value: Any) -> dict[str, Any]:
         return {}
     threads = [{key: item for key, item in _dict(thread).items() if key != "lines"}
                for thread in (strip.get("threads") or ())[:6] if isinstance(thread, dict)]
-    return {"shown": strip.get("shown") is True, "threads": threads, "lines_dropped": True}
+    signs = [str(line)[:200] for line in (strip.get("signs") or ())[:3]]
+    return {"shown": strip.get("shown") is True, "threads": threads, "lines_dropped": True,
+            **({"signs": signs} if signs else {})}
 
 
 def _compact_outcome(value: Any) -> dict[str, Any]:
@@ -221,14 +224,16 @@ def _compact_outcome(value: Any) -> dict[str, Any]:
         "intent": _bounded_dict(outcome.get("intent"), max_items=8, text_bytes=256),
         "presentation": {
             **_bounded_dict(presentation, max_items=12, text_bytes=512),
-            **{key: presentation[key] for key in ("facts", "changed_sections", "suggestions", "choices", "rolls")
+            **{key: presentation[key] for key in ("facts", "changed_sections", "suggestions", "choices", "rolls", "notices")
                if isinstance(presentation.get(key), list)},
         },
         "model_calls": _dict(outcome.get("model_calls")),
     })
 
 
-def _compact_visible_response(value: Any) -> dict[str, Any]:
+def _compact_visible_response(value: Any, *, account: Any = "") -> dict[str, Any]:
+    """``account``: the game's own words for the turn, which stand in while the storyteller still writes (a turn
+    narrated after its commit has no visible words yet)."""
     visible = _dict(value)
     narration = _truncate_utf8(visible.get("narration"), 8_000)
     links = _dict(visible.get("links"))
@@ -264,7 +269,7 @@ def _compact_visible_response(value: Any) -> dict[str, Any]:
                 paragraphs.append(f'{speaker}: "{text}"' if speaker else text)
         plain_text = _truncate_utf8("\n\n".join(paragraphs), 12_000)
     if not plain_text:
-        plain_text = _SHORTENED_TEXT
+        plain_text = _truncate_utf8(account, 12_000) or _SHORTENED_TEXT
     return _drop_empty(
         {
             "format_version": _truncate_utf8(

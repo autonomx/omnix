@@ -51,9 +51,9 @@ export function buildHermesSequenceReviewRequest({
 
   const items = (suggestionItems.length ? suggestionItems : fallbackItems).slice(0, 5);
   return {
-    session_id: selectedSessionSummary.source === 'live' ? selectedSessionSummary.id : undefined,
+    session_id: selectedSessionSummary.id || undefined,
     assist_mode: assistMode,
-    sequence_id: `ui-${selectedSessionSummary.id || 'preview'}-review`,
+    sequence_id: `ui-${selectedSessionSummary.id || 'campaign'}-review`,
     objective: `Review next RPG actions for ${selectedSessionSummary.location || selectedSessionSummary.title || 'the current session'}`,
     domain: 'rpg',
     state_owner: 'rpg_sim',

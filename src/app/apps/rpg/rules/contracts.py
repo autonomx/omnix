@@ -11,7 +11,7 @@ settings mechanic's, which the pipeline runs through its owning rule. What the w
 from __future__ import annotations
 
 from app.apps.rpg.rules.checks import CHECK_KINDS
-from app.apps.rpg.rules.people_memory import memories_of, read_memories, remembered
+from app.apps.rpg.rules.people_memory import memories_shown, read_memories, remembered
 from app.apps.rpg.rules.direction import panel_view as game_master_view
 from app.apps.rpg.rules.player.player_progression_state import gear_of_kind, genre_kind
 from app.apps.rpg.rules.quest.progress import ANYONE, hero_ways, step_address
@@ -21,5 +21,5 @@ from app.apps.rpg.rules.settings import scaled as scaled_by_setting
 from app.apps.rpg.rules.waiting import A_WHILE, said, wait_minutes
 
 __all__ = ["A_WHILE", "ANYONE", "CHECK_KINDS", "for_the_model", "game_master_view", "gear_of_kind", "genre_kind", "hero_ways",
-           "memories_of", "paced_minutes", "public_canon", "said", "sayable", "scaled_by_setting", "secrets_held", "settings_catalog",
+           "memories_shown", "paced_minutes", "public_canon", "said", "sayable", "scaled_by_setting", "secrets_held", "settings_catalog",
            "read_memories", "remembered", "settings_preset", "step_address", "wait_minutes", "without_secrets"]

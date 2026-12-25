@@ -17,6 +17,7 @@ from app.apps.rpg.foundation.persistence.document_parts import (
     stored_document,
     stored_form,
 )
+from app.apps.rpg.foundation.persistence.quick_start_rows import never_opened
 from app.apps.rpg.foundation.safe_values import copy_state
 from app.apps.rpg.foundation.persistence.turn_narrations import split_turn_narrations
 from app.persistence.errors import EntityNotFound, RevisionConflict
@@ -403,13 +404,13 @@ class PostgresRpgRepository:
         context and the opening location keys). A trigger keeps it in
         ``summary_jsonb`` with the turn count, player level and location name
         on every state write (migration 0157), so a list never reads a saved
-        game's state.
+        game's state. One a quick start never opened is in no list.
         """
         rows = self.connection.execute(
-            """
+            f"""
             SELECT id, updated_at, summary_jsonb, turn_count, player_level, location_name
               FROM omnix_rpg_campaigns
-             WHERE workspace_id = %s AND status = %s
+             WHERE workspace_id = %s AND status = %s AND NOT {never_opened()}
                AND (%s::timestamptz IS NULL OR (updated_at, id) < (%s::timestamptz, %s::text))
              ORDER BY updated_at DESC, id DESC LIMIT %s
             """,

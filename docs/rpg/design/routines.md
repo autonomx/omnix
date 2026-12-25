@@ -69,6 +69,13 @@ the campaign, the day and the beat, at most three a day (`rules/routines.daily_b
 takes away a protected person (a companion, an open quest's giver or a person its steps need): it waits. The game
 master may bring the next ready beat forward (`gm_beat`).
 
+Where the game master itself sends someone (`GAME_MASTER_GOAL`) holds for a day (`GAME_MASTER_MOVE_MINUTES`,
+2026-12-22); then their own day has them again. An author's beat still holds until the next. Before, a trader sent to
+wait for the hero never went back to their counter.
+
+A list of who is here tells light people (population.md) as a number once more than three are at the same thing. What
+someone is doing is told as seen, whatever form its writer gave it (`wording.seen_doing`).
+
 The word is a rumour (`rules/rumours.py`, `RumourSpread`), told at the beat's places (by default where its person
 keeps and the goal's place). The hero hears it from someone there asked for news (the dialogue plan's `news` topic,
 offered only while there is word to tell), buys it where information is sold (economy.md), or hears it by being there

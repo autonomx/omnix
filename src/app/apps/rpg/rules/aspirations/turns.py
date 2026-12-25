@@ -73,14 +73,19 @@ def neighbour(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any]
 
 
 def _left(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], day: int) -> bool:
-    """Whether any way is left to the thing still missing (another teacher, place or go-between)."""
+    """Whether any way is left to the thing still missing (another teacher, place or go-between, or somebody in
+    another town)."""
     from app.apps.rpg.rules.undertakings.choose import KINDS
 
     need, kind, about = A.next_need(simulation, npc_id, row)
     if not need or kind not in KINDS:
         return True  # nothing to start, or only time: that isn't impossible
     settlement = N.settlement_of(simulation, npc_id)
-    return bool(A.ways(simulation, npc_id, settlement, need, kind, about, row, KINDS[kind], day))
+    if A.ways(simulation, npc_id, settlement, need, kind, about, row, KINDS[kind], day):
+        return True
+    from app.apps.rpg.rules.aspirations.further import others  # in another town, whatever the season
+
+    return bool(others(simulation, npc_id, need, about, row, day, seasons=False))
 
 
 def _spoiled_by(undertaking: Mapping[str, Any]) -> str:
@@ -161,7 +166,7 @@ def _happened(simulation: Mapping[str, Any], day: int) -> list[tuple[str, str, s
             found.append((who, "unmended", f"{key}:unmended", {"kind": "make_peace", "of": {"with": about}}))
     for key, row in sorted(troubles(simulation).items()):
         who, about = _s(row.get("who")), _s(row.get("about"))
-        if (_s(row.get("kind")) == "wronged" and _s(row.get("state")) == "open" and about.startswith("npc:")
+        if (_s(row.get("kind")) == "wronged" and _s(row.get("state")) == "open" and K.is_person(simulation, about)
                 and about != who and int(row.get("since") or -1) in (day - 1, day) and _sorry(simulation, about)):
             found.append((about, "wronged", f"{key}:wronged", {"kind": "be_forgiven", "of": {"with": who}}))
     return found
@@ -197,9 +202,9 @@ def events(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     out: list[StateChange] = []
     turned: set[str] = set()
     for npc_id, what, key, to in _happened(simulation, day):
-        if npc_id in turned or not npc_id.startswith("npc:") or not K.alive(simulation, npc_id):
+        if npc_id in turned or not K.is_person(simulation, npc_id) or not K.alive(simulation, npc_id):
             continue
-        if N.excluded(simulation, npc_id) or K.is_minor(simulation, npc_id):
+        if N.excluded(simulation, npc_id) or K.is_minor(simulation, npc_id) or N.paused(simulation, npc_id):
             continue
         row = N.row_of(simulation, npc_id)
         if _s(_d(row.get("because")).get("key")) == key:
@@ -229,11 +234,12 @@ def events(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
 def master_of(simulation: Mapping[str, Any], npc_id: str) -> str:
     """Whom they work for, when it is someone else."""
+    from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules import occupation
 
     work = occupation.work_of(simulation, npc_id)
     master = _s(getattr(work, "for_", "")) if work is not None else ""
-    return master if master.startswith("npc:") and master != npc_id else ""
+    return master if K.is_person(simulation, master) and master != npc_id else ""
 
 
 def rival_master(simulation: Mapping[str, Any], npc_id: str, teacher: str) -> str:
@@ -272,7 +278,7 @@ def word(simulation: Mapping[str, Any], npc_id: str, how: str, day: int) -> tupl
     and the changes). Only about one the hero knows of, from a hero they trust, once a season for one person."""
     from app.apps.rpg.rules.aspirations import lessons, view
     from app.apps.rpg.rules.aspirations.day import moved
-    from app.apps.rpg.rules.party.members import bond
+    from app.apps.rpg.rules.dialogue.disposition import trust_met
 
     wish = view.known(simulation, npc_id)
     if not wish:
@@ -281,8 +287,9 @@ def word(simulation: Mapping[str, Any], npc_id: str, how: str, day: int) -> tupl
     last = _d(told.get("word")).get("day")
     if last is not None and day - int(last) < SEASON_DAYS:
         return "they have heard what you think of it already", []
-    trust = bond(simulation, npc_id)
-    if trust < view.TRUSTED:
+    if N.paused(simulation, npc_id):  # nothing in it changes, and it isn't counted as said
+        return "their place in things leaves no room for it just now, and what you say changes nothing", []
+    if trust_met(simulation, npc_id) < view.TRUSTED:
         return "they don't see that it is any of your business", []
     noted = AspirationLearned(npc_id=npc_id, aspiration_id=_s(wish.get("id")), how=how, day=day)
     row = N.row_of(simulation, npc_id)
@@ -296,7 +303,7 @@ def word(simulation: Mapping[str, Any], npc_id: str, how: str, day: int) -> tupl
     if state != "pursued":
         return "it is already set aside, and they leave it there", [noted]
     near = lessons.has_teacher(simulation, npc_id) and _s(wish.get("wants")) == "learn_trade"
-    if near or not (_cautious(simulation, npc_id) or trust >= WORD_MOVES):
+    if near or not (_cautious(simulation, npc_id) or trust_met(simulation, npc_id) >= WORD_MOVES):
         return "they hear you out, but their mind is made up", [noted]
     if not row:  # an author's or their nature's: its row is written now, set aside
         of = N.of_for(simulation, npc_id, _s(wish.get("wants")), wish.get("of"), day)

@@ -20,6 +20,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import AbilityEnded, AbilityHeld, EffectGained, EndedBy, StateChange
 from app.apps.rpg.rules.combat import quickened
 from app.apps.rpg.rules.player import tree as growth_tree
+from app.apps.rpg.rules.powers import contract
 
 HELD_MINUTES = 60  # how long one waits, or is held, at most: an hour of game time (Q-629)
 HELD_TURNS = 10  # and in a fight, of the hero's turns after the one it was used in
@@ -28,11 +29,12 @@ CHECK_WORDS = {  # what an ability's help to a check is called
     "persuade": "persuading", "deceive": "deceiving", "intimidate": "intimidating", "haggle": "haggling",
     "pick_lock": "picking locks", "search": "searching", "sneak": "sneaking and stealing", "steal": "stealing",
     "climb": "climbing", "recall_lore": "recalling lore", "notice": "noticing", "check": "any check",
+    "medicine": "treating the hurt and sick", "handle": "handling beasts",
     growth_tree.MELEE_BLOW: "blows up close", growth_tree.RANGED_BLOW: "shots", "blows": "blows of any kind"}
 ENDED_WORDS = {
     "let_go": "You let go of {}.", "replaced": "{} ends as you turn to another.", "stunned": "You lose hold of {}, stunned.",
     "downed": "{} ends as you fall.", "heavy_blow": "The blow is too heavy: {} ends.", "fight_over": "The fight is over, and {} with it.",
-    "rested": "{} ends as you rest.", "ran_out": "{} runs out.", "spent": "{} is spent."}
+    "silenced": "You are silenced, and lose {}.", "shock": "The shock breaks your hold: {} ends.", "rested": "{} ends as you rest.", "ran_out": "{} runs out.", "spent": "{} is spent."}
 
 
 @dataclass(frozen=True)
@@ -53,8 +55,7 @@ def uses(ability: Mapping[str, Any]) -> Uses:
     """What each of the ability's effects is at play: helps a check (readied or sustained), or is the story's."""
     ops = [_d(op) for op in _l(ability.get("effect_ops"))]
     passive = _s(ability.get("kind") or "active") != "active"
-    strikes = any(_s(op.get("op")) == "resource_delta" and _s(op.get("resource")) == "hp" and int(op.get("amount") or 0) < 0
-                  and _s(op.get("target")) in {"target", "enemy"} for op in ops)
+    strikes = growth_tree.strikes(ability)
     own = {index: growth_tree.counts_on(_s(op.get("check"))) for index, op in enumerate(ops)
            if _s(op.get("op")) == "modify_next_check" and int(op.get("amount") or 0) > 0
            and growth_tree.FOE_BLOW not in growth_tree.counts_on(_s(op.get("check")))}
@@ -80,17 +81,20 @@ def uses(ability: Mapping[str, Any]) -> Uses:
             kept = amount < 0 and growth_tree.FOE_BLOW in growth_tree.counts_on(_s(op.get("check")))
         elif kind == "quicken":
             kept = amount > 0  # points in a fight's turns (combat/quickened.py)
+        elif kind == "clear_status":
+            # A wound closed or a dose for an illness (disease-and-medicine.md, 8), or a fight's condition ended.
+            kept = bool(growth_tree.clears(op)) or contract.kept_effect(ability, op)
         else:
-            kept = kind == "reveal_clue" and _s(op.get("clue_tag")) == "weakness"
+            kept = contract.kept_effect(ability, op)  # a weakness, a condition laid, and what a power finds or opens
         if passive or not kept:
             story.append(index)
     return Uses(readied={} if passive else readied, sustained={} if passive else sustained, story=tuple(story),
-                counts=len(story) < len(ops))
+                counts=len(story) < len(ops) or strikes)
 
 
 def story_only(ability: Mapping[str, Any]) -> bool:
     """Whether no effect of it counts at play: it costs nothing and has no cooldown (Q-631)."""
-    return bool(_l(ability.get("effect_ops"))) and not uses(ability).counts
+    return bool(_l(ability.get("effect_ops"))) and not uses(ability).counts and not (ability.get("leaves") or ability.get("pushes"))
 
 
 def _held(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -132,12 +136,12 @@ def started(simulation: Mapping[str, Any], ability: Mapping[str, Any], *, cooldo
         waiting = readied(simulation, now).get(check)
         changes += [ended(waiting, "replaced", now=now, on=check)] if waiting else []
         changes.append(AbilityHeld(ability_id=ability_id, name=name, on=check, helps={check: amount}, started_at=now,
-                                   ends_at=now + HELD_MINUTES))
+                                   ends_at=now + HELD_MINUTES, power=contract.is_power(ability)))
     if what.sustained:
         before = sustained(simulation, now)
         changes += [ended(before, "replaced", now=now)] if before else []
         changes.append(AbilityHeld(ability_id=ability_id, name=name, helps=dict(sorted(what.sustained.items())),
-                                   started_at=now, ends_at=now + HELD_MINUTES, cooldown=cooldown))
+                                   started_at=now, ends_at=now + HELD_MINUTES, cooldown=cooldown, power=contract.is_power(ability)))
     return changes
 
 
@@ -220,6 +224,13 @@ def lose_hold(combat: Mapping[str, Any], cause: EndedBy) -> None:
         note["ended"] = cause
 
 
+def silenced(simulation: Mapping[str, Any], combat: dict[str, Any]) -> None:
+    """The hero is silenced (powers.md, 5): the power they hold ends, and so does each they had readied."""
+    if sustained(simulation).get("power"):
+        lose_hold(combat, "silenced")
+    combat["readied_lost"] = sorted(check for check, row in readied(simulation).items() if row.get("power"))
+
+
 def hero_turn_over(combat: Mapping[str, Any]) -> None:
     note = combat.get("held")
     if isinstance(note, dict) and not note.get("ended"):
@@ -237,7 +248,9 @@ def leave(simulation: Mapping[str, Any], combat: dict[str, Any], *, over: bool) 
         cause = "fight_over"
     if over or cause:
         combat.pop("held", None)
-    return [ended(row, cause, now=_now(simulation, None))] if row and cause else []  # type: ignore[arg-type]
+    waiting, lost = readied(simulation), _l(combat.pop("readied_lost", None))
+    return [*([ended(row, cause, now=_now(simulation, None))] if row and cause else []),  # type: ignore[arg-type]
+            *(ended(waiting[check], "silenced", now=_now(simulation, None), on=check) for check in lost if check in waiting)]
 
 
 def lived(simulation: Mapping[str, Any], applied: Iterable[StateChange], *, resting: bool,
@@ -283,5 +296,5 @@ def view(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 
 __all__ = ["BLOWS", "HELD_MINUTES", "HELD_TURNS", "Help", "Uses", "blow_help", "check_help", "ended", "enter", "helps_words",
-           "hero_turn_over", "leave", "let_go", "lived", "lose_hold", "readied", "started", "story_only", "sustained", "told",
+           "hero_turn_over", "leave", "let_go", "lived", "lose_hold", "readied", "silenced", "started", "story_only", "sustained", "told",
            "uses", "view"]

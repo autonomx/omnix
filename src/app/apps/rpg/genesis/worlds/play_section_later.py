@@ -14,6 +14,7 @@ from .world_play_sections import FactEffect, FactWrite, WorldPlaySections
 
 MAX_LATER_ROWS = 200  # of a world, so a campaign never holds more (Q-875)
 HERO = "hero"
+_NOTHING = object()
 
 
 class Writes(NamedTuple):
@@ -111,12 +112,19 @@ def _read(sections: WorldPlaySections) -> set[str]:
                 facts.add(goal.hire.done_when.subject)
     facts |= {lever.action.partition(":")[2] for pressure in sections.pressures for lever in pressure.levers
               if lever.action.startswith("fact:")}
+    facts |= {fact for outcome in _outcomes(sections) for fact in outcome.get("when") or {}}
     return facts | {fact for writes in written(sections) for row in writes.rows for fact in row.unless}
 
 
+def _outcomes(sections: WorldPlaySections) -> list[Mapping[str, Any]]:
+    """The author's outcomes for buildings (building-and-places.md, section 12)."""
+    return list((sections.place_works or {}).get("place_outcomes") or ())
+
+
 def _afar(effect: FactEffect) -> bool:
-    """An effect the hero meets where it is: a price, a closed door, a place's line, a person's whereabouts."""
-    return any(part is not None for part in (effect.price, effect.closes, effect.place, effect.whereabouts))
+    """An effect the hero meets where it is: a price, a closed door, a place's line, a person's whereabouts, somebody
+    held."""
+    return any(part is not None for part in (effect.price, effect.closes, effect.place, effect.whereabouts, effect.captive))
 
 
 def later_notes(sections: WorldPlaySections) -> list[str]:
@@ -131,17 +139,21 @@ def later_notes(sections: WorldPlaySections) -> list[str]:
         return any(effect.when.get(row.fact) == row.value and row.fact in effect.when and what(effect)
                    for effect in sections.fact_effects)
 
+    def met_afar(row: FactWrite) -> bool:
+        return leads_to(row, _afar) or any((outcome.get("when") or {}).get(row.fact, _NOTHING) == row.value
+                                           for outcome in _outcomes(sections))
+
     for writes, row in rows:
         name = f"{writes.address}#{row.id}"
         hangs = leads_to(row, lambda effect: effect.quest is not None and bool(effect.quest.opens)) or any(
             quest.requires.get(row.fact) == row.value and row.fact in quest.requires for quest in sections.quests)
         if row.silent and row.fact not in read:
             found.append(f"play_section_later_fact_unnoticed:{name}")
-        if row.silent and leads_to(row, _afar):
+        if row.silent and met_afar(row):
             found.append(f"play_section_later_fact_unexplained:{name}")
         if row.silent and row.fact in told:
             found.append(f"play_section_later_fact_leaves_the_old_line:{name}")
-        if row.told_at == HERO and (writes.section == "routines" or leads_to(row, _afar)):
+        if row.told_at == HERO and (writes.section == "routines" or met_afar(row)):
             found.append(f"play_section_later_fact_known_at_once:{name}")
         if row.told_at != HERO and hangs:
             found.append(f"play_section_later_fact_quest_may_go_unheard:{name}")

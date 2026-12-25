@@ -58,6 +58,7 @@ def test_a_first_word_has_no_scene_but_its_mood() -> None:
     simulation = _simulation(tick=60, present=(STATIC,), minutes=9 * 60)
     scene = scene_context(simulation, {}, STATIC)
     assert scene == {"mood": "morning; the talk has not begun",
+                     "people_here": [{"name": "Brother Static", "pronouns": "not stated", "now": "awake"}],
                      "earlier_with_them": [{"hero": "Quiet night?", "they": "The choir's thin tonight."},
                                            {"hero": "Look at my licence?", "they": "Dead frame."}]}
 

@@ -221,6 +221,7 @@ def test_the_same_person_seen_at_the_same_place_for_it_two_days_running_is_a_sig
     second = take(_sim(document), U, steps[1], since=3 * DAY)
     assert [(change.fact, change.value, change.how) for change in second
             if isinstance(change, c.UndertakingLearned)] == [("who", TOMAS, "seen"), ("where", GUILD, "seen")]
+    assert finding.noticed(_sim(document), first) == [] and finding.noticed(_sim(document), second)[0].endswith(" again.")
 
 
 def test_two_who_never_meet_seen_meeting_is_a_sign_and_the_hero_elsewhere_sees_nothing() -> None:
@@ -231,6 +232,8 @@ def test_two_who_never_meet_seen_meeting_is_a_sign_and_the_hero_elsewhere_sees_n
     made = take(_sim(document), U, meet, since=2 * DAY)
     assert [(change.fact, change.value) for change in made if isinstance(change, c.UndertakingLearned)] == [
         ("who", TOMAS), ("who", ORIK)]
+    [told] = finding.noticed(_sim(document), made)  # the turn says so, and nothing of what it is about
+    assert told.startswith("You notice ") and "between themselves" in told
     away = _begun(hero_at="location:aurelia:arrival-grove", minute=2 * DAY + 19 * 60, steps=[meet], members=(TOMAS,))
     assert not [change for change in take(_sim(away), U, meet, since=2 * DAY)
                 if isinstance(change, c.UndertakingLearned)]
@@ -251,6 +254,18 @@ def test_the_card_gives_nothing_away_until_what_is_known_and_says_how_it_ended()
     [ended] = card.cards(_sim(over))
     assert ended["over"] == {"result": "It came to nothing.", "why": "One of them couldn't be there."}
     assert ended["due"] == ""
+
+
+def test_what_is_in_hand_is_told_to_the_reading_as_far_as_the_hero_knows_it() -> None:
+    document = _begun()
+    assert card.in_hand(_sim(document)) == []  # there is a plan, and the hero has heard nothing of it
+    document = _apply(document, _learned(("who", MIRI, "overheard", MIRI)))
+    row, = card.in_hand(_sim(document))
+    assert row == {"who": [finding.person_name(_sim(document), MIRI)], "hero": "not in it"}  # no Orik, no what or when
+    document = _apply(document, _learned(("who", ORIK, "overheard", MIRI), ("what", "burgle", "overheard", MIRI)))
+    row, = card.in_hand(_sim(document))
+    assert len(row["who"]) == 2 and row["what"] == card.cards(_sim(document))[0]["title"].split(": ")[1]
+    assert not {"when", "where"} & set(row)
 
 
 def test_the_player_view_has_cards_only_for_what_the_hero_knows() -> None:

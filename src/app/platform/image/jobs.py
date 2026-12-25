@@ -82,6 +82,9 @@ def run_image_job(
     its job reads as completed.
     """
     job_store, job, request = run.store, run.job, run.input
+    if request.load_if_needed and run.attempt > 1:
+        # The worker before this one died with it. Loading the model again is the player's to ask for.
+        raise _final_failure("")
     _update_progress(
         job_store,
         job.id,
@@ -122,9 +125,13 @@ def run_image_job(
     try:
         result = generate_fn(provider_payload)
     except Exception as exc:
+        if request.load_if_needed:
+            raise _final_failure(str(exc)) from exc
         raise RetryableJobError("image_generation_failed", str(exc) or "Image generation failed") from exc
 
     if not bool(getattr(result, "ok", False)):
+        if request.load_if_needed:
+            raise _final_failure(str(getattr(result, "error", "") or ""), getattr(result, "metadata", None))
         raise RetryableJobError(
             "image_generation_failed",
             str(getattr(result, "error", "") or "Image generation failed"),
@@ -157,10 +164,14 @@ def run_image_job(
             asset_store or default_asset_store(),
         )
     except FileNotFoundError as exc:
+        if request.load_if_needed:
+            raise _final_failure(str(exc)) from exc
         raise RetryableJobError("image_output_missing", str(exc)) from exc
     except JobClaimConflict:
         raise
     except Exception as exc:
+        if request.load_if_needed:
+            raise _final_failure(str(exc)) from exc
         message = str(exc) or "Image asset could not be stored"
         code = (
             "avatar_frame_quality_rejected"
@@ -186,6 +197,16 @@ def run_image_job(
     if finisher is not None:
         finisher.completed(job)
     return completed or job
+
+
+def _final_failure(error: str, metadata: Any = None) -> PermanentJobError:
+    """Why a job that loads its own model ended. What stopped it won't be better a second later: it isn't retried."""
+    if error in {"image_memory_short", "image_model_not_downloaded", "image_generation_disabled"}:
+        reason = str(metadata.get("reason") or "") if isinstance(metadata, dict) else ""
+        return PermanentJobError(error, reason)
+    if error.startswith(("image_service_unreachable", "image_service_not_configured")):
+        return PermanentJobError("image_service_unreachable")
+    return PermanentJobError("image_generation_failed", "The picture couldn't be painted")
 
 
 def _shared_output_path(result: Any) -> str:

@@ -18,6 +18,10 @@ pytestmark = pytest.mark.skipif(
     reason="OMNIX_TEST_DATABASE_URL is required for PostgreSQL integration tests",
 )
 
+# Every job but the game master's. The first turn's commit asks it to people the town, whenever a job store is
+# installed, which depends on the tests run before in this process.
+_OTHER_JOBS = "SELECT job_type FROM omnix_jobs WHERE job_type <> 'rpg.game_master'"
+
 
 def _database() -> PostgresDatabase:
     return PostgresDatabase(
@@ -157,7 +161,7 @@ def test_foreground_turn_commits_every_authoritative_record_together() -> None:
                 "(SELECT COUNT(*) FROM omnix_outbox_events WHERE aggregate_id = %s) ",
                 (campaign_id, campaign_id, campaign_id, campaign_id),
             ).fetchone()
-            jobs = connection.execute("SELECT COUNT(*) FROM omnix_jobs").fetchone()[0]
+            jobs = [row[0] for row in connection.execute(_OTHER_JOBS)]
             submission = connection.execute(
                 "SELECT status, interaction_id, response FROM omnix_rpg_foreground_submissions "
                 "WHERE session_id = %s AND submission_id = %s",
@@ -167,7 +171,7 @@ def test_foreground_turn_commits_every_authoritative_record_together() -> None:
         # Revision 1 writes no full snapshot: one is due every OMNIX_RPG_SNAPSHOT_EVERY revisions (WP-5.6).
         assert tuple(int(value) for value in counts[:3]) == (1, 1, 0)
         assert int(counts[3]) == 0  # RPG events have no outbox consumer (WP-5.3)
-        assert int(jobs) == 0  # a foreground turn writes no job (F2)
+        assert jobs == []  # the turn itself is no job (F2)
         assert str(submission[0]) == "completed"
         assert str(submission[1]) == f"interaction:{campaign_id}:1"
         assert dict(submission[2])["interaction_id"] == "interaction:1"
@@ -244,7 +248,7 @@ def test_foreground_turn_carries_its_claim_through_the_atomic_commit_and_replays
         assert len(calls) == 1
         assert current_foreground_claim() is None
         with database.connection() as connection:
-            assert connection.execute("SELECT COUNT(*) FROM omnix_jobs").fetchone()[0] == 0
+            assert [row[0] for row in connection.execute(_OTHER_JOBS)] == []
             assert connection.execute(
                 "SELECT status FROM omnix_rpg_foreground_submissions WHERE submission_id = %s", (submission_id,)
             ).fetchone()[0] == "completed"

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from app.apps.rpg.narration.narrative_engine import CanonicalNarrativeResponse
@@ -91,6 +92,23 @@ class PostgresRpgNarrativeResponseRepository:
             (context.workspace_id, campaign_id, turn_id),
         ).fetchone()
         return _response(row) if row is not None else None
+
+    def get_for_turns(
+        self,
+        context: TenantContext,
+        campaign_id: str,
+        turn_ids: Sequence[str],
+    ) -> dict[str, CanonicalNarrativeResponse]:
+        """The response of each of ``turn_ids`` that has one, by turn id, in one read."""
+        rows = self.connection.execute(
+            """
+            SELECT canonical_jsonb, turn_id
+              FROM omnix_rpg_narrative_responses
+             WHERE workspace_id = %s AND campaign_id = %s AND turn_id = ANY(%s)
+            """,
+            (context.workspace_id, campaign_id, list(turn_ids)),
+        ).fetchall()
+        return {str(row[1]): _response(row) for row in rows}
 
     def list_campaign(
         self,

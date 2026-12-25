@@ -6,14 +6,6 @@ import './RpgPromptsPanel.css';
 type Turn = components['schemas']['RpgModelCallTurnsResponse']['turns'][number];
 type Call = components['schemas']['RpgModelCallsResponse']['calls'][number];
 
-function selectedSessionId(): string {
-  try {
-    return window.localStorage.getItem('omnix:rpg:selected-session-id')?.trim() ?? '';
-  } catch {
-    return '';
-  }
-}
-
 const plain = (kind: string) => kind.replaceAll('_', ' ');
 const text = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value, null, 2));
 
@@ -59,8 +51,7 @@ function ModelCall({ call }: { call: Call }) {
  * each model call of the campaign's last turns was sent, what it answered and what the game made of the answer. What
  * the player must not know yet is in it. Every look is audited.
  */
-export function RpgPromptsPanel() {
-  const sessionId = selectedSessionId();
+export function RpgPromptsPanel({ sessionId }: { sessionId: string }) {
   const [turns, setTurns] = useState<Turn[] | null>(null);
   const [calls, setCalls] = useState<Record<string, Call[]>>({});
   const [failed, setFailed] = useState(false);

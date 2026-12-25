@@ -17,6 +17,8 @@ from typing import Any
 from app.apps.rpg.foundation.core.seasons import DEFAULT_DAYS_PER_WEEK, DEFAULT_DAYS_PER_YEAR
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 
+from .world_forge_leisure import contest_word
+
 CHILD_HARM = "harms_a_child"
 _RULES = ("Invent the world's own faiths: never a real-world religion, its gods, scriptures, prophets or names, and no "
           "doctrine on real-world questions. No rite, taboo, penance or description harms, binds or offers a child.")
@@ -38,7 +40,8 @@ def culture_contract() -> dict[str, Any]:
             "naming": f"one of {list(W.NAMINGS)}",
             "taboos": f"up to {W.MOST_TABOOS} of {list(W.CULTURE_TABOOS)}, or eat:<goods> / drink:<goods>",
             "funeral": {"kind": f"one of {list(W.FUNERALS)}", "words": "what is said, in the world's words"},
-            "festivals": f"up to {W.MOST_FESTIVALS} of {{name, day_of_year (1-360)}}",
+            "festivals": f"up to {W.MOST_FESTIVALS} of {{name, day_of_year (1-360), contest}}; contest is the name of the "
+                         "game of skill or of the body its fair is held for, one of the games this stage names",
             "regions": "the region or settlement ids from the dependencies where this culture is how people live",
         },
     }
@@ -58,6 +61,8 @@ def creed_contract() -> dict[str, Any]:
             "tenets": f"up to {W.MOST_TENETS} of leaning -> stance; leanings {list(LEANINGS)}, stances {list(STANCES)}",
             "taboos": f"up to {W.MOST_TABOOS} of {list(W.CREED_TABOOS)}, or eat:<goods> / drink:<goods>",
             "rites": f"any of {list(W.RITES)}", "penances": f"any of {list(W.PENANCES)}",
+            "officiant_roles": "words of the roles that lead its rites, as a person's role says them, such as priest; "
+                               "someone of the world must hold one, or no service, initiation or confession is ever held",
             "observance_days": f"up to {W.MOST_OBSERVANCE_DAYS} of {{name, day_of_year (1-360), no_work}}",
             "rest_day": "{weekday (1-7), name, no_work}", "service_hours": "{from_hour, to_hour}",
             "observance_places": "[{location: a location id from the dependencies, primary, pilgrimage}]",
@@ -99,6 +104,7 @@ def _creed(entity: Mapping[str, Any], block: Mapping[str, Any], places: set[str]
     row["taboos"] = [taboo for taboo in (_s(item) for item in _l(block.get("taboos")))
                      if taboo in W.CREED_TABOOS or any(taboo.startswith(p) and len(taboo) > len(p) for p in W.GOODS_TABOOS)]
     row["rites"] = [rite for rite in (_s(item) for item in _l(block.get("rites"))) if rite in W.RITES]
+    row["officiant_roles"] = [_s(item) for item in _l(block.get("officiant_roles")) if _s(item)]
     row["penances"] = [item for item in (_s(entry) for entry in _l(block.get("penances"))) if item in W.PENANCES]
     row["observance_days"] = _days(block.get("observance_days"), ("name", "day_of_year", "no_work"))[:W.MOST_OBSERVANCE_DAYS]
     rest, hours = _d(block.get("rest_day")), _d(block.get("service_hours"))
@@ -131,7 +137,8 @@ def _culture(entity: Mapping[str, Any], block: Mapping[str, Any], ids: Mapping[s
     funeral = _d(block.get("funeral"))
     if _s(funeral.get("kind")) in W.FUNERALS:
         row["funeral"] = {"kind": _s(funeral["kind"]), "words": _s(funeral.get("words"))}
-    row["festivals"] = _days(block.get("festivals"), ("name", "day_of_year"))[:W.MOST_FESTIVALS]
+    row["festivals"] = [{**{key: day[key] for key in ("name", "day_of_year") if key in day}, **contest_word(day)}
+                        for day in _days(block.get("festivals"), ("name", "day_of_year", "contest"))][:W.MOST_FESTIVALS]
     return row
 
 
@@ -189,6 +196,7 @@ def forged_belief(canon: Mapping[str, Any], topology: Mapping[str, Any] | None =
     to what the world holds and passing the import's checks; a canon with neither is returned as it was. Raises
     ``ForgedBeliefRefused`` for words harming a child."""
     from app.apps.rpg.genesis.worlds.lore_sections import lore_location_rows, lore_rows
+    from app.apps.rpg.genesis.worlds.published_finds import without_hidden
     from app.apps.rpg.rules.belief.world import checked
 
     entities = canon.get("entities")
@@ -197,7 +205,7 @@ def forged_belief(canon: Mapping[str, Any], topology: Mapping[str, Any] | None =
     cultures = sorted((row for row in rows if _d(row.get("culture")) and _s(row.get("id"))), key=lambda row: _s(row["id"]))
     if not creeds and not cultures:
         return dict(canon)
-    locations = {_s(row.get("id")): row for row in lore_location_rows(canon, _d(topology)) if _s(row.get("id"))}
+    locations = {_s(row.get("id")): row for row in without_hidden(lore_location_rows(canon, _d(topology))) if _s(row.get("id"))}
     regions = {_s(row.get("id")) for row in lore_rows(canon, "regions")} - {""}
     scopes = set(locations) | regions
     ids = {_s(row["id"]): _id(_s(row["id"])) for row in (*creeds, *cultures)}

@@ -14,7 +14,7 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import coin_book as B
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.sections import copper_in
-from app.apps.rpg.rules.economy import credit, market_trade, property as holdings, quotes
+from app.apps.rpg.rules.economy import credit, market_trade, property as holdings, property_words, quotes
 from app.apps.rpg.rules.economy import figures as F
 from app.apps.rpg.rules.economy import world as economy_world
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
@@ -97,6 +97,21 @@ def _lender(doc: dict, role: str = "moneylender", trust: int = 0) -> dict:
 
 # -- borrowing --------------------------------------------------------------------------------------------------------
 
+def test_a_lender_asked_about_a_loan_knows_their_terms_and_what_is_owed() -> None:
+    """The playtest: one whom the game lets lend said "I don't lend money, friend"."""
+    from app.apps.rpg.rules.dialogue.plan import build_plan
+
+    doc = _on_day(_lender(_at()), 10)
+    simulation = doc["simulation_state"]
+    lending = build_plan(simulation, "npc:lender", "Do you lend coin?").context()["coin_lent"]
+    assert lending.startswith("they lend coin: to the hero up to ") and "at 4% a week" in lending
+    doc, _ = reduce(doc, credit.act(simulation, "borrow", target_id="npc:lender", money="2 copper").changes)
+    owed = build_plan(doc["simulation_state"], "npc:lender", "What do I owe you?").context()["coin_lent"]
+    assert owed.startswith("the hero owes them 2 copper, due by day ")
+    assert credit.dealings_told(_with_person(_at(), "npc:x", "Bram", "carter")["simulation_state"], "npc:x"
+                                 ).startswith("they do not lend coin")
+
+
 def test_a_moneylender_lends_at_their_rate_and_interest_is_added_each_week_exactly() -> None:
     doc = _on_day(_lender(_at()), 10)
     simulation = doc["simulation_state"]
@@ -131,6 +146,25 @@ def test_trust_sets_the_terms_and_a_borrower_asks_no_more_than_the_lender_lends(
     too_much = credit.act(trusted, "borrow", money=f"{credit.most_lent(trusted, 'npc:lender') + 1} copper")
     assert too_much.refused and "at most" in too_much.lines[0]
     assert credit.act(_at()["simulation_state"], "borrow").refused  # no one here lends
+
+
+def test_coin_given_is_theirs_to_keep_and_pays_what_they_asked_for() -> None:
+    """The playtest: "I give my mother 5 credits" was read as a loan she would not take."""
+    doc = _on_day(_with_person(_at(), "npc:x", "Bram", "carter"), 5)
+    simulation = doc["simulation_state"]
+    given = credit.act(simulation, "give", target_id="npc:x", money="20 copper")
+    assert not given.refused and given.lines == ["You give Bram 2 silver."]
+    after, _ = reduce(doc, given.changes)
+    assert _purse(after) == _purse(doc) - 20 and _balanced(after) and not credit.loans(after["simulation_state"])
+    assert [change.reason for change in given.changes if isinstance(change, c.RegardChanged)] == ["coin_given"]
+    assert credit.act(simulation, "give", target_id="npc:x").refused  # how much?
+    assert credit.act(simulation, "give", target_id="npc:x", money="900 gold").refused
+    assert credit.act(simulation, "give", target_id="npc:nobody", money="1 copper").refused
+    asked, _ = reduce(doc, [c.AskMade(ask_id="ask:1:x", npc_id="npc:x", subject="fact:x", kind="fact",
+                                      about="the road", ways={"coin": 20}, made_at=5 * DAY + 600,
+                                      expires_at=6 * DAY)])
+    paid = credit.act(asked["simulation_state"], "give", target_id="npc:x", money="20 copper")
+    assert [change.reason for change in paid.changes] == ["ask:ask:1:x"], paid
 
 
 def test_a_debt_is_repaid_in_part_then_in_full() -> None:
@@ -207,6 +241,11 @@ def test_a_room_rented_is_slept_in_and_keeps_things_until_its_rent_runs_out() ->
     assert not outcome.refused
     doc, _ = reduce(doc, outcome.changes)
     assert _balanced(doc) and holdings.home_here(doc["simulation_state"]).startswith("your room in")
+    world = doc["simulation_state"]["world_model"]  # the lodger the player names is the one paid
+    world["providers"]["npc:aa"] = {"provider_name": "Aa", "location_id": CITY, "service_kinds": ["lodging"]}
+    world["offers"] = {**world.get("offers", {}), "npc:innkeeper": [{"offer_id": "bed:lantern"}]}
+    assert holdings._lodging_here(doc["simulation_state"])[0] == "npc:aa"
+    assert holdings._lodging_here(doc["simulation_state"], "bed:lantern")[0] == "npc:innkeeper"
     slept = rest(doc["simulation_state"], "sleep")
     assert not slept.refused and slept.kind == "room" and "your room in" in slept.lines[0]
     assert not any(change.type == "service_used" for change in slept.changes)
@@ -323,6 +362,19 @@ def test_a_stake_in_a_seller_pays_dividends_and_is_cashed_for_at_most_what_was_p
 
 
 # -- review fixes -----------------------------------------------------------------------------------------------------
+
+def test_a_stake_in_a_stall_nobody_by_name_keeps_is_read_from_the_line() -> None:
+    simulation = _at()["simulation_state"]
+    world = simulation["world_model"]
+    here = simulation["player_state"]["location_id"]
+    world.setdefault("providers", {})["holder:here:tools"] = {"provider_name": "Tool stall", "location_id": here, "stands": True}
+    said = property_words.stake_said(simulation, "I put 200 copper into the Tool stall's trade, for a stake in it.")
+    assert said == ("stake", "holder:here:tools", "200 copper")
+    assert property_words.stake_said(simulation, "I cash in my stake in the Tool stall.")[:2] == ("cash_stake", "holder:here:tools")
+    for text in ("How is my stake in the Tool stall doing?", "I put the hammer into the Tool stall.", "I invest in Mara."):
+        assert property_words.stake_said(simulation, text) == ("", "", ""), text
+    assert property_words.asked_of_mine("How is my stake in the Tool stall doing?")
+
 
 def test_the_hero_lends_a_person_at_most_some_days_of_wage() -> None:
     doc = _on_day(_with_person(_at(), "npc:friend", "Bram", "carter", trust=F.LEND_TRUSTED), 3)
@@ -619,6 +671,23 @@ def test_a_stall_sold_prices_its_stock_as_if_it_were_not_already_in_the_market()
     assert taken and paid == [quotes.hero_sells(model, without, _market(doc), good, taken[0]["delta"])]
 
 
+def test_a_districts_market_is_named_for_the_district_and_a_towns_for_the_town(monkeypatch) -> None:
+    """The playtest: a room rented at the Undertone was "your room in the Old Cistern"."""
+    from app.apps.rpg.rules.economy import property as holdings
+    from app.apps.rpg.rules.economy.market_trade import market_name
+
+    simulation = {"world_model": {"economy": {"settlements": {
+        "region:sump": {"anchor": "loc:cistern"}, "loc:town": {"anchor": "loc:town"}}},
+        "locations": {"loc:cistern": {"name": "the Old Cistern", "region_id": "region:sump", "region_name": "The Sump"},
+                      "loc:town": {"name": "Valecourt", "region_id": "region:vale", "region_name": "The Vale"}}}}
+    assert market_name(simulation, "region:sump") == "the Sump"
+    assert market_name(simulation, "loc:town") == "Valecourt"
+    # Told at a sentence's start, the name keeps its capitals ("Your room in the sump levels").
+    monkeypatch.setattr(holdings, "holdings", lambda _sim: {"h:1": {
+        "state": holdings.HELD, "kind": holdings.ROOM, "tenure": holdings.RENT, "settlement": "loc:town", "paid_to": 7}})
+    assert holdings.holdings_told(simulation) == ["Your room in Valecourt, rented until day 8."]
+
+
 # -- the pipeline -----------------------------------------------------------------------------------------------------
 
 def test_lend_and_own_readings_plan_their_mechanics_or_ask_which() -> None:
@@ -628,6 +697,12 @@ def test_lend_and_own_readings_plan_their_mechanics_or_ask_which() -> None:
 
     assert plan_action(IntentCandidate(family="lend", confidence=1.0)).mechanic == "clarify"
     assert plan_action(IntentCandidate(family="own", confidence=1.0)).mechanic == "clarify"
+    # Aimed at nothing (the playtest: "I'd like to buy a stall here." was a server error).
+    for family, slots in (("own", ReadingSlots(holding="buy_stall")), ("lend", ReadingSlots(finance="borrow"))):
+        planned = plan_action(IntentCandidate(family=family, confidence=1.0, slots=slots))
+        assert planned.mechanic == family and planned.target_id == ""
+    for family in ("steal", "law", "politics", "word", "rite", "undertaking", "broker", "give", "order", "ability", "party"):
+        plan_action(IntentCandidate(family=family, confidence=1.0))  # asks, or plans; never fails
     doc = _on_day(_lender(_at()), 2)
     reading = IntentCandidate(family="lend", confidence=1.0, target_id="npc:lender",
                               slots=ReadingSlots(finance="borrow", money="10 copper"))
@@ -640,3 +715,54 @@ def test_lend_and_own_readings_plan_their_mechanics_or_ask_which() -> None:
     after = result["session"]
     assert _purse(after) == _purse(doc) + 10 and _balanced(after)
     assert any("owe" in line for line in credit.debts_told(after["simulation_state"]))
+
+
+def test_lending_to_someone_elsewhere_says_where_they_are() -> None:
+    """"I lend Nell 5 credits", with Nell across the city, was asked "Lend to whom? Name someone here."."""
+    from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
+    from app.apps.rpg.session.turn import plan_action
+    from app.apps.rpg.session.turn.resolution import resolve_turn
+
+    doc = _with_person(_at(), "npc:friend", "Bram", "carter", trust=F.LEND_TRUSTED)
+    doc["simulation_state"]["present_npc_state"] = {"present_npc_ids": []}
+    planned = plan_action(IntentCandidate(family="lend", confidence=1.0, target_id="npc:friend",
+                                          slots=ReadingSlots(finance="lend", money="20 copper")))
+    resolved = resolve_turn(planned, doc, "I lend Bram 20 copper")
+    assert resolved.refused and resolved.lines[0].startswith("Bram is not here")
+
+
+def test_what_a_place_would_cost_is_told_and_what_one_owned_costs():
+    from app.apps.rpg.rules.player.requests import status
+
+    doc = _at()
+    simulation, market = doc["simulation_state"], _market(doc)
+    said = " ".join(holdings.for_sale_here(simulation))
+    for kind in ("a stall", "a house", "a workshop"):
+        assert kind in said
+    assert "you own one" not in said
+    doc = reduce(doc, [c.PurseChanged(delta_copper=60_000, reason="test", counterparty=B.households_of(market))])[0]
+    doc = reduce(doc, holdings.act(doc["simulation_state"], "buy_stall").changes)[0]
+    simulation = doc["simulation_state"]
+    assert "a stall to stock" in (said := " ".join(holdings.for_sale_here(simulation))) and "you own one" in said
+    told = " ".join(holdings.holdings_told(simulation))
+    assert "upkeep" in told and "stocked with nothing" in told and "in its till" in told
+    key, row = next((key, row) for key, row in holdings.holdings(simulation).items() if row["kind"] == "stall")
+    goods = next(iter(simulation["world_model"]["economy"]["goods"]))
+    simulation["world_economy"]["holders"][row["business"]]["counts"] = {market: {goods: 4}}
+    assert "stocked with 4 " in " ".join(holdings.holdings_told(simulation)), key
+    assert any("To buy in" in line for line in status(simulation, ("property",)).lines)
+
+
+def test_only_a_question_of_a_place_s_price_is_one():
+    for text in ("What property could I buy here?", "How much would a workshop or a house cost me here?",
+                 "Is there a stall for sale?", "What does it cost to rent a house here?"):
+        assert property_words.asked_of(text), text
+    for text in ("I buy a stall here.", "Whose house is that?", "How much is the stim patch?", "I sell my house."):
+        assert not property_words.asked_of(text), text
+    for text, deal in (("I buy a house here on Lantern Street.", "buy_house"), ("I want to buy a stall.", "buy_stall"),
+                       ("I sell my workshop.", "sell_workshop"), ("I rent a house for a month.", "rent_house"),
+                       ("I buy a house plant.", ""), ("I rent a stall here.", ""), ("Can I buy a house?", ""),
+                       ("I sell my cloth at the stall.", "")):
+        assert property_words.deal_said(text) == deal, text
+    assert property_words.asked_of_mine("How is my stall doing?") and property_words.asked_of_mine("What has our stall sold?")
+    assert not property_words.asked_of_mine("How is my mother?") and not property_words.asked_of_mine("I stock my stall.")

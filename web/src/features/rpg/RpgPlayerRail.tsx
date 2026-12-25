@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { PersonBadge } from './figures/PersonBadge';
 import { PersonFigure } from './figures/PersonFigure';
 import { usePicture } from './figures/pictures';
+import { RpgAnimalCard } from './RpgAnimalCard';
 import { RpgAroundYou } from './RpgAroundYou';
 import { RpgCountedValue } from './RpgCountedValue';
 import type { RpgListenTarget, RpgTalkThread } from './api/rpgTalkClient';
@@ -9,13 +10,12 @@ import type { RpgJoinedChatter } from './useRpgAddressee';
 import type { RpgChatterScene } from './useRpgChatter';
 import { QuestProgress } from './RpgQuestLog';
 import { RpgHeldAbilities } from './RpgHeldAbilities';
+import { RpgHeldMember, RpgIntrigueGoals, RpgIntrigueStatus } from './RpgIntrigueCards';
 import { RpgSurvivalCard, survivalIsPressing } from './RpgSurvivalCard';
 import type { RpgLoadoutActionRequest } from './api/rpgSessionClient';
-import type { RpgHeroSummaryPreview, RpgPartyMemberPreview, RpgQuestPreview, RpgStatPreview, RpgSurvivalPreview } from './rpgUiTypes';
+import type { RpgConditionPreview, RpgHeroSummaryPreview, RpgPartyMemberPreview, RpgQuestPreview, RpgStatPreview, RpgSurvivalPreview } from './rpgUiTypes';
 import './RpgVisualAssets.css';
 import './RpgPlayerRail.css';
-
-const HERO_ART_SRC = '/rpg/hero-alyndra.svg';
 
 interface RpgPlayerRailProps {
   activeQuests: RpgQuestPreview[];
@@ -28,6 +28,8 @@ interface RpgPlayerRailProps {
   /** Sends a structured action (a member's path pick, party.md, 5) as its turn. */
   onApplyLoadoutAction?: (request: RpgLoadoutActionRequest) => void;
   onSelectCommand?: (command: string) => void;
+  /** Plays a button's reading as a turn; absent while one runs. */
+  onCardAction?: (command: string, card: Record<string, unknown>) => void;
   partyMembers: RpgPartyMemberPreview[];
   /** The live campaign, for the "Around you" strip (ambient-talk.md, 5); none for a preview. */
   sessionId?: string;
@@ -55,12 +57,27 @@ export function currentGoals(quests: RpgQuestPreview[]): RpgQuestPreview[] {
  * they have in a fight; their initial before the server says how they look. Their name beside it says who it is. */
 function HeroPortrait({ hero }: { hero: RpgHeroSummaryPreview }) {
   const painted = usePicture('person:player');
-  const src = hero.source === 'preview' ? HERO_ART_SRC : painted;
+  const src = painted;
   if (!src && !hero.look) return <div aria-hidden="true" className="rpg-avatar rpg-hero-avatar">{hero.avatar}</div>;
   return (
     <div aria-hidden="true" className="rpg-hero-portrait">
       {src ? <img alt="" src={src} /> : hero.look ? <PersonFigure label="" look={hero.look} seed="player" bare /> : null}
     </div>
+  );
+}
+
+/** What hurts or ails someone, a grave illness first and said plainly (disease-and-medicine.md, 9). */
+function Conditions({ of, rows }: { of: string; rows?: RpgConditionPreview[] }) {
+  if (!rows?.length) return null;
+  const says = (row: RpgConditionPreview) => Boolean(row.grave) && /gravely ill/i.test(row.label);
+  const grave = rows.some((row) => row.grave) && !rows.some(says); // said once: the label may say it itself
+  return (
+    <span className="rpg-conditions" role="group" aria-label={`What ails ${of}`}>
+      {grave ? <strong className="rpg-conditions-grave">Gravely ill</strong> : null}
+      {rows.map((row, index) => (says(row)
+        ? <strong className="rpg-conditions-grave" key={`${index}-${row.label}`}>{row.label}</strong>
+        : <span key={`${index}-${row.label}`}>{row.label}</span>))}
+    </span>
   );
 }
 
@@ -73,6 +90,7 @@ export function RpgPlayerRail({
   onOpenLevelChoice,
   onOpenQuests,
   onApplyLoadoutAction,
+  onCardAction,
   onSelectCommand,
   partyMembers,
   scene,
@@ -96,6 +114,7 @@ export function RpgPlayerRail({
             <p>{heroSummary.subtitle}</p>
           </div>
         </div>
+        <RpgIntrigueStatus intrigue={heroSummary.intrigue} />
         <div className="rpg-stat-stack">
           {heroStats.map((stat) => (
             <div className="rpg-stat-row" key={stat.label}>
@@ -114,6 +133,7 @@ export function RpgPlayerRail({
             </span>
           </div>
         </div>
+        <Conditions of={heroSummary.name} rows={heroSummary.conditions} />
         <p className="rpg-hero-coin"><span>Purse</span> <RpgCountedValue value={heroSummary.gold} /></p>
         {heroSummary.load ? (
           <p className="rpg-hero-coin" title="Trade goods carried, in bulk: a pack animal or a cart carries more">
@@ -128,13 +148,17 @@ export function RpgPlayerRail({
         ) : null}
       </section>
 
-      {sessionId ? <RpgAroundYou onJoin={onJoinTalk} onJoinChatter={onJoinChatter} onListen={onListenTalk} onPlay={onPlayTalk} scene={scene} sessionId={sessionId} /> : null}
+      {sessionId ? (
+        <RpgAroundYou onCardAction={onCardAction} onJoin={onJoinTalk} onJoinChatter={onJoinChatter} onListen={onListenTalk}
+          onPlay={onPlayTalk} onSelectCommand={onSelectCommand} scene={scene} sessionId={sessionId} />
+      ) : null}
 
       {survivalIsPressing(survival) ? <RpgSurvivalCard onSelectCommand={onSelectCommand} survival={survival} /> : null}
 
       {goals.length ? <GoalList goals={goals} onOpenQuests={onOpenQuests} /> : null}
+      <RpgIntrigueGoals intrigue={heroSummary.intrigue} />
 
-      {partyMembers.length ? (
+      {partyMembers.length || heroSummary.animal ? (
         <section className="rpg-card rpg-party-card" aria-label="Party members">
           <p className="eyebrow">Party</p>
           <div className="rpg-list-stack">
@@ -146,6 +170,8 @@ export function RpgPlayerRail({
                 {member.romance ? <span className="rpg-party-romance">{member.romance}</span> : null}
                 {member.down ? <span className="rpg-party-down">Unconscious</span> : null}
                 {member.body ? <span className="rpg-party-body">{member.body}</span> : null}
+                {member.npcId ? <RpgHeldMember captive={heroSummary.intrigue?.captives?.find((row) => row.npcId === member.npcId)} /> : null}
+                <Conditions of={member.name} rows={member.conditions} />
                 {member.waiting ? <span className="rpg-party-waiting">Waiting at {member.waiting}</span> : null}
                 {member.gear?.map((worn) => (
                   <span className="rpg-party-gear" key={worn.slot}>
@@ -159,6 +185,11 @@ export function RpgPlayerRail({
                         Take back
                       </button>
                     ) : null}
+                  </span>
+                ))}
+                {member.powers?.map((power) => (
+                  <span className="rpg-party-power" key={power.id} title={power.lines.join(' ')}>
+                    {power.name}{power.usedToday ? ' (spent until dawn)' : ''}
                   </span>
                 ))}
                 {member.learn && member.npcId && onApplyLoadoutAction ? (
@@ -177,6 +208,9 @@ export function RpgPlayerRail({
                 ) : null}
               </article>
             ))}
+            {heroSummary.animal ? (
+              <RpgAnimalCard animal={heroSummary.animal} onCardAction={onCardAction} onSelectCommand={onSelectCommand} />
+            ) : null}
           </div>
         </section>
       ) : null}
@@ -252,6 +286,17 @@ function PathPicks({ member, npcId, onApply }: {
           type="button"
         >
           {label}
+        </button>
+      ))}
+      {member.canLearn?.map((power) => (
+        <button
+          className="rpg-secondary-button"
+          key={power.id}
+          onClick={() => onApply({ action: 'grow', choice: `member:${npcId}:power:${power.id}`, ability_name: `${member.name} learns ${power.name}` })}
+          title={power.lines.join(' ')}
+          type="button"
+        >
+          {power.name}
         </button>
       ))}
     </span>

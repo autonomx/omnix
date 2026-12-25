@@ -22,8 +22,11 @@ from typing import Any
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.foundation.state import kinship as K, pronouns
 from app.apps.rpg.rules import ambient_talk as talk
+from app.apps.rpg.rules.nature import claims as land_claims
+from app.apps.rpg.rules.places.condition import described
+from app.apps.rpg.rules.wording import first_sentences
 
 SUBJECTS = ("just_happened", "each_other", "own_life", "work", "the_hero", "old_news", "day", "everyday")
 _WEIGHTS = {"just_happened": 5, "each_other": 4, "own_life": 4, "work": 3, "the_hero": 2, "old_news": 2, "day": 1}
@@ -102,6 +105,13 @@ class ChatterPlan:
     # Code's words when the two really have something going (undertakings.md, section 8): shown beside their lines,
     # never told the writer, and saying nothing of what.
     cue: str = ""
+    # The one real sickness the talk is given, if any (rules/health/talk.py), and what a healer's day left to be told.
+    sickness: Any = None
+    today: str = ""
+    # What the hero knows of a flood or a wildfire here, a sentence each, and which kinds may be spoken of at all
+    # (living-nature.md, 4.5).
+    land: tuple[str, ...] = ()
+    land_known: Mapping[str, bool] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -155,6 +165,20 @@ def _unheard(simulation: Mapping[str, Any]) -> list[str]:
             if _s(row.get("text")) and not W.heard(simulation, word_id)]
 
 
+def _clues_unfound(simulation: Mapping[str, Any]) -> list[str]:
+    """What nobody has told or shown the hero of a deep quest: its clues, its answers and its loose ends."""
+    from app.apps.rpg.rules.quest.layers import withheld_lines
+
+    return withheld_lines(simulation)
+
+
+def _finds_kept(simulation: Mapping[str, Any]) -> list[str]:
+    """What the hero hasn't read, and the old stories they haven't found out (finds-and-old-stories.md, 8)."""
+    from app.apps.rpg.rules.finds import withheld as kept
+
+    return kept(simulation)
+
+
 def _work_untaken(simulation: Mapping[str, Any]) -> list[str]:
     """Quests the hero doesn't have: their titles and objectives."""
     log = {_s(_d(row).get("quest_id") or _d(row).get("id")): _s(_d(row).get("status"))
@@ -168,18 +192,11 @@ def _work_untaken(simulation: Mapping[str, Any]) -> list[str]:
 def withheld(simulation: Mapping[str, Any]) -> tuple[str, ...]:
     """What the game would have given the hero, and hasn't: never handed to a writer and refused in a line."""
     return tuple(dict.fromkeys(text for text in (*_untold_facts(simulation), *_unheard(simulation),
-                                                 *_work_untaken(simulation)) if text))
+                                                 *_work_untaken(simulation), *_clues_unfound(simulation),
+                                                 *_finds_kept(simulation)) if text))
 
 
 # -- what a person is -------------------------------------------------------------------------------------------------
-
-
-def _first_sentences(text: str, most: int) -> str:
-    if len(text) <= most:
-        return text
-    cut = text[:most]
-    end = max(cut.rfind(mark) for mark in ".!?")
-    return cut[:end + 1] if end > 40 else cut.rsplit(" ", 1)[0] + " ..."
 
 
 def habit(simulation: Mapping[str, Any], npc_id: str) -> str:
@@ -239,7 +256,7 @@ def _person_told(simulation: Mapping[str, Any], npc_id: str, other: str, *, name
     """What the writer is told of one speaker (section 5.1), with everything withheld taken out. With a child or a
     youth in the talk: who they are to each other and how they speak, and nothing they carry about with them."""
     from app.apps.rpg.rules.character.telling import line as changed_since
-    from app.apps.rpg.rules.dialogue.disposition import state_of_mind
+    from app.apps.rpg.rules.dialogue.disposition import mood
     from app.apps.rpg.rules.dialogue.profiles import told
 
     person = talk.person_of(simulation, npc_id)
@@ -247,7 +264,8 @@ def _person_told(simulation: Mapping[str, Any], npc_id: str, other: str, *, name
     traits = [_s(trait) for trait in _l(person.get("personality")) if _s(trait)]
     family = [f"{names[kin]} ({word})" for kin, word in _kin(simulation, npc_id).items() if kin != other and names.get(kin)]
     found: dict[str, Any] = {
-        "name": names.get(npc_id, npc_id), "role": clean(_role_of(simulation, npc_id)), "age": _age(simulation, npc_id),
+        "name": names.get(npc_id, npc_id), "pronouns": pronouns.of(person),
+        "role": clean(_role_of(simulation, npc_id)), "age": _age(simulation, npc_id),
         "manner": clean(_s(profile.get("manner")) or _s(person.get("speech_style")))
         or ("" if traits and not profile else f"{habit(simulation, npc_id)}" if not profile.get("manner") else ""),
         "temperament": _s(profile.get("temperament")) or ", ".join(clean(trait) for trait in traits[:4]),
@@ -256,11 +274,11 @@ def _person_told(simulation: Mapping[str, Any], npc_id: str, other: str, *, name
     if not minor:
         has_work = bool(talk.offerable_ids(simulation, npc_id))  # an author's quest isn't tied to its goal (section 4)
         found |= {
-            "who": clean(_s(profile.get("bio")) or _first_sentences(_s(person.get("description")), WHO_MOST)),
+            "who": clean(_s(profile.get("bio")) or first_sentences(_s(person.get("description")), WHO_MOST)),
             "likes": [clean(_s(row)) for row in _l(profile.get("interests"))],
             "values": [clean(_s(row)) for row in _l(profile.get("values"))],
             "wants": "" if has_work else clean(_s(profile.get("wants"))),
-            "now": state_of_mind(simulation, npc_id),
+            "now": mood(simulation, npc_id),  # never that they are ill: a talk is given its one sickness itself
             "what_has_become_of_them": clean(changed_since(simulation, npc_id, list(secrets))),
         }
     return {key: value for key, value in found.items() if value}
@@ -324,7 +342,8 @@ def _own_life(simulation: Mapping[str, Any], here: talk.PeopleHere, npc_id: str,
         found.append((f"wants:{npc_id}", f"{name} wants: {_s(told.get('wants'))}"))
     if not talk.offerable_ids(simulation, npc_id):
         found += [(f"worry:{npc_id}:{topic.about}", f"on {name}'s mind: {clean(topic.must_say)}")
-                  for topic in talk.worries(simulation, replace(here, pool=[npc_id])) if clean(topic.must_say)]
+                  for topic in talk.worries(simulation, replace(here, pool=[npc_id])) if clean(topic.must_say)
+                  and not topic.about.startswith("ill:")]  # the one sickness of a talk is given apart
     return found
 
 
@@ -357,7 +376,7 @@ def _old_news(simulation: Mapping[str, Any], pair: tuple[str, str], clean: Any) 
     day = day_of(simulation)
     for word_id, row in W.words(simulation).items():
         heard = W.heard(simulation, word_id)
-        if heard and not W.about_hero(row):
+        if heard and not W.about_hero(row) and _s(row.get("act")) not in {"outbreak", "brought_sickness", "disaster"}:
             found.append((f"word:{word_id}", Tl.line(simulation, row, heard, settlement=_s(heard.get("settlement")),
                                                      day=day)))
     return [(about, clean(text)) for about, text in found if clean(text)]
@@ -365,7 +384,7 @@ def _old_news(simulation: Mapping[str, Any], pair: tuple[str, str], clean: Any) 
 
 def _of_the_day(simulation: Mapping[str, Any], place: str, minute: int) -> list[tuple[str, str]]:
     found = []
-    for subject in ("weather", "season", "day"):
+    for subject in ("weather", "season", "day", "creatures"):
         try:
             said = talk.small_statement(simulation, subject, place, minute)
         except Exception:  # noqa: BLE001 - a world without a calendar or a sky has nothing to say of it
@@ -464,6 +483,8 @@ def _made(simulation: Mapping[str, Any], here: talk.PeopleHere, two: tuple[str, 
     from app.apps.rpg.rules.contracts import secrets_held
     from app.apps.rpg.rules.dialogue.scene import part_of_day
     from app.apps.rpg.rules.economy import currency
+    from app.apps.rpg.rules.health import talk as sick_talk
+    from app.apps.rpg.rules.intrigue.hiding import concealed
     from app.apps.rpg.rules.secrets import sayable
 
     world = _d(_sections.world_model_of(simulation))
@@ -496,7 +517,7 @@ def _made(simulation: Mapping[str, Any], here: talk.PeopleHere, two: tuple[str, 
             "own_life": [row for npc in pair for row in _own_life(simulation, here, npc, names[npc], people[npc], clean)],
             "work": [(f"work:{npc}", "; ".join([*trade, f"they are at {_s(place_row.get('name'))}"]))
                      for npc in pair if people[npc].get("role")],
-            "the_hero": _hero_material(simulation, pair, names, hero, clean),
+            "the_hero": _hero_material(simulation, pair, names, hero, clean) if concealed(simulation) is None else [],
             "old_news": old, "day": _of_the_day(simulation, here.place, here.minute),
         }
     key = pair_key(*pair)
@@ -518,14 +539,18 @@ def _made(simulation: Mapping[str, Any], here: talk.PeopleHere, two: tuple[str, 
     return ChatterPlan(
         place_id=here.place, minute=here.minute, speakers=pair, names={npc: names[npc] for npc in pair}, subject=kind,
         about=about, material=material, thread=thread, minor=minor, place=_s(place_row.get("name")) or here.place,
-        place_is="" if minor else clean(_first_sentences(_s(place_row.get("description")), 200)),
+        place_is="" if minor else clean(first_sentences(
+            described(simulation, here.place, _s(place_row.get("description"))), 200)),
         hour=part_of_day(here.minute),
         voice={key: clean(_s(world.get(key))) for key in ("genre", "tone") if _s(world.get(key))},
         people=people, last_time=before, old_news=tuple(text for _, text in old[-2:]) if kind != "old_news" else (),
         moment=rng.choice(_YOUNG_MOMENTS if minor else MOMENTS),
         opens_with=rng.choice(OPENINGS), hero_names=hero_names,
         family={npc: frozenset(_kin(simulation, npc).values()) for npc in pair}, secrets=secrets,
-        withheld=held, coins=tuple(currency.units(world)), cue="" if minor else _cue(simulation, pair))
+        withheld=held, coins=tuple(currency.units(world)), cue="" if minor else _cue(simulation, pair),
+        sickness=sick_talk.sickness_for(simulation, pair, here.place), today=sick_talk.healer_note(simulation, pair),
+        land=() if minor else tuple(clean(line) for line in land_claims.telling(simulation)),
+        land_known=land_claims.facts(simulation))
 
 
 def _cue(simulation: Mapping[str, Any], pair: tuple[str, str]) -> str:
@@ -536,10 +561,16 @@ def _cue(simulation: Mapping[str, Any], pair: tuple[str, str]) -> str:
 
 def _hero_called(simulation: Mapping[str, Any], pair: tuple[str, str]) -> tuple[str, tuple[str, ...]]:
     """What the two call the hero between themselves (their name only when both have heard it), and every name theirs."""
+    from app.apps.rpg.rules.intrigue.seen_as import seen_as
+
     player = _d(_sections.player_state_of(simulation))
     name = _s(player.get("name"))
     knowing = {_s(npc) for npc in _l(_d(_sections.dialogue_of(simulation)).get("knows_hero_name"))}
     called = name if name and set(pair) <= knowing else "the stranger"
+    taken = {seen_as(simulation, npc) for npc in pair}
+    if any(seen.fooled for seen in taken):  # by the name both were given, or none (stealth-and-intrigue.md, 3)
+        given = {seen.name for seen in taken}
+        called = given.pop() if len(given) == 1 and "" not in given else "the stranger"
     said_of = _s(player.get("pronouns"))
     called = f"{called} ({said_of})" if said_of else called
     return called, tuple(dict.fromkeys(part for part in (name, *name.split()) if len(part) > 2))

@@ -6,7 +6,15 @@ from copy import deepcopy
 from typing import Any, Mapping
 
 from app.apps.rpg.rules.contracts import public_canon
+from app.apps.rpg.rules.finds import come_across
+from app.apps.rpg.rules.secrets import secrets_held
+from app.apps.rpg.rules.unfound import was_found
 from app.apps.rpg.foundation.safe_values import clean_text
+from app.apps.rpg.foundation.state import access as _sections
+from .hidden_lore import without_places
+from .published_finds import found_in_play
+
+from .world_play_sections import BESTIARY_PLAY
 
 
 # Entities the world's author wrote: runtime lore never generates over them.
@@ -14,8 +22,27 @@ AUTHORED_CANON = "published_world"
 # A person's fields their public page leaves out: their secrets; who they are inside (the profile: temperament, never
 # told by number, Q-134, and leanings, never told by name, party.md, 2), which the rules and the line writer read
 # from the world (rules/dialogue/profiles.py); the party's own bookkeeping (party.md, 1 and 7); and whom
-# they like and don't and what they are able in, which the hero learns in play (social-life.md, 9; npc-lives.md, 7).
-_NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "ties", "trades"})
+# they like and don't, whom they owe and what they are able in, which the hero learns in play (social-life.md, 9; npc-lives.md, 7).
+# What a being can do and what hurts it, whom a power is learned from (powers.md, 9): also learned in play, by asking.
+_OF_POWERS = frozenset({"power_user", "powers", "harm", "teaches_powers", "wards"})
+# What somebody could show the hero the making of: learned by asking them (professions.md, 11).
+_OF_TRADES = frozenset({"teaches_patterns"})
+# Who is held, by whom and where is learned in play too (stealth-and-intrigue.md, 17).
+# These in no part of the bible at all, whose places' entities go to the model whole (runtime_lore_materialization.py):
+# a ward's row says what it holds, and from whom it may be had (powers.md, 10).
+_LEARNED_IN_PLAY = frozenset({"power_user", "teaches_powers", "teaches_patterns", "wards", "captive",
+                               # what can be read and what happened long ago: rules/finds.py alone says any of it
+                               # (finds-and-old-stories.md, 8)
+                               "reads", "inscriptions", "left_by", "old_stories", "place_finds"})
+_LEARNED_BY_ASKING = frozenset({"guise", "freed"})  # a quest's conditions (stealth-and-intrigue.md, 7 and 15)
+_NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "ties", "trades", "captive", "owes",
+                              "roams", "moves"}) | _OF_POWERS | _OF_TRADES
+# How a creature fights is learned by fighting it (fight-tactics.md, 15): what its author gives it for play, and the words
+# World Forge gave it that say the same.
+_OF_FIGHTS = frozenset({"moves", "tactics", "size", "reach", "pace", "fights_by", "fights_from", "build", "pace_word",
+                        "creature_archetype", "creature_behaviour", "creature_kind", "creature_company"})
+# Where a creature goes with the year is learned by meeting it (living-nature.md, 3.5).
+_OF_NATURE = frozenset({"grounds", "follows", "away_season", "away_terrain", "tame", "diet", "large", "price_meals", "bred"})
 
 
 def _mapping(value: Any) -> dict[str, Any]:
@@ -24,6 +51,31 @@ def _mapping(value: Any) -> dict[str, Any]:
 
 def _rows(value: Any) -> list[dict[str, Any]]:
     return [dict(row) for row in value or () if isinstance(row, Mapping)]
+
+
+def _without_powers(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return {key: _without_powers(row) for key, row in value.items() if key not in _LEARNED_IN_PLAY}
+    return [_without_powers(row) for row in value] if isinstance(value, (list, tuple)) else value
+
+
+def _asks_who(way: Any) -> bool:
+    """Whether a quest's way says what coat opens a door, or who is held (stealth-and-intrigue.md, 17)."""
+    whole = isinstance(way, Mapping) and ("all_of" in way or "conditions" in way)
+    rows = [*(way.get("all_of") or ()), *(way.get("conditions") or ())] if whole else way if isinstance(way, (list, tuple)) else [way]
+    return any(isinstance(row, Mapping) and _LEARNED_BY_ASKING & set(row) for row in rows)
+
+
+def _without_guised_ways(quest: dict[str, Any]) -> dict[str, Any]:
+    """The quest's row for its page, without those ways; a step of one such way keeps its summary alone."""
+    steps = []
+    for step in _rows(quest.get("steps")):
+        if step.get("any_of"):
+            step["any_of"] = [way for way in step["any_of"] if not _asks_who(way)]
+        elif _asks_who(step):
+            step = {key: step[key] for key in ("id", "summary") if key in step}
+        steps.append(step)
+    return {**quest, "steps": steps} if steps else quest
 
 
 def _slug(value: str) -> str:
@@ -81,6 +133,69 @@ def _page(
     }
 
 
+def _place_page(place: Mapping[str, Any], canon_revision: int) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    """A place's page and its entry, as its author wrote them."""
+    entity_id, name = clean_text(place.get("id")), clean_text(place.get("name"))
+    page = _page(document_id=f"lore:published:{_slug(entity_id)}", topic_id="locations", title=name,
+                 value={"region": clean_text(place.get("region_name")), "description": clean_text(place.get("description"))},
+                 canon_revision=canon_revision)
+    if page is not None:
+        page["entity_refs"] = [entity_id]
+    return page, {
+        "kind": "location",
+        "name": name,
+        "description": clean_text(place.get("description")),
+        "region_id": clean_text(place.get("region_id")),
+        "visibility": "public",
+        "canon_source": AUTHORED_CANON,
+    }
+
+
+def with_what_was_found(world_canon: Mapping[str, Any], session: Mapping[str, Any]) -> dict[str, Any]:
+    """The projected world with the pages and entries of what its author kept back and this campaign has come to
+    (finds-and-old-stories.md, 4.4 and 8): the hidden places it found, the quests its old stories opened and the things
+    there are to read, from the campaign's own rows of them, which are clean of every secret. A copy: the
+    projection is shared by the revision's campaigns. Put on the world's side, so a page the player had written anew
+    wins over it."""
+    simulation = _sections.simulation_state_of(session) or {}
+    rows = _mapping(_mapping(_sections.world_model_of(simulation)).get("locations"))
+    invented = _mapping(_mapping(_sections.lore_layer_of(simulation)).get("entries"))
+    found = [{**_mapping(rows[place]), "id": place}
+             for place in map(str, _mapping(_sections.exploration_of(simulation)).get("found") or ())
+             if place in rows and place not in invented and was_found(_mapping(rows[place]))]
+    quests, things = come_across(simulation)
+    if not found and not quests and not things:
+        return dict(world_canon)
+    documents, entities = _rows(world_canon.get("documents")), _mapping(world_canon.get("entities"))
+    discovery = _mapping(world_canon.get("discovery_state"))
+    pages, known = _mapping(discovery.get("pages")), _mapping(discovery.get("entities"))
+    for place in found:
+        page, entity = _place_page(place, int(world_canon.get("canon_revision") or 1))
+        if page is not None:
+            documents = [*(row for row in documents if row.get("document_id") != page["document_id"]), page]
+            pages[page["document_id"]] = "learned"
+        entities[place["id"]] = entity
+        known[place["id"]] = "learned"
+    for kind, row in (*(("quest", row) for row in quests), *(("item", row) for row in things)):
+        entity_id = clean_text(row.get("quest_id") or row.get("item_id") or row.get("id"))
+        if not entity_id or entity_id in entities:
+            continue
+        title = clean_text(row.get("title") or row.get("name")) or _label(entity_id.split(":")[-1])
+        about = clean_text(row.get("objective") or row.get("effect") or row.get("description"))
+        entities[entity_id] = {"kind": kind, "name": title, "description": about or title, "visibility": "public",
+                               "canon_source": AUTHORED_CANON}
+        if kind == "quest" and (page := _page(  # by what the log says: the campaign's row holds its answers too
+                document_id=f"lore:published:{_slug(entity_id)}", topic_id="quests", title=title,
+                value={key: clean_text(row.get(key)) for key in ("title", "objective", "description")},
+                canon_revision=int(world_canon.get("canon_revision") or 1))):
+            page["entity_refs"] = [entity_id]
+            documents = [*(one for one in documents if one.get("document_id") != page["document_id"]), page]
+            pages[page["document_id"]] = "learned"
+        known[entity_id] = "learned"
+    return {**world_canon, "documents": documents, "entities": entities,
+            "discovery_state": {**discovery, "pages": pages, "entities": known}}
+
+
 def project_published_canon(
     canon: Mapping[str, Any],
     *,
@@ -90,17 +205,37 @@ def project_published_canon(
 ) -> dict[str, Any]:
     """Return a Campaign Bible, compiling legacy structured canon when needed.
 
-    ``topology`` (the world revision's) names the world's places, which the canon itself may not list.
+    ``topology`` (the world revision's) names the world's places, which the canon itself may not list. Nothing of a
+    place that has to be found is in it (finds-and-old-stories.md, 4.4), nor of a quest or a thing that only an old
+    story leads to (section 8).
     """
+    from .lore_sections import lore_rows
+    from .published_world_setup import published_locations
 
-    bible = deepcopy(dict(canon))
+    places = published_locations(canon, _mapping(topology))
+    hidden = {row["id"] for row in places if row.get("hidden") is True} | {
+        str(entity_id) for entity_id, row in _mapping(canon.get("entities")).items() if _mapping(row).get("hidden") is True}
+    hidden |= found_in_play(lore_rows(canon, "quests"), lore_rows(canon, "items"), places, canon)
+
+    def public(bible: Mapping[str, Any]) -> dict[str, Any]:
+        """Clean of every secret of the world, then without those rows: the other way round, theirs would be told."""
+        return without_places(public_canon(bible, secrets_held(topology)), hidden)
+
+    bible = _without_powers(deepcopy(dict(canon)))
+    bible.pop("texts", None)  # the words themselves (finds-and-old-stories.md, 3.1)
     bible["campaign_id"] = campaign_id
     bible["canon_revision"] = int(bible.get("canon_revision") or canon_revision or 1)
     existing_documents = _rows(bible.get("documents"))
     if existing_documents:
         # Without a sentence of any secret outside the secrets' own fields (rules/secrets.py; the review: a world
         # compiled from lore kept each hidden truth in its facts and descriptions, and the lore panel showed them).
-        return public_canon(bible)
+        # Its people, places and things are the author's as a structured canon's are: without the mark, each newcomer
+        # got a built-in dossier over their own entry, and a place added after the lore a settlement's history.
+        bible["entities"] = {
+            entity_id: {**entity, "canon_source": AUTHORED_CANON} if isinstance(entity, Mapping) else entity
+            for entity_id, entity in _mapping(bible.get("entities")).items()
+        }
+        return public(bible)
 
     revision = int(bible["canon_revision"])
     pages: list[dict[str, Any]] = []
@@ -161,7 +296,8 @@ def project_published_canon(
         for index, row in enumerate(_rows(bible.get(key)), start=1):
             entry_id = clean_text(row.get("id")) or f"{kind}:{index}"
             title = clean_text(row.get(title_field)) or _label(entry_id.split(":")[-1])
-            safe_row = {field: value for field, value in row.items() if field != "secrets"}
+            unsaid = {"secrets", *_OF_POWERS, *((*_OF_FIGHTS, *_OF_NATURE, *BESTIARY_PLAY) if kind == "monster" else ())}
+            safe_row = {field: value for field, value in row.items() if field not in unsaid}
             add(
                 _page(
                     document_id=f"lore:published:{_slug(entry_id)}",
@@ -207,24 +343,9 @@ def project_published_canon(
             "visibility": "public",
             "canon_source": AUTHORED_CANON,
         }
-    from .published_world_setup import published_locations
-
     for place in published_locations(bible, _mapping(topology)):
-        entity_id = place["id"]
-        page = _page(document_id=f"lore:published:{_slug(entity_id)}", topic_id="locations", title=place["name"],
-                     value={"region": place["region_name"], "description": place["description"]},
-                     canon_revision=revision)
-        if page is not None:
-            page["entity_refs"] = [entity_id]
+        page, entities[place["id"]] = _place_page(place, revision)
         add(page)
-        entities[entity_id] = {
-            "kind": "location",
-            "name": place["name"],
-            "description": place["description"],
-            "region_id": place["region_id"],
-            "visibility": "public",
-            "canon_source": AUTHORED_CANON,
-        }
     for key, kind, topic_id in (("quests", "quest", "quests"), ("items", "item", "items")):
         for row in _rows(bible.get(key)):
             entity_id = clean_text(row.get("id"))
@@ -238,6 +359,7 @@ def project_published_canon(
                 "visibility": "public",
             }
             if kind == "quest":
+                row = _without_guised_ways(row)
                 page = _page(document_id=f"lore:published:{_slug(entity_id)}", topic_id=topic_id, title=title,
                              value=row, canon_revision=revision)
                 if page is not None:
@@ -267,4 +389,4 @@ def project_published_canon(
             "discovery_state": discovery,
         }
     )
-    return public_canon(bible)
+    return public(bible)

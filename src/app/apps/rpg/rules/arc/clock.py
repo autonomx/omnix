@@ -127,15 +127,17 @@ def _reasked(row: Mapping[str, Any], now: int, revision: int) -> list[StateChang
 
 def prologue_over(simulation: Mapping[str, Any], row: Mapping[str, Any], now: int) -> bool:
     """An author's arc writes its act 1 when the last opening quest ends, however it ends, or 7 days after the
-    campaign started, whichever comes first (section 1)."""
+    campaign started, whichever comes first (section 1). A deep quest taken up again after its first ending has ended
+    all the same: that ending was the prologue's (deep-quests.md, section 7)."""
     if _threads.act_number(row) or _d(row.get("wanted")).get("act") or _s(row.get("source")) != "author":
         return False
     opening = [_s(quest) for quest in _l(row.get("opening")) if _s(quest)]
     started = int(row.get("started_minute") or 0)
     if now >= started + _threads.PROLOGUE_DAYS * MINUTES_PER_DAY:
         return True
-    statuses = [_s(_threads.quest_row(simulation, quest).get("status")) for quest in opening]
-    return all(status in {"completed", "failed", "abandoned", "expired"} for status in statuses)
+    rows = [_threads.quest_row(simulation, quest) for quest in opening]
+    return all(row.get("finished") is True or _s(row.get("status")) in {"completed", "failed", "abandoned", "expired"}
+               for row in rows)
 
 
 def arc_day(simulation: Mapping[str, Any], *, before: int, after: int, revision: int) -> tuple[list[StateChange], list[str]]:
@@ -223,6 +225,7 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     from app.apps.rpg.rules import later
     from app.apps.rpg.rules.arc.acts import effect_scope
     from app.apps.rpg.rules.direction import BREATH, breathing, protected
+    from app.apps.rpg.rules.life_stories import moves
     from app.apps.rpg.rules.quest import story as _story
     from app.apps.rpg.rules.routines import hero_location
 
@@ -260,6 +263,8 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
                 npc = package.ref(moved.get("npc"), "person")
                 if npc in guarded:
                     raise _story._Refused("a force move never moves a protected person")
+                if why := moves.refused(simulation, npc, "force", threads=(thread_id,)):
+                    raise _story._Refused(why)
                 effect = {"whereabouts": {"npc": npc, "location": package.ref(moved.get("location"), "place"),
                                           "activity": _story._text(moved.get("activity"), 120)}}
             elif isinstance(raw.get("standing"), Mapping):

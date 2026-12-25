@@ -169,8 +169,7 @@
     }
   }
 
-  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-unified-header > * button,
-  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-campaign-menu-host .rpg-session-launcher > button {
+  [data-rpg-theme]:not([data-rpg-theme="omnix"]) .rpg-unified-header > * button {
     background: var(--rpg-hover-surface);
     border: 1px solid var(--rpg-edge);
     color: var(--rpg-ink);

@@ -25,6 +25,7 @@ from app.apps.rpg.foundation.core.seasons import calendar_figures, day_of_year_f
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.foundation.state.changes import (
     KinTied, LivesExpected, LivesSeason, PersonBorn, PersonDied, PersonProfiled, StateChange, Wed,
 )
@@ -119,12 +120,12 @@ def excluded(simulation: Mapping[str, Any]) -> set[str]:
     from app.apps.rpg.rules.arc import threads
     from app.apps.rpg.rules.brokers import world as brokers
     from app.apps.rpg.rules.direction import protected
+    from app.apps.rpg.rules.life_stories.moves import followed
     from app.apps.rpg.rules.party.romance import stage_of
     from app.apps.rpg.rules.politics import state as politics
 
-    found = set(protected(simulation)) | K.minors(simulation)
-    for row in threads.threads(simulation):
-        found |= threads.cast_of(row)
+    found = set(protected(simulation)) | K.minors(simulation) | ({followed(simulation)} - {""})
+    found |= threads.kept_people(simulation)
     for row in brokers.brokers(simulation):
         found |= set(brokers.keepers(row))
     for polity in politics.polities(simulation).values():
@@ -247,6 +248,7 @@ def births(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
                 else _orphans_home(simulation, parents, _s(row.get("settlement"))))
         person = {"id": child, "name": _described(simulation, parents), "unnamed": True, "role": "", "description": "",
                   "location_id": home, "born": {"day": day, "exact": True}, "age_band": "child", "stage": "infant",
+                  "pronouns": pronouns.seeded(child),
                   "settlement": _s(row.get("settlement")), "expected_from": int(row.get("since") or day)}
         ties = [{"id": f"kin:lives:born:{child}:{parent}", "kind": "parent", "a": parent, "b": child, "by": "birth",
                  "since": day} for parent in parents]
@@ -424,16 +426,19 @@ def season_turn(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
         return []
     made: list[StateChange] = []
     if on(simulation):
+        from app.apps.rpg.rules.health.sick import laid_up
+
         out = excluded(simulation)
+        apart = out | laid_up(simulation, day)  # no match and no wedding for the laid up; age asks nothing of it
         level = activity(simulation)
         reserved: set[str] = set()
         for settlement, people in places.items():
             if settlement not in cursors or cursors[settlement] >= season["index"]:
                 continue  # a baseline, or done this season: no rolls
             counts = _counts(simulation, settlement, set(people), season, day)
-            made += _pairing(simulation, settlement, people, out, PAIRS[level] - counts["pairs"], season, day, reserved)
+            made += _pairing(simulation, settlement, people, apart, PAIRS[level] - counts["pairs"], season, day, reserved)
             couples = _couples(simulation, set(people), out)
-            made += _weddings(simulation, settlement, couples, WEDDINGS[level] - counts["weddings"], season, day,
+            made += _weddings(simulation, settlement, _couples(simulation, set(people), apart), WEDDINGS[level] - counts["weddings"], season, day,
                               reserved)
             made += _terms(simulation, settlement, couples, BIRTHS[level] - counts["births"], len(people),
                            counts["open"], season, day)
@@ -526,6 +531,7 @@ def naming_digest(simulation: Mapping[str, Any], child: str) -> dict[str, Any]:
 
     naming = naming_of(simulation, child)  # the home culture's manner of naming (belief-and-culture.md, 5.2)
     return {"parents": [_s(_d(people.get(parent)).get("name")) for parent in parents if _d(people.get(parent))],
+            **({"pronouns": pronouns.of(row)} if pronouns.of(row) else {}),
             "settlement": _s(_d(_d(world.get("locations")).get(settlement)).get("name")) or settlement,
             "world": {"genre": _s(world.get("genre")), "tone": _s(world.get("tone"))},
             "examples": (pool[start:] + pool[:start])[:EXAMPLES], "avoid": sorted(taken),

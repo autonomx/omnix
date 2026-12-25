@@ -40,6 +40,16 @@ def test_one_who_has_heard_it_or_travels_with_the_hero_is_told_it() -> None:
     assert planned(companion, PELL, "Evening.", hero=HERO).hero["name"] == "Lonewarrior"
 
 
+def test_the_heros_family_know_who_they_are() -> None:
+    # The playtest: the hero's mother answered "I miss home" as she would a stranger's word.
+    simulation = _simulation()
+    simulation["family"] = {"ties": {
+        "kin:hero:1:parent": {"id": "kin:hero:1:parent", "kind": "parent", "a": PELL, "b": "hero", "by": "birth"}}}
+    hero = planned(simulation, PELL, "I miss home.", hero=HERO).hero
+    assert (hero["name"], hero["to_them"]) == ("Lonewarrior", "their child")
+    assert "to_them" not in planned(simulation, COLETTE, "I miss home.", hero=HERO).hero
+
+
 def test_the_hero_giving_their_name_now_lets_the_speaker_answer_by_it() -> None:
     assert planned(_simulation(), PELL, '"I\'m Lonewarrior."', hero=HERO).hero["name"] == "Lonewarrior"
     assert planned(_simulation(), PELL, "I introduce myself to Pell.", hero=HERO).hero["name"] == "Lonewarrior"

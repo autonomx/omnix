@@ -17,7 +17,7 @@ from app.apps.rpg.world.map_grid_contracts import (
 from app.apps.rpg.world.map_instance_runtime import create_map_instance_snapshot
 from app.apps.rpg.world.tactical_spatial import (
     evaluate_cover,
-    foes_on_grid,
+    fighters_on_grid,
     grid_turn_summary,
     people_on_grid,
 )
@@ -64,9 +64,13 @@ def test_the_grid_shows_whose_turn_it_is_and_who_can_be_attacked() -> None:
         "combat_active": True, "round": 2, "current_actor_id": "player:s1", "your_turn": True,
         "points_left": 5, "max_points": 8, "from": "8 points", "first": False, "end_defence": 1,
         "prices": {"blow": 3, "square": 1, "hard_square": 2, "open_ground": 10, "step_clear": 4, "close_in": 4},
-        "reach": 1, "shoots": False, "ammunition": {}, "off_grid": False, "hostile_actor_ids": ["enemy:wolf:1"],
+        "reach": 1, "shoots": False, "ammunition": {}, "off_grid": False, "hostile_actor_ids": ["enemy:wolf:1"], "locked": [], "ground": [],
+        "ally_actor_ids": ["npc:liora"], "beside": [], "called": {},
         "actor_names": {"enemy:wolf:1": "Echo Wolf", "enemy:wolf:2": "Echo Wolf"}}  # the foes by name, not id
     assert grid_turn_summary(simulation, "s1", "enemy:wolf:1")["your_turn"] is False
+    simulation["combat_state"]["participants"]["enemy:wolf:1"]["preparing"] = {"name": "Howl", "squares": [[2, 3], [2, 4]]}
+    assert grid_turn_summary(simulation, "s1", "player:s1")["locked"] == [  # powers.md, 7: what to be out of
+        {"actor_id": "enemy:wolf:1", "name": "Howl", "cells": [[2, 3], [2, 4]]}]
 
 
 def test_the_grid_names_the_people_here_by_their_names_not_their_ids() -> None:
@@ -113,10 +117,10 @@ def test_observer_responses_name_the_campaign_revision_and_tactical_turn() -> No
 
     assert _campaign_turn(Work({"revision": 7, "state": {"runtime_state": {"dialogue_focus": {"target_id": "n"}}}}),
                           None, "s1", "player:s1") == ({
-        "campaign_revision": 7, "tactical": {"combat_active": False, "actor_names": {}}}, {},
-        {"dialogue_focus": {"target_id": "n"}})
+        "campaign_revision": 7, "tactical": {"combat_active": False, "actor_names": {}}},
+        {"runtime_state": {"dialogue_focus": {"target_id": "n"}}})
     assert _campaign_turn(Work(None), None, "s1", "player:s1") == ({
-        "campaign_revision": None, "tactical": {"combat_active": False}}, {}, {})
+        "campaign_revision": None, "tactical": {"combat_active": False}}, {})
 
 
 def _fight(**wolf) -> dict:
@@ -130,10 +134,10 @@ def test_the_fights_foes_stand_on_the_map_the_player_sees_and_not_on_the_maps_ow
     hero_only = create_map_instance_snapshot(
         map_instance_id="campaign:a:map:tactical", campaign_id="campaign:a", location_id="location:tactical",
         definition=definition, actors=(GridActorPlacement(actor_id="player:a", cell=(3, 2)),))
-    seen = foes_on_grid(hero_only, _fight(cell=[4, 3]))
+    seen = fighters_on_grid(hero_only, _fight(cell=[4, 3]))
     assert [actor.actor_id for actor in seen.actors] == ["player:a", "enemy:wolf:1"]
     assert [actor.actor_id for actor in hero_only.actors] == ["player:a"]
-    assert foes_on_grid(hero_only, _fight(cell=[4, 3], hp=0)).actors == hero_only.actors  # a fallen foe leaves the grid
+    assert fighters_on_grid(hero_only, _fight(cell=[4, 3], hp=0)).actors == hero_only.actors  # a fallen foe leaves the grid
 
 
 def test_the_people_here_stand_on_the_map_where_they_keep_standing() -> None:

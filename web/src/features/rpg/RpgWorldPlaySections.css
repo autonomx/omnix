@@ -199,7 +199,8 @@
   }
 
   .rpg-play-price,
-  .rpg-play-lever {
+  .rpg-play-lever,
+  .rpg-play-refs {
     align-items: center;
     display: flex;
     flex-wrap: wrap;
@@ -221,7 +222,8 @@
     font-size: 0.75rem;
   }
 
-  .rpg-play-lever select {
+  .rpg-play-lever select,
+  .rpg-play-refs select {
     flex: 1 1 10rem;
     width: auto;
   }
@@ -238,5 +240,18 @@
 
   .rpg-play-remove {
     margin-top: 0.6rem;
+  }
+
+  .rpg-play-settlement {
+    border: 1px solid color-mix(in srgb, var(--accent-violet-710) 24%, transparent);
+    border-radius: 12px;
+    display: grid;
+    gap: 0.75rem;
+    margin: 0 0 1rem;
+    padding: 0.9rem;
+  }
+
+  .rpg-play-settlement input[type='checkbox'] {
+    width: auto;
   }
 }

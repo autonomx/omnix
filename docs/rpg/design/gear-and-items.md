@@ -618,6 +618,7 @@ that are equal are kept as one band of levels.
 | `reserve:mana` | mana's factor +10 (a tenth more) | wellspring, arcane, mana |
 | `reserve:stamina` | stamina's factor +10 | enduring, tireless, stalwart |
 | `material:<name>` | the weapon's material, for a creature's `resists` and weakness | the material list's words |
+| `resists:<kind of harm>` | half of that harm in a fight, on armour, shields and cloaks | none: only an author or a special material gives it (professions.md, 5.3) |
 | `unique` | one instance per campaign (below) | a legendary's own |
 
 ### Strength
@@ -783,6 +784,8 @@ against the creature budgets:
   first values.
 
 ## 8. Things used up do what they say
+
+What heals may be used on a companion ("I use the patch on Ines") as on the hero, never on a stranger (2026-12-22).
 
 `use_item` gains a closed list of effects. Every amount is set for all five tiers:
 

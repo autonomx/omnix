@@ -1,0 +1,132 @@
+{
+ "schema_version": 1,
+ "measurement": "RPG life stories: chapters written from their briefs",
+ "measured_on": "2026-12-24",
+ "provider": {
+  "model": "haiku",
+  "effort": "low"
+ },
+ "elapsed_s": 25.4,
+ "chapters": 2,
+ "told": 2,
+ "at_first_try": 2,
+ "refused_at_the_fold": [],
+ "failed": {},
+ "tries_refused": {
+  "0": 2
+ },
+ "call_ms": {
+  "median": 12662.0,
+  "max": 17260
+ },
+ "rows": [
+  {
+   "world": "vesper",
+   "person": "ent:actors:brother-static",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 1,
+   "day": 0,
+   "ms": 17260,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Brother Static Keeps the Repairs Visible",
+    "text": "Brother Static is a Chromatic Saint mechanic-priest who maintains bodies, radios, and the trust of the community. During surgery Brother Static sings calibration values, and the patients who wait are fed. Brother Static teaches that repaired systems should display their repairs, since hidden damage serves sellers and tyrants, and charges executives triple. What Brother Static wants is still open: to pass on what they know of healing.",
+    "concern": "Passing on healing knowledge while keeping repairs visible, against those who hide damage",
+    "goal": "brother-static-teaches",
+    "lead": "aspiration:ent:actors:brother-static:1"
+   },
+   "plain": {
+    "title": "What Brother Static Wants",
+    "text": "What Brother Static wants is to pass on what they know of healing. What matters to Brother Static: protect rejected bodies and identities"
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Brother Static",
+     "work": "Chromatic Saint mechanic-priest",
+     "description": "A Chromatic Saint mechanic-priest maintains bodies, radios, and community trust. He teaches that repaired systems should display their repairs because hidden damage serves sellers and tyrants.\n\nStatic sings calibration values during surgery, feeds waiting patients, and charges executives triple. He can translate technical uncertainty into mass care or accidentally turn Moth into an unquestionable god."
+    },
+    "ABOUT": "What Brother Static wants is to pass on what they know of healing.",
+    "CHAPTER": {
+     "n": 1,
+     "first": true,
+     "last": false
+    },
+    "OPEN": {
+     "O1": "What Brother Static wants is to pass on what they know of healing."
+    },
+    "GOALS": {
+     "G1": "Protect rejected bodies and identities",
+     "G2": "Teach somebody to mend a body without hiding the repair"
+    }
+   },
+   "sides": [],
+   "caused": false
+  },
+  {
+   "world": "vesper",
+   "person": "ent:actors:brother-static",
+   "hero": "meddling",
+   "seed": 1000,
+   "n": 2,
+   "day": 2,
+   "ms": 8064,
+   "refusals": [],
+   "fold": "",
+   "failed": "",
+   "chapter": {
+    "title": "Brother Static Sets Teaching Aside",
+    "text": "Brother Static has set aside what they wanted, which was to pass on what they know of healing, and that is further off now. It was you who talked them out of it, two days ago. Whether they would still want it one day is open.",
+    "concern": "",
+    "goal": "",
+    "lead": "aspiration:ent:actors:brother-static:1"
+   },
+   "plain": {
+    "title": "What Brother Static Wants",
+    "text": "Brother Static has set aside what they wanted: to pass on what they know of healing. It was you who talked them out of it. What Brother Static would still want, one day, is to pass on what they know of healing."
+   },
+   "brief": {
+    "PERSON": {
+     "name": "Brother Static",
+     "work": "Chromatic Saint mechanic-priest",
+     "description": "A Chromatic Saint mechanic-priest maintains bodies, radios, and community trust. He teaches that repaired systems should display their repairs because hidden damage serves sellers and tyrants.\n\nStatic sings calibration values during surgery, feeds waiting patients, and charges executives triple. He can translate technical uncertainty into mass care or accidentally turn Moth into an unquestionable god."
+    },
+    "SO_FAR": [
+     {
+      "n": 1,
+      "told": "2 days ago",
+      "title": "Brother Static Keeps the Repairs Visible",
+      "text": "Brother Static is a Chromatic Saint mechanic-priest who maintains bodies, radios, and the trust of the community. During surgery Brother Static sings calibration values, and the patients who wait are fed. Brother Static teaches that repaired systems should display their repairs, since hidden damage serves sellers and tyrants, and charges executives triple. What Brother Static wants is still open: to pass on what they know of healing."
+     }
+    ],
+    "ABOUT": "What Brother Static wants is to pass on what they know of healing.",
+    "CONCERN": "Passing on healing knowledge while keeping repairs visible, against those who hide damage",
+    "CHAPTER": {
+     "n": 2,
+     "first": false,
+     "last": false
+    },
+    "HAPPENED": [
+     {
+      "means": "This puts what Brother Static wants further off.",
+      "when": "2 days ago",
+      "lines": [
+       "Brother Static has set aside what they wanted: to pass on what they know of healing.",
+       "It was you who talked them out of it."
+      ]
+     }
+    ],
+    "OPEN": {
+     "O1": "What Brother Static would still want, one day, is to pass on what they know of healing."
+    },
+    "WHAT_MATTERS_TO_THEM": "Teach somebody to mend a body without hiding the repair"
+   },
+   "sides": [
+    "against"
+   ],
+   "caused": true
+  }
+ ]
+}

@@ -154,8 +154,10 @@ assumed built first (section 24).
   - per settlement: `settlement_viability`;
   - per claim: `control_index`.
 
-  Play reads only `trade_access` (the +20%). The others are set at generation
-  (`genesis/worlds/play_section_generation.py`) and projected; nothing reads `settlement_viability`.
+  Play reads only `trade_access` (the +20%, and since life-stories.md a road that leaves a keeper short). It falls
+  while a pressure bears on it, to 100 less that pressure's severity, and comes back up to 50 as the pressure eases or
+  is resolved. The other region measures fall and return the same way. All are set at generation
+  (`genesis/worlds/play_section_generation.py`) and projected; play reads none of the others, and nothing reads `settlement_viability`.
 - **Nothing is made, moved or used up by the world.** No settlement produces or needs anything, and goods never
   travel between towns. A dangerous road raises every price in its region alike. Sellers' money has no bottom.
 - **Money has one shape.** Coins are gold, silver and copper in every world, Vesper-9's cyberpunk city included:
@@ -454,6 +456,8 @@ creates none.
 - **Households** are a count, not people: a size's base (hamlet 20, village 60, town 300, city 1,500, district 400;
   first values) times the region's `population_index` / 50. The index stays the causal runtime's 0-100 measure, 50
   being the size's normal. So the index is a relative scale, and households are the number economic demand reads.
+  Since step 8 of [building-and-places.md](building-and-places.md) (10.5) they grow and shrink with a settlement's seasons, and who comes or
+  goes carries coin in or out of the map.
 - **Demand** per household per day, by group: `food` 1, `drink` 1, `fuel` 0.5, `cloth` 0.05, `tools` 0.01, `medicine`
   0.01, `luxury` by class. Households buy what they can afford from their account.
 - **Labour, a finite pool.** Wages are the households' income, so making things is what pays for using them. But a
@@ -684,6 +688,17 @@ per week, loan interest, a market day) use it. A year is the calendar's 360 days
 - **The seller says why** from the market's state ("no ore's come up the pass"; "harvest's in"), given to the
   speaker as facts, never invented by the model.
 
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- **Barter** is one deal (`rules/economy/trade.swap`): the sale, then the purchase, with the difference in coin. If
+  either half is refused, nothing changes. For a thing no one here sells, the exchange is an offer put to the person,
+  not a sale for coin.
+- **A trade with nobody here** (the seller is elsewhere, or their day is over) is said by the game alone and takes no
+  time. A seller asleep where they trade is woken, and the line says so.
+- **A purchase "from" a named seller** is of what that person sells. A kind of goods ("something to eat") lists that
+  kind, cheapest first, with who sells it.
+- A district's market is named after the district, not after its anchor building.
+
 ## 10. Caravans
 
 - **A route** joins two markets along the world's roads (maps.md), with its days of travel and its danger: the
@@ -802,6 +817,13 @@ per week, loan interest, a market day) use it. A year is the calendar's 360 days
   forest), at most a day's yield per site and day, sold or crafted.
 - **Trade runs** (section 20), **crafting** (section 14), **property and business** (section 19).
 
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- "What work is there for pay?" is answered by the rule: who takes on hands here, for how long and at what wage
+  (`livelihood.told`). Work goes to the workplace the line names, or is refused with what is open.
+- **Balance, not changed:** four hours pay about 5 credits in Vesper-9, where a meal is 3, or 7 while the roads choke
+  trade. Two shifts can leave the hero as hungry as before.
+
 ## 14. Crafting
 
 - **Recipes** have:
@@ -815,6 +837,8 @@ per week, loan interest, a market day) use it. A year is the calendar's 360 days
   the check moves its rarity one step up or down.
 - **Where recipes come from:** a closed list of recipe shapes per output kind (code); the world's named recipes; and
   recipes taught by people, for coin or a favour (Q-235).
+- **Asked what can be made** ("what can I make here?", or a craft of something unknown), the game answers from the rules:
+  the things this place's stations and the hero's level allow, each with the goods it takes. No one present is asked.
 - **Limits are the economy's:**
   - inputs are bought at the market's ask;
   - the station's rent and the hours are costs;
@@ -884,6 +908,8 @@ per week, loan interest, a market day) use it. A year is the calendar's 360 days
   Interest is computed exactly and kept as a remainder in thousandths of the smallest unit on the loan; whole units
   are added to what is owed (section 4's rounding rule).
   The game master may set a debt's terms for a person it invents, within the same bounds.
+- **What they say of it:** a lender's plan for a line holds their terms, or the debt open between them and the hero,
+  so asked about a loan they say what the rule would do.
 - **Borrowing, paying back and lending** are all the `lend` mechanic (section 23).
 - **Late** (Q-233), in steps the hero is told:
   1. due day missed: interest continues and regard falls;
@@ -906,6 +932,12 @@ per week, loan interest, a market day) use it. A year is the calendar's 360 days
   rule repays it from the borrower's account, or not: the risk is real, and an unpaid loan to the hero follows the
   same notices, with the borrower's goods as collateral. A holder's debt counts in its working capital, so owners'
   draws never take the coin it owes (section 6).
+
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- **Coin given** ("I give my mother 5 credits") is a gift, not a loan. Coin handed to someone the hero owes, in words
+  of a debt, repays it.
+- "What do I owe?" lists debts with what the hero owns. Lending to someone elsewhere says where they are.
 
 ## 19. Property, business and shares
 
@@ -1151,7 +1183,8 @@ Q-46 to Q-48).
 - **The balance simulation:**
   - the purse band at 100 and 500 turns, with the new livelihoods among the simulated player's choices;
   - a trade-run band: a run's profit per day of travel no more than 2× the level's quest-reward band per day;
-  - a crafting band (section 14).
+  - a crafting band (section 14), and the trades' own (`professions.md`, section 14): a day at the bench, a month on
+    the grounds and the days a trade takes, by `scripts/rpg_trades_sim.py` and `scripts/rpg_trades_practice.py`.
 - **Cost:** the day's rule within section 21's budgets.
 - **The RPG suites, the playthrough suite and the golden**, with the golden's diff explained per phase, and model gates
   when the writers' prompts change (section 17).
@@ -1296,6 +1329,7 @@ Q-46 to Q-48).
      employer in the book's `work`). The hours pass on the clock.
    - **Gathering** (a `provision` kind, `gather`): at a mine or in a forest or grove, a Wisdom check finds 3 units
      of the `materials` group (4 on a strong result), once a day a site (`Foraged`, kind `materials`).
+     Replaced by the stands of [professions.md](professions.md), section 8.
    - **Bounties:** a pressure's quest names a treasury as `payer` (`livelihood.bounty_payer`): its settlement's,
      when it holds the reward; else the richest that does of the settlements in its region or a road away (a village
      keeps no tax, so its market town's council pays for the creatures on its roads); else, for a settlement that
@@ -1521,8 +1555,9 @@ Q-46 to Q-48).
      is repaid. The status card tells the bounties.
    - **Fences** are the people present whose role trades outside the law (a fence, smuggler, thief, receiver,
      black marketeer, fixer). Through the `trade` mechanic they buy contraband and stolen goods (an item with
-     `stolen_from`) at 40% of their base worth, from their household's coin; they refuse anything else. Honest
-     sellers refuse a stolen item where its theft is known: in the settlement it was taken from, and in its region.
+     `stolen_from`) at 40% of their base worth, from their household's coin; they refuse anything else, unless
+     they keep a counter that buys (a world's fixer with a shop): honest goods are then sold over it as to any
+     seller. Honest sellers refuse a stolen item where its theft is known: in the settlement it was taken from, and in its region.
    - **Class** (section 16, phase 8's part): the coin a person asks for a favour or a way (real-people.md) is at
      their settlement's level, the services' 0.6, 1.0, 1.5 and 2.5 for poor to rich. Lodging and meals already
      read it (phase 2).
@@ -1627,3 +1662,20 @@ round 2 agreed with every one, and where it added something, its note follows ro
   never-refuse rule, and its scarcity markup becomes the market's food (or drink) supply factor, capped at 2.0 for
   the stall. Its bread is dear where the town's is, and a journey's provisions stay affordable, as Q-82 meant
   (section 5). *Raised by the agent review's finding on the stall.*
+
+## Since the Vesper-9 playtest (2026-12-23)
+
+- **Settlements an author describes.** `economy.settlements` in a world's play sections names what each town or district
+  makes, wants and keeps in stock. Without it Vesper-9's districts came out alike (one stock ratio, one price), so no
+  shortage, haul or caravan could arise. With it, a simulated year ran 426 caravans (39 before) and the best trade run
+  made 75 credits a day.
+- **Asked of trade** (`rules/economy/story.trade_told`): this market's goods, what each costs and sells for, which
+  neighbour is dearer and how many days off a caravan is. The price of one good, or the caravans on the road, asked
+  alone, is answered alone.
+- **Property is told before it is bought** (`property.for_sale_here`): a house, a stall and a workshop with their price
+  and upkeep, and the rent of a room or a house. "How is my stall doing?" tells the stall, its stock and its till.
+- **A stall's wares** are told by the stall's name (`wares.stall_asked`). A meal served at a counter isn't sold for the
+  road: the refusal names what here can be carried.
+- **A haul** says its route and how many hours it takes.
+- **The starting price of a made seller's goods** comes from the world's meal price, not from the median of everything
+  it sells: a paper lantern was 216 credits.

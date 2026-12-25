@@ -18,6 +18,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.foundation.state.sections import COIN_WORTH, Purse, copper_in
 from app.apps.rpg.rules.dialogue.profiles import checked_profile
 from app.apps.rpg.foundation.state.changes import (
@@ -29,7 +30,7 @@ from app.apps.rpg.foundation.state.changes import (
     SecretAdded,
     StateChange,
 )
-from app.apps.rpg.rules.routines import HOME
+from app.apps.rpg.rules.routines import HOME, clock, sleep_state
 
 # How many named people a unit holds, its author's included (Q-26: a setting of the world, by default by size).
 DEFAULT_COUNT = {"hamlet": 5, "village": 10, "town": 30, "district": 25, "city": 80}
@@ -92,13 +93,21 @@ def _coins(total: int) -> dict[str, int]:
 
 def price_for(world_model: Mapping[str, Any], kind: str, value: str = "ordinary") -> dict[str, int]:
     """What a made seller asks for a thing of ``kind``: the middle of the world's own prices for the kind (else a
-    plain fallback), moved by how dear the model says it is. Never the model's number."""
+    plain fallback), moved by how dear the model says it is. Never the model's number. A made seller's goods are plain
+    things without numbers (Q-29), so they go by what a meal costs, not by the world's goods, which are mostly arms and
+    gear: a paper lantern cost what an armoured vest did."""
+    if kind == "shop_goods":
+        meal = _middle_price(world_model, "meal")
+        return _coins(max(1, round(meal * FALLBACK_COPPER[kind] / FALLBACK_COPPER["meal"] * VALUE.get(value, 1.0))))
+    return _coins(max(1, round(_middle_price(world_model, kind) * VALUE.get(value, 1.0))))
+
+
+def _middle_price(world_model: Mapping[str, Any], kind: str) -> int:
     prices = sorted(_copper(_d(_d(offer).get("price"))) for rows in _d(world_model.get("offers")).values()
                     for offer in _l(rows) if _s(_d(offer).get("service_kind")) == kind
                     and _d(offer).get("staple") is not True)  # the stall's staples follow the world's prices
     prices = [price for price in prices if price > 0]
-    middle = prices[len(prices) // 2] if prices else FALLBACK_COPPER.get(kind, 10)
-    return _coins(max(1, round(middle * VALUE.get(value, 1.0))))
+    return prices[len(prices) // 2] if prices else FALLBACK_COPPER.get(kind, 10)
 
 
 def _hours(step: Mapping[str, Any]) -> tuple[int, int] | None:
@@ -219,7 +228,8 @@ def checked_package(answer: Mapping[str, Any], inputs: Mapping[str, Any],
         numbered[number] = npc_id
         if _s(person.get("tie")):
             asked_ties[npc_id] = (_s(person.get("tie")), person.get("of"))
-        kept.append({"id": npc_id, "name": name, **({"age": age} if age is not None else {}),
+        kept.append({"id": npc_id, "name": name, **pronouns.for_made(person, person.get("line")),
+                     **({"age": age} if age is not None else {}),
                      "job": _s(person.get("job")).strip()[:CAPS["job"]], "workplace": workplace,
                      "household": _s(person.get("household")).strip()[:CAPS["household"]],
                      "line": _s(person.get("line")).strip()[:CAPS["line"]], "day": day, "sells": sells,
@@ -373,7 +383,7 @@ def _rows(person: Mapping[str, Any], unit: Mapping[str, Any], locations: Mapping
     based = workplace if workplace != HOME else anchor
     row = {"id": npc_id, "name": name, "role": _s(person.get("job")), "description": _s(person.get("line")),
            "location_id": based, "household": _s(person.get("household")), "light": True,
-           "made": _s(unit.get("id"))}
+           "made": _s(unit.get("id")), **pronouns.for_made(person)}
     hire = _d(person.get("hire"))
     # a want they would pay a stranger to see done: a hireable goal a broker's board may list (guilds-and-fixers.md, 7)
     goals = [{"goal_id": f"goal:{npc_id}:hire", "summary": _s(hire.get("summary")), "priority": 2, "beats": [],
@@ -402,7 +412,8 @@ SLEEP_HOURS = 8  # a made person sleeps the last eight hours of their longest st
 def marked_day(day: Sequence[Any], workplace: str) -> list[dict[str, Any]]:
     """A made person's day as routine steps with their marks (undertakings.md, section 3): a step at their workplace is
     ``work`` (one who works at home has none marked), one at home ``home``, any other ``leisure``; and they sleep the
-    last eight hours of their longest stretch at home (all of it when it is shorter). Steps that wrap past midnight
+    last eight hours of their longest stretch at home (all of it when it is shorter), and one at home all day from ten
+    to six. The waking hours of a stretch written as sleep are told as at home. Steps that wrap past midnight
     are read hour by hour, and adjoining hours alike are one step again."""
     hours: list[tuple[str, str] | None] = [None] * 24
     for step in map(_d, day):
@@ -413,7 +424,7 @@ def marked_day(day: Sequence[Any], workplace: str) -> list[dict[str, Any]]:
     at_home = [where == HOME for where, _ in slots]
     best_start, best_length = 0, 0
     if all(at_home):
-        best_start, best_length = 0, 24
+        best_start, best_length = 6, 24
     else:
         for start in range(24):  # the longest run of hours at home, round the clock
             if at_home[start] and not at_home[start - 1]:
@@ -425,6 +436,8 @@ def marked_day(day: Sequence[Any], workplace: str) -> list[dict[str, Any]]:
     for hour, (where, doing) in enumerate(slots):
         kind = "work" if where == workplace != HOME else "home" if where == HOME else "leisure"
         state = "asleep" if hour in asleep else "awake"
+        if state == "awake" and sleep_state(doing) == "asleep":
+            doing = "at home" if where == HOME else "resting"
         row = {"from_hour": hour, "to_hour": hour + 1, "location_id": where,
                "activity": "asleep" if state == "asleep" else doing, "state": state, "kind": kind}
         last = rows[-1] if rows else None
@@ -528,7 +541,8 @@ def fold_population(document: Mapping[str, Any], payload: Mapping[str, Any]):
             if not reason:
                 profiled.append(PersonProfiled(npc_id=_s(person.get("id")), profile=profile, provenance="generated"))
     return Folded([PopulationFolded(unit_id=unit_id, anchor=_s(unit.get("anchor")), places=places, digest=digest,  # type: ignore[list-item]
-                                    slice=index, slice_count=total, people=rows, crowd=crowd, skipped=skipped),
+                                    slice=index, slice_count=total, people=rows, crowd=crowd, skipped=skipped,
+                                    minute=clock(simulation)),
                    *profiled, *_sellers_opened(document, rows)])
 
 

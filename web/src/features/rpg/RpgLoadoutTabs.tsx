@@ -6,17 +6,20 @@ import type { RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgPartyMemberPr
 import './RpgLoadoutTabs.css';
 import { EffectsPanel, HotbarPanel, InventoryPanel } from './RpgLoadoutPanels';
 import { RpgGrowthTree } from './RpgGrowthTree';
+import { RpgTradesTab } from './RpgTradesTab';
 import { buildAbilityOverview } from './rpgAbilityOverview';
 import { parseGrowthTree } from './rpgGrowthModel';
 
 /** The Character panel's tabs; `abilities` is the growth tree (ability-trees.md, Q-45: one tree view). */
-export type RpgCharacterTab = 'status' | 'stats' | 'abilities' | 'hotbar' | 'effects';
+export type RpgCharacterTab = 'status' | 'stats' | 'abilities' | 'trades' | 'hotbar' | 'effects';
 
 export interface RpgLoadoutTabsProps {
   inventoryItems: RpgInventoryItemPreview[];
   hotbarAbilities: RpgHotbarAbilityPreview[];
   isApplyingLoadoutAction?: boolean;
   onApplyLoadoutAction?: (request: RpgLoadoutActionRequest) => void;
+  /** Plays a card of the game's as it is: an act of a trade (professions.md, 10.3). */
+  onCardAction?: (command: string, card: Record<string, unknown>) => void;
   onSelectCommand: (command: string) => void;
   /** The party, for handing a thing to a member (party.md, 5). */
   partyMembers?: RpgPartyMemberPreview[];
@@ -37,11 +40,12 @@ const tabs: Array<{ id: RpgCharacterTab; label: string }> = [
   { id: 'status', label: 'Status' },
   { id: 'stats', label: 'Stats' },
   { id: 'abilities', label: 'Growth' },
+  { id: 'trades', label: 'Trades' },
   { id: 'hotbar', label: 'Hotbar' },
   { id: 'effects', label: 'Effects' },
 ];
 
-export function RpgLoadoutTabs({ inventoryItems, hotbarAbilities, isApplyingLoadoutAction = false, onApplyLoadoutAction, onSelectCommand, onSubmitCommand, partyMembers = [], section, selectedSessionId, statsPanel, statusPanel, initialTab }: RpgLoadoutTabsProps) {
+export function RpgLoadoutTabs({ inventoryItems, hotbarAbilities, isApplyingLoadoutAction = false, onApplyLoadoutAction, onCardAction, onSelectCommand, onSubmitCommand, partyMembers = [], section, selectedSessionId, statsPanel, statusPanel, initialTab }: RpgLoadoutTabsProps) {
   const [activeTab, setActiveTab] = useState<RpgCharacterTab>(
     initialTab === 'stats' && !statsPanel ? 'abilities' : initialTab ?? (statusPanel ? 'status' : 'abilities'),
   );
@@ -56,19 +60,23 @@ export function RpgLoadoutTabs({ inventoryItems, hotbarAbilities, isApplyingLoad
     staleTime: 0,
   });
   const abilityOverview = useMemo(
-    () => buildAbilityOverview(sessionQuery.data, hotbarAbilities, Boolean(selectedSessionId)),
-    [hotbarAbilities, selectedSessionId, sessionQuery.data],
+    () => buildAbilityOverview(sessionQuery.data, hotbarAbilities),
+    [hotbarAbilities, sessionQuery.data],
   );
   const growthTree = useMemo(() => parseGrowthTree(sessionQuery.data), [sessionQuery.data]);
   const displayedHotbarAbilities = abilityOverview.hotbarAbilities.length ? abilityOverview.hotbarAbilities : hotbarAbilities;
   const activeItem = inventoryItems[Math.min(activeInventoryIndex, Math.max(inventoryItems.length - 1, 0))];
 
   const panelDisabled = isApplyingLoadoutAction || sessionQuery.isFetching;
-  // Each pack action is a turn: the loadout's (use, equip, take off, drop), or a typed one (sell).
+  // Each pack action is a turn: the loadout's (use, equip, take off, drop), a typed one (sell), or a trade's card.
   const applyItemAction = (action: RpgItemUiAction) => {
     if (!selectedSessionId) return;
     if (action.mode === 'turn') {
       onSubmitCommand?.(action.command);
+      return;
+    }
+    if (action.mode === 'card') {
+      onCardAction?.(action.command, action.payload);
       return;
     }
     onApplyLoadoutAction?.(action.payload as unknown as RpgLoadoutActionRequest);
@@ -135,6 +143,11 @@ export function RpgLoadoutTabs({ inventoryItems, hotbarAbilities, isApplyingLoad
             selectedSessionId={selectedSessionId}
             tree={growthTree}
           />
+        </div>
+      ) : null}
+      {activeTab === 'trades' ? (
+        <div aria-labelledby="rpg-trades-loadout-tab" id="rpg-trades-loadout-panel" role="tabpanel">
+          <RpgTradesTab onCardAction={isApplyingLoadoutAction ? undefined : onCardAction} selectedSessionId={selectedSessionId} />
         </div>
       ) : null}
       {activeTab === 'hotbar' ? (

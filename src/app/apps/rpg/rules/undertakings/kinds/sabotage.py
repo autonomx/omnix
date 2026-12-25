@@ -28,8 +28,9 @@ def weight(character: Any) -> int:
 
 
 def takes(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> bool:
-    about = _s(trouble.get("about"))
-    return about.startswith("npc:")
+    from app.apps.rpg.foundation.state import kinship as K
+
+    return K.is_person(simulation, trouble.get("about"))
 
 
 def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:
@@ -77,7 +78,7 @@ def at_window(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], min
         _d(_d(undertaking.get("aim")).get("warned")) or B._waiting(undertaking, _s(
             _d(undertaking.get("window")).get("at")))) else []
     if stopped:
-        return [*stopped, *B._with_hero(simulation, undertaking, stopped, minute, hero)]
+        return [*B.seen_by(stopped, hero), *B._with_hero(simulation, undertaking, stopped, minute, hero)]
     place = _s(_d(undertaking.get("window")).get("at"))
     day = minute // B.DAY
     steps = [_d(step) for step in undertaking.get("steps") or []]
@@ -91,7 +92,7 @@ def at_window(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], min
     from app.apps.rpg.rules.crime.notice import DONE_BANDS
 
     result = "worked" if band in DONE_BANDS else "failed"
-    changes = [*changes, UndertakingSettled(undertaking_id=undertaking_id, result=result,
+    changes = [*B.seen_by(changes, hero), UndertakingSettled(undertaking_id=undertaking_id, result=result,
                                             cause={"act": f"act:{undertaking_id}", "band": band}, day=day)]
     return [*changes, *B._with_hero(simulation, undertaking, changes, minute, hero)]
 

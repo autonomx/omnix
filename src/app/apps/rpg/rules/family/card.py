@@ -12,6 +12,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.rules.places.condition import out_of_use
 
 CARE_WORDS = {"cared": "cared for at home", "grace": "waiting for someone to care for them",
               "taken_in": "taken in by others", "with": "living with their other parent"}
@@ -42,7 +43,9 @@ def family_card(simulation: Mapping[str, Any]) -> dict[str, Any]:
         keeper = _s(home.get("keeper"))
         locations = _d(_d(simulation.get("world_model")).get("locations"))
         card["home"] = {"place": _s(_d(locations.get(_s(home.get("place")))).get("name")) or "your home",
-                        **({"keeper": _name(simulation, keeper)} if keeper and K.alive(simulation, keeper) else {})}
+                        **({"keeper": _name(simulation, keeper)} if keeper and K.alive(simulation, keeper) else {}),
+                        **({"away": "It can't be lived in as it is; the family stays with others until it is whole."}
+                           if out_of_use(simulation, _s(home.get("place"))) else {})}
     children = []
     for child, care in sorted(_d(family.get("care")).items()):
         if not K.alive(simulation, child):

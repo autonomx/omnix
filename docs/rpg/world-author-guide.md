@@ -44,7 +44,7 @@ campaigns started later play the new release. Campaigns already under way keep t
 
 ## How It Plays
 
-Each of the six sections is optional. A section you leave empty is inferred from the lore when a campaign starts,
+Each section is optional. A section you leave empty is inferred from the lore when a campaign starts,
 and the editor's tabs and the campaign setup say which sections the world wrote ("Written") and which come from its
 lore ("From lore").
 
@@ -105,6 +105,22 @@ uses them in the order you write them, as often as its points pay for; give it n
 numbers. What the attacks of one whole turn can do is checked against the creature's level as you publish. A creature
 that carries a bow may name its **shots** (`arrow`), and leaves a few of them; one that spits names none.
 
+A creature may live elsewhere for a season: its **grounds** name the seasons, and the regions, places or kinds of
+country it goes to (`grounds`); a hunter may **follow** another creature instead (`follows`, one step only). Leave it
+somewhere to live in every season, or publication refuses it.
+
+A young or ordinary beast can be won with food over three days and then keeps the hero company. **Tame** says no for one
+that never could be, or yes for one whose name doesn't tell that it is a beast; **diet** is meat, plants or both; a
+**large** one eats twice as much and waits outside towns and roofs. Give it a **price in meals** and those who sell
+animals have one; mark it **bred** if it is only ever bred and sold and never met in the wild. A food may say whose it
+is (`food_of`: meat or plants).
+
+### Floods and wildfires
+
+Open country by water may flood after days of rain, and dry woods and grass may burn in summer. The game tells which
+places those are from what your lore says of them. Where it is wrong, a place's or a road's `floods` (yes or no) has the
+last word, for a quay in a town too, and a place's `downstream` names the place the water runs on to.
+
 ### Weapons, things used up, and ammunition
 
 These are written on the item itself:
@@ -157,7 +173,70 @@ offered only when someone is asked about it by its name. For example, from The M
 A quest without steps advances as the hero reaches its places, and is done on reaching the last: write steps for
 any quest whose objective asks more than travel (a fight, a choice, a word with someone).
 
-Every place should be reachable by your roads; a place none reaches is joined to them at launch, from its region's
+### A quest that is a question
+
+A quest can have `layers` in place of steps. Each layer is a **question** with a true **answer**, and the hero works the
+answer out from clues instead of being told where to go next. The answer may leave a **loose end**: something true that it
+doesn't explain, which leads to the next layer. A quest has one to four layers, and the hero may settle it at any of them.
+World Forge and the editor's forms don't write layers: they go in a world source file. *The Missing Guards* in
+`the-market-road/world.source.json` is a whole one to copy from, with two layers.
+
+A layer has:
+
+- `question`, `about` (what the hero asks about, in plain words) and `answer`, which the player reads only once they
+  have worked it out.
+- `parts`: two to four things the answer is made of, `A` to `D`.
+- `clues`: each has a `line` (what the hero sees or hears), a shorter `log` line if you want one, its `sources` (a person
+  who says it, a spot that is searched, a place where it is noticed) and `shows`, the parts it proves and why. **Every
+  part must still be provable with any one person or spot gone.**
+- `endings`: what the hero can do with the answer. Each `needs` who or what must be there, says what is `told`, what it
+  `sets` in the world and its `effects`, and `pays` `full`, `experience` or `none`. A quest pays once. An ending can hang
+  on a `check`, tried once, with its own `failure`.
+- `loose_end`, if there is more below, and `minds`, if somebody doesn't want the question asked.
+
+A **spot** is something in a place that can be searched. It belongs to the place (`spots` on the location), not to the
+quest, and may be there with nothing to find before the quest is known.
+
+`"open": true` lets the game write another layer under your last one, in campaigns whose player has turned on *Deeper
+questions written in play*. The writer isn't told your people's secrets. List in `may_use` the ids of those whose secrets
+it may use. If your last loose end is about somebody with a secret, they must be in `may_use`, and publication says so.
+
+## Things to read, old stories and places to find
+
+These are for whoever looks around. Nothing tells a player that there is one to find, and nobody gives a quest for them.
+
+**Texts** (`texts`) are the words themselves, by an id: a letter, a diary, a notice, a ledger, an inscription or a
+recording, 600 characters at most. A thing names its words with `reads`; a place has `inscriptions`, each an `id`, a
+`name` (what the player sees: "a small stone by the wall") and what it `reads`. Never write what a letter says into the
+letter's own name or description: the player would know it without reading. Publication refuses that.
+
+An **old story** (`old_stories`) is something that happened here long ago. It has:
+
+- `truth`: what happened. Only you ever read it.
+- `pieces`, two to five. Each has a `log` (what the journal keeps) and `sources`, any one of which gives it: a spot that
+  is searched, a place where it is noticed, an inscription, a thing, or a person who lets the hero know a fact.
+- `enough`: the sets of pieces from which a reader can work it out. No piece may be enough alone, and no single thing
+  that is lost may take the whole story with it: give two sets that share as little as they can.
+- `told`: what the player reads once they have enough. The pieces must bear it out.
+- `comes_of_it`, three at most: somebody who would want to be told, something that becomes known, a thing seen for what
+  it is, or a fact that something else in your world reads. A story may open one quest at most.
+
+A place is **hidden** with `"hidden": true` and `roads` of its own (`to`, and a `travel_time`): the places from which it
+is found. It is on no map and in no list until then. Publication refuses one that your lore, a quest or a person's public
+words give away, one with no road, and one an opening starts in. `difficulty` says how hard the search is; an old story or
+something a person tells may also make it known. `left_by` names whose room it was: what is in it is then a find and
+not a theft, unless somebody still owns the place (`owner_id`).
+
+*The Market Road* has three old stories to copy from. The editor has a page for **Old stories** and one for **Texts**,
+and a place's and a thing's own page has the rest; a place's spots are written in its JSON. **Places to search**
+(`place_finds`) adds spots, things in them and inscriptions to a place without touching its own page: a row per place.
+
+**Draft an old story**, on the same page, has World Forge write one from your people and places: the story, its texts and
+the places to search it is found in. It has been read once by a reader who wasn't told the truth and could work it out.
+Nothing is kept until you save, so change what you like. A world made with World Forge starts with up to two. They are
+yours from the first time you save the page: what you take out stays out.
+
+Every place should be reachable by your roads, a hidden one aside; a place none reaches is joined to them at launch, from its region's
 capital, by a road of three hours.
 
 ## In a world source file

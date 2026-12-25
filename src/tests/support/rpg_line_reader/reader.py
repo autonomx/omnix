@@ -27,6 +27,15 @@ _PROVISION = ((re.compile(r"(?i)\b(fill|refill)\b.*\bwaterskin\b"), "fill"),
               (re.compile(r"(?i)\bboil\b.*\bwater\b"), "boil"),
               (re.compile(r"(?i)\b(look|search|forage)\b.*\bfor water\b"), "forage_water"),
               (re.compile(r"(?i)\bforage\b|\bhunt for food\b|\bgather (food|berries)\b"), "forage_food"))
+# Care for the hero (disease-and-medicine.md, 5): in their own hands, or asked of a healer who is named.
+_TREATMENT = ((re.compile(r"(?i)\bdress my wounds?\b"), "dress"),
+              (re.compile(r"(?i)\bset my (broken |cracked )?(arm|leg|ribs|limb)\b"), "set"),
+              (re.compile(r"(?i)\bnurse (me|myself)\b"), "nurse"),
+              (re.compile(r"(?i)\b(give me a|take my) remedy\b"), "dose"),
+              (re.compile(r"(?i)\blook (me|myself) over\b"), "examine"))
+# A hunt for one more of a kind just beaten (enemies.md, 15): an explore reading, as the intent prompt has it.
+_DOES = re.compile(r"(?i)^\s*(?:i|we)\s+\w")
+_ANOTHER = re.compile(r"(?i)\bhunt for another\b")
 CLARIFICATIONS = {
     "give_without_item": "What do you want to give, and to whom?",
     "attack_without_target": "Who or what do you want to attack?",
@@ -116,6 +125,17 @@ def read_line(document: Mapping[str, Any], text: str) -> dict[str, Any]:
     if provision:
         return {"readings": [{"family": "provision", "target_id": "", "second_target_id": "", "confidence": 0.95,
                               "slots": {"provision": provision}}]}
+    treatment = next((how for pattern, how in _TREATMENT if pattern.search(text)), "")
+    if treatment:
+        healer = next((row.entity_id for row in scene_of(document).of("person", here=True)
+                       if any(name and name.casefold() in text.casefold() for name in row.names)), "")
+        return {"readings": [{"family": "treat", "target_id": "", "second_target_id": healer, "confidence": 0.95,
+                              "slots": {"treatment": treatment}}]}
+    if _ANOTHER.search(text):
+        prey = next((row.entity_id for row in scene_of(document).of("creature")
+                     if any(name and name.casefold() in text.casefold() for name in row.names)), "")
+        return {"readings": [{"family": "explore", "target_id": prey, "second_target_id": "", "confidence": 0.95,
+                              "slots": {"hunt": True}}]}
     broker = broker_choice(document, text)
     if broker:
         return {"readings": [{"family": "broker", "target_id": broker, "second_target_id": "", "confidence": 0.95,
@@ -126,6 +146,9 @@ def read_line(document: Mapping[str, Any], text: str) -> dict[str, Any]:
                  "move_without_place": "move"}.get(reading.reason, "talk")
         return {"readings": [], "question": question, "question_about": about}
     if planned is None or planned.mechanic in {"clarify", "act"}:
+        # What the hero plainly does and the grammar has no word for is an attempt, as the intent prompt has it.
+        if _DOES.match(text) and not text.rstrip().endswith("?"):
+            return {"readings": [{"family": "attempt", "target_id": "", "second_target_id": "", "confidence": 0.95, "slots": {}}]}
         return {"readings": []}
     family = _family(reading, planned)
     if not family:

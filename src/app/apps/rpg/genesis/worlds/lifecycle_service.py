@@ -127,7 +127,7 @@ def _world_deletion_snapshot(
             work,
             "SELECT COUNT(*) FROM omnix_rpg_world_image_targets "
             "WHERE workspace_id = %s AND world_id = %s "
-            "AND status IN ('queued', 'generating')",
+            "AND target_type <> 'scene' AND status IN ('queued', 'generating')",
             params,
         ),
         "topics": _count(

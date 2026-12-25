@@ -9,7 +9,8 @@ number, what is open and who it waits on. The history behind each line is in the
 Every work package through RQ-9.1 has an entry in the status log. What remains is the production gate (RQ-9.2-9.4): the owner's
 playtest, and the measured gates still short of their targets (M2, N1, F2, and two F1 classes). Engineering
 playtests continue to find content and wiring problems, not missing systems
-([playtest-aurelia-2026-10-26.md](playtest-aurelia-2026-10-26.md)).
+([playtest-aurelia-2026-10-26.md](playtest-aurelia-2026-10-26.md); the latest, over everything built since, is
+[playtest-vesper-9-2026-12-22.md](playtest-vesper-9-2026-12-22.md)).
 
 ## Gates
 
@@ -17,39 +18,67 @@ playtests continue to find content and wiring problems, not missing systems
 
 | Area | Target (Strong) | Now | Status | Source |
 |------|-----------------|-----|--------|--------|
-| A1 Between contexts | AL017 = 0; contract-bypass imports only shrink | AL017 0; contract-bypass imports 614 (910 at baseline) | Met | `docs/measurements/rpg-scorecard-2026-10-26.json` |
+| A1 Between contexts | AL017 = 0; contract-bypass imports only shrink | AL017 0; contract-bypass imports 2,904 (2026-12-22; 614 on 2026-10-26, the committed ratchet 929) | AL017 met; the imports have grown with the feature work since and `architecture_metrics.py --check` would fail on them | `docs/measurements/rpg-scorecard-2026-10-26.json` for the older number |
 | A2 Inside the turn | One pipeline; AL018, AL019, AL020 at 0; no string-key state reads on the turn path | All 0 | Met (§11) | RQ-1.5 done; A2 field reads |
 | A3 Mechanic ownership | One owner per mechanic, checked by a registry test | `test_mechanic_owners.py` | Met (§11) | RQ-2.9 |
 | A4 Content in code | No world's names in the engine (AL021) | 0 | Met (§11) | A4 part 2 |
 | P1 Persistence | Crash-mid-turn test; versioned, pinned upgrades; newer documents refused | Built, and export/import (stretch) | Met (§11) | RQ-8.5, RQ-1.1, RQ-1.7, RQ-8.6 |
-| M1 Mechanics | Playthrough suite 100% on three worlds; golden matches | Playthrough: 133 pass, 4 strict xfail (below). Golden: matches at `835946e514`. Route autoplay 3 x 150 turns, 0 findings | Open (the xfails) | Playthrough run 2026-10-26 on a working tree with uncommitted RPG changes; `rpg-autoplay-2026-10-26-route.json` |
-| M2 Intent | Family and target lower ≥ 0.80; false stateful upper ≤ 1.5% (owner, 2026-11-01; ≥ 0.95 and ≤ 1.0% before) | Haiku low, 2026-12-19, branch `rpg-edge-coverage` (intent prompt 34), every scene reached: family 0.8025 (lower 0.779), target 0.8205 (lower 0.794), false stateful 5 of 891 (upper 1.3%), missed stateful 116 of 309 (`rpg-intent-route-haiku-low-2026-12-19-v34.json`): no worse than prompt 29 on the scenes both reached, short of the family and target goals by little. Haiku low, 2026-12-10, the enemies branch with party merged (intent prompt 18: party's orders and the hunt slot): family lower 0.797, target lower 0.789, false stateful upper 1.6% (7 of 891), missed stateful 95 of 309 (65 on 2026-12-07) (`rpg-intent-route-haiku-low-2026-12-10-enemies-merge.json`). Short of the targets by little. Practice fell 30 → 20 of 38: the held-out lines name skills the ability trees renamed or the hero lacks (magic, investigation, swordsmanship; now Blades, Perception), and they are asked back. The added missed stateful are lines read right whose turn now changes nothing: Q-118 holds "Voices in the Phone", rest when not tired, news or a bed from a stranger who bargains, a wolf refused in the grove where Liora lives. The ability trees' own M2 run was never made, so their share is not measured apart. Haiku low, the gates' model since 2026-11-01, on 2026-12-07 (intent prompt 8: a question about what is to be had here is talk with the one talked with; a line to them about a thing not in the scene is talk; a question back never supposes a thing not here): family lower 0.807, target lower 0.809, false stateful upper 1.5% (6 of 891: a dagger put away, rations readied, a cloak sold, "I listen" read as practice) (`rpg-intent-route-haiku-low-2026-12-07.json`). 2026-11-01: 0.802, 0.821, 1.1%. Sonnet low, 2026-10-31: family lower 0.868, target lower 0.862 (rescored), false stateful upper 1.5%. Since EV-9's first run (0.783, 0.774): a question none of whose readings may be done is put to someone here, a status aimed at a quest keeps its reading, a thing may be what a question asks about | Met against the reset targets by little on 2026-12-07; short of them by little on 2026-12-10, mostly from the held-out set's skill names after the ability trees. Left: the set's practice lines, or skills found by their old names; questions and remarks played as free actions or asked back; prompt rules for them were tried on the dev split and did not help (0.888 against 0.894 on 555 items) | the files named |
+| M1 Mechanics | Playthrough suite 100% on three worlds; golden matches | Playthrough: 306 of 306 on the merge of `rpg-vesper-playtest` with `main` at v73 (2026-12-23), `test_areas`' site reward among them, which had failed after `test_abilities` before (Aurelia's early win rate is measured and pending, for the owner). Golden: matches at `835946e514`. Route autoplay 3 x 150 turns, 0 findings | Met, but for the pending measure | Playthrough run 2026-12-23 on the merge; `rpg-autoplay-2026-10-26-route.json` |
+| M2 Intent | Family and target lower ≥ 0.80; false stateful upper ≤ 1.5% (owner, 2026-11-01; ≥ 0.95 and ≤ 1.0% before) | Haiku low, 2026-12-24, after-Vesper merged with `main` (intent prompt 67; `main` has been on 68 since the finds merge, not measured), every scene reached: family 0.800 (lower 0.776), target 0.858 (lower 0.833), false stateful 6 of 891 (upper 1.46%), missed stateful 77 of 309 (`rpg-intent-route-haiku-low-2026-12-24-v67.json`; false stateful as rescored, `rpg-intent-route-haiku-low-2026-12-24-rescored.json`): target and false stateful met, family short by little. The family gain is the re-freeze: 17 lines now call Mira what the world does, and 16 of those are read right (4 before). On the other 1,183 lines nothing moved much: family 944 (941 at prompt 62), target 771 of 902 (779), missed stateful 76 of 303 (77). As first counted, false stateful was 16 (8 at prompt 62): ten were "who is" or "what is" somebody or something, played as a check of lore, which since Q-1050 teaches its skill a little even when it fails. The owner decided on 2026-12-24 that a turn in which only that changed counts as unchanged, which makes it 6 at both prompts. Five of the 6 did what the line says; in the sixth, "examine the doctor" had the doctor both heal and be healed for 9 of the hero's coins, fixed after the run (a healer the hero examines is looked at). Haiku low, 2026-12-24, before that merge (intent prompt 62): family 0.7875 (lower 0.764), target 0.850 (lower 0.825), false stateful 8 of 891 (upper 1.8%), missed stateful 83 of 309 (`rpg-intent-route-haiku-low-2026-12-24-v62.json`): target met, family and false stateful short by little. Read one by one, five of the eight did what the line says, two were a check of lore that taught its skill, one ate a ration that was only readied. Haiku low, 2026-12-22, on the Vesper-9 playthrough's code (intent prompt 53; 57 since the merge with `main`, not measured): family 0.7783 (lower 0.754), target 0.852 (lower 0.828), false stateful 9 of 891 (upper 1.9%), missed stateful 93 of 309; practice read right 30 of 38 (0 before) (`rpg-intent-route-haiku-low-2026-12-22-v53.json`). Against prompt 34: target and missed stateful better, family and false stateful worse. Part of that is the set: two of the three people it has at Vesper-9's docks were elsewhere, keeping their hours (the harness now stands them there), and answers given on purpose count as misses ("where can I find X?" is told, not asked of someone). Part was real, and fixed after the run: a line to "Dr. Kade" or "Nadi Vale" answered by someone else, a gift to someone absent handed to whoever was there, a quest of the log rolled as lore. 133 of the lines concerned, replayed: family right on 124 (91 before), false stateful 0 (`rpg-intent-route-haiku-low-2026-12-23-v53-replay.json`). Those lines were picked for the fix, so this is no gate result: the whole set is owed on the merged prompt. Haiku low, 2026-12-19, branch `rpg-edge-coverage` (intent prompt 34), every scene reached: family 0.8025 (lower 0.779), target 0.8205 (lower 0.794), false stateful 5 of 891 (upper 1.3%), missed stateful 116 of 309 (`rpg-intent-route-haiku-low-2026-12-19-v34.json`): no worse than prompt 29 on the scenes both reached, short of the family and target goals by little. Haiku low, 2026-12-10, the enemies branch with party merged (intent prompt 18: party's orders and the hunt slot): family lower 0.797, target lower 0.789, false stateful upper 1.6% (7 of 891), missed stateful 95 of 309 (65 on 2026-12-07) (`rpg-intent-route-haiku-low-2026-12-10-enemies-merge.json`). Short of the targets by little. Practice fell 30 → 20 of 38: the held-out lines name skills the ability trees renamed or the hero lacks (magic, investigation, swordsmanship; now Blades, Perception), and they are asked back. The added missed stateful are lines read right whose turn now changes nothing: Q-118 holds "Voices in the Phone", rest when not tired, news or a bed from a stranger who bargains, a wolf refused in the grove where Liora lives. The ability trees' own M2 run was never made, so their share is not measured apart. Haiku low, the gates' model since 2026-11-01, on 2026-12-07 (intent prompt 8: a question about what is to be had here is talk with the one talked with; a line to them about a thing not in the scene is talk; a question back never supposes a thing not here): family lower 0.807, target lower 0.809, false stateful upper 1.5% (6 of 891: a dagger put away, rations readied, a cloak sold, "I listen" read as practice) (`rpg-intent-route-haiku-low-2026-12-07.json`). 2026-11-01: 0.802, 0.821, 1.1%. Sonnet low, 2026-10-31: family lower 0.868, target lower 0.862 (rescored), false stateful upper 1.5%. Since EV-9's first run (0.783, 0.774): a question none of whose readings may be done is put to someone here, a status aimed at a quest keeps its reading, a thing may be what a question asks about | Short of the family target by little on 2026-12-24, and false stateful met by little; met by little on 2026-12-07; short of them by little on 2026-12-10, mostly from the held-out set's skill names after the ability trees. Left: the set's practice lines, or skills found by their old names; questions and remarks played as free actions or asked back; prompt rules for them were tried on the dev split and did not help (0.888 against 0.894 on 555 items) | the files named |
 | G1 Gameplay depth | RQ-5.1-5.4 and 5.7 built; balance bands; rubric ≥ 4 on stakes, choice, progression | All built (5.5 and 5.6 too); rubric not scored | Waits on owner | [playtest-rq-9.2.md](playtest-rq-9.2.md) is blank |
 | W1 Evolving world | The 200-turn Aurelia run's checks | All pass | Met | `rpg-living-world-2026-10-26.json` |
 | D1 Determinism | AL013 = 0; 1,000-turn replay identical | Both, and re-executed (2026-10-31) | Met | `rpg-living-world-1000-reexecuted-2026-10-31.json` |
 | F1 Latency | Typed turns (owner, 2026-10-31): first narration p95 ≤ 5 s, complete p50 ≤ 9 s, p95 ≤ 10 s; the outcome with an intent call p95 ≤ 3.0 s; cards and the tactical route ≤ 500 ms, no call | A narrated typed turn makes two calls in turn: first narration p95 4.5-4.7 s; complete p50 7.5-9.3 s, p95 8.3-9.9 s; outcome p95 2.2-2.5 s; the tactical route 88 ms (2026-10-31, Sonnet low; Haiku low is slower, its writer thinks) | Met but an arrival's complete p50 (9.3 s) | `rpg-latency-route-stream-sonnet-low-2026-10-31.json` |
-| F2 Turn overhead | Player turn p95 ≤ 150 ms at 1 MB; ≤ 20 statements | 119.8 ms at 100 KB, 132.0 ms at 1 MB; statements p50 20, p95 22 (2026-10-31; 20-22 before the evolution roadmap). A turn with no proposal pending reads none (the launch gate's read says so), and a new job's logs are not read back; a turn that queues a game-master job writes two statements for it, and one that folds proposals in reads and settles them | Time met; statements met at p50, not at p95 (22) | `rpg-turn-overhead-2026-10-31.json` |
+| F2 Turn overhead | Player turn p95 ≤ 150 ms at 1 MB; ≤ 20 statements | 184.1 ms at 100 KB, 204.3 ms at 1 MB (p50 122.8 and 124.9); statements p50 34, p95 37 (2026-12-22, after two fixes; the same day before them: 214.8 and 229.8 ms, p50 38, p95 41; 2026-10-31: 119.8 and 132.0 ms, p50 20, p95 22) | Not met, time or statements. The slowest turns hold a full Python garbage collection (42-73 ms): without it p95 was 147 ms in a 150-turn probe at 1 MB | `rpg-turn-overhead-2026-12-22.json` |
 | F3 Model calls | No turn more than two calls, but for one revision of its narration; cards and the tactical route none (owner decisions 2026-10-29) | Most two; four of 160 Haiku turns revised once; deterministic 0 (2026-10-31) | Met | the F1 runs above |
 | U1 Play screen | Player-first layout; core tasks; axe 0 serious; 360 px; keyboard | 12 core tasks pass at 360 and 1,440 px on the redesigned screen (Haiku low), axe 0 with each panel open, the page does not scroll | Met, except the owner's unaided run | `rpg-core-tasks-2026-11-03.json` |
 | U2 Web code health | No RPG web file over 600 lines; one stylesheet per component | 0 files over 600 | Met (§11) | RQ-7.5 |
-| N1 Narration | Contradictions upper ≤ 2.0%; speaker lower ≥ 0.95 (owner, 2026-11-01; ≥ 0.985 before); grounded lower ≥ 0.93 (calibrated judge); near-duplicates ≤ 5% | 900 turns over three worlds (2026-10-31, Sonnet low): contradictions upper 0.6%; speaker lower 0.961 (19 of 744 wrong: a line to someone read as a look, a person named by what they do read as no one or the wrong one); near-duplicates 0.45%; grounded lower 0.84 by the uncalibrated judge. Four turns failed with a server error, a look at someone away (fixed, `test_absent_people.py`) | Met on Sonnet low, against the reset target; not rerun on Haiku; grounded not gated | `rpg-narration-2026-10-31.json` |
+| N1 Narration | Contradictions upper ≤ 2.0%; speaker lower ≥ 0.95 (owner, 2026-11-01; ≥ 0.985 before); grounded lower ≥ 0.93 (calibrated judge); near-duplicates ≤ 5% | Haiku low, 600 turns over three worlds, 2026-12-24, before the merge into `main` (`rpg-narration-haiku-low-2026-12-24.json`): contradictions upper 1.5% (3, all false alarms when read); speaker lower 0.944 (18 of 498 wrong; 13 of them call Mira "the server", which she isn't in today's starter town: without them lower 0.976); near-duplicates 0.5%; no failed turn; grounded not judged. Before that, 900 turns over three worlds (2026-10-31, Sonnet low): contradictions upper 0.6%; speaker lower 0.961 (19 of 744 wrong: a line to someone read as a look, a person named by what they do read as no one or the wrong one); near-duplicates 0.45%; grounded lower 0.84 by the uncalibrated judge. Four turns failed with a server error, a look at someone away (fixed, `test_absent_people.py`) | On Haiku low contradictions and near-duplicates met, speaker short as counted (the name list was out of date, put right 2026-12-24); met on Sonnet low; grounded not gated | `rpg-narration-haiku-low-2026-12-24.json`, `rpg-narration-2026-10-31.json` |
 | S1 Trust and safety | Injection corpus, SVG/CSP, model budget, tenant isolation, retention | All built | Met (§11) | RQ-3.4/8.1, 8.7, 8.2, 8.3, 8.10 |
 | O1 Operability | Failure ≤ 0.5%; operations view; outage behaviour; crash mid-turn | Built; autoplay 0 failures | Met (§11) | RQ-8.4, 8.8, 8.5 |
 | T1 Tests | Every §6 harness exists and is in the gate set | Yes | Met (§11) | §6 |
 
-The four strict xfails in the playthrough suite:
-- Vesper-9 is a lore-only world: no one written to join the hero, and no economy, so no shop or inn (3 scenarios).
-- Aurelia: asking Miri Kestrel for work offers no quest (`test_an_npc_offers_a_quest_in_conversation`). This
-  still fails after `02627d2e21`, which let people who hand out work offer quests: check whether the scenario or
-  the rule is behind.
+The playthrough suite has no expected failures left.
 
 ## Waiting on the owner
 
 - The RQ-9.2 playtest: two hours, two worlds, scored on the rubric. G1 depends on it.
+- Vesper-9's content of 2026-12-22 (written by the agent, in the bundle), and the balance questions its playtest raised:
+  a day's pay against a meal's price, ranks past 3 out of ordinary practice's reach, how much road trouble the pressures
+  make, whether Aurelia's first fights are too often left undecided ([playtest-vesper-9-2026-12-22.md](playtest-vesper-9-2026-12-22.md#noted-not-changed)).
 - The 150 calibration labels for the N1 judge (grounded is not gated until then).
 - A spot check of the intent held-out set's labels: most of M2's remaining misses are label questions
   ([rpg-intent-label-review-2026-10-26.md](../measurements/rpg-intent-label-review-2026-10-26.md): 22 items).
 - Permission to run the web typecheck.
+- Disease and medicine ([disease-and-medicine.md](design/disease-and-medicine.md), section 19): play it, outbreaks included
+  (they were built without waiting for the play of steps 1 to 3), and review what Claude wrote for the shipped worlds:
+  their illnesses, carriers, healers and the blocs' stances on sickness.
+- Fight tactics ([fight-tactics.md](design/fight-tactics.md), section 21): play a few fights on the map, with and without
+  companions, and review the size, reach, pace and habits Claude gave the creatures of Aurelia, Vesper-9 and Market Road.
+  Two findings to decide on: with two companions against four foes at level 9 a hero who only strikes and steps wins 0.46 to
+  0.49 of the fights where they won 0.56 to 0.60 before (one who picks their ground, uses powers, orders and potions wins 0.97,
+  so nothing needs changing for it); and a summoned creature that is
+  itself a match for the hero is worth 13 in 100 on the map, over the bound of 10.
+  Companions who guard on the map now take one blow a round, with +4 defence, and stand where they reach a foe: that order wins
+  0.73 of those fights, where it won 0.32. It is still a poor one while the hero holds a narrow place (0.29 against 0.59).
+- Perks and styles ([perks-and-styles.md](design/perks-and-styles.md)): play it and score Progression again, and read what
+  Claude wrote for Aurelia, Vesper-9 and Market Road: the perks and the two styles of six skills, in each world's
+  `progression-tree.json`. The full suites and the intent, narration and latency gates are owed. Masteries stay at
+  level 9 (decided 2026-12-24), though no simulated hero reached it in 1,500 turns.
+- Leisure ([leisure.md](design/leisure.md)): play an evening and a contest, and read the three games and the
+  contests Claude wrote for each of Aurelia, Vesper-9 and Market Road. One finding: a cheat pays more an hour than Q-1076
+  was told, 0.8 to 1.6 of an hour's work before any fine (0.95 to 1.2 in the question). The day's limit still holds it to
+  half a day's work.
+- Building and places ([building-and-places.md](design/building-and-places.md)): play it (a fire and what the town does about it, a
+  house of the hero's own from the plot to the door, a siege, a year of a town's growth), and run the full suites.
+- The nine old stories of the shipped worlds ([finds-and-old-stories.md](design/finds-and-old-stories.md)): two outside
+  reviews of them are answered; read them again as mended, and play one through. The accounts of a reader who wasn't told
+  the truth are in [the measurements](../measurements/rpg-old-stories-sonnet-reader-2026-12-24.md), and so are stories
+  World Forge drafted, with [Sonnet](../measurements/rpg-old-stories-drafts-sonnet-2026-12-24.md) and with
+  [Haiku](../measurements/rpg-old-stories-drafts-haiku-2026-12-24.md) as the writer.
+- Written layers ([written-layers.md](design/written-layers.md)) are paused (2026-12-22), steps 2 to 7 not started. They
+  are built and off, and Q-843, turning them on, stays closed. If the work is taken up again, six clue sets are to be
+  read cold first ([the page](../measurements/rpg-layer-cold-reading-2026-12-22.md)), which settles the reader (Q-965).
 - A spot check of the model-written sample sets (`resources/benchmarks/rpg/idiom_set`, `slot_set`, `step_set`).
 - The LM Studio World Forge run, at the very end.
 - Population (Q-25 to Q-29; [population.md](design/population.md)): built and reviewed 2026-12-06, committed d11f6dec3a;
@@ -351,6 +380,158 @@ The four strict xfails in the playthrough suite:
 
 ## Open engineering work
 
+- **The opening screen** (`design/opening-screen.md`; every recommendation taken, owner 2026-12-24; all seven steps built on
+  branch `rpg-opening-screen`, its agent review satisfied in round 2 on 2026-12-25; no change to a campaign's document). `/rpg` opens with a title screen: the campaign last played, its
+  scene drawn by code, what was told last, and one large button. Nothing is sent until the player enters. Step 1 is built:
+  `session/title/` (cards kept in `omnix_rpg_campaign_cards`, migration 0237, valid for one revision), web `opening/` and
+  `sceneArt/`. The made-up preview campaign is gone from the play screen. Step 2 is built: quick start. A new player is asked
+  "Who are you?" and begins in the Market Road as one of three ready-made heroes (`protagonist_options` of the bundle's
+  opening, written by Claude: the owner's reading is owed). One request makes one campaign, however often it is sent
+  (`session/title/quick_start.py`); a campaign whose launch was cut off is shown nowhere and swept after a day.
+  Step 3: *All campaigns*, twelve at a time, found by title, hero or place, renamed in place, saved to a file,
+  imported, deleted with *Undo* and brought back from *Recently deleted* (`POST /api/rpg/sessions/{id}/restore`).
+  Deleting, restoring and renaming don't count as play. The Campaign Menu is gone; save points have a dialog of their
+  own in the play header.
+  Step 4: *New campaign* asks three things, a page each: which world, where it begins, who the hero is. The seed, the
+  story wished for, difficulty and pace are folded under *More choices*; *Make my own* opens the character form
+  (`opening/RpgOwnHero.tsx`). The old wizard is gone. Aurelia and Vesper-9 have three ready-made heroes each and a cover
+  (`cover` and `protagonist_options` in their bundles; the owner's reading is owed; installed copies need the updated
+  bundle), and the demo is the Market Road's last opening, *Start in the middle*.
+  Step 5 is built too: all sixteen grounds are drawn (a city in cyberpunk its own way), the hero and up to three
+  companions stand in the title's picture, and the play screen draws the place the hero is in, dimmed, behind the
+  story. Every place of the three shipped worlds is tested to find a ground of its own over forty days.
+  Step 6 is built: *Picture* on the title screen has Omnix's own image model paint the scene after its drawing, one
+  picture for each place, ground, light, season and style, shown in play too (`session/title/pictures.py`, web `opening/ScenePicture.tsx`).
+  The job loads FLUX.2 klein if it isn't loaded and there is memory for it, and frees it afterwards (`load_if_needed`);
+  entering a world gives up a picture that hasn't begun. Tested with a stand-in for the model: the look at six real
+  paintings is owed, and is the owner's.
+  Step 7 is built, and with it the plan: a language model chooses each world's scenery from closed lists (skyline, trees,
+  density, buildings, landmark, colour) when the world is made, or when its author presses *Choose scenery* in the World
+  Forge (`rules/places/scenery_pieces.py`, `genesis/worlds/scenery_authoring.py`, web `sceneArt/scenery.ts`). Owed: a run
+  with a real model over the three shipped worlds, the owner's reading of the ready-made heroes, and two measurements
+  (60 frames a second, *Begin* to first line). The title's answer with 50 campaigns is well under its second: 0.16 s at
+  first and 0.01 s after, on the server and with campaigns just begun (2026-12-25; long ones not measured).
+- **Finds and old stories** (`design/finds-and-old-stories.md`, Q-1035 to Q-1041 and Q-1069 to Q-1072 taken on the
+  recommended answers, owner 2026-12-24; all five steps built that day on branch `rpg-finds`, on `main` since
+  2026-12-24; document version 82, 76 on its branch; world bundles version 8). Letters, diaries, notices, inscriptions and recordings that are read word
+  for word and kept in the journal under Papers; old stories found in pieces, told once enough of them is held; somebody to
+  tell; places an author hid, on no road, map or list until they are found; the editor's pages for all of it; and stories
+  World Forge writes, of ten kinds, which a reader who isn't told the truth has to work out from each set that is
+  enough, and whose every statement and reaction has to rest on something the world shows. Three stories in each shipped
+  world, by Claude, for the owner's reading, mended after two outside reviews. Run: the focused tests of each step and its neighbours, the published-world golden, the
+  feature's web tests and types, the maps, the lint, and playthrough files with `--canaries`, which now also watches every
+  answer to the player for what isn't found or read. What is measured, and what differs from the plan, is in its section 16;
+  the rounds of review of the build are in `design/finds-and-old-stories-reviews.md`.
+  Owed: the full suites (the owner's), the playthrough suite with `--canaries`, the intent gate (its prompt changed) and
+  the narration gate, a browser look.
+- **After the Vesper-9 playtest** (`improvements-after-vesper-9.md`; every recommendation taken, owner 2026-12-24; all nine
+  steps built on branch `rpg-after-vesper`, on `main` since 2026-12-24; document version 81, 77 on its branch). A line's second act is named and offered; an
+  opening puts a weapon in the hand; a fight going nowhere is said; every fight is counted by how it ended; a poor hero
+  gets through ten days, with family who feed them; five jobs stand in for an introduction to a crew; the storyteller is
+  told pronouns, who can be reached, what is still open and what is worn out, and nothing an Undo took back; companions'
+  orders do what they say and they eat and drink in time; an occupation can be worked against. Two agents reviewed the
+  build in five rounds and ended satisfied ([record](improvements-after-vesper-9-reviews.md)). Outside their bands: Vesper-9's long early fights, its
+  hero at level 10 by turn 500 where 9 was the most, and Aurelia's boss fights (`test_balance.py`'s pending list; a strong
+  Vesper-9 hero's boss fights take 13 rounds at turn 100 and 6 at turn 500 where 8 to 12 are meant). Scenery repeats less, and still more
+  than its goal in three of six stays (`rpg-scenery-2026-12-24.json`). The narration gate was rerun on Haiku low (row N1).
+  The intent gate was run on the merged code (prompt 67, row M2). Owed: the full unit and playthrough suites (the owner's), the
+  latency gate, and the gates "As built" in the note calls not run.
+- **Living nature** (`design/living-nature.md`; every recommendation taken, owner 2026-12-24; all eight steps built on branch
+  `rpg-living-nature`, on `main` since 2026-12-24; document version 80, 78 on its branch). Creatures live elsewhere for a season and are met on their way; floods and wildfires come with a sign, a
+  height and an after, close roads for everyone who goes, cost those who stay, drive creatures out and damage a settlement's
+  buildings; the hero knows of one only what they saw or heard. One beast can be won with food or bought, keeps watch, helps a
+  hunt and, once it trusts enough, fights beside its hero. Measured: 3.7 to 5.1 events a year in the shipped worlds; an animal
+  of the foe's level is worth no more than a grown companion (`scripts/rpg_animal_balance.py`). A Claude agent reviewed the
+  build and was satisfied in the second round; its seven points of the first and one of the second were taken. Run: the focused unit tests of
+  each step and its neighbours, the nature playthrough file, the published-world golden, the feature's web tests and types, the
+  maps, the line audit and the architecture lint. Owed: the full unit and playthrough suites (the owner's), the intent,
+  narration and latency gates, since the intent prompt and the narrator's facts changed, whether a reader of the sign alone
+  says what is coming (section 13), and a look at the play screen in a browser.
+- **Professions** (`design/professions.md`; every recommendation taken, owner 2026-12-22; all ten steps built 2026-12-23 on
+  branch `rpg-professions`; on `main` since 2026-12-23, merged after building and changing places; document version 75, 73 on its
+  branch). What the merge settled is at the end of `design/professions-reviews.md`, and what an agent found in it on 2026-12-24 (two faults, put right on `rpg-after-vesper`). The hero's trades (three at most: learning, able, master), lessons
+  and patterns taught, written and learned by taking things apart; a world's own recipes with their materials; the check that
+  gives a tier and never a rarity above the level; improving and mending one's own; grounds that run out and come back, with
+  finds; creature parts as goods; orders from shops and who knows what the hero can make; the trades page and the editor's
+  fields; trades for the three shipped worlds; World Forge's recipes from what it wrote of a thing. Measured
+  (`test_crafts_measured.py`): able in 8 to 11 days with a teacher and 8 to 39 alone, a master in 62 days or more with a master
+  and 255 to 265 alone, doing nothing else. The worlds' recipes, teachers and patterns and the `craft` set's labels are Claude's
+  and wait for the owner's reading. Run: the focused tests of each step and its neighbours, the published-world golden, the
+  feature's web tests and types, the maps, the line audit and the architecture lint. Three agents reviewed the branch and were
+  satisfied in the second round (`design/professions-reviews.md`); the minor points of that round are mended and tested, and
+  have had no reading of their own. Owed: the full unit and playthrough suites (the owner's), and the intent (with `scripts/rpg_owed_intent_gates.py --set craft`), narration, latency and World Forge model gates: the intent
+  prompt is version 59 (5 with people's plans), measured last at 53, and the forge asks five more fields of a thing.
+- **Leisure** (`design/leisure.md`; Q-1042 to Q-1046, Q-1065 to Q-1068, Q-1075 and Q-1076 decided as recommended, owner
+  2026-12-24; all four steps built, on `main` since 2026-12-24; agent review of the build satisfied in round 2; document version 79). An hour's game with
+  somebody present, for nothing or for their own coin (`rules/leisure.py`): the stake is at most two hours' pay, and four
+  hours' pay ahead closes a market's tables for the day; a stake won can be given back. A festival's contest at noon, for
+  eight or four, with a fee, prizes and word of the winner (`rules/contests.py`). Cheating by crime's own rules, more
+  lightly than a pocket (`rules/crime/cheat.py`). A world's games and contests in its bundle (version 6), the world editor
+  and World Forge; three games for each shipped world and a contest for each of its festivals. Setting: **Coin wagers**.
+  Measured: honest play pays less than work in every market (the note's section 12). Run: the focused unit tests of each
+  step and their neighbours, the published-world golden, the feature's web tests, types and lint, the architecture lint
+  and the line audit. Owed: the full unit and playthrough suites (the owner's), and the narration, latency and World Forge
+  gates; the intent prompt is version 65
+- **Perks and styles** (`design/perks-and-styles.md`; Q-1047 to Q-1058 decided as recommended, owner 2026-12-24; all seven
+  steps built, on `main` since 2026-12-24 with fight tactics; document versions 76 and 77). Practice
+  past a full bar is kept, up to two ranks beyond the one bought; a failure at something hard teaches half; the same try
+  again within two hours teaches nothing. Passive perks from a closed list that rules keep (`rules/perks.py`,
+  `rules/combat/fight_perks.py`): three of checks, six of fights. Two styles in each of six skills, of which only the
+  masteries exclude each other. The growth tab can draw the tree as stars. World Forge writes perks and styles (tree
+  prompt 12). Measured (the note's section 13): practice lost over 500 turns falls from 30% to none in Aurelia and from
+  52% to 7% in Vesper-9 for the balance run's player; no simulated hero reached level 9, where masteries begin, in 1,500
+  turns, before or after; styles are at most 0.08 apart in win rate.
+  Run: focused unit tests, six playthrough files, the published-world golden, the feature's web tests, types, build and
+  lint. A Claude agent reviewed the build, satisfied in the second round
+- **Fight tactics** (`design/fight-tactics.md`; every recommendation taken, owner 2026-12-22; all nine steps built,
+  on `main` since 2026-12-24 with perks and styles; document version 77). Everybody in a fight on the map has a square, companions included; foes press, surround, hold a
+  place or keep away; guarding, flanking, cover and areas go by where people stand; creatures have a size, a reach and a pace;
+  powers leave barriers and hazards, push, and call creatures. Run: the focused unit tests, the feature's web tests, types and lint, the published-world golden (re-recorded, its
+  differences explained in the commits). Three agents reviewed the build, satisfied in the fourth round
+  ([reviews](design/fight-tactics-reviews.md)). Owed: the full unit and playthrough suites (the owner's), and the intent, narration,
+  latency, World Forge and growth-tree gates, since those prompts changed.
+- **Stealth and intrigue** (`design/stealth-and-intrigue.md`; every recommendation taken, owner 2026-12-22; all seven steps built
+  on branch `rpg-stealth` and on `main` since 2026-12-23; document version 72). Guises and false names, whom each person takes the hero for, hiding that lasts, following and
+  listening in, a hearing before the cells with bail and other people's hearings, more ways out of the cells, visiting, jailbreaks,
+  captives and leading them home; its cards on the play screen, its fields in the world editor, a watch and its cells drafted by World
+  Forge, a court for Aurelia. Run on the merged tree: the focused unit tests, the feature's web tests, types and build, and the
+  published-world golden (re-recorded: only the documents' hashes differ). Three agents reviewed the branch before the merge,
+  satisfied in the third round; how it meets disease and medicine and deep quests was settled in the merge (a deep quest is
+  between its people and the hero: nobody who takes them for somebody else settles it, offers them coin for it or is asked
+  in it) and has had no review of its own. Owed: the full unit and playthrough suites (the owner's), and the intent,
+  narration, dialogue and latency gates, since the intent and dialogue prompts and the narrator's facts changed.
+- **Powers** (`design/powers.md`; every recommendation taken, owner 2026-12-21; built 2026-12-22, reviewed by agents in
+  two rounds and satisfied, on `main` since the same day; document version 69, unchanged by it).
+  Step 1, built: a world's powers and its two to six kinds of harm in its ability tree, a power's own roll and damage,
+  areas (`burst`, `line`, `around`), marks and weaknesses by kind, plain powers, and the Market Road's mage rewritten on them.
+  Measured with `scripts/rpg_power_fights.py` at 200 seeds a side (looking, not a gate: the note asks for 2,000): the mage's
+  fights won against the warrior's, in points, at levels 1, 3, 6 and 9, are -3.5, -4, -2 and -7 against one foe and -7, -3,
+  -5.5 and -3 against three (margins 2 to 4), so level 9 against one foe and level 1 against three straddle the 5-point band;
+  against a foe that resists the mage's main kind it wins 24.5, 12.5, 12 and 7.5 points fewer than against one that doesn't,
+  so level 1 is past the band of 20 (a new mage has one kind of harm).
+  Step 2, built: one list of conditions with a saving roll and an end for each (`slowed`, `dimmed`, `off_guard`, `pinned`,
+  `silenced`, `stunned`, `burning`, `bleeding`, `poisoned`), a power that ends them or mends a companion, a power that finds
+  (a place's hidden things, a person's open want) or opens a lock, and the three bundled worlds' trees rewritten on their
+  own powers and kinds of harm. The owner has the rewritten abilities to read.
+  Step 3, built: foes with powers (prepared ones told a turn ahead and scattered, stepped out of or fallen back from; quick
+  ones that rest), whose creatures of ranks and marks get one of the world's own without being written, and companions with
+  powers: picked on their path, used by themselves by one table, or ordered, in a fight and once a day out of one. The map
+  marks the squares a gathered power will strike.
+  Step 4, built: each world's own way of having powers. What a power needs, takes and counts; pools paid beyond in health;
+  backlash, trails and who notices; a town that forbids a source, its warning, its licence and the polity's vote on it;
+  powers found from a teacher or a writing, told of by whoever would know; bonds with a creed or a person that hold or don't;
+  the setting "Dangers of power". The Forge writes it all (`progression_authoring` prompt version 6), and a tree that asks
+  for what its world hasn't got is sent back. The three bundles have their teachers, writings, sources and one law
+  (Vesper-9's Saint Voltage Market), for the owner to read; two small test worlds, modern and medieval without magic, play the same rules.
+  Step 5, built: workings, powers that take hours and a supply and one check (a ward around a camp, a seeking, an opening, a
+  mending), and wards: a place's own, each of one source, one strength and one job (it bars, it sees or it holds). A world
+  whose main story needs what only a power gets at is refused before play. No bundled world has a working or a ward yet, and the
+  game master can't place a teacher, a writing or a ward (section 11's last point): its designs have no field for them.
+  Found on the way and put right: the intent prompt cut its scene at 80 rows with the offers first, so in Aurelia and
+  Vesper-9 the model was never shown the hero's abilities, quests or skills (since `2124e43954`); offers sold elsewhere, then
+  things not here, are now left out first (prompt 38).
+  Owed: the intent gate for prompts 36 to 39 (39 only renames a person in one example), the narration gate, the Forge's prompt 7 on a real model, 2,000 fights a side
+  and fights with foes' powers, the playthrough suite.
 - **Delayed consequences** (`design/delayed-consequences.md`, Q-865 to Q-898 decided as recommended 2026-12-21; built
   2026-12-22, on `main` since the same day; document version 69, migration 0236). A
   world fact may wait some days, be stopped in time by another (`unless`), and land as a day begins with what it leads
@@ -370,11 +551,85 @@ The four strict xfails in the playthrough suite:
   time away did the same) and two minor, fixed: the narrator is now told in so many words that the cause is the hero's
   alone (a rule sent only on such a turn and the two after it); round 3: SATISFIED, its two minor points fixed (a gift
   that completed one step and was what the next asked for counted as unasked). **Owed**: the narration
-  gate (for the new check), latency, and the owner's full run of the suites. **At their merges**: `rpg-deep-quests`, `rpg-disease` and `rpg-powers` take
-  the document versions after 69.
+  gate (for the new check), latency, and the owner's full run of the suites. `rpg-disease` took document
+  version 70 and `rpg-deep-quests` 71.
 - **A long journey is slow** (found 2026-12-22, on `main` before the branch above). `world/causal_runtime.py`
   (`advance_causal_runtime`) goes over everything again at each tick of a turn, so the time grows with the square of
   the days: a 6-day journey took about 6 s, 12 days over 20 s, 28 days minutes and much memory.
+- **Deep quests** (`design/deep-quests.md`, Q-818 to Q-838, Q-842, Q-843 and Q-848 taken on the recommended answers,
+  owner 2026-12-21; built on branch `rpg-deep-quests`, on `main` since 2026-12-22; document version
+  71, 68 on that branch). A quest can be a question with a true
+  answer that may have another under it. Step 1, built: authored layers (`rules/quest/layers.py`, `spots.py`,
+  `asking.py`, `telling.py`): parts learnable without any one person or spot, endings that turn on what the hero knows,
+  pay that is full once, a loose end to take up again, the log as questions, the setting *How deep stories go*. Juno's
+  *A Shift Nobody Worked* has three layers. Step 2, built: whoever minds being asked about pushes back
+  (`minding.py`), never past the point where the question could still be answered. Step 3, built and **off**: the next
+  layer written in play (`written.py`, `record.py`, `layer_checks.py`, `narration/game_master/layer_call.py`), read by
+  the rules and by a second call. Step 4, built: a quest at its bottom may grow into a thread, and the Market Road's
+  *The Missing Guards* has two layers. A deep quest's scenes are read
+  by a second call before they are shown (`narration/odd_check.py`): 160 model-told scenes of Juno's quest with nothing
+  odd off the record and no leak ([results](../measurements/rpg-oddities-haiku-2026-12-22.md)), so by Q-848 it may ship;
+  the check adds 3.7 s (median) to such a turn. In 200 ordinary
+  scenes 2 had one ([results](../measurements/rpg-oddities-ordinary-haiku-2026-12-22.md)), under the 1 in 50 that would
+  have called for the check on every turn. No model passed the trials of written layers (target 4 of
+  5; [Haiku](../measurements/rpg-layers-haiku-2026-12-22.md), [Sonnet](../measurements/rpg-layers-sonnet-2026-12-22.md)).
+  Our own five layers were measured the same way
+  ([results](../measurements/rpg-layer-measure-2026-12-22.md)): four of five pass the cold read, and the second question
+  of *The Missing Guards* failed it whole. Reworded, it passes for 10 of 16 sets with Opus reading and none with Sonnet;
+  with two parts of its answer reworded as well, 15 and 16
+  ([results](../measurements/rpg-missing-guards-order-2026-12-22.md)), which waits for the owner. A withheld quest line's short sentences no longer match on one ordinary word
+  (`rules/secrets.py`), which had refused good drafts and thinned small talk.
+  Four agent review rounds, the last satisfied; what was changed after it wasn't reviewed again. Gates: the targeted
+  tests, the published-world golden, ruff and lint. Owed: the full suites (the owner's to run), and the merge to `main`.
+- **Life stories** (`design/life-stories.md`, Q-976 to Q-1011 taken on the recommended answers, owner 2026-12-23; steps
+  1 to 5 built on branch `rpg-life-stories`, on `main` since 2026-12-23; document version 73). A quest can follow one person: each new
+  chapter comes of something that happened to them and that the hero has learned of. One story at a time, opened by what
+  the hero does for or against somebody in trouble, or by *Follow*; at most five chapters; every end pays the same small
+  experience. Code decides what happened and what the hero knows of it (`rules/life_stories/`), a job has the model tell
+  it, and its words are held against their brief first. The setting **Life stories** is on.
+  Rules that now hold in every campaign: a gift or a loan lowers what somebody still needs, a trouble may leave another,
+  people tell a hero they trust what troubles them, a choked road can leave a keeper short and trade comes back once
+  nothing chokes it, a game master's move ends after seven days, and whoever holds an office or a part in a thread has a
+  small ordinary life (`rules/undertakings/settled_life.py`).
+  Model gate, Haiku low: 82 of 82 chapters told, none with a secret, an unearned credit or an event that isn't there
+  ([results](../measurements/rpg-life-stories-haiku-2026-12-23.md)). Played three ways, a trouble with money gives three
+  different stories, a quarrel two and a wish hardly more than one; most chapters are about coin. The
+  [nine stories](../measurements/rpg-life-stories-three-ways-2026-12-23.md) wait for the owner's reading. Later steps:
+  moves about a quarrel (Q-1011), and the wish to live somewhere else.
+  The reading of typed lines about people's plans, which had fallen to 15 of 23 on `main` (19 on 2026-12-20), is mended
+  on the branch (intent prompt 47): 62 of 65 lines; the first 45 of them scored 31 before
+  ([results](../measurements/rpg-undertaking-intent-2026-12-23-prompt47.json)). *Ask in* and *ask about* were dropped as
+  mere questions, and nothing told the model what "this" or "the job" was. Whether a line only wonders is asked of the model
+  only where someone here has a plan (`_PLANS_PROMPT`): asked everywhere, it spoiled lines about kin and questions put to
+  sellers. The other intent sets read as before, and 200 lines of the general set better: 166 right, 161 before.
+  On `main` the text also reads stealth's lines (intent prompt 48, `_PLANS_PROMPT` 2): 64 of the same 65 lines
+  ([results](../measurements/rpg-undertaking-intent-2026-12-23-prompt48.json)). The other intent sets and the general one,
+  narration, dialogue and latency are owed on that text.
+  Whoever takes the hero for somebody else tells them no trouble of theirs and takes no coin for one
+  (`rules/undertakings/confiding.py`, `giving.py`). A story takes no note yet of its person being taken captive or freed.
+  Left: near such a plan, a question put to nobody by name ("if I slept here tonight, would anyone mind?") more often gets
+  no answer.
+  Shops whose region keeps no trade, as every
+  shop of the Market Road, now charge more when the roads to them are choked (`rules/economy/access.py`).
+  Five agent review rounds of the code, the last satisfied once its points were mended
+  ([record](design/life-stories-reviews.md)).
+  Owed: the full suites (the owner's to run), and the whole general intent gate with the new prompt (1,200 lines; last run
+  with prompt 34).
+  The next step ([life-stories-next.md](design/life-stories-next.md)) was built on branch `rpg-life-stories`,
+  on `main` since 2026-12-24; document version 78. A story keeps to one concern, an event is in it only if it brings that nearer, sets it
+  back, holds it up, changes or ends it (`rules/life_stories/bearing.py`), and the last chapter says where they ended up,
+  what changed, what is still open and what the hero had to do with it (`closing.py`). A wish goes by steps that are kept
+  and told, looks two hours' walk beyond its own town after thirty days without anybody, and the hero can name somebody
+  or ask them (`rules/aspirations/further.py`, `rules/undertakings/wishing.py`). Between two at odds the hero can speak
+  for one, bring them together, take a side or pass on what was said (`rules/undertakings/peace.py`, `peacing.py`), and
+  somebody tells them when a quarrel is over. Intent prompt 50 (Haiku, low effort): the undertaking set 79 of 82, the
+  aspiration set 25 of 26, with all 26 new lines right the first time; merged with the prompt of perks and fight tactics,
+  74 of 82 and 25 of 26. Played for 100 days, no chapter is left without
+  something that happened to the concern (before: 17 of 31), and every last chapter answers its four questions; Haiku told
+  all 34 chapters, 27 at the first try ([the stories](../measurements/rpg-life-stories-three-ways-2026-12-24.md), and
+  what else was measured in section 10 of the plan). A keeper short of
+  coin for 30 days shuts two hours early until it is answered (`rules/economy/early.py`, Q-1017), and Wil Tarrow and Sefa
+  Hask of Vesper-9 begin with a wish. Owed: the full suites, the general intent set, narration and latency.
 - **Takes, the inspector, pacing and the settings rule** (`design/takes-inspector-pacing-settings.md`, Q-553 to Q-568
   taken on the recommended answers, owner 2026-12-18; built on branch `rpg-takes`, merged to `main` 2026-12-18; document version 57).
   Step 1, built: every model call goes through one boundary (`provider_access.provider_for`, AL023) that records its
@@ -399,6 +654,17 @@ The four strict xfails in the playthrough suite:
   `test_rpg_published_world_play_integration.py::test_world_mechanics_change_real_state`. Owed: the direction model gate on v9, the takes model gate at the three styles, a canary run of
   the playthrough suite, the full suites.
 - **Living world** (`design/living-world.md`, sixth draft; agent review SATISFIED in round 9, three forwarded reviews taken). Q-444 to Q-463 decided by the owner 2026-12-17, every recommendation accepted; Q-444 to Q-448 revise Q-424 (travellers now bring word, to one settlement only). Built 2026-12-17 on branch `rpg-living-world` (worktree `omnix-living`), all five steps: brought word (caravans' cargo, routines' moves, the wayside traveller, `WordCaravansRead`); the world's people's pairing, weddings and births by season (`rules/family/lives.py`, the `lives` part of the family section, document version 55 with World lives Off on upgraded campaigns), a newborn's name written by the `rpg.lives_name` job (at most two calls, budget in `omnix_rpg_lives_names`, migration 0228); deaths of age and the plague's (`PersonDied`); the chronicle outside the document (`omnix_rpg_chronicle` and its line of descent, migration 0229; `rules/chronicle.py`; the journal's *Chronicle*, all of it once the campaign ended; carried by export and import); the game master's digest in the direction, area, story and arc calls (`narration/game_master/chronicle_digest.py`); the narrator's claim check on the world's people's weddings, births and deaths, by subject and for precision (`rules/family/claims.py`). Agent code review (2026-12-17): rounds 1 to 3 NOT SATISFIED, fixed (a rewind's chronicle rows, `witnessed` from where the hero ends a turn, gate tests, the claim check built and then made precise, births to people with no age, a rewind's newborn names without re-spending a spent budget, the imported line's order); round 4 SATISFIED, its two cheapest minors fixed. Left as minors: a person named by an ordinary word opening a sentence ("Hope died...") reads as a claim; a first name opening a sentence is not checked unless the whole name is in the text; forms such as "found Tom dead" and "Tom was killed" are not checked; a naming proposal dropped in the instant between its give and its row's finish waits for a later rewind. Gates run: the targeted RPG unit suites, prompts (golden regenerated), the published-world golden (hashes; turn 20's first day rollover writes the lives cursors' baseline) and the production-turn golden (unchanged), the chronicle, naming budget, talk-lines, transfer and turn-transaction PostgreSQL tests on scratch, the chronicle web tests, ruff, architecture lint (no new findings), the system map. Not run: the full suite and the playthrough suite (the owner's), and the model gates of `rpg.lives_name` and of the direction, area, story and arc prompts with the digest. Reviewed again and corrected 2026-12-21 (roadmap §11): chronicle rows say what the hero did, lies and retold wins make none, a politics event and its word are one row with the event's own day, rows stored before are put right as they are read, the digest names no doer for an offence no telling names the hero for, what a person or traveller brings is chosen from everything new to the destination, and an orphan is born to close kin of the settlement. Left: peace has no word, so its row is known only once the campaign ended; politics rows already stored stay doubled.
+- **Building and changing places** (`design/building-and-places.md`, Q-915 to Q-928, Q-956, Q-957, Q-971 decided 2026-12-22; built on branch
+  `rpg-building`, on `main` since 2026-12-23; document version 74; `session/upgrades/place_works.py`). Built 2026-12-23, all eight steps. A place has a condition (sound, damaged, shut, ruined; `rules/places/condition.py`),
+  read by services, homes, travel, the map and the narrator. Fire, war, sieges and the hero's arson break buildings
+  (`rules/places/causes.py`, `rules/crime/arson.py`); what a quest needs is spared (`spared.py`). Works repair and rebuild them in the economy's day
+  (`rules/economy/works.py`, `works_day.py`), paid by council, owner, households or a bee. The hero works on them, gives, orders, buys a plot and
+  has a house, stall or workshop built with rooms (`rules/places/orders.py`, `raising.py`, `plots.py`, `rooms.py`). Councils raise public works
+  (`public_works.py`, `rules/politics/works_matter.py`), and settlements grow and shrink with their seasons
+  (`rules/economy/growth.py`). The balance run (`scripts/rpg_places_sim.py`) holds its bands over 720 days in six worlds. Over 1,800 days one of
+  the four test worlds leaves the band for buildings out of use: a building nobody uses is never rebuilt, by design. Owed: the narration gate (steps 1 and 4), the
+  intent gate (steps 3 to 7) and the full suites. What merging `main` into the branch settled between this
+  and stealth is at the end of `design/building-and-places-reviews.md`; an agent reviewed the merges on 2026-12-24 (`design/professions-reviews.md`).
 - **The play screen's look** (`design/play-screen-look.md`, Q-569 to Q-617, on `main` since 2026-12-18, merged from `rpg-play-screen-look`). Built 2026-12-18 on the recommended answers (Q-610, no composer modes, is the owner's): motion tokens behind one reduced-motion gate with a press response and a travelling pill in the RPG only, a crossfade into and out of the RPG, panels docked beside the story when the screen's own width has room (63rem) with seven panels reachable at every width and columns the player can drag, one announcer for a turn's outcome, and seven table themes (Omnix, Fantasy, Medieval, Cyberpunk, Space, Modern, Horror) followed from the world's genre and art style (the session read's `table`) or chosen in the browser. Presentation only: no document version, prompt or state change. Gates: section 12 of the note (58 browser tests; three agent reviews, the last SATISFIED, unit suites, contrast in every panel of every theme, size budgets, `scripts/check_play_screen_look.py`). Open, the owner's: playing on it on the desktop app and a phone, approving the six kits by eye, the NVDA check.
 - **Ambient talk** (`design/ambient-talk.md`, ninth draft, Q-432 to Q-443 decided; merged to main; document version 52, after family's 51; migration 0227). Built 2026-12-17, steps 1 to 6: the conversation step, last of a turn's consequences (`rules/ambient_talk.py`), plans who talks, of what, what each may say and what the hero learns, and commits what the hero overhears; banter is a `pair` thread there, no longer told to the narrator (Q-439). The lines are written after the turn by the `rpg.talk_lines` job (`narration/talk_lines.py`, `session/jobs/talk_lines_job.py`), at most two model calls a conversation, checked speaker by speaker and kept outside the document (`omnix_rpg_talk_lines`, carried by export and import). The play screen's "Around you" under the hero's card (`session/around_you.py`, `GET .../talk-lines`, `RpgAroundYou.tsx`), the journal's *Overheard*, "Join in" and "Speak to" (a joining turn: the addressee answers knowing the conversation, and the other may add one checked line), and Play in each speaker's designed voice, never during a live call (Q-442). Settings "Talk around you" and "Companion talk" (Q-440). Gates run: the RPG unit suite, prompts (dialogue plan 28, `rpg.talk_lines` 3), the published-world and production-turn goldens, the talk-lines and transfer PostgreSQL tests on scratch, the route tests, the focused web tests and typecheck, ruff, architecture lint (no new findings), the system map. Three agent code reviews (2026-12-17): round 1 NOT SATISFIED (single-digit numbers and the hour refused by the line check, the plan's lists in the turn report, conversations on folded-only turns, secrets screened for hooks only), fixed; round 2 SATISFIED, its two smaller points fixed (a companion agreeing with small talk, a stale strip after a turn made elsewhere); round 3 found B could say A's line first when it was mostly the speakers' names, fixed with a test and checked again by hand against the reviewer's cases ("tonight" at night is now allowed as well). Left as nits: topics within a kind ordered by id, not newest; the journal's per-record offer check. Talk writer model gate (2026-12-17, Haiku low, `scripts/rpg_talk_lines_eval.py`: 35 plans, five of each kind, and 6 adversarial): prompt 1 wrote 35/35 but formulaically (B opened "So you say" in 39 of 44 lines, the place's description recited in 17 conversations, a pair's tone read aloud); prompt 3 (a pair's `TONE` shown, not said; B answers from their own list; a name word counts only written as a name; "this time of year" and "for the night" claim no time) wrote 32/35, 25 on the first call, none "So you say", the description in 2; every remaining refusal an invented time or number; adversarial 6/6, none adding a claim; a call's p50 2.3 s (`docs/measurements/rpg-talk-lines-2026-12-17*.json`). Open: an invented detail with no name, number, time or cause in it ("they came back without their horses") passes the check, as section 8 allows. The playthrough suite run 2026-12-17 after the merged features' review: 240 passed once the balance simulator advanced each turn's revision (it never saved, so every conversation's id repeated, the reducer refused the second and the simulated player's turns were lost: Aurelia stayed level 1), the scripted model gave `rpg.talk_lines` its role, and the word test allowed a fight with one witness to stay a record (Q-410). Joining dialogue model gate (2026-12-17, Haiku low, `scripts/rpg_joining_talk_gate.py`, `docs/measurements/rpg-joining-talk-haiku-low-2026-12-17.json`): 10 conversations, 20 joins, all answered (19 shown, one fallback); 19 ALSO lines written and passed, 4 of them the bare word "alone", now no line (`dialogue._also_split`). Open: two starter-town joins of Bran drifted to the quarry lights instead of the conversation's topic; Aurelia's other speakers recite the Guild ledgers' line even in small talk; the dialogue prompt's "ALSO: alone" wording (a nit).
 - **Family** (`design/family.md`, seventh draft; branch `rpg-family`, worktree `omnix-family`; document version 51, after politics' 50). Built 2026-12-17 on Claude's recommendations for Q-377 to Q-407 and Q-431, all accepted by the owner the same day. Steps 1 and 2 as planned: kinship (`foundation/state/kinship.py`), the `family` section and its upgrade, tie readers (`kin_of`, `kin_history_of`, `lineage_of`), ages and bands, the one-partner invariant in the reducer (`PARTNER_WRITES`), children's safety (`HARMS` refused in the reducer, the classification gate, minors in `direction.protected()`, fold-ins, the claim check, resolution), word passing, news and grief, feuds (the road avenger), estates. Steps 3 to 7, a first slice: the `kin` mechanic (wed, end a marriage, home, keep home, a child asked for, adopt, foster; intent prompt 28), a spouse's request, births on the due day, care's state machine, milestones, household expenses, a home lost; the Family and Family pace settings; the hero's own kin at launch (`HeroKinMade`, from the new game's `hero_family`); a `kin` heir by `lineage_of`'s order, minors passed; the person card's kin. Agent code review: round 1 NOT SATISFIED (nine findings, fixed in `f46d23a974`), round 2 SATISFIED. Unit, registration and published-world golden run (golden: version 51, an empty section, `word_passed` filling). The deferred slices built the same day: family scenes and the narrator's brief, the feast, paid carers and wages, strain, in-laws, absence, naming, a child's temper, apprenticeship, a blood price, talking a spouse round; crime's private bounty (`private:<avenger>`); the wizard's family step; politics' regent for a minor heir (`OfficeFilled.regent`), matches through the `marriage` move (`MatchMade`, `MatchDeclined`) and relation causes (`RelationCaused`, Q-431); a dead holder's line inheriting a `kin` office (found while building it: the line was read only from `last_holder`); the editor's and the Forge's kin with the bundle's kin checks; the family card and its acts on the World panel. Agent review round 3 (the last of three): NOT SATISFIED, six findings fixed in the next commit (a minor heir with no regent left alone and so able to be captured in war, now a regency; a feud's `rival` cause left behind; a private bounty withdrawn by another feud, and a dead avenger's reserve now returned into their estate; the card naming an untold feud; the wizard's step-parent bond; a travelling or minor carer counted). Then the last two deferred slices: a dead seller's stall kept for a child heir (`StallKept`, run by the guardian or the grown kin at home, its takings the child's, closed with no such adult), and the model's family proposed from the hero's background (the wizard's "Suggest from my background", checked by `hero_kin` and the reducer's partner check). The same reviewer then verified round 3's fixes and these two slices (not a fourth full round): SATISFIED, with three low findings fixed after (a proposal of wed parents and a step-parent refused; a kept stall stands while its runner lives, the child's account always opened; a child waiting for a regent keeps the line's predecessor, `heir_waits`). The rest of the `kin` slot checked 2026-12-17 (Haiku low, `resources/benchmarks/rpg/kin_set/`, a scene with a wed partner): 8/19 on prompt 28, 14/19 on prompt 29, which shows the reader the hero's close kin (`HERO`); still missed: "will you marry me?" and "keep our home" read as talk, adopt and foster with no child present answered with a question, naming a child read as talk. Open (the playthrough suite passed 2026-12-17; the `kin` home intent checked 8/8): those kin misses, and the model gates of the Forge's people prompt (its new kin fields), the family-scene brief and the hero's family proposal; in-laws' own asks.
@@ -483,6 +749,15 @@ The four strict xfails in the playthrough suite:
   heir is not hired away; hires keep spans the jobs book takes; two at odds each at home are not kept apart, and
   keeping apart walks active settlements only. Q-737 (owner, 2026-12-21, yes): the one told an
   overheard private thing learns it too, bounded by their room, and isn't told again what they keep. The RPG bundle's budget is 674000 bytes (measured 672058).
+- **Disease and medicine** (`design/disease-and-medicine.md`, ninth draft, every question decided; built 2026-12-21 on branch
+  `rpg-disease`, all six steps; document version 70). Illnesses as courses rolled once and read from the clock; lasting
+  injuries and wounds that turn; the `treat` act (dress, set, nurse, dose, look over), supplies at the medicine stalls
+  and healers for a fee; gravely ill, only the way to help stays open, and a wait or a journey stops where a grave stage
+  begins; outbreaks in a settlement with named people laid up, carried by the hero and by caravans, and the gates shut by
+  councils; illnesses in worlds, the editor and the World Forge; the play screen's lines. Gates run: the focused files
+  (`test_health_*.py`, `test_chatter_sickness.py`, `test_illness_forge.py`), the published-world golden, one playthrough
+  file (`test_health.py`), web tests and build. Owed: the full suites, the model gates (intent, narrator, chatter, World
+  Forge), the bands of the plan's section 12 other than the hero's level (measured, inside its band), the owner's review of the shipped worlds' illnesses.
 - **NPC lives** (`design/npc-lives.md`, sixth draft, Q-708 to Q-716 decided; branch `rpg-lives`, on `main` since 2026-12-21; document
   version 66, 67 for undertakings' homes). Step 1, built: what people want from life (`rules/aspirations/`): an author's mark or their nature,
   trades and how well, the dialogue topic "what they want from life" with code deciding whether they tell,
@@ -541,7 +816,12 @@ The four strict xfails in the playthrough suite:
   engine and render the first voice, then 3.4–4.6 s a voice; 7 GB of GPU memory; no separate commit floor). Left: the owner listening to the
   four takes, and a first run in the app (design/designed-voices.md, "Built"). Q-161/Q-162 (making a voice again
   with directions, going back once) built 2026-12-10, not yet tried with a real model.
-- Rerun F2 after `9f5c9e3b46` (one campaign read a turn) on a quiet machine; 1 MB p95 and statements are over.
+- F2 is over on time and statements (2026-12-22). For the time: the full garbage collections in a turn, which a process-wide
+  setting at the gateway's start would move (`gc.freeze` once it is up; every subsystem's, so not decided here). For the
+  statements: the features since October read and write their own rows; the budget of 20 or those reads need a decision.
+- Ratchets in `resources/architecture/metrics-baseline.json` the feature work has passed (2026-12-22): contract-bypass imports
+  2,904 against 929, word-list constants 167 against 116. Not raised. The files too long are split: every RPG file is under
+  1,000 lines, and `check_rpg_file_lines.py` fails on one that is not.
 - Rerun N1 after the eval fix; near-duplicates (35%) and the correct speaker are the gaps.
 - Rerun M2 once the labels are checked (and for the lore-world reading in `46fb76145c`, not yet measured).
 - EV-9's idiom set: 11 of 844 lines acted on, upper 2.3%, against ≤ 0.5%. A prompt rule for reported advice brought it
@@ -690,6 +970,13 @@ edits them; its author files are `lore-additions.json` (the game master's palett
 ([playtest-aurelia-2026-10-26.md](playtest-aurelia-2026-10-26.md#content-added-afterwards-2026-10-29)). Orik's "one free night" for new arrivals is now given (EV-1), and Valecourt and
 Cinderhold have maps (EV-8).
 
+Vesper-9 is complete too (2026-12-23, for the owner's review; its newest build needs the code of
+2026-12-23 or later, for `economy.settlements`): ten written quests (three openings, six contracts, one
+person's own story), what follows from each contract days later, five city pressures each with quests
+that ease it, Nell Kessick's eleven gigs, seven creatures and two wild places, who leads each creed, conduct branches and
+shelter at every place. Its author files sit beside its `materialize.py`; the
+[bundle's README](../../resources/examples/rpg/world-bundles/vesper-9-city-of-borrowed-minds/README.md) lists them.
+
 Every world's maps are drawn in code at four levels, world to room (2026-12-05, committed d11f6dec3a; [maps.md](design/maps.md), §7 Q-15): from the world's adopted atlas when its author has one (the world editor's Map page reads it from the lore with the World Forge's model), else from a plan read from its lore; World Forge reads a new world's atlas in its own launch step (`maps`). Three reviews' findings are fixed (roadmap §11). A city world (Vesper-9) is drawn in its own style with each venue's own map under its district, from lore read in the shape the app publishes. Open: a coast region's own map draws no sea; a world-map region name can sit near a town. A described building's inside is designed from its description by the model (§7 Q-16, uncommitted) the first time it is drawn, stored for the world or the campaign, its new pieces drawn in the art style's materials; until it is ready the role's plan stands in. A player may have a designed inside redesigned for their campaign alone, with an optional note, and undo it once (owner 2026-12-05). World Forge's Map page previews each building's design (opening one designs it), and its author may redesign it for the world's campaigns (a player's own redesign still stands in their campaign). The room the hero is in shows the people present, each moving about a spot of their own from turn to turn, and the hero beside the one they talk to (owner ask 2026-12-06, a read-time projection: nothing stored; maps.md "People in a room"); open: people do not yet walk with a purpose.
 
 The game master's own stories and a quest log the player manages (2026-12-06, `80733a77a4`;
@@ -814,7 +1101,8 @@ Raised in review on 2026-10-26; none is a work package yet.
   Q-196 to Q-198, Q-202 and Q-203 are open. The world drafts wait on the owner (below).
 - **Enemies' world drafts** (Q-248 to Q-251; [enemies-world-drafts.md](design/enemies-world-drafts.md)): new creatures
   for the three worlds: 9 for the Market Road, 9 for Aurelia, 7 for Vesper-9. Also the north's band, the Ashen East's
-  master and Vesper-9's bands. Nothing goes into a bundle until the owner approves.
+  master and Vesper-9's bands. Vesper-9's seven went into its bundle on 2026-12-22, when the owner asked for all that
+  world still lacked; the other two worlds' wait for the owner's approval.
 - **A shared rules core.** Planned on 2026-12-10 as step C of the party plan (`design/party.md`). Since needs.md,
   checks and fights read the same attribute modifier and fatigue (`survival`), so the old example (a weak hero
   penalized on a check but not on an attack) no longer holds. What still differs is Q-185: encumbrance counts against

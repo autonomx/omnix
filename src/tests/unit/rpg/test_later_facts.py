@@ -15,7 +15,7 @@ from app.apps.rpg.narration.game_master import direction_call
 from app.apps.rpg.rules import chronicle, consequences, later
 from app.apps.rpg.rules.quest.story import public_change
 from app.apps.rpg.rules.undertakings.view import reported
-from app.apps.rpg.rules.word import records, state as words
+from app.apps.rpg.rules.word import records, state as words, telling
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 from app.apps.rpg.session.turn.world_tick import facts_lead_on, world_tick
 from app.apps.rpg.session.upgrades.later_facts import upgrade_later_facts
@@ -106,6 +106,9 @@ def test_a_row_waits_its_days_then_lands_with_its_word_and_what_it_leads_to() ->
     assert consequences.what_has_changed(document["simulation_state"]) == []  # told in the village; the hero is not
     word = words.word(document["simulation_state"], f"later:{STEP}#dear")
     assert word["text"] == "Bread is dear." and not words.heard(document["simulation_state"], word["id"])
+    # its age is the talk's: "They are saying you killed... (yesterday)" dated a killing of six days ago to yesterday
+    assert telling.line(document["simulation_state"], word, {"band": "here"}, settlement=VILLAGE, day=word["day"] + 1
+                        ).startswith("Bread is dear. (the talk began yesterday")
     assert "let the barge go" not in json.dumps([change.model_dump(mode="json") for change in made
                                                  if isinstance(change, c.WordMade)])
 
@@ -230,6 +233,11 @@ def test_a_cause_is_told_when_the_hero_comes_to_know_the_fact_and_not_when_they_
     document, word_id = _days(_deed(_document([_row("dear", days=1)]))[0])[0], f"later:{STEP}#dear"
     first = _hears(document, word_id)
     assert _why(document, first) == ["You know why: You let the barge go."]
+    knew = later.FactPass(document["simulation_state"]).knew
+    assert later.causes_learned(first["simulation_state"], knew, ["The rain eases."]) == [
+        "Bread is dear. You know why: You let the barge go."]  # learned from talk nearby: the turn's lines don't say it
+    assert later.causes_learned(first["simulation_state"], knew, ["Word comes: Bread is dear."]) == [
+        "You know why: You let the barge go."]
     # The same news from someone nearer, better told: heard again, and nothing new to know.
     again = _fold(first, [c.WordHeard(word_id=word_id, band="here", named=True, day=31, settlement=VALECOURT),
                           c.FactLearned(fact_id="bread", word_id=word_id)])

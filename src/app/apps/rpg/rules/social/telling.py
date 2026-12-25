@@ -13,7 +13,9 @@ somebody told them. Kept in ``social.heard`` as rows ``{"id", "about", "what", "
   without one a trouble is ``when_trusted``, or ``freely`` from a candour of 4 or more.
 - **It weakens on the way:** what one saw, the next was told, and from the third on "they say"; each time after the
   first a detail may drop out of ``knows`` (the hour, then the place, then the name). It never turns untrue by itself.
-- **It ends** (``forgotten``): after ``KEPT_DAYS``, or once the matter is settled or no longer on record. With no room,
+- **It ends** (``forgotten``): after ``KEPT_DAYS``, or once the matter is settled or no longer on record. The hero keeps
+  a trouble that has settled for as many days, since whose it was may yet say it is over (``undertakings/confiding``):
+  that two have fallen out as well, by their quarrel and not by how warm they are to each other. With no room,
   what goes first is a settled matter, then the oldest ``they_say``, the oldest ``told``, then ``saw``; never one about
   a plan under way, an unsolved crime or an open trouble while anything else can go, and if all are such the new one
   isn't taken in.
@@ -23,7 +25,7 @@ person's card (``rules/social/view.py``), the watch (``leads``, where "they say"
 """
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import stable_sub_index
@@ -32,6 +34,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state import social_book as B
 from app.apps.rpg.foundation.state.changes import PrivateHeard, StateChange
+from app.apps.rpg.foundation.state.quest_layers import ASKED
 from app.apps.rpg.rules.social import ties
 
 KEPT_DAYS = 30
@@ -40,6 +43,7 @@ CANDID = 4
 CAUTIOUS = 4
 WEAKER = {"saw": "told", "told": "they_say", "they_say": "they_say"}
 EVICT = {"they_say": 1, "told": 2, "saw": 3}
+OVER = "over"  # what a hero's row is, told by whose trouble it was that it is behind them; gone the next day
 
 
 def heard_by(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
@@ -67,7 +71,7 @@ def tells_to(simulation: Mapping[str, Any], teller: str, listener: str) -> int:
 
 # -- what each knows worth telling -----------------------------------------------------------------------------------
 
-def _shares(simulation: Mapping[str, Any], trouble: Mapping[str, Any], owner: str) -> int:
+def shares(simulation: Mapping[str, Any], trouble: Mapping[str, Any], owner: str) -> int:
     """How close a listener a trouble needs: 1 freely, 2 a friend, 3 nobody."""
     written = _s(_d(trouble.get("cause")).get("shares")) or _s(trouble.get("shares"))
     if written:
@@ -94,7 +98,7 @@ def _own(simulation: Mapping[str, Any], teller: str, day: int) -> list[dict[str,
                           "knows": ["name"], "sure": "saw"})
         elif about != B.HERO:
             found.append({"about": _s(row.get("id")), "what": _s(row.get("kind")), "subject": teller, "with": about,
-                          "need": _shares(simulation, row, teller), "knows": ["name"], "sure": "saw", "own": True})
+                          "need": shares(simulation, row, teller), "knows": ["name"], "sure": "saw", "own": True})
     for undertaking_id, row in live(simulation).items():
         if any(_s(_d(member).get("npc_id")) == teller for member in _l(row.get("members"))):
             continue  # a plan of their own is not theirs to tell
@@ -103,7 +107,9 @@ def _own(simulation: Mapping[str, Any], teller: str, day: int) -> list[dict[str,
                 found.append({"about": f"{undertaking_id}:{_s(step.get('step'))}", "what": "seen",
                               "subject": _s(step.get("who")), "need": 1, "knows": list(DETAILS), "sure": "saw",
                               "place": _s(step.get("at")), "hour": int(step.get("from") or 0)})
-    return found
+    from app.apps.rpg.rules.quest.minding import words
+
+    return found + words(simulation, teller)
 
 
 def _passed_on(simulation: Mapping[str, Any], teller: str, day: int) -> list[dict[str, Any]]:
@@ -187,6 +193,10 @@ def settled(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
         return ties.warmth(simulation, one, other) > -2 and ties.warmth(simulation, other, one) > -2
     if about.startswith("undertaking:"):
         return ":".join(about.split(":")[:3]) not in live(simulation)
+    if about.startswith(ASKED):  # the hero asking a question somebody minds (deep-quests.md, 2)
+        from app.apps.rpg.rules.quest.minding import word_stands
+
+        return not word_stands(simulation, about)
     if about.startswith("act:"):
         return _s(_d(acts(simulation).get(about)).get("state")) in ("closed", "")
     trouble = troubles(simulation).get(about)
@@ -222,14 +232,17 @@ def told(simulation: Mapping[str, Any], teller: str, listener: str, day: int, ke
 
 
 def heard(simulation: Mapping[str, Any], teller: str, listener: str, item: Mapping[str, Any], day: int, key: str, *,
-          overheard: bool = False) -> list[StateChange]:
+          overheard: bool = False, in_full: bool = False) -> list[StateChange]:
     """``listener`` comes to know ``item`` from ``teller``, one step weaker (told, or overheard by the hero), or
-    nothing when they keep no room for it."""
+    nothing when they keep no room for it. ``in_full``: overheard from hiding, as surely as the teller has it."""
     row_id = f"heard:{item['about']}:{item['what']}"
     ok, dropped = _room(simulation, listener, row_id)
     if not ok:
         return []
     weakened = _weakened(item, teller, key)
+    if in_full:
+        weakened = {**weakened, "sure": _s(item.get("sure")) or weakened["sure"],
+                    "knows": [detail for detail in DETAILS if detail in _l(item.get("knows"))]}
     if item.get("own"):
         weakened["first"] = teller
     heard = {"id": row_id, "about": item["about"], "what": item["what"], "subject": item.get("subject", ""),
@@ -245,10 +258,22 @@ OWN_STATEMENTS = {"short": "I am short of coin", "owes": "I owe money", "wants_o
                   "wronged": "someone has done me wrong"}
 
 
-def statement(item: Mapping[str, Any], names: Mapping[str, str], by: str = "") -> str:
+ROAD_BEHIND = ", now that the roads choke trade"  # life-stories.md, section 5: whoever tells of it can say why
+
+
+def roads(simulation: Mapping[str, Any]) -> set[str]:
+    """The troubles the road is behind."""
+    from app.apps.rpg.rules.life_stories.road import brought
+    from app.apps.rpg.rules.undertakings.troubles import troubles
+
+    return {key for key, row in troubles(simulation).items() if brought(row)}
+
+
+def statement(item: Mapping[str, Any], names: Mapping[str, str], by: str = "",
+              roads: Collection[str] = frozenset()) -> str:
     """What a private thing is, as one person says it to another: '' for what isn't said aloud this way (a step of a
     plan, which is undertakings' talk) or when the name has dropped out of what is known. Their own, said ``by`` them,
-    is in the first person."""
+    is in the first person. ``roads`` are the troubles the road is behind, and it is said of them."""
     what, about = _s(item.get("what")), _s(item.get("about"))
     if "name" not in _l(item.get("knows")):
         return ""
@@ -259,16 +284,43 @@ def statement(item: Mapping[str, Any], names: Mapping[str, str], by: str = "") -
         if by in (one, other):
             return f"{names[other if by == one else one]} and I have fallen out"
         return f"{names[one]} and {names[other]} have fallen out"
+    why = ROAD_BEHIND if about in roads and what == "short" else ""
     if by and by == _s(item.get("subject")):
-        return OWN_STATEMENTS.get(what, "")
+        return f"{OWN_STATEMENTS[what]}{why}" if what in OWN_STATEMENTS else ""
     subject = names.get(_s(item.get("subject")), "")
     text = STATEMENTS.get(what, "")
-    return text.format(subject=subject) if text and subject else ""
+    return f"{text.format(subject=subject)}{why}" if text and subject else ""
+
+
+def quarrel_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
+    """The two a row heard says have fallen out, by one name; '' for a row about anything else."""
+    from app.apps.rpg.rules.undertakings import troubles as T
+
+    about, what = _s(row.get("about")), _s(row.get("what"))
+    if what == "fallen_out" and "|" in about:
+        return B.key(*about.split("|", 1))
+    return T.pair_of(_d(T.troubles(simulation).get(about))) if what == "quarrel" else ""
+
+
+def _lately_over(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> bool:
+    """Of a trouble settled these last ``KEPT_DAYS``, while it is on record; of two who fell out, while a quarrel of
+    theirs is open, or the last of them ended in that time."""
+    from app.apps.rpg.rules.undertakings import troubles as T
+
+    trouble = _d(T.troubles(simulation).get(_s(row.get("about"))))
+    pair = quarrel_of(simulation, row)
+    if pair:
+        rows = T.between(simulation, pair)
+        ended = _d(T.made_up(simulation, pair).get("settled"))
+        return any(_s(one.get("state")) == "open" for one in rows) or \
+            bool(ended) and day - int(ended.get("day") or 0) < KEPT_DAYS
+    ended = _d(trouble.get("settled"))
+    return bool(ended) and _s(row.get("what")) == _s(trouble.get("kind")) and day - int(ended.get("day") or 0) < KEPT_DAYS
 
 
 def forgotten(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """What people stop keeping today: older than ``KEPT_DAYS``, or the matter settled (the hero's last as long as the
-    matter does)."""
+    matter does, and a trouble's ``KEPT_DAYS`` more)."""
     part = _d(_sections.social_of(simulation))
     out: list[StateChange] = []
     for npc, rows in sorted(_d(part.get(B.HEARD)).items()):
@@ -276,7 +328,8 @@ def forgotten(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
                 if day - int(_d(row).get("day") or 0) >= KEPT_DAYS or settled(simulation, _d(row))]
         if gone:
             out.append(PrivateHeard(npc_id=_s(npc), dropped=gone, day=day))
-    hero = [_s(_d(row).get("id")) for row in _l(part.get(B.HERO_HEARD)) if settled(simulation, _d(row))]
+    hero = [_s(_d(row).get("id")) for row in _l(part.get(B.HERO_HEARD))
+            if settled(simulation, _d(row)) and not _lately_over(simulation, _d(row), day)]
     if hero:
         out.append(PrivateHeard(npc_id=B.HERO, dropped=hero, day=day))
     return out
@@ -304,5 +357,5 @@ def leads(simulation: Mapping[str, Any], about_prefix: str, asked: Sequence[str]
     return [{"kind": "hearsay", "source": npc, "points": {}, "next": _s(row.get("from"))} for npc, row in rows]
 
 
-__all__ = ["OWN_STATEMENTS", "STATEMENTS", "heard", "statement", "DETAILS", "KEPT_DAYS", "forgotten", "heard_by", "knowers", "involved", "leads", "room_for_hero", "settled", "tells_to", "told",
+__all__ = ["OVER", "OWN_STATEMENTS", "ROAD_BEHIND", "STATEMENTS", "heard", "roads", "shares", "statement", "DETAILS", "KEPT_DAYS", "forgotten", "heard_by", "knowers", "involved", "leads", "quarrel_of", "room_for_hero", "settled", "tells_to", "told",
            "worth"]

@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { api } from './api/gateway';
 import type { components } from './api/generated';
 import { LORE_READS_KEY, RpgLinkedText, useRpgLoreLinks } from './rpgLoreLinks';
+import { RpgToldName } from './RpgIntrigueCards';
 import { useRpgItemDescription } from './useRpgItemDescription';
 import './RpgLoreEntryPanel.css';
 
@@ -32,6 +33,7 @@ function WithYouSection({ name, withYou }: { name: string; withYou: WithYou }) {
         {withYou.knows_your_name ? 'knows your name' : 'does not know your name'}
         {withYou.grieving ? ' · grieving' : ''}
       </p>
+      <RpgToldName name={name} told={withYou.told_name} />
       {withYou.family ? <p className="rpg-lore-entry-family">{withYou.family.charAt(0).toUpperCase() + withYou.family.slice(1)}</p> : null}
       {withYou.kin?.length ? <p className="rpg-lore-entry-kin"><strong>Family</strong> {withYou.kin.join('; ')}</p> : null}
       {withYou.sells.length ? <p><strong>Sells</strong> {withYou.sells.join(', ')}</p> : null}

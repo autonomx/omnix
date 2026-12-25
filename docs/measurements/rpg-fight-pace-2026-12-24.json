@@ -1,0 +1,2582 @@
+{
+ "what": "The pace of fights in simulated campaigns: docs/rpg/improvements-after-vesper-9.md, section 2.",
+ "date": "2026-12-24",
+ "how": "scripts/rpg_balance_sim.py: 28 campaigns a world, figures joined after 100 and after 500 turns; the fixed set is 28 campaigns x 4 boss fights. No model.",
+ "targets": {
+  "ordinary_rounds": "3-5",
+  "past_10_share": "<= 0.1",
+  "past_20_share": "<= 0.01",
+  "boss_rounds": "8-12 (the fixed set)",
+  "boss_potion_share": "<= 0.25"
+ },
+ "player": "From 'final' on Vesper-9 the simulated player also makes the skill checks its quests ask for (level 10 and 17 quests by turn 500, where it had 7 and 1). The runs called 'older_player' did not.",
+ "before": {
+  "what": "before the fight tactics branch and before this one's tuning; older_player",
+  "aurelia": {
+   "100": {
+    "level": 3.0,
+    "purse": 306.0,
+    "gear": 3.5,
+    "spent": 119.0,
+    "win_rate": 0.5,
+    "defeats": 0.0,
+    "quests_completed": 1.0,
+    "counted": {
+     "encounters": 212,
+     "fights": 212,
+     "favourable_share": 0.844,
+     "without_a_blow": {},
+     "fights_ended": 201,
+     "endings": {
+      "foes_beaten": 0.537,
+      "foes_fled": 0.353,
+      "hero_got_away": 0.109
+     },
+     "foes": {
+      "beaten": 108,
+      "fled": 71,
+      "standing": 33
+     },
+     "by_foe": {
+      "Echo Wolf": {
+       "foes_fled": 51,
+       "foes_beaten": 63,
+       "hero_got_away": 10,
+       "going_on": 6
+      },
+      "Elder Echo Wolf": {
+       "hero_got_away": 4,
+       "foes_beaten": 3,
+       "going_on": 2,
+       "foes_fled": 1
+      },
+      "Sky Manta": {
+       "foes_fled": 2,
+       "going_on": 2,
+       "foes_beaten": 2,
+       "hero_got_away": 2
+      },
+      "Young Echo Wolf": {
+       "foes_beaten": 38,
+       "foes_fled": 17,
+       "going_on": 1
+      },
+      "Young Sky Manta": {
+       "foes_beaten": 2
+      },
+      "the Armoured Echo Wolf": {
+       "hero_got_away": 1
+      },
+      "the Brutal Echo Wolf": {
+       "hero_got_away": 1
+      },
+      "the Keen Echo Wolf": {
+       "hero_got_away": 2
+      },
+      "the Rallying Echo Wolf": {
+       "hero_got_away": 1
+      },
+      "the Warded Echo Wolf": {
+       "hero_got_away": 1
+      }
+     },
+     "ordinary_fights": 212,
+     "ordinary_to_the_end": 108,
+     "ordinary_rounds": 6.0,
+     "past_10_share": 0.047,
+     "past_20": 0,
+     "past_20_share": 0.0,
+     "rounds_95": 10,
+     "longest": 15,
+     "boss_fights": 0,
+     "boss_rounds": null,
+     "boss_potion_share": null,
+     "boss_endings": {}
+    },
+    "boss_set": {
+     "boss_fights": 28,
+     "boss_rounds": 15.5,
+     "boss_potion_share": 0.0,
+     "boss_endings": {
+      "hero_got_away": 26,
+      "hero_lost": 1,
+      "foes_beaten": 1
+     }
+    }
+   },
+   "500": {
+    "level": 5.0,
+    "purse": 279.0,
+    "gear": 7.0,
+    "spent": 787.0,
+    "win_rate": 0.594,
+    "defeats": 0.0,
+    "quests_completed": 5.0,
+    "counted": {
+     "encounters": 511,
+     "fights": 511,
+     "favourable_share": 0.877,
+     "without_a_blow": {},
+     "fights_ended": 509,
+     "endings": {
+      "foes_beaten": 0.599,
+      "foes_fled": 0.281,
+      "hero_got_away": 0.12
+     },
+     "foes": {
+      "beaten": 305,
+      "fled": 145,
+      "standing": 63
+     },
+     "by_foe": {
+      "Echo Wolf": {
+       "foes_fled": 95,
+       "foes_beaten": 150,
+       "hero_got_away": 22,
+       "going_on": 1
+      },
+      "Elder Echo Wolf": {
+       "foes_beaten": 27,
+       "hero_got_away": 19,
+       "foes_fled": 7
+      },
+      "Elder Sky Manta": {
+       "hero_got_away": 3
+      },
+      "Sky Manta": {
+       "foes_fled": 14,
+       "foes_beaten": 25,
+       "hero_got_away": 6
+      },
+      "Young Echo Wolf": {
+       "foes_beaten": 84,
+       "foes_fled": 26
+      },
+      "Young Sky Manta": {
+       "foes_beaten": 18,
+       "going_on": 1,
+       "foes_fled": 1
+      },
+      "the Armoured Echo Wolf": {
+       "hero_got_away": 1
+      },
+      "the Brutal Echo Wolf": {
+       "hero_got_away": 1
+      },
+      "the Keen Echo Wolf": {
+       "hero_got_away": 6
+      },
+      "the Rallying Echo Wolf": {
+       "hero_got_away": 1,
+       "foes_beaten": 1
+      },
+      "the Rallying Sky Manta": {
+       "hero_got_away": 1
+      },
+      "the Warded Echo Wolf": {
+       "hero_got_away": 1
+      }
+     },
+     "ordinary_fights": 511,
+     "ordinary_to_the_end": 305,
+     "ordinary_rounds": 5.0,
+     "past_10_share": 0.035,
+     "past_20": 0,
+     "past_20_share": 0.0,
+     "rounds_95": 10,
+     "longest": 15,
+     "boss_fights": 0,
+     "boss_rounds": null,
+     "boss_potion_share": null,
+     "boss_endings": {}
+    },
+    "boss_set": {
+     "boss_fights": 28,
+     "boss_rounds": 13.0,
+     "boss_potion_share": 0.0,
+     "boss_endings": {
+      "foes_beaten": 6,
+      "hero_got_away": 21,
+      "hero_lost": 1
+     }
+    }
+   }
+  },
+  "starter": {
+   "100": {
+    "level": 3.0,
+    "purse": 586.5,
+    "gear": 7.0,
+    "spent": 316.5,
+    "win_rate": 0.6,
+    "defeats": 0.0,
+    "quests_completed": 3.0,
+    "counted": {
+     "encounters": 296,
+     "fights": 296,
+     "favourable_share": 0.75,
+     "without_a_blow": {},
+     "fights_ended": 284,
+     "endings": {
+      "foes_beaten": 0.616,
+      "foes_fled": 0.165,
+      "hero_got_away": 0.218
+     },
+     "foes": {
+      "beaten": 185,
+      "fled": 56,
+      "standing": 80
+     },
+     "by_foe": {
+      "Bandit": {
+       "foes_fled": 14,
+       "foes_beaten": 11,
+       "hero_got_away": 1
+      },
+      "Bandit Archer": {
+       "foes_beaten": 15,
+       "going_on": 1,
+       "foes_fled": 2,
+       "hero_got_away": 2
+      },
+      "Bandit Brute": {
+       "foes_beaten": 15,
+       "going_on": 4,
+       "hero_got_away": 16,
+       "foes_fled": 5
+      },
+      "Giant Rat": {
+       "foes_beaten": 84,
+       "foes_fled": 16
+      },
+      "Green Bandit": {
+       "foes_fled": 2,
+       "foes_beaten": 8
+      },
+      "Green Bandit Archer": {
+       "foes_beaten": 7,
+       "going_on": 1
+      },
+      "Green Bandit Brute": {
+       "hero_got_away": 3,
+       "foes_beaten": 18,
+       "going_on": 3,
+       "foes_fled": 1
+      },
+      "Veteran Bandit": {
+       "foes_beaten": 1,
+       "hero_got_away": 4,
+       "foes_fled": 3
+      },
+      "Veteran Bandit Archer": {
+       "hero_got_away": 3,
+       "foes_beaten": 5
+      },
+      "Veteran Bandit Brute": {
+       "hero_got_away": 19,
+       "going_on": 3
+      },
+      "Wolf": {
+       "foes_beaten": 4,
+       "hero_got_away": 4,
+       "foes_fled": 3
+      },
+      "Young Wolf": {
+       "foes_beaten": 7,
+       "foes_fled": 1
+      },
+      "the Armoured Bandit": {
+       "hero_got_away": 1
+      },
+      "the Armoured Wolf": {
+       "hero_got_away": 1
+      },
+      "the Keen Bandit": {
+       "hero_got_away": 1
+      },
+      "the Keen Bandit Archer": {
+       "hero_got_away": 1
+      },
+      "the Keen Bandit Brute": {
+       "hero_got_away": 2
+      },
+      "the Rallying Bandit": {
+       "hero_got_away": 1
+      },
+      "the Swift Bandit Brute": {
+       "hero_got_away": 2
+      },
+      "the Warded Bandit Brute": {
+       "hero_got_away": 1
+      }
+     },
+     "ordinary_fights": 296,
+     "ordinary_to_the_end": 175,
+     "ordinary_rounds": 4.0,
+     "past_10_share": 0.108,
+     "past_20": 1,
+     "past_20_share": 0.003,
+     "rounds_95": 13,
+     "longest": 22,
+     "boss_fights": 0,
+     "boss_rounds": null,
+     "boss_potion_share": null,
+     "boss_endings": {}
+    },
+    "boss_set": {
+     "boss_fights": 28,
+     "boss_rounds": 12.0,
+     "boss_potion_share": 0.0,
+     "boss_endings": {
+      "hero_lost": 2,
+      "foes_beaten": 13,
+      "hero_got_away": 11,
+      "foes_fled": 2
+     }
+    }
+   },
+   "500": {
+    "level": 6.0,
+    "purse": 384.0,
+    "gear": 9.0,
+    "spent": 962.0,
+    "win_rate": 0.6045,
+    "defeats": 0.0,
+    "quests_completed": 7.0,
+    "counted": {
+     "encounters": 1019,
+     "fights": 1017,
+     "favourable_share": 0.769,
+     "without_a_blow": {},
+     "fights_ended": 1013,
+     "endings": {
+      "foes_beaten": 0.636,
+      "foes_fled": 0.138,
+      "hero_got_away": 0.22,
+      "hero_lost": 0.006
+     },
+     "foes": {
+      "beaten": 712,
+      "fled": 195,
+      "standing": 288
+     },
+     "by_foe": {
+      "Bandit": {
+       "foes_fled": 43,
+       "foes_beaten": 70,
+       "hero_got_away": 10
+      },
+      "Bandit Archer": {
+       "foes_beaten": 73,
+       "foes_fled": 8,
+       "hero_got_away": 4
+      },
+      "Bandit Brute": {
+       "foes_beaten": 143,
+       "foes_fled": 36,
+       "hero_got_away": 70,
+       "hero_lost": 1,
+       "going_on": 1
+      },
+      "Giant Rat": {
+       "foes_beaten": 84,
+       "foes_fled": 16
+      },
+      "Green Bandit": {
+       "foes_fled": 7,
+       "foes_beaten": 41
+      },
+      "Green Bandit Archer": {
+       "foes_beaten": 52
+      },
+      "Green Bandit Brute": {
+       "hero_got_away": 6,
+       "foes_beaten": 91,
+       "foes_fled": 11
+      },
+      "Veteran Bandit": {
+       "hero_got_away": 16,
+       "foes_beaten": 18,
+       "foes_fled": 9
+      },
+      "Veteran Bandit Archer": {
+       "hero_got_away": 4,
+       "foes_beaten": 29,
+       "foes_fled": 3
+      },
+      "Veteran Bandit Brute": {
+       "hero_got_away": 68,
+       "foes_beaten": 27,
+       "foes_fled": 3,
+       "going_on": 3,
+       "hero_lost": 3
+      },
+      "Wolf": {
+       "foes_beaten": 4,
+       "hero_got_away": 5,
+       "foes_fled": 3
+      },
+      "Young Wolf": {
+       "foes_beaten": 10,
+       "foes_fled": 1
+      },
+      "the Armoured Bandit": {
+       "hero_got_away": 2
+      },
+      "the Armoured Bandit Brute": {
+       "hero_got_away": 3
+      },
+      "the Armoured Wolf": {
+       "hero_got_away": 1
+      },
+      "the Brutal Bandit Brute": {
+       "hero_got_away": 5
+      },
+      "the Keen Bandit": {
+       "hero_got_away": 4
+      },
+      "the Keen Bandit Archer": {
+       "hero_got_away": 2
+      },
+      "the Keen Bandit Brute": {
+       "hero_got_away": 5
+      },
+      "the Rallying Bandit": {
+       "hero_got_away": 2
+      },
+      "the Rallying Bandit Archer": {
+       "hero_got_away": 1,
+       "foes_beaten": 1
+      },
+      "the Swift Bandit": {
+       "foes_beaten": 1,
+       "hero_got_away": 1
+      },
+      "the Swift Bandit Brute": {
+       "hero_got_away": 6,
+       "hero_lost": 2
+      },
+      "the Tough Bandit": {
+       "hero_got_away": 3
+      },
+      "the Tough Bandit Brute": {
+       "hero_got_away": 4
+      },
+      "the Warded Bandit Brute": {
+       "hero_got_away": 1
+      }
+     },
+     "ordinary_fights": 1017,
+     "ordinary_to_the_end": 650,
+     "ordinary_rounds": 4.0,
+     "past_10_share": 0.098,
+     "past_20": 1,
+     "past_20_share": 0.001,
+     "rounds_95": 12,
+     "longest": 22,
+     "boss_fights": 0,
+     "boss_rounds": null,
+     "boss_potion_share": null,
+     "boss_endings": {}
+    },
+    "boss_set": {
+     "boss_fights": 28,
+     "boss_rounds": 6.0,
+     "boss_potion_share": 0.0,
+     "boss_endings": {
+      "foes_beaten": 25,
+      "hero_lost": 1,
+      "hero_got_away": 2
+     }
+    }
+   }
+  },
+  "vesper": {
+   "100": {
+    "level": 3.0,
+    "purse": 84.0,
+    "gear": 3.0,
+    "spent": 16.0,
+    "win_rate": 0.5,
+    "defeats": 0.0,
+    "quests_completed": 1.0,
+    "counted": {
+     "encounters": 218,
+     "fights": 217,
+     "favourable_share": 0.601,
+     "without_a_blow": {},
+     "fights_ended": 210,
+     "endings": {
+      "foes_beaten": 0.51,
+      "foes_fled": 0.114,
+      "hero_got_away": 0.343,
+      "hero_lost": 0.033
+     },
+     "foes": {
+      "beaten": 115,
+      "fled": 28,
+      "standing": 109
+     },
+     "by_foe": {
+      "Elder Vat Hound": {
+       "hero_got_away": 7,
+       "hero_lost": 2
+      },
+      "Glass Wasp": {
+       "foes_beaten": 48,
+       "foes_fled": 10,
+       "going_on": 2
+      },
+      "Green Nullborn": {
+       "foes_beaten": 6,
+       "foes_fled": 1
+      },
+      "Grey Bloom": {
+       "foes_beaten": 5,
+       "foes_fled": 1
+      },
+      "Lesser Glass Wasp": {
+       "foes_fled": 1,
+       "foes_beaten": 18
+      },
+      "Lesser Grey Bloom": {
+       "foes_beaten": 1
+      },
+      "Lockdown Warden": {
+       "foes_beaten": 1
+      },
+      "Nullborn": {
+       "foes_beaten": 6,
+       "going_on": 3,
+       "hero_got_away": 1,
+       "foes_fled": 5
+      },
+      "Specimen One": {
+       "hero_got_away": 2,
+       "hero_lost": 1
+      },
+      "Vat Hound": {
+       "foes_beaten": 16,
+       "hero_got_away": 42,
+       "going_on": 1,
+       "foes_fled": 3,
+       "hero_lost": 3
+      },
+      "Veteran Nullborn": {
+       "hero_got_away": 3
+      },
+      "Young Vat Hound": {
+       "hero_got_away": 17,
+       "going_on": 1,
+       "foes_fled": 3,
+       "foes_beaten": 3,
+       "hero_lost": 1
+      },
+      "the Resin Queen": {
+       "foes_beaten": 3
+      }
+     },
+     "ordinary_fights": 217,
+     "ordinary_to_the_end": 114,
+     "ordinary_rounds": 6.0,
+     "past_10_share": 0.143,
+     "past_20": 1,
+     "past_20_share": 0.005,
+     "rounds_95": 14,
+     "longest": 25,
+     "boss_fights": 0,
+     "boss_rounds": null,
+     "boss_potion_share": null,
+     "boss_endings": {}
+    },
+    "boss_set": {
+     "boss_fights": 28,
+     "boss_rounds": 15.5,
+     "boss_potion_share": 0.0,
+     "boss_endings": {
+      "hero_got_away": 16,
+      "foes_beaten": 12
+     }
+    }
+   },
+   "500": {
+    "level": 4.0,
+    "purse": 2.0,
+    "gear": 3.0,
+    "spent": 94.5,
+    "win_rate": 0.471,
+    "defeats": 1.0,
+    "quests_completed": 1.0,
+    "counted": {
+     "encounters": 654,
+     "fights": 654,
+     "favourable_share": 0.572,
+     "without_a_blow": {},
+     "fights_ended": 654,
+     "endings": {
+      "foes_beaten": 0.468,
+      "foes_fled": 0.104,
+      "hero_got_away": 0.399,
+      "hero_lost": 0.029
+     },
+     "foes": {
+      "beaten": 339,
+      "fled": 79,
+      "standing": 342
+     },
+     "by_foe": {
+      "Elder Vat Hound": {
+       "hero_got_away": 37,
+       "hero_lost": 7
+      },
+      "Glass Wasp": {
+       "foes_beaten": 130,
+       "foes_fled": 28,
+       "hero_got_away": 1
+      },
+      "Green Nullborn": {
+       "foes_beaten": 17,
+       "foes_fled": 1
+      },
+      "Grey Bloom": {
+       "foes_beaten": 7,
+       "foes_fled": 1
+      },
+      "Lesser Glass Wasp": {
+       "foes_fled": 4,
+       "foes_beaten": 54
+      },
+      "Lesser Grey Bloom": {
+       "foes_beaten": 1
+      },
+      "Lockdown Warden": {
+       "foes_beaten": 1
+      },
+      "Nullborn": {
+       "foes_beaten": 31,
+       "hero_got_away": 12,
+       "foes_fled": 15
+      },
+      "Specimen One": {
+       "hero_got_away": 10,
+       "hero_lost": 1
+      },
+      "Vat Hound": {
+       "foes_beaten": 40,
+       "hero_got_away": 135,
+       "foes_fled": 11,
+       "hero_lost": 9
+      },
+      "Veteran Nullborn": {
+       "hero_got_away": 14,
+       "foes_fled": 1
+      },
+      "Young Vat Hound": {
+       "hero_got_away": 43,
+       "foes_fled": 7,
+       "foes_beaten": 22,
+       "hero_lost": 2
+      },
+      "the Resin Queen": {
+       "hero_got_away": 4,
+       "foes_beaten": 3
+      },
+      "the Swift Vat Hound": {
+       "hero_got_away": 2
+      },
+      "the Tough Vat Hound": {
+       "hero_got_away": 1
+      },
+      "the Uncounted": {
+       "hero_got_away": 2
+      }
+     },
+     "ordinary_fights": 654,
+     "ordinary_to_the_end": 325,
+     "ordinary_rounds": 5.0,
+     "past_10_share": 0.083,
+     "past_20": 1,
+     "past_20_share": 0.002,
+     "rounds_95": 12,
+     "longest": 25,
+     "boss_fights": 0,
+     "boss_rounds": null,
+     "boss_potion_share": null,
+     "boss_endings": {}
+    },
+    "boss_set": {
+     "boss_fights": 28,
+     "boss_rounds": 13.0,
+     "boss_potion_share": 0.0,
+     "boss_endings": {
+      "hero_got_away": 6,
+      "foes_beaten": 19,
+      "foes_fled": 1,
+      "hero_lost": 2
+     }
+    }
+   }
+  }
+ },
+ "older_player": {
+  "what": "this branch, each world's own opening; the player makes no skill checks",
+  "vesper_black_rain_station": {
+   "100": {
+    "level": 3.0,
+    "purse": 88.5,
+    "gear": 7.0,
+    "spent": 13.0,
+    "win_rate": 0.667,
+    "defeats": 0.0,
+    "quests_completed": 1.0,
+    "counted": {
+     "encounters": 220,
+     "fights": 220,
+     "favourable_share": 0.759,
+     "without_a_blow": {},
+     "fights_ended": 213,
+     "endings": {
+      "foes_beaten": 0.681,
+      "foes_fled": 0.103,
+      "hero_got_away": 0.197,
+      "hero_lost": 0.019
+     },
+     "foes": {
+      "fled": 34,
+      "beaten": 160,
+      "standing": 66
+     },
+     "by_foe": {
+      "Elder Vat Hound": {
+       "hero_got_away": 12,
+       "foes_beaten": 2,
+       "hero_lost": 1
+      },
+      "Glass Wasp": {
+       "foes_beaten": 56,
+       "foes_fled": 6
+      },
+      "Green Nullborn": {
+       "foes_beaten": 1,
+       "foes_fled": 2,
+       "going_on": 1
+      },
+      "Lesser Glass Wasp": {
+       "foes_beaten": 20
+      },
+      "Nullborn": {
+       "foes_fled": 4,
+       "foes_beaten": 13,
+       "going_on": 6
+      },
+      "Specimen One": {
+       "hero_got_away": 4
+      },
+      "Vat Hound": {
+       "foes_fled": 10,
+       "hero_got_away": 20,
+       "foes_beaten": 32,
+       "hero_lost": 3
+      },
+      "Veteran Nullborn": {
+       "foes_beaten": 2
+      },
+      "Young Vat Hound": {
+       "foes_beaten": 17,
+       "hero_got_away": 1
+      },
+      "the Resin Queen": {
+       "foes_beaten": 2,
+       "hero_got_away": 1
+      },
+      "the Tough Nullborn": {
+       "hero_got_away": 1
+      },
+      "the Uncounted": {
+       "hero_got_away": 3
+      }
+     },
+     "ordinary_fights": 220,
+     "ordinary_to_the_end": 149,
+     "ordinary_rounds": 5.0,
+     "past_10_share": 0.123,
+     "past_20": 0,
+     "past_20_share": 0.0,
+     "rounds_95": 14,
+     "longest": 18,
+     "boss_fights": 0,
+     "boss_to_the_end": 0,
+     "boss_rounds": null,
+     "boss_potion_share": null,
+     "boss_endings": {}
+    },
+    "boss_set": {
+     "boss_fights": 112,
+     "boss_to_the_end": 70,
+     "boss_rounds": 12.0,
+     "boss_potion_share": 0.0,
+     "boss_endings": {
+      "hero_lost": 9,
+      "foes_beaten": 61,
+      "hero_got_away": 35,
+      "foes_fled": 7
+     }
+    }
+   },
+   "500": {
+    "level": 7.0,
+    "purse": 3.5,
+    "gear": 7.0,
+    "spent": 158.5,
+    "win_rate": 0.6765000000000001,
+    "defeats": 1.0,
+    "quests_completed": 1.0,
+    "counted": {
+     "encounters": 1050,
+     "fights": 1049,
+     "favourable_share": 0.765,
+     "without_a_blow": {},
+     "fights_ended": 1042,
+     "endings": {
+      "foes_beaten": 0.688,
+      "foes_fled": 0.083,
+      "hero_got_away": 0.208,
+      "hero_lost": 0.021
+     },
+     "foes": {
+      "fled": 124,
+      "beaten": 816,
+      "standing": 310
+     },
+     "by_foe": {
+      "Elder Vat Hound": {
+       "hero_got_away": 66,
+       "foes_beaten": 25,
+       "hero_lost": 7,
+       "foes_fled": 4,
+       "going_on": 1
+      },
+      "Glass Wasp": {
+       "foes_beaten": 235,
+       "foes_fled": 19,
+       "going_on": 1
+      },
+      "Green Nullborn": {
+       "foes_beaten": 27,
+       "foes_fled": 3
+      },
+      "Grey Bloom": {
+       "foes_beaten": 3
+      },
+      "Lesser Glass Wasp": {
+       "foes_beaten": 93,
+       "foes_fled": 1
+      },
+      "Lesser Lockdown Warden": {
+       "foes_beaten": 1,
+       "foes_fled": 1
+      },
+      "Lesser Sludge Mender": {
+       "foes_beaten": 1
+      },
+      "Lockdown Warden": {
+       "hero_got_away": 1
+      },
+      "Nullborn": {
+       "foes_fled": 14,
+       "foes_beaten": 64
+      },
+      "Specimen One": {
+       "hero_got_away": 17,
+       "hero_lost": 1
+      },
+      "Vat Hound": {
+       "foes_fled": 30,
+       "foes_beaten": 143,
+       "hero_got_away": 100,
+       "going_on": 3,
+       "hero_lost": 10
+      },
+      "Veteran Nullborn": {
+       "foes_beaten": 18,
+       "foes_fled": 6,
+       "hero_got_away": 1
+      },
+      "Young Vat Hound": {
+       "foes_beaten": 104,
+       "hero_got_away": 5,
+       "foes_fled": 8
+      },
+      "the Armoured Glass Wasps": {
+       "hero_got_away": 1
+      },
+      "the Armoured Vat Hound": {
+       "hero_got_away": 1,
+       "hero_lost": 1,
+       "going_on": 1
+      },
+      "the Brutal Nullborn": {
+       "hero_got_away": 1
+      },
+      "the Brutal Vat Hound": {
+       "hero_got_away": 4
+      },
+      "the Keen Glass Wasps": {
+       "foes_beaten": 1
+      },
+      "the Keen Vat Hound": {
+       "hero_got_away": 2
+      },
+      "the Resin Queen": {
+       "foes_beaten": 2,
+       "hero_got_away": 9
+      },
+      "the Swift Vat Hound": {
+       "hero_lost": 3,
+       "going_on": 1,
+       "hero_got_away": 1
+      },
+      "the Tough Nullborn": {
+       "hero_got_away": 1
+      },
+      "the Tough Vat Hound": {
+       "hero_got_away": 1
+      },
+      "the Uncounted": {
+       "hero_got_away": 6
+      }
+     },
+     "ordinary_fights": 1049,
+     "ordinary_to_the_end": 739,
+     "ordinary_rounds": 4.0,
+     "past_10_share": 0.042,
+     "past_20": 0,
+     "past_20_share": 0.0,
+     "rounds_95": 10,
+     "longest": 18,
+     "boss_fights": 0,
+     "boss_to_the_end": 0,
+     "boss_rounds": null,
+     "boss_potion_share": null,
+     "boss_endings": {}
+    },
+    "boss_set": {
+     "boss_fights": 112,
+     "boss_to_the_end": 83,
+     "boss_rounds": 12.0,
+     "boss_potion_share": 0.0,
+     "boss_endings": {
+      "hero_got_away": 22,
+      "foes_beaten": 76,
+      "foes_fled": 7,
+      "hero_lost": 7
+     }
+    }
+   }
+  },
+  "vesper_tidebreak_docks": {
+   "100": {
+    "level": 2.0,
+    "purse": 96.0,
+    "gear": 6.0,
+    "spent": 5.0,
+    "win_rate": 0.4365,
+    "defeats": 0.0,
+    "quests_completed": 0.0,
+    "counted": {
+     "encounters": 216,
+     "fights": 215,
+     "favourable_share": 0.546,
+     "without_a_blow": {},
+     "fights_ended": 207,
+     "endings": {
+      "foes_beaten": 0.478,
+      "foes_fled": 0.092,
+      "hero_got_away": 0.415,
+      "hero_lost": 0.014
+     },
+     "foes": {
+      "beaten": 116,
+      "standing": 121,
+      "fled": 27
+     },
+     "by_foe": {
+      "Elder Vat Hound": {
+       "hero_got_away": 7,
+       "hero_lost": 1
+      },
+      "Glass Wasp": {
+       "foes_beaten": 36,
+       "foes_fled": 5
+      },
+      "Green Nullborn": {
+       "foes_beaten": 2,
+       "foes_fled": 1
+      },
+      "Lesser Glass Wasp": {
+       "foes_beaten": 11
+      },
+      "Nullborn": {
+       "foes_beaten": 16,
+       "going_on": 6,
+       "hero_got_away": 7,
+       "foes_fled": 5
+      },
+      "Specimen One": {
+       "hero_got_away": 2,
+       "hero_lost": 1
+      },
+      "Vat Hound": {
+       "foes_beaten": 25,
+       "hero_got_away": 58,
+       "foes_fled": 5,
+       "going_on": 1
+      },
+      "Young Vat Hound": {
+       "foes_beaten": 9,
+       "hero_got_away": 9,
+       "foes_fled": 3,
+       "hero_lost": 1
+      },
+      "the Resin Queen": {
+       "hero_got_away": 2,
+       "going_on": 1
+      },
+      "the Uncounted": {
+       "hero_got_away": 1
+      }
+     },
+     "ordinary_fights": 215,
+     "ordinary_to_the_end": 102,
+     "ordinary_rounds": 6.0,
+     "past_10_share": 0.228,
+     "past_20": 4,
+     "past_20_share": 0.019,
+     "rounds_95": 17,
+     "longest": 22,
+     "boss_fights": 0,
+     "boss_to_the_end": 0,
+     "boss_rounds": null,
+     "boss_potion_share": null,
+     "boss_endings": {}
+    },
+    "boss_set": {
+     "boss_fights": 112,
+     "boss_to_the_end": 62,
+     "boss_rounds": 13.0,
+     "boss_potion_share": 0.0,
+     "boss_endings": {
+      "hero_got_away": 42,
+      "foes_beaten": 56,
+      "foes_fled": 8,
+      "hero_lost": 6
+     }
+    }
+   },
+   "500": {
+    "level": 6.0,
+    "purse": 67.5,
+    "gear": 7.0,
+    "spent": 63.5,
+    "win_rate": 0.654,
+    "defeats": 0.0,
+    "quests_completed": 0.0,
+    "counted": {
+     "encounters": 1102,
+     "fights": 1098,
+     "favourable_share": 0.736,
+     "without_a_blow": {},
+     "fights_ended": 1095,
+     "endings": {
+      "foes_beaten": 0.657,
+      "foes_fled": 0.084,
+      "hero_got_away": 0.247,
+      "hero_lost": 0.012
+     },
+     "foes": {
+      "beaten": 826,
+      "standing": 354,
+      "fled": 151
+     },
+     "by_foe": {
+      "Elder Vat Hound": {
+       "hero_got_away": 68,
+       "foes_beaten": 11,
+       "foes_fled": 5,
+       "hero_lost": 6
+      },
+      "Glass Wasp": {
+       "foes_beaten": 237,
+       "foes_fled": 21
+      },
+      "Greater Lockdown Warden": {
+       "hero_got_away": 1
+      },
+      "Green Hollowed Courier": {
+       "foes_beaten": 1,
+       "foes_fled": 1
+      },
+      "Green Nullborn": {
+       "foes_beaten": 30,
+       "foes_fled": 3
+      },
+      "Grey Bloom": {
+       "foes_beaten": 2
+      },
+      "Hollowed Courier": {
+       "foes_beaten": 1,
+       "foes_fled": 1
+      },
+      "Lesser Glass Wasp": {
+       "foes_beaten": 83
+      },
+      "Lesser Grey Bloom": {
+       "foes_beaten": 2
+      },
+      "Lesser Lockdown Warden": {
+       "foes_beaten": 1
+      },
+      "Lesser Scrubber Drone": {
+       "foes_beaten": 1
+      },
+      "Lockdown Warden": {
+       "foes_beaten": 3
+      },
+      "Nullborn": {
+       "foes_beaten": 77,
+       "foes_fled": 23,
+       "hero_got_away": 10
+      },
+      "Specimen One": {
+       "hero_got_away": 13,
+       "hero_lost": 2
+      },
+      "Vat Hound": {
+       "foes_beaten": 159,
+       "hero_got_away": 146,
+       "foes_fled": 27,
+       "hero_lost": 3,
+       "going_on": 3
+      },
+      "Veteran Nullborn": {
+       "foes_beaten": 15,
+       "foes_fled": 3,
+       "hero_got_away": 1
+      },
+      "Veteran The Echo-Sick": {
+       "foes_beaten": 1
+      },
+      "Young Vat Hound": {
+       "foes_beaten": 87,
+       "hero_got_away": 15,
+       "foes_fled": 8,
+       "hero_lost": 1
+      },
+      "the Armoured Vat Hound": {
+       "hero_got_away": 1
+      },
+      "the Frost That Eats": {
+       "foes_beaten": 2
+      },
+      "the Great Seal": {
+       "hero_got_away": 1
+      },
+      "the Keen Vat Hound": {
+       "hero_got_away": 1
+      },
+      "the Resin Queen": {
+       "hero_got_away": 8,
+       "foes_beaten": 6
+      },
+      "the Swift Vat Hound": {
+       "hero_lost": 1,
+       "hero_got_away": 1
+      },
+      "the Tough Nullborn": {
+       "hero_got_away": 1
+      },
+      "the Uncounted": {
+       "hero_got_away": 4
+      }
+     },
+     "ordinary_fights": 1098,
+     "ordinary_to_the_end": 732,
+     "ordinary_rounds": 4.0,
+     "past_10_share": 0.066,
+     "past_20": 4,
+     "past_20_share": 0.004,
+     "rounds_95": 12,
+     "longest": 22,
+     "boss_fights": 0,
+     "boss_to_the_end": 0,
+     "boss_rounds": null,
+     "boss_potion_share": null,
+     "boss_endings": {}
+    },
+    "boss_set": {
+     "boss_fights": 112,
+     "boss_to_the_end": 86,
+     "boss_rounds": 12.0,
+     "boss_potion_share": 0.0,
+     "boss_endings": {
+      "foes_beaten": 84,
+      "hero_got_away": 18,
+      "foes_fled": 8,
+      "hero_lost": 2
+     }
+    }
+   }
+  }
+ },
+ "final": {
+  "what": "this branch",
+  "aurelia": {
+   "100": {
+    "level": 3.0,
+    "purse": 350.0,
+    "gear": 7.0,
+    "spent": 188.5,
+    "win_rate": 0.6,
+    "defeats": 0.0,
+    "quests_completed": 2.0,
+    "counted": {
+     "encounters": 197,
+     "fights": 197,
+     "favourable_share": 0.919,
+     "without_a_blow": {},
+     "fights_ended": 194,
+     "endings": {
+      "foes_beaten": 0.619,
+      "foes_fled": 0.314,
+      "hero_got_away": 0.067
+     },
+     "foes": {
+      "beaten": 120,
+      "fled": 61,
+      "standing": 16
+     },
+     "by_foe": {
+      "Echo Wolf": {
+       "foes_fled": 43,
+       "foes_beaten": 65,
+       "hero_got_away": 4,
+       "going_on": 1
+      },
+      "Elder Echo Wolf": {
+       "foes_beaten": 6,
+       "hero_got_away": 4,
+       "going_on": 1,
+       "foes_fled": 2
+      },
+      "Sky Manta": {
+       "foes_fled": 4,
+       "foes_beaten": 5,
+       "hero_got_away": 1
+      },
+      "Young Echo Wolf": {
+       "foes_beaten": 41,
+       "foes_fled": 11,
+       "going_on": 1
+      },
+      "Young Sky Manta": {
+       "foes_fled": 1,
+       "foes_beaten": 2
+      },
+      "the Armoured Echo Wolf": {
+       "hero_got_away": 1
+      },
+      "the Keen Echo Wolf": {
+       "foes_beaten": 1,
+       "hero_got_away": 2
+      },
+      "the Warded Echo Wolf": {
+       "hero_got_away": 1
+      }
+     },
+     "ordinary_fights": 197,
+     "ordinary_to_the_end": 120,
+     "ordinary_rounds": 5.0,
+     "past_10_share": 0.036,
+     "past_20": 0,
+     "past_20_share": 0.0,
+     "rounds_95": 9,
+     "longest": 15,
+     "boss_fights": 0,
+     "boss_to_the_end": 0,
+     "boss_rounds": null,
+     "boss_potion_share": null,
+     "boss_endings": {}
+    },
+    "boss_set": {
+     "boss_fights": 112,
+     "boss_to_the_end": 23,
+     "boss_rounds": 14.0,
+     "boss_potion_share": 0.0,
+     "boss_endings": {
+      "hero_got_away": 85,
+      "hero_lost": 8,
+      "foes_beaten": 15,
+      "foes_fled": 4
+     }
+    }
+   },
+   "500": {
+    "level": 7.0,
+    "purse": 305.0,
+    "gear": 13.0,
+    "spent": 1412.5,
+    "win_rate": 0.7645,
+    "defeats": 0.0,
+    "quests_completed": 8.0,
+    "counted": {
+     "encounters": 842,
+     "fights": 840,
+     "favourable_share": 0.96,
+     "without_a_blow": {},
+     "fights_ended": 838,
+     "endings": {
+      "foes_beaten": 0.763,
+      "foes_fled": 0.202,
+      "hero_got_away": 0.036
+     },
+     "foes": {
+      "beaten": 641,
+      "fled": 172,
+      "standing": 34
+     },
+     "by_foe": {
+      "Echo Wolf": {
+       "foes_fled": 92,
+       "foes_beaten": 269,
+       "hero_got_away": 5
+      },
+      "Elder Echo Wolf": {
+       "foes_beaten": 74,
+       "foes_fled": 16,
+       "going_on": 2,
+       "hero_got_away": 6
+      },
+      "Elder Sky Manta": {
+       "foes_beaten": 18,
+       "foes_fled": 3,
+       "hero_got_away": 1
+      },
+      "Sky Manta": {
+       "foes_fled": 28,
+       "foes_beaten": 80,
+       "hero_got_away": 1
+      },
+      "Young Echo Wolf": {
+       "foes_beaten": 150,
+       "foes_fled": 21
+      },
+      "Young Sky Manta": {
+       "foes_beaten": 36,
+       "foes_fled": 9
+      },
+      "the Armoured Echo Wolf": {
+       "hero_got_away": 1
+      },
+      "the Armoured Sky Manta": {
+       "hero_got_away": 2
+      },
+      "the Brutal Echo Wolf": {
+       "foes_beaten": 2,
+       "hero_got_away": 1
+      },
+      "the Brutal Sky Manta": {
+       "hero_got_away": 1
+      },
+      "the Keen Echo Wolf": {
+       "foes_beaten": 3,
+       "hero_got_away": 2
+      },
+      "the Keen Sky Manta": {
+       "hero_got_away": 2
+      },
+      "the Rallying Echo Wolf": {
+       "foes_beaten": 1
+      },
+      "the Rallying Sky Manta": {
+       "hero_got_away": 1
+      },
+      "the Swift Echo Wolf": {
+       "foes_beaten": 4
+      },
+      "the Tough Echo Wolf": {
+       "hero_got_away": 1,
+       "foes_beaten": 1
+      },
+      "the Tough Sky Manta": {
+       "hero_got_away": 3
+      },
+      "the Warded Echo Wolf": {
+       "hero_got_away": 3,
+       "foes_beaten": 1
+      }
+     },
+     "ordinary_fights": 840,
+     "ordinary_to_the_end": 639,
+     "ordinary_rounds": 3.0,
+     "past_10_share": 0.014,
+     "past_20": 0,
+     "past_20_share": 0.0,
+     "rounds_95": 8,
+     "longest": 15,
+     "boss_fights": 0,
+     "boss_to_the_end": 0,
+     "boss_rounds": null,
+     "boss_potion_share": null,
+     "boss_endings": {}
+    },
+    "boss_set": {
+     "boss_fights": 112,
+     "boss_to_the_end": 60,
+     "boss_rounds": 16.0,
+     "boss_potion_share": 0.0,
+     "boss_endings": {
+      "foes_beaten": 58,
+      "hero_got_away": 49,
+      "hero_lost": 2,
+      "foes_fled": 3
+     }
+    }
+   }
+  },
+  "starter": {
+   "100": {
+    "level": 3.0,
+    "purse": 538.0,
+    "gear": 7.0,
+    "spent": 200.0,
+    "win_rate": 0.5695,
+    "defeats": 0.0,
+    "quests_completed": 3.0,
+    "counted": {
+     "encounters": 317,
+     "fights": 316,
+     "favourable_share": 0.763,
+     "without_a_blow": {},
+     "fights_ended": 306,
+     "endings": {
+      "foes_beaten": 0.621,
+      "foes_fled": 0.17,
+      "hero_got_away": 0.193,
+      "hero_lost": 0.016
+     },
+     "foes": {
+      "beaten": 199,
+      "fled": 55,
+      "standing": 97
+     },
+     "by_foe": {
+      "Bandit": {
+       "foes_beaten": 20,
+       "foes_fled": 11,
+       "hero_got_away": 2
+      },
+      "Bandit Archer": {
+       "foes_beaten": 14,
+       "foes_fled": 6,
+       "hero_got_away": 1
+      },
+      "Bandit Brute": {
+       "foes_beaten": 15,
+       "hero_got_away": 25,
+       "foes_fled": 7,
+       "going_on": 6,
+       "hero_lost": 1
+      },
+      "Giant Rat": {
+       "foes_beaten": 84,
+       "foes_fled": 16
+      },
+      "Green Bandit": {
+       "foes_beaten": 6,
+       "foes_fled": 1
+      },
+      "Green Bandit Archer": {
+       "foes_beaten": 12
+      },
+      "Green Bandit Brute": {
+       "foes_fled": 3,
+       "going_on": 1,
+       "foes_beaten": 17
+      },
+      "Veteran Bandit": {
+       "foes_beaten": 1,
+       "hero_got_away": 4,
+       "hero_lost": 1
+      },
+      "Veteran Bandit Archer": {
+       "foes_beaten": 9,
+       "foes_fled": 2
+      },
+      "Veteran Bandit Brute": {
+       "hero_got_away": 18,
+       "going_on": 1,
+       "hero_lost": 2
+      },
+      "Wolf": {
+       "foes_fled": 3,
+       "foes_beaten": 8
+      },
+      "Young Wolf": {
+       "foes_beaten": 4,
+       "foes_fled": 3
+      },
+      "the Armoured Bandit Brute": {
+       "going_on": 1,
+       "hero_got_away": 1
+      },
+      "the Armoured Wolf": {
+       "hero_got_away": 1
+      },
+      "the Keen Bandit": {
+       "hero_got_away": 1
+      },
+      "the Keen Bandit Brute": {
+       "hero_got_away": 1
+      },
+      "the Keen Wolf": {
+       "hero_got_away": 1
+      },
+      "the Rallying Bandit": {
+       "hero_got_away": 1
+      },
+      "the Swift Bandit": {
+       "hero_lost": 1,
+       "going_on": 1
+      },
+      "the Tough Bandit Archer": {
+       "hero_got_away": 1
+      },
+      "the Warded Bandit Archer": {
+       "hero_got_away": 1
+      },
+      "the Warded Bandit Brute": {
+       "hero_got_away": 1
+      }
+     },
+     "ordinary_fights": 316,
+     "ordinary_to_the_end": 195,
+     "ordinary_rounds": 4.0,
+     "past_10_share": 0.076,
+     "past_20": 1,
+     "past_20_share": 0.003,
+     "rounds_95": 12,
+     "longest": 21,
+     "boss_fights": 0,
+     "boss_to_the_end": 0,
+     "boss_rounds": null,
+     "boss_potion_share": null,
+     "boss_endings": {}
+    },
+    "boss_set": {
+     "boss_fights": 112,
+     "boss_to_the_end": 74,
+     "boss_rounds": 12.0,
+     "boss_potion_share": 0.0,
+     "boss_endings": {
+      "hero_lost": 23,
+      "foes_beaten": 51,
+      "hero_got_away": 30,
+      "foes_fled": 8
+     }
+    }
+   },
+   "500": {
+    "level": 7.0,
+    "purse": 444.5,
+    "gear": 10.0,
+    "spent": 856.0,
+    "win_rate": 0.5874999999999999,
+    "defeats": 1.0,
+    "quests_completed": 7.0,
+    "counted": {
+     "encounters": 1205,
+     "fights": 1205,
+     "favourable_share": 0.732,
+     "without_a_blow": {},
+     "fights_ended": 1196,
+     "endings": {
+      "foes_beaten": 0.58,
+      "foes_fled": 0.157,
+      "hero_got_away": 0.242,
+      "hero_lost": 0.02
+     },
+     "foes": {
+      "beaten": 749,
+      "fled": 227,
+      "standing": 454
+     },
+     "by_foe": {
+      "Bandit": {
+       "foes_beaten": 83,
+       "foes_fled": 49,
+       "hero_got_away": 10
+      },
+      "Bandit Archer": {
+       "foes_fled": 18,
+       "foes_beaten": 90,
+       "going_on": 1,
+       "hero_got_away": 3
+      },
+      "Bandit Brute": {
+       "foes_beaten": 130,
+       "foes_fled": 43,
+       "hero_got_away": 145,
+       "hero_lost": 9,
+       "going_on": 4
+      },
+      "Elder Quarry Husk": {
+       "hero_got_away": 1,
+       "foes_beaten": 1
+      },
+      "Giant Rat": {
+       "foes_beaten": 84,
+       "foes_fled": 16
+      },
+      "Green Bandit": {
+       "foes_beaten": 53,
+       "foes_fled": 5
+      },
+      "Green Bandit Archer": {
+       "foes_beaten": 60
+      },
+      "Green Bandit Brute": {
+       "foes_fled": 23,
+       "foes_beaten": 117,
+       "hero_got_away": 1
+      },
+      "Quarry Husk": {
+       "hero_got_away": 1,
+       "foes_beaten": 1
+      },
+      "Veteran Bandit": {
+       "foes_beaten": 15,
+       "hero_got_away": 19,
+       "foes_fled": 8,
+       "hero_lost": 3
+      },
+      "Veteran Bandit Archer": {
+       "foes_fled": 8,
+       "foes_beaten": 28,
+       "hero_got_away": 3
+      },
+      "Veteran Bandit Brute": {
+       "hero_got_away": 77,
+       "foes_beaten": 15,
+       "hero_lost": 9,
+       "foes_fled": 11,
+       "going_on": 3
+      },
+      "Wolf": {
+       "foes_fled": 4,
+       "foes_beaten": 9
+      },
+      "Young Quarry Husk": {
+       "foes_beaten": 1
+      },
+      "Young Wolf": {
+       "foes_beaten": 4,
+       "foes_fled": 3
+      },
+      "the Armoured Bandit Archer": {
+       "hero_got_away": 1,
+       "foes_beaten": 1
+      },
+      "the Armoured Bandit Brute": {
+       "hero_got_away": 6
+      },
+      "the Armoured Wolf": {
+       "hero_got_away": 1
+      },
+      "the Brutal Bandit": {
+       "hero_got_away": 1
+      },
+      "the Brutal Bandit Archer": {
+       "foes_beaten": 1,
+       "hero_got_away": 2
+      },
+      "the Brutal Bandit Brute": {
+       "going_on": 1,
+       "hero_got_away": 2
+      },
+      "the Keen Bandit": {
+       "hero_got_away": 2
+      },
+      "the Keen Bandit Brute": {
+       "hero_got_away": 4
+      },
+      "the Keen Wolf": {
+       "hero_got_away": 1
+      },
+      "the Rallying Bandit": {
+       "hero_got_away": 1
+      },
+      "the Rallying Bandit Archer": {
+       "hero_got_away": 1
+      },
+      "the Swift Bandit": {
+       "hero_lost": 1,
+       "hero_got_away": 1
+      },
+      "the Swift Bandit Brute": {
+       "hero_lost": 2
+      },
+      "the Tough Bandit": {
+       "hero_got_away": 1
+      },
+      "the Tough Bandit Archer": {
+       "foes_beaten": 1,
+       "hero_got_away": 1
+      },
+      "the Tough Bandit Brute": {
+       "hero_got_away": 3
+      },
+      "the Warded Bandit Archer": {
+       "hero_got_away": 1
+      },
+      "the Warded Bandit Brute": {
+       "hero_got_away": 1
+      }
+     },
+     "ordinary_fights": 1205,
+     "ordinary_to_the_end": 718,
+     "ordinary_rounds": 4.0,
+     "past_10_share": 0.092,
+     "past_20": 1,
+     "past_20_share": 0.001,
+     "rounds_95": 12,
+     "longest": 21,
+     "boss_fights": 0,
+     "boss_to_the_end": 0,
+     "boss_rounds": null,
+     "boss_potion_share": null,
+     "boss_endings": {}
+    },
+    "boss_set": {
+     "boss_fights": 112,
+     "boss_to_the_end": 88,
+     "boss_rounds": 11.0,
+     "boss_potion_share": 0.0,
+     "boss_endings": {
+      "foes_beaten": 83,
+      "hero_got_away": 13,
+      "hero_lost": 5,
+      "foes_fled": 11
+     }
+    }
+   }
+  },
+  "vesper_black_rain_station": {
+   "100": {
+    "level": 4.0,
+    "purse": 215.0,
+    "gear": 7.0,
+    "spent": 0.0,
+    "win_rate": 0.833,
+    "defeats": 0.0,
+    "quests_completed": 3.0,
+    "counted": {
+     "encounters": 188,
+     "fights": 188,
+     "favourable_share": 0.926,
+     "without_a_blow": {},
+     "fights_ended": 179,
+     "endings": {
+      "foes_beaten": 0.877,
+      "foes_fled": 0.095,
+      "hero_got_away": 0.028
+     },
+     "foes": {
+      "fled": 25,
+      "beaten": 181,
+      "standing": 15
+     },
+     "by_foe": {
+      "Elder Vat Hound": {
+       "hero_got_away": 1
+      },
+      "Glass Wasp": {
+       "foes_beaten": 13
+      },
+      "Greater Lockdown Warden": {
+       "foes_fled": 1,
+       "hero_got_away": 1
+      },
+      "Greater Pale Choir Drone": {
+       "foes_beaten": 2
+      },
+      "Greater Sludge Mender": {
+       "foes_beaten": 2
+      },
+      "Green Hollowed Courier": {
+       "foes_beaten": 3,
+       "going_on": 2
+      },
+      "Green Kestrel Cerberus Squad": {
+       "foes_beaten": 1
+      },
+      "Green The Echo-Sick": {
+       "foes_beaten": 2,
+       "foes_fled": 3
+      },
+      "Grey Bloom": {
+       "foes_beaten": 2
+      },
+      "Hollowed Courier": {
+       "going_on": 3,
+       "hero_got_away": 1,
+       "foes_beaten": 5,
+       "foes_fled": 2
+      },
+      "Kestrel Cerberus Squad": {
+       "foes_beaten": 7,
+       "foes_fled": 2,
+       "going_on": 1,
+       "hero_got_away": 1
+      },
+      "Lesser Glass Wasp": {
+       "foes_beaten": 12
+      },
+      "Lesser Grey Bloom": {
+       "foes_beaten": 1
+      },
+      "Lesser Lockdown Warden": {
+       "foes_beaten": 5
+      },
+      "Lesser Pale Choir Drone": {
+       "foes_beaten": 2
+      },
+      "Lesser Scrubber Drone": {
+       "foes_beaten": 16,
+       "foes_fled": 1
+      },
+      "Lesser Sludge Mender": {
+       "foes_beaten": 1
+      },
+      "Lockdown Warden": {
+       "going_on": 1,
+       "foes_beaten": 6
+      },
+      "Nullborn": {
+       "foes_fled": 2,
+       "foes_beaten": 3
+      },
+      "Pale Choir Drone": {
+       "foes_beaten": 1,
+       "foes_fled": 1
+      },
+      "Scrubber Drone": {
+       "foes_beaten": 52,
+       "foes_fled": 2,
+       "going_on": 1
+      },
+      "Sludge Mender": {
+       "hero_got_away": 1,
+       "foes_beaten": 2
+      },
+      "The Echo-Sick": {
+       "foes_beaten": 7,
+       "foes_fled": 2
+      },
+      "Unit Nine": {
+       "foes_beaten": 1
+      },
+      "Vat Hound": {
+       "foes_beaten": 1
+      },
+      "Veteran Hollowed Courier": {
+       "foes_beaten": 2,
+       "going_on": 1
+      },
+      "Veteran The Echo-Sick": {
+       "foes_beaten": 4,
+       "foes_fled": 1
+      },
+      "Young Vat Hound": {
+       "foes_beaten": 2
+      },
+      "the Resin Queen": {
+       "foes_beaten": 1
+      },
+      "the Uncounted": {
+       "foes_beaten": 1
+      }
+     },
+     "ordinary_fights": 188,
+     "ordinary_to_the_end": 157,
+     "ordinary_rounds": 4.0,
+     "past_10_share": 0.133,
+     "past_20": 12,
+     "past_20_share": 0.064,
+     "rounds_95": 22,
+     "longest": 29,
+     "boss_fights": 0,
+     "boss_to_the_end": 0,
+     "boss_rounds": null,
+     "boss_potion_share": null,
+     "boss_endings": {}
+    },
+    "boss_set": {
+     "boss_fights": 112,
+     "boss_to_the_end": 68,
+     "boss_rounds": 12.0,
+     "boss_potion_share": 0.0,
+     "boss_endings": {
+      "hero_got_away": 41,
+      "foes_beaten": 52,
+      "hero_lost": 16,
+      "foes_fled": 3
+     }
+    }
+   },
+   "500": {
+    "level": 10.0,
+    "purse": 1865.0,
+    "gear": 13.0,
+    "spent": 222.5,
+    "win_rate": 0.879,
+    "defeats": 0.0,
+    "quests_completed": 17.0,
+    "counted": {
+     "encounters": 1063,
+     "fights": 1062,
+     "favourable_share": 0.953,
+     "without_a_blow": {},
+     "fights_ended": 1061,
+     "endings": {
+      "foes_beaten": 0.896,
+      "foes_fled": 0.058,
+      "hero_got_away": 0.044,
+      "hero_lost": 0.001
+     },
+     "foes": {
+      "fled": 84,
+      "beaten": 1023,
+      "standing": 55
+     },
+     "by_foe": {
+      "Cerberus Lead": {
+       "hero_got_away": 2,
+       "foes_beaten": 1,
+       "hero_lost": 1
+      },
+      "Elder Vat Hound": {
+       "foes_beaten": 11,
+       "hero_got_away": 2,
+       "foes_fled": 1
+      },
+      "Glass Wasp": {
+       "foes_beaten": 94,
+       "foes_fled": 5
+      },
+      "Greater Lockdown Warden": {
+       "foes_beaten": 10,
+       "hero_got_away": 10,
+       "foes_fled": 2
+      },
+      "Greater Pale Choir Drone": {
+       "foes_beaten": 9,
+       "hero_got_away": 1
+      },
+      "Greater Sludge Mender": {
+       "foes_beaten": 2,
+       "foes_fled": 1
+      },
+      "Green Hollowed Courier": {
+       "foes_fled": 3,
+       "foes_beaten": 20
+      },
+      "Green Kestrel Cerberus Squad": {
+       "foes_beaten": 21
+      },
+      "Green Licensed Debt Collector": {
+       "foes_beaten": 35,
+       "foes_fled": 2
+      },
+      "Green Nullborn": {
+       "foes_beaten": 2
+      },
+      "Green The Echo-Sick": {
+       "foes_beaten": 7,
+       "foes_fled": 6
+      },
+      "Grey Bloom": {
+       "foes_beaten": 53,
+       "foes_fled": 1
+      },
+      "Hollowed Courier": {
+       "foes_fled": 4,
+       "hero_got_away": 1,
+       "foes_beaten": 38
+      },
+      "Kestrel Cerberus Squad": {
+       "foes_beaten": 36,
+       "hero_got_away": 9,
+       "foes_fled": 4
+      },
+      "Lesser Glass Wasp": {
+       "foes_beaten": 29
+      },
+      "Lesser Grey Bloom": {
+       "foes_beaten": 23
+      },
+      "Lesser Lockdown Warden": {
+       "foes_beaten": 28,
+       "foes_fled": 2
+      },
+      "Lesser Pale Choir Drone": {
+       "foes_beaten": 9,
+       "foes_fled": 1
+      },
+      "Lesser Scrubber Drone": {
+       "foes_beaten": 62,
+       "foes_fled": 1
+      },
+      "Lesser Sludge Mender": {
+       "foes_beaten": 5
+      },
+      "Licensed Debt Collector": {
+       "foes_beaten": 57,
+       "foes_fled": 6
+      },
+      "Lockdown Warden": {
+       "foes_beaten": 36,
+       "foes_fled": 2,
+       "hero_got_away": 4
+      },
+      "Nullborn": {
+       "foes_fled": 4,
+       "foes_beaten": 6
+      },
+      "Pale Choir Drone": {
+       "foes_beaten": 19,
+       "foes_fled": 2,
+       "going_on": 1
+      },
+      "Scrubber Drone": {
+       "foes_beaten": 170,
+       "foes_fled": 3
+      },
+      "Sludge Mender": {
+       "foes_beaten": 13,
+       "hero_got_away": 1
+      },
+      "Specimen One": {
+       "hero_got_away": 2,
+       "foes_beaten": 1
+      },
+      "The Echo-Sick": {
+       "foes_beaten": 21,
+       "foes_fled": 4
+      },
+      "Unit Nine": {
+       "foes_beaten": 6
+      },
+      "Vat Hound": {
+       "foes_beaten": 29,
+       "hero_got_away": 3,
+       "foes_fled": 1
+      },
+      "Veteran Hollowed Courier": {
+       "foes_beaten": 14,
+       "foes_fled": 2,
+       "hero_got_away": 1
+      },
+      "Veteran Kestrel Cerberus Squad": {
+       "foes_beaten": 5,
+       "hero_got_away": 4
+      },
+      "Veteran Licensed Debt Collector": {
+       "foes_beaten": 26,
+       "foes_fled": 3
+      },
+      "Veteran Nullborn": {
+       "foes_beaten": 3
+      },
+      "Veteran The Echo-Sick": {
+       "foes_beaten": 9,
+       "foes_fled": 2
+      },
+      "Warden of Nothing": {
+       "hero_got_away": 4,
+       "foes_beaten": 1
+      },
+      "Young Vat Hound": {
+       "foes_beaten": 25
+      },
+      "the Brutal Lockdown Warden": {
+       "hero_got_away": 1
+      },
+      "the Frost That Eats": {
+       "foes_beaten": 3
+      },
+      "the One Who Knows Your Name": {
+       "foes_beaten": 1
+      },
+      "the Resin Queen": {
+       "foes_beaten": 4
+      },
+      "the Senior Collector": {
+       "foes_beaten": 2,
+       "hero_got_away": 2
+      },
+      "the Swift Lockdown Warden": {
+       "foes_beaten": 1
+      },
+      "the Uncounted": {
+       "foes_beaten": 2
+      },
+      "the Woman Who Was Asked": {
+       "foes_beaten": 2
+      }
+     },
+     "ordinary_fights": 1062,
+     "ordinary_to_the_end": 952,
+     "ordinary_rounds": 3.0,
+     "past_10_share": 0.063,
+     "past_20": 14,
+     "past_20_share": 0.013,
+     "rounds_95": 11,
+     "longest": 29,
+     "boss_fights": 0,
+     "boss_to_the_end": 0,
+     "boss_rounds": null,
+     "boss_potion_share": null,
+     "boss_endings": {}
+    },
+    "boss_set": {
+     "boss_fights": 112,
+     "boss_to_the_end": 107,
+     "boss_rounds": 7.0,
+     "boss_potion_share": 0.0,
+     "boss_endings": {
+      "foes_beaten": 107,
+      "foes_fled": 5
+     }
+    }
+   }
+  },
+  "vesper_tidebreak_docks": {
+   "100": {
+    "level": 4.0,
+    "purse": 285.0,
+    "gear": 7.0,
+    "spent": 0.0,
+    "win_rate": 0.857,
+    "defeats": 0.0,
+    "quests_completed": 4.0,
+    "counted": {
+     "encounters": 168,
+     "fights": 168,
+     "favourable_share": 0.911,
+     "without_a_blow": {},
+     "fights_ended": 162,
+     "endings": {
+      "foes_beaten": 0.864,
+      "foes_fled": 0.08,
+      "hero_got_away": 0.056
+     },
+     "foes": {
+      "beaten": 167,
+      "standing": 17,
+      "fled": 28
+     },
+     "by_foe": {
+      "Cerberus Lead": {
+       "hero_got_away": 1
+      },
+      "Glass Wasp": {
+       "foes_beaten": 9,
+       "foes_fled": 2
+      },
+      "Greater Lockdown Warden": {
+       "hero_got_away": 4
+      },
+      "Greater Sludge Mender": {
+       "going_on": 1
+      },
+      "Green Kestrel Cerberus Squad": {
+       "foes_beaten": 4
+      },
+      "Green Nullborn": {
+       "foes_beaten": 1
+      },
+      "Green The Echo-Sick": {
+       "foes_beaten": 1,
+       "foes_fled": 1
+      },
+      "Grey Bloom": {
+       "foes_beaten": 3
+      },
+      "Hollowed Courier": {
+       "foes_beaten": 1,
+       "going_on": 1,
+       "foes_fled": 1
+      },
+      "Kestrel Cerberus Squad": {
+       "foes_beaten": 4,
+       "hero_got_away": 2
+      },
+      "Lesser Glass Wasp": {
+       "foes_beaten": 6
+      },
+      "Lesser Grey Bloom": {
+       "foes_beaten": 2,
+       "foes_fled": 1
+      },
+      "Lesser Lockdown Warden": {
+       "foes_beaten": 2
+      },
+      "Lesser Scrubber Drone": {
+       "foes_beaten": 20
+      },
+      "Lesser Sludge Mender": {
+       "going_on": 1
+      },
+      "Licensed Debt Collector": {
+       "foes_beaten": 5,
+       "going_on": 1,
+       "foes_fled": 1
+      },
+      "Lockdown Warden": {
+       "foes_beaten": 3
+      },
+      "Nullborn": {
+       "foes_beaten": 4
+      },
+      "Pale Choir Drone": {
+       "foes_beaten": 1,
+       "foes_fled": 1
+      },
+      "Scrubber Drone": {
+       "foes_beaten": 58,
+       "foes_fled": 4
+      },
+      "Sludge Mender": {
+       "foes_beaten": 2
+      },
+      "The Echo-Sick": {
+       "foes_beaten": 6,
+       "going_on": 1,
+       "foes_fled": 2
+      },
+      "Unit Nine": {
+       "foes_beaten": 2,
+       "going_on": 1
+      },
+      "Veteran Kestrel Cerberus Squad": {
+       "hero_got_away": 2,
+       "foes_beaten": 1
+      },
+      "Veteran Licensed Debt Collector": {
+       "foes_beaten": 1
+      },
+      "Veteran The Echo-Sick": {
+       "foes_beaten": 2
+      },
+      "the Matron": {
+       "foes_beaten": 1
+      },
+      "the One Who Knows Your Name": {
+       "foes_beaten": 1
+      }
+     },
+     "ordinary_fights": 168,
+     "ordinary_to_the_end": 140,
+     "ordinary_rounds": 4.0,
+     "past_10_share": 0.113,
+     "past_20": 5,
+     "past_20_share": 0.03,
+     "rounds_95": 16,
+     "longest": 32,
+     "boss_fights": 0,
+     "boss_to_the_end": 0,
+     "boss_rounds": null,
+     "boss_potion_share": null,
+     "boss_endings": {}
+    },
+    "boss_set": {
+     "boss_fights": 112,
+     "boss_to_the_end": 73,
+     "boss_rounds": 12.0,
+     "boss_potion_share": 0.0,
+     "boss_endings": {
+      "hero_got_away": 37,
+      "foes_beaten": 53,
+      "hero_lost": 20,
+      "foes_fled": 2
+     }
+    }
+   },
+   "500": {
+    "level": 10.0,
+    "purse": 2553.5,
+    "gear": 16.0,
+    "spent": 313.0,
+    "win_rate": 0.875,
+    "defeats": 0.0,
+    "quests_completed": 18.0,
+    "counted": {
+     "encounters": 1002,
+     "fights": 1002,
+     "favourable_share": 0.947,
+     "without_a_blow": {},
+     "fights_ended": 1000,
+     "endings": {
+      "foes_beaten": 0.888,
+      "foes_fled": 0.061,
+      "hero_got_away": 0.051
+     },
+     "foes": {
+      "beaten": 969,
+      "fled": 86,
+      "standing": 62
+     },
+     "by_foe": {
+      "Cerberus Lead": {
+       "hero_got_away": 3,
+       "foes_beaten": 1
+      },
+      "Elder Vat Hound": {
+       "foes_beaten": 15,
+       "hero_got_away": 3
+      },
+      "Glass Wasp": {
+       "foes_fled": 6,
+       "foes_beaten": 63
+      },
+      "Greater Lockdown Warden": {
+       "hero_got_away": 12,
+       "foes_beaten": 4
+      },
+      "Greater Pale Choir Drone": {
+       "foes_beaten": 4
+      },
+      "Greater Sludge Mender": {
+       "foes_beaten": 4,
+       "hero_got_away": 2,
+       "foes_fled": 1
+      },
+      "Green Hollowed Courier": {
+       "foes_beaten": 14
+      },
+      "Green Kestrel Cerberus Squad": {
+       "foes_beaten": 17,
+       "hero_got_away": 1
+      },
+      "Green Licensed Debt Collector": {
+       "foes_beaten": 37,
+       "foes_fled": 1
+      },
+      "Green Nullborn": {
+       "foes_beaten": 3
+      },
+      "Green The Echo-Sick": {
+       "foes_fled": 4,
+       "foes_beaten": 6
+      },
+      "Grey Bloom": {
+       "foes_beaten": 74,
+       "foes_fled": 3
+      },
+      "Hollowed Courier": {
+       "foes_beaten": 29,
+       "foes_fled": 3,
+       "going_on": 1
+      },
+      "Kestrel Cerberus Squad": {
+       "foes_beaten": 31,
+       "hero_got_away": 4,
+       "foes_fled": 3
+      },
+      "Lesser Glass Wasp": {
+       "foes_beaten": 26
+      },
+      "Lesser Grey Bloom": {
+       "foes_beaten": 20,
+       "foes_fled": 1
+      },
+      "Lesser Lockdown Warden": {
+       "foes_beaten": 18,
+       "foes_fled": 4
+      },
+      "Lesser Pale Choir Drone": {
+       "foes_beaten": 5
+      },
+      "Lesser Scrubber Drone": {
+       "foes_beaten": 55
+      },
+      "Lesser Sludge Mender": {
+       "foes_beaten": 5
+      },
+      "Licensed Debt Collector": {
+       "foes_beaten": 69,
+       "foes_fled": 10
+      },
+      "Lockdown Warden": {
+       "foes_beaten": 36,
+       "foes_fled": 6,
+       "hero_got_away": 3
+      },
+      "Nullborn": {
+       "foes_beaten": 11
+      },
+      "Pale Choir Drone": {
+       "foes_beaten": 16,
+       "foes_fled": 1
+      },
+      "Scrubber Drone": {
+       "foes_beaten": 163,
+       "foes_fled": 4
+      },
+      "Sludge Mender": {
+       "foes_beaten": 4,
+       "foes_fled": 1
+      },
+      "Specimen One": {
+       "hero_got_away": 1,
+       "foes_beaten": 1
+      },
+      "The Echo-Sick": {
+       "foes_beaten": 17,
+       "foes_fled": 4
+      },
+      "Unit Nine": {
+       "foes_beaten": 6,
+       "hero_got_away": 1
+      },
+      "Vat Hound": {
+       "foes_beaten": 33,
+       "hero_got_away": 6,
+       "foes_fled": 3
+      },
+      "Veteran Hollowed Courier": {
+       "foes_beaten": 7,
+       "foes_fled": 2
+      },
+      "Veteran Kestrel Cerberus Squad": {
+       "foes_beaten": 9,
+       "hero_got_away": 5,
+       "going_on": 1
+      },
+      "Veteran Licensed Debt Collector": {
+       "foes_beaten": 31,
+       "foes_fled": 2
+      },
+      "Veteran Nullborn": {
+       "foes_fled": 1
+      },
+      "Veteran The Echo-Sick": {
+       "foes_beaten": 6,
+       "foes_fled": 1
+      },
+      "Warden of Nothing": {
+       "hero_got_away": 3
+      },
+      "Young Vat Hound": {
+       "foes_beaten": 33
+      },
+      "the Frost That Eats": {
+       "foes_beaten": 2,
+       "hero_got_away": 1
+      },
+      "the Great Seal": {
+       "foes_beaten": 1
+      },
+      "the Matron": {
+       "foes_beaten": 2
+      },
+      "the One Who Knows Your Name": {
+       "foes_beaten": 3
+      },
+      "the Resin Queen": {
+       "foes_beaten": 3
+      },
+      "the Senior Collector": {
+       "foes_beaten": 2,
+       "hero_got_away": 3
+      },
+      "the Swift Kestrel Cerberus Squad": {
+       "foes_beaten": 1
+      },
+      "the Tough Glass Wasps": {
+       "hero_got_away": 1
+      },
+      "the Woman Who Was Asked": {
+       "hero_got_away": 2,
+       "foes_beaten": 1
+      }
+     },
+     "ordinary_fights": 1002,
+     "ordinary_to_the_end": 888,
+     "ordinary_rounds": 3.0,
+     "past_10_share": 0.07,
+     "past_20": 6,
+     "past_20_share": 0.006,
+     "rounds_95": 12,
+     "longest": 32,
+     "boss_fights": 0,
+     "boss_to_the_end": 0,
+     "boss_rounds": null,
+     "boss_potion_share": null,
+     "boss_endings": {}
+    },
+    "boss_set": {
+     "boss_fights": 112,
+     "boss_to_the_end": 105,
+     "boss_rounds": 7.0,
+     "boss_potion_share": 0.0,
+     "boss_endings": {
+      "foes_beaten": 105,
+      "foes_fled": 4,
+      "going_on": 1,
+      "hero_got_away": 2
+     }
+    }
+   }
+  }
+ },
+ "tried": {
+  "boss_health": {
+   "what": "median rounds of the fixed boss set at 2.0, 1.7 and 1.5 times an ordinary foe's health (older_player)",
+   "aurelia_100": [
+    14,
+    13,
+    12
+   ],
+   "aurelia_500": [
+    16,
+    15,
+    13
+   ],
+   "starter_100": [
+    12,
+    11,
+    10
+   ],
+   "starter_500": [
+    10,
+    9,
+    9.5
+   ],
+   "vesper_100": [
+    12,
+    11,
+    10.5
+   ],
+   "vesper_500": [
+    12,
+    10,
+    10
+   ]
+  },
+  "lockdown_warden_without_its_resistance_to_plain_steel": {
+   "changed": "nothing: the hero's pistol is not plain steel",
+   "past_20_share_100": 0.064
+  }
+ }
+}

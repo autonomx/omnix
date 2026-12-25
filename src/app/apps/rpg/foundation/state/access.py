@@ -249,6 +249,13 @@ def passage_of(simulation: Any) -> Any:
     return _kept(simulation, "passage")
 
 
+def powers_of(simulation: Any) -> Any:
+    """What the campaign's powers left behind (powers.md, 12): ``{"found": {ability: minute}, "trails": {user: {owner:
+    [uses]}}, "known": {owner: {user: minute}}, "told": {place: {source: minute}}, "wards": {ward: {"until": minute,
+    "told": minute}}, "camps": {place: until}}``. Read through ``rules/powers``."""
+    return _kept(simulation, "powers")
+
+
 def ambient_talk_of(simulation: Any) -> Any:
     """Talk around the hero (ambient-talk.md, section 8): ``{"open": {conversation id: plan}, "heard": [record],
     "recent": [record], "said": {place: {topic key: minute}}, "passed": {place: {kind: count}}, "last": {place:
@@ -299,10 +306,59 @@ def aspirations_of(simulation: Any) -> Any:
     return _kept(simulation, "aspirations")
 
 
+def life_stories_of(simulation: Any) -> Any:
+    """The life story the player follows and the others (life-stories.md, section 4): ``{"open", "aside", "over",
+    "deeds"}`` (``foundation/state/life_stories_book.py``), what the hero hasn't heard of too: never sent as it is."""
+    return _kept(simulation, "life_stories")
+
+
+def health_of(simulation: Any) -> Any:
+    """Outbreaks, the world's people's illnesses and what healers gave today (disease-and-medicine.md, section 10):
+    ``{"outbreaks", "ended", "people", "served", "caravans_through", "pressures_through"}``
+    (``foundation/state/health_book.py``). Read through ``rules/health``."""
+    return _kept(simulation, "health")
+
+
+def animal_of(simulation: Any) -> dict[str, Any]:
+    """The hero's animal (living-nature.md, 5.3), {} for none: ``foundation/state/animal_book.py``."""
+    row = _kept(player_state_of(simulation), "animal")
+    return row if isinstance(row, dict) else {}
+
+
+def handling_of(simulation: Any) -> dict[str, Any]:
+    """The beast the hero is winning with food (living-nature.md, 5.2), {} for none."""
+    row = _kept(player_state_of(simulation), "handling")
+    return row if isinstance(row, dict) else {}
+
+
+def nature_of(simulation: Any) -> Any:
+    """What the land does (living-nature.md, section 6): ``{"told", "events", "burnt", "burnt_known"}``
+    (``foundation/state/nature_book.py``). Read through ``rules/nature``; never sent as it is."""
+    return _kept(simulation, "nature")
+
+
+def with_health(simulation: Mapping[str, Any], part: Mapping[str, Any]) -> dict[str, Any]:
+    """The simulation read with ``part`` for its health: a rule's own working copy, never the document."""
+    return {**simulation, "health": part}
+
+
 def homes_of(simulation: Any) -> Any:
     """Where the world's people live now and the goods they hold (lives-that-change.md, section 3): ``{"goods",
     "living"}`` (``foundation/state/homes_book.py``). Read through ``rules/homes.py``."""
     return _kept(simulation, "homes")
+
+
+def place_works_of(simulation: Any) -> Any:
+    """The world's buildings since the campaign began (building-and-places.md, 14): what is damaged, shut or ruined,
+    what the hero knows of it, what was put up and taken down (``foundation/state/places_book.py``). Read through
+    ``rules/places``."""
+    return _kept(simulation, "place_works")
+
+
+def intrigue_of(simulation: Any) -> Any:
+    """What the hero hides (stealth-and-intrigue.md, section 16): ``{"worn", "guises", "face", "looks", "taken",
+    "held", ...}`` (``foundation/state/intrigue_book.py``); absent until first used. Read through ``rules/intrigue``."""
+    return _kept(simulation, "intrigue")
 
 
 def conduct_of(simulation: Any) -> Any:
@@ -395,6 +451,30 @@ def hero_of(document: Any) -> dict[str, str]:
             if (value := _kept(sheet, key)) and str(value).strip()}
 
 
+def crafts_of(simulation: Any) -> Any:
+    """The hero's trades (professions.md, section 10): ``{"trades", "days", "patterns", "made", ...}``
+    (``foundation/state/crafts_book.py``); absent until first used. Read through ``rules/crafts``."""
+    return _kept(simulation, "crafts")
+
+
+def finds_of(simulation: Any) -> Any:
+    """What the hero read and the old stories they came upon (finds-and-old-stories.md, section 7): ``{"read",
+    "stories"}`` (``foundation/state/finds_book.py``); absent until first used. Read through ``rules/finds.py``."""
+    return _kept(simulation, "finds")
+
+
+def leisure_of(simulation: Any) -> Any:
+    """Games, wagers and contests (leisure.md, section 3): ``{"winnings", "sittings", "contests", ...}``
+    (``foundation/state/leisure_book.py``). Read through ``rules/leisure``."""
+    return _kept(simulation, "leisure")
+
+
+def with_simulation(document: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
+    """The document with this simulation in it, as a trial: what a step of the same turn reads after another. Nothing
+    is saved by it."""
+    return {**document, "simulation_state": dict(simulation)}
+
+
 FIELD_ACCESSORS = {
     "rng_seed": rng_seed_of, "campaign_rules": campaign_rules_of, "campaign_mechanics": campaign_mechanics_of,
     "campaign_end": campaign_end_of, "presentation_state": presentation_state_of, "memory_state": memory_state_of,
@@ -405,8 +485,8 @@ FIELD_ACCESSORS = {
     "npc_asks": npc_asks_of, "npc_manner": npc_manner_of, "npc_threats": npc_threats_of, "active_rumors": active_rumors_of, "lore_layer": lore_layer_of, "direction": direction_of,
     "arc": arc_of,
     "area_detail": area_detail_of, "exploration": exploration_of, "population": population_of,
-    "wayside": wayside_of, "ecology": ecology_of, "law": law_of, "brokers": brokers_of, "family": family_of, "passage": passage_of,
-    "ambient_talk": ambient_talk_of, "word": word_of, "belief": belief_of, "jobs": jobs_of, "undertakings": undertakings_of, "social": social_of, "aspirations": aspirations_of, "homes": homes_of, "conduct": conduct_of,
+    "wayside": wayside_of, "ecology": ecology_of, "law": law_of, "brokers": brokers_of, "family": family_of, "passage": passage_of, "powers": powers_of,
+    "ambient_talk": ambient_talk_of, "word": word_of, "belief": belief_of, "jobs": jobs_of, "undertakings": undertakings_of, "social": social_of, "aspirations": aspirations_of, "life_stories": life_stories_of, "health": health_of, "nature": nature_of, "homes": homes_of, "place_works": place_works_of, "conduct": conduct_of, "intrigue": intrigue_of, "crafts": crafts_of, "finds": finds_of, "leisure": leisure_of,
     "characters": characters_of,
     "interaction_seq": interaction_seq_of,
     "state_revision": state_revision_of, "campaign_calendar": campaign_calendar_of,
@@ -416,10 +496,10 @@ FIELD_ACCESSORS = {
 }
 
 __all__ = [
-    "ACCESSORS", "FIELD_ACCESSORS", "active_rumors_of", "ambient_talk_of", "arc_of", "belief_of", "area_detail_of", "brokers_of", "campaign_calendar_of", "campaign_end_of", "dialogue_of",
+    "ACCESSORS", "FIELD_ACCESSORS", "active_rumors_of", "ambient_talk_of", "animal_of", "handling_of", "arc_of", "belief_of", "area_detail_of", "brokers_of", "campaign_calendar_of", "campaign_end_of", "dialogue_of", "with_simulation",
     "campaign_mechanics_of", "campaign_rules_of", "causal_applied_turn_keys_of", "causal_applied_hour_of", "day_turned_of", "climate_survival_of",
     "combat_state_of", "direction_of", "ecology_of", "economy_state_of", "world_economy_of", "exploration_of", "family_of", "goal_state_of", "group_standing_of",
-    "hero_knowledge_of", "hero_of", "interaction_seq_of", "inventory_state_of", "jobs_of", "undertakings_of", "social_of", "aspirations_of", "homes_of", "later_facts_of", "conduct_of", "characters_of", "law_of", "lore_layer_of", "passage_of", "memory_state_of", "needs_of",
+    "hero_knowledge_of", "hero_of", "interaction_seq_of", "inventory_state_of", "jobs_of", "undertakings_of", "social_of", "aspirations_of", "life_stories_of", "health_of", "nature_of", "homes_of", "place_works_of", "later_facts_of", "conduct_of", "crafts_of", "finds_of", "leisure_of", "intrigue_of", "characters_of", "law_of", "lore_layer_of", "passage_of", "powers_of", "memory_state_of", "needs_of",
     "npc_asks_of", "npc_index_of", "npc_manner_of", "npc_profiles_of", "npc_threats_of", "party_state_of", "people_memory_of", "performance_of", "played_turns_of", "player_journal_of", "player_state_of", "politics_of", "population_of",
     "present_npc_state_of", "presentation_state_of", "quest_state_of", "rng_seed_of", "runtime_state_of",
     "simulation_state_of", "state_revision_of", "survival_of", "travel_state_of", "turn_count_of", "wayside_of",

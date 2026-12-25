@@ -184,6 +184,19 @@ def test_a_heavy_blow_ends_what_is_held(monkeypatch) -> None:
     assert not held.sustained(document["simulation_state"])
 
 
+def test_a_strong_shock_ends_what_is_held() -> None:
+    """A foe's shock leaves the hero jolted, and breaks what they hold whether or not it is a power (powers.md, 4)."""
+    document = _use(_campaign(hp=400), BLINK)
+    document["simulation_state"]["campaign_mechanics"]["creatures"]["creature:troll"] = {
+        **SLOW, "damage_min": 1, "damage_max": 1, "accuracy_bonus": 90,
+        "powers": [{"name": "Arc", "power": "magic", "harm": "shock", "damage_min": 1, "damage_max": 1, "points": 4, "rest": 1}]}
+    ends: list[tuple[str, str]] = []
+    for key in range(3):
+        document, turn = _fights(document, "attack", str(key))
+        ends += _ended(turn.changes)
+    assert ends == [("Blink", "shock")] and not held.sustained(document["simulation_state"])
+
+
 def test_help_for_blows_ends_with_the_fight_and_help_for_checks_goes_on() -> None:
     weak = {**TROLL, "defense": -20, "hp": 1, "max_hp": 1}
     for ability, over in ((CRY, [("Cry", "fight_over")]), (BLINK, [])):
@@ -212,6 +225,8 @@ def test_letting_go_is_read_from_the_words_only_when_they_name_what_is_held() ->
     for said in ("I let go of the rope", "drop the sword", "drop", "I stop using the sword"):
         assert lets_go(said, "blink", "Blink") is None, said
     assert lets_go("let go", "", "") is None
+    unheld = lets_go("I let go of Talk to the Moth", "", "", ["Talk to the Moth"])  # ten minutes went on "you try it"
+    assert unheld is not None and (unheld.mechanic, unheld.question) == ("clarify", "You are not keeping Talk to the Moth going.")
 
 
 def test_help_is_called_by_what_it_helps() -> None:

@@ -16,11 +16,16 @@ from app.apps.rpg.world.looks.vocabulary import STYLES, style_of
 
 
 def campaign_style(document: Mapping[str, Any]) -> str:
-    """A campaign's art style, from its world's genre as the campaign keeps it (the maps' atlas may name its own)."""
+    """A campaign's art style, from its genre as the campaign keeps it: ``setup_payload.genre``, as the play screen's
+    table look reads it, or the play state's copy (the maps' atlas may name its own)."""
     from app.apps.rpg.world.map_atlas import art_style_of_genre
 
-    metadata = document.get("metadata") if isinstance(document.get("metadata"), Mapping) else {}
-    return style_of(art_style_of_genre(str(metadata.get("genre") or "")))
+    def part(row: Any, key: str) -> Mapping[str, Any]:
+        value = row.get(key)
+        return value if isinstance(value, Mapping) else {}
+
+    genre = part(document, "setup_payload").get("genre") or part(part(document, "state"), "metadata").get("genre")
+    return style_of(art_style_of_genre(str(genre or "")))
 
 
 __all__ = ["STYLES", "campaign_style", "checked_creature_look", "creature_look", "hero_look", "item_kind",

@@ -6,7 +6,7 @@ intent aims at: look at the board, join, leave, take a job, report on one, colle
 """
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Any, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
@@ -69,8 +69,12 @@ def _board_lines(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[
     broker_id = _s(row.get("id"))
     lines = [f"The {W.word(row, 'board')} of {W.name(row)}:"]
     jobs = [job for job in view["jobs"] if not job["taken"]]
+    lowest = L.grade_id(row, 0)
     for job in jobs:
-        lines.append(f"- {job['title']} ({job['label']})" + (f" {job['intel']}" if job["intel"] else ""))
+        said = [job["notice"], f"Pays {job['pay']}." if job["pay"] else "", job["intel"],
+                # The lowest rung asks nothing: "street cred asked: unknown" reads as if no one could say.
+                f"{W.word(row, 'grade').capitalize()} asked: {job['label']}." if job["grade"] != lowest else "Open to anyone."]
+        lines.append(f"- {job['title']}: " + " ".join(part for part in said if part))
     taken = [job for job in view["jobs"] if job["taken"] in {"others", "elsewhere"}]
     for job in taken:
         lines.append(f"- {job['title']}: taken")
@@ -83,6 +87,17 @@ def _board_lines(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[
         lines.append(f"Your {W.word(row, 'grade')}: {L.label(row, index)}, "
                      f"{L.words(row, S.renown(simulation, broker_id), index)}.")
     return lines
+
+
+def board_told(simulation: Mapping[str, Any], speaker_id: str) -> tuple[str, ...]:
+    """What a keeper asked for work can say is on their board now, as the board itself shows it; empty for anyone else."""
+    return tuple(line.removeprefix("- ") for row in W.brokers(simulation)
+                 if speaker_id in W.keepers(row) and W.at_post(simulation, row) for line in _board_lines(simulation, row))
+
+
+def vouching_asked(simulation: Mapping[str, Any], speaker_id: str, topics: Iterable[str]) -> str:
+    """Joining a broker brought up with someone who does not keep it: whether they can vouch for the hero there."""
+    return M.vouching(simulation, speaker_id, [subject for request, subject in map(parsed, topics) if request == "join"])
 
 
 def deal(document: Mapping[str, Any], target_id: str) -> M.Done:
@@ -110,4 +125,5 @@ def deal(document: Mapping[str, Any], target_id: str) -> M.Done:
     return J.collect(simulation, broker_id, subject)
 
 
-__all__ = ["MINUTES", "PREFIX", "REQUESTS", "choices", "deal", "parsed", "request_id"]
+__all__ = ["MINUTES", "PREFIX", "REQUESTS", "board_told", "choices", "deal", "parsed", "request_id",
+           "vouching_asked"]

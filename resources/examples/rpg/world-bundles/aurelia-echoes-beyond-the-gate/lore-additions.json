@@ -1,5 +1,139 @@
 {
+  "topology": {
+    "locations": [
+      {
+        "id": "location:aurelia:skybridge-pass",
+        "floods": false
+      },
+      {
+        "id": "location:aurelia:valecourt-water-meadows",
+        "name": "Valecourt Water Meadows",
+        "region_id": "region:meridian-heartland",
+        "deferred": true,
+        "habitat_terrain": "fields",
+        "floods": true,
+        "aliases": [
+          "the water meadows",
+          "water meadows",
+          "the riverside"
+        ],
+        "description": "Flat pasture along the river below Valecourt's walls, cut by ditches and crossed by a raised cart track. Painted posts mark how high the water has come, and the oldest mark is over a rider's head."
+      }
+    ],
+    "routes": [
+      {
+        "id": "route:aurelia:valecourt-meadows",
+        "from": "location:aurelia:valecourt",
+        "to": "location:aurelia:valecourt-water-meadows",
+        "travel_time": "20 minutes",
+        "floods": true
+      }
+    ]
+  },
   "names_prices": true,
+  "starting_kit": {
+    "equipment": [
+      {
+        "slot": "Weapon",
+        "id": "kit:iron-dagger",
+        "level": 3
+      },
+      {
+        "slot": "Cloak",
+        "id": "kit:travel-cloak"
+      }
+    ]
+  },
+  "map_atlas": {
+    "version": 1,
+    "source": "lore",
+    "art_style": "village",
+    "sea": "around",
+    "regions": [
+      {
+        "id": "region:ashen-east",
+        "terrain": "volcanic",
+        "position": "south"
+      },
+      {
+        "id": "region:cloudspine",
+        "terrain": "mountain",
+        "position": "west"
+      },
+      {
+        "id": "region:meridian-heartland",
+        "terrain": "temperate",
+        "position": "east"
+      },
+      {
+        "id": "region:moonroot-deep",
+        "terrain": "forest",
+        "position": "north"
+      },
+      {
+        "id": "region:starfall-march",
+        "terrain": "temperate",
+        "position": "center"
+      }
+    ],
+    "places": [
+      {
+        "location_id": "location:aurelia:valecourt-water-meadows",
+        "kind": "site",
+        "site": "landmark",
+        "setting": "river"
+      },
+      {
+        "location_id": "location:aurelia:arrival-grove",
+        "kind": "site",
+        "site": "grove",
+        "setting": "forest"
+      },
+      {
+        "location_id": "location:aurelia:cinderhold",
+        "kind": "town",
+        "size": "town",
+        "setting": "plain"
+      },
+      {
+        "location_id": "location:aurelia:hollow-meridian",
+        "kind": "site",
+        "site": "landmark",
+        "setting": "forest"
+      },
+      {
+        "location_id": "location:aurelia:moonroot-ruins",
+        "kind": "site",
+        "site": "ruin",
+        "setting": "forest"
+      },
+      {
+        "location_id": "location:aurelia:skybridge-pass",
+        "kind": "site",
+        "site": "pass",
+        "setting": "coast"
+      },
+      {
+        "location_id": "location:aurelia:starfall-village",
+        "kind": "town",
+        "size": "village",
+        "setting": "plain"
+      },
+      {
+        "location_id": "location:aurelia:valecourt",
+        "kind": "town",
+        "size": "city",
+        "setting": "river"
+      },
+      {
+        "location_id": "location:aurelia:wayfarer-guild",
+        "kind": "building",
+        "host": "location:aurelia:starfall-village",
+        "role": "hall",
+        "setting": "plain"
+      }
+    ]
+  },
   "gm_guide": {
     "areas": {
       "region:starfall-march": {
@@ -378,6 +512,87 @@
           "rarity": "uncommon",
           "effect": "a bridge guard's crossbow, its string waxed against the cloud; slow to load and hard to argue with",
           "points": 8
+        },
+        {
+          "id": "item:rootsong-primer",
+          "name": "Rootsong Primer",
+          "type": "book",
+          "rarity": "common",
+          "effect": "a covenant child's songbook, its margins full of someone's careful corrections",
+          "teaches_powers": [
+            "root_memory",
+            "deep_mending"
+          ]
+        },
+        {
+          "id": "item:wayfarers-step-notes",
+          "name": "Wayfarer's Step-notes",
+          "type": "book",
+          "rarity": "common",
+          "effect": "a courier's drawings of where to put your feet when the ground is not all there",
+          "teaches_powers": [
+            "waystep_blink",
+            "far_step"
+          ]
+        },
+        {
+          "id": "item:sunward-drill-roll",
+          "name": "Sunward Drill-roll",
+          "type": "book",
+          "rarity": "common",
+          "effect": "the watch's own drill for carrying brandfire along a blade",
+          "teaches_powers": [
+            "searing_arc"
+          ]
+        },
+        {
+          "id": "item:foundry-row-sword",
+          "name": "Foundry Row Sword",
+          "type": "weapon",
+          "kind": "blade",
+          "rarity": "uncommon",
+          "effect": "an apprentice's passing-out piece from Valecourt's foundry row, plain and very straight",
+          "points": 4
+        },
+        {
+          "id": "item:cloudspine-longbow",
+          "name": "Cloudspine Longbow",
+          "type": "weapon",
+          "kind": "bow",
+          "rarity": "rare",
+          "effect": "a tall mountain bow the bridge monasteries string against the wind; it wants a long arm and a quiet breath",
+          "points": 4
+        },
+        {
+          "id": "item:bridge-bowyers-roll",
+          "name": "Bridge-bowyer's Roll",
+          "type": "book",
+          "rarity": "uncommon",
+          "effect": "a waxed roll of patterns from the monasteries of the Cloudspine: a guard's crossbow, and the longbow it never quite replaced",
+          "teaches_patterns": [
+            {
+              "item_id": "item:skybridge-crossbow"
+            },
+            {
+              "item_id": "item:cloudspine-longbow"
+            }
+          ]
+        },
+        {
+          "id": "item:carriers-copybook",
+          "name": "Carrier's Copybook",
+          "type": "misc",
+          "rarity": "common",
+          "effect": "a thin book of ruled paper, folded once to fit a coat pocket",
+          "reads": "text:aurelia:copybook"
+        },
+        {
+          "id": "item:skybridge-kitchen-book",
+          "name": "Skybridge Kitchen Book",
+          "type": "misc",
+          "rarity": "common",
+          "effect": "a garrison cook's account book, its cover shiny with old fat",
+          "reads": "text:aurelia:kitchen-book"
         }
       ]
     }
@@ -386,7 +601,32 @@
     "characters": {
       "characters": [
         {
+          "id": "npc:archon-malrec",
+          "pronouns": "he/him"
+        },
+        {
+          "id": "npc:brindle-gearwing",
+          "pronouns": "he/him"
+        },
+        {
+          "id": "npc:miri-kestrel",
+          "pronouns": "she/her"
+        },
+        {
+          "id": "npc:orik-stonewake",
+          "pronouns": "he/him"
+        },
+        {
+          "id": "npc:seraphine-valecourt",
+          "pronouns": "she/her"
+        },
+        {
+          "id": "npc:vael-ardyn",
+          "pronouns": "he/him"
+        },
+        {
           "id": "npc:liora-fen",
+          "pronouns": "she/her",
           "personal_story": "quest:the-wardens-last-patrol",
           "profile": {
             "bio": "The gatewardens who raised Liora vanished in the last Meridian flare, and she has walked newcomers out of Starfall Grove ever since. She counts the ones she lost more often than the ones she saved, and she would rather walk beside someone than wave them off.",
@@ -422,7 +662,68 @@
               "honesty": "for",
               "mercy": "for"
             }
-          }
+          },
+          "power_user": "magic",
+          "teaches_powers": [
+            "waystep_blink"
+          ]
+        },
+        {
+          "id": "npc:captain-rhea-sunward",
+          "pronouns": "she/her",
+          "power_user": "magic",
+          "teaches_powers": [
+            "searing_arc"
+          ]
+        },
+        {
+          "id": "npc:elyra-moonroot",
+          "pronouns": "she/her",
+          "power_user": "magic",
+          "teaches_powers": [
+            "root_memory",
+            "deep_mending",
+            "thornwall",
+            "living_weave"
+          ],
+          "trades": [
+            {
+              "trade": "guarding",
+              "level": "able"
+            },
+            {
+              "trade": "carpentry",
+              "level": "able"
+            }
+          ]
+        },
+        {
+          "id": "npc:cassia-venn",
+          "pronouns": "she/her",
+          "power_user": "magic",
+          "teaches_powers": [
+            "gatebearer"
+          ]
+        },
+        {
+          "id": "npc:naia-of-the-open-hand",
+          "pronouns": "she/her",
+          "heals": true,
+          "power_user": "magic",
+          "teaches_powers": [
+            "far_step",
+            "road_between"
+          ]
+        },
+        {
+          "id": "npc:hollis-brask",
+          "pronouns": "he/him",
+          "trades": [
+            {
+              "trade": "smithing",
+              "level": "master"
+            }
+          ]
         }
       ]
     },
@@ -481,13 +782,15 @@
                   "security": 2,
                   "ambition": 1,
                   "loyalty": 2,
-                  "treasury": 1
+                  "treasury": 1,
+                  "sickness": 2
                 },
                 "public": {
                   "security": 2,
                   "ambition": 1,
                   "loyalty": 2,
-                  "treasury": 1
+                  "treasury": 1,
+                  "sickness": 2
                 },
                 "leanings": {}
               },
@@ -498,13 +801,15 @@
                   "trade": 2,
                   "treasury": 1,
                   "security": 1,
-                  "scarcity": 0
+                  "scarcity": 0,
+                  "sickness": -2
                 },
                 "public": {
                   "trade": 2,
                   "treasury": 1,
                   "security": 1,
-                  "scarcity": 0
+                  "scarcity": 0,
+                  "sickness": -1
                 },
                 "leanings": {
                   "import": 1,
@@ -519,13 +824,15 @@
                   "beasts": 2,
                   "crime": 1,
                   "trade": 1,
-                  "security": 0
+                  "security": 0,
+                  "sickness": -1
                 },
                 "public": {
                   "beasts": 2,
                   "crime": 1,
                   "trade": 1,
-                  "security": 0
+                  "security": 0,
+                  "sickness": -1
                 },
                 "leanings": {
                   "bounty": 2,
@@ -540,13 +847,15 @@
                   "scarcity": 2,
                   "order": 1,
                   "loyalty": -1,
-                  "ambition": -2
+                  "ambition": -2,
+                  "sickness": 2
                 },
                 "public": {
                   "scarcity": 2,
                   "order": 1,
                   "loyalty": 0,
-                  "ambition": -1
+                  "ambition": -1,
+                  "sickness": 2
                 },
                 "leanings": {
                   "relief": 2,
@@ -612,13 +921,15 @@
                   "security": 2,
                   "beasts": 2,
                   "loyalty": -1,
-                  "treasury": 0
+                  "treasury": 0,
+                  "sickness": 2
                 },
                 "public": {
                   "security": 2,
                   "beasts": 2,
                   "loyalty": -1,
-                  "treasury": 0
+                  "treasury": 0,
+                  "sickness": 2
                 },
                 "leanings": {
                   "levy": 1,
@@ -632,13 +943,15 @@
                   "scarcity": 2,
                   "treasury": -2,
                   "order": 1,
-                  "trade": 0
+                  "trade": 0,
+                  "sickness": 1
                 },
                 "public": {
                   "scarcity": 2,
                   "treasury": -2,
                   "order": 1,
-                  "trade": 0
+                  "trade": 0,
+                  "sickness": 1
                 },
                 "leanings": {
                   "tax_cut": 2,
@@ -653,13 +966,15 @@
                   "trade": 2,
                   "crime": 1,
                   "treasury": -1,
-                  "security": 0
+                  "security": 0,
+                  "sickness": -2
                 },
                 "public": {
                   "trade": 2,
                   "crime": 1,
                   "treasury": -1,
-                  "security": 0
+                  "security": 0,
+                  "sickness": -1
                 },
                 "leanings": {
                   "import": 2,
@@ -694,13 +1009,15 @@
                   "ambition": 2,
                   "loyalty": 2,
                   "security": 1,
-                  "order": 1
+                  "order": 1,
+                  "sickness": -1
                 },
                 "public": {
                   "ambition": 0,
                   "loyalty": 2,
                   "security": 1,
-                  "order": 1
+                  "order": 1,
+                  "sickness": 1
                 },
                 "leanings": {}
               },
@@ -712,13 +1029,15 @@
                   "scarcity": 1,
                   "order": 1,
                   "ambition": 1,
-                  "security": 0
+                  "security": 0,
+                  "sickness": -1
                 },
                 "public": {
                   "scarcity": 1,
                   "order": 1,
                   "ambition": 1,
-                  "security": 0
+                  "security": 0,
+                  "sickness": -1
                 },
                 "leanings": {
                   "relief": 2,
@@ -748,13 +1067,15 @@
                   "security": 2,
                   "ambition": 1,
                   "loyalty": 2,
-                  "scarcity": 1
+                  "scarcity": 1,
+                  "sickness": 2
                 },
                 "public": {
                   "security": 2,
                   "ambition": 1,
                   "loyalty": 2,
-                  "scarcity": 1
+                  "scarcity": 1,
+                  "sickness": 2
                 },
                 "leanings": {}
               },
@@ -765,13 +1086,15 @@
                   "scarcity": 2,
                   "order": 1,
                   "security": 1,
-                  "ambition": -2
+                  "ambition": -2,
+                  "sickness": 1
                 },
                 "public": {
                   "scarcity": 2,
                   "order": 1,
                   "security": 1,
-                  "ambition": -2
+                  "ambition": -2,
+                  "sickness": 1
                 },
                 "leanings": {
                   "relief": 2,
@@ -810,13 +1133,15 @@
                   "beasts": 1,
                   "security": 2,
                   "ambition": -2,
-                  "trade": -1
+                  "trade": -1,
+                  "sickness": 2
                 },
                 "public": {
                   "beasts": 1,
                   "security": 2,
                   "ambition": -2,
-                  "trade": -1
+                  "trade": -1,
+                  "sickness": 2
                 },
                 "leanings": {}
               },
@@ -828,13 +1153,15 @@
                   "beasts": 2,
                   "security": 2,
                   "order": 1,
-                  "trade": -1
+                  "trade": -1,
+                  "sickness": 2
                 },
                 "public": {
                   "beasts": 2,
                   "security": 2,
                   "order": 1,
-                  "trade": -1
+                  "trade": -1,
+                  "sickness": 2
                 },
                 "leanings": {
                   "bounty": 1,
@@ -874,5 +1201,238 @@
         }
       ]
     }
-  }
+  },
+  "cover": {
+    "ground": "forest",
+    "light": "dawn",
+    "sky": "clear",
+    "season": "spring"
+  },
+  "heroes": {
+    "scenario:aurelia:gateborn": [
+      {
+        "id": "protagonist:jonah-reyes",
+        "name": "Jonah Reyes",
+        "what": "Gatewarden",
+        "sentence": "Carried people out of burning buildings on Earth. Here, the fire answers him.",
+        "pronouns": "he/him",
+        "background": "Firefighter from Earth",
+        "build": "warrior",
+        "path": "gatewarden",
+        "primary_capability": "combat",
+        "secondary_capabilities": [
+          "support",
+          "survival"
+        ],
+        "power_source": "magic",
+        "initial_stats": {
+          "strength": 16,
+          "agility": 12,
+          "endurance": 16,
+          "intellect": 10,
+          "charisma": 11,
+          "perception": 12
+        },
+        "gear": [
+          "travel cloak",
+          "trail rations x2"
+        ],
+        "starting_items": [
+          "item:gatewarden-shortsword",
+          "item:ward-glass-buckler",
+          "item:watch-leathers"
+        ]
+      },
+      {
+        "id": "protagonist:maya-lindqvist",
+        "name": "Maya Lindqvist",
+        "what": "Weaver",
+        "sentence": "A night nurse from Earth. Here, the threads she pulls close wounds.",
+        "pronouns": "she/her",
+        "background": "Night nurse from Earth",
+        "build": "silver_tongue",
+        "path": "weaver",
+        "primary_capability": "support",
+        "secondary_capabilities": [
+          "influence"
+        ],
+        "power_source": "magic",
+        "initial_stats": {
+          "strength": 9,
+          "agility": 12,
+          "endurance": 13,
+          "intellect": 15,
+          "charisma": 14,
+          "perception": 14
+        },
+        "gear": [
+          "travel cloak",
+          "trail rations x2"
+        ],
+        "starting_items": [
+          "item:healing-potion",
+          "item:rootsong-primer"
+        ]
+      },
+      {
+        "id": "protagonist:priya-nair",
+        "name": "Priya Nair",
+        "what": "Echoborn",
+        "sentence": "An engineer from Earth who can make the tools she remembers real, for a while.",
+        "pronouns": "she/her",
+        "background": "Engineer from Earth",
+        "build": "balanced_adventurer",
+        "path": "echoborn",
+        "primary_capability": "technical",
+        "secondary_capabilities": [
+          "knowledge",
+          "recon"
+        ],
+        "power_source": "magic",
+        "initial_stats": {
+          "strength": 10,
+          "agility": 13,
+          "endurance": 12,
+          "intellect": 17,
+          "charisma": 11,
+          "perception": 14
+        },
+        "gear": [
+          "travel cloak",
+          "trail rations x2"
+        ],
+        "starting_items": [
+          "item:sunward-drill-roll",
+          "item:aether-shard"
+        ]
+      }
+    ]
+  },
+  "places": [
+    {
+      "id": "location:aurelia:arrival-grove",
+      "inscriptions": [
+        {
+          "id": "inscription:aurelia:carriers-tree",
+          "name": "the names cut in the oldest trunk",
+          "reads": "text:aurelia:carriers-tree"
+        }
+      ]
+    },
+    {
+      "id": "location:aurelia:starfall-village",
+      "spots": [
+        {
+          "id": "spot:aurelia:post-box",
+          "name": "the old post box by the moonwell",
+          "check_difficulty": 11,
+          "first_sight": "An iron box on a post, painted red by somebody who had plenty of red. Its slot has rusted shut, and its door hangs by one hinge.",
+          "things": [
+            {
+              "item_id": "item:carriers-copybook",
+              "name": "a copybook folded small"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "location:aurelia:sorting-room",
+      "name": "The Sorting Room",
+      "region_id": "region:starfall-march",
+      "hidden": true,
+      "difficulty": 13,
+      "description": "A room no wider than a cart, behind the shelves of the contract hall. There is a sloping desk, a wall of pigeonholes, and a hook by the door at the height of a shoulder bag.",
+      "aliases": [
+        "the sorting room",
+        "the room behind the shelves"
+      ],
+      "left_by": "Walter Hale",
+      "deferred": true,
+      "roads": [
+        {
+          "to": "location:aurelia:wayfarer-guild",
+          "travel_time": "2 minutes"
+        }
+      ],
+      "spots": [
+        {
+          "id": "spot:aurelia:pigeonholes",
+          "name": "the wall of pigeonholes",
+          "check_difficulty": 8,
+          "first_sight": "Forty pigeonholes, swept clean, except for one at the bottom with a strip of black ribbon tied across it."
+        },
+        {
+          "id": "spot:aurelia:carriers-desk",
+          "name": "the sloping desk",
+          "check_difficulty": 10,
+          "first_sight": "The desk is bare but for a sheet of blotting paper, pinned at the corners, and more ink has gone into it than anybody needs to sort letters."
+        }
+      ]
+    },
+    {
+      "id": "location:aurelia:skybridge-pass",
+      "inscriptions": [
+        {
+          "id": "inscription:aurelia:hundred-stone",
+          "name": "the stone to the hundred",
+          "reads": "text:aurelia:hundred-stone"
+        }
+      ],
+      "spots": [
+        {
+          "id": "spot:aurelia:skybridge-kitchen",
+          "name": "the garrison's kitchen",
+          "check_difficulty": 10,
+          "first_sight": "The kitchen is built against the back of the wall, with one long window that looks up at the parapet. The hearth could feed a hundred.",
+          "things": [
+            {
+              "item_id": "item:skybridge-kitchen-book",
+              "name": "a greasy account book"
+            }
+          ]
+        },
+        {
+          "id": "spot:aurelia:skybridge-wall-walk",
+          "name": "the wall walk",
+          "check_difficulty": 11,
+          "first_sight": "The walk runs the length of the bridge behind a chest-high parapet. Black patches of old fires lie along it, a few steps apart, all the way over."
+        }
+      ]
+    },
+    {
+      "id": "location:aurelia:moonroot-ruins",
+      "inscriptions": [
+        {
+          "id": "inscription:aurelia:gate-threshold",
+          "name": "the threshold of the old gate",
+          "reads": "text:aurelia:gate-threshold"
+        }
+      ],
+      "spots": [
+        {
+          "id": "spot:aurelia:moonroot-gatepost",
+          "name": "the gatepost that still stands",
+          "check_difficulty": 9,
+          "first_sight": "One post of the old gate is still upright among the roots. Its inner edge is cut all the way up, like a tally."
+        },
+        {
+          "id": "spot:aurelia:moonroot-gate-leaf",
+          "name": "the fallen leaf of the gate",
+          "check_difficulty": 12,
+          "first_sight": "The leaf of the gate has come down across the roots with its far side underneath. There is room for somebody to lie down and look."
+        }
+      ]
+    },
+    {
+      "id": "location:aurelia:valecourt",
+      "inscriptions": [
+        {
+          "id": "inscription:aurelia:engine-hall-notice",
+          "name": "the notice by the engine hall's door",
+          "reads": "text:aurelia:engine-hall-notice"
+        }
+      ]
+    }
+  ]
 }

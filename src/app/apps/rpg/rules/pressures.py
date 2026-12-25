@@ -21,6 +21,7 @@ from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.later import changed_by
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
 from app.apps.rpg.rules.quest.progress import victories
+from app.apps.rpg.rules.unfound import open_places
 from app.apps.rpg.foundation.state import access as _sections
 
 # The causal runtime's pull: (the runtime, each pressure's pull) -> (the runtime as it leaves it, its event or None).
@@ -99,6 +100,44 @@ def _moves(runtime: Mapping[str, Any], moved: Mapping[str, Any], pulls: Mapping[
             for key in sorted(pulls)]
 
 
+class PressureLine(str):
+    """A line saying which way a deed or a fact moved a pressure ("Danger on the roads: it eases."), with the pressure
+    and by how much, so a turn that moves one several times says it once (``said_once``)."""
+
+    pressure_id: str
+    name: str
+    delta: float
+    over: bool
+
+    def __new__(cls, pressure_id: str, name: str, delta: float, over: bool = False) -> "PressureLine":
+        said = "it grows worse" if delta > 0 else "it is nearly over" if over else "it eases"
+        line = super().__new__(cls, f"{name}: {said}.")
+        line.pressure_id, line.name, line.delta, line.over = pressure_id, name, delta, over
+        return line
+
+    def __getnewargs__(self) -> tuple[Any, ...]:  # a copy is made as the line was, not from its text
+        return self.pressure_id, self.name, self.delta, self.over
+
+
+def said_once(lines: Sequence[str]) -> list[str]:
+    """A turn's lines with each pressure's moves told as the one they come to, where the first of them stood: a quest's
+    end and the facts it leaves can both pull on the same pressure, and "it grows worse" beside "it eases" is no news.
+    Moves that cancel out are not told."""
+    of: dict[str, list[PressureLine]] = {}
+    for line in lines:
+        if isinstance(line, PressureLine):
+            of.setdefault(line.pressure_id, []).append(line)
+    told: list[str] = []
+    for line in lines:
+        if not isinstance(line, PressureLine):
+            told.append(line)
+        elif rows := of.pop(line.pressure_id, []):
+            delta = sum(row.delta for row in rows)
+            if delta:
+                told.append(PressureLine(line.pressure_id, line.name, delta, over=delta < 0 and rows[-1].over))
+    return told
+
+
 def _hero_lines(pressures: Sequence[Mapping[str, Any]], moved: Mapping[str, Any], pulls: Mapping[str, float]
                 ) -> list[str]:
     """How the hero is told of what their deeds did to the pressures."""
@@ -106,8 +145,7 @@ def _hero_lines(pressures: Sequence[Mapping[str, Any]], moved: Mapping[str, Any]
     lines = []
     for key, delta in sorted(pulls.items()):
         name, over = _s(rows[key].get("name")) or key, float(rows[key].get("resolution_threshold") or 15)
-        lines.append(f"{name}: it is nearly over." if _severity(moved, key) <= over and delta < 0
-                     else f"{name}: it eases." if delta < 0 else f"{name}: it grows worse.")
+        lines.append(PressureLine(key, name, delta, over=_severity(moved, key) <= over and delta < 0))
     return lines
 
 
@@ -211,7 +249,7 @@ def fact_pulls(simulation: Mapping[str, Any], since: Sequence[StateChange], *, b
         if event is None:
             continue
         changes.append(PressuresMoved(moves=_moves(runtime, moved, moves), runtime=moved, cause=cause))
-        lines += [f"{names[key]}: it {'grows worse' if delta > 0 else 'eases'}." for key, delta in sorted(moves.items())
+        lines += [PressureLine(key, names[key], delta) for key, delta in sorted(moves.items())
                   if (cause, key) not in unknown]
         runtime = moved
     return changes, lines
@@ -249,6 +287,10 @@ def last_move_source(simulation: Mapping[str, Any], pressure_id: str) -> dict[st
 
 
 def plural(name: str) -> str:
+    from app.apps.rpg.rules.ranks import one_named
+
+    if one_named(name) != name:  # its lore names them all already ("Glass Wasps")
+        return name
     if name.endswith("f"):
         return name[:-1] + "ves"
     return name + ("es" if name.endswith(("s", "x", "ch", "sh")) else "s")
@@ -315,7 +357,7 @@ def _hunt(simulation: Mapping[str, Any], pressure: Mapping[str, Any]) -> tuple[d
         for lever in map(_d, _l(pressure.get("levers")))
         if _s(lever.get("action")).startswith("defeat:") and _amount(lever) < 0]
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
-    places = sorted(_d(world_model.get("locations")))
+    places = sorted(open_places(world_model))
     hunts = sorted(((lever, creature) for lever, creature in hunts if creature
                     and _s(creature.get("threat")).casefold() not in _UNIQUE
                     and int(creature.get("level") or 1) <= level
@@ -476,4 +518,5 @@ def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str,
 
 __all__ = ["ENCOUNTER_FLOOR", "HUNT_EASES", "PRESSURE_QUEST_REWARD", "PRESSURE_QUEST_SEVERITY", "creature_regions",
            "dangerous",
-           "escalated", "escalated_in_region", "lever_pulls", "plural", "pressure_offers", "road_encounter"]
+           "escalated", "escalated_in_region", "lever_pulls", "plural", "pressure_offers", "road_encounter",
+           "said_once"]

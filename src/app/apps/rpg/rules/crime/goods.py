@@ -50,20 +50,35 @@ def known_at(simulation: Mapping[str, Any], item: Mapping[str, Any], place_id: s
     return L.today(simulation) >= since + L.notice_days(simulation, case, place_id)
 
 
-def recognized(simulation: Mapping[str, Any], item: Mapping[str, Any], *, known_now: bool = False
+def recognized(simulation: Mapping[str, Any], item: Mapping[str, Any], *, known_now: bool = False, by: str = ""
                ) -> list[StateChange]:
     """The thing's theft on the record as ``recognized``: its incident known (if it wasn't, nor is by a change this
     turn: ``known_now``) and identified (if it wasn't). [] when its act fell under no law, or the case is identified
-    already."""
+    already. ``by`` (the owner, a dealer) taken in by the look the hero wears names nobody: the case is known with that
+    look, if it had none (stealth-and-intrigue.md, section 8)."""
+    from app.apps.rpg.rules.intrigue import marks, tie
+
     act = act_of(simulation, item)
     law_id = _s(act.get("law_id"))
     if not law_id:
         return []
     case = case_of(simulation, act)
-    if case.get("identified"):
-        return []
     incident_id = R.incident_of(_s(act.get("act_id")))
+    fooled = marks.unnamed(simulation, by)
+    if case.get("identified"):  # nothing new, unless a court was told a lie about it (section 13 there)
+        from app.apps.rpg.rules.crime import perjury
+
+        return [] if fooled else perjury.comes_out(simulation, incident_id)
     changes: list[StateChange] = []
+    had = R.guise_of(simulation, law_id, incident_id)
+    if fooled:
+        return [] if had and (case or known_now) else [
+            R.known(law_id, incident_id, _s(act.get("kind")), act_id=_s(act.get("act_id")),
+                    place_id=_s(act.get("place_id")), victim_id=_s(act.get("victim_id")), value=_int(act.get("value")),
+                    day=L.today(simulation), simulation=simulation, guise=had or marks.shown_now(simulation, [by]))]
+    if had:
+        return tie.at_once(simulation, act, how="recognized") if _d(act.get("guise")) else tie.tie(
+            simulation, law_id, _s(had.get("look")), how="recognized")
     if not case and not known_now:
         changes.append(R.known(law_id, incident_id, _s(act.get("kind")), act_id=_s(act.get("act_id")),
                                place_id=_s(act.get("place_id")), victim_id=_s(act.get("victim_id")),
@@ -87,18 +102,18 @@ def offered_to_owner(simulation: Mapping[str, Any], item: Mapping[str, Any], buy
     if not buyer_id or owner_of(item) != buyer_id or not _s(item.get("act_id")):
         return None
     name = _s(item.get("name")) or "thing"
-    return (recognized(simulation, item),
+    return (recognized(simulation, item, by=buyer_id),
             [f"{_name(simulation, buyer_id)} stares at the {name}: it is theirs, stolen from them, and they will "
              "not pay for their own. They mean to tell the watch."])
 
 
-def refused_by_seller(simulation: Mapping[str, Any], item: Mapping[str, Any], place_id: str
+def refused_by_seller(simulation: Mapping[str, Any], item: Mapping[str, Any], place_id: str, seller_id: str = ""
                       ) -> tuple[list[StateChange], list[str]] | None:
     """An honest seller offered a marked thing whose theft is known here: refused, and reported. None otherwise."""
     if not known_at(simulation, item, place_id):
         return None
     name = _s(item.get("name")) or "thing"
-    return (recognized(simulation, item),
+    return (recognized(simulation, item, by=seller_id),
             [f"No honest dealer here will touch the {name}: word of its theft has gone round, and the dealer sends "
              "word to the watch."])
 
@@ -124,7 +139,7 @@ def seen_worn(simulation: Mapping[str, Any], *, pending: Sequence[StateChange] =
         if (not owner or owner not in present or act_id in seen or incident in identified_now
                 or not is_worn(simulation, item)):
             continue
-        made = recognized(simulation, item, known_now=incident in known_now)
+        made = recognized(simulation, item, known_now=incident in known_now, by=owner)
         if not made:
             continue
         seen.add(act_id)

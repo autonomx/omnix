@@ -11,7 +11,8 @@ from app.apps.rpg.rules import settings, wayside
 from app.apps.rpg.rules.party import callings, scouting
 from app.apps.rpg.rules.rest import rest
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.resolution import _camp_attacked, journey
+from app.apps.rpg.session.turn.cut_short import _camp_attacked
+from app.apps.rpg.session.turn.resolution import journey
 from app.apps.rpg.session.turn.suggestions import suggestions
 from app.apps.rpg.session.turn.travel import resolve_travel
 from tests.unit.rpg.test_wayside_encounters import BAND, PEDLAR, _campaign, _dealt, _sim

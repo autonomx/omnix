@@ -6,12 +6,20 @@ import io
 import json
 import re
 import zipfile
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import PurePosixPath
 from typing import Any, Iterable, Mapping
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from .find_checks import uses_finds
+from .fight_checks import uses_fight_tactics
+from .intrigue_checks import uses_intrigue
+from .leisure_checks import uses_leisure
+from .nature_checks import uses_nature
+from .profession_checks import uses_professions
 
 WORLD_BUNDLE_FORMAT = "omnix_rpg_world_bundle"
 # Version 2 (evolution roadmap EV-2): a world's play sections may hold its level budgets; a version 1 bundle, made
@@ -21,9 +29,25 @@ WORLD_BUNDLE_FORMAT = "omnix_rpg_world_bundle"
 # Version 4 (action-points.md, 3): its things may name what they cost in points and how often a turn holds them, and
 # its creatures their attacks; an older install refuses it, rather than dropping what it doesn't know.
 # Version 5 (conduct-and-character.md, 8): a quest's ways may be open to one conduct alone, and a world may have its own
-# scale for it. An older install would open such a way to everyone.
-WORLD_BUNDLE_VERSION = 5
-SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3, 4, 5})
+# scale for it. An older install would open such a way to everyone. And (powers.md, 15) it may have sources of powers,
+# abilities that are powers, creatures and people who use them, and creatures that stand in their own way to a kind of
+# harm; people who teach powers and writings that hold them, devices that hold uses, laws and polities against a source,
+# and wards on its places. And (professions.md, 11) recipes, special materials,
+# yields, finds and words for the trades, and people and writings that teach a making. All came in before any release
+# read version 5.
+# Version 6 (perks-and-styles.md, 7): its growth tree may have perks and styles, and up to 14 abilities on a path. An
+# older install would drop the first two without a word, and refuse a longer path without saying why. And
+# (leisure.md, 6) games of its own, and contests at its festivals, which an older install would drop. Both came in
+# before any release read version 6.
+# Version 7 (living-nature.md, 9): its creatures may have grounds for a season, or follow another's. An older install
+# would drop them without a word.
+# Version 8 (finds-and-old-stories.md, 10): a world may have texts, things and walls that can be read, old stories, rooms
+# somebody left, and places of its author's that are hidden until they are found. An older install would show a hidden
+# place on its map, and a letter without its words.
+WORLD_BUNDLE_VERSION = 8
+SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3, 4, 5, 6, 7, 8})
+_OF_POWERS = frozenset({"power_user", "harm_kinds", "harm", "distrusts", "teaches_powers", "device_uses", "wards"})
+_OLD_PATH_ABILITIES = 8  # the most a path could have before version 6
 _WAY_MARKS = frozenset({"needs", "weight", "arranged", "sent_by", "gives", "price", "concerns", "conduct"})
 WORLD_BUNDLE_DATA_PATH = "world.json"
 WORLD_BUNDLE_MANIFEST_PATH = "manifest.json"
@@ -41,7 +65,8 @@ MAX_WORLD_BUNDLE_ASSETS = 1_000
 RESERVED_WORLD_METADATA_KEYS = frozenset({"world_bundle_import", "world_adoption", "play_sections",
                                           "lore_review_approved", "map_atlas", "map_atlas_proposal",
                                           "director_stories", "main_story", "progression_tree",
-                                          "progression_tree_proposal", "names_prices"})
+                                          "progression_tree_proposal", "names_prices",
+                                          "forged_old_stories"})
 
 _IMAGE_MIME_EXTENSIONS = {
     "image/gif": ".gif",
@@ -231,15 +256,75 @@ def replace_identifiers(value: Any, replacements: Mapping[str, str]) -> Any:
 
 
 def bundle_version(data: Any) -> int:
-    """The oldest bundle version that holds the world (its exported data, as JSON): 5 when a quest's way or the world
-    itself has a conduct, or a fact changes who someone is (conduct-and-character.md); 4 when it names a price in points,
+    """The oldest bundle version that holds the world (its exported data, as JSON): 8 when it has anything to read, an old
+    story, a room somebody left or a hidden place (finds-and-old-stories.md, 10); 7 when it says anything of its living
+    nature (living-nature.md, 9); 6 when its growth tree has perks,
+    styles or a path of more than eight abilities (perks-and-styles.md, 7), or it has games of its own or a festival's
+    contest (leisure.md, 6); 5 when a quest's way or the world
+    itself has a conduct, or a fact changes who someone is (conduct-and-character.md), or it uses powers anywhere
+    (powers.md), or its things, places, watch, people or quests use what stealth and intrigue reads
+    (stealth-and-intrigue.md, 17), or its author wrote of its buildings and works (building-and-places.md, 12), or it has
+    recipes, special materials, yields, finds or words for trades of its own, or somebody or something that teaches a
+    making (professions.md, 11), or its creatures or people say how they fight on the squares (fight-tactics.md, 13);
+    4 when it names a price in points,
     a creature's attacks, a limit a turn, or has the mark that it names them (action-points.md, 3), or names or sells
     ammunition (ammunition.md); 3 when it uses the
     real people's fields anywhere (a person's profile, a fact's weight or concerns, a quest way's marks, a watch); else
     2."""
-    if _has_conduct(data):
+    if uses_finds(data):
+        return 8
+    if uses_nature(data):
+        return 7
+    if _uses_perks(data) or uses_leisure(data):
+        return 6
+    if (_has_conduct(data) or _uses_powers(data) or uses_intrigue(data) or _has_place_works(data)
+            or uses_professions(data) or uses_fight_tactics(data)):
         return 5
     return 4 if _names_points(data) else 3 if _uses_real_people(data) else 2
+
+
+def _uses_perks(value: Any) -> bool:
+    if isinstance(value, list):
+        return any(_uses_perks(row) for row in value)
+    if not isinstance(value, Mapping):
+        return False
+    if "ability_id" in value and any(value.get(key) for key in ("keeps", "style", "mastery")):
+        return True
+    if "skill_id" in value and value.get("styles"):
+        return True
+    rows = value.get("abilities")
+    if isinstance(rows, list):
+        paths = Counter(str(row.get("path_id")) for row in rows if isinstance(row, Mapping) and row.get("ability_id"))
+        if any(count > _OLD_PATH_ABILITIES for count in paths.values()):
+            return True
+    return any(_uses_perks(row) for row in value.values() if isinstance(row, (list, Mapping)))
+
+
+def _uses_powers(value: Any) -> bool:
+    if isinstance(value, list):
+        return any(_uses_powers(row) for row in value)
+    if not isinstance(value, Mapping):
+        return False
+    # An ability that is a power names its source as "power"; a tree's pools have a row by the same key, a mapping.
+    if any(value.get(key) for key in _OF_POWERS) or "ability_id" in value and value.get("power"):
+        return True
+    if isinstance(value.get("forbids"), list) and value["forbids"]:  # a watch's law; a quest's is a mapping of facts
+        return True
+    rows = value.get("powers")  # a tree's sources or a creature's powers; a world's lore may have a chapter by the name
+    if isinstance(rows, list) and any(isinstance(row, Mapping) and {"source", "power"} & set(row) for row in rows):
+        return True
+    return any(_uses_powers(row) for row in value.values() if isinstance(row, (list, Mapping)))
+
+
+def _has_place_works(value: Any) -> bool:
+    """Whether an author wrote of the world's buildings and works (building-and-places.md, section 12)."""
+    if isinstance(value, list):
+        return any(_has_place_works(row) for row in value)
+    if not isinstance(value, Mapping):
+        return False
+    if isinstance(value.get("place_works"), Mapping) and value["place_works"]:
+        return True
+    return any(_has_place_works(row) for row in value.values() if isinstance(row, (list, Mapping)))
 
 
 def _has_conduct(value: Any) -> bool:

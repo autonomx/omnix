@@ -52,6 +52,7 @@ WEIGHTS: dict[str, dict[str, int]] = {
     STOLE: {HONESTY: -SMALL, GENEROSITY: -PLAIN},
     "tried_to_steal": {HONESTY: -SMALL},
     "stole_from_poor": {MERCY: -PLAIN},
+    "set_fire": {MERCY: -PLAIN},
     GAVE_BACK: {HONESTY: SMALL},  # at most: the share of what that theft took (``taken``)
     CONFESSED: {HONESTY: PLAIN},
     "gift": {GENEROSITY: SMALL},

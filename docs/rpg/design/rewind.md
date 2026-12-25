@@ -39,8 +39,13 @@ rewind moves them back to where they stood at that revision, as one more event o
 map's command ids never rest on them alone. Every revision written outside a turn (the
 campaign's first, an edit) now keeps its document as a snapshot, so the history can rebuild every revision. Save
 points: `POST/GET /save-points`, `DELETE /save-points/{name}` (migration 0183 `save_point_name`; at most 20; none in
-hardcore). The play screen (RQ-7.7): Undo beside Submit, and the Campaign Menu's save points (name this
+hardcore). The play screen (RQ-7.7): Undo beside Submit, and the header's save points (name this
 moment, return here, delete), each a turn in the story log. Not yet: the undone turns' narration marked superseded.
+
+**Since the improvements after Vesper-9 (2026-12-24):** the turns a rewind left behind are kept as ranges
+(`foundation/state/left_behind.py`), and nothing the story goes on from reads them: the scene so far, the older tellings,
+the talk before. Their rows stay in the story log and the history. Returning to a save point made on a line that was left
+behind brings that line back.
 
 ## Out of scope
 

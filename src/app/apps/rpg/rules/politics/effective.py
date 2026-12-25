@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.economy import figures as F
 from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules.politics import state as S
@@ -133,13 +134,80 @@ def curfew_at(simulation: Mapping[str, Any], place: str) -> bool:
     return bool(S.policies(simulation)) and _nearest(simulation, place, "curfew") is True
 
 
+def quarantined(simulation: Mapping[str, Any], day: int | None = None) -> frozenset[str]:
+    """The settlements shut on ``day`` (today by default): a decree there and an outbreak it was made for still open
+    (disease-and-medicine.md, section 7). A decree ends with its outbreaks by itself; one that begins later needs
+    its own. Sickness turned Off leaves a decree standing until its outbreak's end."""
+    decreed = {sid: row["quarantine"] for sid, row in S.policies(simulation).items()
+               if _int(_d(row).get("quarantine")) > 0}
+    if not decreed:
+        return frozenset()
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.health import outbreaks
+
+    today = routines.clock(simulation) // (24 * 60) if day is None else day
+    return frozenset(_s(row.get("settlement")) for row in outbreaks.running(simulation, today).values()
+                     if _int(row.get("begins")) <= decreed.get(_s(row.get("settlement")), -1))
+
+
+def quarantine_at(simulation: Mapping[str, Any], place: str, day: int | None = None) -> bool:
+    """Whether the settlement ``place`` is in is shut."""
+    from app.apps.rpg.rules.word.travel import unit
+
+    return unit(_d(_sections.world_model_of(simulation)), place) in quarantined(simulation, day)
+
+
+def shut_between(simulation: Mapping[str, Any], here: str, there: str, day: int | None = None) -> str:
+    """The quarantined settlement that stands between two places: one of theirs, when they are not in the same one;
+    "" when none does (nor for a place in no settlement on both sides)."""
+    shut = quarantined(simulation, day)
+    if not shut:
+        return ""
+    from app.apps.rpg.rules.word.travel import settlement_of
+
+    world = _d(_sections.world_model_of(simulation))
+    one, other = settlement_of(world, here), settlement_of(world, there)
+    return "" if one == other else next((town for town in (one, other) if town in shut), "")
+
+
 def _touched(simulation: Mapping[str, Any]) -> bool:
     return bool(S.policies(simulation)) or any(A.MARKET in _d(row) for row in S.authority(simulation).values())
 
 
-def effective_model(simulation: Mapping[str, Any], model: dict[str, Any]) -> dict[str, Any]:
-    """The economy's model with today's laws over it (section 8); ``model`` itself where nothing overlays it."""
-    if not model or not _touched(simulation):
+# What a holder deals in while its place can't be used (building-and-places.md, 3.3): nothing sold or taken in, no
+# wages, no costs of the day and nothing drawn; its stock and its coin wait.
+_CLOSED = {"deals": [], "makes": "", "share": {}, "positions": 0, "wage": 0, "upkeep_day": 0, "shut": True}
+
+
+def _with_closed(simulation: Mapping[str, Any], model: dict[str, Any]) -> dict[str, Any]:
+    from app.apps.rpg.foundation.state import coin_book as _book
+    from app.apps.rpg.rules.economy import quotes
+    from app.apps.rpg.rules.places.condition import closed_holders
+
+    closed = closed_holders(simulation)
+    if not closed:
+        return model
+    book = _d(_sections.world_economy_of(simulation))
+    holders = dict(_d(model.get("holders")))
+    for holder in sorted(closed):
+        row = quotes.profile(model, book, holder) if holder in holders or holder in _d(book.get(_book.HOLDERS)) else {}
+        if row:
+            holders[holder] = {**row, **_CLOSED}
+    return {**model, "holders": holders}
+
+
+def effective_model(simulation: Mapping[str, Any], model: dict[str, Any], day: int | None = None) -> dict[str, Any]:
+    """The economy's model with each settlement as it has grown (building-and-places.md, 10.5), the holders whose place
+    can't be used closed, what the public works standing on ``day`` do to it (10.1), and today's laws over it all
+    (section 8); ``model`` itself where nothing overlays it."""
+    from app.apps.rpg.rules.economy.growth import with_growth
+    from app.apps.rpg.rules.places.standing import with_public_works
+
+    if not model:
+        return model
+    model = with_growth(_d(_sections.world_economy_of(simulation)), model)
+    model = with_public_works(simulation, _with_closed(simulation, model), day)
+    if not _touched(simulation):
         return model
     laws = effective_laws(simulation, model)
     places = {sid: {**_d(row), **laws.settlements.get(sid, {})} for sid, row in _d(model.get("settlements")).items()}
@@ -147,4 +215,4 @@ def effective_model(simulation: Mapping[str, Any], model: dict[str, Any]) -> dic
 
 
 __all__ = ["EffectiveLaws", "GUARD_STEPS", "RULE_POLICIES", "TAX_STEPS", "curfew_at", "effective_laws",
-           "effective_model", "watch_policy"]
+           "effective_model", "quarantine_at", "quarantined", "shut_between", "watch_policy"]

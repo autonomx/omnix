@@ -117,7 +117,9 @@ def _after(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], d
 def lives_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules.social import ties
+    from app.apps.rpg.rules.undertakings.settled_life import settled_lives
 
+    settled = settled_lives(simulation)
     out: list[StateChange] = []
     for npc_id, row in rows(simulation).items():
         state = _s(row.get("state"))
@@ -126,6 +128,11 @@ def lives_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
         if not K.alive(simulation, npc_id):  # whatever the cause, what they wanted ends unfulfilled
             out.append(moved(simulation, npc_id, row, day, state="unfulfilled", turn="unfulfilled",
                              cause={"died": True}, until=None))
+            continue
+        if npc_id in settled or "paused" in row:  # a settled life: it waits, its clocks with it (Q-996)
+            if (npc_id in settled) != ("paused" in row):
+                out.append(moved(simulation, npc_id, row, day, state=state,
+                                 turn="paused" if npc_id in settled else "unpaused"))
             continue
         if state == "set_aside":
             if row.get("until") is not None and day >= int(row.get("until") or 0):
@@ -158,7 +165,10 @@ def lives_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
 def after_undertaking(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], changes: list[StateChange],
                       day: int) -> list[StateChange]:
-    """An undertaking for an aspiration settled: a failed way goes into ``tried``; peace made reaches it."""
+    """An undertaking for an aspiration settled: a failed way goes into ``tried``; peace made reaches it. That
+    they were refused, or that it worked, is a step of the wish (life-stories-next.md, section 3)."""
+    from app.apps.rpg.rules.aspirations.wish_steps import refused, stepped
+
     why = _d(undertaking.get("why"))
     aspiration = _s(why.get("aspiration"))
     settled = next((change for change in changes if isinstance(change, UndertakingSettled)), None)
@@ -167,15 +177,20 @@ def after_undertaking(simulation: Mapping[str, Any], undertaking: Mapping[str, A
     npc_id = next((_s(_d(one).get("npc_id")) for one in _l(undertaking.get("members"))
                    if _s(_d(one).get("role")) == "leader"), "")
     row = N.row_of(simulation, npc_id)
-    if _s(row.get("id")) != aspiration or _s(row.get("state")) in B.ENDED:
+    if _s(row.get("id")) != aspiration or _s(row.get("state")) in B.ENDED or N.paused(simulation, npc_id):
         return []
     if settled.result == "worked" and settled.cause.get("mended") and _s(row.get("wants")) in ("make_peace", "be_forgiven"):
         return [moved(simulation, npc_id, row, day, state="reached", turn="reached", cause={"mended": True})]
-    if settled.result != "failed":
+    if settled.result not in ("failed", "worked"):
         return []
     aim, need = _d(undertaking.get("aim")), _s(why.get("need"))
     other = _s(aim.get({"teacher": "teacher", "pupil": "pupil", "place": "place", "pitch": "trade",
                         "go_between": "between"}.get(need, "")))
+    step = {"need": need, "with": other, "undertaking": _s(undertaking.get("id"))}
+    if settled.result == "worked":  # a pitch or a place taken; lessons agreed write their own (arranged.py)
+        return stepped(simulation, npc_id, row, day, "agreed", step) if need in ("place", "pitch") else []
+    if "refused" in settled.cause:
+        return refused(simulation, npc_id, row, day, step, undertaking)
     tried = {"need": need, "with": other, "cause": next(iter(sorted(settled.cause)), ""), "day": day,
              "undertaking": _s(undertaking.get("id"))}
     return [moved(simulation, npc_id, row, day, turn="tried", tried=tried),

@@ -60,6 +60,8 @@ export function RpgCombatSurface({ fight }: RpgCombatSurfaceProps) {
               {fighter.down ? 'Out of the fight' : `${fighter.hp} / ${fighter.maxHp}`}
               {fighter.conditions.length ? ` • ${fighter.conditions.join(', ')}` : ''}
             </small>
+            {fighter.habit ? <small>{fighter.habit}</small> : null}
+            {fighter.gathering ? <small className="rpg-combatant-gathering">Gathering {fighter.gathering}: let loose on its next turn</small> : null}
           </li>
         ))}
       </ol>

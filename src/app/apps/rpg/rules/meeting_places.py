@@ -17,6 +17,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.rules.unfound import came_in_play, open_places
 
 SERVING = frozenset({"lodging", "meals", "drink", "inn", "tavern", "food", "rooms"})
 _BAD_SKIES = frozenset({"rain", "storm", "snow", "blizzard", "dust"})  # of ``weather.SKIES``
@@ -35,7 +36,8 @@ def anchor_of(simulation: Mapping[str, Any], settlement: str) -> str:
     anchor = _s(_d(_d(economy_of(world).get("settlements")).get(settlement)).get("anchor"))
     if anchor:
         return anchor
-    return next((place for place in sorted(_d(world.get("locations"))) if settlement_of(world, place) == settlement), "")
+    return next((place for place, row in sorted(open_places(world).items())
+                 if settlement_of(world, place) == settlement and not came_in_play(row)), "")
 
 
 def settlement_of(simulation: Mapping[str, Any], place: str) -> str:
@@ -97,10 +99,11 @@ def open_for(simulation: Mapping[str, Any], place_id: str, minute: int, *, awake
     awake; a home with one of its household awake; out of doors, not in bad weather unless it serves."""
     from app.apps.rpg.rules.crime import places as P
     from app.apps.rpg.rules.occupation import awake_at, keepers_at
+    from app.apps.rpg.rules.places.condition import out_of_use
 
     world = _world(simulation)
     place = _d(_d(world.get("locations")).get(place_id))
-    if not place:
+    if not place or out_of_use(simulation, place_id):  # nobody sets a meeting in a ruin (building-and-places.md, 3.2)
         return False
     hour = (int(minute) % 1440) / 60
     kind = P.access(world, place_id)
@@ -126,7 +129,7 @@ def public_places(simulation: Mapping[str, Any], settlement: str) -> list[str]:
     from app.apps.rpg.rules.crime import places as P
 
     world = _world(simulation)
-    return [place for place in sorted(_d(world.get("locations")))
+    return [place for place in sorted(open_places(world))
             if settlement_of(simulation, place) == settlement and P.access(world, place) == "public"]
 
 

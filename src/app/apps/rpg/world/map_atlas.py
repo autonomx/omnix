@@ -87,6 +87,9 @@ _SIZE_WORDS = (("city", ("city", "capital", "metropol", "megacity")), ("hamlet",
 _TOWN_TAGS = {"settlement", "town", "village", "city", "hamlet", "outpost"}
 _TERRAIN_SETTING = {"mountain": "hills", "forest": "forest", "desert": "desert", "swamp": "swamp", "coast": "coast"}
 
+_ROLE_SITE = {"shrine": "shrine", "hall": "tower", "stable": "camp", "storehouse": "ruin"}  # else a landmark
+_ROLE_SITES = frozenset({*_ROLE_SITE.values(), "landmark", ""})
+
 
 @dataclass(frozen=True)
 class AtlasRegion:
@@ -104,6 +107,12 @@ class AtlasPlace:
     role: str = ""  # a building's; a site with one is a venue with no town around it, and has an inside
     site: str = ""  # a site's kind
     setting: str = "plain"
+
+    @property
+    def ground(self) -> str:
+        """The kind of a site's own ground, or ``""`` for a place with an inside. No role reads as a port or a mine
+        (``_role_site``): one that has a role too (docks with their stores) is that ground, and the role its business."""
+        return (self.site or "landmark") if self.kind == "site" and (not self.role or self.site not in _ROLE_SITES) else ""
 
 
 @dataclass(frozen=True)
@@ -389,7 +398,19 @@ def _role(node: RpgLocationNode, text: str, *, city: bool = False) -> str:
 
 
 def _role_site(role: str) -> str:
-    return {"shrine": "shrine", "hall": "tower", "stable": "camp", "storehouse": "ruin"}.get(role, "landmark")
+    return _ROLE_SITE.get(role, "landmark")
+
+
+def read_place(node: RpgLocationNode, text: str, terrain: str, *, city: bool = False) -> tuple[str, str, str]:
+    """What a place that isn't in the atlas's graph would be: its role from its name alone, the kind of site its words
+    say, and its setting, from the tables the others are read with."""
+    return (_reading(_CITY_ROLES if city else _ROLE_WORDS, node.name, "house"), _reading(_SITE_WORDS, text, "landmark"),
+            _reading(_SETTING_WORDS, text, _TERRAIN_SETTING.get(terrain, "plain")))
+
+
+def venue_site(role: str) -> str:
+    """The site a venue of a role is drawn as, never one that would make it open ground (``AtlasPlace.ground``)."""
+    return _role_site(role)
 
 
 def _style(genre: str) -> str:
@@ -487,6 +508,6 @@ def place_fields(atlas: MapAtlas, world_model: Mapping[str, Any]) -> dict[str, d
 __all__ = [
     "ART_STYLES", "ATLAS_VERSION", "BUILDING_ROLES", "DIRECTIONS", "LAND_KEY", "PLACE_KINDS", "PLACE_SETTINGS",
     "REGION_TERRAINS", "SEA_SIDES", "SITE_KINDS", "TOWN_SIZES", "AtlasLore", "AtlasPlace", "AtlasRegion", "MapAtlas",
-    "atlas_document", "atlas_from_world_model", "checked_atlas", "derive_atlas", "place_fields", "stored_atlas",
-    "world_model_graph",
+    "atlas_document", "atlas_from_world_model", "checked_atlas", "derive_atlas", "place_fields", "read_place", "stored_atlas",
+    "venue_of_part", "venue_site", "world_model_graph",
 ]

@@ -8,6 +8,7 @@ there is better than the best the hero has heard, the most notable first, then t
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
@@ -55,6 +56,39 @@ def news_here(simulation: Mapping[str, Any], place_id: str) -> list[dict[str, An
         out.append({**row, "settlement": settlement, "_weight": told["weight"]})
     out.sort(key=lambda row: (-int(row["_weight"]), -int(row.get("day") or 0), _s(row.get("id"))))
     return [{key: value for key, value in row.items() if key != "_weight"} for row in out[:TOLD_AT_ONCE]]
+
+
+_OF_NEWS = re.compile(r"\b(?:what(?:'s|\u2019s)?|any|is there|heard?)\b.{0,30}\b(?:news|rumou?rs?|gossip|(?:the )?word (?:going|about|on the|around)|"
+                      r"going (?:a)?round|being said)\b", re.IGNORECASE | re.DOTALL)
+HEARD_TOLD = 5  # the words heard a question asked of no one brings back
+
+
+def asked_of_news(text: str) -> bool:
+    """Whether a question is of what is going about ("What news is going round?")."""
+    return bool(text.rstrip(" \"\u201d").endswith("?") and _OF_NEWS.search(text))
+
+
+def news_told(simulation: Mapping[str, Any]) -> list[str]:
+    """What the hero has heard, the newest first, asked of no one, and who here could tell more: news itself is had by
+    asking somebody."""
+    from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.word import records as R
+    from app.apps.rpg.rules.word import state as S
+    from app.apps.rpg.rules.word import telling as Tl
+
+    day, heard = R.day_of(simulation), []
+    for word_id, row in S.words(simulation).items():
+        got = S.heard(simulation, word_id)
+        if got and not S.about_hero(row):
+            line = Tl.line(simulation, row, got, settlement=_s(got.get("settlement")), day=day)
+            heard.append((-int(got.get("day") or 0), word_id, line[:1].upper() + line[1:]))
+    lines = [f"What you have heard: {' '.join(line if line.endswith(('.', '!', '?')) else line + '.' for _, _, line in sorted(heard)[:HEARD_TOLD])}"
+             ] if heard else ["You have heard no news yet."]
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    beside = set(routines.with_hero(simulation))
+    names = [_s(_d(people.get(npc)).get("name")) for npc in routines.present_now(simulation)[1] if npc not in beside]
+    ask = next((name for name in names if name), "")
+    return lines + ([f"{ask} is here to be asked for more."] if ask else ["There is nobody here to ask for more."])
 
 
 def tell(simulation: Mapping[str, Any], rows: Iterable[Mapping[str, Any]], *,
@@ -111,4 +145,4 @@ def fold_rumour(document: Mapping[str, Any], payload: Mapping[str, Any]):
     return Folded([*made, counted(simulation, "rumour", answering=_s(payload.get("direction")))])
 
 
-__all__ = ["GM_WEIGHT_MOST", "NEWS", "TOLD_AT_ONCE", "fold_rumour", "news_here", "rumours", "tell"]
+__all__ = ["GM_WEIGHT_MOST", "NEWS", "TOLD_AT_ONCE", "asked_of_news", "fold_rumour", "news_here", "news_told", "rumours", "tell"]

@@ -34,8 +34,8 @@ KITS: dict[str, dict[str, Any]] = {
                    "grades": [{"id": grade.replace(" ", "-"), "label": grade, "renown": floor, "level": level}
                               for grade, floor, level in _FUTURE_GRADES]},
         "words": {"broker": "fixer", "keeper": "fixer", "job": "gig", "jobs": "gigs", "board": "gig list",
-                  "grade": "street cred", "renown": "cred", "join": "get on the books with", "member": "on the books",
-                  "report": "ping"},
+                  "grade": "street cred", "renown": "cred", "join": "sign on with", "member": "on the books",
+                  "report": "report back"},
     },
 }
 # What a word reads as where neither the broker nor its kit names it.
@@ -161,15 +161,25 @@ def at_post(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
 
 
 def keeper_here(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
-    """The first of its keepers with the hero now ("" for none); a message broker's keeper answers from anywhere."""
+    """The first of its keepers with the hero now ("" for none), one who takes the hero for somebody else after the
+    rest (stealth-and-intrigue.md, 7); a message broker's keeper answers from anywhere."""
     from app.apps.rpg.rules import routines
+    from app.apps.rpg.rules.intrigue.gate import known_first
 
     if channel(row) == "message":
         return next(iter(keepers(row)), "")
     at, present = routines.present_now(simulation)
     if at != routines.hero_location(simulation):
         return ""
-    return next((npc for npc in keepers(row) if npc in present), "")
+    return next((npc for npc in known_first(simulation, keepers(row)) if npc in present), "")
+
+
+def stranger_to(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
+    """Why the keeper here won't do for the hero what they do for a member: they take them for somebody else
+    (stealth-and-intrigue.md, 7). "" for one who knows the hero, for nobody here, and by message, where nobody is seen."""
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
+    return "" if channel(row) == "message" else only_knows(simulation, keeper_here(simulation, row))
 
 
 def households_of(world: Mapping[str, Any]) -> dict[str, int]:

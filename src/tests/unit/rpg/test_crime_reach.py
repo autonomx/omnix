@@ -54,6 +54,13 @@ def _key(attempt, wanted) -> tuple[str, object]:
     raise AssertionError("no such roll in 200 keys")
 
 
+def test_from_a_watch_house_they_are_there_in_seven_tenths_of_the_time(monkeypatch) -> None:
+    from app.apps.rpg.rules.places import standing
+
+    monkeypatch.setattr(standing, "stands_at", lambda _sim, place, kind, day=None: (place, kind) == (FLAGON, "watch_house"))
+    assert reach.on_duty(_sim(_wanted(_at(FLAGON, present=(TOMAS,)))), TOWN, FLAGON) == [(4, ALDRIC)]
+
+
 def test_a_call_with_no_guard_here_raises_an_alert_and_the_watch_arrives_on_the_tick() -> None:
     doc = _wanted(_at(FLAGON, present=(TOMAS,)))
     sim = _sim(doc)
@@ -132,7 +139,14 @@ def test_the_cells_hold_the_hero_their_things_and_let_them_out_when_served() -> 
     sim = _sim(doc)
     assert sim["player_state"]["location_id"] == SQUARE and not sim["player_state"]["inventory_state"]["items"]
     assert [row["item_id"] for row in sim["law"][LB.HELD]] == before
-    assert [key for key, _ in dealings.choices(sim)] == ["law:wait_day", "law:serve", "law:pick_lock", "law:slip_out"]
+    assert [key for key, _ in dealings.choices(sim)] == [
+        "law:wait_day", "law:serve", "law:pick_lock", "law:slip_out",
+        "law:persuade_turnkey", "law:deceive_turnkey"]  # whoever has the keys can be talked to (stealth-and-intrigue.md, 14)
+    starved = {**sim, "survival": {**(sim.get("survival") or {}), "enabled": True, "hunger": 82, "thirst": 10,
+                                   "fatigue": 70}}
+    [fed] = [change for change in dealings.deal(starved, "law:serve", turn_key="t2").changes
+             if isinstance(change, c.NeedsChanged)]  # plain food, water and the floor
+    assert (fed.hunger, fed.thirst, fed.fatigue) == (cells.KEPT_AT - 82, 0, cells.KEPT_AT - 70)
     served = dealings.deal(sim, "law:serve", turn_key="t2")
     assert served.minutes == jailed.hours * 60 and not served.refused
     doc["simulation_state"]["environment"]["absolute_minutes"] += served.minutes
@@ -185,6 +199,20 @@ def test_turning_yourself_in_confesses_and_the_watch_here_arrests() -> None:
     identified = [change for change in dealt.changes if isinstance(change, c.OffenceIdentified)]
     assert [change.how for change in identified] == ["confessed"]
     assert any(isinstance(change, c.CombatAdvanced) for change in dealt.changes)
+
+
+def test_with_nobody_of_the_watch_here_a_surrender_is_read_and_refused_with_the_reason() -> None:
+    doc = _wanted(_at(FLAGON))
+    sim = _sim(doc)
+    assert reach.here_now(sim, TOWN) == []
+    assert ("law:confess", "Turn yourself in") in dealings.readable(sim)
+    assert not {"law:confess", "law:pay"} & {key for key, _ in dealings.choices(sim)}  # no card for it
+    for target, said in (("law:confess", "There is nobody of the watch here to give yourself up to."),
+                         ("law:pay", "There is nobody of the watch here to take your fines.")):
+        dealt = dealings.deal(sim, target, turn_key="t1")
+        assert dealt.refused and dealt.lines == [said] and dealt.changes == []
+    clear = _sim(_at(FLAGON))
+    assert dealings.readable(clear) == dealings.choices(clear)  # nothing to give oneself up for
 
 
 def _arrested(doc: dict) -> dict:

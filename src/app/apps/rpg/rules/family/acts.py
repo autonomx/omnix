@@ -13,9 +13,11 @@ family.md, sections 6 to 8). Pure; code decides every answer.
   the family pace's term (Q-386).
 - **adopt** / **foster** (Q-385): a child of the world with no living parent (adopt) or whose parents live (foster),
   with a home; their care begins at the home.
+- **meal** / **bed** (Q-1079): food or a bed for a hero in need, from family or a close friend (``family/help.py``).
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -26,6 +28,7 @@ from app.apps.rpg.foundation.state.changes import (
     ChildExpected, ClosenessChanged, HomeSet, KinTied, MarriageEnded, MemoryNoted, RegardChanged, StateChange, Wed,
 )
 from app.apps.rpg.rules.player.requests import RequestOutcome
+from app.apps.rpg.rules.wording import sentence
 
 TERM_DAYS = {"brisk": 60, "lifelike": 270}  # a season at Brisk, nine months at Lifelike (Q-386)
 LEAVER_COST, KIN_LEAVER_COST = -10, -5
@@ -223,6 +226,7 @@ def set_home(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
 
 def keep_home(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     from app.apps.rpg.foundation.state.changes import CompanionLeft
+    from app.apps.rpg.rules.health.effects import abed
     from app.apps.rpg.rules.routines import companions
 
     name, home = _name(simulation, npc_id), home_of(simulation)
@@ -230,6 +234,8 @@ def keep_home(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
         return _no("You have no home for anyone to keep.")
     if K.current_partner(simulation, K.HERO) != npc_id:
         return _no(f"{name} is not your partner, to keep your home.")
+    if npc_id in companions(simulation) and abed(simulation, npc_id):  # disease-and-medicine.md, section 8
+        return _no(f"{name} is gravely ill, and can't leave your party like this.")
     made: list[StateChange] = [HomeSet(home={**home, "keeper": npc_id})]
     if npc_id in companions(simulation):
         made.insert(0, CompanionLeft(npc_id=npc_id, reason="dismissed", home_id=_s(home.get("place"))))
@@ -310,6 +316,12 @@ BLOOD_PRICE_DAYS = 20  # a blood price, in days of the settlement's wage
 TALK_ROUND_TRUST, TALK_ROUND_AFFECTION = -20, 40
 
 
+def _coin(simulation: Mapping[str, Any], amount: int) -> str:
+    from app.apps.rpg.rules.economy import currency
+
+    return currency.say(_d(_sections.world_model_of(simulation)), amount)
+
+
 def _wage(simulation: Mapping[str, Any], settlement: str) -> int:
     from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.economy.property import day_wage
@@ -331,6 +343,22 @@ def name_child(simulation: Mapping[str, Any], npc_id: str, words: str) -> Reques
     return RequestOutcome([ChildNamed(npc_id=npc_id, name=name)], [f"You name your child {name}."], minutes=0)
 
 
+_CARER_SOUGHT = re.compile(
+    r"\b(?:hire|pay|engage|take on)\b (?:for |us |me )?(?:(?:some(?:one|body)|a (?:hand|person|woman|man|neighbou?r)|help)\b.*\b(?:look after"
+    r"|mind|watch|care for|take care of|sit with)\b|an? (?:\w+ )?(?:carer|nurse(?:maid)?|nanny|minder|child[- ]?minder|sitter)\b)", re.I)
+
+
+def carer_sought(simulation: Mapping[str, Any], text: str) -> str:
+    """The child of the hero's care a line would hire somebody, unnamed, to look after ("I want to hire someone to look
+    after Marrow"): the one it names, else any; "" when it is no such line or there is no child or home."""
+    care = sorted(_d(K.family_of(simulation).get("care")))
+    if not care or not home_of(simulation) or not _CARER_SOUGHT.search(text):
+        return ""
+    called = {child: _s(_d(K.people(simulation).get(child)).get("name")).casefold().split() for child in care}
+    said = set(re.findall(r"[^\W_]+", text.casefold()))
+    return next((child for child in care if called[child] and called[child][0] in said), care[0])
+
+
 def hire_carer(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     from app.apps.rpg.foundation.state.changes import CarerSet
 
@@ -348,10 +376,11 @@ def hire_carer(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
         if (_trust(simulation, npc_id) or 0) < CARER_TRUST:
             return RequestOutcome(lines=[f"{name} will not look after your children: they don't trust you."])
     if carer_id in _d(K.family_of(simulation).get("carers")):
-        return _no(f"{name.capitalize()} looks after your children already.")
+        return _no(f"{sentence(name)} looks after your children already.")
     return RequestOutcome([CarerSet(carer_id=carer_id, carer={"since": K.today(simulation), "wage": wage,
                                                               "settlement": settlement, "named": carer_id == npc_id})],
-                          [f"{name.capitalize()} will look after your children while you are away, for a weekly wage."])
+                          [f"{sentence(name)} will look after your children while you are away, for "
+                           f"{_coin(simulation, wage) if wage else 'a weekly wage'}{' a week' if wage else ''}."])
 
 
 def end_carer(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
@@ -490,6 +519,15 @@ def act(simulation: Mapping[str, Any], npc_id: str, what: str, *, second: str = 
         return _no(f"{_name(simulation, npc_id)} is a child.")
     if what in ("wed", "adopt", "foster") and not _present(simulation, npc_id):
         return _no(f"{_name(simulation, npc_id)} is not here.")
+    from app.apps.rpg.rules.intrigue.gate import only_knows
+
+    stranger = only_knows(simulation, npc_id) if _present(simulation, npc_id) else ""
+    if stranger and not what.startswith("name"):  # a name is given to a child, and asks nobody
+        return _no(stranger)
+    if what in ("meal", "bed"):  # what those close to the hero give them in need (family/help.py)
+        from app.apps.rpg.rules.family import help as family_help
+
+        return family_help.ask(simulation, npc_id, what)
     if what == "wed":
         return wed(simulation, npc_id)
     if what == "end_marriage":

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import replace
-from typing import Any, Mapping, Sequence
+from typing import Any, Collection, Mapping, Sequence
 
 from app.security.tenant_context import current_tenant
 from app.persistence.unit_of_work import unit_of_work
@@ -29,7 +29,7 @@ from .play_section_publication import (
     authored_play_sections,
     merge_authored_play_sections,
     names_prices,
-    play_sections_hash,
+    publication_hash,
 )
 from .library_service import read_world_detail
 from .library_service import start_world_library_generation
@@ -386,7 +386,8 @@ def _publish_repaired_world(
         from .approved_inventions import approved_inventions
 
         revision, release = merge_authored_play_sections(revision, release, authored_play_sections(world),
-                                                         approved_inventions(world), priced=names_prices(world))
+                                                         approved_inventions(world), priced=names_prices(world),
+                                                         world=world)
         compiled = WorldGenerationPublication(
             world_revision=revision,
             world_release=release,
@@ -457,9 +458,14 @@ def repair_world_for_launch(
     *,
     scenario_id: str,
     starting_location_id: str,
+    protagonist_options: Sequence[Mapping[str, Any]] = (),
     database: Any | None = None,
+    starting_kit: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Repair canon, materialize starter maps, and repin the selected scenario."""
+    """Repair canon, materialize starter maps, and repin the selected scenario. ``protagonist_options`` are the opening's
+    own heroes, for a scenario published for the first time: a later revision keeps those of the one before.
+    ``starting_kit`` is what the opening's own entry gives the hero (``opening_starting_kit``), put over what the
+    scenario gave before."""
 
     if not scenario_id.strip():
         raise ValueError("world_launch_repair_scenario_required")
@@ -494,7 +500,7 @@ def repair_world_for_launch(
     promotion = _existing_ready_promotion(
         world_id,
         starting_location_id=starting_location_id,
-        play_sections=play_sections_hash(authored_play_sections(world)),
+        play_sections=publication_hash(authored_play_sections(world), world),
         database=database,
         topic_rows=topic_rows,
     )
@@ -531,12 +537,15 @@ def repair_world_for_launch(
         raise ValueError("world_launch_repair_map_certification_failed")
 
     previous_document = dict(revisions[0].get("document") or {}) if revisions else {}
+    previous_resources = dict(previous_document.get("starting_resources") or {})
+    resources = {**previous_resources, **(starting_kit or {})}
     if (
         revisions
         and int(previous_document.get("world_revision") or 0) == promoted_revision
         and int(previous_document.get("compatible_release") or 0) == promoted_release
         and str(previous_document.get("starting_location_id") or "")
         == starting_location_id
+        and resources == previous_resources
     ):
         return {
             "ok": True,
@@ -559,8 +568,8 @@ def repair_world_for_launch(
         "starting_location_id": starting_location_id,
         "activated_conflict_ids": list(previous_document.get("activated_conflict_ids") or ()),
         "initial_npc_ids": list(previous_document.get("initial_npc_ids") or ()),
-        "protagonist_options": list(previous_document.get("protagonist_options") or ()),
-        "starting_resources": dict(previous_document.get("starting_resources") or {}),
+        "protagonist_options": list(previous_document.get("protagonist_options") or protagonist_options),
+        "starting_resources": resources,
         "opening_seed_ids": list(previous_document.get("opening_seed_ids") or ()),
         "map_initialization": list(previous_document.get("map_initialization") or ()),
         "content_hash": "",
@@ -594,6 +603,67 @@ def _opening_scenario_id(
     return f"scenario:{safe_bundle_segment(world_id)}:{opening_id.split(':')[-1]}"
 
 
+def opening_starting_kit(opening: Mapping[str, Any], known_ids: Collection[str]) -> dict[str, Any]:
+    """What an opening's lore entry gives the hero (its ``starting_kit``), as a scenario's ``starting_resources`` hold
+    it: ``equipment`` (slot, item and the level it was made at), ``inventory`` and ``currency``. Only what the entry
+    names is here, and a row whose item the world hasn't got (``known_ids``; the engine's own kit is ``kit:``) is left
+    out."""
+    raw = opening.get("starting_kit")
+    if not isinstance(raw, Mapping):
+        return {}
+
+    def number(value: Any, least: int) -> int:
+        return max(least, int(value)) if isinstance(value, (int, float)) and not isinstance(value, bool) else least
+
+    def rows(name: str) -> list[tuple[str, Mapping[str, Any]]]:
+        listed = raw.get(name)
+        found = [(str(row.get("id") or "").strip(), row) for row in (listed if isinstance(listed, list) else ())
+                 if isinstance(row, Mapping)]
+        return [(item_id, row) for item_id, row in found if item_id.startswith("kit:") or item_id in known_ids]
+
+    kit: dict[str, Any] = {}
+    if equipment := [{"slot": str(row.get("slot") or "").strip() or "Gear", "id": item_id,
+                      **({"level": number(row["level"], 1)} if row.get("level") else {})}
+                     for item_id, row in rows("equipment")]:
+        kit["equipment"] = equipment
+    if inventory := [{"id": item_id, "quantity": number(row.get("quantity"), 1)} for item_id, row in rows("inventory")]:
+        kit["inventory"] = inventory
+    coins = raw.get("currency")
+    if currency := {coin: number(coins.get(coin), 0) for coin in ("gold", "silver", "copper") if coins.get(coin)
+                    } if isinstance(coins, Mapping) else {}:
+        kit["currency"] = currency
+    return kit
+
+
+def _lore_openings(detail: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    """The opening entries a world's lore keeps, in either list the editor writes them to (EV-6)."""
+    contents = [topic.get("content") for topic in detail.get("topics") or ()
+                if str(topic.get("topic_id") or "") == "opening_scenarios"]
+    return [entity for content in contents if isinstance(content, Mapping)
+            for key in ("entities", "opening_scenarios") for entity in content.get(key) or () if isinstance(entity, Mapping)]
+
+
+def _starting_kits(detail: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """What each opening entry of a world gives its hero, by the entry's id."""
+    known_ids = {str(entity.get("id") or "") for topic in detail.get("topics") or ()
+                 if isinstance(topic.get("content"), Mapping)
+                 for listed in topic["content"].values() if isinstance(listed, list)
+                 for entity in listed if isinstance(entity, Mapping)}
+    return {str(opening.get("id") or "").strip(): opening_starting_kit(opening, known_ids)
+            for opening in _lore_openings(detail)}
+
+
+def scenario_starting_kits(world_id: str, *, database: Any | None = None) -> dict[str, dict[str, Any]]:
+    """What each scenario made from an opening entry gives its hero as the entry now says, by the scenario's id."""
+    kits = _starting_kits(read_world_detail(world_id, database=database))
+    context = current_tenant()
+    with unit_of_work(database) as work:
+        made_from = {str(row.get("id") or ""): str(dict(row.get("metadata") or {}).get("source_opening_entity_id") or "")
+                     for row in work.world_library.iter_scenarios(context, world_id=world_id)}
+        work.rollback()
+    return {scenario_id: kits[opening_id] for scenario_id, opening_id in made_from.items() if kits.get(opening_id)}
+
+
 def prepare_opening_scenarios_for_launch(
     world_id: str,
     *,
@@ -608,15 +678,8 @@ def prepare_opening_scenarios_for_launch(
     """
     detail = read_world_detail(world_id, database=database)
     require_adopted_if_shared(dict(detail.get("world") or {}))
-    openings: list[Mapping[str, Any]] = []
-    for topic in detail.get("topics") or ():
-        if str(topic.get("topic_id") or "") != "opening_scenarios":
-            continue
-        content = raw_content if isinstance(raw_content := topic.get("content"), Mapping) else {}
-        openings.extend(  # the entries the topic keeps, in either list the editor writes them to (EV-6)
-            entity for key in ("entities", "opening_scenarios") for entity in content.get(key) or ()
-            if isinstance(entity, Mapping)
-        )
+    openings = _lore_openings(detail)
+    kits = _starting_kits(detail)
     if not openings:
         raise ValueError("world_opening_scenarios_not_found")
 
@@ -682,7 +745,8 @@ def prepare_opening_scenarios_for_launch(
                     world_id=world_id,
                     title=title,
                     description=str(opening.get("description") or opening.get("short_summary") or ""),
-                    metadata={"source_opening_entity_id": opening_id, "materialized_from": "opening_scenarios"},
+                    metadata={"source_opening_entity_id": opening_id, "materialized_from": "opening_scenarios",
+                              **({"recommended": opening["recommended"]} if opening.get("recommended") else {})},
                 ),
                 database=database,
             )
@@ -690,7 +754,9 @@ def prepare_opening_scenarios_for_launch(
             world_id,
             scenario_id=scenario_id,
             starting_location_id=starting_location_id,
+            protagonist_options=[row for row in opening.get("protagonist_options") or () if isinstance(row, Mapping)],
             database=database,
+            starting_kit=kits.get(opening_id),
         )
         prepared.append({"scenario_id": scenario_id, "title": title, "result": result})
     if not prepared:

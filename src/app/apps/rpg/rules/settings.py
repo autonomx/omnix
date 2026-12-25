@@ -115,11 +115,21 @@ SETTINGS: tuple[Setting, ...] = (
             "Whether your shots are counted. Counted: a bow uses up an arrow a shot, and a thrown weapon itself. Not "
             "counted: nothing is used up, and no ability needs a weapon that shoots.",
             (Option("not_counted", "Not counted", 0), Option("counted", "Counted", 1)), default="counted"),
+    # Powers.md, 13: the world's own risks, never its laws nor how a power is found.
+    Setting("power_dangers", "fights", "Dangers of power",
+            "Whether what powers risk in this world can happen: one that turns on its user, a trail its owner follows, "
+            "health paid for power you haven't got. None: a power costs what it costs, and nothing more.",
+            (Option("none", "None", 0), Option("as_the_world_says", "As the world says", 1)), default="as_the_world_says"),
     Setting("prices", "economy", "Prices", "What sellers ask, before haggling, trust and scarcity move it.",
             (Option("low", "Low", 85), Option("normal", "Normal", 100), Option("high", "High", 125))),
     Setting("experience", "economy", "Experience", "How much experience quests, fights, discoveries and tries pay.",
             (Option("slow", "Slow", 50), Option("normal", "Normal", 100), Option("fast", "Fast", 150),
              Option("very_fast", "Very fast", 200)), harder=-1),
+    # Leisure.md, 2.8: a taste, not a difficulty.
+    Setting("coin_wagers", "economy", "Coin wagers",
+            "Whether games can be played for coin. Off: people play for nothing, contests ask no fee and pay no coin, and "
+            "there is no cheating.",
+            (Option("off", "Off", 0), Option("on", "On", 1)), default="on", harder=0),
     Setting("checks", "economy", "Check difficulty",
             "How hard a try is: persuading, sneaking, climbing, picking a lock, searching.",
             (Option("easy", "Easy", -2), Option("normal", "Normal", 0), Option("hard", "Hard", 2))),
@@ -152,6 +162,13 @@ SETTINGS: tuple[Setting, ...] = (
             "Turbulent, more of them, and rulers' standing rests lower.",
             (Option("calm", "Calm", 0), Option("usual", "Normal", 100), Option("turbulent", "Turbulent", 150)),
             default="usual", harder=0),
+    # Building-and-places.md, 10.2 (Q-956): how much settlements change by themselves. Not a difficulty.
+    Setting("settlements_develop", "world", "Settlements develop",
+            "How much towns and villages change by themselves: how fast they grow and shrink, what their "
+            "councils build, and how often a fire breaks out. Whatever burns or falls is repaired either way. Off: none of "
+            "these, and no fire but the game master's.",
+            (Option("off", "Off", 0), Option("slow", "Slow", 50), Option("normal", "Normal", 100)),
+            default="normal", harder=0),
     # Weather-and-seasons.md, 2.6 (Q-270, Q-282): how much the weather does. Off: described, changing no figure; the
     # calendar's rules (daylight, seasons) stay on either way. A campaign without it reads Off; a new game takes the
     # wizard's difficulty (``preset``).
@@ -161,6 +178,19 @@ SETTINGS: tuple[Setting, ...] = (
             "weather is only described. Darkness and the seasons count either way.",
             (Option("off", "Off", 0), Option("mild", "Gentle", 50), Option("normal", "Normal", 100),
              Option("harsh", "Harsh", 150)), default="off"),
+    # Disease-and-medicine.md, section 11 (Q-502): a campaign made before it reads Off; a new game takes it from its
+    # difficulty (``preset``).
+    Setting("sickness", "world", "Sickness",
+            "How much illness and lasting injury there is: outbreaks in towns, wounds that fester, broken bones that "
+            "take weeks to mend. Off: only the short upset of bad food or water.",
+            (Option("off", "Off", 0), Option("mild", "Mild", 50), Option("normal", "Normal", 100),
+             Option("harsh", "Harsh", 150)), default="off"),
+    # Living-nature.md, section 4 (Q-1026): a campaign made before it reads Off; a new game takes it from its difficulty.
+    Setting("floods_and_wildfires", "world", "Floods and wildfires",
+            "How often rivers rise and dry country burns near you. Each gives a day's warning, closes roads while it "
+            "lasts and drives creatures out of their grounds.",
+            (Option("off", "Off", 0), Option("rare", "Rare", 50), Option("normal", "Normal", 100),
+             Option("often", "Often", 200)), default="off"),
     Setting("traveller_encounters", "road", "Travellers",
             "How often you meet travellers in the wild: a pedlar with wares, pilgrims, a courier.", _FREQUENCY,
             harder=0),
@@ -175,6 +205,19 @@ SETTINGS: tuple[Setting, ...] = (
             "How fast a story's adversary moves while you leave its current part untouched. Waits: never.",
             (Option("waits", "Waits", NEVER), Option("slow", "Slow", 3), Option("normal", "Normal", 2),
              Option("fast", "Fast", 1)), harder=-1),
+    Setting("story_depth", "world", "How deep stories go",
+            "Some quests are a question with another one under it. Kept short, each stops at its first answer.",
+            (Option("deep", "As deep as they go", 1), Option("short", "Keep them short", 0)),
+            default="deep", harder=0),
+    Setting("written_layers", "world", "Deeper questions written in play",
+            "The game master may write what lies under a quest's last answer, when you take it up.",
+            (Option("off", "Off", 0), Option("on", "On", 1)), default="off", harder=0, advanced=True,
+            hint="An experiment: what it writes is uneven"),
+    # life-stories.md, 7: it needs the ambitions on as well, which the rule asks (the panel hides it beside one only)
+    Setting("life_stories", "world", "Life stories",
+            "One person's story, told in chapters as things turn out for them. Needs the world's people to have plans "
+            "and ambitions.",
+            (Option("off", "Off", 0), Option("on", "On", 1)), default="on", harder=0, while_on="undertakings"),
     # Q-68, Q-73: how many memories of the hero each person keeps (memory.md); lowering it drops nothing until that
     # person next gains a memory. Not a difficulty: a hardcore campaign may change it either way.
     Setting("memory_per_person", "world", "How much each person remembers of you",
@@ -350,8 +393,9 @@ _LETHALITY = {"safe": {"damage_taken": "gentle"}, "deadly": {"damage_taken": "de
 _ACTIVITY = {"quiet": {"world_activity": "quiet"}, "living_world": {"world_activity": "busy"}}
 
 
-# A new game's weather by its difficulty (weather-and-seasons.md, 2.6); a campaign made before it reads Off.
+# A new game's weather and sickness by its difficulty (weather-and-seasons.md, 2.6); a campaign made before it reads Off.
 _WEATHER = {"story": "mild", "normal": "normal", "harsh": "harsh"}
+_DISASTERS = {"story": "rare", "normal": "normal", "harsh": "often"}
 
 
 def preset(*, difficulty: str = "normal", economy: str = "normal", lethality: str = "normal",
@@ -360,7 +404,9 @@ def preset(*, difficulty: str = "normal", economy: str = "normal", lethality: st
     which takes its weather from the difficulty, its talk around the hero at Normal and the world's lives On (an older
     campaign given its settings by an upgrade keeps them Off)."""
     weather = ({"weather": _WEATHER.get(difficulty, "normal"), "ambient_talk": "normal", "world_lives": "on",
-                "customs_faith": "usual", "ambitions": "on", "people_change": "usual"}
+                "customs_faith": "usual", "ambitions": "on", "people_change": "usual",
+                "sickness": _WEATHER.get(difficulty, "normal"),
+                "floods_and_wildfires": _DISASTERS.get(difficulty, "normal")}
                if new_game else {})
     return {**DEFAULTS, **_DIFFICULTY.get(difficulty, {}), **_ECONOMY.get(economy, {}),
             **_LETHALITY.get(lethality, {}), **_ACTIVITY.get(world_activity, {}), **weather}
@@ -396,6 +442,16 @@ def end_turn(simulation: Mapping[str, Any]) -> str:
 def ammunition_counted(simulation: Mapping[str, Any]) -> bool:
     """Whether the hero's shots are counted (ammunition.md, 9)."""
     return settings(simulation)["ammunition"] == "counted"
+
+
+def power_dangers(simulation: Mapping[str, Any]) -> bool:
+    """Whether a power's risks can happen (powers.md, 13)."""
+    return settings(simulation)["power_dangers"] != "none"
+
+
+def coin_wagers(simulation: Mapping[str, Any]) -> bool:
+    """Games and contests are played for coin (leisure.md, 2.8)."""
+    return settings(simulation)["coin_wagers"] == "on"
 
 
 def family_on(simulation: Mapping[str, Any]) -> bool:
@@ -475,6 +531,21 @@ def people_change(simulation: Mapping[str, Any]) -> str:
 def social(simulation: Mapping[str, Any]) -> bool:
     """Whether the world's people have lives with each other (social-life.md, section 10)."""
     return settings(simulation)["social"] == "on"
+
+
+def story_depth(simulation: Mapping[str, Any]) -> str:
+    """``deep``, or ``short``: a quest's first question only, and no loose ends (deep-quests.md, 8)."""
+    return settings(simulation)["story_depth"]
+
+
+def written_layers(simulation: Mapping[str, Any]) -> bool:
+    """Whether a quest's deeper layers may be written in play (deep-quests.md, 5; off until Q-843 is answered)."""
+    return settings(simulation)["written_layers"] == "on"
+
+
+def life_stories(simulation: Mapping[str, Any]) -> bool:
+    """Whether a life story may open (life-stories.md, section 7); see ``rules/life_stories/turns.on``."""
+    return settings(simulation)["life_stories"] == "on"
 
 
 def crime_among_people(simulation: Mapping[str, Any]) -> bool:
@@ -610,7 +681,7 @@ def catalog(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 
 __all__ = ["CUSTOM", "NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "PRESETS", "SETTINGS", "Changed", "Choice", "Option", "Preset", "Setting",
-           "amount", "family_on", "story_pace_days",
+           "amount", "coin_wagers", "family_on", "story_pace_days",
            "catalog", "change", "check_shift", "companions_can_die", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "romance_on", "scaled",
            "settings", "undertakings", "crime_among_people", "ambitions", "social",
-           "your_character", "people_change"]
+           "your_character", "people_change", "story_depth", "written_layers", "life_stories"]

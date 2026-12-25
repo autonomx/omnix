@@ -20,6 +20,7 @@ const actionIcons: Record<string, string> = {
   drop: '⬇️',
   sell: '🪙',
   hand: '🤝',
+  read: '📜',
 };
 
 /** The selected item: what the world says of it, and what the hero can do with it. */
@@ -137,6 +138,12 @@ function ItemDetailCard({ detail }: { detail: RpgItemDetailPreview }) {
             <dd>{property.gives}{property.full && card.fullLevel ? ` (${property.full} at level ${card.fullLevel})` : ''}</dd>
           </div>
         ))}
+        {card?.madeFor ? (
+          <div>
+            <dt>For</dt>
+            <dd>{card.madeFor}</dd>
+          </div>
+        ) : null}
         {card?.material ? (
           <div>
             <dt>Made of</dt>

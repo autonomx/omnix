@@ -25,13 +25,13 @@ from app.apps.rpg.foundation.state.changes import AspirationMoved, StateChange
 from app.apps.rpg.rules.aspirations import lessons as L
 from app.apps.rpg.rules.aspirations import nature as N
 from app.apps.rpg.rules.aspirations import trades as T
+from app.apps.rpg.rules.health.healers import is_healer
 
 PERSON_DAYS = 120
 SETTLEMENT_DAYS = 300
 SETTLEMENT_LEAST = 5
 EVENING = 18
-NEEDED = {"healing": re.compile(r"\b(healer|physician|apothecar|herbal|medic|surgeon|doctor)", re.I),
-          "mending": re.compile(r"\b(smith|tinker|mender|repair|cobbler|wright)", re.I),
+NEEDED = {"mending": re.compile(r"\b(smith|tinker|mender|repair|cobbler|wright)", re.I),
           "officiating": re.compile(r"\b(priest|priestess|officiant|cleric|celebrant|chaplain)", re.I)}
 
 
@@ -84,31 +84,37 @@ def settlement_due(simulation: Mapping[str, Any], settlement: str, day: int) -> 
 
 
 def person_due(simulation: Mapping[str, Any], npc_id: str, day: int) -> bool:
-    """Whether a new direction is due for someone: never one before, or 120 days since the last was taken."""
+    """Whether a new direction is due for someone: never one before, or 120 days since the last was taken. A step of
+    a wish they began the campaign with is none (life-stories-next.md, section 3)."""
     row = N.row_of(simulation, npc_id)
-    return not row or day - int(row.get("since") or 0) >= PERSON_DAYS
+    last = int(row.get("turned", row.get("since")) or 0)
+    return not row or last < 0 or day - last >= PERSON_DAYS
 
 
 def due(simulation: Mapping[str, Any], npc_id: str, settlement: str, day: int) -> bool:
     return person_due(simulation, npc_id, day) and settlement_due(simulation, settlement, day)
 
 
+def needed_work(simulation: Mapping[str, Any], npc_id: str) -> set[str]:
+    """What someone's work gives a settlement that it can't do without: mending, officiating, healing."""
+    from app.apps.rpg.rules.occupation import role_of
+
+    role = role_of(simulation, npc_id)
+    found = {need for need, words in NEEDED.items() if words.search(role)}
+    if is_healer(simulation, npc_id):
+        found.add("healing")
+    return found
+
+
 def essential_alone(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> bool:
     """Whether they are the only one in their settlement to heal, mend or officiate (section 5)."""
-    from app.apps.rpg.rules.occupation import role_of
     from app.apps.rpg.rules.undertakings.people import residents
 
-    def does(person: str) -> set[str]:
-        role = role_of(simulation, person)
-        found = {need for need, words in NEEDED.items() if words.search(role)}
-        if T.able(simulation, person, "healing") and NEEDED["healing"].search(role):
-            found.add("healing")
-        return found
-
-    mine = does(npc_id)
+    mine = needed_work(simulation, npc_id)
     if not mine:
         return False
-    others = set().union(*(does(person) for person in residents(simulation).get(settlement) or () if person != npc_id))
+    others = set().union(*(needed_work(simulation, person) for person in residents(simulation).get(settlement) or ()
+                           if person != npc_id))
     return bool(mine - others)
 
 
@@ -138,7 +144,7 @@ def job_is_better(simulation: Mapping[str, Any], npc_id: str, of: Mapping[str, A
     return _better(simulation, of, _s(row.get("for")), _s(row.get("where")))
 
 
-def _tried(row: Mapping[str, Any], day: int) -> set[tuple[str, str]]:
+def tried_with(row: Mapping[str, Any], day: int) -> set[tuple[str, str]]:
     """The ways that still count as tried: a refusal more than 180 days old may be asked again (section 6)."""
     from app.apps.rpg.rules.aspirations.turns import recent
 
@@ -171,9 +177,10 @@ def next_need(simulation: Mapping[str, Any], npc_id: str, wish: Mapping[str, Any
             return ("", "", "") if L.has_teacher(simulation, npc_id) else ("teacher", "learn", "shopkeeping")
         return "pitch", "venture", goods
     if wants == "pass_it_on":
-        if L.pupils_of(simulation, npc_id):
+        trade = _s(of.get("trade"))  # one who learns something else from them isn't what they want
+        if L.pupils_of(simulation, npc_id, trade):
             return "", "", ""
-        return "pupil", "learn", _s(of.get("trade"))
+        return "pupil", "learn", trade
     if wants in ("make_peace", "be_forgiven"):
         return "go_between", "make_peace", _s(of.get("with"))
     if wants == "mastery":
@@ -191,16 +198,12 @@ def ways(simulation: Mapping[str, Any], npc_id: str, settlement: str, need: str,
     from app.apps.rpg.rules.aspirations.turns import goes_to_rival
     from app.apps.rpg.rules.undertakings.people import residents
 
-    tried = _tried(wish, day)
+    tried = tried_with(wish, day)
     if need == "pupil":
         found = []
         for pupil in residents(simulation).get(settlement) or ():
-            wanted = N.aspiration_of(simulation, pupil)
-            if (pupil == npc_id or ("pupil", pupil) in tried or T.able(simulation, pupil, about)
-                    or L.has_teacher(simulation, pupil) or _s(wanted.get("wants")) != "learn_trade"
-                    or _s(_d(wanted.get("of")).get("trade")) not in ("", about)):
-                continue
-            found.append((about, [pupil]))
+            if pupil != npc_id and ("pupil", pupil) not in tried and L.wants_it(simulation, pupil, about):
+                found.append((about, [pupil]))
         return found
     if need == "go_between":
         from app.apps.rpg.rules.undertakings.kinds.make_peace import between
@@ -228,10 +231,10 @@ def candidates(simulation: Mapping[str, Any], npc_id: str, settlement: str, day:
     """What someone may begin today for their aspiration: (the need as a trouble-like row, the kind, its ways)."""
     from app.apps.rpg.rules.settings import ambitions
 
-    if not ambitions(simulation):
+    if not ambitions(simulation) or N.paused(simulation, npc_id):
         return []
     wish = N.aspiration_of(simulation, npc_id)
-    if not wish or _s(wish.get("state")) != "pursued" or room(simulation, npc_id) is None:
+    if not wish or _s(wish.get("state")) != "pursued" or wish.get("asking") or room(simulation, npc_id) is None:
         return []
     if not wish.get("kept"):
         of = N.of_for(simulation, npc_id, _s(wish.get("wants")), wish.get("of"), day)
@@ -266,5 +269,5 @@ def acting(simulation: Mapping[str, Any], row: Mapping[str, Any], kind: str, set
                             replaces=room(simulation, npc_id, pending) or "", keep_past=keep_past(simulation, npc_id), day=day)]
 
 
-__all__ = ["PERSON_DAYS", "SETTLEMENT_DAYS", "acting", "adults", "candidates", "due", "essential_alone",
-           "job_is_better", "keep_past", "met", "next_need", "person_due", "room", "settlement_due", "ways"]
+__all__ = ["PERSON_DAYS", "SETTLEMENT_DAYS", "acting", "adults", "candidates", "due", "essential_alone", "needed_work",
+           "job_is_better", "keep_past", "met", "next_need", "person_due", "room", "settlement_due", "tried_with", "ways"]

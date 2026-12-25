@@ -1,5 +1,5 @@
 """The hero's livelihood (docs/rpg/design/world-economy.md, section 13): work for an employer here, gathering at a
-site, and bounties paid from a treasury. Pure.
+site (its own module), and bounties paid from a treasury. Pure.
 
 - **Work** (the ``work`` mechanic): every maker of the market where the hero stands takes on a hand for up to
   ``OPENING_HOURS`` a day, and so does its treasury where it keeps a watch (repairs), each while its cash covers the
@@ -7,12 +7,13 @@ site, and bounties paid from a treasury. Pure.
   ``WORK_DAY_HOURS``, at most the level's quest band over ``QUEST_HOURS``. How the work goes (a d20 and the hero's
   better of Strength and Dexterity against a moderate difficulty) raises it by half or lowers it by a quarter. At
   most ``WORK_HOURS_A_DAY`` of paid work a day; the hours pass on the clock, and needs rise as on any day.
-- **Gathering** (a ``provision`` kind): at a mine or in a forest, a Wisdom check finds raw materials (the market good
-  of the ``materials`` group), once a day a site.
+- **Gathering** goods out of the ground is ``rules/crafts/stands.py`` (professions.md, 8).
 - **Bounties:** a pressure's quest is paid from the treasury of the settlement where it is offered; a treasury that
   can't pay its reward offers none (``bounty_payer``).
 """
 from __future__ import annotations
+
+import re
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -26,13 +27,16 @@ from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.markets import MAKER
 
 # What a maker of a group is called, as a place to work.
-WORKPLACES = {"food": "farms", "drink": "brewers", "fuel": "charcoal burners", "cloth": "weavers", "metal": "smelters",
+WORKPLACES = {"food": "growers", "drink": "brewers", "fuel": "fuel makers", "cloth": "weavers", "metal": "metalworkers",
               "timber": "woodcutters", "stone": "quarrymen", "tools": "toolmakers", "arms": "weaponsmiths",
-              "armour": "armourers", "medicine": "herbalists", "luxury": "craftsmen", "livestock": "herders",
+              "armour": "armourers", "medicine": "medicine makers", "luxury": "craftsmen", "livestock": "herders",
               "materials": "diggers"}
 COUNCIL = "council"  # the treasury's work: repairs
-GATHERED_GROUP = "materials"  # what a site yields (enemies.md: drops' materials are this group too)
-GATHER_SITES = (*F.MINE_SITES, *F.FOREST_SITES)
+_WORKPLACE_SAID = {group: re.compile(rf"\b{name.removesuffix('s')}", re.I) for group, name in WORKPLACES.items()} | {
+    "medicine": re.compile(r"\bmedicines?\b", re.I), "fuel": re.compile(r"\bfuel\b", re.I),
+    "drink": re.compile(r"\bbrewe(?:r|ry)", re.I), "cloth": re.compile(r"\bweav(?:er|ing)", re.I),
+    "stone": re.compile(r"\bquarr(?:y|ies)", re.I), "luxury": re.compile(r"\bcraftsm[ae]n\b", re.I),
+    COUNCIL: re.compile(r"\bcouncil\b|\brepairs\b", re.I)}
 
 
 def _int(value: Any) -> int:
@@ -46,17 +50,23 @@ class Outcome:
     minutes: int = 0
     refused: bool = False
     rolls: tuple[dict[str, Any], ...] = ()
+    cards: tuple[Any, ...] = ()  # answers to what a refusal asks (``places/dealings.Card``)
+    asks: tuple[dict[str, Any], ...] = ()  # a refusal that asks: the act's card, as the answer (professions.md, 6.1)
 
 
 def hourly_k(simulation: Mapping[str, Any], market: str) -> int:
     """The market's hourly wage in thousandths of the smallest coin, within the level's band (section 13)."""
+    place = _d(_d(market_trade.model_of(simulation).get("settlements")).get(market))
+    return within_band(simulation, _int(place.get("wage_k")))
+
+
+def within_band(simulation: Mapping[str, Any], wage_k: int) -> int:
+    """An hour of a day's wage ``wage_k``, at most what the hero's level earns an hour."""
     from app.apps.rpg.rules.budgets import budget
     from app.apps.rpg.rules.interactions.gear_items import hero_level
 
-    place = _d(_d(market_trade.model_of(simulation).get("settlements")).get(market))
-    wage = _int(place.get("wage_k")) // F.WORK_DAY_HOURS
     band = budget(simulation, hero_level(simulation)).quest_reward.copper.high * F.K // F.QUEST_HOURS
-    return max(1, min(wage, band))
+    return max(1, min(wage_k // F.WORK_DAY_HOURS, band))
 
 
 def worked_today(simulation: Mapping[str, Any]) -> dict[str, int]:
@@ -73,6 +83,23 @@ def _name(model: Mapping[str, Any], holder: str) -> str:
     row = _d(_d(model.get("holders")).get(holder))
     group = _s(_d(_d(model.get("goods")).get(_s(row.get("makes")))).get("group"))
     return f"the {WORKPLACES.get(group, 'workshops')}"
+
+
+NO_WORK_HERE = "There is no work to be had here; it is found in a town or a village."
+NO_HANDS_WANTED = "No one here is taking on hands today."
+
+
+def workplace_said(text: str) -> str:
+    """The workplace a line about paid work names ("four hours for the brewers"): its group, ``COUNCIL``, or ""."""
+    return next((group for group, said in _WORKPLACE_SAID.items() if said.search(text)), "")
+
+
+def _group(simulation: Mapping[str, Any], employer: str) -> str:
+    if employer.startswith(_book.TREASURY_PREFIX):
+        return COUNCIL
+    model = market_trade.model_of(simulation)
+    row = _d(_d(model.get("holders")).get(employer))
+    return _s(_d(_d(model.get("goods")).get(_s(row.get("makes")))).get("group"))
 
 
 def openings(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -99,38 +126,90 @@ def openings(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     return out
 
 
-def work(simulation: Mapping[str, Any], hours: int | None, *, turn_key: str) -> Outcome:
-    """A stretch of paid work at the opening here with the most hours left (equal ones by employer id)."""
-    from app.apps.rpg.foundation.state.changes import PurseChanged, WorkDone
+def hands_wanted(simulation: Mapping[str, Any]) -> tuple[str, ...]:
+    """Today's openings in words: who takes on hands, how long, at what wage; those with the same terms in one line."""
+    from app.apps.rpg.rules.wording import listed
+    from app.apps.rpg.rules.economy.trade import coins
+
+    terms: dict[tuple[int, int], list[str]] = {}
+    for row in sorted(openings(simulation), key=lambda row: (-row["hours"], row["employer"])):
+        terms.setdefault((row["hours"], row["hourly_k"]), []).append(row["name"])
+    return tuple(f"Hands are wanted today for {listed(names)}: {'an hour' if hours == 1 else f'{hours} hours'} of work"
+                 f"{' each' if len(names) > 1 else ''}, for about {coins(max(1, F.half_up(hourly * hours, F.K)), simulation)}."
+                 for (hours, hourly), names in terms.items())
+
+
+def told(simulation: Mapping[str, Any]) -> list[str]:
+    """What paid work there is where the hero stands, for one who asks (``hands_wanted``), or why there is none."""
+    if not market_trade.market_here(simulation):
+        return [NO_WORK_HERE]
+    lines = list(hands_wanted(simulation)) or [NO_HANDS_WANTED]
+    if hours_left_today(simulation) <= 0:
+        lines.append(f"You have already worked {F.WORK_HOURS_A_DAY} hours today; the work will have to wait for tomorrow.")
+    return lines
+
+
+def hours_left_today(simulation: Mapping[str, Any]) -> int:
+    """The whole hours of work left in the hero's day: what a trade took of it counts too (professions.md, 3.5)."""
+    from app.apps.rpg.rules.crafts.trades import HOUR, minutes_left
+
+    return minutes_left(simulation) // HOUR
+
+
+def worn_out() -> Outcome:
+    return Outcome(lines=[f"You have worked {F.WORK_HOURS_A_DAY} hours today; no one takes on a hand who can "
+                          "barely stand. Rest, and look for work tomorrow."], refused=True)
+
+
+def went(simulation: Mapping[str, Any], employer: str, turn_key: str, *skill: Mapping[str, Any]
+         ) -> tuple[int, str, dict[str, Any]]:
+    """How a stretch of work for ``employer`` goes: its rate in thousandths, the roll in words and as its die. ``skill``:
+    what else helps the hero's hands there, as a term of the roll."""
     from app.apps.rpg.rules.checks import DIFFICULTIES
     from app.apps.rpg.rules.dice import die
-    from app.apps.rpg.rules.economy.trade import coins
     from app.apps.rpg.rules.settings import check_shift
 
-    if not market_trade.market_here(simulation):
-        return Outcome(lines=["There is no work to be had here; it is found in a town or a village."], refused=True)
-    left_today = F.WORK_HOURS_A_DAY - sum(worked_today(simulation).values())
-    if left_today <= 0:
-        return Outcome(lines=[f"You have worked {F.WORK_HOURS_A_DAY} hours today; no one takes on a hand who can "
-                              "barely stand. Rest, and look for work tomorrow."], refused=True)
-    found = sorted(openings(simulation), key=lambda row: (-row["hours"], row["employer"]))
-    if not found:
-        return Outcome(lines=["No one here is taking on hands today."], refused=True)
-    opening = found[0]
-    span = max(1, min(hours or opening["hours"], opening["hours"], left_today))
     target = DIFFICULTIES["moderate"] + check_shift(simulation)
-    natural = rolls.d20(f"work.{opening['employer']}|{turn_key}").natural
-    terms = [rolls.attribute_term(simulation, "strength", "dexterity")]
+    natural = rolls.d20(f"work.{employer}|{turn_key}").natural
+    terms = [rolls.attribute_term(simulation, "strength", "dexterity"), *map(dict, skill)]
     bonus = rolls.total(terms)
     total = natural + bonus
     rate = (F.WORK_WELL_K if total >= target + 5 or natural == 20 else
             F.WORK_POORLY_K if total < target - 5 or natural == 1 else F.K)
+    roll = f"d20 {natural} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} against {target}"
+    return rate, roll, die("Work", natural, bonus=bonus, against=target, result="success" if rate >= F.K else "failure",
+                           chosen=True, terms=terms)
+
+
+def work(simulation: Mapping[str, Any], hours: int | None, *, turn_key: str, workplace: str = "") -> Outcome:
+    """A stretch of paid work at the opening here with the most hours left (equal ones by employer id), or with the
+    ``workplace`` the hero names (``workplace_said``)."""
+    from app.apps.rpg.foundation.state.changes import PurseChanged, WorkDone
+    from app.apps.rpg.rules.economy.trade import coins
+
+    if not market_trade.market_here(simulation):
+        return Outcome(lines=[NO_WORK_HERE], refused=True)
+    left_today = hours_left_today(simulation)
+    if left_today <= 0:
+        return worn_out()
+    found = sorted(openings(simulation), key=lambda row: (-row["hours"], row["employer"]))
+    if not found:
+        return Outcome(lines=[NO_HANDS_WANTED], refused=True)
+    if workplace:
+        named = [row for row in found if _group(simulation, row["employer"]) == workplace]
+        if not named:
+            asked = "the council" if workplace == COUNCIL else f"the {WORKPLACES[workplace]}"
+            return Outcome(lines=[f"{asked[0].upper()}{asked[1:]} take on no hands here today.", *hands_wanted(simulation)],
+                           refused=True)
+        found = named
+    opening = found[0]
+    span = max(1, min(hours or opening["hours"], opening["hours"], left_today))
+    rate, roll, rolled = went(simulation, opening["employer"], turn_key)
     book = market_trade.book_of(simulation)
     pay = min(_book.cash_of(book, opening["employer"]),
               max(1, F.half_up(opening["hourly_k"] * span * rate, F.K * F.K)))
     how = {F.WORK_WELL_K: "the work goes well, and you are paid more",
            F.WORK_POORLY_K: "the work goes badly, and you are paid less"}.get(rate, "")
-    roll = f"d20 {natural} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} against {target}"
     lines = [f"You work {span} hour{'s' if span != 1 else ''} for {opening['name']} ({roll})"
              + (f"; {how}" if how else "") + f". You earn {coins(pay, simulation)}."]
     if span < (hours or 0):
@@ -140,55 +219,7 @@ def work(simulation: Mapping[str, Any], hours: int | None, *, turn_key: str) -> 
         changes=[WorkDone(employer_id=opening["employer"], hours=span, day=market_trade.today(simulation)),
                  PurseChanged(delta_copper=pay, reason=f"worked for {opening['name']}",
                               counterparty=opening["employer"])],
-        lines=lines, minutes=span * 60,
-        rolls=(die("Work", natural, bonus=bonus, against=target,
-                   result="success" if rate >= F.K else "failure", chosen=True, terms=terms),))
-
-
-def gather(simulation: Mapping[str, Any], *, turn_key: str, now: int) -> Outcome:
-    """Raw materials gathered at a mine or in a forest (section 13): a Wisdom check, two hours, once a day a site."""
-    from app.apps.rpg.foundation.state.changes import Foraged
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.checks import DIFFICULTIES
-    from app.apps.rpg.rules.dice import die
-    from app.apps.rpg.rules.economy.markets import GOODS_PREFIX, derived_good
-    from app.apps.rpg.rules.interactions.gear_items import make
-    from app.apps.rpg.rules.settings import check_shift
-    from app.apps.rpg.rules.survival import body_of, land_of
-    from app.apps.rpg.foundation.state import access as _sections
-
-    here = routines.hero_location(simulation)
-    world = _d(_sections.world_model_of(simulation))
-    site = _s(land_of(_d(_d(world.get("locations")).get(here))).get("site"))
-    if site not in GATHER_SITES:
-        return Outcome(lines=["There is nothing here to gather but what you could forage; materials are dug at a "
-                              "mine or cut in a forest."], refused=True)
-    day = now // routines.MINUTES_PER_DAY
-    searched = _d(body_of(simulation)["foraged"].get(here))
-    if _int(searched.get("day")) == day and _int(searched.get(GATHERED_GROUP)) >= 1:
-        return Outcome(lines=["You have gathered here already today; there is no more to take until tomorrow."],
-                       refused=True)
-    target = DIFFICULTIES["moderate"] + check_shift(simulation)
-    natural = rolls.d20(f"gather.{here}|{turn_key}").natural
-    terms = [rolls.attribute_term(simulation, "wisdom")]
-    bonus = rolls.total(terms)
-    total = natural + bonus
-    found = total >= target or natural == 20
-    units = (F.GATHER_UNITS + 1 if total >= target + 5 or natural == 20 else F.GATHER_UNITS) if found else 0
-    roll = f"d20 {natural} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} against {target}"
-    changes: list[Any] = [Foraged(location_id=here, day=day, kind=GATHERED_GROUP)]
-    shown = (die("Gather", natural, bonus=bonus, against=target, result="success" if found else "failure",
-                 chosen=True, terms=terms),)
-    if not found:
-        return Outcome(changes, [f"You search for materials worth carrying ({roll}) and find none."],
-                       minutes=F.GATHER_MINUTES, rolls=shown)
-    model = market_trade.model_of(simulation)
-    definition = next((key for key, row in sorted(_d(model.get("goods")).items())
-                       if _s(_d(row).get("group")) == GATHERED_GROUP), f"{GOODS_PREFIX}{GATHERED_GROUP}")
-    added = make(simulation, definition, quantity=units, fallback={**derived_good(GATHERED_GROUP), "type": "goods"})
-    changes += [added] if added is not None else []
-    name = added.name if added is not None else "materials"
-    return Outcome(changes, [f"You gather {units} × {name} ({roll})."], minutes=F.GATHER_MINUTES, rolls=shown)
+        lines=lines, minutes=span * 60, rolls=(rolled,))
 
 
 def bounty_payer(simulation: Mapping[str, Any], giver: str, amount: int) -> tuple[str, bool]:
@@ -241,5 +272,5 @@ def payer_for_place(simulation: Mapping[str, Any], location: str, amount: int) -
     return treasury, False
 
 
-__all__ = ["GATHERED_GROUP", "GATHER_SITES", "Outcome", "WORKPLACES", "bounty_payer", "gather", "hourly_k", "payer_for_place",
-           "openings", "work", "worked_today"]
+__all__ = ["Outcome", "WORKPLACES", "bounty_payer", "hands_wanted", "hourly_k", "hours_left_today", "openings",
+           "payer_for_place", "told", "went", "within_band", "work", "worked_today", "worn_out"]

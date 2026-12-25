@@ -12,7 +12,6 @@
   :root[data-omnix-appearance='light'] .rpg-player-rail:where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)),
   :root[data-omnix-appearance='light'] .rpg-world-rail:where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)),
   :root[data-omnix-appearance='light'] .rpg-story-scene:where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)),
-  :root[data-omnix-appearance='light'] .rpg-session-launcher:where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)),
   :root[data-omnix-appearance='light'] .rpg-item-panel:where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)) {
     background: var(--omnix-panel-bg);
     border-color: var(--omnix-border);
@@ -29,7 +28,6 @@
   :root[data-omnix-appearance='light'] .rpg-player-rail:where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)),
   :root[data-omnix-appearance='light'] .rpg-world-rail:where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)),
   :root[data-omnix-appearance='light'] .rpg-story-scene:where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)),
-  :root[data-omnix-appearance='light'] .rpg-session-launcher:where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)),
   :root[data-omnix-appearance='light'] .rpg-item-panel:where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)) {
     background: var(--omnix-page-panel);
     border-color: var(--omnix-page-line);
@@ -53,7 +51,6 @@
   :root[data-omnix-theme][data-omnix-appearance='dark'] .rpg-player-rail:where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)),
   :root[data-omnix-theme][data-omnix-appearance='dark'] .rpg-world-rail:where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)),
   :root[data-omnix-theme][data-omnix-appearance='dark'] .rpg-story-scene:where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)),
-  :root[data-omnix-theme][data-omnix-appearance='dark'] .rpg-session-launcher:where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)),
   :root[data-omnix-theme][data-omnix-appearance='dark'] .rpg-item-panel:where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)) {
     background: var(--omnix-panel-bg);
     border-color: var(--omnix-border);
@@ -70,7 +67,6 @@
     .rpg-player-rail,
     .rpg-world-rail,
     .rpg-story-scene,
-    .rpg-session-launcher,
     .rpg-item-panel
   ):where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)) {
     -webkit-backdrop-filter: none;
@@ -87,7 +83,6 @@
     .rpg-player-rail,
     .rpg-world-rail,
     .rpg-story-scene,
-    .rpg-session-launcher,
     .rpg-item-panel
   ):where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)) {
     background:
@@ -111,7 +106,6 @@
   :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-player-rail:where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)),
   :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-world-rail:where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)),
   :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-story-scene:where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)),
-  :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-session-launcher:where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)),
   :root[data-omnix-theme='liquid-glass'][data-omnix-appearance='light'] .rpg-item-panel:where(:not([data-rpg-theme]:not([data-rpg-theme="omnix"]) *)) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;

@@ -5,12 +5,14 @@ import {
   HERO_FAMILY_MOST,
   HERO_KIN_NAME_MAX_CHARS,
   HERO_KIN_WHO,
+  KIN_PRONOUNS,
   PARENTS_STATES,
   heroFamilyFromProposal,
   heroFamilyProblem,
   type HeroBand,
   type HeroFamily,
   type HeroKinWho,
+  type KinPronouns,
   type PartnerState,
 } from './rpgHeroFamily';
 
@@ -68,6 +70,11 @@ export function RpgHeroFamilyField({ className, value, onChange, suggest }: {
           </select>
           <input aria-label={`Relative ${index + 1} name`} value={row.name} maxLength={HERO_KIN_NAME_MAX_CHARS}
             placeholder="Their name" onChange={(event) => set(index, { name: event.target.value })} />
+          <select aria-label={`Relative ${index + 1} pronouns`} value={row.pronouns ?? ''}
+            onChange={(event) => set(index, { pronouns: (event.target.value || undefined) as KinPronouns | undefined })}>
+            <option value="">pronouns not said</option>
+            {KIN_PRONOUNS.map((option) => <option key={option} value={option}>{option}</option>)}
+          </select>
           {row.who === 'step_parent' ? (
             <>
               <select aria-label={`Relative ${index + 1} bond`} value={row.state ?? 'wed'}

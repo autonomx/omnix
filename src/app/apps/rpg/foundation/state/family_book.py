@@ -14,10 +14,11 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 
 from . import kinship
 from .changes import (
-    ConflictResolved, ConflictTold, EstateSettled, FeudEnded, FeudMet, FeudSworn, KinLearned, KinNewsSent, KinTied, KinUntied,
+    ConflictResolved, ConflictTold, EstateSettled, FeudEnded, FeudMet, FeudSworn, KinLearned, KinNewsNamed, KinNewsSent, KinTied,
+    KinUntied,
     Apprenticed, CareChanged, CarerPaid, CarerRemoved, CarerSet, ChildBorn, ChildExpected, ExpectingHomeChosen,
     StallKept, LivesExpected, LivesSeason, PersonBorn, FuneralAttended, FuneralRemembered,
-    FamilyScene, HeroKinMade, MatchDeclined, MatchMade, StrainCounted, ClosenessChanged, HomeLost, HomeSet, HouseholdOwed, MarriageAsked,
+    FamilyScene, HeroKinMade, MatchDeclined, MatchMade, StrainCounted, ClosenessChanged, HelpGiven, HomeLost, HomeSet, HouseholdOwed, MarriageAsked,
     MarriageEnded, MilestoneReached, NewsHeard, RebandedTold, Wed, WordPassed,
 )
 
@@ -134,6 +135,18 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
                                                    else "undelivered", "landed": change.day}}
         if change.delivered and change.grief:
             held["grief"] = {**_d(held.get("grief")), _s(record.get("to")): dict(change.grief)}
+    elif isinstance(change, KinNewsNamed):
+        news = _d(held.get("news"))
+        record = _d(news.get(change.record_id))
+        if record.get("status") not in ("due", "delivered") or not _d(record.get("guise")) or record.get("blamed") is True:
+            raise FamilyRefused(f"no news of a guise {change.record_id}")
+        landed = record.get("status") == "delivered"
+        held["news"] = {**news, change.record_id: {**record, "blamed": True,
+                                                   **({"named": change.day, "heard": False} if landed else {})}}
+        grief = _d(_d(held.get("grief")).get(_s(record.get("to"))))
+        if grief.get("at") and grief.get("for") == record.get("about"):
+            held["grief"] = {**_d(held.get("grief")), _s(record.get("to")): {
+                key: value for key, value in grief.items() if key != "at"}}
     elif isinstance(change, NewsHeard):
         news = _d(held.get("news"))
         if not all(_d(news.get(record)).get("status") == "delivered" for record in change.record_ids):
@@ -190,6 +203,9 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
                             else {**requests, change.npc_id: {"day": change.day, "why": change.why}})
     elif isinstance(change, HomeSet):
         held["home"] = dict(change.home)
+    elif isinstance(change, HelpGiven):
+        helped = _d(held.get("helped"))
+        held["helped"] = {**helped, change.npc_id: {**_d(helped.get(change.npc_id)), change.what: change.day}}
     elif isinstance(change, HomeLost):
         if not _d(held.get("home")):
             raise FamilyRefused("there is no home to lose")
@@ -350,8 +366,9 @@ def apply(section: Mapping[str, Any], simulation: Mapping[str, Any], change: Any
 
 
 FAMILY_CHANGES = (KinTied, KinUntied, ConflictTold, ConflictResolved, RebandedTold, WordPassed, KinNewsSent, KinLearned,
+                  KinNewsNamed,
                   NewsHeard, FeudSworn, FeudMet, FeudEnded, Wed, MarriageEnded, MarriageAsked, HomeSet, HomeLost,
-                  HouseholdOwed, ChildExpected, FamilyScene, CarerSet, CarerRemoved, CarerPaid, Apprenticed,
+                  HelpGiven, HouseholdOwed, ChildExpected, FamilyScene, CarerSet, CarerRemoved, CarerPaid, Apprenticed,
                   ExpectingHomeChosen, StrainCounted, StallKept, MatchMade, MatchDeclined, CareChanged, ClosenessChanged, MilestoneReached,
                   LivesSeason, LivesExpected, FuneralAttended, FuneralRemembered)
 

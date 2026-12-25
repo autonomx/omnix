@@ -44,11 +44,16 @@ STRONGBOXES = "strongboxes"  # a strongbox's coin, ``strongbox:<place>`` (crime-
 # A broker's reserve, ``reserve:<broker id>`` (guilds-and-fixers.md, 10): its cuts and joining fees, never a faction's
 # treasury, so ``factions_spend`` and the markets' days never reach it.
 BROKER_RESERVES = "broker_reserves"
+WORKS = "works"  # a building work's account, ``work:<settlement>:<n>`` (building-and-places.md, 6.3)
+WORK_PREFIX = "work:"
+WORKS_OPENED = "works_opened"  # how many works this campaign has opened, so each has a number of its own
+GROWTH = "growth"  # a settlement's size in thousandths of the world's, and its season's days so far (building, 10.5)
+SURPLUS = "surplus"  # a council's surplus over about thirty days, by settlement (building-and-places.md, 10.2)
 POTS = "pots"  # an undertaking's coin, ``pot:<id>`` (undertakings.md, section 6)
 POT_PREFIX = "pot:"
 RESERVE_PREFIX = "reserve:"
 ACCOUNT_PARTS = (HOLDERS, HOUSEHOLDS, TREASURIES, CARAVANS, CONTRACTS, BOUNTY_RESERVES, STRONGBOXES, BROKER_RESERVES,
-                 POTS)
+                 POTS, WORKS)
 BOUNTY_PREFIX = "bounty:"
 STRONGBOX_PREFIX = "strongbox:"
 HOUSEHOLDS_PREFIX = "households:"
@@ -229,8 +234,8 @@ def balanced(book: Mapping[str, Any], purse: int) -> bool:
 
 __all__ = ["ACCOUNT_PARTS", "ACCRUED", "BASE", "BOUNTY_PREFIX", "BOUNTY_RESERVES", "BROKER_RESERVES", "RESERVE_PREFIX", "STRONGBOXES", "STRONGBOX_PREFIX", "CARAVANS", "CASH", "CONTRACTS", "COUNTERS", "COUNTS", "DAYS", "DIFF", "DUES", "DUES_OWED", "DUES_PREFIX", "ACCRUED_DUES", "MARKET_TAX", "OBLIGATIONS", "POLITY",
            "TAX_TODAY", "WORLD_START", "dues_of",
-           "EVENTS", "HERO", "POTS", "POT_PREFIX", "HOLDERS", "HOLDINGS", "HOUSEHOLDS", "HOUSEHOLDS_PREFIX", "IN", "KEEPS", "LAST_DAY", "LAW",
+           "EVENTS", "GROWTH", "HERO", "POTS", "POT_PREFIX", "HOLDERS", "HOLDINGS", "HOUSEHOLDS", "HOUSEHOLDS_PREFIX", "IN", "KEEPS", "LAST_DAY", "LAW",
            "LEDGER", "LEDGER_TRIPS", "LICENCES", "LOSSES_KEPT_DAYS", "LOANS", "MINT", "MINTED", "MOVED", "NOTABLE", "OUT", "OUTSIDE", "SINK", "SPOILING",
-           "SUNK", "TREASURIES", "TREASURY_PREFIX", "UNACCOUNTED", "WORK", "BookRefused", "balanced", "cash_of", "closed", "opened",
+           "SUNK", "SURPLUS", "TREASURIES", "TREASURY_PREFIX", "UNACCOUNTED", "WORK", "WORKS", "WORKS_OPENED", "WORK_PREFIX", "BookRefused", "balanced", "cash_of", "closed", "opened",
            "expected_coin", "households_of", "is_named", "move_goods", "part_of", "record", "transfer", "treasury_of",
            "with_record", "world_coin"]

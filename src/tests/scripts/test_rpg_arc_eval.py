@@ -5,7 +5,7 @@ import re
 
 from app.apps.rpg.foundation.state import changes as c
 from scripts import rpg_arc_eval as gate
-from tests.unit.rpg import test_story_arc as arc
+from tests.unit.rpg import story_arc_campaign as arc
 
 
 def _folded_act(link_way: bool = True) -> tuple[dict, str]:

@@ -30,6 +30,7 @@ from app.apps.rpg.rules.brokers import members as M
 from app.apps.rpg.rules.brokers import opportunities as O
 from app.apps.rpg.rules.brokers import state as S
 from app.apps.rpg.rules.brokers import world as W
+from app.apps.rpg.rules.dice import check_label
 
 REPORTED = ("authored", "master", "pressure")  # the sources whose last step is the broker's report (section 8)
 PAY_BASE_MEALS = 30
@@ -145,12 +146,20 @@ def _condition(condition: Mapping[str, Any]) -> dict[str, Any]:
     return out
 
 
-_STEP_SUMMARIES = {"reach": "Go to {}", "defeat": "Defeat {}", "hold": "Get {}", "fact": "See it done", "check": "Manage it",
+_STEP_SUMMARIES = {"reach": "Go to {}", "defeat": "Defeat {}", "hold": "Get {}", "fact": "See it done",
           "talk": "Speak with {}", "give": "Hand over {}"}
 
 
-def _summary(simulation: Mapping[str, Any], condition: Mapping[str, Any]) -> str:
+_CHECK_SUMMARIES = {"sneak": "Get in and look unseen", "notice": "Watch who comes and goes", "search": "Search the place",
+                    "persuade": "Talk {} round", "intimidate": "Frighten {} off", "deceive": "Have {} believe you"}
+
+
+def _summary(simulation: Mapping[str, Any], condition: Mapping[str, Any], *, place: str = "") -> str:
     kind, subject = _s(condition.get("kind")), _s(condition.get("subject"))
+    if kind == "check":
+        said = _CHECK_SUMMARIES.get(subject, check_label(subject))
+        whom = _name(simulation, _s(condition.get("target"))) if condition.get("target") else "them"
+        return said.format(whom) + (f" at {_place(simulation, place)}" if place else "")
     if kind == "defeat":  # the creature by its name, and how many, as a pressure's hunt says it
         from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
         from app.apps.rpg.rules.pressures import plural
@@ -190,8 +199,13 @@ def build(simulation: Mapping[str, Any], row: Mapping[str, Any], opportunity: Ma
         template = _template(row, _s(facts.get("template")))
         if not template:
             return "That job is no longer on offer."
-        steps = [{"id": f"step-{index_}", "summary": _summary(simulation, condition), "all_of": [_condition(condition)]}
-                 for index_, condition in enumerate(map(_d, _l(template.get("conditions"))))]
+        steps, place = [], ""
+        for index_, condition in enumerate(map(_d, _l(template.get("conditions")))):
+            # A check is passed where the job sent the hero, not wherever they stand when they next try one.
+            here = place if condition.get("kind") == "check" else ""
+            steps.append({"id": f"step-{index_}", "summary": _summary(simulation, condition, place=here),
+                          "all_of": [*([{"reach": here}] if here else []), _condition(condition)]})
+            place = _s(condition.get("subject")) if condition.get("kind") == "reach" else place
         if template.get("report") is not False:
             steps.append(report_step(row, job_id))
         pay = 0 if template.get("test") else (int(template.get("pay") or 0) or pay_meals(index)) * meal
@@ -213,9 +227,11 @@ def build(simulation: Mapping[str, Any], row: Mapping[str, Any], opportunity: Ma
         return quest, keeper
     if source == "master":
         pay = pay_meals(index) * meal
-        place = next(iter(_l(row.get("location_ids"))), "") or _s(_d(_d(_sections.world_model_of(simulation))
-                                                                     .get("npcs")).get(keeper)).get("location_id")
-        payer, _ = payer_for_place(simulation, _s(place), pay)
+        # A broker with no rooms of their own (one reached by message) has their keeper's (a playtest's campaign, its
+        # book listing the hunt for a region's master, opened no more: a server error on every read of it).
+        people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+        place = _s(next(iter(_l(row.get("location_ids"))), "") or _d(people.get(keeper)).get("location_id"))
+        payer, _ = payer_for_place(simulation, place, pay)
         steps = [{"id": "hunt", "summary": f"Defeat {_s(facts.get('name'))}",
                   "all_of": [{"defeat": _s(facts.get("creature_id")), "count": 1}]}, report_step(row, job_id)]
         quest = {**base, "hook": f"The master of these parts: {_s(facts.get('name'))}.", "objective": steps[0]["summary"],
@@ -243,16 +259,42 @@ def build(simulation: Mapping[str, Any], row: Mapping[str, Any], opportunity: Ma
                 "steps": steps, "offered_by": keeper}, keeper
     if source == "person":
         client = _s(facts.get("npc_id"))
-        condition = _condition(_d(facts.get("done_when")))
-        steps = [{"id": "do", "summary": _s(facts.get("summary")) or _summary(simulation, _d(facts.get("done_when"))),
-                  "all_of": [condition]},
+        done_when = _d(facts.get("done_when"))
+        condition = _condition(done_when)
+        # What to do is said ("Defeat 2 Scrubber Drones"), beside what they want of it ("Keep the bunkhouse off every
+        # map"); a fact's step has no words of its own, so theirs are the step.
+        wish = _s(facts.get("summary"))
+        doing = wish if wish and done_when.get("kind") == "fact" else _summary(simulation, done_when)
+        steps = [{"id": "do", "summary": doing, "all_of": [condition]},
                  {"id": "hand-over", "summary": f"Tell {_name(simulation, client)} it is done",
                   "all_of": [{"talk": client}]}]
         payer = _s(facts.get("payer"))
-        return {**base, "hook": _s(facts.get("summary")), "objective": steps[0]["summary"], "steps": steps,
+        hook = wish if not wish or wish.casefold() == doing.casefold() else f"{wish.rstrip('.')}. {doing}."
+        return {**base, "hook": hook, "objective": steps[0]["summary"], "steps": steps,
                 "giver_id": client, "reward": _reward(int(facts.get("pay") or 0)),
                 **({"payer": payer} if payer else {})}, client
     return "That work can't be taken here."
+
+
+def offer_of(simulation: Mapping[str, Any], row: Mapping[str, Any], job: Mapping[str, Any]) -> tuple[str, str]:
+    """What a listing asks and what it pays, in words, as its board says them: its written notice, else its source's
+    own; its pay, with the broker's cut (section 10). "" for what its source does not say before it is taken."""
+    from app.apps.rpg.rules.brokers.money import cut_percent
+    from app.apps.rpg.rules.economy.trade import coins
+    from app.apps.rpg.rules.interactions.gear_items import copper_of
+
+    opportunity = S.opportunity(simulation, _s(job.get("opportunity_id")))
+    facts = _d(opportunity.get("facts"))
+    keeper = W.keeper_here(simulation, row) or next(iter(W.keepers(row)), "")
+    built = build(simulation, row, opportunity, "", "", keeper) if opportunity else ""
+    quest = built[0] if isinstance(built, tuple) else _d(facts.get("draft") or opportunity.get("draft"))
+    notice = _s(_d(job.get("words")).get("notice")) or _s(quest.get("hook"))
+    paid = copper_of(_d(quest.get("reward")).get("currency"))
+    if not paid:
+        return notice, ""
+    kept = cut_percent(row, {**job, "test": facts.get("test") is True,
+                             "open": not S.is_member(simulation, _s(row.get("id")))})
+    return notice, coins(paid, simulation) + (f", less a cut of {kept}%" if kept else "")
 
 
 def _people_of(simulation: Mapping[str, Any], settlement: str) -> list[str]:
@@ -265,6 +307,8 @@ def take(simulation: Mapping[str, Any], broker_id: str, job_id: str,
          document: Mapping[str, Any] | None = None) -> M.Done:
     """Taking a job through a broker, in one resolution, all or nothing (section 8). ``document``: the campaign, for
     a story's fold (its check reads the whole campaign)."""
+    from app.apps.rpg.rules.intrigue.quests import taken_in
+    from app.apps.rpg.rules.intrigue.reading import whom_of
     from app.apps.rpg.rules.player.requests import MAX_ACTIVE_STORIES, _active_stories, _quests
 
     row = W.broker(simulation, broker_id)
@@ -277,14 +321,21 @@ def take(simulation: Mapping[str, Any], broker_id: str, job_id: str,
     if not opportunity or opportunity.get("state") != B.OPEN or job.get("taken"):
         return M.refused(f"That {word} has been taken.")
     index = job_grade(row, opportunity)
-    member = S.is_member(simulation, broker_id)
+    stranger = W.stranger_to(simulation, row)  # open work is a stranger's to take, whoever they are under the hood
+    member = S.is_member(simulation, broker_id) and not stranger
+    if stranger and not (row.get("open_jobs") is not False and index == 0):
+        return M.refused(stranger)
     if not member and not (row.get("open_jobs") is not False and index == 0):
-        return M.refused(f"Only those {W.word(row, 'member')} with {title} may take that {word}.")
+        asks = M.joining_asks(simulation, row)
+        return M.refused(f"Only those {W.word(row, 'member')} with {title} may take that {word}." + (
+            f" To {W.word(row, 'join')} them you still need {' and '.join(asks)}." if asks else
+            f" You could {W.word(row, 'join')} them now."))
     if member and not L.may_take(simulation, row, index):
         return M.refused(f"That {word} is beyond your {W.word(row, 'grade')}.")
-    if not member and M.rival_holding(simulation, row):
+    if not member and not stranger and M.rival_holding(simulation, row):
         return M.refused(f"{title} won't give work to one of its rivals.")
-    if S.expelled(simulation, broker_id, M.today(simulation)) or S.record(simulation, broker_id).get(B.FOR_GOOD):
+    if not stranger and (S.expelled(simulation, broker_id, M.today(simulation))
+                         or S.record(simulation, broker_id).get(B.FOR_GOOD)):
         return M.refused(f"{title} won't deal with you.")
     if not W.at_post(simulation, row):
         return M.refused(f"You need to be at the {W.word(row, 'board')} of {title} to take that.")
@@ -302,11 +353,15 @@ def take(simulation: Mapping[str, Any], broker_id: str, job_id: str,
         return M.refused(claimed)
     source = _s(opportunity.get("source"))
     facts = _d(opportunity.get("facts"))
-    test = bool(facts.get("test")) or (source in {"master", "pressure"} and member
-                                       and L.test_due(simulation, row, M.today(simulation)) == L.grade_id(row, index))
+    # A keeper who knows a member under the hood and hasn't shown it gives the work as to anybody: the giver hears of
+    # whoever was seen taking it, and it counts for no standing with the broker (stealth-and-intrigue.md, 16).
+    as_anybody = not member or whom_of(simulation, W.keeper_here(simulation, row)).knew
+    test = not (stranger or member and as_anybody) and (bool(facts.get("test")) or (
+        source in {"master", "pressure"} and member
+        and L.test_due(simulation, row, M.today(simulation)) == L.grade_id(row, index)))
     grade = L.grade_id(row, index)
     block = {"broker_id": broker_id, "job_id": job_id, "grade": grade, "source": source,
-             "quiet": facts.get("quiet") is True, "open": not member, "test": test}
+             "quiet": facts.get("quiet") is True, "open": as_anybody, "test": test}
     if source == "story":
         from app.apps.rpg.rules.brokers.stories import claim_story
 
@@ -324,7 +379,9 @@ def take(simulation: Mapping[str, Any], broker_id: str, job_id: str,
         quest, client = built
         quest = {**quest, "broker": {**block, "client": client}, "opportunity_id": opportunity_id}
         quest_changes = [QuestOffered(quest_id=quest_id, npc_id=client or keeper, quest=quest),
-                         QuestStatusChanged(quest_id=quest_id, status="active")]
+                         QuestStatusChanged(quest_id=quest_id, status="active",
+                                            # open work is for whoever takes it: how the hero went to whoever gave it
+                                            look={} if not as_anybody else taken_in(simulation, client or keeper))]
     extra: list[StateChange] = []
     said = []
     if source == "haul":
@@ -335,10 +392,23 @@ def take(simulation: Mapping[str, Any], broker_id: str, job_id: str,
             return M.refused(why)
         said.append(why)
     taken_row = JobTaken(broker_id=broker_id, job_id=job_id, opportunity_id=opportunity_id, quest_id=quest_id,
-                         hero_grade=L.grade_id(row, max(0, hero)) if member else "", grade=grade, source=source,
-                         minute=M._minute(simulation), test=test, open=not member, quiet=facts.get("quiet") is True)
+                         hero_grade=L.grade_id(row, max(0, hero)) if not as_anybody else "", grade=grade, source=source,
+                         minute=M._minute(simulation), test=test, open=as_anybody, quiet=facts.get("quiet") is True)
     lines = [f"You take the {word} from {title}: {title_of(simulation, row, job)}.", *said]
-    return M.Done([*claimed, *quest_changes, taken_row, *extra], lines)
+    return M.Done([*claimed, *quest_changes, taken_row, *extra], [*lines, *_by_message(simulation, row)])
+
+
+def _by_message(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[str]:
+    """Said when a broker is dealt with from afar: "You report back to Nell Kessick's book." let the narrator seat its
+    keeper, with a ledger, in a street they were nowhere near."""
+    if W.channel(row) != "message":
+        return []
+    from app.apps.rpg.rules import routines
+
+    at, present = routines.present_now(simulation)
+    if at == routines.hero_location(simulation) and any(npc in present for npc in W.keepers(row)):
+        return []
+    return [f"It goes by message: the {W.word(row, 'keeper')} isn't here."]
 
 
 def reportable(simulation: Mapping[str, Any], broker_id: str) -> list[str]:
@@ -361,7 +431,7 @@ def report(simulation: Mapping[str, Any], broker_id: str, job_id: str) -> M.Done
     if W.channel(row) != "message" and not W.keeper_here(simulation, row):
         return M.refused(f"The {W.word(row, 'keeper')} of {W.name(row)} isn't here to hear it.")
     return M.Done([BrokerReportRequested(broker_id=broker_id, job_id=job_id)],
-                  [f"You {W.word(row, 'report')} to {W.name(row)}."])
+                  [f"You {W.word(row, 'report')} to {W.name(row)}.", *_by_message(simulation, row)])
 
 
 def owed(simulation: Mapping[str, Any], broker_id: str) -> list[str]:
@@ -416,5 +486,5 @@ def withdraw(simulation: Mapping[str, Any], job_id: str, job: Mapping[str, Any],
             *(forfeited(simulation, quest) if isinstance(quest.get("haul"), Mapping) else [])]
 
 
-__all__ = ["REPORTED", "build", "collect", "held", "job_grade", "listing_named", "owed", "pay_meals", "plain_title",
+__all__ = ["REPORTED", "build", "collect", "held", "job_grade", "listing_named", "offer_of", "owed", "pay_meals", "plain_title",
            "quest_id_for", "report", "report_step", "reportable", "take", "title_of", "withdraw"]

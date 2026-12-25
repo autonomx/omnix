@@ -87,6 +87,8 @@ def after_commit(session_id: str, result: Mapping[str, Any], document: Mapping[s
         from app.apps.rpg.session.world_voices import queue_automatic
 
         queue_automatic(session_id, document)
+        queue_layers(session_id, document, revision)
+        queue_life_stories(session_id, document, revision)
         queue_brokers(session_id, document, revision)  # last: a failure here is logged below and skips nothing
     except Exception:
         logger.warning("rpg_game_master_enqueue_failed session=%s", session_id, exc_info=True)
@@ -130,6 +132,35 @@ def queue_arcs(session_id: str, document: Mapping[str, Any], revision: int) -> N
                                 key=f"{JOB_TYPE}:arc:{session_id}:{key}", priority=STORY_PRIORITY)
     except Exception:
         logger.warning("rpg_game_master_arc_enqueue_failed session=%s", session_id, exc_info=True)
+
+
+def queue_layers(session_id: str, document: Mapping[str, Any], revision: int) -> None:
+    """The next question of each deep quest that waits for one (deep-quests.md, 5), keyed by the quest, the question
+    above it and the revision it was asked at, so each is written once, and again only when a later turn asks."""
+    try:
+        from app.apps.rpg.foundation.state.access import simulation_state_of
+        from app.apps.rpg.rules.quest.writing import jobs_wanted
+
+        for quest_id, under, asked_at in jobs_wanted(simulation_state_of(document) or {}):
+            enqueue_game_master(session_id, revision, f"layer:{asked_at}:{quest_id}",
+                                key=f"{JOB_TYPE}:layer:{session_id}:{quest_id}:{under}:{asked_at}",
+                                priority=STORY_PRIORITY)
+    except Exception:
+        logger.warning("rpg_game_master_layer_enqueue_failed session=%s", session_id, exc_info=True)
+
+
+def queue_life_stories(session_id: str, document: Mapping[str, Any], revision: int) -> None:
+    """The text of each chapter of a life story that has none (life-stories.md, section 4, *Telling it*), keyed by the
+    chapter and the revision it was asked at. A chapter asked for again before its answer came in is left by the job."""
+    try:
+        from app.apps.rpg.foundation.state.access import simulation_state_of
+        from app.apps.rpg.rules.life_stories.telling import chapters_wanted
+
+        for story_id, n in chapters_wanted(simulation_state_of(document) or {}):
+            enqueue_game_master(session_id, revision, f"life:{n}:{story_id}",
+                                key=f"{JOB_TYPE}:life:{session_id}:{story_id}:{n}:{revision}", priority=STORY_PRIORITY)
+    except Exception:
+        logger.warning("rpg_game_master_life_story_enqueue_failed session=%s", session_id, exc_info=True)
 
 
 def queue_brokers(session_id: str, document: Mapping[str, Any], revision: int) -> None:
@@ -352,6 +383,18 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
             # day later (main-story.md, 3).
             thread_id, job, asked_at = request.why.removeprefix("arc:").rsplit(":", 2)
             report = write(request.session_id, document, thread_id, job, int(asked_at or 0))
+        elif document and request.why.startswith("layer:"):
+            from app.apps.rpg.narration.game_master.layer_call import write_layer
+
+            # One attempt: a day's try that came to nothing is stored as failed, and asked again the next day.
+            asked_at, _, quest_id = request.why.removeprefix("layer:").partition(":")
+            report = write_layer(request.session_id, document, quest_id, int(asked_at or 0))
+        elif document and request.why.startswith("life:"):
+            from app.apps.rpg.narration.game_master.life_story_call import write_life_chapter
+
+            # One attempt: a try that came to nothing is stored as failed, and a later turn asks again.
+            n, _, story_id = request.why.removeprefix("life:").partition(":")
+            report = write_life_chapter(request.session_id, document, story_id, int(n or 0), request.revision)
         elif document and request.why.startswith(("broker_story:", "job_words:")):
             from app.apps.rpg.narration.game_master.broker_call import write_story, write_words
 
@@ -383,5 +426,5 @@ def run_game_master_job(run: JobRun[RpgGameMasterJobInput]) -> JobResult:
 
 
 __all__ = ["JOB_TYPE", "RpgGameMasterJobInput", "after_commit", "enqueue_game_master", "queue_arcs", "queue_deepening", "queue_people",
-           "queue_brokers", "queue_profiles", "queue_stories", "queue_tellings", "queue_wayside", "run_game_master_job",
+           "queue_brokers", "queue_layers", "queue_life_stories", "queue_profiles", "queue_stories", "queue_tellings", "queue_wayside", "run_game_master_job",
            "fill_areas_ahead", "fill_areas_at_launch"]

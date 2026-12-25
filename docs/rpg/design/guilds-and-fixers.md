@@ -320,7 +320,7 @@ may take only open jobs (section 6). A job's grade is the opportunity's (section
 |---|---|
 | `fee` | the hero pays it, into the broker's reserve (section 10) |
 | `test` | a test job is completed (section 7) |
-| `introduction` | a member of the broker's group whose trust in the hero is at least 75 (real-people.md's friend) vouches. The hero asks them, and the real-people disposition answers with an ask of a new kind, `introduce` (`AskMade.kind`), met as any ask is met. |
+| `introduction` | a member of the broker's group whose trust in the hero is at least 75 (real-people.md's friend) vouches. The hero asks them, and the real-people disposition answers with an ask of a new kind, `introduce` (`AskMade.kind`), met as any ask is met. Five jobs completed for that broker, its tests not counted, stand in for it (Q-1082, 2026-12-24). |
 | `standing` | standing with the group is `neutral` or better |
 | `level` | the hero's level is at least this |
 
@@ -402,6 +402,13 @@ guards against ending a job twice:
 
 A deadline failure and a grade fall on one turn therefore cost the giver −10 once.
 
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- A job kept for members, and "how is my standing with the fixer?", both say what joining asks. The standing names
+  every broker the hero knows.
+- In Vesper-9 a second member (Tamsin Rho) can vouch, since Nell Kessick's own trust rises about 10 a job towards the
+  75 a vouch needs.
+
 ## 7. Opportunities, sources and the board
 
 **An opportunity** is one piece of work the world offers, with a stable identity. A job is an opportunity's listing
@@ -466,6 +473,9 @@ small.
 | `person` | a **hireable goal** (below) of a person in a served settlement | the goal's level (below) | the goal's condition, then handing over to the client (`talk` with them, or `give`) | the client's own account; the goal's `pay` |
 | `story` | at and above the grade the world marks `story_from`: a prepared story (below) | the grade it was written for | the story's ending | as a director quest's reward |
 | `test` | the ladder's test for a grade: authored, or else a `master` or `pressure` opportunity at that grade marked as the test | the test's grade | as its source's, or as authored | nothing: a test pays in renown |
+
+An authored job's `check` is passed at the place its conditions last sent the hero to (`reach`), not wherever they
+stand when they next try one.
 
 **A job's grade** is the broker's ladder applied to the opportunity's level: the highest grade whose `level` is at or
 below it. A danger band `(low, high)` reads as its `high`. A source never turns easy work into a hard grade, or
@@ -713,6 +723,11 @@ ritual:
   `supplied` or `delivered`, the crime rules deliver, the client is handed the result, the ending applies. Nobody walks
   back to the board.
 
+**What the hero hears (2026-12-22).** Asking for the board shows it, with what each job asks, pays and gives notice of,
+and "open to anyone" where no membership is wanted; a keeper asked for work tells their own board. A person's request
+says what to do and what they want of it. The jobs in hand are a question of status. A member asked to vouch says
+whether they can.
+
 **The report request.** At a `board` or `keeper` broker, the hero reports with a keeper present; at a `message`
 broker, from anywhere. Reporting is a request (`broker:report:<job>`, or the `broker` intent's `report`).
 
@@ -740,6 +755,11 @@ was expelled. Leaving is not a withdrawal: the resolver abandons those jobs (sec
   not yet reduced.
 
 **Abandoned** in the quest log is the quest's own status. The outcome rule reads it.
+
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- A report from afar to a broker reached by message says that it goes by message. A counting step says how far it is
+  ("1 of 2 so far").
 
 ## 9. The broker's consequence rules and the outcome rule
 

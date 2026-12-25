@@ -1,6 +1,8 @@
 """The world's pressures and what the hero does to them (rules/pressures.py; docs/rpg/design/quests.md)."""
 from __future__ import annotations
 
+import copy
+
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.foundation.state.changes import CombatAdvanced, QuestStatusChanged
 from app.apps.rpg.rules import pressures
@@ -100,3 +102,52 @@ def test_one_side_quest_at_a_time_and_from_elsewhere_once_home_is_safe() -> None
     runtime["pressure_statuses"]["pressure:roads:march"] = "resolved"
     changes, _ = pressure_offers(simulation)
     assert [change.quest["pressure_id"] for change in changes] == ["pressure:roads:far"]  # home safe: elsewhere
+
+
+def test_a_turn_that_moves_a_pressure_several_times_says_once_what_it_came_to() -> None:
+    """The playtest: a quest's end and the facts it left told "it eases. It grows worse. It eases." in one breath."""
+    war, plague = ("war", "The War"), ("plague", "The Plague")
+    line = pressures.PressureLine
+    said = pressures.said_once([line(*plague, -10.0), "The Guild now regards you warily.", line(*war, 8.0),
+                                line(*plague, -5.0, over=True), line(*war, -20.0)])
+    assert said == ["The Plague: it is nearly over.", "The Guild now regards you warily.", "The War: it eases."]
+    assert pressures.said_once([line(*war, 8.0), line(*war, -8.0), "Night falls."]) == ["Night falls."]
+    assert pressures.said_once([line(*war, 8.0)]) == ["The War: it grows worse."]
+    assert copy.deepcopy(line(*plague, -5.0, over=True)) == "The Plague: it is nearly over."
+
+
+def test_a_pressure_just_eased_is_not_said_to_stir_again() -> None:
+    """The playtest: "The General Strike: it eases." and, an hour later, "Word comes: The General Strike stirs again.":
+    easing a pressure the world held in check takes it below where it counts as stirring."""
+    from app.apps.rpg.foundation.core.determinism import stable_sub_index
+    from app.apps.rpg.session.turn.world_tick import EASED_HOURS, WORD_HOURS, _word
+
+    runtime = _document()["simulation_state"]["causal_world_runtime"]
+    due = stable_sub_index("pressure:roads:march") % WORD_HOURS
+    stirs = [f"world:event:causal:{due}:pressure:roads:march:pressure_reactivated"]
+    said = ["Word comes: Danger on the roads stirs again."]
+    assert _word(stirs, runtime, "") == said
+    eased, _ = pull_levers(runtime, {"pressure:roads:march": -10.0}, cause="hero")
+    assert _word(stirs, eased, "") == []
+    assert _word(stirs, {**eased, "last_tick": int(eased["last_tick"]) + EASED_HOURS}, "") == said  # a day on: news
+    worse, _ = pull_levers(runtime, {"pressure:roads:march": 10.0}, cause="hero")
+    assert _word(stirs, worse, "") == said
+
+
+def test_word_of_one_pressure_comes_once_a_day() -> None:
+    """The playtest: the Awakening "grows worse" at five o'clock and "is held in check" at six, in every turn's lines.
+    A turn tells of a pressure when its own hour for it is among the turn's; the pressure's end is always told."""
+    from app.apps.rpg.foundation.core.determinism import stable_sub_index
+    from app.apps.rpg.session.turn.world_tick import WORD_HOURS, _word
+
+    runtime = _document()["simulation_state"]["causal_world_runtime"]
+    due = stable_sub_index("pressure:roads:march") % WORD_HOURS
+
+    def told(tick: int, kind: str) -> list[str]:
+        return _word([f"world:event:causal:{tick}:pressure_tick",
+                      f"world:event:causal:{tick}:pressure:roads:march:{kind}"], runtime, "")
+
+    day = [told(tick, "pressure_escalated") for tick in range(WORD_HOURS)]
+    assert [bool(said) for said in day] == [tick == due for tick in range(WORD_HOURS)]
+    assert told(due + WORD_HOURS, "pressure_contained") == ["Word comes: Danger on the roads is held in check."]
+    assert told(due + 1, "pressure_resolved") == ["Word comes: Danger on the roads is at an end."]

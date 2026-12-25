@@ -15,8 +15,8 @@ Stops passed are passed: a ride stops for no quest or wayside roll on its way.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
-from dataclasses import replace
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, replace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -37,8 +37,14 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import lines as _lines
 from app.apps.rpg.rules import passage, routines
-from app.apps.rpg.rules.ways import K
+from app.apps.rpg.rules.nature import animals
+from app.apps.rpg.rules.nature.course import Ahead
+from app.apps.rpg.rules.nature.known import told_closed
+from app.apps.rpg.rules.nature.roads import GROUND_WAYS, closed as closed_roads
+from app.apps.rpg.rules.ways import CLOSED_BY, K
+from app.apps.rpg.rules.wording import sentence
 from app.apps.rpg.session.turn.planning import PlannedAction
+from app.apps.rpg.session.turn.travel_closed import with_events
 from app.apps.rpg.session.turn.world_tick import clock_minute
 
 ASK_WAIT_OVER = 60  # a wait for the departure longer than this is asked first
@@ -86,6 +92,24 @@ ROLE_WORDS = {"coach": ("coach", "stagecoach", "stage", "bus"), "caravan": ("car
               "air": ("flight", "airship", "plane", "shuttle"), "cab": ("cab", "taxi", "autocab")}
 
 
+def _gates(simulation: Mapping[str, Any], here: str, to: str, *, line: Mapping[str, Any] | None = None,
+           trip: Mapping[str, Any] | None = None, stops: Sequence[str] = ()) -> str:
+    """The stop a quarantine shuts to a line (disease-and-medicine.md, section 7): the one it leaves, the one it goes
+    to, or a night stop between; "" when none, or when the ride never leaves its own settlement. A line goes by a
+    quarantined stop on its way without a night there."""
+    from app.apps.rpg.rules.politics.effective import quarantined
+    from app.apps.rpg.rules.word.travel import settlement_of
+
+    shut = quarantined(simulation)
+    world = _d(_sections.world_model_of(simulation))
+    if not shut or settlement_of(world, here) == settlement_of(world, to):
+        return ""
+    nights = [_s(call.get("stop")) for call in (_service_calls(line, trip) if line and trip else [])
+              if _s(call.get("stop")) in stops
+              and int(call.get("leave") or 0) - int(call.get("arrive") or 0) > _lines.DWELL]
+    return next((stop for stop in (here, to, *nights) if settlement_of(world, stop) in shut), "")
+
+
 def line_named(planned: PlannedAction, simulation: Mapping[str, Any], current: str) -> tuple[dict[str, Any], str]:
     """The line the line's words name (``slots.by``, section 11), as the action's means fields; or why none can
     take the hero there. ({}, "") when the words name no line: passage is never bought unasked (Q-331)."""
@@ -119,7 +143,8 @@ def resolve_line(planned: PlannedAction, document: Mapping[str, Any]) -> Any:
     if act == "call":
         return _call(planned, document, counted)
     if act == "board":
-        return _board(planned, document, counted)
+        return _asks_at_its_door(planned, simulation, counted, planned.stop_id or planned.target_id) \
+            or _board(planned, document, counted)
     trip = passage.trip_of(simulation)
     if not trip:
         return _refused(counted, "You have no passage to go on with.")
@@ -143,45 +168,69 @@ def resolve_line(planned: PlannedAction, document: Mapping[str, Any]) -> Any:
     if act == "rejoin":
         if status != passage.INTERRUPTED:
             return _refused(counted, f"{name} is not waiting for you on the road.")
-        return _rejoin(document, counted, trip, line)
+        return _asks_at_its_door(planned, simulation, counted, _s(trip.get("to"))) or _rejoin(document, counted, trip, line)
     if status == passage.INTERRUPTED:
         return _refused(counted, f"Rejoin {name} where it stopped, or walk on.")
-    return _go_on(planned, document, counted, trip, line)
+    return _asks_at_its_door(planned, simulation, counted, _s(trip.get("to"))) \
+        or _go_on(planned, document, counted, trip, line)
+
+
+def _asks_at_its_door(planned: PlannedAction, simulation: Mapping[str, Any], counted: TurnCounted, destination: str) -> Any:
+    """What a line with stops of its own asks before it takes the hero to a place they may not be in: it takes nobody
+    back, so a coat that would pass on foot isn't counted (stealth-and-intrigue.md, 4). None to go on."""
+    from app.apps.rpg.rules.crime.trespass import entry
+    from app.apps.rpg.session.turn.travel_cards import entry_cards
+
+    door = entry(simulation, destination, entering=planned.entering, dressed=False)
+    if door is None:
+        return None
+    ride = {"means": "line", "line_id": planned.line_id, "stop_id": destination, "trip_act": planned.trip_act or "board"}
+    cards = tuple(one.model_copy(update={"action": {**one.action, **ride}}) for one in entry_cards(destination, door.name))
+    return replace(_refused(counted, " ".join(door.lines)), choices=cards if door.ask else ())
 
 
 # -- boarding -------------------------------------------------------------------------------------------------------
-def _board(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCounted) -> Any:
+@dataclass(frozen=True)
+class _Terms:
+    """What boarding a scheduled line now would take: its departure, who and what goes aboard, and the fare."""
+
+    direction: str
+    departure: _lines.Departure
+    legs: list[list[dict[str, Any]]]
+    heads: list[str]
+    aboard: list[str]
+    left: list[str]
+    price: int
+
+
+def _terms(simulation: Mapping[str, Any], line: Mapping[str, Any], current: str, destination: str, now: int
+           ) -> _Terms | str:
+    """The terms of boarding ``line`` at ``current`` for ``destination`` (section 10, steps 1 to 3), or why it can't be done."""
     from app.apps.rpg.rules.economy.carrying import load
     from app.apps.rpg.rules.economy.trade import coins, purse
     from app.apps.rpg.rules.rides import definition_of, ride_id_of, rides_with_party
     from app.apps.rpg.rules.waiting import LONGEST_WAIT
 
-    simulation = _sim(document)
-    current = _here(simulation)
-    line = _lines.line_of(simulation, planned.line_id)
-    if not line:
-        return _refused(counted, "There is no such line here.")
-    name = _s(line.get("name"))
-    if _s(line.get("service")) == "on_demand":
-        return _call(planned, document, counted)
-    destination = planned.stop_id or planned.target_id
-    goal = _place(simulation, destination)
+    name, goal = _s(line.get("name")), _place(simulation, destination)
     direction = _lines.serves(line, current, destination)
     if not direction:
-        return _refused(counted, f"{name} does not go from here to {goal}.")
-    now = clock_minute(document)
+        return f"{name} does not go from here to {goal}."
     departure = _lines.next_departure(line, direction, current, destination, now)
     if departure is None:
-        return _refused(counted, f"{name} has no departure from here to {goal}.")
-    wait = departure.leaves - now
-    if wait > LONGEST_WAIT:
+        return f"{name} has no departure from here to {goal}."
+    instance = {"instance": {"direction": direction, "departs": departure.departs}}
+    stops, legs = _lines.journey(line, direction, current, destination)
+    shut = _gates(simulation, current, destination, line=line, trip=instance, stops=stops[1:-1])
+    if shut:
+        return f"{_place(simulation, shut)} is under quarantine: {name} neither calls nor leaves there."
+    if departure.leaves - now > LONGEST_WAIT:
         days = max(1, departure.leaves // 1440 - now // 1440)
         when = _date(simulation, departure.leaves)
-        return _refused(counted, f"{name} leaves in {days} day{'s' if days != 1 else ''}"
-                                 + (f", on {when}" if when else "") + f", at {_clock(departure.leaves)}.")
+        return (f"{name} leaves in {days} day{'s' if days != 1 else ''}"
+                + (f", on {when}" if when else "") + f", at {_clock(departure.leaves)}.")
     heads = _heads(simulation)
     if len(heads) > int(line.get("capacity") or 0):
-        return _refused(counted, f"{name} takes {line.get('capacity')}; your party is {len(heads)}.")
+        return f"{name} takes {line.get('capacity')}; your party is {len(heads)}."
     # Rides aboard within its ride space, in the party's order; the rest stay at the stop (section 10, step 1).
     aboard: list[str] = []
     space = int(line.get("ride_space") or 0) if int(line.get("ride_fare_k", -1)) >= 0 else 0
@@ -195,21 +244,53 @@ def _board(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCou
             size += bulk
         else:
             left.append(_s(row.get("item_id")))
-    parking = [RideMoved(item_id=row, place="parked", place_id=current) for row in left]
     cargo = int(line.get("cargo") or 0) * len(heads) + sum(
         int(definition_of(simulation, ride_id_of(row)).get("cargo") or 0)
         for row in rides_with_party(simulation) if _s(row.get("item_id")) in aboard)
     goods = load(simulation)
     if goods > cargo:  # goods fit what the line takes (section 6's rule)
-        return _refused(counted, f"Your goods are {goods} bulk; {name} takes {cargo}: sell, drop or leave some first.")
-    stops, legs = _lines.journey(line, direction, current, destination)
-    walking = _lines.walking_minutes(legs)
-    price = _lines.fare(line, walking, len(heads), size)
+        return f"Your goods are {goods} bulk; {name} takes {cargo}: sell, drop or leave some first."
+    price = _lines.fare(line, _lines.walking_minutes(legs), len(heads), size)
     if purse(simulation) < price:
-        return _refused(counted, f"The fare to {goal} is {coins(price, simulation)}; you have "
-                                 f"{coins(purse(simulation), simulation)}.")
+        return f"The fare to {goal} is {coins(price, simulation)}; you have {coins(purse(simulation), simulation)}."
+    return _Terms(direction, departure, legs, heads, aboard, left, price)
+
+
+def reached_by_line(simulation: Mapping[str, Any], origin: str, now: int) -> dict[str, int]:
+    """The stops a scheduled line would take the party to as they are, fare and all, were they at ``origin`` at
+    ``now``, each with the minute the soonest gets there (the one journey to help, disease-and-medicine.md, 8)."""
+    found: dict[str, int] = {}
+    for line in _lines.lines_of(simulation):
+        for stop in [] if line.get("service") == "on_demand" else map(_s, _l(line.get("stops"))):
+            terms = _terms(simulation, line, origin, stop, now)
+            if not isinstance(terms, str):
+                found[stop] = min(found.get(stop, terms.departure.arrives), terms.departure.arrives)
+    return found
+
+
+def _board(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCounted) -> Any:
+    from app.apps.rpg.rules.economy.trade import coins
+
+    simulation = _sim(document)
+    current = _here(simulation)
+    line = _lines.line_of(simulation, planned.line_id)
+    if not line:
+        return _refused(counted, "There is no such line here.")
+    name = _s(line.get("name"))
+    if _s(line.get("service")) == "on_demand":
+        return _call(planned, document, counted)
+    destination = planned.stop_id or planned.target_id
+    goal = _place(simulation, destination)
+    now = clock_minute(document)
+    terms = _terms(simulation, line, current, destination, now)
+    if isinstance(terms, str):
+        return _refused(counted, terms)
+    direction, departure, legs, price = terms.direction, terms.departure, terms.legs, terms.price
+    heads, aboard, left = terms.heads, terms.aboard, terms.left
+    parking = [RideMoved(item_id=row, place="parked", place_id=current) for row in left]
+    walking = _lines.walking_minutes(legs)
     left_names = [_s(_d(_row(simulation, row)).get("name")).casefold() for row in left]
-    if wait > ASK_WAIT_OVER and not planned.confirmed:  # a long wait is asked first
+    if departure.leaves - now > ASK_WAIT_OVER and not planned.confirmed:  # a long wait is asked first
         return _asked(simulation, counted, line, destination, departure, price, left_names)
     trip_id = f"{_lines.instance_key(_s(line['id']), departure)}|{counted.turn_count}"
     moving = sum(int(edge.get("published") or 1) for leg in legs for edge in leg)
@@ -244,7 +325,9 @@ def _board(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCou
         said.append(f"Your {_joined(left_names)} stay{'s' if len(left_names) == 1 else ''} at "
                     f"{_place(simulation, current)}: {name} has no room for "
                     f"{'it' if len(left_names) == 1 else 'them'}.")
-    return _ride(document, counted, trip, line, opened, said, leg=0, edge=0, share=0, leaves=departure.leaves)
+    left_beast, told = animals.left_at_stop(simulation, current)  # a large one stays at the stop (living-nature.md, 5.4)
+    return _ride(document, counted, trip, line, [*opened, *left_beast], [*said, *told], leg=0, edge=0, share=0,
+                 leaves=departure.leaves)
 
 
 def _row(simulation: Mapping[str, Any], item_id: str) -> dict[str, Any]:
@@ -283,9 +366,10 @@ def _graph_edge(graph: Any, edge: Mapping[str, Any]) -> Any:
 
 
 def _closed_ahead(simulation: Mapping[str, Any], graph: Any, line: Mapping[str, Any],
-                  leg: Sequence[Mapping[str, Any]], minute: int) -> str:
-    """The season's closure on the leg ahead, checked as a whole when the line is about to leave a stop: each edge
-    with ``road_open`` at the minute the line would reach it (published times; section 10, step 8)."""
+                  leg: Sequence[Mapping[str, Any]], minute: int) -> tuple[str, str]:
+    """What closes the leg ahead and the road it closes, checked as a whole when the line is about to leave a stop: a
+    season's closure at the minute the line would reach each edge (published times; section 10, step 8), a flood's or a
+    fire's as the roads stand when it leaves; what closes behind it doesn't stop it (living-nature.md, 4.3)."""
     from app.apps.rpg.world.travel_graph import road_open
 
     ways = frozenset(_s(way) for way in _l(line.get("ways")))
@@ -293,11 +377,13 @@ def _closed_ahead(simulation: Mapping[str, Any], graph: Any, line: Mapping[str, 
     for edge in leg:
         road = _graph_edge(graph, edge)
         if road is not None:
-            why = road_open(road, simulation, at, ways=ways, access=False)  # a line holds its own leave
-            if why.startswith("closed:"):
-                return why
+            why = road_open(road, simulation, minute, ways=ways, access=False)  # a line holds its own leave
+            if not why.startswith(CLOSED_BY):
+                why = road_open(road, simulation, at, ways=ways, access=False, events="")
+            if why.startswith(("closed:", CLOSED_BY)):
+                return why, road.route_id
         at += int(edge.get("published") or 1)
-    return ""
+    return "", ""
 
 
 def _carried(document: dict[str, Any], minutes: int, now: int, *, turn_key: str, segment: str, line: Mapping[str, Any],
@@ -328,6 +414,7 @@ def _ride(document: Mapping[str, Any], counted: TurnCounted, trip: dict[str, Any
     from app.apps.rpg.world.travel_graph import travel_graph_for_state
 
     start = clock_minute(document)
+    ahead = Ahead(document)
     doc: dict[str, Any] = reduce(dict(document), opened)[0]
     changes: list[StateChange] = [counted, *opened]
     told = list(said)
@@ -366,13 +453,26 @@ def _ride(document: Mapping[str, Any], counted: TurnCounted, trip: dict[str, Any
     for leg_index in range(leg, len(legs)):
         here = stops[leg_index]
         if edge == 0 and share == 0:
-            closed = _closed_ahead(_sim(doc), graph, line, legs[leg_index], at)
-            if closed:  # held at this stop, the trip and its fare kept (section 10, step 8)
+            shut = _gates(_sim(doc), here if leg_index == leg else _s(trip.get("from")), _s(trip.get("to")),
+                          line=line, trip=trip, stops=stops[leg_index + 1:-1])
+            if shut:  # a quarantine decreed since they boarded: held as by a season's closure
                 held = {"status": passage.HELD, "at": {"stop": here}, "delay_minutes": max(0, delay),
                         "fare_minutes_travelled": travelled}
                 changes += [TripMoved(trip_id=trip["trip_id"], fields=held)]
-                told.append(f"{name} cannot go on from {_place(simulation, here)}: the way ahead is closed for the "
-                            f"season. It waits here; go on when it opens, or give up your passage.")
+                told.append(f"{name} cannot go on from {_place(simulation, here)}: {_place(simulation, shut)} is under "
+                            f"quarantine. It waits here; go on when that is over, or give up your passage.")
+                return _ended(doc, changes, told, start, at, here, trip, passed, arrived=False)
+            doc = with_events(doc, ahead, at)
+            closed, road_id = _closed_ahead(_sim(doc), graph, line, legs[leg_index], at)
+            if closed:  # held at this stop, the trip and its fare kept (section 10, step 8)
+                held = {"status": passage.HELD, "at": {"stop": here}, "delay_minutes": max(0, delay),
+                        "fare_minutes_travelled": travelled}
+                learned, why = (told_closed(_sim(doc), closed.removeprefix(CLOSED_BY), road_id, at)
+                                if closed.startswith(CLOSED_BY) else ([], "the way ahead is closed for the season"))
+                doc = reduce(doc, learned)[0] if learned else doc
+                changes += [TripMoved(trip_id=trip["trip_id"], fields=held), *learned]
+                told.append(f"{name} cannot go on from {_place(simulation, here)}: {why}. It waits here; go on when it "
+                            f"opens, or give up your passage.")
                 return _ended(doc, changes, told, start, at, here, trip, passed, arrived=False)
         for edge_index in range(edge, len(legs[leg_index])):
             road = legs[leg_index][edge_index]
@@ -501,21 +601,37 @@ def _held_up(doc: dict[str, Any], changes: list[StateChange], told: list[str], s
 
 
 def _arrived(doc: dict[str, Any], changes: list[StateChange], told: list[str], start: int, at: int,
-             trip: Mapping[str, Any], line: Mapping[str, Any], passed: list[str], travelled: int, delay: int) -> Any:
+             trip: Mapping[str, Any], line: Mapping[str, Any], passed: list[str], travelled: int, delay: int,
+             door: tuple[str, str] | None = None) -> Any:
     """The arrival, as on foot (section 10, step 9): who is there, quests, a first visit's experience; the fellow
-    passenger, if the trip had one, met there; the trip closed."""
+    passenger, if the trip had one, met there; the trip closed. ``door``, for a cab: how the hero said they go in, and
+    where they end if whoever keeps the place turns their coat away (stealth-and-intrigue.md, 4)."""
+    from app.apps.rpg.rules.crime.trespass import entry
+    from app.apps.rpg.rules.intrigue.doors import at_the_door
     from app.apps.rpg.rules.player.progression import DISCOVERY_XP
     from app.apps.rpg.rules.quest.arrival import arrival_changes
     from app.apps.rpg.session.turn.travel import TravelResolution, _took
+    from app.apps.rpg.session.turn.travel_cards import entry_cards
 
     target = _s(trip.get("to"))
     simulation = _sim(doc)
     minutes = at - start
+    looked = at_the_door(simulation, target, entering=door[0], minute=at, since=start) if door is not None else None
+    asks = entry(simulation, target, arrives=at, dressed=False) if looked is not None and looked.empty else None
+    turned = looked is not None and not looked.opened
+    cards = entry_cards(target, asks.name) if asks is not None and asks.ask else ()
+    if looked is not None:
+        doc = reduce(doc, looked.changes)[0]
+        changes, told, simulation = [*changes, *looked.changes], [*told, *looked.lines], _sim(doc)
+    if turned and door is not None:
+        target = door[1]
     name = _place(simulation, target)
     present = routines.present_at(simulation, target, at, since=start)
-    first_visit = target not in routines.visited(simulation)
-    quests, quest_lines = arrival_changes(simulation, target, discovery_xp=DISCOVERY_XP if first_visit else 0)
-    moved: list[StateChange] = [LocationChanged(location_id=target, location_name=name),
+    back = turned and target == _here(simulation)  # they never left it: a cab writes only where it lets them out
+    first_visit = not back and target not in routines.visited(simulation)
+    quests, quest_lines = ([], []) if back else arrival_changes(simulation, target,
+                                                                discovery_xp=DISCOVERY_XP if first_visit else 0)
+    moved: list[StateChange] = [*([] if back else [LocationChanged(location_id=target, location_name=name)]),
                                 PresenceChanged(location_id=target, present_npc_ids=tuple(present))]
     there = reduce(doc, moved)[0]
     met: list[StateChange] = []
@@ -530,16 +646,18 @@ def _arrived(doc: dict[str, Any], changes: list[StateChange], told: list[str], s
             met, met_lines, _ = wayside.open_encounter(_sim(there), card, turn_key=_s(trip.get("trip_id")))
     closing = [TripMoved(trip_id=_s(trip.get("trip_id")), fields={"fare_minutes_travelled": travelled,
                                                                     "delay_minutes": max(0, delay)}),
-               TripClosed(trip_id=_s(trip.get("trip_id")), reason="arrived")]
-    here = routines.described(simulation, present, at, since=start, hero_at=target)
+               TripClosed(trip_id=_s(trip.get("trip_id")), reason="turned_away" if turned else "arrived")]
     passing = TimeAdvanced(ticks=max(1, math.ceil(minutes / 10)), minutes=minutes)
+    from app.apps.rpg.rules.politics.told import soldiers_here
     from app.apps.rpg.rules.population import crowd_line
 
     lines = [f"You take {_s(line.get('name'))} to {name}; the ride takes {_took(minutes)}.",
              *(f"On the way it passes {_joined(passed)}." for _ in [0] if passed), *told, *met_lines,
-             *([f"Here: {', '.join(here)}."] if here else []), *crowd_line(simulation, target, at), *quest_lines]
+             *routines.who_is_here(simulation, present, at, since=start, hero_at=target), *crowd_line(simulation, target, at),
+             *soldiers_here(simulation, target), *quest_lines]
     return TravelResolution([*changes, *moved, *quests, *closing, *met, passing], lines, minutes=minutes,
-                            destination=target, quest_lines=quest_lines, target=target, verb="travel")
+                            destination=target, quest_lines=quest_lines, target=target, verb="travel", turned_away=turned,
+                            choices=cards)
 
 
 # -- going on -------------------------------------------------------------------------------------------------------
@@ -614,14 +732,45 @@ def _rejoin(document: Mapping[str, Any], counted: TurnCounted, trip: Mapping[str
     simulation = _sim(document)
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         return _refused(counted, "You are in a fight: it must end before you can rejoin.")
-    settled, said = wayside.holdup_left(simulation, turn_key=str(counted.turn_count), now=clock_minute(document))
     leg, edge, share = _position(trip, line)
+    stops, _ = _lines.journey(line, _s(_d(trip.get("instance")).get("direction")), _s(trip.get("from")),
+                              _s(trip.get("to")))
+    last = _s(trip.get("to"))
+    if leg >= len(stops) - 2 and _gates(simulation, _s(trip.get("from")), last) == last:
+        return _refused(counted, f"{_s(line.get('name'))} goes no further: {_place(simulation, last)} is under "
+                                 "quarantine.")
+    settled, said = wayside.holdup_left(simulation, turn_key=str(counted.turn_count), now=clock_minute(document))
     moved = [*settled, TripMoved(trip_id=_s(trip.get("trip_id")), fields={"status": "riding"})]
     return _ride(document, counted, {**dict(trip), "status": "riding"}, line, moved, said, leg=leg, edge=edge,
                  share=share, leaves=clock_minute(document), delay=int(trip.get("delay_minutes") or 0))
 
 
 # -- a cab ----------------------------------------------------------------------------------------------------------
+def _cab_way(simulation: Mapping[str, Any], line: Mapping[str, Any], current: str, target: str, now: int, *,
+             events: str = "known", shut: Collection[str] | None = None) -> Any:
+    """The quickest way a cab of the line takes from ``current`` to ``target``, coming first, or None: round the roads
+    the hero knows to be closed for a card, round ``shut`` when it comes."""
+    from app.apps.rpg.session.turn.travel import _starts
+    from app.apps.rpg.session.turn.travel_search import Means, Memo, soonest
+    from app.apps.rpg.world.travel_graph import travel_graph_for_state
+
+    called = int(line.get("called_minutes") or _lines.CALLED_MINUTES)
+    pace = int(line.get("pace") or K)
+    graph = travel_graph_for_state(simulation)
+    means = Means(ways=frozenset(_s(way) for way in _l(line.get("ways"))), pace_on=lambda way: pace, own=False)
+    found = soonest(graph, simulation, _starts(graph, current), target, minute=now + called, awake=0, means=means,
+                    memo=Memo(), camps=False, events=events, shut=shut)
+    return found if found is not None and found.edges else None
+
+
+def _cab_kept_away(simulation: Mapping[str, Any], line: Mapping[str, Any], current: str, target: str, now: int,
+                   shut: Mapping[str, str]) -> tuple[list[StateChange], str]:
+    """What a cab that finds no way says of the closed road it would have taken; nothing when none is to blame."""
+    way = _cab_way(simulation, line, current, target, now, events="", shut=())
+    road = next((edge.route_id for edge in way.edges if edge.route_id in shut), "") if way is not None else ""
+    return told_closed(simulation, shut[road], road, now) if road else ([], "")
+
+
 def _call(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCounted) -> Any:
     """A cab called where the hero stands (section 10): it comes in its ``called_minutes``, takes the quickest way on
     its way within its range, carries no event; its trip opens and closes in the turn."""
@@ -631,9 +780,8 @@ def _call(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCoun
     from app.apps.rpg.rules.economy.trade import coins, purse
     from app.apps.rpg.rules.rides import rides_with_party
     from app.apps.rpg.rules.ways import minutes_of
-    from app.apps.rpg.session.turn.travel import _starts, _took
-    from app.apps.rpg.session.turn.travel_search import Means, Memo, routes_by_id, soonest
-    from app.apps.rpg.world.travel_graph import travel_graph_for_state
+    from app.apps.rpg.session.turn.travel import _took
+    from app.apps.rpg.session.turn.travel_search import routes_by_id
 
     simulation = _sim(document)
     current = _here(simulation)
@@ -646,6 +794,9 @@ def _call(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCoun
     goal = _place(simulation, target)
     if not target or target == current:
         return _refused(counted, f"Where should {name} take you?")
+    shut = _gates(simulation, current, target)
+    if shut:
+        return _refused(counted, f"{_place(simulation, shut)} is under quarantine: {name} takes no one in or out.")
     heads = _heads(simulation)
     if len(heads) > int(line.get("capacity") or 0):
         return _refused(counted, f"{name} takes {line.get('capacity')}; your party is {len(heads)}.")
@@ -656,14 +807,20 @@ def _call(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCoun
     now = clock_minute(document)
     called = int(line.get("called_minutes") or _lines.CALLED_MINUTES)
     pace = int(line.get("pace") or K)
-    graph = travel_graph_for_state(simulation)
-    means = Means(ways=frozenset(_s(way) for way in _l(line.get("ways"))), pace_on=lambda way: pace, own=False)
-    found = soonest(graph, simulation, _starts(graph, current), target, minute=now + called, awake=0, means=means,
-                    memo=Memo(), camps=False)
-    if found is None or not found.edges:
-        return _refused(counted, f"{name} cannot take you to {goal} from here.")
+    # Its driver knows the roads as they stand when it comes, the whole way at once (living-nature.md, 4.3).
+    document = with_events(document, Ahead(document), now + called)
+    simulation = _sim(document)
+    shut_roads = closed_roads(simulation, now + called) if set(_l(line.get("ways"))) <= GROUND_WAYS else {}
+    found = _cab_way(simulation, line, current, target, now, events="truth", shut=shut_roads)
+    if found is None:
+        learned, why = _cab_kept_away(simulation, line, current, target, now, shut_roads)
+        return _refused(counted, f"{name} cannot take you to {goal} from here{': ' + why if why else ''}.", learned)
     if len(found.edges) > int(line.get("range") or 1):
-        return _refused(counted, f"{goal} is further than {name} goes.")
+        learned, why = _cab_kept_away(simulation, line, current, target, now, shut_roads)
+        if why:  # the way round is further than it goes
+            return _refused(counted, f"{name} cannot take you to {goal} from here: {why}.", learned)
+        nearest = _place(simulation, _s(found.edges[int(line.get("range") or 1) - 1].to_location))
+        return _refused(counted, sentence(f"{goal} is further than {name} goes; on the way there it goes as far as {nearest}."))
     routes = routes_by_id(simulation)
     walking = sum(minutes_of(routes.get(edge.route_id) or {"travel_time": f"{edge.minutes} minutes"})
                   for edge in found.edges)
@@ -691,7 +848,7 @@ def _call(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCoun
             route = routes.get(edge.route_id) or {"travel_time": f"{edge.minutes} minutes"}
             from app.apps.rpg.rules.ways import edge_minutes
 
-            way = next((way for way in edge.ways if way in means.ways), edge.ways[0])
+            way = next((way for way in edge.ways if way in _l(line.get("ways"))), edge.ways[0])
             minutes, _ = edge_minutes(_sim(doc), route, edge.to_location, at, way=way, means_k=pace, own=False)
             region = weather.road_region(_sim(doc), route, edge.to_location)
         else:
@@ -711,7 +868,10 @@ def _call(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCoun
                 doc = reduce(doc, customs)[0]
                 changes += customs
             told += said
-    went = _arrived(doc, changes, told, now, at, trip, line, [], walking, 0)
+    from app.apps.rpg.rules.intrigue.doors import turned_back_to
+
+    back = turned_back_to(_sim(doc), [current, *(edge.to_location for edge in found.edges[:-1])])
+    went = _arrived(doc, changes, told, now, at, trip, line, [], walking, 0, door=(planned.entering, back))
     lines = [line_ for line_ in went.lines if not line_.startswith("You take ")]
     lines.insert(0, f"{name} takes you to {goal}; with its coming, that is {_took(at - now)}.")
     if left:
@@ -740,6 +900,12 @@ def line_choices(document: Mapping[str, Any], exits: Sequence[str] = (), *, to: 
         name = _s(line.get("name"))
         if line.get("service") == "on_demand":
             for place in exits:
+                if _gates(simulation, current, place):
+                    continue
+                way = _cab_way(simulation, line, current, place, now)
+                if way is None or len(way.edges) > int(line.get("range") or 1):
+                    continue
+                    continue
                 made = card(f"Call {name} to {_place(simulation, place)}",
                             f"I call {name} to {_place(simulation, place)}.", "move", place, group="go")
                 cards.append(made.model_copy(update={"action": {**made.action, "means": "line",
@@ -749,7 +915,7 @@ def line_choices(document: Mapping[str, Any], exits: Sequence[str] = (), *, to: 
         for stop in [_s(stop) for stop in _l(line.get("stops")) if not to or _s(stop) == to]:
             direction = _lines.serves(line, current, stop)
             departure = _lines.next_departure(line, direction, current, stop, now) if direction else None
-            if departure is None:
+            if departure is None or _gates(simulation, current, stop):
                 continue
             _, legs = _lines.journey(line, direction, current, stop)
             price = _lines.fare(line, _lines.walking_minutes(legs), heads)

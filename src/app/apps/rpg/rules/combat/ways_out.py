@@ -11,13 +11,16 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import PurseChanged, StateChange
-from app.apps.rpg.rules.combat import distance, hero_turn
-from app.apps.rpg.rules.combat.hero_acts import WHOLE_TURN, Scene
+from app.apps.rpg.rules.combat import afflictions, distance, hero_turn, summoning
+from app.apps.rpg.rules.combat.exchange_lines import fighter_name
+from app.apps.rpg.rules.combat.hero_acts import PINNED, WHOLE_TURN, Scene, held_fast
 from app.apps.rpg.rules.combat.others import settle
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.runtime_core import combat_seed, living_enemy_ids, living_party_ids, participant
 from app.apps.rpg.rules.dice import die
+from app.apps.rpg.rules.wording import the
 
 PARLEY_DIFFICULTY = "hard"  # talking a foe down (persuading or intimidating it) is hard (encounters.md)
 
@@ -36,12 +39,55 @@ def passing(combat: Mapping[str, Any]) -> bool:
         _s(participant(dict(combat), foe).get("context")) == "passing" for foe in foes)
 
 
-BLOWS_STRUCK = frozenset({"attack", "parting_blow", "early_blow", "reaction"})
+BLOWS_STRUCK = frozenset({"attack", "power", "parting_blow", "early_blow", "reaction", "answer"})
 
 
 def blooded(combat: Mapping[str, Any]) -> bool:
     """Whether blows have been traded."""
     return any(_s(_d(row).get("kind")) in BLOWS_STRUCK for row in _l(combat.get("combat_log")))
+
+
+def busy_said(combat: Mapping[str, Any]) -> str:
+    """What to say of a line that is no move of the fight: before any blow, how the foes may still be got past."""
+    foes = [participant(combat, actor_id) for actor_id in living_enemy_ids(combat)]
+    if blooded(combat) or passing(combat) or not foes:
+        return "You are in a fight: strike, break away, or use something you carry."
+    if _s(combat.get("law")) and not combat.get("hunters"):  # an arrest: what its first telling offered still stands
+        offered = [*(["pay what you owe"] if combat.get("payable") else []), "go quietly",
+                   *(["talk it down"] if combat.get("talkable") and not combat.get("warned") else []), "strike"]
+        return f"The watch bars your way, and no blow is struck yet: {', '.join(offered)}, or break away."
+    talk = "talk your way past (persuade, bluff or threaten them), " if all(_speaks(row) for row in foes) else ""
+    yielding = "go quietly, " if combat.get("hunters") else ""
+    toll = "pay the toll, " if int(combat.get("toll") or 0) > 0 else ""
+    return f"They bar your way, and no blow is struck yet: {toll}{talk}{yielding}slip past, strike, or break away."
+
+
+def how_it_stands(simulation: Mapping[str, Any], *, ours: bool = True) -> str:
+    """A fight as the hero sees it, for a line that looks at it, a foe or how it goes: the hero's side (unless
+    told already), each foe still in it with what is known of its kind (enemies.md, 13b: the weakness learned, what it
+    resisted), and the turn's points."""
+    combat = _d(_sections.combat_state_of(simulation))
+    notes = _d(_d(_sections.ecology_of(simulation)).get("bestiary"))
+    beasts = [one for one in distance.for_the_hero(combat) if participant(combat, one).get("animal")]
+    lines = [f"{'You have' if one == 'player' else fighter_name(combat, one, subject=True) + ' has'} {int(row.get('hp') or 0)} of "
+             f"{int(row.get('max_hp') or 0)} health."
+             for one in ([*living_party_ids(combat), *beasts] if ours else []) for row in [participant(combat, one)]]
+    for foe_id in living_enemy_ids(combat):
+        foe = participant(combat, foe_id)
+        note = _d(notes.get(_s(foe.get("definition_id"))))
+        shrugged = sorted({*map(_s, _l(note.get("resisted"))),
+                           *(_s(_d(row).get("material")) for row in _l(combat.get("combat_log"))
+                             if _d(row).get("resisted") is True and _s(_d(row).get("target_id")) == foe_id)} - {""})
+        known = [*([f"weak to {_s(note.get('learned')).lower()}"] if _s(note.get("learned")) else []),
+                 *([f"{' and '.join(shrugged)} does little to it"] if shrugged else []),
+                 *(["it wears armour that turns part of each blow"] if int(foe.get("armor") or 0) > 0 else [])]
+        name = _s(foe.get("name"))
+        lines.append(f"{name}: {int(foe.get('hp') or 0)} of {int(foe.get('max_hp') or 0)} health"
+                     + (f"; {', '.join(known)}." if known else "."))
+    if _d(combat.get("hero_turn")):
+        points = hero_turn.left(combat)
+        lines.append(f"You have {points} point{'' if points == 1 else 's'} left this turn.")
+    return " ".join(lines)
 
 
 def _speaks(row: Mapping[str, Any]) -> bool:
@@ -50,8 +96,8 @@ def _speaks(row: Mapping[str, Any]) -> bool:
 
 def _avoid(simulation: Mapping[str, Any], combat: dict[str, Any], *, kind: str, turn_key: str
            ) -> tuple[list[StateChange], list[str], str, tuple[dict[str, Any], ...]] | None:
-    """Slipping past (a sneak against the foes' best defence, less 2) or talking them down (persuading or
-    intimidating, hard): the check's changes and lines, how the encounter ends ("" when it goes on) and the check's
+    """Slipping past (a sneak against the foes' best defence, less 2) or talking them down (persuading,
+    deceiving or intimidating, hard): the check's changes and lines, how the encounter ends ("" when it goes on) and the check's
     die; ``None`` when a foe will not be talked to."""
     from app.apps.rpg.rules.checks import DIFFICULTIES, check
 
@@ -67,9 +113,7 @@ def _avoid(simulation: Mapping[str, Any], combat: dict[str, Any], *, kind: str, 
     tried = check(simulation, kind, target, turn_key=turn_key, difficulty=difficulty)
     if tried.band == "failure":
         return tried.changes, tried.lines, "", tried.rolls
-    ended = "evaded" if kind == "sneak" else "talked_down"
-    combat.update(active=False, ended_reason=ended)
-    return tried.changes, tried.lines, ended, tried.rolls
+    return tried.changes, tried.lines, "evaded" if kind == "sneak" else "talked_down", tried.rolls
 
 
 def can_pay(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> str:
@@ -81,9 +125,11 @@ def can_pay(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> str:
     if _s(combat.get("law")):  # an arrest's fines (crime-and-law.md, 9)
         from app.apps.rpg.rules.crime.arrest import can_pay as can_pay_fines
         from app.apps.rpg.rules.crime.law import legal_status
+        from app.apps.rpg.rules.intrigue.tie import read_by
 
-        owed = legal_status(simulation, _s(combat.get("law"))).fine_due  # the live record: all that pay settles
-        if not can_pay_fines(simulation, _s(combat.get("law")), owed):
+        against = read_by(simulation, _s(combat.get("law")))  # what it has against whoever it stopped
+        owed = legal_status(against, _s(combat.get("law"))).fine_due  # the live record: all that pay settles
+        if not can_pay_fines(against, _s(combat.get("law")), owed):
             return f"The fines come to {coins(owed, simulation)}, more than you can pay here."
     elif carried(simulation) < int(combat.get("toll") or 0):
         return f"They want {coins(int(combat['toll']), simulation)}, and you carry {coins(carried(simulation), simulation)}."
@@ -91,6 +137,7 @@ def can_pay(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> str:
 
 
 def _ends(scene: Scene, reason: str, ended: str, *, why: str = "") -> None:
+    summoning.over(scene.combat)
     scene.combat.update(active=False, ended_reason=why or ended)
     scene.report["reason"] = reason
     scene.ended = ended
@@ -109,8 +156,21 @@ def pay(scene: Scene) -> str:
     simulation, combat, law = scene.simulation, scene.combat, _s(scene.combat.get("law"))
     toll, short, paid = int(combat.get("toll") or 0), False, []
     if law:
-        from app.apps.rpg.rules.crime.arrest import due_after, paid as paid_fines
+        from app.apps.rpg.rules.crime.arrest import can_pay as can_pay_fines, due_after, paid as paid_fines, talkable
+        from app.apps.rpg.rules.intrigue.arrests import named
 
+        if (name := named(simulation, law, goods_back=True)) is not None:  # their name is taken down first
+            simulation = name.simulation
+            scene.changes.extend(name.changes)
+            scene.said.append("They write down who you are.")
+            combat.pop("guise", None)
+            left = due_after(simulation, law, [])
+            combat.update(toll=left, talkable=talkable(simulation, law), payable=can_pay_fines(simulation, law, left))
+            if name.hostile:  # what they have against that name leaves nothing to pay
+                combat.update(toll=0, payable=False, talkable=False)
+                scene.said.append("At your name they put the coin aside and draw steel. There are no terms now.")
+                scene.report["reason"] = "combat_named"
+                return ""
         paid, said = paid_fines(simulation, law)
         scene.said.extend(said)
         short = due_after(simulation, law, paid) > 0  # the goods fetched less than owed
@@ -143,16 +203,35 @@ def pay(scene: Scene) -> str:
     return ""
 
 
-def go_quietly(scene: Scene) -> str:
-    """The cells (crime-and-law.md, 10)."""
+def _to_the_cells(simulation: Mapping[str, Any], combat: Mapping[str, Any], *, asked: bool = False) -> tuple[Any, Any, Any]:
     from app.apps.rpg.rules.crime.cells import jail
 
-    went, said = jail(scene.simulation, _s(scene.combat.get("law")), went_quietly=True, hunters=bool(scene.combat.get("hunters")))
+    from app.apps.rpg.rules.intrigue.arrests import named
+
+    law = _s(combat.get("law"))
+    name = named(simulation, law)
+    went, said = jail(name.simulation if name else simulation, law, went_quietly=True, hunters=bool(combat.get("hunters")),
+                      asked=asked)
+    return name, went, said
+
+
+def may_go_quietly(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> bool:
+    """Whether it is an arrest, by a law with cells to go to, and the hero's turn is still whole."""
+    return bool(_s(combat.get("law")) and not hero_turn.acted(combat) and _to_the_cells(simulation, combat)[1])
+
+
+def go_quietly(scene: Scene, *, asked: bool = False) -> str:
+    """The cells (crime-and-law.md, 10), ``asked`` for a hearing before the court (stealth-and-intrigue.md, 13)."""
+    name, went, said = _to_the_cells(scene.simulation, scene.combat, asked=asked)
+    if went and name:
+        went = [*name.changes, *went]
+        scene.combat.pop("guise", None)
     if not went:  # a law with no cells to take the hero to (only an authored world's): nothing to go quietly to
         return "There are no cells to take you to. Pay, talk, break away, or fight."
     scene.changes.extend(went)
     scene.said.extend(said)
-    _ends(scene, "combat_went_quietly", "went_quietly")
+    heard = asked and any(getattr(change, "awaiting", False) for change in went)
+    _ends(scene, "combat_went_quietly", "went_quietly", why="asked_hearing" if heard else "")
     return ""
 
 
@@ -165,7 +244,9 @@ def bribe(scene: Scene) -> str:
         offered = hunters.bribe(simulation, law)
     else:
         band = [_s(participant(combat, foe).get("npc_id")) for foe in living_enemy_ids(combat)]
-        offered = offers.bribe(simulation, law, [npc for npc in band if npc], turn_key=scene.turn_key)
+        from app.apps.rpg.rules.intrigue.tie import read_by
+
+        offered = offers.bribe(read_by(simulation, law), law, [npc for npc in band if npc], turn_key=scene.turn_key)
     if offered.refused:
         return " ".join(offered.lines)
     scene.changes.extend(offered.changes)
@@ -174,13 +255,16 @@ def bribe(scene: Scene) -> str:
         from app.apps.rpg.rules.crime.arrest import due_after
         from app.apps.rpg.rules.crime.dealings import chest_back
 
-        due = due_after(simulation, law, offered.changes)
+        from app.apps.rpg.rules.intrigue.tie import arrest_look, owed
+
+        look = arrest_look(simulation, law)
+        due = owed(simulation, law, look, pending=offered.changes) if look else due_after(simulation, law, offered.changes)
         if due > 0:
             combat["toll"] = due
             scene.report["reason"] = "combat_bribe_offered"
             _tried(scene)
             return ""
-        chest, told = chest_back(simulation, law, list(offered.changes))
+        chest, told = ([], []) if look else chest_back(simulation, law, list(offered.changes))
         scene.changes.extend(chest)
         scene.said.extend(["With nothing more owed, the watch lets you go.", *told])
     _ends(scene, "combat_bribed", "bribed")
@@ -188,15 +272,16 @@ def bribe(scene: Scene) -> str:
 
 
 def avoid(scene: Scene, kind: str) -> str:
-    """Slipping past (``sneak``), or talking a foe down (``persuade``, ``intimidate``), before blows are traded."""
+    """Slipping past (``sneak``), or talking a foe down (``persuade``, ``deceive``, ``intimidate``), before blows are traded."""
     simulation, combat, law = scene.simulation, scene.combat, _s(scene.combat.get("law"))
     watch = bool(law) and not combat.get("hunters")
     if kind == "sneak" and watch:  # the watch has the hero: no slipping past an arrest (crime-and-law.md, 9)
         return ("The watch has its eye on you: there's no slipping past. Pay, go quietly, talk, break away, or fight.")
     if watch:  # small offences only, and one warning an arrest: then half the fine, paid now or the cells
         from app.apps.rpg.rules.crime.arrest import talkable
+        from app.apps.rpg.rules.intrigue.tie import read_by
 
-        if not talkable(simulation, law):
+        if not talkable(read_by(simulation, law), law):
             return "The watch won't be talked out of this. Pay, break away, or fight."
         if combat.get("warned"):
             return "You've had your warning. Pay the fine, or go quietly."
@@ -210,19 +295,65 @@ def avoid(scene: Scene, kind: str) -> str:
     scene.rolls.extend(checked)
     if ended == "talked_down" and watch:  # a warning and half the fines: the arrest stands, and the turn is the hero's
         from app.apps.rpg.rules.crime.arrest import due_after, talked_down
+        from app.apps.rpg.rules.intrigue.tie import arrest_look, owed, read_by
 
-        warned, said = talked_down(simulation, law)
+        warned, said = talked_down(read_by(simulation, law), law)
+        look = arrest_look(simulation, law)
         scene.changes.extend(warned)
         scene.said.extend(said)
-        combat.pop("ended_reason", None)
-        combat.update(active=True, warned=True, toll=due_after(simulation, law, warned))
+        combat.update(warned=True, toll=owed(simulation, law, look, pending=warned) if look
+                      else due_after(simulation, law, warned))
         scene.report["reason"] = "combat_warned"
         return ""
     tried = "sneak" if kind == "sneak" else "parley"
     scene.report["reason"] = f"combat_{ended or tried + '_failed'}"
     scene.ended = ended
-    if not ended:
+    if ended:
+        summoning.over(combat)
+        combat.update(active=False, ended_reason=ended)
+    else:
         _tried(scene)  # the try was the hero's turn
+    return ""
+
+
+def _barring(combat: Mapping[str, Any]) -> list[str]:
+    """The foes no one breaks away from, but one that has no way to the hero (EV-2, a finale)."""
+    return [foe for foe in living_enemy_ids(dict(combat))
+            if participant(dict(combat), foe).get("no_escape") and not distance.walled_off(combat, foe)]
+
+
+def may_break_away(combat: Mapping[str, Any]) -> bool:
+    """Whether the hero may try it now: ``break_away`` would refuse nothing."""
+    pinned = afflictions.has(participant(dict(combat), "player"), "pinned")
+    return not (_barring(combat) or pinned or hero_turn.acted(combat))
+def handle(scene: Scene) -> str:
+    """Food held out to a beast that means no harm (living-nature.md, 5.2): the first try at winning it. Whatever comes of
+    it the meeting is over, with no blow struck, unless the beast turns on the hero: then the fight goes on."""
+    from app.apps.rpg.rules.nature import winning
+    from app.apps.rpg.rules.routines import clock
+
+    simulation, combat = scene.simulation, scene.combat
+    foe = winning.willing(simulation, combat)
+    if not foe:
+        return "Nothing here will take food from your hand: strike, break away, or use something you carry."
+    tried = winning.attempted(
+        simulation, creature=_s(foe["definition_id"]), level=int(foe.get("level") or 1), rank=_s(foe.get("rank")),
+        affixes=tuple(map(_s, _l(foe.get("affixes")))), place_id=winning.place_kept(simulation),
+        day=clock(simulation) // 1440, turn_key=scene.turn_key, confirmed=winning.KIND in scene.confirmed)
+    if tried.refused:
+        scene.asks = (winning.KIND,) if tried.asks else ()
+        return tried.refused
+    scene.changes.extend(tried.changes)
+    scene.said.extend(tried.lines)
+    scene.rolls.extend(tried.rolls)
+    scene.report["handled"] = True
+    if not tried.turned:
+        _ends(scene, "combat_handled", "let_pass", why="handled")
+        return ""
+    for one in living_enemy_ids(combat):  # it, and those with it, mean harm from here on
+        participant(combat, one)["context"] = "hunting"
+    scene.report["reason"] = "combat_handle_failed"
+    _tried(scene)
     return ""
 
 
@@ -231,9 +362,8 @@ def break_away(scene: Scene) -> str:
     foe that has no way to the hero."""
     combat = scene.combat
     foe_ids = living_enemy_ids(combat)
-    barring = [foe for foe in foe_ids if participant(combat, foe).get("no_escape") and not distance.cut_off(combat, foe)]
-    if barring:  # EV-2, a finale: breaking away is refused, and no time passes
-        return (f"There is no breaking away from the {_s(participant(combat, barring[0]).get('name')) or 'foe'}: this fight "
+    if barring := _barring(combat):  # EV-2, a finale: breaking away is refused, and no time passes
+        return (f"There is no breaking away from {the(_s(participant(combat, barring[0]).get('name')) or 'foe')}: this fight "
                 "ends with one of you. Strike, guard, or use something you carry.")
     scene.report["foe_ids"] = foe_ids
     if passing(combat):  # before any blow the hero goes on, with no roll (enemies.md, 3)
@@ -241,6 +371,8 @@ def break_away(scene: Scene) -> str:
                                                     "actor_id": "player"})
         _ends(scene, "combat_let_pass", "let_pass")
         return ""
+    if held_fast(scene):
+        return PINNED
     if hero_turn.acted(combat):
         return WHOLE_TURN
     hero = participant(combat, "player")
@@ -272,6 +404,7 @@ def break_away(scene: Scene) -> str:
         scene.report.setdefault("parting_blows", []).append({**blow, "parting_blow": True})
     scene.ended = settle(combat) if not living_party_ids(combat) else "fled"
     if scene.ended == "fled":
+        summoning.over(combat)
         combat.update(active=False, ended_reason="party_fled")
     return ""
 
@@ -291,4 +424,5 @@ def left_behind(combat: dict[str, Any], foe_ids: list[str]) -> None:
         combat["left"] = left
 
 
-__all__ = ["avoid", "blooded", "break_away", "bribe", "can_pay", "carried", "go_quietly", "left_behind", "passing", "pay"]
+__all__ = ["avoid", "blooded", "break_away", "bribe", "can_pay", "carried", "go_quietly", "handle", "left_behind",
+           "may_break_away", "may_go_quietly", "passing", "pay"]

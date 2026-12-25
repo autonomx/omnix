@@ -147,6 +147,16 @@ function tool(k: Ink, kind: string): Node {
     case 'instrument': return g({ stroke: k.line, ...S() },
       h('ellipse', { cx: 42, cy: 62, rx: 22, ry: 24, fill: k.wood }), h('circle', { cx: 42, cy: 60, r: 6, fill: '#2a1a10' }),
       h('rect', { x: 56, y: 12, width: 8, height: 44, rx: 2, fill: '#5a3a22', transform: 'rotate(30 60 34)' }));
+    case 'bandage': return g({ stroke: k.line, ...S() },
+      h('path', { d: 'M56 40H84V70H56Z', fill: '#efe9dc' }), h('circle', { cx: 44, cy: 55, r: 24, fill: '#f6f1e6' }),
+      h('circle', { cx: 44, cy: 55, r: 13, fill: 'none', stroke: k.line, strokeWidth: 1.6 }), h('circle', { cx: 44, cy: 55, r: 5, fill: k.dark }),
+      h('path', { d: 'M72 44V66', stroke: k.dark, strokeWidth: 1.4, strokeDasharray: '2 3' }));
+    case 'splint': return g({ transform: 'rotate(35 50 50)', stroke: k.line, ...S() },
+      h('rect', { x: 32, y: 10, width: 10, height: 80, rx: 3, fill: k.wood }), h('rect', { x: 58, y: 10, width: 10, height: 80, rx: 3, fill: k.wood }),
+      ...[24, 47, 70].map((y) => h('rect', { x: 28, y, width: 44, height: 9, rx: 3, fill: '#efe9dc' })));
+    case 'remedy': return g({ stroke: k.line, ...S() },
+      h('path', { d: 'M34 30H66V78Q66 86 58 86H42Q34 86 34 78Z', fill: k.colour }), h('rect', { x: 38, y: 16, width: 24, height: 14, rx: 3, fill: '#5a3a22' }),
+      h('rect', { x: 38, y: 44, width: 24, height: 24, rx: 2, fill: '#efe3c4', strokeWidth: 1.4 }), h('path', { d: 'M50 48V64M42 56H58', stroke: paint('brick'), strokeWidth: 4 }));
     default: return null;
   }
 }
@@ -206,7 +216,7 @@ function draw(kind: string, k: Ink): Node {
     case 'amulet': return amulet(k);
     case 'potion': return potion(k, k.style === 'cyber');
     case 'food': case 'drink': case 'herb': case 'bomb': return food(k, kind);
-    case 'lockpicks': case 'rope': case 'spyglass': case 'book': case 'focus': case 'compass': case 'light': case 'healer_kit': case 'instrument': return tool(k, kind);
+    case 'lockpicks': case 'rope': case 'spyglass': case 'book': case 'focus': case 'compass': case 'light': case 'healer_kit': case 'instrument': case 'bandage': case 'splint': case 'remedy': return tool(k, kind);
     default: return plain(k, kind);
   }
 }

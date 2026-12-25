@@ -13,6 +13,7 @@ from typing import Any, Literal
 
 from typing_extensions import NotRequired, Required, TypedDict
 
+from .grid_contracts import RpgGridTacticalBody
 from .web_contracts import (
     RpgCampaignLoreResponse,
     RpgLoreDocumentSummary,
@@ -567,7 +568,7 @@ class RpgObserveMapResponse(TypedDict):
     projection: dict[str, Any]
     event: dict[str, Any] | None
     campaign_revision: int | None
-    tactical: dict[str, Any]
+    tactical: RpgGridTacticalBody
 
 
 class RpgObserverProjectionResponse(TypedDict):
@@ -579,7 +580,7 @@ class RpgObserverProjectionResponse(TypedDict):
     projection: dict[str, Any]
     recent_events: list[dict[str, Any]]
     campaign_revision: int | None
-    tactical: dict[str, Any]
+    tactical: RpgGridTacticalBody
 
 
 class RpgTacticalResponse(TypedDict, total=False):

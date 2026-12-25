@@ -17,6 +17,12 @@
    "recommended_level_range": "1-4",
    "default_scenario_id": "scenario:market-road:rusty-flagon",
    "builtin": "starter",
+   "cover": {
+    "ground": "street",
+    "light": "dusk",
+    "sky": "none",
+    "season": "early_autumn"
+   },
    "tags": [
     "starter",
     "classic fantasy",
@@ -102,16 +108,16 @@
       },
       "blocs": {
        "bloc:traders": {"name": "the market's traders", "influence": 40,
-                        "stances": {"trade": 2, "scarcity": 1, "treasury": -1, "crime": 1},
-                        "public": {"trade": 2, "scarcity": 1, "treasury": -1, "crime": 1},
+                        "stances": {"trade": 2, "scarcity": 1, "treasury": -1, "crime": 1, "sickness": -1},
+                        "public": {"trade": 2, "scarcity": 1, "treasury": -1, "crime": 1, "sickness": 1},
                         "leanings": {"import": 2, "emergency_levy": -2, "tax_up": -2, "embargo": -2}},
        "bloc:innkeepers": {"name": "the innkeepers and craftsfolk", "influence": 35,
-                           "stances": {"crime": 2, "order": 1, "beasts": 1, "treasury": 0, "scarcity": 2},
-                           "public": {"crime": 2, "order": 1, "beasts": 1, "treasury": 0, "scarcity": 2},
+                           "stances": {"crime": 2, "order": 1, "beasts": 1, "treasury": 0, "scarcity": 2, "sickness": 2},
+                           "public": {"crime": 2, "order": 1, "beasts": 1, "treasury": 0, "scarcity": 2, "sickness": 2},
                            "leanings": {"watch_up": 2, "crackdown": -1, "relief": 1}},
        "bloc:old-families": {"name": "the old families", "influence": 25,
-                             "stances": {"treasury": 2, "security": 1, "order": 2, "trade": -1},
-                             "public": {"treasury": 1, "security": 1, "order": 2, "trade": 0},
+                             "stances": {"treasury": 2, "security": 1, "order": 2, "trade": -1, "sickness": 2},
+                             "public": {"treasury": 1, "security": 1, "order": 2, "trade": 0, "sickness": 1},
                              "leanings": {"tax_up": 1, "crackdown": 1, "relief": -1}}
       },
       "words": {"council": "the Town Council", "sitting": "the council's sitting at the market hall"}
@@ -157,6 +163,7 @@
    "characters": [
     {
      "id": "npc:bran",
+     "pronouns": "he/him",
      "name": "Bran",
      "species": "human",
      "role": "innkeeper of the Rusty Flagon",
@@ -190,6 +197,7 @@
     },
     {
      "id": "npc:mira",
+     "pronouns": "she/her",
      "name": "Mira",
      "species": "human",
      "role": "curious local informant and would-be companion",
@@ -219,9 +227,16 @@
     },
     {
      "id": "npc:elara",
+     "pronouns": "she/her",
      "name": "Elara",
      "species": "human",
      "role": "merchant of the market square",
+     "trades": [
+      {
+       "trade": "smithing",
+       "level": "able"
+      }
+     ],
      "recruitable": "never",
      "location_id": "location:market-road:market-square",
      "biography": "Elara runs the best-stocked stall in the square and measures every rumor by what it does to roads, prices and risk. Her caravans have stopped coming since the bandits arrived, and she is short of patience as well as stock.",
@@ -246,6 +261,7 @@
     },
     {
      "id": "npc:aldric",
+     "pronouns": "he/him",
      "name": "Captain Aldric",
      "species": "human",
      "role": "captain of the town watch",
@@ -273,11 +289,18 @@
     },
     {
      "id": "npc:tomas",
+     "pronouns": "he/him",
      "name": "Tomas",
      "species": "human",
      "role": "porter of the market square",
+     "trades": [
+      {
+       "trade": "carpentry",
+       "level": "able"
+      }
+     ],
      "location_id": "location:market-road:market-square",
-     "biography": "Tomas hauls goods between the square and the road for whoever pays. He is cheerful by day and hard to find after dusk.",
+     "biography": "Tomas hauls goods between the square and the road for whoever pays. He eats at the Rusty Flagon, on Bran's slate more often than not. He is cheerful by day and hard to find after dusk.",
      "personality": [
       "cheerful",
       "evasive",
@@ -295,10 +318,17 @@
      "relationships": {
       "npc:elara": "his best customer",
       "npc:aldric": "avoids him"
-     }
+     },
+     "owes": [
+      {
+       "to": "npc:bran",
+       "meals": 8
+      }
+     ]
     },
     {
      "id": "npc:thorin",
+     "pronouns": "he/him",
      "name": "Thorin Ironfist",
      "species": "dwarf",
      "role": "warrior and sworn companion",
@@ -326,9 +356,12 @@
     },
     {
      "id": "npc:elandra",
+     "pronouns": "she/her",
      "name": "Elandra",
      "species": "elf",
      "role": "mage and companion",
+     "power_user": "magic",
+     "teaches_powers": ["frost_ward", "fireball"],
      "location_id": "location:market-road:glimmerdeep-pass",
      "biography": "Elandra studies the old stone of the north, which remembers more than it should. The Frostbound Relic is the reason she came, and the reason she stays.",
      "personality": [
@@ -352,6 +385,7 @@
     },
     {
      "id": "npc:kael",
+     "pronouns": "he/him",
      "name": "Kael",
      "species": "human",
      "role": "rogue and companion",
@@ -378,6 +412,7 @@
     },
     {
      "id": "npc:bryn",
+     "pronouns": "she/her",
      "name": "Captain Bryn",
      "species": "human",
      "role": "captain of the Northern Watch",
@@ -404,9 +439,22 @@
     },
     {
      "id": "npc:marta",
+     "pronouns": "she/her",
      "name": "Marta",
      "species": "human",
      "role": "keeper of the Frosted Flagon",
+     "heals": true,
+     "trades": [
+      {
+       "trade": "healing",
+       "level": "able"
+      }
+     ],
+     "teaches_patterns": [
+      {
+       "item_id": "item:winterheart-tincture"
+      }
+     ],
      "recruitable": "never",
      "location_id": "location:market-road:frost-haven",
      "biography": "Marta keeps the Frosted Flagon warm for travelers from the western road, and stocks potions for the ones who come back from the pass.",
@@ -426,9 +474,53 @@
      "relationships": {
       "npc:bryn": "an old friend"
      }
+    },
+    {
+     "id": "npc:wenna",
+     "pronouns": "she/her",
+     "name": "Wenna",
+     "roams": true,
+     "species": "human",
+     "role": "shepherd at the old fold in the brush",
+     "location_id": "location:market-road:brushland",
+     "biography": "Wenna says she minds the sheep at the old fold, and there are four of them, and they don't seem to know her. She keeps her back to a wall and her eyes on the trail. She came lately, and she hasn't been into town.",
+     "personality": [
+      "watchful",
+      "plain-spoken",
+      "stubborn",
+      "slow to trust"
+     ],
+     "speech_style": "short and level; answers a question with a question; goes quiet when the watch is mentioned",
+     "goals": [
+      "stay out of the watch's way until the road is safe to leave by",
+      "find out whether anybody else came away from the mill"
+     ],
+     "secrets": [
+      "she is Wenna Stroud, one of the two caravan guards the watch is looking for; the other, Ib Colley, has gone over the pass to his sister in Frost Haven"
+     ],
+     "relationships": {
+      "npc:aldric": "believes the watch sent her wagons to the bandits, and wants to be wrong",
+      "npc:tomas": "he passed her on the road one night, and she wonders whom he has told"
+     }
     }
    ],
    "items": [
+    {
+     "id": "item:hedge-mages-primer",
+     "name": "Hedge Mage's Primer",
+     "type": "book",
+     "rarity": "common",
+     "effect": "a water-stained schoolbook of frost and fire, for whoever already has the skill to follow it",
+     "teaches_powers": ["frost_ward", "fireball"]
+    },
+    {
+     "id": "item:storm-folio",
+     "name": "Storm Folio",
+     "type": "book",
+     "rarity": "rare",
+     "effect": "a dead archmage's working notes, left at the Frosted Flagon against an unpaid bill",
+     "teaches_powers": ["archmage"]
+    },
     {
      "id": "item:healing-potion",
      "name": "Healing Potion",
@@ -586,6 +678,374 @@
      "rarity": "uncommon",
      "effect": "squat and heavy, made to stop a wolf at the edge of the firelight; slow to load",
      "points": 8
+    },
+    {
+     "id": "item:hedging-axe",
+     "name": "Hedging Axe",
+     "type": "weapon",
+     "kind": "heavy",
+     "rarity": "common",
+     "effect": "a broad blade on an ash haft, made for hedges and kept by the door for wolves",
+     "points": 5
+    },
+    {
+     "id": "item:caravan-guards-sword",
+     "name": "Caravan Guard's Sword",
+     "type": "weapon",
+     "kind": "blade",
+     "rarity": "uncommon",
+     "effect": "a straight, plain sword with a grip long enough for gloves; the caravans bought them by the dozen",
+     "points": 4
+    },
+    {
+     "id": "item:beacon-watch-sword",
+     "name": "Beacon Watch Sword",
+     "type": "weapon",
+     "kind": "blade",
+     "rarity": "rare",
+     "effect": "the sword the Northern Watch gave to those who had kept the beacon lit for ten winters",
+     "points": 4
+    },
+    {
+     "id": "item:pinewatch-longbow",
+     "name": "Pinewatch Longbow",
+     "type": "weapon",
+     "kind": "bow",
+     "rarity": "rare",
+     "effect": "a tall bow of frostpine heartwood, made to reach a wolf across a whole snowfield",
+     "points": 4
+    },
+    {
+     "id": "item:pass-walkers-cordial",
+     "name": "Pass-Walker's Cordial",
+     "type": "potion",
+     "rarity": "uncommon",
+     "effect": "bitter and warm; restores health to those the pass has nearly kept",
+     "points": 4
+    },
+    {
+     "id": "item:winterheart-tincture",
+     "name": "Winterheart Tincture",
+     "type": "potion",
+     "rarity": "rare",
+     "effect": "clear as meltwater; restores health when nothing else has",
+     "points": 4
+    },
+    {
+     "id": "item:armourers-notes",
+     "name": "Watch Armourer's Notes",
+     "type": "book",
+     "rarity": "uncommon",
+     "effect": "a grease-thumbed notebook from the Northern Watch's forge: how the caravan swords were made, and near the back the one they gave for ten winters",
+     "teaches_patterns": [
+      {
+       "item_id": "item:caravan-guards-sword"
+      },
+      {
+       "item_id": "item:beacon-watch-sword"
+      }
+     ]
+    },
+    {
+     "id": "item:bowyers-pattern-book",
+     "name": "Bowyer's Pattern Book",
+     "type": "book",
+     "rarity": "uncommon",
+     "effect": "pencilled bow staves at full length, one to a page, with a crossbow lock drawn from four sides",
+     "teaches_patterns": [
+      {
+       "item_id": "item:drovers-crossbow"
+      },
+      {
+       "item_id": "item:pinewatch-longbow"
+      }
+     ]
+    },
+    {
+     "id": "item:millers-tally-book",
+     "name": "Miller's Tally Book",
+     "type": "misc",
+     "rarity": "common",
+     "effect": "a narrow book, its covers stiff with old flour and damp",
+     "reads": "text:market-road:tally-book"
+    },
+    {
+     "id": "item:rope-mans-book",
+     "name": "Rope-man's Book",
+     "type": "misc",
+     "rarity": "common",
+     "effect": "a small book in oilcloth, its pages black at the edges with tar",
+     "reads": "text:market-road:rope-book"
+    },
+    {
+     "id": "item:unsent-letter",
+     "name": "Unsent Letter",
+     "type": "misc",
+     "rarity": "common",
+     "effect": "a sheet folded once and never sealed, brown from the smoke",
+     "reads": "text:market-road:unsent-letter"
+    },
+    {
+     "id": "item:notched-old-sword",
+     "name": "Notched Old Sword",
+     "type": "weapon",
+     "kind": "blade",
+     "rarity": "common",
+     "effect": "a watchman's plain sword with the mark filed off its guard, notched all along the edge from splitting kindling",
+     "points": 2
+    }
+   ],
+   "texts": {
+    "text:market-road:milestone": {
+     "form": "inscription",
+     "text": "JOSSE ARDEN, MILLER\nFOUND HERE AT THE THAW\nWE ATE\n\nUnder the letters somebody has cut eleven short strokes, and each is by a different hand."
+    },
+    "text:market-road:tally-book": {
+     "form": "ledger",
+     "text": "Seed corn, the town's, forty sacks, held till sowing.\n\nThe quarry shut, first frost.\nDrawn, for Quarry Row: 2 sacks. No charge.\nDrawn: 3 sacks. No charge.\nDrawn: 3 sacks. The Hobb child is walking again. No charge.\nDrawn: 4 sacks. No charge.\n\nIt goes on like that for five pages. The last line is written larger than the rest.\n\nOwed to the town: 40. By me. Nobody else had any hand in it.  J.A."
+    },
+    "text:market-road:hoist-stone": {
+     "form": "inscription",
+     "text": "FIRST FROST\nTHE HOIST CAME DOWN WITH FIVE MEN ON IT\n\nPARR\nJOSS TULLY\nDAN HOBB\nWILL ARKEN\nNED HALLAM, ROPE-MAN\n\nTHE OWNERS PAID TEN GOLD TO THE HOUSE OF EACH MAN KILLED\nTHROUGH NO FAULT OF HIS OWN, AND SHUT THE QUARRY"
+    },
+    "text:market-road:rope-book": {
+     "form": "ledger",
+     "text": "N. Hallam, ropes.\n\nNew rope for the hoist, four lengths. The owners' money, 12 gold.\nSold on, four lengths, never hung: 9 gold.\nPaid the man from the south: 9 gold. That's all of it. He won't come to the house again.\n\nOld lengths tarred over and put back up. They look well enough.\nThey only have to last until spring."
+    },
+    "text:market-road:keepers-roll": {
+     "form": "inscription",
+     "text": "KEEPERS OF THE BEACON\nFOR TEN WINTERS, A SWORD OF THE WATCH\n\nODO PRELL, NINE WINTERS\nHANNE ORR, ELEVEN WINTERS\nSTRUCK OFF. SHE SLEPT, AND THE LIGHT WAS OUT\nTHE NIGHT THE RAIDERS CAME\nSIM TARBET, SIX WINTERS\n\nA line has been cut through the second name. At some time somebody has tried to fill the cut with wax."
+    },
+    "text:market-road:unsent-letter": {
+     "form": "letter",
+     "text": "Captain,\n\nThe wool carts were two hours behind the others. Nobody had told me there were carts that night. They saw a light and came straight to it, the way anybody would, and the ice was already broken.\n\nSix. I got their names from the toll book. I've built for each of them, up under the pines, and hung the cart bells where I can hear them.\n\nI'm not writing to you about the others. I'd do that again. But if I tell it they'll thank me for that night, and nobody is going to.\n\nLeave my name the way it is.\n\nH.O."
+    },
+    "text:market-road:first-cairn": {
+     "form": "inscription",
+     "text": "KEEP THE ROAD\nKEEP THE LAMP\nWE ARE UNDER THE HILL AND NOT FAR\n\nThe letters have been cut over again so many times that a finger goes into them to the first joint."
+    }
+   },
+   "old_stories": [
+    {
+     "id": "story:market-road:the-last-miller",
+     "name": "The last miller",
+     "truth": "Josse Arden, the last miller, was called a thief when the town's seed corn went missing. He had given it, sack by sack, to the families the closed quarry had put out of work, and fed eleven of them in the room under his meal floor through a hungry winter. He put all forty sacks down as his own debt, and wrote that nobody else had any hand in it. He was found dead at the milestone at the thaw, and the ones he had fed cut his name there.",
+     "about": [
+      "location:market-road:old-mill",
+      "location:market-road:old-quarry"
+     ],
+     "pieces": [
+      {
+       "id": "stone",
+       "log": "Low on the broken milestone: Josse Arden, miller, found there at the thaw. \"We ate.\" Eleven strokes, by eleven hands.",
+       "sources": [
+        {
+         "kind": "inscription",
+         "id": "inscription:market-road:milestone"
+        }
+       ]
+      },
+      {
+       "id": "tally",
+       "log": "The miller gave out forty sacks of the town's seed corn after the quarry shut, all of it to Quarry Row at no charge, and wrote the whole of it down as his own debt.",
+       "sources": [
+        {
+         "kind": "thing",
+         "id": "thing:millers-tally-book"
+        },
+        {
+         "kind": "spot",
+         "id": "spot:market-road:tally-board",
+         "line": "Forty sacks are chalked in, under TOWN'S SEED. From the week the quarry shut they go out to Quarry Row, in twos and threes, and where the price should be it says NO CHARGE. The last line reads: 40, owed by J. Arden."
+        }
+       ]
+      },
+      {
+       "id": "room",
+       "log": "Under the mill's meal floor there is a hearth with two long benches. Eleven bowls hang there, small ones among them, for Quarry Row, \"till the quarry opens\". The blankets are sewn from sacks marked TOWN'S SEED.",
+       "sources": [
+        {
+         "kind": "spot",
+         "id": "spot:market-road:bowl-pegs",
+         "line": "Eleven bowls on eleven pegs, and four of them are a child's size. A name is scratched over each peg. Over the first, in a careful hand, it says QUARRY ROW, TILL THE QUARRY OPENS. The blankets on the benches are sewn from sacks, and every sack is marked TOWN'S SEED."
+        }
+       ]
+      }
+     ],
+     "enough": [
+      [
+       "stone",
+       "tally"
+      ],
+      [
+       "stone",
+       "room"
+      ]
+     ],
+     "told": "The town's seed corn went to Quarry Row. When the quarry shut and there was no work, Josse Arden the miller gave it to the families there, and they lived on it through the winter. At the thaw he was found dead by the milestone on the north road. His name is cut there now, and eleven of the people he fed have put their marks under it.",
+     "comes_of_it": [
+      {
+       "kind": "tell",
+       "npc": "npc:bran",
+       "regard": 12,
+       "line": "Bran goes on wiping the same cup. \"I lent him money on that mill,\" he says. \"I said thief along with everybody else, and I wondered when I'd see it again.\" He puts the cup down. \"He could have said. Why didn't he say?\"",
+       "memory": "The hero told me what Josse Arden did with the town's seed corn."
+      },
+      {
+       "kind": "knows",
+       "entry": "location:market-road:under-the-meal-floor"
+      }
+     ]
+    },
+    {
+     "id": "story:market-road:the-fifth-name",
+     "name": "The fifth name",
+     "truth": "Ned Hallam, the quarry's rope-man, owed money to a man who had begun to come to his house. He sold the hoist's new ropes to pay him, and tarred the old ones and hung them again. At first frost the hoist fell and killed four men. Ned was not on it. He put his cap and his work tag under the stones and climbed out by the old ladder, because the owners paid ten gold to the house of a dead man and would have paid nothing to the house of a guilty one. His wife buried him, and the money raised his son Tomas.",
+     "about": [
+      "location:market-road:old-quarry",
+      "npc:tomas"
+     ],
+     "pieces": [
+      {
+       "id": "stone",
+       "log": "Five men were killed when the quarry's hoist fell at first frost, and the owners paid ten gold to the house of each man who wasn't to blame. The last name is Ned Hallam, the rope-man.",
+       "sources": [
+        {
+         "kind": "inscription",
+         "id": "inscription:market-road:hoist-stone"
+        },
+        {
+         "kind": "person",
+         "id": "npc:tomas",
+         "fact": "fact:tomas:hoist"
+        }
+       ]
+      },
+      {
+       "id": "ropes",
+       "log": "The rope-man sold the hoist's new ropes to pay off a man who kept coming to his house. He tarred the old ones and hung them back up.",
+       "sources": [
+        {
+         "kind": "thing",
+         "id": "thing:rope-mans-book"
+        },
+        {
+         "kind": "spot",
+         "id": "spot:market-road:hoist-ropes",
+         "line": "The rope has parted in four places, and under the tar it's grey and soft right through. It was rotten when it was hung. The hooks for the new lengths are over the drum, with a paid bill for them on a nail and no wear on the iron at all. Somebody has written on the bill, small: SOLD ON, 9 GOLD, SO HE'LL KEEP AWAY FROM THE HOUSE. N.H."
+        }
+       ]
+      },
+      {
+       "id": "cap",
+       "log": "Ned Hallam's cap and work tag were laid under the fallen stones by hand, at the foot of an old ladder that goes all the way up. He scratched on the rock there: four dead, let them pay for five.",
+       "sources": [
+        {
+         "kind": "spot",
+         "id": "spot:market-road:fifth-heap",
+         "line": "There's a cap under the stones, and a brass tag stamped N. HALLAM. The pin of the tag has been undone. The stones on top of them are all of a size that one man can lift, and they've been set down one on another so that they won't roll. Behind the heap an old ladder goes up the back of the face, and every rung holds. Beside it, scratched small on the rock: FOUR DEAD. LET THEM PAY FOR FIVE. N.H."
+        }
+       ]
+      }
+     ],
+     "enough": [
+      [
+       "stone",
+       "ropes",
+       "cap"
+      ]
+     ],
+     "told": "Four men died when the hoist fell, and not five. Ned Hallam had sold the new ropes to pay off a man who kept coming to his house, and hung the old ones again under a coat of tar. When they broke he came away alive. He put his cap and his tag under the stones and went up the old ladder. The owners paid ten gold to the house of a dead man, and they'd have paid nothing to the house of a guilty one. So he let them cut his name with the other four.",
+     "comes_of_it": [
+      {
+       "kind": "tell",
+       "npc": "npc:tomas",
+       "regard": 6,
+       "line": "Tomas hears all of it with the crate still on his shoulder. \"My mother took flowers down to that heap,\" he says. \"Every first frost, till she died.\" He carries the crate over to the wall and sets it down. Then he comes back and asks you where the ladder comes out.",
+       "memory": "The hero told me that my father sold the ropes, and that he never died in the quarry."
+      },
+      {
+       "kind": "fact",
+       "fact": "ned_hallam_lived"
+      }
+     ]
+    },
+    {
+     "id": "story:market-road:the-keeper-who-slept",
+     "name": "The keeper who slept",
+     "truth": "Hanne Orr never slept. The raiders were climbing the pass by the beacon's light, so she put it out, dragged the fire-basket down to Frostpine Hollow and lit it again on the far side of the tarn, and they walked out to it over the ice and went through. Two hours later a wool caravan that nobody had told her about followed the same light, and six carters drowned as well. She let the Watch say that she had slept, because she didn't want to be thanked for that night, and she lived beside the six cairns until she died.",
+     "about": [
+      "location:market-road:frostpine-hollow",
+      "location:market-road:northern-watch",
+      "npc:bryn"
+     ],
+     "pieces": [
+      {
+       "id": "roll",
+       "log": "Hanne Orr kept the beacon of the Northern Watch for eleven winters, and had the sword that it gives for ten. She was struck off for sleeping, because the light was out the night the raiders came.",
+       "sources": [
+        {
+         "kind": "inscription",
+         "id": "inscription:market-road:keepers-roll"
+        },
+        {
+         "kind": "person",
+         "id": "npc:bryn",
+         "fact": "fact:bryn:keepers-roll"
+        }
+       ]
+      },
+      {
+       "id": "fire",
+       "log": "Somebody dragged a fire-basket of the Northern Watch down to Frostpine Hollow and burned a great fire in it, above the tarn. The straight way to it from the pass goes over the ice.",
+       "sources": [
+        {
+         "kind": "spot",
+         "id": "spot:market-road:burnt-ring",
+         "line": "An iron basket lies on its side in the ring, with the Northern Watch's mark on the rim and the end of a sledge rope still tied to it. The stones have burnt so hot that they've run together. From here you can see the road come down out of the pass, straight across from you. The tarn lies in between. Under snow it looks like a field."
+        }
+       ]
+      },
+      {
+       "id": "carts",
+       "log": "Six carters who came late with the wool went through the ice of the tarn, which was broken already. Hanne Orr built a cairn for each of them, and wanted nobody's thanks for that night.",
+       "sources": [
+        {
+         "kind": "thing",
+         "id": "thing:unsent-letter"
+        },
+        {
+         "kind": "spot",
+         "id": "spot:market-road:bell-cairns",
+         "line": "THE WOOL CARTS, somebody has cut into the first stone. THEY CAME LATE. THE ICE WAS BROKEN ALREADY. There's a name on each of the six, and a cart bell, and no two of the bells are alike. A seventh cairn stands a little way off without one. HANNE ORR BUILT THESE, it says. IT WAS HER LIGHT THEY CAME TO. NOBODY IS TO THANK HER FOR THE OTHERS."
+        }
+       ]
+      }
+     ],
+     "enough": [
+      [
+       "roll",
+       "fire",
+       "carts"
+      ]
+     ],
+     "told": "Hanne Orr never slept. The night the raiders came she put the beacon out herself, dragged the basket down to the Hollow and lit it again across the tarn. They walked to it over the ice, and it broke. Then the wool carts came late down the same road, and saw the same light. She built six cairns, and let the Watch say she had slept, because the other way they would have thanked her.",
+     "comes_of_it": [
+      {
+       "kind": "tell",
+       "npc": "npc:bryn",
+       "regard": 12,
+       "line": "Captain Bryn takes off her glove and lays her hand on the wall, over the name. \"I read that line out to every recruit,\" she says. \"I read it out this autumn.\" She stands there for a while. \"Six carters,\" she says. \"She'd have wanted them on it, before her.\"",
+       "memory": "The hero told me that Hanne Orr never slept, and what she did with the light.",
+       "fact": "hanne_orr_cleared"
+      },
+      {
+       "kind": "recognized",
+       "thing": "thing:notched-old-sword",
+       "name": "Hanne Orr's Sword",
+       "description": "The Northern Watch gave Hanne Orr this sword for ten winters at the beacon. She filed the mark off it herself, and split kindling with it until she died."
+      }
+     ]
     }
    ],
    "economy": {
@@ -606,6 +1066,17 @@
       "provider_id": "npc:bran",
       "location_id": "location:market-road:rusty-flagon",
       "sells": [
+       {
+        "offer_key": "shared-bed",
+        "service": "lodging",
+        "name": "Shared bed",
+        "description": "Half of a straw bed in the loft over the stable, and whoever comes for the other half.",
+        "price": {
+         "copper": 3
+        },
+        "stock": 8,
+        "restock_per_day": 8
+       },
        {
         "offer_key": "common-room-cot",
         "service": "lodging",
@@ -660,6 +1131,18 @@
         "restock_per_day": 2
        },
        {
+        "offer_key": "bowyers-pattern-book",
+        "service": "shop_goods",
+        "name": "Bowyer's Pattern Book",
+        "description": "A bowyer's own drawings, left against a winter's ale.",
+        "price": {
+         "gold": 2
+        },
+        "item_id": "item:bowyers-pattern-book",
+        "stock": 1,
+        "restock_per_day": 0
+       },
+       {
         "offer_key": "local-rumor",
         "service": "paid_information",
         "name": "Local rumor",
@@ -674,6 +1157,18 @@
       "provider_id": "npc:elara",
       "location_id": "location:market-road:market-square",
       "sells": [
+       {
+        "offer_key": "hedge-mages-primer",
+        "service": "shop_goods",
+        "name": "Hedge Mage's Primer",
+        "description": "A schoolbook of frost and fire, for whoever has the skill to follow it.",
+        "price": {
+         "gold": 2
+        },
+        "item_id": "item:hedge-mages-primer",
+        "stock": 1,
+        "restock_per_day": 0
+       },
        {
         "offer_key": "healing-potion",
         "service": "shop_goods",
@@ -734,6 +1229,43 @@
         "item_id": "item:drovers-crossbow",
         "stock": 1,
         "restock_per_day": 1
+       },
+       {
+        "offer_key": "hedging-axe",
+        "service": "shop_goods",
+        "name": "Hedging Axe",
+        "description": "A broad axe with a new ash haft.",
+        "price": {
+         "gold": 1
+        },
+        "item_id": "item:hedging-axe",
+        "stock": 2,
+        "restock_per_day": 1
+       },
+       {
+        "offer_key": "caravan-guards-sword",
+        "service": "shop_goods",
+        "name": "Caravan Guard's Sword",
+        "description": "One of the last dozen ordered for the caravans.",
+        "price": {
+         "gold": 1,
+         "silver": 6
+        },
+        "item_id": "item:caravan-guards-sword",
+        "stock": 1,
+        "restock_per_day": 1
+       },
+       {
+        "offer_key": "armourers-notes",
+        "service": "shop_goods",
+        "name": "Watch Armourer's Notes",
+        "description": "A notebook from the Northern Watch's forge. Most of it is iron and patience.",
+        "price": {
+         "gold": 2
+        },
+        "item_id": "item:armourers-notes",
+        "stock": 1,
+        "restock_per_day": 0
        },
        {
         "offer_key": "arrows",
@@ -844,6 +1376,42 @@
         "item_id": "item:mana-potion",
         "stock": 4,
         "restock_per_day": 1
+       },
+       {
+        "offer_key": "storm-folio",
+        "service": "shop_goods",
+        "name": "Storm Folio",
+        "description": "A dead archmage's working notes, left against an unpaid bill.",
+        "price": {
+         "gold": 6
+        },
+        "item_id": "item:storm-folio",
+        "stock": 1,
+        "restock_per_day": 0
+       },
+       {
+        "offer_key": "pass-walkers-cordial",
+        "service": "shop_goods",
+        "name": "Pass-Walker's Cordial",
+        "description": "What she gives those who come in off the pass on somebody's shoulder.",
+        "price": {
+         "gold": 4
+        },
+        "item_id": "item:pass-walkers-cordial",
+        "stock": 2,
+        "restock_per_day": 1
+       },
+       {
+        "offer_key": "beacon-watch-sword",
+        "service": "shop_goods",
+        "name": "Beacon Watch Sword",
+        "description": "Left for a season's board by someone who had kept the beacon.",
+        "price": {
+         "gold": 4
+        },
+        "item_id": "item:beacon-watch-sword",
+        "stock": 1,
+        "restock_per_day": 0
        }
       ],
       "buys": {
@@ -1064,6 +1632,20 @@
       },
       {
        "from_hour": 6,
+       "to_hour": 14,
+       "location_id": "location:market-road:market-square",
+       "activity": "hauling crates",
+       "kind": "work"
+      },
+      {
+       "from_hour": 14,
+       "to_hour": 16,
+       "location_id": "location:market-road:market-square",
+       "activity": "eating his dinner on an upturned crate",
+       "kind": "leisure"
+      },
+      {
+       "from_hour": 16,
        "to_hour": 18,
        "location_id": "location:market-road:market-square",
        "activity": "hauling crates",
@@ -1296,6 +1878,47 @@
        ]
       }
      ]
+    },
+    {
+     "npc_id": "npc:wenna",
+     "job": {
+      "for": "npc:wenna"
+     },
+     "schedule": [
+      {
+       "from_hour": 0,
+       "to_hour": 6,
+       "location_id": "location:market-road:brushland",
+       "activity": "sleeping lightly against the wall of the fold",
+       "kind": "home"
+      },
+      {
+       "from_hour": 6,
+       "to_hour": 20,
+       "location_id": "location:market-road:brushland",
+       "activity": "minding four sheep and watching the trail",
+       "kind": "work"
+      },
+      {
+       "from_hour": 20,
+       "to_hour": 24,
+       "location_id": "location:market-road:brushland",
+       "activity": "sitting by the fold without a fire",
+       "kind": "home"
+      }
+     ],
+     "goals": [
+      {
+       "goal_id": "goal:wenna:unseen",
+       "summary": "Stay out of the watch's sight.",
+       "priority": 3,
+       "topics": [
+        "watch",
+        "guards",
+        "mill"
+       ]
+      }
+     ]
     }
    ],
    "watch": [
@@ -1341,6 +1964,18 @@
      "npc_id": "npc:bran",
      "facts": [
       {
+       "fact_id": "fact:bran:miller",
+       "text": "Bran lent Josse Arden, the last miller, money on the mill, and never saw it again. The town's seed corn went missing in the same winter. People called Arden a thief, and Bran did too.",
+       "topics": [
+        "miller",
+        "arden",
+        "josse",
+        "seed corn",
+        "debt",
+        "thief"
+       ]
+      },
+      {
        "fact_id": "fact:bran:rooms",
        "text": "A cot in the common room is five silver a night; the private room upstairs is a gold coin.",
        "topics": [
@@ -1377,6 +2012,19 @@
         "caravans",
         "trouble",
         "rumor"
+       ]
+      },
+      {
+       "fact_id": "fact:mira:quarry-light",
+       "text": "A pale light has been seen in the old quarry at night, from a fissure that should have gone dark years ago.",
+       "shares": "when_trusted",
+       "trust_needed": 20,
+       "topics": [
+        "quarry",
+        "light",
+        "lights",
+        "glow",
+        "fissure"
        ]
       }
      ]
@@ -1440,6 +2088,18 @@
         "dusk",
         "night"
        ]
+      },
+      {
+       "fact_id": "fact:mira:crates",
+       "text": "Tomas the porter carries sealed crates out along the northern road after dusk.",
+       "shares": "never",
+       "topics": [
+        "crates",
+        "tomas",
+        "smugglers",
+        "smuggling",
+        "porter"
+       ]
       }
      ]
     },
@@ -1460,8 +2120,6 @@
       {
        "fact_id": "fact:aldric:missing-guards",
        "text": "Two caravan guards went missing near the old mill last week; their horses came back without them.",
-       "shares": "when_trusted",
-       "trust_needed": 30,
        "topics": [
         "missing",
         "guards",
@@ -1483,6 +2141,19 @@
         "square",
         "work",
         "elara"
+       ]
+      },
+      {
+       "fact_id": "fact:tomas:hoist",
+       "text": "My father was Ned Hallam, the rope-man. He was on the quarry's hoist when it fell, at first frost, with four others. The owners paid ten gold to every house whose man wasn't to blame for it, and shut the place. His name's cut there under the other four. My mother raised me on that money.",
+       "shares": "when_trusted",
+       "trust_needed": 15,
+       "topics": [
+        "father",
+        "ned",
+        "hallam",
+        "hoist",
+        "family"
        ]
       }
      ]
@@ -1570,6 +2241,18 @@
         "watch",
         "missing"
        ]
+      },
+      {
+       "fact_id": "fact:bryn:keepers-roll",
+       "text": "The keepers' names are cut into the wall of the keep. Hanne Orr's has a line through it. She had kept the light eleven winters, and had the sword we give for ten, and then she slept, and it was out the night the raiders came. She took the sword with her. Every recruit hears about her.",
+       "topics": [
+        "keepers",
+        "roll",
+        "hanne",
+        "orr",
+        "names",
+        "wall"
+       ]
       }
      ]
     },
@@ -1588,9 +2271,57 @@
        ]
       }
      ]
+    },
+    {
+     "npc_id": "npc:wenna",
+     "facts": [
+      {
+       "fact_id": "fact:wenna:trails",
+       "text": "The brush trail comes out by the culvert on the northern road. Wolves use it from dusk, so walk it by day.",
+       "topics": [
+        "trail",
+        "brush",
+        "wolves",
+        "road",
+        "sheep"
+       ]
+      },
+      {
+       "fact_id": "fact:wenna:ib",
+       "text": "Ib Colley went over the pass to his sister in Frost Haven. He wanted her to come, and she wouldn't leave without knowing.",
+       "shares": "when_trusted",
+       "trust_needed": 30,
+       "topics": [
+        "ib",
+        "colley",
+        "frost haven",
+        "other guard",
+        "alone"
+       ]
+      }
+     ]
     }
    ],
    "fact_effects": [
+    {
+     "when": {
+      "ned_hallam_lived": true
+     },
+     "quest": {
+      "opens": "quest:market-road:where-the-ladder-comes-out"
+     },
+     "told": ""
+    },
+    {
+     "when": {
+      "hanne_orr_cleared": true
+     },
+     "place": {
+      "location": "location:market-road:frost-haven",
+      "line": "The line through Hanne Orr's name on the wall of the keep has been filled in, and six more names are cut under hers."
+     },
+     "told": ""
+    },
     {
      "when": {
       "ward_fate": "renewed"
@@ -1710,6 +2441,26 @@
       "delta": 20
      },
      "told": ""
+    },
+    {
+     "when": {
+      "mill_order": "owned"
+     },
+     "place": {
+      "location": "location:market-road:northern-road",
+      "line": "The rope is down from the old wagon stop, and there are fresh ruts in it."
+     },
+     "told": ""
+    },
+    {
+     "when": {
+      "mill_order": "read_out"
+     },
+     "place": {
+      "location": "location:market-road:market-square",
+      "line": "Somebody has chalked UNTIL THE FAIR on the door of the watch post."
+     },
+     "told": ""
     }
    ],
    "pressures": [
@@ -1795,13 +2546,47 @@
        "amount": 5
       }
      ]
+    },
+    {
+     "pressure_id": "pressure:market-road:well-sickness",
+     "name": "The well sickness",
+     "region_id": "region:market-road:town",
+     "description": "Rats have nested in the old shafts behind the market, the wells run cloudy, and more households fall sick each week.",
+     "dimension": "population_index",
+     "severity": 35,
+     "trend": "volatile",
+     "levers": [
+      {
+       "action": "defeat:creature:market-road:giant-rat",
+       "effect": "lower",
+       "amount": 10
+      }
+     ]
     }
    ],
+   "illnesses": {
+    "fever": {
+     "name": "the grey fever",
+     "description": "It comes down from the heights with the first hard frosts and burns for days.",
+     "symptoms": "grey-faced and burning"
+    },
+    "enteric": {
+     "name": "the well sickness",
+     "description": "It comes of cloudy well water, and it leaves the body dry.",
+     "symptoms": "cramped and unable to keep water down"
+    },
+    "bite": {
+     "name": "rat-bite fever",
+     "description": "The rats of the cellars and the old shafts carry it in their teeth.",
+     "symptoms": "shaking, with a swollen bite"
+    }
+   },
    "bestiary": [
     {
      "id": "creature:market-road:bandit",
      "name": "Bandit",
      "threat": "low",
+     "moves": "press",
      "traits": [
       "desperate",
       "works in groups"
@@ -1827,6 +2612,7 @@
      "id": "creature:market-road:bandit-archer",
      "name": "Bandit Archer",
      "threat": "low",
+     "moves": "keep_away",
      "traits": [
       "keeps her distance"
      ],
@@ -1851,6 +2637,8 @@
      "id": "creature:market-road:bandit-brute",
      "name": "Bandit Brute",
      "threat": "medium",
+     "moves": "press",
+     "tactics": "protect",
      "traits": [
       "leads the mill camp"
      ],
@@ -1874,7 +2662,21 @@
     {
      "id": "creature:market-road:wolf",
      "name": "Wolf",
+     "diet": "meat",
+     "grounds": [
+      {
+       "seasons": [
+        "late_autumn"
+       ],
+       "terrains": [
+        "fields",
+        "road"
+       ]
+      }
+     ],
      "threat": "low",
+     "moves": "surround",
+     "pace": "quick",
      "traits": [
       "hunts in the brush"
      ],
@@ -1893,6 +2695,7 @@
      "id": "creature:market-road:giant-rat",
      "name": "Giant Rat",
      "threat": "low",
+     "moves": "surround",
      "traits": [
       "lives in cellars"
      ],
@@ -1905,12 +2708,39 @@
       "accuracy_bonus": 1,
       "xp_value": 10
      },
+     "carries": "bite",
      "behaviour": "fights"
+    },
+    {
+     "id": "creature:market-road:drovers-dog",
+     "name": "Drover's Dog",
+     "threat": "low",
+     "moves": "press",
+     "pace": "quick",
+     "tame": true,
+     "diet": "both",
+     "bred": true,
+     "price_meals": 20,
+     "traits": [
+      "bred to turn cattle on the market road"
+     ],
+     "stats": {
+      "level": 1,
+      "hp": 9,
+      "defense": 11,
+      "damage_min": 1,
+      "damage_max": 3,
+      "accuracy_bonus": 2,
+      "xp_value": 10
+     },
+     "behaviour": "flees_when_hurt"
     },
     {
      "id": "creature:market-road:quarry-husk",
      "name": "Quarry Husk",
      "threat": "medium",
+     "moves": "hold",
+     "pace": "slow",
      "traits": [
       "glows faintly",
       "drawn to the fissure"
@@ -1935,7 +2765,22 @@
     {
      "id": "creature:market-road:icefang-wolf",
      "name": "Icefang Wolf",
+     "diet": "meat",
+     "large": true,
+     "grounds": [
+      {
+       "seasons": [
+        "summer"
+       ],
+       "terrains": [
+        "snow"
+       ]
+      }
+     ],
      "threat": "high",
+     "moves": "surround",
+     "tactics": "pack",
+     "pace": "quick",
      "traits": [
       "hunts in packs",
       "frost on its breath"
@@ -1957,12 +2802,20 @@
        "damage_max": 7
       }
      ],
+     "harm": {"weak": ["heat"], "resists": ["cold"]},
      "behaviour": "calls_allies"
     },
     {
      "id": "creature:market-road:icefang-alpha",
      "name": "Icefang Alpha",
+     "diet": "meat",
+     "large": true,
+     "tame": false,
      "threat": "deadly",
+     "moves": "press",
+     "size": 3,
+     "reach": 2,
+     "pace": "quick",
      "traits": [
       "huge",
       "clawed",
@@ -1977,6 +2830,7 @@
       "accuracy_bonus": 7,
       "xp_value": 1500
      },
+     "harm": {"weak": ["heat"], "resists": ["cold"]},
      "behaviour": "fights",
      "loot": [
       {
@@ -2043,7 +2897,581 @@
      ],
      "rewards": [
       "10 silver",
+      "60 xp",
       "Captain Aldric's trust"
+     ],
+     "giver_id": "npc:aldric",
+     "open": true,
+     "may_use": [
+      "npc:bran"
+     ],
+     "layers": [
+      {
+       "id": "ride",
+       "question": "What happened to the two caravan guards?",
+       "about": "the two caravan guards, the night they went missing, their horses, and which way they went",
+       "answer": "Nobody killed them. They turned their own horses loose for town, and left the road on foot by the brush trail.",
+       "parts": {
+        "A": "Nobody attacked them on the road.",
+        "B": "They turned their horses loose themselves.",
+        "C": "They left the road on foot, by the brush trail."
+       },
+       "scope": "personal",
+       "clues": [
+        {
+         "id": "saddles",
+         "line": "Two caravan saddles, dry and whole, without a cut or a stain on them. Each pair of reins is knotted up short on the neck, the way you tie them so that a loose horse won't tread on them.",
+         "log": "The guards' saddles are dry and whole. The reins were knotted up short, so that a loose horse wouldn't tread on them.",
+         "sources": [
+          {
+           "kind": "spot",
+           "id": "spot:market-road:tack-rail",
+           "way": "search"
+          }
+         ],
+         "proof": "spot:market-road:tack-rail",
+         "shows": {
+          "A": "there is no blood on the saddles and nothing is cut",
+          "B": "somebody tied the reins up with care before letting the horses go"
+         }
+        },
+        {
+         "id": "came-in",
+         "line": "\"They walked in at first light. Both horses, not a scratch on either. I have been over that road as far as the spur, twice. No blood. No bodies. No witnesses.\"",
+         "topics": [
+          "the horses",
+          "the missing guards",
+          "the road"
+         ],
+         "sources": [
+          {
+           "kind": "person",
+           "id": "npc:aldric",
+           "way": "talk",
+           "shares": "freely",
+           "line": "The guards' horses walked in at first light. Both of them, not a scratch on either. I have been over that road as far as the spur, twice. No blood. No bodies. No witnesses."
+          }
+         ],
+         "shows": {
+          "A": "the horses weren't hurt, and there is no blood on the road"
+         }
+        },
+        {
+         "id": "tabards",
+         "line": "Two caravan tabards, folded square and weighted with a stone. Inside one collar somebody has inked W. STROUD. Two pairs of boots go from here into the brush, side by side, not running.",
+         "log": "Two tabards folded under a stone, one inked W. STROUD. Two pairs of boots go into the brush, side by side, not running.",
+         "sources": [
+          {
+           "kind": "spot",
+           "id": "spot:market-road:culvert",
+           "way": "search"
+          }
+         ],
+         "gives": {
+          "clue": "thing:guards-tabard",
+          "item_id": "item:caravan-tabard",
+          "name": "caravan guard's tabard",
+          "qty": 1,
+          "description": "A caravan guard's tabard, folded square. W. STROUD is inked inside the collar."
+         },
+         "proof": "thing:guards-tabard",
+         "shows": {
+          "A": "nobody folds their coat in a fight",
+          "C": "two pairs of boots go into the brush, walking"
+         }
+        },
+        {
+         "id": "tomas-passed",
+         "line": "\"All right. I was out late, never mind why. Two of them, on foot, leading their horses, no lantern. They stood off to let my cart by and said good evening. Then they slapped the horses on toward town and went off into the brush. I thought, that's no way to treat a horse.\"",
+         "log": "\"Two of them, on foot, no lantern. They slapped the horses on toward town and went off into the brush.\"",
+         "topics": [
+          "the missing guards",
+          "the horses",
+          "the northern road at night"
+         ],
+         "sources": [
+          {
+           "kind": "person",
+           "id": "npc:tomas",
+           "way": "talk",
+           "shares": "when_trusted",
+           "line": "I was out late, never mind why. I passed two guards on foot, leading their horses, with no lantern. They stood off to let my cart by and said good evening. Then they slapped the horses on toward town and went off into the brush.",
+           "trust_needed": 15,
+           "early": "I wouldn't know. I'm in bed by dark. Ask anybody."
+          }
+         ],
+         "shows": {
+          "B": "he saw them slap the horses on toward town",
+          "C": "he saw them go off into the brush"
+         }
+        }
+       ],
+       "endings": [
+        {
+         "id": "tell-aldric",
+         "label": "Tell Captain Aldric they walked off",
+         "needs": {
+          "here": [
+           "npc:aldric"
+          ]
+         },
+         "pays": "full",
+         "served": true,
+         "told": "Aldric writes it in the watch book. \"Left their post,\" he says as he writes, and underlines it. Then he looks at what he has underlined, and shuts the book.",
+         "sets": [
+          {
+           "fact": "missing_guards",
+           "value": "walked_off",
+           "told": "The two missing caravan guards are alive, and are down in the watch book as having left their post."
+          }
+         ],
+         "effects": [
+          {
+           "regard": {
+            "npc": "npc:aldric",
+            "delta": 10
+           }
+          },
+          {
+           "regard": {
+            "npc": "npc:wenna",
+            "delta": -15
+           }
+          }
+         ]
+        },
+        {
+         "id": "say-dead",
+         "label": "Tell Captain Aldric they are dead",
+         "needs": {
+          "here": [
+           "npc:aldric"
+          ]
+         },
+         "check": {
+          "kind": "deceive",
+          "target": "npc:aldric"
+         },
+         "pays": "full",
+         "served": true,
+         "told": "Aldric takes his hat off. He asks where they are lying, and you tell him the river. Then he asks if you know of any family he should write to, and waits for you to answer.",
+         "sets": [
+          {
+           "fact": "missing_guards",
+           "value": "dead_in_the_book",
+           "told": "The two missing caravan guards are dead, by the watch's book."
+          }
+         ],
+         "effects": [
+          {
+           "regard": {
+            "npc": "npc:wenna",
+            "delta": 15
+           }
+          },
+          {
+           "remembers": {
+            "npc": "npc:aldric",
+            "line": "Told me both of the guards were dead, and in the river."
+           }
+          }
+         ],
+         "failure": {
+          "as": "shut",
+          "told": "\"Those reins were tied up,\" Aldric says. \"I can tie a knot as well as you can. Come back when you want to tell me who tied that one.\"",
+          "effects": [
+           {
+            "regard": {
+             "npc": "npc:aldric",
+             "delta": -15
+            }
+           },
+           {
+            "remembers": {
+             "npc": "npc:aldric",
+             "line": "Told me the guards were dead, and it wasn't so."
+            }
+           }
+          ]
+         }
+        },
+        {
+         "id": "find-first",
+         "label": "Find them before you tell anybody",
+         "needs": {
+          "here": [
+           "npc:wenna"
+          ]
+         },
+         "pays": "none",
+         "served": false,
+         "told": "You ask her what became of the two horses. She has a crossbow on you before you have finished asking. She looks past you, back along the trail, for a long time. \"You came by yourself,\" she says, and lowers it.",
+         "sets": [
+          {
+           "fact": "missing_guards",
+           "value": "found",
+           "told": ""
+          }
+         ],
+         "effects": [
+          {
+           "regard": {
+            "npc": "npc:wenna",
+            "delta": 15
+           }
+          },
+          {
+           "remembers": {
+            "npc": "npc:wenna",
+            "line": "Found me at the fold, and hadn't told the watch."
+           }
+          }
+         ]
+        }
+       ],
+       "let_lie": {
+        "line": "Two horses came back. You leave it at that."
+       },
+       "loose_end": {
+        "line": "They sent back two good horses they could have sold. They had the whole road to town in front of them, and they didn't take it.",
+        "about": [
+         "npc:wenna",
+         "npc:aldric"
+        ],
+        "at": [
+         "location:market-road:brushland"
+        ]
+       }
+      },
+      {
+       "id": "order",
+       "question": "Why wouldn't they trust the town, and did the town mean them harm?",
+       "about": "why the guards kept away from the town and the watch, how the wagons came to be at the mill, and who sent them there",
+       "answer": "The watch's own order had put their wagons in the mill yard, where the bandits were, so they took the watch for part of it. The order was only meant to keep wagons from stopping below the quarry light. Aldric signed it because the council asked him to, and he didn't know who was camped at the mill.",
+       "parts": {
+        "A": "It was the watch's own order that put their wagons in the mill yard.",
+        "B": "The order was only meant to keep talk of the quarry light down until the fair.",
+        "C": "The town didn't mean them harm: Aldric thought the mill was standing empty."
+       },
+       "scope": "local",
+       "clues": [
+        {
+         "id": "mill-order",
+         "line": "Under the wagon's seat, scorched along one edge, is a paper with the watch's stamp: \"By order of the watch: wagons benighted on the north road are to lie in the mill yard, and not below the quarry. Until the fair.\"",
+         "log": "A scorched paper with the watch's stamp: \"By order of the watch: wagons benighted on the north road are to lie in the mill yard, and not below the quarry. Until the fair.\"",
+         "sources": [
+          {
+           "kind": "spot",
+           "id": "spot:market-road:burnt-wagon",
+           "way": "search"
+          }
+         ],
+         "gives": {
+          "clue": "thing:mill-order",
+          "item_id": "item:scorched-order",
+          "name": "scorched paper",
+          "qty": 1,
+          "description": "A paper with the watch's stamp, scorched along one edge. It sends benighted wagons to the mill yard."
+         },
+         "proof": "thing:mill-order",
+         "shows": {
+          "A": "it orders wagons to lie in the mill yard, and it has the watch's stamp",
+          "B": "it says not below the quarry"
+         }
+        },
+        {
+         "id": "wenna-tells",
+         "line": "\"There was a watchman at the spur, with a lantern and a paper. Wagons to lie in the mill yard, by order. We hadn't got the teams out when they came at us, and they came from inside. So you tell me. Who should we have gone to?\"",
+         "log": "\"There was a watchman at the spur, with a lantern and a paper. Wagons to lie in the mill yard, by order. They came at us from inside.\"",
+         "topics": [
+          "the night at the mill",
+          "the wagons",
+          "the watch",
+          "why she hides"
+         ],
+         "sources": [
+          {
+           "kind": "person",
+           "id": "npc:wenna",
+           "way": "talk",
+           "shares": "when_trusted",
+           "line": "There was a watchman at the spur, with a lantern and a paper. Wagons to lie in the mill yard, by order. We hadn't got the teams out when they came at us, and they came from inside. So who should we have gone to?",
+           "trust_needed": 15,
+           "early": "I mind sheep. I don't go up by the mill."
+          }
+         ],
+         "proof": "npc:wenna",
+         "shows": {
+          "A": "the watch's man sent them up to the mill, by order"
+         }
+        },
+        {
+         "id": "old-stop",
+         "line": "A rope is tied across the old wagon stop, and a board on it says CLOSED BY THE WATCH UNTIL THE FAIR. There is nothing wrong with the ground. Stand where the wagons used to stand, and you look straight up at the rim of the quarry.",
+         "log": "The watch has roped off the old wagon stop until the fair. There is nothing wrong with the ground. It looks straight up at the quarry.",
+         "sources": [
+          {
+           "kind": "place",
+           "id": "location:market-road:northern-road",
+           "way": "notice"
+          }
+         ],
+         "shows": {
+          "B": "the one thing wrong with the stop it closed is what you can see from it"
+         }
+        },
+        {
+         "id": "aldric-tells",
+         "line": "\"The council asked me for quiet about the quarry until the fair was over. Wagons stopped under it every night, and every carter had a story by morning. So I moved the stop.\" He straightens the book on the table. \"The mill was empty. I had it looked at. In the spring.\"",
+         "log": "\"The council asked me for quiet about the quarry until the fair. So I moved the stop. The mill was empty. I had it looked at. In the spring.\"",
+         "topics": [
+          "the order",
+          "the mill yard",
+          "the wagon stop",
+          "the council"
+         ],
+         "sources": [
+          {
+           "kind": "person",
+           "id": "npc:aldric",
+           "way": "talk",
+           "shares": "when_trusted",
+           "line": "The council asked me for quiet about the quarry until the fair was over. Wagons stopped under it every night, and every carter had a story by morning. So I moved the stop to the mill yard. The mill was empty. I had it looked at, in the spring.",
+           "trust_needed": 35,
+           "opens": {
+            "clues": 1
+           },
+           "early": "Where wagons stop is the watch's business."
+          }
+         ],
+         "proof": "npc:aldric",
+         "shows": {
+          "B": "he moved the stop because every carter had a story about the quarry by morning",
+          "C": "he only wanted quiet, and he thought the mill was empty"
+         }
+        },
+        {
+         "id": "bran-tells",
+         "line": "\"The fair feeds this town all winter. We told him, no talk of lights before it. He said he could move the wagons down to the mill, it was standing empty. And nobody at the table told him different.\" Bran goes on wiping a cup that is already dry.",
+         "log": "\"We told him, no talk of lights before the fair. He said he could move the wagons to the mill, it was standing empty. And nobody at the table told him different.\"",
+         "topics": [
+          "the council",
+          "the order",
+          "the mill",
+          "the fair"
+         ],
+         "sources": [
+          {
+           "kind": "person",
+           "id": "npc:bran",
+           "way": "talk",
+           "shares": "when_trusted",
+           "line": "The fair feeds this town all winter. The council told Aldric, no talk of lights before it. He said he could move the wagons down to the mill, it was standing empty. And nobody at the table told him different.",
+           "trust_needed": 25,
+           "early": "Council talk stays at the council's table."
+          }
+         ],
+         "proof": "npc:bran",
+         "shows": {
+          "B": "it was done so that there would be no talk of lights",
+          "C": "Aldric told the council the mill was standing empty"
+         }
+        }
+       ],
+       "endings": [
+        {
+         "id": "tell-him",
+         "label": "Tell Aldric what his order did",
+         "needs": {
+          "here": [
+           "npc:aldric"
+          ]
+         },
+         "pays": "full",
+         "served": true,
+         "told": "Aldric says nothing for some time. Then he goes out to the road, by himself, and cuts the rope down. \"Did anybody get their names?\" he asks you afterwards. \"The ones with the wagons.\"",
+         "sets": [
+          {
+           "fact": "mill_order",
+           "value": "owned",
+           "told": "Captain Aldric has taken back the order that put benighted wagons in the mill yard, and says that it was his."
+          }
+         ],
+         "effects": [
+          {
+           "regard": {
+            "npc": "npc:aldric",
+            "delta": 5
+           }
+          },
+          {
+           "regard": {
+            "npc": "npc:bran",
+            "delta": -10
+           }
+          },
+          {
+           "remembers": {
+            "npc": "npc:aldric",
+            "line": "Told me to my face what my order did, and not in the street."
+           }
+          }
+         ]
+        },
+        {
+         "id": "read-out",
+         "label": "Read the order out in public",
+         "needs": {
+          "show": [
+           "mill-order"
+          ]
+         },
+         "pays": "experience",
+         "served": false,
+         "lacking": "\"Says who?\" somebody calls. \"Show us.\"",
+         "told": "Nobody speaks at first. Then a woman whose brother drove one of the wagons asks you to read it again, slower. By evening two of the watch have handed in their badges, and nobody is sure who is on the gate.",
+         "sets": [
+          {
+           "fact": "mill_order",
+           "value": "read_out",
+           "told": "It was the watch's own order that put the lost wagons in the mill yard. It has been read out in public."
+          }
+         ],
+         "effects": [
+          {
+           "regard": {
+            "npc": "npc:aldric",
+            "delta": -35
+           }
+          },
+          {
+           "regard": {
+            "npc": "npc:bran",
+            "delta": -20
+           }
+          },
+          {
+           "regard": {
+            "npc": "npc:wenna",
+            "delta": 10
+           }
+          },
+          {
+           "remembers": {
+            "npc": "npc:aldric",
+            "line": "Read my order out in the street before they said a word to me."
+           }
+          },
+          {
+           "learns": {
+            "npc": "npc:wenna",
+            "fact": "wenna-read-out",
+            "text": "The watch's order was read out in public. Everybody knows now why nobody came back from the mill.",
+            "topics": [
+             "the order",
+             "the watch",
+             "the mill"
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "id": "clear-them",
+         "label": "Have the guards cleared, and leave the order out of it",
+         "needs": {
+          "here": [
+           "npc:aldric"
+          ]
+         },
+         "check": {
+          "kind": "persuade",
+          "target": "npc:aldric"
+         },
+         "pays": "full",
+         "served": true,
+         "told": "Aldric takes down the watch book and writes \"alive, and released from their post\" against two names. He doesn't ask you what you know. You can see him not asking. The rope stays where it is until the fair.",
+         "sets": [
+          {
+           "fact": "mill_order",
+           "value": "kept_quiet",
+           "told": "The two missing caravan guards are alive, and the watch has cleared them of leaving their post."
+          }
+         ],
+         "effects": [
+          {
+           "regard": {
+            "npc": "npc:wenna",
+            "delta": 20
+           }
+          },
+          {
+           "regard": {
+            "npc": "npc:aldric",
+            "delta": -5
+           }
+          },
+          {
+           "remembers": {
+            "npc": "npc:aldric",
+            "line": "Knows about the mill order, and let me keep it out of the book."
+           }
+          },
+          {
+           "learns": {
+            "npc": "npc:wenna",
+            "fact": "wenna-cleared",
+            "text": "The watch has cleared her and Ib of leaving their post. Nobody has told her why.",
+            "topics": [
+             "the watch",
+             "her name",
+             "Ib"
+            ]
+           }
+          }
+         ],
+         "failure": {
+          "as": "shut",
+          "told": "\"Released by whom?\" Aldric says. \"I would have to write that down as well.\"",
+          "effects": [
+           {
+            "regard": {
+             "npc": "npc:aldric",
+             "delta": -10
+            }
+           }
+          ]
+         }
+        }
+       ],
+       "let_lie": {
+        "line": "They had a reason. You leave them to it."
+       },
+       "minds": [
+        {
+         "npc": "npc:bran",
+         "until": "bran-tells",
+         "aside": "Bran says the council's business is dull, and asks what they are drinking.",
+         "moves": [
+          {
+           "id": "after-the-fair",
+           "do": "offer",
+           "silver": 10,
+           "line": "Bran puts ten silver on the counter and keeps two fingers on it. \"After the fair,\" he says. \"That's all. It'll be just as true after the fair.\""
+          }
+         ]
+        }
+       ],
+       "loose_end": {
+        "line": "Nobody at that table told Aldric the mill wasn't empty. It was being told in the taproom, for two silver.",
+        "about": [
+         "npc:bran"
+        ],
+        "at": [
+         "location:market-road:rusty-flagon"
+        ]
+       }
+      }
      ]
     },
     {
@@ -2449,6 +3877,63 @@
        "told": "Mira turns the ledger's pages slowly. For once she has no follow-up question, only a quiet thanks for walking it with her."
       }
      ]
+    },
+    {
+     "id": "quest:market-road:where-the-ladder-comes-out",
+     "title": "Where the Ladder Comes Out",
+     "tier": "side",
+     "objective": "Ned Hallam climbed out of the quarry and went somewhere. Ask after a rope-man who came over the pass at first frost, and take what you learn to his son.",
+     "requires": {
+      "ned_hallam_lived": true
+     },
+     "locations": [
+      "location:market-road:frost-haven",
+      "location:market-road:market-square"
+     ],
+     "rewards": [
+      "Tomas's trust"
+     ],
+     "steps": [
+      {
+       "id": "ask",
+       "summary": "Ask Marta at the Frosted Flagon about a rope-man who came over the pass years ago",
+       "all_of": [
+        {
+         "talk": "npc:marta",
+         "about": [
+          "rope",
+          "ropes",
+          "rope-man",
+          "ned",
+          "hallam",
+          "ladder",
+          "splice"
+         ]
+        }
+       ],
+       "told": "Marta remembers him. He spliced rope for the caravans and never gave his name. Every first frost he left a gold coin with her, to go down the road to a boy called Tomas, and he asked her not to say who it was from. One year he didn't come."
+      },
+      {
+       "id": "tell",
+       "summary": "Tell Tomas in Market Square about the coins",
+       "all_of": [
+        {
+         "talk": "npc:tomas",
+         "about": [
+          "coin",
+          "coins",
+          "gold",
+          "father",
+          "ned",
+          "hallam",
+          "marta",
+          "rope"
+         ]
+        }
+       ],
+       "told": "Tomas counts on his fingers. \"Eleven,\" he says. \"There were eleven. I always thought the owners sent them.\""
+      }
+     ]
     }
    ],
    "word": {"levels": {"heard_of": "talked of at the stalls", "known": "known up and down the road", "famous": "a name in every taproom"}, "traits": {"brave": "bold", "deadly": "dangerous to cross", "cruel": "hard-handed", "merciful": "soft-hearted", "outlaw": "wanted by the watch", "generous": "open-handed", "helpful": "a good neighbour", "trustworthy": "good for their word", "oathbreaker": "not good for their word", "liar": "a teller of tall tales"}, "crier": "the market crier"},
@@ -2496,6 +3981,26 @@
      }
     ]
    },
+   "games": [
+    {
+     "id": "dice",
+     "name": "dice",
+     "kind": "chance"
+    },
+    {
+     "id": "archery",
+     "name": "archery",
+     "kind": "skill",
+     "attribute": "dexterity",
+     "weapon": "bow"
+    },
+    {
+     "id": "back-hold",
+     "name": "back-hold wrestling",
+     "kind": "body",
+     "attribute": "strength"
+    }
+   ],
    "belief": {
     "creeds": [
      {
@@ -2570,7 +4075,10 @@
       "festivals": [
        {
         "name": "Founding Day",
-        "day_of_year": 120
+        "day_of_year": 120,
+        "contest": {
+         "game": "archery"
+        }
        }
       ]
      },
@@ -2591,7 +4099,11 @@
       "festivals": [
        {
         "name": "First Thaw",
-        "day_of_year": 75
+        "day_of_year": 75,
+        "contest": {
+         "game": "back-hold",
+         "prize": "item:pass-walkers-cordial"
+        }
        }
       ]
      }
@@ -2628,6 +4140,123 @@
       "culture": "northfolk"
      }
     }
+   },
+   "professions": {
+    "recipes": [
+     {
+      "makes": {
+       "item_id": "item:trail-rations"
+      },
+      "trade": "cooking",
+      "station": "hearth",
+      "goods": [
+       {
+        "group": "food",
+        "share": 1000
+       }
+      ],
+      "known": true,
+      "note": "Meat hung a night above the common room's fire, and berries pressed into the fat while it is warm."
+     },
+     {
+      "makes": {
+       "item_id": "item:health-potion"
+      },
+      "trade": "healing",
+      "goods": [
+       {
+        "group": "medicine",
+        "share": 700
+       },
+       {
+        "group": "materials",
+        "share": 300
+       }
+      ],
+      "known": true,
+      "note": "Marta lets the leaves stand in the cold window until morning, and never says why."
+     },
+     {
+      "makes": {
+       "item_id": "item:winterheart-tincture"
+      },
+      "trade": "healing",
+      "hours": 3,
+      "goods": [
+       {
+        "group": "medicine",
+        "share": 800
+       },
+       {
+        "group": "materials",
+        "share": 200
+       }
+      ],
+      "note": "It has to clear by itself. A cloudy one is only a good potion."
+     },
+     {
+      "makes": {
+       "item_id": "item:beacon-watch-sword"
+      },
+      "trade": "smithing",
+      "hours": 5,
+      "goods": [
+       {
+        "group": "metal",
+        "share": 800
+       },
+       {
+        "group": "timber",
+        "share": 200
+       }
+      ],
+      "note": "The guard is turned down at one end, so that a cold hand finds the right way round in the dark."
+     }
+    ],
+    "yields": [
+     {
+      "place": "location:market-road:northern-road",
+      "goods": [
+       {
+        "good": "timber",
+        "rich": "fair"
+       },
+       {
+        "good": "medicine",
+        "rich": "fair"
+       },
+       {
+        "good": "stone",
+        "rich": "poor"
+       }
+      ]
+     },
+     {
+      "place": "location:market-road:frostpine-hollow",
+      "goods": [
+       {
+        "good": "timber",
+        "rich": "rich"
+       },
+       {
+        "good": "materials",
+        "rich": "fair"
+       }
+      ]
+     }
+    ],
+    "finds": [
+     {
+      "place": "location:market-road:old-quarry",
+      "things": [
+       {
+        "item_id": "item:focus-crystal",
+        "weight": 1,
+        "once": true
+       }
+      ]
+     }
+    ]
    }
   },
   "topology": {
@@ -2657,6 +4286,14 @@
     {
      "id": "location:market-road:market-square",
      "name": "Market Square",
+     "spots": [
+      {
+       "id": "spot:market-road:tack-rail",
+       "name": "the tack rail by the watch post",
+       "check_difficulty": 9,
+       "first_sight": "Two caravan saddles hang at the end of the rail, and nobody has claimed them."
+      }
+     ],
      "region_id": "region:market-road:town",
      "strongbox": {
       "keeper": "npc:elara"
@@ -2680,6 +4317,21 @@
     {
      "id": "location:market-road:northern-road",
      "name": "Northern Road",
+     "spots": [
+      {
+       "id": "spot:market-road:culvert",
+       "name": "the culvert where the brush trail leaves the road",
+       "check_difficulty": 12,
+       "first_sight": "The brush trail starts here, behind the culvert, where you wouldn't see it from a saddle."
+      }
+     ],
+     "inscriptions": [
+      {
+       "id": "inscription:market-road:milestone",
+       "name": "the letters low on the broken milestone",
+       "reads": "text:market-road:milestone"
+      }
+     ],
      "region_id": "region:market-road:trade-road",
      "map_id": "map:market-road:northern-road",
      "environment": {
@@ -2700,6 +4352,33 @@
     {
      "id": "location:market-road:old-mill",
      "name": "Old Mill",
+     "floods": true,
+     "spots": [
+      {
+       "id": "spot:market-road:burnt-wagon",
+       "name": "the burnt wagon in the mill yard",
+       "check_difficulty": 11,
+       "first_sight": "A wagon burnt down to its axles, drawn up neatly along the yard wall."
+      },
+      {
+       "id": "spot:market-road:hopper",
+       "name": "the jammed grain hopper",
+       "check_difficulty": 12,
+       "first_sight": "The hopper over the stones is still half full, and grey with mould. Something has jammed its throat.",
+       "things": [
+        {
+         "item_id": "item:millers-tally-book",
+         "name": "a floury tally book"
+        }
+       ]
+      },
+      {
+       "id": "spot:market-road:tally-board",
+       "name": "the tally board by the hoist",
+       "check_difficulty": 10,
+       "first_sight": "A board by the sack hoist, chalked over from top to bottom. The chalk has outlasted the roof."
+      }
+     ],
      "region_id": "region:market-road:trade-road",
      "map_id": "map:market-road:old-mill",
      "environment": {
@@ -2714,6 +4393,39 @@
       "mill"
      ],
      "description": "A weathered mill on its spur off the road, its wheel stopped and its timbers broken. Bandit tracks and a cold campfire mark the yard."
+    },
+    {
+     "id": "location:market-road:under-the-meal-floor",
+     "name": "The Room under the Meal Floor",
+     "hidden": true,
+     "difficulty": 13,
+     "region_id": "region:market-road:trade-road",
+     "roads": [
+      {
+       "to": "location:market-road:old-mill",
+       "travel_time": "2 minutes"
+      }
+     ],
+     "left_by": "Josse Arden",
+     "environment": {
+      "climate_profile_id": "road_lowlands",
+      "weather": "Overcast",
+      "exposure": "indoor",
+      "shelter": "sheltered"
+     },
+     "spots": [
+      {
+       "id": "spot:market-road:bowl-pegs",
+       "name": "the bowls along the wall",
+       "check_difficulty": 8,
+       "first_sight": "A row of wooden bowls hangs along the back wall, each on a peg of its own."
+      }
+     ],
+     "aliases": [
+      "the room under the meal floor",
+      "the room under the mill"
+     ],
+     "description": "A low room under the meal floor, reached by a trap that the sacks once covered. Benches run along two walls, there is a hearth that was let into the old wheel pit, and the flour has got into everything."
     },
     {
      "id": "location:market-road:brushland",
@@ -2750,7 +4462,40 @@
       "quarry",
       "the old quarry"
      ],
-     "description": "The old quarry yawns open beneath a rim of cracked stone. Rusted pulleys creak in the breeze, and pale light glows from a fissure that should have gone dark years ago."
+     "description": "The old quarry yawns open beneath a rim of cracked stone. Rusted pulleys creak in the breeze, and pale light glows from a fissure that should have gone dark years ago.",
+     "spots": [
+      {
+       "id": "spot:market-road:winding-house",
+       "name": "the winding house on the rim",
+       "check_difficulty": 11,
+       "first_sight": "The winding house has kept its roof. A rope-man's bench runs along one wall, with the tar pot still on it.",
+       "things": [
+        {
+         "item_id": "item:rope-mans-book",
+         "name": "a small book in oilcloth"
+        }
+       ]
+      },
+      {
+       "id": "spot:market-road:hoist-ropes",
+       "name": "the fallen hoist",
+       "check_difficulty": 12,
+       "first_sight": "What's left of the hoist lies where it landed, with its ropes thrown about it."
+      },
+      {
+       "id": "spot:market-road:fifth-heap",
+       "name": "the small heap of stones by itself",
+       "check_difficulty": 12,
+       "first_sight": "Four of the heaps on the quarry floor are higher than your head. The fifth comes up to your knee. There are old flower stalks on it."
+      }
+     ],
+     "inscriptions": [
+      {
+       "id": "inscription:market-road:hoist-stone",
+       "name": "the stone set up at the head of the track",
+       "reads": "text:market-road:hoist-stone"
+      }
+     ]
     },
     {
      "id": "location:market-road:glimmerdeep-pass",
@@ -2789,7 +4534,14 @@
       "the keep",
       "the frosted flagon"
      ],
-     "description": "A fortified mountain settlement and caravan refuge: the Frosted Flagon, the Ember & Iron smithy, and Frost Haven Keep behind its walls."
+     "description": "A fortified mountain settlement and caravan refuge: the Frosted Flagon, the Ember & Iron smithy, and Frost Haven Keep behind its walls.",
+     "inscriptions": [
+      {
+       "id": "inscription:market-road:keepers-roll",
+       "name": "the names cut into the wall of the keep",
+       "reads": "text:market-road:keepers-roll"
+      }
+     ]
     },
     {
      "id": "location:market-road:frostpine-hollow",
@@ -2807,7 +4559,44 @@
       "the hollow",
       "frostpine"
      ],
-     "description": "A wooded hamlet below the exposed pass, where the party rested after the Icefang fight."
+     "description": "A wooded hamlet below the exposed pass, where the party rested after the Icefang fight.",
+     "spots": [
+      {
+       "id": "spot:market-road:burnt-ring",
+       "name": "the ring of burnt stones above the tarn",
+       "check_difficulty": 11,
+       "first_sight": "On the lip above the tarn there's a ring of stones as wide as a cart. Nothing grows inside it."
+      },
+      {
+       "id": "spot:market-road:bell-cairns",
+       "name": "the six small cairns under the pines",
+       "check_difficulty": 10,
+       "first_sight": "Something rings under the pines when the wind gets up. There are six small cairns there, in a row."
+      },
+      {
+       "id": "spot:market-road:empty-hut",
+       "name": "the hearth of the empty hut",
+       "check_difficulty": 13,
+       "first_sight": "The last hut has been empty for years. It has one chair, and the chair faces the pines.",
+       "things": [
+        {
+         "item_id": "item:unsent-letter",
+         "name": "a folded sheet of paper"
+        },
+        {
+         "item_id": "item:notched-old-sword", "clue": "thing:notched-old-sword",
+         "name": "a notched old sword"
+        }
+       ]
+      }
+     ],
+     "inscriptions": [
+      {
+       "id": "inscription:market-road:first-cairn",
+       "name": "the words on the first cairn",
+       "reads": "text:market-road:first-cairn"
+      }
+     ]
     },
     {
      "id": "location:market-road:northern-watch",
@@ -2875,6 +4664,7 @@
      "from": "location:market-road:northern-road",
      "to": "location:market-road:old-mill",
      "travel_time": "30 minutes",
+     "floods": true,
      "portal_id": "portal:market-road:road-to-mill"
     },
     {
@@ -4150,6 +5940,107 @@
     "seed:market-road:bandit-trail",
     "seed:market-road:cellar-rats"
    ],
+   "protagonist_options": [
+    {
+     "id": "protagonist:wren-ashby",
+     "name": "Wren Ashby",
+     "what": "Hunter",
+     "sentence": "Reads a week-old track in wet grass, and shoots straight at the end of it.",
+     "pronouns": "they/them",
+     "background": "Hunter of the Brushland",
+     "build": "ranger",
+     "path": "rogue",
+     "primary_capability": "recon",
+     "secondary_capabilities": [
+      "survival",
+      "combat"
+     ],
+     "power_source": "martial",
+     "initial_stats": {
+      "strength": 11,
+      "agility": 16,
+      "endurance": 13,
+      "intellect": 10,
+      "charisma": 10,
+      "perception": 17
+     },
+     "gear": [
+      "travel cloak",
+      "shortbow",
+      "arrow bundle",
+      "iron dagger",
+      "trail rations x3",
+      "torch",
+      "10 silver"
+     ]
+    },
+    {
+     "id": "protagonist:corin-hale",
+     "name": "Corin Hale",
+     "what": "Caravan guard",
+     "sentence": "Strong enough to lift a cart off its wheel, and still owed three weeks' pay for doing it.",
+     "pronouns": "he/him",
+     "background": "Caravan guard, lately unpaid",
+     "build": "warrior",
+     "path": "warrior",
+     "primary_capability": "combat",
+     "secondary_capabilities": [
+      "survival",
+      "influence"
+     ],
+     "power_source": "martial",
+     "initial_stats": {
+      "strength": 16,
+      "agility": 11,
+      "endurance": 16,
+      "intellect": 9,
+      "charisma": 12,
+      "perception": 13
+     },
+     "gear": [
+      "travel cloak",
+      "hand axe",
+      "rope coil",
+      "trail rations x3",
+      "torch x2",
+      "10 silver"
+     ]
+    },
+    {
+     "id": "protagonist:isolde-marrow",
+     "name": "Isolde Marrow",
+     "what": "Hedge mage",
+     "sentence": "Throws darts of raw magic, and carries an old schoolbook with frost and fire still to learn.",
+     "pronouns": "she/her",
+     "background": "Hedge mage without a teacher",
+     "build": "balanced_adventurer",
+     "path": "mage",
+     "primary_capability": "knowledge",
+     "secondary_capabilities": [
+      "magic",
+      "investigation"
+     ],
+     "power_source": "magic",
+     "initial_stats": {
+      "strength": 8,
+      "agility": 12,
+      "endurance": 11,
+      "intellect": 17,
+      "charisma": 12,
+      "perception": 17
+     },
+     "gear": [
+      "travel cloak",
+      "iron dagger",
+      "trail rations x3",
+      "torch x2",
+      "10 silver"
+     ],
+     "starting_items": [
+      "item:hedge-mages-primer"
+     ]
+    }
+   ],
    "metadata": {
     "starting_place_key": "rusty_flagon_tavern",
     "recommended": "new campaign"
@@ -4237,8 +6128,8 @@
   },
   {
    "scenario_id": "scenario:market-road:frostbound-relic",
-   "title": "Demo: Glimmerdeep Pass",
-   "description": "Level 14 ranger party at Glimmerdeep Pass with quests, equipment, journal, relationships, and world state preloaded.",
+   "title": "Start in the middle",
+   "description": "A story well under way: a level 14 ranger and three companions at Glimmerdeep Pass, with quests, gear, a journal and old friendships.",
    "starting_location_id": "location:market-road:glimmerdeep-pass",
    "starting_epoch": "Day 18 • 09:42",
    "initial_npc_ids": [
@@ -4269,6 +6160,8 @@
     {
      "id": "protagonist:alyndra",
      "name": "Alyndra",
+     "what": "Ranger",
+     "sentence": "Has walked the north for years, and knows what is stirring under the snow at Glimmerdeep.",
      "pronouns": "she/her",
      "background": "Wanderer of the North",
      "build": "ranger",
@@ -4389,6 +6282,17 @@
   "currency": {
    "silver": 10
   },
+  "equipment": [
+   {
+    "slot": "Weapon",
+    "id": "kit:iron-dagger",
+    "level": 3
+   },
+   {
+    "slot": "Cloak",
+    "id": "kit:travel-cloak"
+   }
+  ],
   "inventory": [
    {
     "id": "item:trail-rations",

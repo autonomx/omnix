@@ -38,10 +38,20 @@ def conditions(actor: dict[str, Any]) -> list[dict[str, Any]]:
     return [safe_dict(condition) for condition in safe_list(safe_dict(actor).get("conditions")) if safe_dict(condition)]
 
 
+def wounded(actor_id: str, *, source: str, fight: str, at: int) -> dict[str, Any]:
+    """A wound taken now (disease-and-medicine.md, 4: it may turn, unless it is dressed)."""
+    from app.apps.rpg.rules.health.injuries import wound
+
+    return {"kind": WOUNDED, "attack_penalty": WOUNDED_PENALTY, "healing_share": 0.5, "rests_left": WOUND_RESTS,
+            "until": "healed", "source": source, "actor_id": actor_id, **wound(actor_id, source=source, fight=fight, at=at)}
+
+
 def healing(simulation_state: dict[str, Any], actor_id: str, amount: int) -> int:
-    """How much of a heal takes hold: half while wounded."""
+    """How much of a heal takes hold: half while wounded, all of it once the wound is dressed."""
+    from app.apps.rpg.rules.health.injuries import open_wound
+
     actor = _actor(simulation_state, actor_id)
-    if any(condition.get("kind") == WOUNDED for condition in conditions(actor)):
+    if any(open_wound(condition) and condition.get("dressed") is not True for condition in conditions(actor)):
         return max(0, amount) // 2
     return max(0, amount)
 
@@ -114,6 +124,7 @@ def setback(simulation: Mapping[str, Any], *, now: int, reason: str = "defeated"
         carried = [safe_dict(item) for item in safe_list(store.get("items")) if safe_dict(item)]
         losable = [item for item in carried if safe_str(item.get("item_id") or item.get("id")) not in worn
                    and item.get("equipped") is not True and item.get("quest_item") is not True
+                   and not safe_str(item.get("clue"))  # what a quest's clue is in is never lost to a defeat
                    and safe_str(item.get("category")).casefold() != "quest"
                    and safe_str(safe_dict(item.get("gear")).get("kind")) != "quest"
                    and "quest" not in {safe_str(tag).casefold() for tag in safe_list(item.get("tags"))}]

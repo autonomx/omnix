@@ -6,14 +6,14 @@ import logging
 import json
 import re
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.model_records import model_call
 from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
 from app.apps.rpg.rules.contracts import for_the_model, secrets_held
 
-from .campaign_lore_store import _mapping, _rows, current_location_identity
+from .campaign_lore_location import SCENE_LORE_SOURCE, _mapping, _rows, current_location_identity
 from .world_forge_dossiers import (
     dossier_prompt_contract,
     project_entity_dossier,
@@ -373,7 +373,23 @@ def scene_lore_targets(
                 add(_target(row, location_id=location_id, kind_hint=hint))
     npc = _mapping(result.get("npc"))
     add(_target(npc, location_id=location_id, kind_hint="npc") if npc else None)
-    return tuple(values.values())
+    named = [_named_by_the_campaign(target, session) for target in values.values()]
+    # A scene that lists someone by id and by their bare name lists one person.
+    known = {target.name.casefold() for target in named if ":" in target.entity_id}
+    return tuple(target for target in named if ":" in target.entity_id or target.name.casefold() not in known)
+
+
+def _named_by_the_campaign(target: SceneLoreTarget, session: Mapping[str, Any]) -> SceneLoreTarget:
+    """The target under the name the campaign has for it, when the scene gave only an id ("person:hero_kin:1")."""
+    if target.name != _name_from_id(target.entity_id):
+        return target
+    simulation = _mapping(_sections.simulation_state_of(session))
+    world = _mapping(_sections.world_model_of(simulation))
+    for rows in (_mapping(world.get("npcs")), _mapping(_sections.npc_index_of(simulation)), _mapping(world.get("locations"))):
+        name = clean_text(_mapping(rows.get(target.entity_id)).get("name"))
+        if name:
+            return replace(target, name=name)
+    return target
 
 
 def _document_for_entity(
@@ -436,6 +452,14 @@ def scene_lore_entity_is_rich(entity: Mapping[str, Any]) -> bool:
 
 def _rich_entity(entity: Mapping[str, Any]) -> bool:
     return scene_lore_entity_is_rich(entity)
+
+
+def scene_lore_is_told(entity: Mapping[str, Any], documents: Sequence[Mapping[str, Any]], entity_id: str) -> bool:
+    """Whether a scene may use the entity as it is: written in full with a page, or its world's author's own, whose
+    entry is its page."""
+    if not _rich_entity(entity):
+        return False
+    return clean_text(entity.get("canon_source")) == "published_world" or _document_for_entity(documents, entity_id)
 
 
 def _context(bible: Mapping[str, Any], target: SceneLoreTarget) -> dict[str, Any]:
@@ -593,7 +617,7 @@ def _merge_bundle(
                 "canon_revision": revision,
                 "provenance": {
                     **_mapping(row.get("provenance")),
-                    "source": "runtime_scene_materialization_v1",
+                    "source": SCENE_LORE_SOURCE,
                     "source_target_id": source_target.entity_id,
                     **marks,
                 },
@@ -663,7 +687,7 @@ def _merge_bundle(
                 "canon_revision": revision,
                 "provenance": {
                     **_mapping(row.get("provenance")),
-                    "source": "runtime_scene_materialization_v1",
+                    "source": SCENE_LORE_SOURCE,
                     "source_target_id": source_target.entity_id,
                     **marks,
                 },
@@ -910,11 +934,7 @@ def materialize_scene_lore(
     )
     for target in targets:
         entity_id, existing = known_scene_entity(_mapping(candidate.get("entities")), target)
-        documented = _document_for_entity(
-            _rows(candidate.get("documents")),
-            entity_id,
-        )
-        if _rich_entity(existing) and documented:
+        if scene_lore_is_told(existing, _rows(candidate.get("documents")), entity_id):
             continue
         bundle = (pregenerated or {}).get(target.entity_id)
         if bundle is None and deferred is not None:

@@ -185,6 +185,13 @@ def conflicts(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return dict(found) if isinstance(found, Mapping) else {}
 
 
+def of_their_blood(simulation: Mapping[str, Any], npc_id: str) -> str:
+    """The word for ``npc_id`` as the hero's own family by blood or upbringing (``parent``, ``cousin``, ``ward``), or
+    ``""``: no romance grows with one. A partner, and a partner's family, are not."""
+    row = kin_of(simulation, K.HERO).get(npc_id)
+    return _s(row.get("word")) if row and not {"partner", "separated_partner"} & set(row["path"]) else ""
+
+
 def vow_refused(simulation: Mapping[str, Any], npc_id: str) -> str:
     """Why the hero may not make a vow to ``npc_id`` (romance's ``ask``, section 3), or ``""``: the hero has a current
     partner other than them, they have one other than the hero, or a grandfathered conflict stands."""

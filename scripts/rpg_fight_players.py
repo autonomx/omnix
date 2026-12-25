@@ -183,7 +183,7 @@ def tried_again(*, seeds: int = 400) -> dict[str, dict[str, float]]:
     """The four results of a first try and a second within two hours, over every bonus from 0 to 6 at each difficulty:
     the second as two points harder, and as the lower of two dice."""
     from app.apps.rpg.foundation.core.d20 import DISADVANTAGE, roll_d20
-    from app.apps.rpg.rules.checks import DIFFICULTIES, _band
+    from app.apps.rpg.rules.checks import DIFFICULTIES, band_of
 
     counts: dict[str, Counter[str]] = {"first": Counter(), "+2 difficulty": Counter(), "again, disadvantage": Counter()}
     for seed in range(seeds):
@@ -191,7 +191,7 @@ def tried_again(*, seeds: int = 400) -> dict[str, dict[str, float]]:
             for difficulty in DIFFICULTIES.values():
                 for name, harder, gives in (("first", 0, ()), ("+2 difficulty", 2, ()), ("again, disadvantage", 0, (DISADVANTAGE,))):
                     natural = roll_d20(f"again|{seed}|{bonus}|{difficulty}", gives=gives).natural
-                    counts[name][_band(natural + bonus - difficulty - harder, natural)] += 1
+                    counts[name][band_of(natural + bonus - difficulty - harder, natural)] += 1
     return {name: {band: round(row[band] / sum(row.values()), 3) for band in ("strong", "success", "cost", "failure")}
             for name, row in counts.items()}
 

@@ -65,11 +65,16 @@ def _still_true(row: Mapping[str, Any]) -> list[dict[str, Any]]:
     return found
 
 
+def step_words(what: str, was: Any, now: Any) -> str:
+    """What one step made of them: "more careful" for a trait's number, a leaning's words for a stance."""
+    if isinstance(now, int):
+        lower, higher = _TRAIT_WORDS.get(what, ("", ""))
+        return higher if now > int(was or 0) else lower
+    return leaning_words(what, _s(was), _s(now))
+
+
 def _words(one: Mapping[str, Any]) -> str:
-    if isinstance(one.get("now"), int):
-        lower, higher = _TRAIT_WORDS.get(_s(one.get("what")), ("", ""))
-        return higher if int(one["now"]) > int(one.get("was") or 0) else lower
-    return leaning_words(_s(one.get("what")), _s(one.get("was")), _s(one.get("now")))
+    return step_words(_s(one.get("what")), one.get("was"), one.get("now"))
 
 
 def _as_ever(simulation: Mapping[str, Any], npc_id: str, one: Mapping[str, Any]) -> str:
@@ -94,10 +99,25 @@ def _reason(simulation: Mapping[str, Any], npc_id: str, because: Mapping[str, An
         if wants_hidden(simulation, npc_id):
             return ""
         return "they gave up what they had long wanted" if event == T.GAVE_UP else "they got what they had long wanted"
-    return {T.CELLS: "they came out of the cells", T.YIELDED: "the hero beat them in a fight and let them go",
+    if event == T.YIELDED:
+        from app.apps.rpg.rules.intrigue.rows import doer
+
+        return f"{doer(simulation, npc_id, because)} beat them in a fight and let them go"
+    return {T.CELLS: "they came out of the cells",
             T.ROBBED: "they were robbed", T.SPOILED: "their work was spoiled",
             T.QUARREL: "a quarrel of theirs was never mended",
             T.EXAMPLE: "they have travelled with the hero"}.get(event, "")
+
+
+def _what_they_asked(simulation: Mapping[str, Any], npc_id: str) -> list[str]:
+    """How what they asked of the hero came out: the facts the hero knows that their finished quests set, the latest
+    three. Their description was written before it (the Vesper-9 playthrough: with her sister's account settled a week
+    ago, Ines told the hero of the debt as if no one had touched it)."""
+    asked = {_s(row.get("quest_id") or row.get("id")) for row in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests")))
+             if row.get("status") == "completed" and npc_id in (_s(row.get("giver_id")), _s(row.get("offered_by")))}
+    came = [row for row in map(_d, _d(_sections.world_facts_of(simulation)).values()) if row.get("known") is True
+            and _s(row.get("told")) and any(_s(row.get("source")).startswith(f"{quest}:") for quest in asked if quest)]
+    return [_s(row["told"]) for row in sorted(came, key=lambda row: int(row.get("value_order") or 0))[-3:]]
 
 
 def line(simulation: Mapping[str, Any], npc_id: str, secrets: Iterable[str]) -> str:
@@ -118,6 +138,7 @@ def line(simulation: Mapping[str, Any], npc_id: str, secrets: Iterable[str]) -> 
         if reason and names_a_secret(reason, kept):
             reason = ""
         changed.append(f"Since {reason} they are {words}." if reason else f"Of late they are {words}.")
+    changed += [told for told in _what_they_asked(simulation, npc_id) if not names_a_secret(told, kept)]
     if changed:
         changed.append("This came after the description of them and is truer than it.")
     return " ".join(part for part in (*ever, *changed) if part)
@@ -140,4 +161,4 @@ def since(simulation: Mapping[str, Any], npc_id: str) -> str:
     return f"Changed since {season_label(season_on(int(last[back].get('day') or 0), calendar), calendar).lower()}"
 
 
-__all__ = ["leaning_words", "line", "since"]
+__all__ = ["leaning_words", "line", "since", "step_words"]

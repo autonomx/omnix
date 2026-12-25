@@ -33,6 +33,9 @@ export type RpgWorldAtlasState = components['schemas']['RpgWorldMapAtlasResponse
   proposal: RpgWorldAtlasProposal | null;
 };
 
+/** What the world's places are drawn with on the title screen and behind the story. */
+export type RpgWorldScenery = components['schemas']['RpgWorldScenery'];
+
 export type RpgWorldAtlasPreviewSource = 'adopted' | 'proposal';
 
 export type RpgWorldInteriorDesignResponse = components['schemas']['RpgWorldInteriorDesignResponse'];
@@ -44,6 +47,11 @@ function atlasMessage(error: ApiError): string {
   if (error.detail.includes('map_atlas_proposal_missing')) return 'There is no proposal to adopt.';
   if (error.status === 404) return 'This world or map was not found.';
   return `The maps could not be updated (${error.status}).`;
+}
+
+function sceneryMessage(error: ApiError): string {
+  // The server says these in words of its own: no such world, one that isn't published, no model.
+  return [404, 409, 503].includes(error.status) && error.detail ? error.detail : `The scenery could not be chosen (${error.status}).`;
 }
 
 const path = (worldId: string) => ({ params: { path: { world_id: worldId } } });
@@ -58,6 +66,11 @@ export const rpgWorldAtlasClient = {
     api.POST('/api/rpg/worlds/{world_id}/map-atlas/adopt', path(worldId)), atlasMessage) as RpgWorldAtlasState,
   discard: async (worldId: string): Promise<RpgWorldAtlasState> => await unwrapAs(
     api.POST('/api/rpg/worlds/{world_id}/map-atlas/discard', path(worldId)), atlasMessage) as RpgWorldAtlasState,
+  scenery: async (worldId: string): Promise<RpgWorldScenery> =>
+    await unwrapAs(api.GET('/api/rpg/worlds/{world_id}/scenery', path(worldId)), sceneryMessage),
+  /** Has the model pick the scenery again; the answer comes back while it chooses. */
+  chooseScenery: async (worldId: string): Promise<RpgWorldScenery> =>
+    await unwrapAs(api.POST('/api/rpg/worlds/{world_id}/scenery', path(worldId)), sceneryMessage),
   /** A drawn map as the proposal (or the adopted atlas, else the derived plan) would draw it, every place shown. */
   preview: async (worldId: string, mapId: string, which: RpgWorldAtlasPreviewSource): Promise<RpgMapDefinitionResponse> =>
     await unwrapAs(api.GET('/api/rpg/worlds/{world_id}/map-atlas/maps/{map_id}', {

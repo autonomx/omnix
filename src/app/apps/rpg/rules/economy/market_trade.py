@@ -25,6 +25,7 @@ from app.apps.rpg.foundation.state.changes import MarketGoodsMoved
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.economy import figures as F, quotes
 from app.apps.rpg.rules.economy.markets import economy_of
+from app.apps.rpg.rules.unfound import open_places
 
 STALL_GUARANTEE = f"{_book.MINT}stall_guarantee"
 
@@ -42,12 +43,40 @@ def week(simulation: Mapping[str, Any]) -> int:
     return F.week(economy_of(_d(_sections.world_model_of(simulation))))
 
 
-def model_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
+def model_of(simulation: Mapping[str, Any], day: int | None = None) -> dict[str, Any]:
     """The economy's model as it holds today: the profile, the Trade margins setting, and today's laws over it
-    (politics.md, section 8: ``effective_model``; the profile itself where no politics overlays it)."""
+    (politics.md, section 8: ``effective_model``; the profile itself where no politics overlays it). ``day``: the day
+    whose public works count, the clock's by default."""
     from app.apps.rpg.rules.politics.effective import effective_model
 
-    return effective_model(simulation, with_margins(simulation, economy_of(_d(_sections.world_model_of(simulation)))))
+    model = with_margins(simulation, economy_of(_d(_sections.world_model_of(simulation))))
+    return effective_model(simulation, model, day)
+
+
+def market_name(simulation: Mapping[str, Any], market: str) -> str:
+    """A market as said in a sentence: a town by its own name, a district (a region whose venues trade as one) by
+    the region's, never by the venue its stalls stand at."""
+    anchor = _s(_d(_d(model_of(simulation).get("settlements")).get(market)).get("anchor")) or market
+    row = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(anchor))
+    region = _s(row.get("region_name")) if anchor != market and _s(row.get("region_id")) == market else ""
+    if region:
+        return "the " + region[4:] if region.startswith("The ") else region
+    return _s(row.get("name")) or market
+
+
+def way_into(simulation: Mapping[str, Any], market: str) -> str:
+    """The place of a settlement the hero comes to first by the open ways ("I go to the Sump Levels", a district of
+    several venues); "" when they are in it, or no way leads there."""
+    from app.apps.rpg.rules.crime.law import route_minutes
+
+    world, here = _d(_sections.world_model_of(simulation)), market_here(simulation)
+    start = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
+    if not market or here == market:
+        return ""
+    ways = {place: minutes for place, row in open_places(world).items()
+            if _s(_d(_d(row).get("land")).get("settlement")) == market and not _s(_d(row).get("site_id"))
+            and (minutes := route_minutes(world, start, str(place))) is not None}
+    return min(ways, key=lambda place: (ways[place], place)) if ways else ""
 
 
 def with_margins(simulation: Mapping[str, Any], model: dict[str, Any]) -> dict[str, Any]:
@@ -229,7 +258,30 @@ def stall_price(simulation: Mapping[str, Any], stall: str, key: str, price: int)
     pick = quotes.cheapest(model, book, market, definitions)
     level = (min(F.STALL_FACTOR_CAP_K, quotes.factor(model, market, pick[0], quotes.held(model, book, market, pick[0])))
              if pick else F.STALL_FACTOR_CAP_K)
-    return max(1, F.half_up(price * level, F.K)) if price else 0
+    if not price:
+        return 0
+    dear = max(1, F.half_up(price * level, F.K))
+    return min(dear, _coarse_most(model, market, level)) if key == "coarse_ration" else dear
+
+
+def least_at_stalls(simulation: Mapping[str, Any], definition_id: str) -> int | None:
+    """The least any stall asks today for ``definition_id`` (``None`` where none sells it): below its written price
+    where food is plentiful or a coarse ration is capped, and nothing may be sold on for more than a share of it."""
+    from app.apps.rpg.rules.interactions.gear_items import copper_of
+
+    prices = [stall_price(simulation, _s(stall), _s(_d(offer).get("offer_key")), copper_of(_d(offer).get("price")))
+              for stall, offers in _d(_d(_sections.world_model_of(simulation)).get("offers")).items()
+              for offer in _l(offers) if _d(offer).get("staple") is True
+              and any(_d(row).get("item_id") == definition_id for row in _l(_d(_d(offer).get("effects")).get("items_added")))]
+    return min(prices, default=None)
+
+
+def _coarse_most(model: Mapping[str, Any], market: str, level: int) -> int:
+    """The most a coarse ration costs in ``market``: a share of what a day's work pays there, since a world whose meals
+    are dear would price it out of the reach of the hands it is for (improvements-after-vesper-9.md, 3)."""
+    day = int(_d(_d(model.get("settlements")).get(market)).get("wage_k") or 0) * F.WORK_HOURS_A_DAY // F.WORK_DAY_HOURS
+    share = min(F.COARSE_DEAREST_K, F.COARSE_DAY_K * max(level, F.K) // F.K)
+    return max(1, day * share // F.K ** 2)
 
 
 def service_level(simulation: Mapping[str, Any], provider: Mapping[str, Any]) -> int:
@@ -295,5 +347,6 @@ def stall_draw(simulation: Mapping[str, Any], stall: str, key: str, count: int, 
 
 __all__ = ["STALL_GUARANTEE", "active", "ask_for", "ask_split", "asking_at", "book_of", "class_of_person", "holder_count",
            "household_of_person", "with_margins",
-           "is_market_offer", "licence_bought", "licence_due", "market_here", "model_of", "payee", "reward_paid",
+           "is_market_offer", "least_at_stalls",
+           "licence_bought", "licence_due", "market_here", "market_name", "model_of", "payee", "reward_paid",
            "service_level", "stall_draw", "stall_price", "taxed", "today"]

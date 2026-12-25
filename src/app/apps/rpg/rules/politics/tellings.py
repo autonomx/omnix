@@ -43,7 +43,7 @@ def moments(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.law import today
     from app.apps.rpg.rules.politics import government
-    from app.apps.rpg.rules.politics.day import ISSUE_WORDS, PROPOSAL_WORDS
+    from app.apps.rpg.rules.politics.day import matter_words, proposal_words
 
     if not S.has_politics(simulation):
         return []
@@ -61,8 +61,8 @@ def moments(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
         if _int(row.get("day"), -9) < since or pid not in near or _s(row.get("outcome")) != "passed":
             continue
         out.append({"id": f"decision:{key}", "kind": "proclamation", "polity": names.get(pid, pid),
-                    "issue": ISSUE_WORDS.get(_s(row.get("issue")), _s(row.get("issue"))),
-                    "decided": PROPOSAL_WORDS.get(_s(row.get("proposal")), _s(row.get("proposal")))})
+                    "issue": matter_words(simulation, row),
+                    "decided": proposal_words(simulation, pid, _s(row.get("proposal")), _s(row.get("target")))})
     for wid, row in sorted(S.part(simulation, S.WARS).items()):
         last = _d(_d(row).get("last"))
         a, b = _s(_d(row).get("a")), _s(_d(row).get("b"))
@@ -74,6 +74,13 @@ def moments(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
                     "place": places.get(_s(last.get("place")), _s(last.get("place"))),
                     "winner": names.get(winner, winner), "loser": names.get(loser, loser)})
     return out
+
+
+def _works() -> list[str]:
+    """The public works a telling could name, as it would: "a granary", "an infirmary"."""
+    from app.apps.rpg.rules.places.authored import PUBLIC_WORKS
+
+    return [f"{'an' if work.name[0] in 'aeiou' else 'a'} {work.name}" for work in PUBLIC_WORKS.values()]
 
 
 def wrong_claims(text: str, moment: Mapping[str, Any]) -> list[str]:
@@ -92,7 +99,8 @@ def wrong_claims(text: str, moment: Mapping[str, Any]) -> list[str]:
                 wrong.append(f"{moment['winner']} did not lose")
         elif _DECIDED.search(clause) and not _DENIED.search(clause):
             decided = _s(moment.get("decided")).casefold()
-            for words in sorted(set(PROPOSAL_WORDS.values())):
+            others = {words for words in _works() if words not in decided}
+            for words in sorted({*PROPOSAL_WORDS.values(), *others} - {PROPOSAL_WORDS["works"]}):
                 if words != decided and words.casefold() in clause and decided not in clause:
                     wrong.append(f"{words} was not decided")
     return sorted(set(wrong))

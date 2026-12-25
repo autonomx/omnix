@@ -61,11 +61,12 @@ def authored_grids(session: Mapping[str, Any]) -> dict[str, Any]:
     that cannot be read is left out (its site keeps its region's map). Kept a few minutes, per campaign."""
     from app.apps.rpg.foundation.state import access as sections
     from app.apps.rpg.foundation.state.sections import MetaSection
+    from app.apps.rpg.rules.unfound import open_places
     from app.apps.rpg.world.map_drawn import authored_map_ids
     from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
 
     world = sections.world_model_of(sections.simulation_state_of(session) or {}) or {}
-    wanted = tuple(sorted(authored_map_ids(world.get("locations") if isinstance(world, Mapping) else None).items()))
+    wanted = tuple(sorted(authored_map_ids(open_places(world) if isinstance(world, Mapping) else None).items()))
     if not wanted:
         return {}
     campaign_id = MetaSection.from_document(session).campaign_id
@@ -118,6 +119,17 @@ def drawn_room(session: Mapping[str, Any], location_id: str) -> Any:
         _LOGGER.warning("rpg_drawn_room_failed location=%s", location_id, exc_info=True)
         return None
     return room if room is not None and room.level == "interior" else None
+
+
+def free_town_lots(session: Mapping[str, Any], town_id: str, *, homes_last: bool = False) -> list[tuple[int, str]] | None:
+    """The lots of a town's drawn map with nothing on them, each with what it is by (building-and-places.md, section
+    8.1), or ``None`` where there is no such map or it can't be drawn. For the turn: no model is asked about."""
+    try:
+        maps = campaign_drawn_maps(session, ask_model=False)
+        return maps.free_lots(town_id, homes_last=homes_last) if maps is not None else None
+    except Exception:  # noqa: BLE001 - a town that can't be drawn has numbered plots
+        _LOGGER.warning("rpg_free_lots_failed location=%s", town_id, exc_info=True)
+        return None
 
 
 def drawn_grid(campaign_id: str, session: Mapping[str, Any], location_id: str) -> Any:

@@ -2,13 +2,40 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field, replace
-from typing import Any, Literal, Mapping, Sequence
+from typing import Any, Literal, Mapping, NamedTuple, Sequence
+
+def travel_minutes(value: object) -> int | None:
+    """A travel time in minutes from words such as "20 minutes", "4 hours" or "2 days"."""
+    match = re.match(r"\s*(\d+(?:\.\d+)?)\s*(minute|min|hour|hr|day)", str(value or "").casefold())
+    if not match:
+        return None
+    return int(float(match.group(1)) * {"minute": 1, "min": 1, "hour": 60, "hr": 60, "day": 1440}[match.group(2)])
+
 
 LocationStatus = Literal["stub", "expanded"]
 RouteStatus = Literal["open", "blocked", "locked"]
 RouteDirection = Literal["both", "forward"]
 TravelMode = Literal["instant", "blocked", "unknown"]
+
+
+class RaisedAt(NamedTuple):
+    """A place that was put up in play: its number, its settlement, its kind and its lot on the town's map."""
+
+    number: int
+    settlement: str
+    kind: str
+    lot: int | None
+
+
+class FoundAt(NamedTuple):
+    """A place that had to be found, and was (finds-and-old-stories.md, 4.4): how many places had been raised by then,
+    which find it was, and where its own roads lead, each with its minutes, in its author's order."""
+
+    after: int
+    index: int
+    roads: tuple[tuple[str, int], ...]
 
 
 @dataclass(frozen=True)
@@ -20,6 +47,8 @@ class RpgLocationNode:
     tags: tuple[str, ...] = ()
     services: tuple[str, ...] = ()
     danger: int = 0
+    built: RaisedAt | None = None
+    found: FoundAt | None = None
 
     def expanded(self, *, tags: Sequence[str] = (), services: Sequence[str] = (), danger: int | None = None) -> "RpgLocationNode":
         return replace(

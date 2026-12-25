@@ -128,7 +128,7 @@ def gifts(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> list
     made: list[StateChange] = []
     for change in changes:
         if (isinstance(change, RegardChanged) and change.reason.startswith("gift:") and change.delta > 0
-                and change.npc_id in cared and not _counted(simulation, change.npc_id, "gift", day)
+                and not change.guise and change.npc_id in cared and not _counted(simulation, change.npc_id, "gift", day)
                 and not any(isinstance(other, ClosenessChanged) and other.npc_id == change.npc_id for other in made)):
             made.append(ClosenessChanged(npc_id=change.npc_id, with_id=K.HERO, delta=GIFT, reason="gift", day=day))
     return made

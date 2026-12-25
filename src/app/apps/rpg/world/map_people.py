@@ -22,6 +22,7 @@ from app.apps.rpg.foundation.core.determinism import stable_sub_index
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.world.map_contracts import MapDefinition, MapMarker, MapObjectDefinition
 from app.apps.rpg.world.map_grid_contracts import GridActorPlacement, GridMapDefinition
+from app.apps.rpg.world.map_raised import RAISED_TAG, base_role
 from app.apps.rpg.world.map_interior_grid import interior_cells
 
 DRIFT = 2  # how many squares a person moves about their spot from turn to turn
@@ -40,12 +41,15 @@ class RoomPeople:
 
 @dataclass(frozen=True)
 class GridStanding:
-    """Where the campaign's grid of a room has the hero and a fight's foes (id, name, square), and whether a fight
-    is on there."""
+    """Where the campaign's grid of a room has the hero, a fight's foes (id, name, square) and those who fight for the
+    hero (the same), and whether a fight is on there. ``away``: everybody in that fight, who are none of the room's
+    people while it lasts."""
 
     hero: Cell | None = None
     foes: tuple[tuple[str, str, Cell], ...] = ()
     fight: bool = False
+    friends: tuple[tuple[str, str, Cell], ...] = ()
+    away: frozenset[str] = frozenset()
     people: tuple[tuple[str, Cell], ...] = ()  # on a world's own grid: the people present where it has them (Q-77)
 
 
@@ -113,8 +117,9 @@ def people_in_room(definition: MapDefinition, simulation: Mapping[str, Any], run
     standing = standing or GridStanding()
     cell = terrain.cell
     places = room_places(definition.map_id, cells.open_floor(), simulation, runtime, location_id=location_id,
-                         door=cells.door, hero_at=standing.hero, taken=(foe[2] for foe in standing.foes),
-                         fight=standing.fight, away=(foe[0] for foe in standing.foes))
+                         door=cells.door, hero_at=standing.hero,
+                         taken=(one[2] for one in (*standing.foes, *standing.friends)), fight=standing.fight,
+                         away=(*standing.away, *(one[0] for one in (*standing.foes, *standing.friends))))
     names = _names(simulation)
     markers = tuple(
         MapMarker(id=f"marker:npc:{npc_id}", kind="npc", x=_centre(spot[0], cell), y=_centre(spot[1], cell),
@@ -123,11 +128,18 @@ def people_in_room(definition: MapDefinition, simulation: Mapping[str, Any], run
     foes = tuple(MapMarker(id=f"marker:foe:{foe_id}", kind="danger", x=_centre(spot[0], cell),
                            y=_centre(spot[1], cell), label=name[:80])
                  for foe_id, name, spot in standing.foes)
+    markers = (*markers, *_friends(standing, names, cell))
     figures = tuple(MapMarker(id=f"marker:crowd:{index}", kind="crowd", x=_centre(spot[0], cell),
                               y=_centre(spot[1], cell)) for index, spot in enumerate(places.crowd))
     hero = places.hero
     return RoomPeople(markers=(*markers, *foes, *figures),
                       hero=(_centre(hero[0], cell), _centre(hero[1], cell)) if hero else None)
+
+
+def _friends(standing: GridStanding, names: Mapping[str, str], cell: int) -> tuple[MapMarker, ...]:
+    """Those who fight for the hero, where the fight has them (fight-tactics.md, 3)."""
+    return tuple(MapMarker(id=f"marker:npc:{npc_id}", kind="npc", x=_centre(spot[0], cell), y=_centre(spot[1], cell),
+                           label=(names.get(npc_id) or name)[:80]) for npc_id, name, spot in standing.friends)
 
 
 def people_on_ground(definition: MapDefinition, simulation: Mapping[str, Any],
@@ -139,11 +151,11 @@ def people_on_ground(definition: MapDefinition, simulation: Mapping[str, Any],
         return RoomPeople()
     cell = terrain.cell
     names = _names(simulation)
-    foes = {foe[0] for foe in standing.foes}
+    foes = {one[0] for one in (*standing.foes, *standing.friends)} | standing.away
     markers = tuple(
         MapMarker(id=f"marker:npc:{npc_id}", kind="npc", x=_centre(spot[0], cell), y=_centre(spot[1], cell),
                   label=names.get(npc_id, "")[:80])
-        for npc_id, spot in standing.people if npc_id not in foes)
+        for npc_id, spot in standing.people if npc_id not in foes) + _friends(standing, names, cell)
     shown = tuple(MapMarker(id=f"marker:foe:{foe_id}", kind="danger", x=_centre(spot[0], cell),
                             y=_centre(spot[1], cell), label=name[:80])
                   for foe_id, name, spot in standing.foes)
@@ -169,11 +181,14 @@ def people_on_drawn_grid(definition: GridMapDefinition, snapshot: Any, simulatio
         combat = _sections.combat_state_of(simulation)
         fight = isinstance(combat, Mapping) and combat.get("active") is True
     on_map = {actor.actor_id for actor in snapshot.actors}
+    from app.apps.rpg.world.tactical_spatial import in_the_fight_on_grid
+
+    away = on_map | in_the_fight_on_grid(simulation)  # whoever fights stands where the fight has them, or nowhere
     places = room_places(str(definition.metadata.get("drawn_from") or definition.map_id), free, simulation,
                          runtime or {}, location_id=hero_location(simulation), door=door_cell,
                          hero_at=hero.cell if hero is not None else None,
                          taken=(actor.cell for actor in snapshot.actors if actor.actor_id != hero_id),
-                         fight=fight, crowd=False, away=on_map)
+                         fight=fight, crowd=False, away=away)
     actors = [actor.model_copy(update={"cell": places.hero}) if actor.actor_id == hero_id and places.hero
               and not fight else actor for actor in snapshot.actors]
     actors += [GridActorPlacement(actor_id=npc_id, cell=spot) for npc_id, spot in places.people if npc_id not in on_map]
@@ -190,8 +205,12 @@ def people_at_home(definition: MapDefinition, simulation: Mapping[str, Any], tow
     from app.apps.rpg.rules.population import population_of
     from app.apps.rpg.rules.routines import clock, whereabouts
 
-    houses = sorted((item for item in definition.objects if item.kind == "building"
-                     and (item.tags[1] if len(item.tags) > 1 else "house") == "house"), key=lambda item: item.id)
+    # The town's houses as they are with nothing raised in play: a house built or bought moves nobody else's home.
+    houses = sorted((item for item in definition.objects if item.kind == "building" and base_role(item) == "house"),
+                    key=lambda item: item.id)
+    others = [item for item in houses if RAISED_TAG not in item.tags] or sorted(
+        (item for item in definition.objects if item.kind == "building" and "named" not in item.tags),
+        key=lambda item: item.id)
     people = [npc for row in population_of(simulation).values() if town_id in (row.get("places") or ())
               for npc in row.get("people") or ()]
     if not houses or not people:
@@ -204,6 +223,10 @@ def people_at_home(definition: MapDefinition, simulation: Mapping[str, Any], tow
         if npc_id not in found or found[npc_id].location_id:
             continue  # out and about: in the place their day has them
         house = houses[stable_sub_index(f"{seed}:{npc_id}") % len(houses)]
+        if RAISED_TAG in house.tags:  # somebody else's now: the next house by its number, else any unnamed building
+            if not others:
+                continue
+            house = next((item for item in others if item.id > house.id), others[0])
         offset = stable_sub_index(f"{seed}:{npc_id}:spot") % 9
         markers.append(MapMarker(id=f"marker:npc:{npc_id}", kind="npc", object_id=house.id,
                                  x=house.x + (offset % 3 - 1) * HOME_SPREAD, y=house.y + (offset // 3 - 1) * HOME_SPREAD,

@@ -101,10 +101,12 @@ def _name(world: Mapping[str, Any], npc_id: str) -> str:
     return _s(_d(_d(world.get("npcs")).get(npc_id)).get("name")) or "them"
 
 
-def _check(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, level: int) -> tuple[str, list, list, tuple]:
+def _check(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, level: int, named: str = ""
+           ) -> tuple[str, list, list, tuple]:
     from app.apps.rpg.rules.checks import check
 
-    rolled = check(simulation, "steal", target_id, turn_key=turn_key, difficulty=level)
+    rolled = check(simulation, "steal", target_id, turn_key=turn_key, difficulty=level, named=named,
+                   second_chance=True)
     return rolled.band, list(rolled.changes), list(rolled.lines), tuple(rolled.rolls)
 
 
@@ -189,6 +191,7 @@ def stall(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: in
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.economy import market_trade, quotes
     from app.apps.rpg.rules.economy.trade import bought_items, copper, price_of, stock_left
+    from app.apps.rpg.rules.nature.sold import sells_animal
 
     match = _stall_match(simulation, target_id)
     if match is None:
@@ -198,7 +201,8 @@ def stall(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: in
     holder = _s(provider.get("provider_id"))
     label = _s(offer.get("label")) or "it"
     kind = _s(offer.get("service_kind"))
-    if kind not in {"", "shop_goods", "goods", "staples"} and not market_trade.is_market_offer(offer):
+    if sells_animal(offer) or (kind not in {"", "shop_goods", "goods", "staples"}
+                               and not market_trade.is_market_offer(offer)):
         return _refused(f"{label} isn't a thing you can pocket.")
     goods = market_trade.active(simulation) and market_trade.is_market_offer(offer)
     definition = _s(offer.get("market_good"))
@@ -212,6 +216,12 @@ def stall(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: in
         if left is not None and left <= 0:
             return _refused(f"{label} is all gone.")
         value = price_of(simulation, provider, offer)[0]
+    if definition:
+        from app.apps.rpg.rules.economy import carrying
+
+        good = {"definition_id": definition, "name": label}
+        if not carrying.fits(simulation, good, 1):  # asked before the roll (professions.md, 8.4)
+            return _refused(carrying.no_room(simulation, good))
     here = routines.hero_location(simulation)
     law_id = L.law_at(simulation, here)
     owner = holder if holder in _d(world.get("npcs")) else ""
@@ -222,7 +232,7 @@ def stall(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: in
     rolls: tuple[dict[str, Any], ...] = ()
     if who.awake:  # anyone present for the roll: the action check (section 7)
         band, checked, lines, rolls = _check(simulation, _s(offer.get("offer_id")), turn_key=turn_key,
-                                             level=difficulty(simulation, who, pocket=False))
+                                             level=difficulty(simulation, who, pocket=False), named=label)
         changes += checked
     else:
         band = "strong"  # an unattended stall: taken, unseen
@@ -259,19 +269,29 @@ def stall(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: in
 
 def _committed(simulation: Mapping[str, Any], who: N.Present, *, kind: str, act_id: str, law_id: str, place_id: str,
                victim_id: str, taken: list[dict[str, Any]], value: int, band: str, turn_key: str,
-               changes: list[StateChange], lines: list[str], rolls: tuple[dict[str, Any], ...]) -> Stolen:
+               changes: list[StateChange], lines: list[str], rolls: tuple[dict[str, Any], ...],
+               doer: str = "", noticed: str = "") -> Stolen:
     """The act, its notices and decisions, and what they set going now: the offence identified by a guard's arrest
-    or a call, a hush asked, the arrest or the fight to open."""
+    or a call, a hush asked, the arrest or the fight to open. ``doer``: the companion who did it, else the hero.
+    ``noticed``: the band those there notice it at, where that isn't how it went (a power done in the open)."""
     world = L.world_of(simulation)
     victim = victim_id if victim_id in _d(world.get("npcs")) else ""
-    saw = N.seen(simulation, who, band=band, kind=kind, turn_key=turn_key, law_id=law_id, took=bool(taken))
+    from app.apps.rpg.rules.intrigue import hiding
+
+    # From hiding, those there but the victim notice it at the better of the two bands (stealth-and-intrigue.md, 10).
+    hidden = None if doer else hiding.concealed(simulation)
+    saw = N.seen(simulation, who, band=noticed or band, kind=kind, turn_key=turn_key, law_id=law_id, took=bool(taken),
+                 others=hiding.better(noticed or band, hidden.band) if hidden else "")
     act = ActCommitted(act_id=act_id, law_id=law_id, kind=kind, place_id=place_id, victim_id=victim_id,
                        taken=taken, value=max(0, value), present=list(who.awake) + list(who.sleepers),
                        companions=list(saw.companions), decisions=[dict(row) for row in saw.decisions],
                        band=band, outcome="failed" if band == "failure" else "done",  # type: ignore[arg-type]
-                       day=L.today(simulation), minute=L.now(simulation))
-    out = [*changes, act]
-    reacted = react(simulation, act, saw.decisions, victim=victim)
+                       day=L.today(simulation), minute=L.now(simulation), doer=doer)
+    from app.apps.rpg.rules.intrigue.marks import marked as as_seen
+
+    act = act if doer else as_seen(simulation, act)
+    out = [*changes, act, *(hiding.found(simulation, saw.noticed) if hidden and saw.noticed else [])]
+    reacted = react(simulation, act, list(act.decisions), victim=victim)
     out += reacted.changes
     return Stolen(changes=out, lines=[*lines, *reacted.lines], minutes=MINUTES, rolls=rolls, act_id=act_id,
                   arrest=reacted.arrest, attacker=reacted.attacker)
@@ -335,7 +355,7 @@ def react(simulation: Mapping[str, Any], act: ActCommitted, decisions: tuple[dic
     return Reaction(changes=changes, lines=lines, arrest=arrest, attacker=attacker)
 
 
-def _attended(simulation: Mapping[str, Any], target_id: str, owner: str, *, turn_key: str
+def _attended(simulation: Mapping[str, Any], target_id: str, owner: str, *, turn_key: str, named: str
               ) -> tuple[N.Present, str, list[StateChange], list[str], tuple[dict[str, Any], ...]]:
     """Who is there for a theft of a place's things, and the action check's band: rolled when anyone is awake there,
     else a clean take."""
@@ -345,7 +365,7 @@ def _attended(simulation: Mapping[str, Any], target_id: str, owner: str, *, turn
     if not who.awake:
         return who, "strong", [], [], ()
     band, checked, lines, rolls = _check(simulation, target_id, turn_key=turn_key,
-                                         level=difficulty(simulation, who, pocket=False))
+                                         level=difficulty(simulation, who, pocket=False), named=named)
     return who, band, checked, lines, rolls
 
 
@@ -362,7 +382,7 @@ def strongbox(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n
     if P.locked(simulation, target_id):
         return _refused("The strongbox is locked. You would have to pick its lock first.")
     owner = P.box_owner(simulation, here)
-    who, band, changes, lines, rolls = _attended(simulation, target_id, owner, turn_key=turn_key)
+    who, band, changes, lines, rolls = _attended(simulation, target_id, owner, turn_key=turn_key, named="the strongbox")
     act_id = act_id_for(turn_key, n)
     taken: list[dict[str, Any]] = []
     value = 0
@@ -377,49 +397,59 @@ def strongbox(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n
 
 
 def owned_floor_thing(simulation: Mapping[str, Any], item_id: str) -> dict[str, Any]:
-    """A thing lying on the floor of an owned place, the owner's (not one the hero put down), or {}."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime import places as P
+    """A thing lying on the floor of an owned place, or in somebody's spot (deep-quests.md, 2): the owner's, not one
+    the hero put down; or {}."""
+    return _owned_thing(simulation, item_id)[1]
 
-    here = routines.hero_location(simulation)
-    if not item_id or not P.owner_of(L.world_of(simulation), here):
-        return {}
-    ground = _l(_d(_d(simulation.get("world_items")).get("by_location")).get(here))
-    return next((_d(row) for row in ground if _s(_d(row).get("owner")) != "hero"
-                 and _s(_d(row).get("item_id") or _d(row).get("id") or _d(row).get("name")) == item_id), {})
+
+def _owned_thing(simulation: Mapping[str, Any], item_id: str) -> tuple[str, dict[str, Any], str]:
+    """The place whose ground holds it, its row, and whose it is."""
+    from app.apps.rpg.rules.quest import spots
+
+    for place, row in spots.within_reach(simulation) if item_id else ():
+        if _s(row.get("item_id") or row.get("id") or row.get("name")) == item_id:
+            owner = spots.owner_of_thing(simulation, place, row)
+            if owner:
+                return place, row, owner
+    return "", {}, ""
 
 
 def floor(simulation: Mapping[str, Any], item_id: str, *, turn_key: str, n: int = 0) -> Stolen:
     """A thing taken from an owned place's floor: moved into the pack under its own marked id (section 6)."""
     from app.apps.rpg.foundation.state.changes import ItemPickedUp
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime import places as P
 
-    row = owned_floor_thing(simulation, item_id)
+    kept, row, owner = _owned_thing(simulation, item_id)
     if not row:
         return _refused("Nothing like that lies here to take.")
+    from app.apps.rpg.rules.economy import carrying
+
+    there = int(row.get("qty", row.get("quantity", 1)) or 1)
+    count = carrying.fits(simulation, row, there)  # trade goods take room (professions.md, 8.4)
+    if not count:
+        return _refused(carrying.no_room(simulation, row))
     here = routines.hero_location(simulation)
-    world = L.world_of(simulation)
-    owner = P.owner_of(world, here)
-    who, band, changes, lines, rolls = _attended(simulation, item_id, owner, turn_key=turn_key)
+    who, band, changes, lines, rolls = _attended(simulation, item_id, owner, turn_key=turn_key,
+                                                    named=_s(row.get("name")))
     act_id = act_id_for(turn_key, n)
     name = _s(row.get("name")) or item_id
     taken: list[dict[str, Any]] = []
     value = 0
     if band != "failure":
-        count = int(row.get("qty", row.get("quantity", 1)) or 1)
         new_id = stolen_id(item_id, act_id)
         marks = {"stolen_from": here, "stolen_owner": owner, "act_id": act_id}
-        changes.append(ItemPickedUp(item_id=item_id, quantity=count, location_id=here, new_item_id=new_id,
+        changes.append(ItemPickedUp(item_id=item_id, quantity=count, location_id=kept, new_item_id=new_id,
                                     marks=marks))
         from app.apps.rpg.rules.interactions import ammunition
+        from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 
         shots = ammunition.type_of(simulation, row)
-        value = (ammunition.worth(simulation, shots, count) if shots is not None else
+        good = carrying.good_of(simulation, definition_id_of(row))  # a trade good is worth its base price
+        value = (ammunition.worth(simulation, shots, count) if shots is not None else good["base"] * count if good else
                  max(0, int(_d(row.get("gear")).get("value") or row.get("value") or 0)) * count)
         taken.append({"item_id": new_id, "quantity": count, "source": "floor", "target": here, "place_id": here,
                       "name": name})
-        lines.append(f"You take the {name}" + (" while nobody is looking." if not who.awake else "."))
+        lines.append((f"You take the {name}" if count == there else f"You take {count} × {name}, all you have room for") + (" while nobody is looking." if not who.awake else "."))
     else:
         lines.append(f"Your hand is on the {name} when you are seen.")
     return _committed(simulation, who, kind="theft", act_id=act_id, law_id=L.law_at(simulation, here),

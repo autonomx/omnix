@@ -18,6 +18,9 @@ from app.apps.rpg.genesis.forge.world_forge_generation import (
 )
 from app.apps.rpg.genesis.forge.world_forge_quality import apply_world_forge_quality_audit
 from app.apps.rpg.genesis.forge.world_forge_belief import forged_belief
+from app.apps.rpg.genesis.forge.world_forge_illnesses import forged_illnesses
+from app.apps.rpg.genesis.forge.world_forge_leisure import forged_games
+from app.apps.rpg.genesis.forge.world_forge_professions import MAKINGS_DROPPED, forged_professions
 from app.apps.rpg.genesis.forge.world_forge_polities import forged_polities
 from app.apps.rpg.genesis.forge.world_forge_travel import forged_travel
 
@@ -245,8 +248,14 @@ def compile_world_generation_publication(
     # what its people believe: the cultures' and faiths' closed blocks, kept to what the import holds, refused for words
     # harming a child (belief-and-culture.md, section 13); before its polities, which may name a creed
     canon = forged_belief(canon, topology)
+    # the games they play, and the contest at each of their festivals (leisure.md, section 6)
+    canon = forged_games(canon)
+    # what its people call their illnesses, on the game's kinds (disease-and-medicine.md, section 13)
+    canon = forged_illnesses(canon)
     # who governs it: the faction stage's polity blocks, kept to what the world holds (politics.md, section 23)
     canon = forged_polities(canon, topology)
+    # which of its things are made in a way of their own, and which writings teach a making (professions.md, 11)
+    canon, makings_dropped = forged_professions(canon, world)
     entity_manifest = {
         "schema_version": "rpg_world_entity_manifest_v1",
         "entities": dict(canon.get("entities") or {}),
@@ -273,6 +282,8 @@ def compile_world_generation_publication(
                 str(row.get("topic_id") or ""): str(row.get("content_hash") or "")
                 for row in topic_rows
             },
+            # the makings World Forge proposed and the checks refused, which the editor tells the author of
+            **({MAKINGS_DROPPED: makings_dropped} if makings_dropped else {}),
         },
     )
     runtime_seed = compile_runtime_seed(

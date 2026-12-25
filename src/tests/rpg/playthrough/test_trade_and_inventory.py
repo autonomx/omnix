@@ -97,7 +97,8 @@ INN = {
     # Orik gives a new arrival the first night free (EV-1: Aurelia's fact_effects): the price is the second night's.
     "aurelia": {"route": ["go to Starfall Village"], "keeper": "Orik Stonewake", "room": 0, "meal": 10},
     "starter": {"route": [], "keeper": "Bran", "room": 50, "meal": 15},
-    "vesper": {"route": [], "keeper": "Dex Marlowe", "room": 20, "meal": 6},
+    # The station lies in a prosperous district: a room and a meal cost half as much again (world-economy.md, 16).
+    "vesper": {"route": [], "keeper": "Dex Marlowe", "room": 30, "meal": 9},
 }
 
 

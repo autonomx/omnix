@@ -116,7 +116,7 @@ def test_the_plan_tells_where_the_heros_quest_goes_on() -> None:
     }
     told = planned(simulation, "npc:brindle", "What would you need to fix it?").context()
     assert told["heros_quests"] == [{"title": "Voices in the Phone", "objective": "Repair your phone",
-                                     "goes_on_at": ["Moonroot Ruins"]}]
+                                     "goes_on_at": ["Moonroot Ruins"], "asked_by_them": True}]
     assert "heros_quests" not in planned(simulation, "npc:rhea", "Any news?").context()  # it is not hers
     assert "heros_quests" not in planned(simulation, "npc:tam", "Any news?").context()  # here, but no part of it
 
@@ -139,6 +139,26 @@ def test_someone_who_hands_out_work_offers_a_quest_no_one_gave() -> None:
     assert miri.quest_offer["title"] == "Echo beasts on the March roads"
     assert {"title": "First Night", "done": True} in [dict(quest) for quest in miri.hero_quests]
     assert planned(simulation, "npc:orik", "Any work for me?").quest_offer == {}  # an innkeeper hands out none
+
+
+def test_the_job_in_hand_is_told_before_the_ones_already_done() -> None:
+    """The playtest: asked what the job just taken was, the fixer knew only three finished ones, and told of another."""
+    def job(number: int, title: str, status: str) -> dict[str, object]:
+        return {"quest_id": f"quest:{number}", "title": title, "status": status, "giver_id": "npc:orik",
+                "objective": "Go to the bridge"}
+
+    simulation = {
+        "world_model": {"npcs": {"npc:orik": {"name": "Orik", "role": "innkeeper", "location_id": "location:inn"}},
+                        "locations": {"location:inn": {"name": "Inn"}}},
+        "present_npc_state": {"present_npc_ids": ["npc:orik"]},
+        "quest_state": {"quests": [job(1, "The Bridge", "completed"), job(2, "The Drop", "completed"),
+                                   job(3, "The Pipe", "completed"), job(4, "The Bridge", "active")]},
+    }
+    told = [(row["title"], bool(row.get("done"))) for row in planned(simulation, "npc:orik", "What is the job?").hero_quests]
+    assert told == [("The Bridge", False), ("The Pipe", True), ("The Drop", True)]
+    simulation["quest_state"]["quests"][3] |= {"hook": "A sign was painted over.", "accepted_at_minute": 0}
+    job_now = planned(simulation, "npc:orik", "What is the job?").hero_quests[0]
+    assert job_now["what_they_asked"] == "A sign was painted over." and job_now["taken_on"] == "just now"
 
 
 def test_a_worlds_quest_not_in_the_log_is_offered_and_joins_it_and_a_finale_comes_last() -> None:
@@ -186,6 +206,13 @@ def test_a_seller_asked_what_is_for_sale_names_their_wares_and_a_hunt_goes_on_in
     assert plan.wares == ("Healing Potion for 3 silver",)
     # No one lives there, so creatures are met there; the nearest by road first (not Cinderhold, two roads off).
     assert plan.hero_quests[0]["goes_on_at"] == ["Skybridge Pass", "Cinderhold"]
+    # A step that names its creature goes on where that creature lives, nearest first.
+    world = simulation["world_model"]
+    world["locations"]["location:far"]["land"] = {"terrain": "volcanic"}
+    simulation["campaign_mechanics"] = {"creatures": {"creature:hound": {"definition_id": "creature:hound", "name": "Ash Hound",
+                                                                    "habitats": {"terrains": ["volcanic"]}}}}
+    simulation["quest_state"]["quests"][0]["steps"] = [{"id": "do", "all_of": [{"defeat": "creature:hound", "count": 2}]}]
+    assert planned(simulation, "npc:brindle", "Where are they?").hero_quests[0]["goes_on_at"] == ["Cinderhold"]
 
 
 def test_a_place_or_person_asked_of_is_told_as_anyone_here_knows_them() -> None:
@@ -203,7 +230,13 @@ def test_a_place_or_person_asked_of_is_told_as_anyone_here_knows_them() -> None:
     assert told["common_knowledge"] == [{"place": "Moonroot Ruins", "is": "Forests over memory vaults.",
                                          "who_is_there": ["Elyra Moonroot, dryad archivist"]}]
     told = planned(simulation, "npc:liora", "Who is Elyra?").context()
-    assert told["common_knowledge"] == [{"person": "Elyra Moonroot", "is": "dryad archivist", "found_at": "Moonroot Ruins"}]
+    assert told["common_knowledge"] == [{"person": "Elyra Moonroot", "is": "dryad archivist", "found_at": "Moonroot Ruins",
+                                         "pronouns": "not stated"}]
+    simulation["world_model"]["routines"] = [{"npc_id": "npc:elyra", "schedule": [
+        {"kind": "work", "from_hour": 0, "to_hour": 24, "location_id": "location:mill", "activity": "at the mill"}]}]
+    simulation["world_model"]["locations"]["location:mill"] = {"name": "The Mill"}
+    told = planned(simulation, "npc:liora", "Who is Elyra?").context()
+    assert told["common_knowledge"][0]["now_gone_to"] == "The Mill"
 
 
 def test_words_that_do_a_quest_step_are_answered_as_done_and_a_step_goes_on_where_it_is() -> None:
@@ -229,6 +262,12 @@ def test_words_that_do_a_quest_step_are_answered_as_done_and_a_step_goes_on_wher
                                             "done": "Tell Seraphine what should become of the engine",
                                             "quest_complete": True}]
     assert "what_these_words_do" not in planned(simulation, "npc:seraphine", "Nice towers.").context()
+    # What the way taken brings about reaches the speaker (Vesper 9: a priest wondered whether to open the speakers
+    # his answer opened).
+    ways = engine["steps"][1]["any_of"]
+    engine["steps"][1]["any_of"] = [ways[0], {"all_of": [ways[1]], "told": "Seraphine opens the engine to the guild."}]
+    [step] = planned(simulation, "npc:seraphine", "It should be shared with the people.").context()["what_these_words_do"]
+    assert step["what_follows"] == "Seraphine opens the engine to the guild."
 
 
 def test_the_line_writer_is_told_who_the_hero_is() -> None:

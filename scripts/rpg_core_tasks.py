@@ -131,12 +131,6 @@ class Screen:
     def scene(self) -> str:
         return self.page.locator("#rpg-story-scene-title").inner_text()
 
-    def open_menu(self, card: str = "") -> None:
-        """The Campaign Menu, and one of its cards (named by its title; a card's name goes on with what it does)."""
-        self.button("Campaign Menu").click()
-        if card:
-            self.page.get_by_role("dialog").get_by_role("button", name=re.compile(f"^{re.escape(card)}")).first.click()
-
     def bar_button(self, name: str) -> Any:
         return self.page.get_by_role("navigation", name="Play panels").get_by_role("button", name=name, exact=True)
 
@@ -223,7 +217,7 @@ def run_viewport(browser: Any, args: argparse.Namespace, viewport: str, out_dir:
 
     def start() -> str:
         nonlocal campaign
-        screen.button("Worlds & Campaigns").click()
+        screen.button("Worlds").click()
         card = page.locator("article, li, section").filter(has=page.get_by_role("heading", name=WORLD, exact=True)).last
         card.get_by_role("button", name="Play", exact=True).click()
         page.get_by_label("Name", exact=True).first.fill(f"Core {viewport}")
@@ -307,14 +301,14 @@ def run_viewport(browser: Any, args: argparse.Namespace, viewport: str, out_dir:
 
     def save_point() -> str:
         location = campaign.location()
-        screen.open_menu("Save points")
+        screen.button("Save points").click()
         page.get_by_label("Name this moment").fill("At the guild")
         screen.button("Save here").click()
         page.get_by_role("list", name="Your save points").get_by_text("At the guild").wait_for(timeout=15_000)
         screen.button("Close").click()
         screen.play("go to Starfall Village")
         check(campaign.location() != location, "did not leave")
-        screen.open_menu("Save points")
+        screen.button("Save points").click()
         screen.button("Return here").first.click()
         page.wait_for_timeout(300)
         screen.idle()

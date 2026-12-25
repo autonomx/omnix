@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { RpgWorldSummary } from './api/rpgWorldLibraryClient';
-import './RpgWorldCampaignCatalog.css';
+import './RpgWorldCard.css';
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';

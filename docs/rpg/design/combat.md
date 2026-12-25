@@ -180,9 +180,9 @@ calling, their weapon and the abilities they hold, as a person's fight numbers c
 |---|---|---|
 | `front` | a fighting calling (guard, soldier, hunter...) with a melee weapon | engage and strike the foe attacking the most hurt party member; otherwise the hero's target |
 | `ranged` | a weapon tagged `ranged` | stay unengaged, and strike the foe with the least health left |
-| `support` | holds a heal (from their companion path, party.md section 5) | heal the party member lowest below half health; otherwise act by their weapon's role |
+| `support` | holds a heal (from their companion path, party.md section 5) | heal the party member lowest below half health, with a power that mends if they hold one ([powers.md](powers.md) section 8: it is used before their role is asked); otherwise act by their weapon's role |
 | `protector` | a guarding calling (guard, bodyguard, knight...) | guard the most hurt party member below half health, otherwise the hero, and strike whoever attacks the one they guard |
-| `keeps_back` | a calling that doesn't fight (merchant, scholar...), with no ranged weapon | stay unengaged and defend (defence +2); strike only a foe engaged with them |
+| `keeps_back` | a calling that doesn't fight (merchant, scholar...), with no ranged weapon | stay unengaged and defend (defence +2); strike only a foe engaged with them, or the one the hero tells them to strike |
 
 - A ready, paid-for striking ability from their path is used when its target is in its range.
 - **Orders come first.** A standing order (`guard Ines`, `flank`) or a one-turn target (party.md section 3) overrides
@@ -197,6 +197,9 @@ After that comes **at most one** redirect:
 - There are no chains: a blow that has been redirected once is never redirected again.
 - If several guard the same target, the first in initiative order takes it. Someone who is down, fled or yielded
   guards no one.
+- On the map a companion who guards does it once a round, with +4 defence against that blow
+  ([fight-tactics.md](fight-tactics.md), section 7). The next blow goes to its target, or to the next guard. In a text
+  fight they take every one.
 
 Today's `_guard_of` is this rule for the party, and `protect` uses the same rule for foes.
 
@@ -208,7 +211,7 @@ turns on Ines."). A `caster` foe looks for the hero's ability (now logged as `ab
 by their role (`member_role`, `member_target`), derived each turn from their calling and the weapon they hold, with a
 one-turn target and a guard order first: `front`, `ranged`, `protector` (guards the most hurt below half, else the
 hero, and strikes whoever attacks the ward) and `keeps_back` (guarding, +2 defence; strikes only what came for
-them). `support` waits for a heal on the companion path (party.md section 5's ability picks). One guard rule
+them). `support` was waiting for a heal on the companion path; [powers.md](powers.md) section 8 gives it one, a power that mends. One guard rule
 (`guard_of`) serves both sides in initiative order, once a blow. The leader (`leader`) is the one marked `leads`,
 else `leader`, else the highest level. `nearest` is the first party member beside the foe (part 3), else the first
 of the party standing.
@@ -403,3 +406,9 @@ nerve test failed or the log's health is low, and it never adds a blow, a surren
   - falling back moves the whole party and draws parting blows from the engaged foes only;
   - a sword, or a `melee_attack` ability, can't reach an unengaged foe, and the refusal takes no turn;
   - a scholar member keeps back and defends, and a support member heals the most hurt member below half health.
+
+## Since the Vesper-9 playtest (2026-12-23)
+
+**A look at the fight.** "How is it going?", a look round or a look at a foe in a fight tells how it
+stands (`rules/combat/ways_out.how_it_stands`): each foe's state, the hero's side and the points left this turn. It
+costs nothing.

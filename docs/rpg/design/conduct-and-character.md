@@ -132,6 +132,7 @@ weights are first values: small 2, plain 5, grave 12.
 | Took a share of a theft they knew of | `HeroPartChanged`, `did` is `take_share` or `take_bag` (below) | | −2 | −5 | |
 | Tried to steal and got nothing | the same, `failed`; or `done` with `taken` empty, as an empty purse is | | −2 | | |
 | Stole from someone poor (added to "Stole") | a theft of the hero's own that got something; the victim's class is `poor` | −5 | | | |
+| Set fire to a building (building-and-places.md, 4.2) | a fire of the hero's own that did harm | −5 | | | |
 | Gave back what they stole | `ItemsReturned`, by the hero | | +2 at most, for that theft (below) | | |
 | Turned themselves in for something the law hadn't laid to them | a case identified, how `confessed` | | +5 | | |
 | Gave a gift worth a meal or more, but less than ten | `ItemRemoved`, `to_npc` (below) | | | +2 | |
@@ -271,6 +272,11 @@ or nerve; and how a line was said, because the model labels a line's manner and 
 a crisis aren't acts the rules record, so it rises only by gifts and by paying what others owe (Q-841). When a rule
 comes to commit one of them, it gets a row. Until then none is guessed from what was said. In the simulation an
 ordinary player's generosity still ends slightly on the good side.
+
+**Since the Vesper-9 playtest (2026-12-22):**
+
+- Sparing in words ("I let Marit go") of someone who yielded is the card's own choice, read before the model
+  (`yielded.spared_in_words`), so it counts as mercy.
 
 ### How far and how fast (Q-788)
 

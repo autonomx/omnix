@@ -16,6 +16,9 @@ from app.apps.rpg.foundation.persistence.rpg_chronicle_repository import Postgre
 from app.apps.rpg.foundation.persistence.rpg_model_call_repository import PostgresRpgModelCallRepository
 from app.apps.rpg.foundation.persistence.rpg_narration_take_repository import PostgresRpgNarrationTakeRepository
 from app.apps.rpg.foundation.persistence.rpg_lives_names_repository import PostgresRpgLivesNamesRepository
+from app.apps.rpg.foundation.persistence.rpg_campaign_card_repository import PostgresRpgCampaignCardRepository
+from app.apps.rpg.foundation.persistence.rpg_scene_picture_repository import PostgresRpgScenePictureRepository
+from app.apps.rpg.foundation.persistence.rpg_world_scenery_repository import PostgresRpgWorldSceneryRepository
 from app.apps.rpg.foundation.persistence.rpg_chatter_repository import PostgresRpgChatterRepository
 from app.apps.rpg.foundation.persistence.rpg_talk_lines_repository import PostgresRpgTalkLinesRepository
 from app.apps.rpg.foundation.persistence.rpg_person_profile_repository import (
@@ -68,6 +71,9 @@ RPG_REPOSITORY_SPECS = (
     RepositorySpec(PostgresRpgCreaturePortraitRepository, PostgresRpgCreaturePortraitRepository, "rpg_creature_portraits"),
     RepositorySpec(PostgresRpgWorldPopulationRepository, PostgresRpgWorldPopulationRepository, "rpg_world_population"),
     RepositorySpec(PostgresRpgItemDescriptionRepository, PostgresRpgItemDescriptionRepository, "rpg_item_descriptions"),
+    RepositorySpec(PostgresRpgCampaignCardRepository, PostgresRpgCampaignCardRepository, "rpg_campaign_cards"),
+    RepositorySpec(PostgresRpgScenePictureRepository, PostgresRpgScenePictureRepository, "rpg_scene_pictures"),
+    RepositorySpec(PostgresRpgWorldSceneryRepository, PostgresRpgWorldSceneryRepository, "rpg_world_scenery"),
     RepositorySpec(PostgresRpgChatterRepository, PostgresRpgChatterRepository, "rpg_chatter"),
     RepositorySpec(PostgresRpgTalkLinesRepository, PostgresRpgTalkLinesRepository, "rpg_talk_lines"),
     RepositorySpec(PostgresRpgLivesNamesRepository, PostgresRpgLivesNamesRepository, "rpg_lives_names"),

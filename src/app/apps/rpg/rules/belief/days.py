@@ -35,10 +35,28 @@ def creed_day(simulation: Mapping[str, Any], creed_id: str, day: int) -> dict[st
     return {"name": name, "no_work": no_work, "rest": is_rest and not annual}
 
 
+NEXT_SERVICE_WITHIN = 60  # days looked ahead for a creed's next service
+
+
+def next_service(simulation: Mapping[str, Any], creed_id: str, day: int) -> tuple[int, str]:
+    """The creed's next day with a service from ``day`` on (that day included), and the day's name: ``(day, name)``,
+    or ``(-1, "")`` where none comes within ``NEXT_SERVICE_WITHIN`` days."""
+    for ahead in range(day, day + NEXT_SERVICE_WITHIN + 1):
+        held = creed_day(simulation, creed_id, ahead)
+        if held:
+            return ahead, _s(held.get("name"))
+    return -1, ""
+
+
 def festival(simulation: Mapping[str, Any], culture_id: str, day: int) -> dict[str, Any]:
-    """The culture's festival on ``day`` (``{"name", "no_work"}``), else {}."""
+    """The culture's festival on ``day`` (``{"name", "no_work"}``, and the ``contest`` of the first that has one),
+    else {}."""
     rows = _annual_today(W.calendar_of(simulation), W.culture(simulation, culture_id).get("festivals"), day)
-    return {"name": _s(rows[0].get("name")), "no_work": any(row.get("no_work") is True for row in rows)} if rows else {}
+    if not rows:
+        return {}
+    contest = next((_d(row.get("contest")) for row in rows if _d(row.get("contest"))), {})
+    return {"name": _s(rows[0].get("name")), "no_work": any(row.get("no_work") is True for row in rows),
+            **({"contest": dict(contest)} if contest else {})}
 
 
 def observance_today(simulation: Mapping[str, Any], place: str, day: int) -> list[dict[str, Any]]:
@@ -158,5 +176,5 @@ def day_named(simulation: Mapping[str, Any], place: str, day: int) -> list[str]:
 
 
 __all__ = ["MINUTES_PER_DAY", "SERVICE_DEVOTIONS", "at_service", "creed_day", "crowd", "day_named", "fair_place",
-           "festival", "festival_here", "festival_markets", "no_work_today", "observance_today", "services_now",
+           "festival", "festival_here", "festival_markets", "next_service", "no_work_today", "observance_today", "services_now",
            "stall_shut"]

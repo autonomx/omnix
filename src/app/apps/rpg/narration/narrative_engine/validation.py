@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import re
+from contextlib import nullcontext
 from dataclasses import dataclass, replace
 from typing import Any, Mapping, Sequence
 
@@ -20,7 +21,7 @@ from .contracts import (
     ValidationReport,
 )
 from .planner import NarrativePlan
-from .writer import DeterministicNarrativeWriter, NarrativeWriter, WriterResult
+from .writer import DeterministicNarrativeWriter, NarrativeWriter, WriterResult, writer_payload
 
 logger = logging.getLogger(__name__)
 # When a turn requires model-written prose and the model fails at runtime (an error,
@@ -240,6 +241,27 @@ def _word_count(blocks: Sequence[NarrativeBlock]) -> int:
     return sum(len(block.text.split()) for block in blocks)
 
 
+def _said_the_hidden_name(request: TurnPresentationRequest, block: NarrativeBlock) -> bool:
+    """Whether somebody who takes the hero for another says the hero's own name in a quote marked theirs, or in a line
+    of theirs (stealth-and-intrigue.md, 18)."""
+    guise = request.metadata.get("hero_guise")
+    if not isinstance(guise, Mapping) or not guise.get("hero"):
+        return False
+    from app.apps.rpg.rules.dialogue.names import names_the_hero
+
+    fooled = {str(row.get("npc_id") or "") for row in guise.get("taken_in") or () if isinstance(row, Mapping)}
+    said = [block.text[int(quote["start"]):int(quote["end"])] for quote in block.metadata.get("quotes") or ()
+            if isinstance(quote, Mapping) and str(quote.get("speaker_id") or "") in fooled]
+    if block.kind is BeatKind.DIALOGUE and block.speaker_id in fooled:
+        said.append(block.text)
+    return any(names_the_hero(words, str(guise["hero"])) for words in said)
+
+
+TOO_LONG = "word_budget_exceeded"
+# The writer is asked for the budget; a little over it is no fault worth writing the scene again for.
+_LENGTH_SLACK = 1.25
+
+
 class NarrativeValidator:
     """Validate structure, evidence, knowledge, claims, agency, and output quality."""
 
@@ -289,6 +311,9 @@ class NarrativeValidator:
                 issues.append(ValidationIssue("quiet_member_quoted", "Someone who says nothing this turn (a companion who did "
                                               "not react, someone asleep, someone who noticed nothing) is quoted; "
                                               "describe them instead.", block.block_id))
+            if _said_the_hidden_name(request, block):
+                issues.append(ValidationIssue("fooled_names_hero", "Someone who takes the hero for somebody else says "
+                                              "the hero's own name; they know only whom they take them for.", block.block_id))
             unknown_evidence = set(block.evidence_refs).difference(evidence_ids)
             if unknown_evidence:
                 issues.append(ValidationIssue("unknown_evidence", f"Unknown evidence references: {sorted(unknown_evidence)}", block.block_id))
@@ -311,6 +336,9 @@ class NarrativeValidator:
                 issues.append(ValidationIssue("legacy_label_prefix", "Visible prose contains a legacy presentation label.", block.block_id))
             if "�" in text or any(marker in text.casefold() for marker in _TRUNCATION_MARKERS):
                 issues.append(ValidationIssue("malformed_or_truncated", "Output contains malformed or truncated text.", block.block_id))
+            if block.metadata.get("empty_quote"):
+                issues.append(ValidationIssue("empty_quote", "A quote is marked to someone with no words in it; describe "
+                                              "them as anyone else, and mark only what is said aloud.", block.block_id))
             scripts = _scripts(text)
             if "latin" in scripts and len(scripts) > 1 and not block.metadata.get("allow_multiscript"):
                 issues.append(ValidationIssue("mixed_script_corruption", f"Unexpected mixed scripts: {sorted(scripts)}", block.block_id))
@@ -366,6 +394,39 @@ class NarrativeValidator:
                         "unsupported_life_claim", f"The prose claims what was not committed: {', '.join(wrong)}.",
                         block.block_id))
 
+        land = request.metadata.get("nature_facts")
+        if isinstance(land, Mapping) and land:  # a flood or a wildfire the hero knows nothing of (living-nature.md, 7)
+            from app.apps.rpg.rules.nature.claims import claimed as nature_claimed
+
+            for block in blocks:
+                if block.kind is not BeatKind.DIALOGUE and (wrong := nature_claimed(block.text, land, evidence_text)):
+                    issues.append(ValidationIssue(
+                        "unsupported_nature_claim", f"The prose tells of what isn't there: {', '.join(wrong)}.",
+                        block.block_id))
+
+        beasts = request.metadata.get("animal_facts")
+        if isinstance(beasts, Mapping) and beasts:  # an animal the hero hasn't, or theirs where it isn't (section 7)
+            from app.apps.rpg.rules.nature.animal_told import claimed as animal_claimed
+
+            for block in blocks:
+                if block.kind is not BeatKind.DIALOGUE and (wrong := animal_claimed(block.text, beasts, evidence_text)):
+                    issues.append(ValidationIssue(
+                        "unsupported_animal_claim", f"The prose claims what isn't so: {', '.join(wrong)}.",
+                        block.block_id))
+
+        health = request.metadata.get("health_facts")
+        if isinstance(health, Mapping) and health:  # who is ill and who is over it (disease-and-medicine.md, 9; Q-14)
+            from app.apps.rpg.rules.health.claims import claimed as health_claimed
+
+            for block in blocks:
+                if block.kind is BeatKind.DIALOGUE:
+                    continue
+                wrong = health_claimed(block.text, health, evidence_text)
+                if wrong:
+                    issues.append(ValidationIssue(
+                        "unsupported_health_claim", f"The prose claims what was not committed: {', '.join(wrong)}.",
+                        block.block_id))
+
         changed = request.metadata.get("fact_claims")
         if isinstance(changed, Mapping) and changed:  # what the world's facts change: prices, a seller, who is gone
             from app.apps.rpg.rules.fact_claims import claimed as claimed_changes  # (delayed-consequences.md, 8; Q-898)
@@ -379,6 +440,32 @@ class NarrativeValidator:
                     issues.append(ValidationIssue(
                         "unsupported_fact_claim", "The prose says something has changed that nothing in this turn or "
                         f"in what the player knows bears out: {', '.join(wrong)}.", block.block_id))
+
+        places = request.metadata.get("place_facts")
+        if isinstance(places, Mapping) and places:  # a building in ruins or whole (building-and-places.md, 13)
+            from app.apps.rpg.rules.places.claims import claimed as claimed_places
+
+            told = [record.content for record in evidence]
+            for block in blocks:
+                if block.kind is BeatKind.DIALOGUE:  # a person may be wrong about it; the narrator may not
+                    continue
+                wrong = claimed_places(block.text, places, told)
+                if wrong:  # as above: the same words, untrue or unheard of
+                    issues.append(ValidationIssue(
+                        "unsupported_place_claim", "The prose says of a place what nothing in this turn or in what the "
+                        f"player knows bears out: {', '.join(wrong)}.", block.block_id))
+
+        games = request.metadata.get("game_facts")
+        if isinstance(games, Mapping) and games:  # who won a game or a contest (leisure.md, 4)
+            from app.apps.rpg.rules.leisure_claims import claimed as claimed_games
+
+            told = [record.content for record in evidence]
+            for block in blocks:
+                wrong = [] if block.kind is BeatKind.DIALOGUE else claimed_games(block.text, games, told)
+                if wrong:
+                    issues.append(ValidationIssue(
+                        "unsupported_game_claim", f"The prose says of a game what didn't happen: {', '.join(wrong)}.",
+                        block.block_id))
 
         claim_issues, claim_metadata = validate_claims(
             request,
@@ -394,8 +481,10 @@ class NarrativeValidator:
         sequences = [block.sequence for block in blocks]
         if sequences != sorted(sequences) or len(sequences) != len(set(sequences)):
             issues.append(ValidationIssue("invalid_sequence", "Blocks are not in a unique ascending sequence."))
-        if _word_count(blocks) > plan.word_budget[1]:
-            issues.append(ValidationIssue("word_budget_exceeded", "Response exceeds the configured maximum word budget."))
+        words = _word_count(blocks)
+        words = _word_count(blocks)
+        if words > plan.word_budget[1] * _LENGTH_SLACK:
+            issues.append(ValidationIssue(TOO_LONG, f"It is {words} words long; at most {plan.word_budget[1]} are wanted."))
         return ValidationReport(
             passed=not issues,
             issues=tuple(issues),
@@ -574,6 +663,7 @@ def _validated_fallback(
     )
 
 
+ODD_THING = "odd_thing_told"
 _REVISION_GUIDANCE = {
     "unsupported_claim_text": (
         "A claim's text is not supported by its cited evidence. Each claim must be about what its "
@@ -589,6 +679,11 @@ _REVISION_GUIDANCE = {
     "unplanned_evidence": "Cite only evidence IDs from that beat's approved_evidence.",
     "claim_authority_unsupported": "Give each claim the authority its evidence carries.",
     "duplicate_text": "Do not repeat a sentence in more than one block.",
+    ODD_THING: (
+        "The scene told an odd thing nobody gave you, as named in its problem: a player would look into it, and there "
+        "is nothing behind it. Write the scene again without it and without another in its place. If the player asked "
+        "about it, there is no such thing here, or it is exactly what it looks like for a dull, ordinary reason."
+    ),
 }
 
 
@@ -602,6 +697,19 @@ def revision_feedback(report: ValidationReport) -> dict[str, Any]:
     return {"reason": "validation_failed", "failed_checks": issues, "instructions": guidance}
 
 
+class _AnyLength(NarrativeValidator):
+    """Another validator, which lets a scene's length be."""
+
+    def __init__(self, validator: NarrativeValidator) -> None:
+        self._validator = validator
+
+    def validate(self, *args: Any, **kwargs: Any) -> ValidationReport:
+        report = self._validator.validate(*args, **kwargs)
+        issues = tuple(issue for issue in report.issues if issue.code != TOO_LONG)
+        return replace(report, passed=not issues, issues=issues,
+                       metadata={**dict(report.metadata), "grounding_passed": not issues})
+
+
 def _validate_and_repair(
     request: TurnPresentationRequest,
     plan: NarrativePlan,
@@ -609,8 +717,13 @@ def _validate_and_repair(
     result: WriterResult,
     validator: NarrativeValidator,
     repairer: NarrativeRepairer,
+    *,
+    any_length: bool = False,
 ) -> tuple[ValidatedWriterResult | None, ValidationReport]:
-    """The validated result after deterministic and claim repair, or the last failing report."""
+    """The validated result after deterministic and claim repair, or the last failing report. ``any_length``: a scene
+    already written again is shown however long it is, since what stands in for it is the rules' own words."""
+    if any_length:
+        validator = _AnyLength(validator)
     report = validator.validate(request, plan, evidence, result.blocks)
     if report.passed:
         return ValidatedWriterResult(result, report, False), report
@@ -660,11 +773,13 @@ def _revise_with_feedback(
         metadata={**dict(request.metadata), "narrative_revision_feedback": feedback},
     )
     try:
-        revised = _prepare(revised_request, plan, evidence, writer.write(revised_request, plan, evidence))
+        with _draft_of(request):
+            revised = _prepare(revised_request, plan, evidence, writer.write(revised_request, plan, evidence))
     except Exception:
         logger.warning("rpg narrative revision call failed", exc_info=True)
         return None
-    validated, still_failing = _validate_and_repair(request, plan, evidence, revised, validator, repairer)
+    validated, still_failing = _validate_and_repair(
+        request, plan, evidence, revised, validator, repairer, any_length=True)
     _record_outcome(validated, still_failing)
     if validated is None:
         logger.info(
@@ -684,6 +799,68 @@ def _revise_with_feedback(
     )
 
 
+def _read_for_odd(request: TurnPresentationRequest) -> bool:
+    """Whether the scene is a deep quest's, which is read once more before it is shown (deep-quests.md, 6; Q-848). A
+    speaker's answer is read where it is written (``session/turn/dialogue.py``) and is adopted, never written here."""
+    return request.metadata.get("read_for_odd") is True
+
+
+def _draft_of(request: TurnPresentationRequest) -> Any:
+    from app.apps.rpg.narration.narration_drafts import no_draft
+
+    return no_draft() if _read_for_odd(request) else nullcontext()
+
+
+def _odd_in(
+    request: TurnPresentationRequest, plan: NarrativePlan, evidence: Sequence[EvidenceRecord],
+    blocks: Sequence[NarrativeBlock],
+) -> tuple[str, ...]:
+    from app.apps.rpg.narration.odd_check import odd_things
+
+    given = {key: value for key, value in writer_payload(request, plan, evidence).items()
+             if key not in {"schema_version", "request_id", "turn_id", "player_input", "forbidden_rules", "output_contract"}}
+    return odd_things("\n\n".join(block.text for block in blocks), given, request.player_input)
+
+
+def _nothing_odd(
+    request: TurnPresentationRequest,
+    plan: NarrativePlan,
+    evidence: Sequence[EvidenceRecord],
+    writer: NarrativeWriter,
+    validator: NarrativeValidator,
+    repairer: NarrativeRepairer,
+    written: ValidatedWriterResult,
+    *,
+    revised: bool,
+) -> tuple[ValidatedWriterResult | None, ValidationReport]:
+    """The scene with nothing odd in it that its writer wasn't given: as it was written, else written once more told
+    what was odd, else less the sentences that tell it. None when too little is left to show."""
+    from app.apps.rpg.narration.odd_check import without
+
+    odd = _odd_in(request, plan, evidence, written.writer_result.blocks)
+    if not odd:
+        return written, written.validation
+    told = ValidationReport(passed=False, issues=(ValidationIssue(ODD_THING, f"It told: {' | '.join(odd)}"),))
+    tries = [(written, odd)]
+    if not revised:  # one revision a turn
+        again = _revise_with_feedback(request, plan, evidence, writer, validator, repairer, told)
+        if again is not None:
+            odd = _odd_in(request, plan, evidence, again.writer_result.blocks)
+            if not odd:
+                return again, again.validation
+            tries.insert(0, (again, odd))
+    for scene, odd in tries:
+        cut = [block if text == block.text else replace(block, text=text, claims=(), metadata=_reanchored(block, text))
+               for block in scene.writer_result.blocks if (text := without(block.text, odd))]
+        blocks = infer_claims(request, plan, evidence, cut)
+        report = _AnyLength(validator).validate(request, plan, evidence, blocks)
+        if report.passed:
+            history = (*scene.validation.repair_history, "odd_thing_left_out")
+            return replace(scene, writer_result=replace(scene.writer_result, blocks=blocks),
+                           validation=replace(report, repair_history=history)), report
+    return None, told
+
+
 @model_call("narrator")
 def write_validate_repair(
     request: TurnPresentationRequest,
@@ -700,12 +877,9 @@ def write_validate_repair(
     repairer = repairer or NarrativeRepairer()
     fallback_writer = fallback_writer or DeterministicNarrativeWriter()
     try:
-        result = _prepare(
-            request,
-            plan,
-            evidence,
-            writer.write(request, plan, evidence),
-        )
+        with _draft_of(request):
+            written = writer.write(request, plan, evidence)
+        result = _prepare(request, plan, evidence, written)
     except Exception as exc:
         from app.apps.rpg.foundation.model_calls import record_model_failure
 
@@ -733,12 +907,16 @@ def write_validate_repair(
 
     validated, failed = _validate_and_repair(request, plan, evidence, result, validator, repairer)
     _record_outcome(validated, failed)
+    revised = validated is None and result.source == "structured_provider"
+    if revised:
+        validated = _revise_with_feedback(request, plan, evidence, writer, validator, repairer, failed)
+        if validated is None:  # a first writing whose only fault was its length still beats the rules' own words
+            validated, _ = _validate_and_repair(request, plan, evidence, result, validator, repairer, any_length=True)
+    if validated is not None and result.source == "structured_provider" and _read_for_odd(request):
+        validated, failed = _nothing_odd(
+            request, plan, evidence, writer, validator, repairer, validated, revised=revised)
     if validated is not None:
         return validated
-    if result.source == "structured_provider":
-        revised = _revise_with_feedback(request, plan, evidence, writer, validator, repairer, failed)
-        if revised is not None:
-            return revised
     repaired_report = failed
     if not allow_deterministic_fallback:
         logger.warning(

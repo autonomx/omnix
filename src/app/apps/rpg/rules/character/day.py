@@ -94,7 +94,8 @@ def _looked_at(simulation: Mapping[str, Any], day: int, events: Mapping[str, Any
                 or not waits and event != T.OWN_ACTS and not _leaves_a_mark(simulation, event_id, row)):
             gone.append(event_id)
             continue
-        because = {key: _s(row.get(key)) for key in ("event", "cause", "of", "tie") if _s(row.get(key))}
+        because = {key: _s(row.get(key)) for key in ("event", "cause", "of", "tie", "look", "name")
+                   if _s(row.get(key))}
         found.append(Candidate(event, person, int(row.get("day") or 0), moves, event_id, waits, because))
     return found, gone
 

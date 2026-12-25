@@ -15,6 +15,7 @@ from typing import Any, Iterable, Mapping
 from app.apps.rpg.rules.contracts import without_secrets
 from app.apps.rpg.rules.interactions.gear import KINDS as GEAR_KINDS
 from app.apps.rpg.foundation.safe_values import clean_text
+from .published_finds import without_hidden
 
 _KINDS = {
     "characters": frozenset({"npc", "actor", "person", "character"}),
@@ -27,6 +28,7 @@ _KINDS = {
 }
 _PLACE_KINDS = frozenset({"location", "place", "settlement", "site"})
 DERIVED_TRAVEL_TIME = "30 minutes"
+ROOM_TRAVEL_TIME = "5 minutes"
 DERIVED_JOURNEY_TIME = "3 hours"  # a road the launch adds between two regions
 
 
@@ -110,19 +112,30 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
         # Whether they may be asked to join, and their own story (party.md, 1 and 7), as the editor writes them.
         **({"recruitable": clean_text(entity.get("recruitable"))} if clean_text(entity.get("recruitable")) else {}),
         **({"personal_story": clean_text(entity.get("personal_story"))} if clean_text(entity.get("personal_story")) else {}),
+        # Someone who keeps to a wild place and lives nowhere (encounters.md): nobody's settlement.
+        **({"roams": entity["roams"]} if "roams" in entity else {}),
         # Who they are, as the author wrote it (real-people.md, 1): checked at publication, carried to the launch.
         **({"profile": dict(entity["profile"])} if isinstance(entity.get("profile"), Mapping) else {}),
         # The law that wants them (crime-and-law.md, 14), as the editor writes it: checked at publication.
         **({"wanted_by": dict(entity["wanted_by"])} if isinstance(entity.get("wanted_by"), Mapping) else {}),
+        # Who holds them, where and for how much (stealth-and-intrigue.md, 15), as the editor writes it.
+        **({"captive": dict(entity["captive"])} if isinstance(entity.get("captive"), Mapping) else {}),
+        # Whether they heal (disease-and-medicine.md, 6): what isn't yes or no is refused at publication.
+        **({"heals": entity["heals"]} if entity.get("heals") is not None else {}),
         # Their kin, birth and age (family.md, 14), as the editor writes them: checked at publication.
         **({"kin": [dict(row) for row in entity["kin"] if isinstance(row, Mapping)]}
            if isinstance(entity.get("kin"), list) else {}),
-        **{key: entity[key] for key in ("age_band", "stage") if clean_text(entity.get(key))},
+        **{key: entity[key] for key in ("age_band", "stage", "pronouns") if clean_text(entity.get(key))},
         # Whom they know and how they feel about them (social-life.md, 3), and what they can do (npc-lives.md, 5), as
         # the editor writes them: checked the same.
-        **{key: [dict(row) for row in entity[key] if isinstance(row, Mapping)] for key in ("ties", "trades")
+        # And the debts between them (life-stories.md, 5).
+        **{key: [dict(row) for row in entity[key] if isinstance(row, Mapping)] for key in ("ties", "trades", "owes")
            if isinstance(entity.get(key), list)},
         **({"born": dict(entity["born"])} if isinstance(entity.get("born"), Mapping) else {}),
+        # The powers they have or teach, how they stand to harm (powers.md, 4, 7 and 9), as the editor writes them, and
+        # how they like to stand in a fight (fight-tactics.md, 6).
+        **{key: entity[key] for key in ("power_user", "harm", "teaches_powers", "teaches_patterns", "moves")
+           if entity.get(key)},
     }
 
 
@@ -132,14 +145,19 @@ def _region(entity: Mapping[str, Any]) -> dict[str, Any]:
             # Never its hidden truth: a lore world keeps it inside the description (public_text).
             "summary": clean_text(entity.get("short_summary")) or public_text(entity),
             # Its danger band, where World Forge wrote one (enemies.md, 7); region_play checks it.
-            **({"danger": {"low": low, "high": high}} if isinstance(low, int) and isinstance(high, int) else {})}
+            **({"danger": {"low": low, "high": high}} if isinstance(low, int) and isinstance(high, int) else {}),
+            # The land round its places where no one lives (enemies.md, 1), for the outskirts an opening derives.
+            **({"wilds_terrain": wilds} if (wilds := clean_text(entity.get("wilds_terrain"))) else {})}
 
 
 # What World Forge's threats choose from the game's closed lists (enemies.md, 14), as a creature row names them;
-# the play sections check each against its list.
-_CREATURE_CHOICES = (("creature_kind", "kind"), ("archetype", "archetype"), ("company", "group"), ("fights_by", "behaviour"),
-                     ("terrain", "terrain"), ("site_kind", "site_kind"), ("how_common", "how_common"),
-                     ("master_of", "master_of"), ("lair_place_id", "lair"))
+# ``published_bestiary.lore_choices`` checks each against its list. None has the name of a play field: publishing play
+# takes those off every creature's lore, and the word would go with them (fight-tactics.md, 13).
+_CREATURE_CHOICES = (("creature_kind", "creature_kind"), ("archetype", "creature_archetype"),
+                     ("company", "creature_company"), ("fights_by", "creature_behaviour"),
+                     ("fights_from", "fights_from"), ("build", "build"), ("pace_word", "pace_word"), ("terrain", "terrain"), ("site_kind", "site_kind"), ("how_common", "how_common"),
+                     ("master_of", "master_of"), ("lair_place_id", "lair"), ("carries", "carries"),
+                     ("away_season", "away_season"), ("away_terrain", "away_terrain"))
 
 
 def _creature(entity: Mapping[str, Any]) -> dict[str, Any]:
@@ -148,6 +166,9 @@ def _creature(entity: Mapping[str, Any]) -> dict[str, Any]:
             "threat": clean_text(entity.get("threat_level") or entity.get("threat")) or "medium",
             "traits": _texts(entity.get("traits") or entity.get("capabilities")),
             "weakness": ", ".join(_texts(entity.get("weaknesses") or entity.get("weakness"))),
+            # What anyone who meets it sees, for the narrator: its card's line, never its hidden truth.
+            **({"summary": seen} if (seen := clean_text(entity.get("short_summary")))
+               and clean_text(entity.get("visibility")) != "hidden_from_player" else {}),
             **({"region_ids": regions} if regions and isinstance(entity.get("region_ids"), list) else {}),
             **{key: clean_text(entity.get(field)) for field, key in _CREATURE_CHOICES if clean_text(entity.get(field))}}
 
@@ -172,8 +193,20 @@ def _item(entity: Mapping[str, Any]) -> dict[str, Any]:
             # What a weapon shoots, where it isn't what its kind shoots (ammunition.md, 2).
             **({"ammunition": shots} if (shots := clean_text(entity.get("ammunition"))) and shots != "usual" else {}),
             # How many it is loaded with, what reloading costs, and how often a turn holds it (ammunition.md, 3 and 8).
-            **{key: entity[key] for key in ("holds", "reload", "a_turn")
+            # And the uses a device holds in a day (powers.md, 3).
+            **{key: entity[key] for key in ("holds", "reload", "a_turn", "device_uses", "disguise_kit")
                if isinstance(entity.get(key), int) and not isinstance(entity.get(key), bool)},
+            # What hides who somebody is (stealth-and-intrigue.md, 4): a hood, or the dress of a group or a trade.
+            **({"covers": True} if entity.get("covers") is True else {}),
+            **({"passes_for": passes} if (passes := clean_text(entity.get("passes_for"))) else {}),
+            # What food is made of, for an animal (living-nature.md, 5.3).
+            **({"food_of": food_of} if (food_of := clean_text(entity.get("food_of"))) else {}),
+            # The powers a writing holds (powers.md, 9).
+            **({"teaches_powers": entity["teaches_powers"]} if entity.get("teaches_powers") else {}),
+            # The makings a writing holds (professions.md, 4.2).
+            **({"teaches_patterns": entity["teaches_patterns"]} if entity.get("teaches_patterns") else {}),
+            # Which text it has, and the key of a thing something is found in (finds-and-old-stories.md, 3.1).
+            **{key: clean_text(entity.get(key)) for key in ("reads", "clue") if clean_text(entity.get(key))},
             # How it is worn and fights, where the lore says (EV-6): World Forge sells gear the world names.
             **({"equipment": _mapping(entity.get("equipment"))} if _mapping(entity.get("equipment")) else {})}
 
@@ -212,7 +245,11 @@ def _quest(entity: Mapping[str, Any]) -> dict[str, Any]:
             **({"locations": [clean_text(place) for place in places if clean_text(place)]} if isinstance(places, list) else {}),
             **({"giver_id": giver} if giver else {}),
             # Its kind, as the lore names it: an intro quest at an opening's place leads that opening's log.
-            **({"tier": tier} if tier else {})}
+            **({"tier": tier} if tier else {}),
+            # A question with layers under it, as its author wrote them (deep-quests.md): never read as public lore.
+            **({"layers": entity["layers"], **({"open": True} if entity.get("open") is True else {}),
+                **({"may_use": may_use} if (may_use := _listed_texts(entity.get("may_use"))) else {})}
+               if isinstance(entity.get("layers"), list) and entity["layers"] else {})}
 
 
 _SHAPES = {"characters": _character, "regions": _region, "bestiary": _creature, "items": _item, "quests": _quest,
@@ -274,30 +311,85 @@ def forge_kin(rows: list[dict[str, Any]], entities: list[Mapping[str, Any]]) -> 
     return out
 
 
+# What a place entity's author may say of how it plays, carried to its row as written.
+_PLACE_CHOICES = ("habitat_terrain", "site_kind", "aliases", "environment", "strongbox", "downstream", "owner_id", "access")
+
+
 def lore_location_rows(canon: Mapping[str, Any], topology: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The world's places as rows: the topology's (a bare id filled in from its entity), else its place entities."""
     places = {clean_text(entity.get("id")): entity for entity in lore_entities(canon)
               if _of_kind(clean_text(entity.get("kind")), _PLACE_KINDS)}
     listed = list(_mapping(topology).get("locations") or ()) or list(places)
+    finds = _place_finds(canon)
     rows: list[dict[str, Any]] = []
     for row in listed:
         row = dict(row) if isinstance(row, Mapping) else {"id": clean_text(row)}
         entity = places.get(clean_text(row.get("id")), {})
-        filled = {key: value for key, value in {
+        filled: dict[str, Any] = {key: value for key, value in {
             "name": clean_text(entity.get("name")), "region_id": clean_text(entity.get("region_id")),
             "description": public_text(entity),
         }.items() if value and not clean_text(row.get(key))}
+        if isinstance(entity.get("spots"), list) and not row.get("spots"):  # what can be searched there (deep-quests.md)
+            filled["spots"] = entity["spots"]
+        # What is written on it, and whose it was before the first day (finds-and-old-stories.md, 3.1 and 5).
+        filled |= {key: entity[key] for key in ("inscriptions", "left_by") if entity.get(key) and not row.get(key)}
+        # That it has to be found, how hard that is, and where its own roads come out (section 4.4).
+        filled |= {key: entity[key] for key in ("hidden", "difficulty", "roads") if entity.get(key) and key not in row}
+        if entity.get("wards") and "wards" not in row:  # its wards, written with its lore (powers.md, 10)
+            filled["wards"] = entity["wards"]
+        if _texts(entity.get("callers")) and "callers" not in row:  # the trades that come and go (stealth, 4)
+            filled["callers"] = _texts(entity["callers"])
+        # What the place's author chose for it (enemies.md, 1 and 4; undertakings.md, 6): the launch checks each.
+        chosen = {key: entity[key] for key in _PLACE_CHOICES if entity.get(key) and not row.get(key)}
+        if isinstance(entity.get("floods"), bool) and "floods" not in row:  # no is an answer too (living-nature.md, 4.1)
+            chosen["floods"] = entity["floods"]
         if clean_text(row.get("id")):
-            rows.append({**row, **filled})
+            rows.append(_with_finds({**row, **filled, **chosen}, finds.get(clean_text(row["id"]), ())))
     return rows
+
+
+def _place_finds(canon: Mapping[str, Any]) -> dict[str, list[Mapping[str, Any]]]:
+    """The section ``place_finds`` by the place: what a story written after the lore put there (section 10)."""
+    found: dict[str, list[Mapping[str, Any]]] = {}
+    for row in canon.get("place_finds") or ():
+        if isinstance(row, Mapping):
+            found.setdefault(clean_text(row.get("id")), []).append(row)
+    return found
+
+
+def _with_finds(row: dict[str, Any], finds: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+    """A place with what else can be searched and read in it, after what its own entry says."""
+    for more in finds:
+        row |= {key: [*(row.get(key) or ()), *more[key]] for key in ("spots", "inscriptions") if more.get(key)}
+    return row
+
+
+def _parent_of_room(place: str, places: Iterable[str]) -> str:
+    """The place whose inside this is (``{place}:interior``, an opening's own), or ``""``."""
+    parent = place.removesuffix(":interior")
+    return parent if parent != place and parent in places else ""
 
 
 def lore_routes(locations: Iterable[Mapping[str, Any]], regions: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """Roads for a world that names none: within a region every place reaches the others, and the regions are joined
-    in the order the world lists them, through their first places."""
+    in the order the world lists them, each through its capital, else its first place that is no site: a road between
+    regions runs from a street, never through a sealed floor or a ruin (the playtest: every way across Vesper-9 led
+    through the Sealed Floors). A place's inside is left for ``joined_routes``: it has no region. No road is
+    made to a hidden place: it has its own, which finding it joins (finds-and-old-stories.md, 4.4)."""
+    rows = {clean_text(row.get("id")): row for row in without_hidden(locations)}
+    rows = {place: row for place, row in rows.items() if not _parent_of_room(place, rows)}
+    regions = list(regions)
+    capitals = {clean_text(row.get("id")): clean_text(row.get("capital")) for row in regions}
     by_region: dict[str, list[str]] = {}
-    for row in locations:
-        by_region.setdefault(clean_text(row.get("region_id")), []).append(clean_text(row.get("id")))
+    for place, row in rows.items():
+        by_region.setdefault(clean_text(row.get("region_id")), []).append(place)
+
+    def hub(region: str) -> str:
+        places = by_region[region]
+        if capitals.get(region) in places:
+            return capitals[region]
+        return next((place for place in places if not clean_text(rows[place].get("site_kind"))), places[0])
+
     routes: list[dict[str, Any]] = []
     for region, places in by_region.items():
         for index, origin in enumerate(places):
@@ -306,7 +398,7 @@ def lore_routes(locations: Iterable[Mapping[str, Any]], regions: Iterable[Mappin
                                "travel_time": DERIVED_TRAVEL_TIME})
     order = [clean_text(row.get("id")) for row in regions if clean_text(row.get("id")) in by_region]
     order += [region for region in by_region if region not in order]
-    hubs = [by_region[region][0] for region in order if by_region[region]]
+    hubs = [hub(region) for region in order]
     for origin, target in zip(hubs, hubs[1:]):
         routes.append({"id": f"route:lore:{origin}:{target}", "from": origin, "to": target,
                        "travel_time": DERIVED_TRAVEL_TIME})
@@ -319,9 +411,10 @@ def joined_routes(routes: Iterable[Mapping[str, Any]], locations: Iterable[Mappi
     from a reached place of its own region, else of the nearest region in the order the world lists them, that
     region's capital when reached (a road leaves a town, not the wilds by it), else its first reached place (the
     playtest: Aurelia's four roads never reached Valecourt or the Hollow Meridian, where two of its quests, the finale
-    one, are done)."""
+    one, are done). A place's inside is a door from the place itself (the playtest: the Undertone's led only to the
+    Dead Mile, across the city). A hidden place and its inside get none: finding it joins its own."""
     routes = [dict(route) for route in routes]
-    rows = [row for row in locations if clean_text(row.get("id"))]
+    rows = [row for row in without_hidden(locations) if clean_text(row.get("id"))]
     region_of = {clean_text(row.get("id")): clean_text(row.get("region_id")) for row in rows}
     regions = list(regions)
     capitals = {clean_text(row.get("id")): clean_text(row.get("capital")) for row in regions}
@@ -333,6 +426,14 @@ def joined_routes(routes: Iterable[Mapping[str, Any]], locations: Iterable[Mappi
         if origin in neighbours and target in neighbours:
             neighbours[origin].add(target)
             neighbours[target].add(origin)
+
+    for room in region_of:
+        parent = _parent_of_room(room, region_of)
+        if parent and not neighbours[room]:
+            routes.append({"id": f"route:joined:{parent}:{room}", "from": parent, "to": room,
+                           "travel_time": ROOM_TRAVEL_TIME})
+            neighbours[parent].add(room)
+            neighbours[room].add(parent)
 
     def reach(first: str) -> list[str]:
         seen, queue = [first], [first]

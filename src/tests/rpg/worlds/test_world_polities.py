@@ -10,8 +10,12 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+import pytest
+
+from app.apps.rpg.genesis.worlds.contracts import WorldRevisionDocument
+from app.apps.rpg.genesis.worlds.intrigue_checks import watch_notes
 from app.apps.rpg.genesis.worlds.lore_sections import lore_location_rows, lore_rows, polity_rows
-from app.apps.rpg.genesis.worlds.semantic_validation import _politics_findings
+from app.apps.rpg.genesis.worlds.semantic_validation import _politics_findings, play_section_release_findings
 from app.apps.rpg.rules.politics.polities import from_factions
 
 BUNDLES = Path(__file__).resolve().parents[4] / "resources" / "examples" / "rpg" / "world-bundles"
@@ -87,10 +91,27 @@ def test_vesper_has_its_authority_and_its_corporations() -> None:
     assert _findings(canon, topology) == ()
 
 
+@pytest.mark.parametrize("world", [_market_road, _aurelia, _vesper])
+def test_every_court_and_jail_of_a_shipped_world_stands_where_its_law_does(world: Any) -> None:
+    canon, topology = world()
+    if world is _vesper:  # its sections are its author's draft, laid over the lore when it is published
+        canon["watch"] = json.loads((BUNDLES / "vesper-9-city-of-borrowed-minds" / "play-sections.json").read_text("utf-8"))["watch"]
+    assert canon["watch"]
+    revision = WorldRevisionDocument(world_id="world:x", revision=1, title="X", canon=canon, entity_manifest={}, topology=topology)
+    assert watch_notes({}, revision, canon) == []
+    assert not any("watch" in row for row in play_section_release_findings(revision))
+    courts = [row["court_id"] for row in canon["watch"] if row.get("court_id")]
+    assert courts == {_aurelia: ["location:aurelia:starfall-village"], _vesper: ["ent:places:black-rain-station"]}.get(world, [])
+
+
 def test_a_place_held_inside_another_sovereigns_region_needs_a_vassalage() -> None:
     canon, topology = _vesper()
-    rows = [{**row, "polity": {key: value for key, value in row["polity"].items() if key != "liege"}}
-            if row["id"] == "ent:groups:helix-meridian" else row for row in polity_rows(canon)]
+    crown, tower = "ent:regions:crown-spires", "ent:places:meridian-stack-77"  # the Authority's region, Helix's tower
+    ground = {"ent:groups:helix-meridian": lambda held: [tower],
+              "ent:groups:civic-continuity-authority": lambda held: [*held, crown]}
+    rows = [{**row, "polity": {**{key: value for key, value in row["polity"].items() if key != "liege"},
+                               "ground": ground[row["id"]](row["polity"]["ground"])}}
+            if row["id"] in ground else row for row in polity_rows(canon)]
     places = {str(row["id"]): str(row.get("region_id") or "") for row in lore_location_rows(canon, topology)}
     regions = {str(row.get("id") or "") for row in lore_rows(canon, "regions")} - {""}
     found = _politics_findings({"entities": [*canon["entities"], *()], "factions": rows}, places, regions)

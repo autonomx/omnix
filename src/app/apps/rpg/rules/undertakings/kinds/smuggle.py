@@ -58,9 +58,9 @@ def dealer(simulation: Mapping[str, Any], place: str, not_of: str = "") -> str:
     from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.economy.crime import FENCES
     from app.apps.rpg.rules.occupation import role_of
-    from app.apps.rpg.rules.undertakings.people import never_picked, residents
+    from app.apps.rpg.rules.undertakings.people import residents, unasked
 
-    never = never_picked(simulation, lawless=True)
+    never = unasked(simulation, lawless=True)
     book = market_trade.book_of(simulation)
     return next((one for one in sorted(residents(simulation).get(place) or ()) if one not in never
                  and FENCES.search(role_of(simulation, one))

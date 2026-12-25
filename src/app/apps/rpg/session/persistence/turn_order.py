@@ -57,7 +57,9 @@ def _borrow(database: Any, seconds: int) -> Any:
             if not connection.closed:
                 return connection
     connection = database.open_dedicated_connection()
-    connection.execute("SELECT set_config('lock_timeout', %s, false)", (f"{seconds}s",))
+    # The wait is the lock's to end: the database's own statement timeout (30 s) must not cut it short.
+    connection.execute("SELECT set_config('lock_timeout', %s, false), set_config('statement_timeout', '0', false)",
+                       (f"{seconds}s",))
     connection.commit()
     connection._omnix_lock_timeout = seconds  # psycopg connections take attributes
     return connection

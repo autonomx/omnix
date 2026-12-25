@@ -111,7 +111,8 @@ The fold is all-or-nothing, and it is checked against the world and the package 
 - every id is the campaign's own (`gm:<campaign>:<name>`), new, and unique within the package;
 - no name clashes with an entry the world already has;
 - every reference resolves to the package or to something in the world the hero may be shown;
-- the numbers are within the level's budgets;
+- the numbers are within the level's budgets (a price for what someone knows outside them is brought to the nearest
+  end, not refused: the prompt states the band, and a number is no reason to lose a story);
 - no fact the package sets contradicts one that holds, and none decides an outcome the world's author left to the hero;
 - no opposition beat moves a protected person;
 - at most 3 people, 2 places, 2 items and 1 creature, since the document is stored in parts (Q-13);

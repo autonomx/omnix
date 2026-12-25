@@ -17,28 +17,35 @@ from .sections import (
     BeliefSection,
     BrokersSection,
     FamilySection,
+    FindsSection,
     CombatSection,
     DirectionSection,
     EconomySection,
     FactsSection,
     InteractionsSection,
+    IntrigueSection,
     InventorySection,
     JobsSection,
     SocialSection,
     AspirationsSection,
+    LifeStoriesSection,
+    HealthSection,
     HomesSection,
     CharactersSection,
-    ConductSection,
+    ConductSection, CraftsSection, LeisureSection,
     LaterFactsSection,
+    PlaceWorksSection,
     UndertakingsSection,
     KnowledgeSection,
     LawSection,
     LocationSection,
     MetaSection,
+    NatureSection,
     NarrativeSection,
     NpcsSection,
     PartySection,
     PassageSection,
+    PowersSection,
     PlayerSection,
     PoliticsSection,
     QuestsSection,
@@ -136,6 +143,10 @@ class CampaignStateView:
         return PassageSection.from_document(self.document)
 
     @cached_property
+    def powers(self) -> PowersSection:
+        return PowersSection.from_document(self.document)
+
+    @cached_property
     def brokers(self) -> BrokersSection:
         return BrokersSection.from_document(self.document)
 
@@ -176,6 +187,10 @@ class CampaignStateView:
         return AspirationsSection.from_document(self.document)
 
     @cached_property
+    def life_stories(self) -> LifeStoriesSection:
+        return LifeStoriesSection.from_document(self.document)
+
+    @cached_property
     def homes(self) -> HomesSection:
         return HomesSection.from_document(self.document)
 
@@ -184,12 +199,40 @@ class CampaignStateView:
         return LaterFactsSection.from_document(self.document)
 
     @cached_property
+    def place_works(self) -> PlaceWorksSection:
+        return PlaceWorksSection.from_document(self.document)
+
+    @cached_property
     def conduct(self) -> ConductSection:
         return ConductSection.from_document(self.document)
 
     @cached_property
+    def crafts(self) -> CraftsSection:
+        return CraftsSection.from_document(self.document)
+
+    @cached_property
+    def finds(self) -> FindsSection:
+        return FindsSection.from_document(self.document)
+
+    @cached_property
+    def leisure(self) -> LeisureSection:
+        return LeisureSection.from_document(self.document)
+
+    @cached_property
+    def intrigue(self) -> IntrigueSection:
+        return IntrigueSection.from_document(self.document)
+
+    @cached_property
     def characters(self) -> CharactersSection:
         return CharactersSection.from_document(self.document)
+
+    @cached_property
+    def health(self) -> HealthSection:
+        return HealthSection.from_document(self.document)
+
+    @cached_property
+    def nature(self) -> NatureSection:
+        return NatureSection.from_document(self.document)
 
     @cached_property
     def meta(self) -> MetaSection:

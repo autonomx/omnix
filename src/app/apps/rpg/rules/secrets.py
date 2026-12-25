@@ -9,6 +9,11 @@ A secret is a person's ``secrets`` or a lore entity's ``hidden_truth``. Two test
   no telling (the review: the starter town's quest objective, "find ... the old quarry, and what the sealed crates
   carry", shares them with the innkeeper's secret).
 
+A line of a quest that the hero hasn't come to yet (``QuestLine``) is ordinary talk, unlike a secret: "Key 7 in. No
+name on it. It stops." A model's line repeats one when it holds most of the words of a long sentence of it, as with a
+secret, or a short sentence word for word. A word or two of a short one is no telling ("key" was refused in every other
+quest of that world).
+
 Text is filtered sentence by sentence (a line break ends one too) and keeps its own formatting. A whole campaign canon
 is filtered with every secret its things hold, the secrets kept only in their own fields. Pure.
 """
@@ -29,6 +34,7 @@ SECRET_FIELDS = frozenset({"secrets", "secret", "hidden_truth", "hidden_truths"}
 # A row that is a thing of the world (a person, a place, an entity): only such a row's secret fields hold secrets
 # (the review: a search index's "secrets" entry, a list of card ids, is no secret).
 _THING_KEYS = ("id", "name", "npc_id", "entity_id")
+LONG = 4  # the words of meaning a sentence has that is known by most of them
 RUN = 5  # the words in order an author's sentence repeats of a secret to tell it
 
 
@@ -40,6 +46,33 @@ def meaning_words(text: str) -> set[str]:
 
 def _tokens(text: str) -> list[str]:
     return [re.sub(r"'s?$", "", word) for word in _WORD.findall(text.casefold().replace("’", "'"))]
+
+
+class QuestLine(str):
+    """A line of a quest the hero hasn't come to: kept back as a secret is, but its short sentences are everyday words
+    (``_Secrets``). It is a plain string to everything else, and where the kind is lost it is held to as a secret."""
+
+    __slots__ = ()
+
+
+def _names_somebody(sentence: str) -> bool:
+    """Whether a sentence holds a name: a capital past its first word ("2:40" is none)."""
+    return any(word[0].isupper() and len(word) > 2 for word in re.findall(r"[^\W_]+", sentence)[1:])
+
+
+def _joined(sentences: list[str]) -> list[str]:
+    """Neighbouring short sentences run together until they say something: four words of meaning."""
+    out: list[str] = []
+    for start, first in enumerate(sentences):
+        if len(meaning_words(first)) >= LONG:
+            continue
+        text = first
+        for after in sentences[start + 1:]:
+            text = f"{text} {after}"
+            if len(meaning_words(text)) >= LONG:
+                out.append(text)
+                break
+    return out
 
 
 def _secret_sentences(secrets: Iterable[str]) -> list[str]:
@@ -64,8 +97,20 @@ class _Secrets:
     """Secrets indexed by their words, so a sentence is checked against hundreds of them at once (a model's line)."""
 
     def __init__(self, secrets: Iterable[str]) -> None:
-        self._rows = [(secret.casefold(), meaning_words(secret))
-                      for secret in dict.fromkeys(_secret_sentences(secrets))]
+        secrets = list(secrets)
+        lines = [secret for secret in secrets if isinstance(secret, QuestLine)]
+        strict = dict.fromkeys(_secret_sentences(secret for secret in secrets if not isinstance(secret, QuestLine)))
+        self._rows = [(secret.casefold(), meaning_words(secret)) for secret in strict]
+        self._short: dict[int, tuple[str, bool]] = {}  # a quest line's short sentence: as words in order, and if it names
+        for line in dict.fromkeys(lines):
+            sentences = _secret_sentences([line])
+            for sentence in [*sentences, *_joined(sentences)]:
+                words, tokens = meaning_words(sentence), _tokens(sentence)
+                if sentence in strict or not words or (len(words) < LONG and len(tokens) < 3):
+                    continue
+                if len(words) < LONG:
+                    self._short[len(self._rows)] = (f" {' '.join(tokens)} ", len(words) > 1 and _names_somebody(sentence))
+                self._rows.append((sentence.casefold(), words))
         self._by_word: dict[str, list[int]] = {}
         for index, (_, words) in enumerate(self._rows):
             for word in words:
@@ -77,16 +122,27 @@ class _Secrets:
 
     def told_by(self, sentence: str) -> bool:
         """Whether ``sentence`` repeats a secret: whole; every word of a short one ("the shrine word is Heronglass"
-        in "keep the shrine word Heronglass"); or most of the words of one with four or more."""
+        in "keep the shrine word Heronglass"); or most of the words of one with four or more. A short sentence of a
+        quest's line is repeated word for word, or in one sentence with every word of it when it names somebody ("He was
+        Juno's son." in "the boy was Juno's son")."""
         lowered, said = sentence.casefold(), meaning_words(sentence)
         shared = Counter(index for word in said for index in self._by_word.get(word, ()))
         for index in [*shared, *self._wordless]:
             secret, words = self._rows[index]
             overlap = shared.get(index, 0)
+            if index in self._short:
+                if overlap == len(words) and self._short_told(index, sentence):
+                    return True
+                continue
             if secret in lowered or (words and len(words) < 4 and overlap == len(words)) or (
                     len(words) >= 4 and overlap >= max(4, len(words) * 2 // 3)):
                 return True
         return False
+
+    def _short_told(self, index: int, text: str) -> bool:
+        phrase, names = self._short[index]
+        return phrase in f" {' '.join(_tokens(text))} " or names and any(
+            self._rows[index][1] <= meaning_words(sentence) for sentence in _SENTENCE_BREAK.split(text)[::2])
 
     def sayable(self, text: str) -> str:
         return _without(text, self.told_by) if self._rows and text else text
@@ -163,12 +219,12 @@ def secrets_held(value: Any) -> Iterable[str]:
             yield from secrets_held(item)
 
 
-def public_canon(canon: Mapping[str, Any]) -> dict[str, Any]:
+def public_canon(canon: Mapping[str, Any], more: Iterable[str] = ()) -> dict[str, Any]:
     """``canon`` with every sentence that tells one of its secrets taken out of everything else: descriptions, facts,
     pages, cards (the review: a world written as lore keeps each entity's hidden truth in its description, and the
     lore panel and the narrator's evidence showed it). The secrets stay in their own fields, for the rules that keep
-    them."""
-    told = _Told(secrets_held(canon))
+    them. ``more``: secrets of the same world written outside the canon (a place's own row in the topology)."""
+    told = _Told([*secrets_held(canon), *more])
     return _cleaned(canon, told, keep_fields=True) if told else dict(canon)
 
 
@@ -189,5 +245,5 @@ def _cleaned(value: Any, told: _Told, *, keep_fields: bool) -> Any:
     return value
 
 
-__all__ = ["SECRET_FIELDS", "for_the_model", "meaning_overlap", "meaning_words", "names_a_secret", "public_canon", "sayable",
+__all__ = ["QuestLine", "SECRET_FIELDS", "for_the_model", "meaning_overlap", "meaning_words", "names_a_secret", "public_canon", "sayable",
            "secrets_held", "without_secrets"]

@@ -35,6 +35,7 @@ from app.apps.rpg.foundation.state.changes import (
     SecretAdded,
     StateChange,
 )
+from app.apps.rpg.rules.life_stories import moves
 from app.apps.rpg.rules.quest import story as _story
 
 MAX_BRIEF, MAX_POINTS, MAX_NOTE = 4000, 24, 300
@@ -493,6 +494,10 @@ def _checked(document: Mapping[str, Any], draft: Mapping[str, Any], threshold: f
            "place_names": {entry_id: name for entry_id, name in names.items() if name}, "pay": pay,
            # An author's story is paid at the hero's level when it is offered (held_turn), not at a campaign's start.
            **({"reward": reward_for(simulation, pay)} if director == "player" else {})}
+    from app.apps.rpg.rules.direction import needed_by
+
+    if why := moves.of_package(simulation, "written", moves.moved_by(opposition, effects), needed=needed_by(row)):
+        raise Refused("story", why)
     changes: list[StateChange] = []
     for change in entries:
         if change.family == "person" and change.entry_id == keeper:  # a new keeper's row carries the secret
@@ -552,9 +557,11 @@ def _exists(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 
 def held_turn(simulation: Mapping[str, Any], quest: Mapping[str, Any], present: set[str] | frozenset[str],
-              facts: Mapping[str, Mapping[str, Any]]) -> tuple[list[StateChange], list[str]]:
+              facts: Mapping[str, Mapping[str, Any]], whom: Any = None) -> tuple[list[StateChange], list[str]]:
     """A held or offered director quest this turn: ended (``expired``) when its giver is gone, else, held, taken up
-    (a player's: they asked for it) or offered (an author's) once its giver is with the hero. It never lapses."""
+    (a player's: they asked for it) or offered (an author's) once its giver is with the hero and knows them. It never lapses."""
+    from app.apps.rpg.rules.intrigue.as_seen import show_first
+    from app.apps.rpg.rules.intrigue.quests import takes_for_another
     from app.apps.rpg.rules.quest.progress import QuestNotice
 
     quest_id, status, giver = _s(quest.get("quest_id")), _s(quest.get("status")), _s(quest.get("giver_id"))
@@ -569,11 +576,14 @@ def held_turn(simulation: Mapping[str, Any], quest: Mapping[str, Any], present: 
     if _story._facts_hold(_d(quest.get("fail_when")), facts):
         return [QuestStatusChanged(quest_id=quest_id, status="expired")], \
             [QuestNotice(f"{title} cannot begin: the chance for it is gone.")]
+    if takes_for_another(simulation, giver, whom):
+        return [], []  # it was written for the hero (stealth-and-intrigue.md, 7)
+    first = show_first(simulation, giver, whom)
     if _s(quest.get("director")) == "player":
-        return [QuestStatusChanged(quest_id=quest_id, status="active")], \
+        return [*first, QuestStatusChanged(quest_id=quest_id, status="active")], \
             [QuestNotice(f"{name} is here: {title} begins. {_s(quest.get('objective'))}".strip())]
     reward = reward_for(simulation, float(quest.get("pay") or 1.0))
-    return [QuestStatusChanged(quest_id=quest_id, status="available"),
+    return [*first, QuestStatusChanged(quest_id=quest_id, status="available"),
             QuestOffered(quest_id=quest_id, npc_id=giver, reward=reward)], \
         [QuestNotice(f"{name} has a request: {title}.")]
 

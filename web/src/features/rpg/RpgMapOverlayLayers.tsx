@@ -5,6 +5,7 @@ import type {
   RpgMapLabelDefinition,
   RpgMapLine,
   RpgMapMarker,
+  RpgMapNature,
   RpgMapOverlay,
   RpgMapPolitics,
   RpgMapRouteGeometry,
@@ -139,6 +140,57 @@ export function RpgMapLineLayer({ definition, lines }: { definition: RpgMapDefin
           >
             <title>{line.name}</title>
           </polyline>
+        );
+      })}
+    </g>
+  );
+}
+
+/**
+ * The floods and wildfires the hero knows of (living-nature.md, section 8): the ground they have, the roads they
+ * close or have left slow, each with its reason and the way round, and ground a fire has burnt.
+ */
+export function RpgMapNatureLayer({ definition, nature }: { definition: RpgMapDefinition; nature: RpgMapNature }) {
+  const placed = new Map<string, [number, number]>();
+  for (const item of definition.objects) {
+    if (item.location_id && !placed.has(item.location_id)) placed.set(item.location_id, [item.x, item.y]);
+  }
+  const burnt = Object.entries(nature.burnt ?? {});
+  const taken = Object.entries(nature.places ?? {});
+  return (
+    <g data-map-layer="nature">
+      {burnt.map(([place, text]) => {
+        const at = placed.get(place);
+        return at ? (
+          <circle aria-label={text} className="rpg-map-nature is-burnt" cx={at[0]} cy={at[1]} key={place} r={110} role="img">
+            <title>{text}</title>
+          </circle>
+        ) : null;
+      })}
+      {taken.map(([place, row]) => {
+        const at = placed.get(place);
+        return at ? (
+          <circle
+            aria-label={row.text}
+            className={`rpg-map-nature is-${safeClass(row.kind)} is-${safeClass(row.stage)}`}
+            cx={at[0]} cy={at[1]} key={place} r={120} role="img"
+          >
+            <title>{row.text}</title>
+          </circle>
+        ) : null;
+      })}
+      {(nature.roads ?? []).map((road) => {
+        const from = placed.get(road.from);
+        const to = placed.get(road.to);
+        if (!from || !to) return null;
+        return (
+          <g aria-label={road.text} className={`rpg-map-nature-road is-${safeClass(road.kind)} is-${safeClass(road.stage)}`} key={road.id} role="img">
+            <title>{road.text}</title>
+            <line x1={from[0]} x2={to[0]} y1={from[1]} y2={to[1]} />
+            {road.stage === 'height' ? (
+              <text x={(from[0] + to[0]) / 2} y={(from[1] + to[1]) / 2}>✕</text>
+            ) : null}
+          </g>
         );
       })}
     </g>
@@ -356,6 +408,12 @@ function MapMarker({ active, label: placed, marker, onActiveChange }: {
         <>
           <path className="rpg-map-marker-shut-shackle" d="M-42-20V-58A42 42 0 0 1 42-58V-20" fill="none" />
           <rect height="96" rx="14" width="120" x="-60" y="-24" />
+        </>
+      ) : marker.kind === 'damaged' ? (
+        // A building the hero knows is not whole (building-and-places.md, 3.1): a broken gable, its label saying how.
+        <>
+          <path d="M-84 84V-14L-22-78 4-40 30-66 84-14V84Z" />
+          <path className="rpg-map-marker-damaged-crack" d="M4-40-14 0 16 28-6 84" fill="none" />
         </>
       ) : (
         <circle r="74" />

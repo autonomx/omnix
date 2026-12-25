@@ -237,7 +237,8 @@ def publish_world_release(
         }
         document = WorldReleaseDocument.model_validate(release_payload)
         definitions = _definitions_from_work(work, context, document)
-        certified = certify_world_release(world_revision, document, definitions)
+        certified = certify_world_release(world_revision, document, definitions,
+                                          work.world_scenarios.get_world(context, document.world_id))
         stored = work.world_scenarios.publish_world_release(
             context,
             world_id=certified.world_id,
@@ -335,7 +336,7 @@ def publish_scenario_revision(
             require_release_authorship(world_revision, release)
             definitions = _definitions_from_work(work, context, release)
             validate_release_bindings(world_revision, release, definitions)
-            validate_scenario_against_release(document, release, definitions)
+            validate_scenario_against_release(document, release, definitions, world_revision)
         stored = work.world_scenarios.publish_scenario_revision(
             context,
             scenario_id=document.scenario_id,

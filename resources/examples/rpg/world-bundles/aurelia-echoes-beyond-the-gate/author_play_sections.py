@@ -10,6 +10,8 @@ is exported (``export_world_bundle``). Its ``world.json`` replaces the source bu
 placeholder assets and manifest, and ``materialize.py`` still adds the artwork. Then the source parts, the
 materializer's checksum and the README's bundle hash are rewritten.
 
+``--heroes-only`` writes the ready-made heroes and the cover alone, and leaves every play section as it is. It needs no database.
+
     OMNIX_DATABASE_URL=postgresql://...@127.0.0.1:16432/<disposable db> \\
         python resources/examples/rpg/world-bundles/aurelia-echoes-beyond-the-gate/author_play_sections.py \\
         --allow-database <disposable db>
@@ -66,7 +68,19 @@ def with_lore_additions(payload: dict, additions: dict) -> dict:
             row["document"]["canon"]["gm_guide"] = additions["gm_guide"]
     if additions.get("names_prices"):  # its things say what they cost in points (action-points.md, 3)
         payload["world"]["metadata"] = {**(payload["world"].get("metadata") or {}), "names_prices": True}
+    if additions.get("map_atlas"):  # what its places are: the guild is a hall of the village (building-and-places.md, 12)
+        payload["world"]["metadata"] = {**(payload["world"].get("metadata") or {}), "map_atlas": additions["map_atlas"]}
+    if additions.get("cover"):  # its scene where a world is chosen (opening-screen.md, 6)
+        payload["world"]["metadata"] = {**(payload["world"].get("metadata") or {}), "cover": additions["cover"]}
     topics = {str(topic.get("topic_id")): topic for topic in payload.get("topics") or ()}
+    if additions.get("topology"):  # places and roads it adds, and what it says of those the world has (living-nature.md, 9)
+        regions = topics["regions"]["content"]
+        for held in (regions["topology"], *(row["document"]["topology"] for row in payload["world_revisions"])):
+            with_topology(held, additions["topology"])
+        topics["regions"]["content_hash"] = canonical_hash(regions)
+        for row in payload["world_revisions"]:
+            listed = row["document"]["entity_manifest"]["locations"]
+            listed += [place["id"] for place in row["document"]["topology"]["locations"] if place["id"] not in listed]
     for topic_id, lists in (additions.get("topics") or {}).items():
         content = topics[topic_id]["content"]
         for key, rows in lists.items():
@@ -80,6 +94,55 @@ def with_lore_additions(payload: dict, additions: dict) -> dict:
             fields = {str(row.get("id")): {name: value for name, value in row.items() if name != "id"} for row in rows}
             content[key] = [{**row, **fields.get(str(row.get("id")), {})} for row in content.get(key) or ()]
         topics[topic_id]["content_hash"] = canonical_hash(content)
+    return payload
+
+
+def with_places(payload: dict, places: list, texts: dict) -> dict:
+    """The source world with ``lore-additions.json``'s ``places`` (finds-and-old-stories.md, section 10): fields set by
+    id on a place the world already has (what can be searched there and what is written on it), and a whole row for one
+    it lacks (a hidden room). A place is held in each revision's topology and in the regions topic's own copy of it, so
+    both are written, and with them the words the places and the things name (``texts``): a revision whose tree says
+    what no text of it holds is not launched. Run twice, it writes the same."""
+    from app.apps.rpg.genesis.worlds.generation_jobs import canonical_hash
+
+    regions = next(topic for topic in payload["topics"] if topic["topic_id"] == "regions")
+    for topology in (*(row["document"]["topology"] for row in payload["world_revisions"]), regions["content"]["topology"]):
+        fields = {row["id"]: row for row in places}
+        topology["locations"] = [{**row, **fields.pop(row["id"], {})} for row in topology["locations"]] + list(fields.values())
+    regions["content_hash"] = canonical_hash(regions["content"])
+    for row in payload["world_revisions"]:
+        row["document"]["canon"]["texts"] = texts
+    return payload
+
+
+def with_topology(topology: dict, added: dict) -> None:
+    """A topology with an author's places and roads: a new one appended, the fields of one it holds set, by id."""
+    for key in ("locations", "routes"):
+        rows = {str(row.get("id")): row for row in topology[key]}
+        for row in added.get(key) or ():
+            if row["id"] in rows:
+                rows[row["id"]].update(row)
+            else:
+                topology[key].append(dict(row))
+
+
+def with_heroes(payload: dict, heroes: dict) -> dict:
+    """The world with each opening's ready-made heroes (``lore-additions.json``'s ``heroes``, by scenario id) in one more
+    revision of that opening, on the same world revision: a published revision is never rewritten. An opening whose newest
+    revision holds them already gets none."""
+    from app.apps.rpg.genesis.worlds.contracts import ScenarioRevisionDocument, canonical_content_hash
+
+    for scenario_id, options in heroes.items():
+        newest = max((row for row in payload["scenario_revisions"] if row["scenario_id"] == scenario_id),
+                     key=lambda row: row["revision"])
+        if newest["document"]["protagonist_options"] == options:
+            continue
+        document = {**newest["document"], "protagonist_options": options, "revision": newest["revision"] + 1,
+                    "content_hash": ""}
+        document = ScenarioRevisionDocument.model_validate(document).model_dump(mode="json")
+        document["content_hash"] = canonical_content_hash(document)
+        payload["scenario_revisions"].append({**newest, "document": document, "revision": document["revision"],
+                                              "content_hash": document["content_hash"]})
     return payload
 
 
@@ -155,20 +218,40 @@ def with_maps(payload: dict, maps: list) -> dict:
     return payload
 
 
-def published_world_json(sections: dict) -> dict:
+def with_starting_kit(world_id: str, kit: dict, item_ids: set[str]) -> None:
+    """``lore-additions.json``'s ``starting_kit`` in what each opening of the published world gives its hero, as a new
+    revision of the opening (none when it already gives it)."""
+    from app.apps.rpg.genesis.worlds.launch_repair_service import opening_starting_kit, repair_world_for_launch
+    from app.persistence.unit_of_work import unit_of_work
+    from app.security.tenant_context import current_tenant
+
+    kit = opening_starting_kit({"starting_kit": kit}, item_ids)
+    context = current_tenant()
+    with unit_of_work(None) as work:
+        starts = {str(row["id"]): work.world_library.list_scenario_revisions(context, str(row["id"]))[0]["document"]
+                  ["starting_location_id"] for row in work.world_library.iter_scenarios(context, world_id=world_id)}
+        work.rollback()
+    for scenario_id, start in starts.items():
+        repair_world_for_launch(world_id, scenario_id=scenario_id, starting_location_id=start, starting_kit=kit)
+
+
+def published_world_json(sections: dict, starting_kit: dict) -> dict:
     from app.apps.rpg.genesis.worlds.play_section_authoring import (
         publish_play_sections,
         read_play_sections,
         save_play_sections,
     )
-    from app.apps.rpg.genesis.worlds.play_section_checks import AMMUNITION_NOTES
+    from app.apps.rpg.genesis.worlds.find_checks import FIND_NOTES
+    from app.apps.rpg.genesis.worlds.play_section_checks import AMMUNITION_NOTES, POWER_NOTES
+    from app.apps.rpg.genesis.worlds.power_checks import TREE_NOTES
     from app.apps.rpg.genesis.worlds.world_bundle_export import export_world_bundle
     from app.apps.rpg.genesis.worlds.world_adoption import adopt_shared_world
     from app.apps.rpg.genesis.worlds.world_bundle_import import import_world_bundle
     from tests.rehearsal.rpg import worlds
 
     def refused(view: dict) -> list[str]:  # what keeps it from publishing, the notes to its author left out
-        return [found for found in view.get("findings") or () if found.split(":")[0] not in AMMUNITION_NOTES]
+        return [found for found in view.get("findings") or () if found.split(":")[0]
+                not in {*AMMUNITION_NOTES, *POWER_NOTES, *TREE_NOTES, *FIND_NOTES}]
 
     materialize = _materializer()
     world_id = materialize.WORLD_ID
@@ -178,9 +261,12 @@ def published_world_json(sections: dict) -> dict:
     named = {str(row.get("id")) for row in sections.get("quests") or ()}
     sold = {str(offer.get("item_id")) for seller in sections["economy"]["providers"] for offer in seller["sells"]
             if str(offer.get("item_id") or "").startswith("item:")}
+    pieces = [piece for story in sections.get("old_stories") or () for piece in story["pieces"]]
+    found = {f"item:{source['id'].removeprefix('thing:')}" for piece in pieces for source in piece["sources"]
+             if source["kind"] == "thing"}  # what lies in a place's spot, under its item's own name
     if (named - {str(row.get("id")) for row in (current.get("document") or {}).get("quests") or ()}
-            or sold - {row["id"] for row in current["references"]["items"]}):
-        # A quest or a thing for sale the lore adds (``with_lore_additions``) reaches the canon when the world is published: publish it
+            or (sold | found) - {row["id"] for row in current["references"]["items"]}):
+        # A quest, a thing for sale or one to find that the lore adds (``with_lore_additions``) reaches the canon when the world is published: publish it
         # first, so the sections may name it.
         first = publish_play_sections(world_id)
         if refused(first):
@@ -192,6 +278,7 @@ def published_world_json(sections: dict) -> dict:
     published = publish_play_sections(world_id)
     if refused(published):
         raise SystemExit(f"publication findings: {refused(published)}")
+    with_starting_kit(world_id, starting_kit, {row["id"] for row in published["references"]["items"]})
     exported = export_world_bundle(world_id)
     with zipfile.ZipFile(io.BytesIO(exported.content)) as archive:
         payload = json.loads(archive.read("world.json"))
@@ -237,16 +324,29 @@ def write_source(payload: dict) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
     parser.add_argument("--allow-database", default="", help="a disposable database whose name lacks 'test'/'bench'")
+    parser.add_argument("--heroes-only", action="store_true",
+                        help="only the openings' heroes and the cover; no database, no new world revision")
     args = parser.parse_args(argv)
+    additions = json.loads((HERE / "lore-additions.json").read_text(encoding="utf-8"))
+    if args.heroes_only:
+        payload = source_world_json()
+        payload["world"]["metadata"] = {**(payload["world"].get("metadata") or {}), "cover": additions["cover"]}
+        return write_all(with_heroes(payload, additions["heroes"]))
     from tests.rehearsal.rpg import worlds
 
     worlds.require_disposable_database(args.allow_database)
     worlds.bootstrap()
-    additions = json.loads((HERE / "lore-additions.json").read_text(encoding="utf-8"))
     # The lore first, as its author wrote it, and the maps of the places it had left without one (EV-8).
-    write_source(with_maps(with_lore_additions(source_world_json(), additions), additions.get("maps") or []))
     sections = json.loads((HERE / "play-sections.json").read_text(encoding="utf-8"))
-    payload = published_world_json(sections)
+    source = with_places(with_lore_additions(source_world_json(), additions), additions.get("places") or [],
+                         sections.get("texts") or {})
+    write_source(with_maps(source, additions.get("maps") or []))
+    published = published_world_json(sections, additions.get("starting_kit") or {})
+    return write_all(with_heroes(published, additions.get("heroes") or {}))
+
+
+def write_all(payload: dict) -> int:
+    """The source bundle of this ``world.json``, and the README's checksum of the bundle made from it."""
     source = write_source(payload)
     bundle = _materializer().materialize_bundle(HERE)
     bundle_digest = hashlib.sha256(bundle.read_bytes()).hexdigest()

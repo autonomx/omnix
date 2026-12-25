@@ -4,8 +4,8 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any, Mapping, Sequence
 
-from app.apps.rpg.rules.economy import currency as _currency
 from app.apps.rpg.narration.narrative_engine import (
+    AuthorityClass,
     BeatKind,
     BeatPurpose,
     CanonicalNarrativeResponse,
@@ -29,6 +29,9 @@ from app.apps.rpg.genesis.forge.turn_grounding import (
     TurnGroundingPacket,
     build_turn_grounding_packet,
     narrative_grounding_footer,
+)
+from app.apps.rpg.session.narration_facts import (
+    _fact_claims, _games, _health, _life_facts, _market_words, _minor_names, _nature, _places, _purse_left, _world_money,
 )
 from app.apps.rpg.session.first_telling import FirstTelling, note_first_telling
 from app.apps.rpg.session.service import SESSION_CAMPAIGN_SESSIONS
@@ -74,52 +77,6 @@ _TRIGGER_KIND = {
 }
 
 
-
-def _world_money(session: Mapping[str, Any]) -> dict[str, Any]:
-    """The world's own money for the writer and the claim check, when it names one; nothing for gold, silver and
-    copper, which both already know."""
-    world = _sections.world_model_of(_sections.simulation_state_of(session))
-    if _currency.units(world) == _currency.MEDIEVAL:
-        return {}
-    return {"money": _currency.told(world), "coin_words": list(_currency.words(world))}
-
-def _market_words(session: Mapping[str, Any]) -> dict[str, Any]:
-    """What the market the hero stands in is short of, has plenty of and holds steady, for the claim check
-    (world-economy.md, 17); nothing outside a market."""
-    from app.apps.rpg.rules.economy.story import market_words
-
-    words = market_words(_sections.simulation_state_of(session))
-    return {"market_words": words} if words else {}
-
-
-def _life_facts(session: Mapping[str, Any]) -> dict[str, Any]:
-    """Who of the world's people is dead, has wed, has a child, for the claim check that refuses a narration claiming
-    one that wasn't committed (living-world.md, section 6)."""
-    from app.apps.rpg.rules.family.claims import facts
-
-    found = facts(_sections.simulation_state_of(session))
-    return {"life_facts": found} if found else {}
-
-
-def _fact_claims(session: Mapping[str, Any]) -> dict[str, Any]:
-    """What the hero could know to have changed of the sellers, regions and people the world's facts speak of, for the
-    claim check that refuses a change nothing bears out (delayed-consequences.md, section 8, Q-898). No unheard
-    landing is in it."""
-    from app.apps.rpg.rules.fact_claims import facts
-
-    found = facts(_sections.simulation_state_of(session))
-    return {"fact_claims": found} if found else {}
-
-
-def _minor_names(session: Mapping[str, Any]) -> dict[str, Any]:
-    """The names of the campaign's children and youths, for the claim check that refuses claimed harm to them
-    (family.md, section 4, Q-387)."""
-    from app.apps.rpg.rules.family.safety import minor_names
-
-    names = minor_names(_sections.simulation_state_of(session))
-    return {"minor_names": names} if names else {}
-
-
 def _mapping(value: Any) -> dict[str, Any]:
     return dict(value) if isinstance(value, Mapping) else {}
 
@@ -134,14 +91,18 @@ def _npc_identity(result: Mapping[str, Any]) -> tuple[str, str]:
     resolved = _mapping(result.get("resolved_result") or result.get("result"))
     # The turn's target speaks only when it is a person: a journey's place, an item or an offer is no speaker. A
     # world's own people are persons whatever their ids look like (Vesper-9's are "ent:actors:...").
+    from app.apps.rpg.foundation.state.kinship import wordless
     from app.apps.rpg.foundation.state.people import world_people
 
-    people = world_people(_sections.simulation_state_of(_mapping(result.get("session"))))
+    simulation = _sections.simulation_state_of(_mapping(result.get("session")))
+    people = world_people(simulation)
     target = clean_text(resolved.get("target_id"))
     target_kind = clean_text(resolved.get("target_kind")).casefold()
     typed_as = target.split(":", 1)[0].casefold() if ":" in target else ""
     if target not in people and ((typed_as and typed_as != "npc") or target_kind not in {"", "npc", "person"}):
         target = ""
+    if target in people and wordless(_mapping(simulation), target):
+        return "", ""  # a babe in arms has no line to say, its own naming included
     raw_id = clean_text(
         npc.get("speaker_id")
         or visible_npc.get("speaker_id")
@@ -272,12 +233,25 @@ def _scene_changes(
     return tuple(unique.values())
 
 
+def _speakers_named(result: Mapping[str, Any], generated: Any) -> Any:
+    """What was written, whoever speaks in it called by their name in this campaign."""
+    from app.apps.rpg.foundation.state.people import world_people
+    from app.apps.rpg.narration.narrative_engine.projections import with_speaker_names
+
+    if not any(block.speaker_id or ":" in block.text for block in generated.response.blocks):
+        return generated
+    people = world_people(_sections.simulation_state_of(_mapping(result.get("session"))))
+    names = {npc_id: clean_text(person.get("name")) for npc_id, person in people.items()}
+    return replace(generated, response=with_speaker_names(generated.response, names))
+
+
 def _publish(
     result: dict[str, Any],
     generated: Any,
     source: str,
     grounding: TurnGroundingPacket,
 ) -> dict[str, Any]:
+    generated = _speakers_named(result, generated)
     projection = legacy_response_projection(generated.response)
     provider_authored = generated.response.generation.source == "structured_provider"
     footer = narrative_grounding_footer(
@@ -410,15 +384,22 @@ def _request(
             "hero": _sections.hero_of(_mapping(result.get("session"))),
             # A world with money of its own (world-economy.md, 3): the writer is told it, and the claim check reads it.
             **_world_money(_mapping(result.get("session"))),
+            **_purse_left(result),
             # The market's shortages and plenty, for the claim check (world-economy.md, 17).
             **_market_words(_mapping(result.get("session"))),
             **_minor_names(_mapping(result.get("session"))),
             **_life_facts(_mapping(result.get("session"))),
+            **_health(_mapping(result.get("session"))),
+            **_nature(_mapping(result.get("session"))),
             **_fact_claims(_mapping(result.get("session"))),
+            **_places(_mapping(result.get("session"))),
+            **_games(_mapping(result.get("session"))),
             **_known_stories(result),
+            **_looked_into(result), **_reads(result),
             **_reputation_here(result),
             **_gear_facts(result),
             **_scene_telling(result, mode, interaction_token),
+            **_creatures_here(result, mode, evidence),
             **dict(grounding_metadata),
         },
     )
@@ -431,6 +412,26 @@ def _known_stories(result: Mapping[str, Any]) -> dict[str, Any]:
 
     lines = narrator_lines(_mapping(_sections.simulation_state_of(_mapping(result.get("session")))))
     return {"known_stories": lines} if lines else {}
+
+
+def _looked_into(result: Mapping[str, Any]) -> dict[str, Any]:
+    """What is odd here as far as the hero can see it, and what is in plain sight (deep-quests.md, section 6), for
+    the writer, and whether the scene is read once more before it is shown (Q-848); none, no key."""
+    from app.apps.rpg.rules.quest.telling import for_narrator, read_before_shown
+
+    simulation = _mapping(_sections.simulation_state_of(_mapping(result.get("session"))))
+    told = for_narrator(simulation)
+    changed = [str(_mapping(row).get("type") or "") for row in _mapping(result.get("turn_pipeline")).get("changes") or ()]
+    return {**({"looked_into": told} if told else {}),
+            **({"read_for_odd": True} if read_before_shown(simulation, changed) else {})}
+
+
+def _reads(result: Mapping[str, Any]) -> dict[str, Any]:
+    """What the hero reads this turn, word for word (finds-and-old-stories.md, 8), for the writer: the screen shows it
+    in its own frame beside the telling; none, no key."""
+    done = _mapping(_mapping(result.get("turn_pipeline")).get("action_result"))
+    text = str(done.get("text") or "") if done.get("kind") == "read" else ""
+    return {"hero_reads": {key: str(done.get(key) or "") for key in ("name", "form", "text")}} if text else {}
 
 
 def _reputation_here(result: Mapping[str, Any]) -> dict[str, Any]:
@@ -460,8 +461,11 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
         family_scene, member_reaction, member_romances, quiet_members, quote_speakers,
     )
     from app.apps.rpg.rules.dialogue.asks import person_name
+    from app.apps.rpg.rules.crime.notice import present
+    from app.apps.rpg.rules.intrigue.hiding import concealed
+    from app.apps.rpg.rules.intrigue.telling import before_the_court, for_the_narrator
     from app.apps.rpg.rules.noticing import here_now, in_the_dark
-    from app.apps.rpg.session.scene_telling import moment, scene_so_far, told_why, witnesses_of
+    from app.apps.rpg.session.scene_telling import moment, scene_so_far, told_before, told_why, witnesses_of, worn_details
 
     session = _mapping(result.get("session"))
     simulation = _mapping(_sections.simulation_state_of(session))
@@ -469,14 +473,24 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
     dark = in_the_dark(simulation, witnesses_of(session, interaction_id))
     # The member whose reaction the turn committed speaks it; the others are described, never quoted (party.md, 8),
     # like whoever is asleep and whoever noticed nothing of what the hero did (conduct-and-character.md, step 1b).
-    quiet = sorted({*quiet_members(simulation), *scene_now["asleep"], *dark["unaware"]})
-    told: dict[str, Any] = {"moment": moment(simulation),
+    unseen = concealed(simulation) is not None  # nobody but the companions knows the hero is there: none has words
+    around = present(simulation).awake if unseen else ()
+    quiet = sorted({*quiet_members(simulation), *scene_now["asleep"], *dark["unaware"], *around})
+    told: dict[str, Any] = {"moment": moment(simulation, _mapping(session.get("setup_payload"))),
                             "quote_speakers": [who for who in quote_speakers(simulation) if who not in quiet]}
     for key, who in (("unaware", dark["unaware"]), ("unaware_of_lie", dark["fooled"])):
         if who:
             told[key] = [{"npc_id": npc_id, "name": person_name(simulation, npc_id)} for npc_id in who]
     if quiet:
         told["quiet_members"] = quiet
+    if unseen:
+        told["hero_hidden"] = True  # stealth-and-intrigue.md, 18
+    hearing = before_the_court(simulation)
+    if hearing:
+        told["hero_hearing"] = hearing  # stealth-and-intrigue.md, 18
+    guise = for_the_narrator(simulation)
+    if guise:
+        told["hero_guise"] = guise  # stealth-and-intrigue.md, 18: both names, and who takes the hero for whom
     reaction = member_reaction(simulation)
     if reaction and reaction["speaker_id"] not in quiet:
         told["member_reaction"] = reaction
@@ -489,9 +503,31 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
     so_far = scene_so_far(session, interaction_id, scene_now["awake"])
     if so_far:
         told["scene_so_far"] = so_far
+    if before := told_before(session, interaction_id, scene_now["awake"]):
+        told["told_before"] = before
+    if worn := worn_details(session, interaction_id, scene_now["awake"]):
+        told["worn_out"] = worn
     if result.get("told_cause") is True or told_why(session, interaction_id):
         told["hero_knows_why"] = True  # delayed-consequences.md, 8: the cause is the hero's alone
     return told
+
+
+def _creatures_here(result: Mapping[str, Any], mode: str, evidence: Sequence[EvidenceRecord]) -> dict[str, Any]:
+    """What the creatures the turn's outcome names are, for the writer (``scene_telling.creatures_told``); none, no
+    key. A person's answer is the dialogue call's, which is told what the person knows."""
+    from app.apps.rpg.rules.noticing import here_now
+    from app.apps.rpg.session.scene_telling import creatures_told, fighting_with, people_fought, people_told
+
+    if mode == "dialogue":
+        return {}
+    session = _mapping(result.get("session"))
+    happened = " ".join(  # what happened, not the lore brought along with it
+        row.content for row in evidence if row.authority is AuthorityClass.CONFIRMED_TURN)
+    simulation = _mapping(_sections.simulation_state_of(session))
+    now = here_now(simulation)
+    found = {"creatures_here": creatures_told(simulation, happened), "people_fought": people_fought(simulation, happened),
+             "people_here": people_told(simulation, happened, [*now["awake"], *now["asleep"]])}
+    return {**{key: rows for key, rows in found.items() if rows}, **(fighting_with(session, happened) if mode == "combat" else {})}
 
 
 def _generate(
@@ -605,6 +641,8 @@ def _adopt_compact_provider_dialogue(
     npc = _mapping(visible.get("npc"))
     speaker = clean_text(npc.get("speaker")) or "NPC"
     line = clean_text(npc.get("line"))
+    diagnostics = _mapping(_mapping(result.get("first_call_semantic_advisory")).get("first_call_grounding_diagnostics"))
+    by_rules = diagnostics.get("written_by_model") is False  # the plan's own line: no answer of the model's stood
     resolved = _mapping(result.get("resolved_result") or result.get("result"))
     speaker_id = clean_text(
         npc.get("speaker_id")
@@ -651,7 +689,7 @@ def _adopt_compact_provider_dialogue(
             beat_count=1,
             metadata={
                 "provider_visible_response_adopted": True,
-                "deterministic_fallback_used": False,
+                "deterministic_fallback_used": by_rules,
             },
         ),
         delivery=DeliveryMetadata(
@@ -693,7 +731,7 @@ def _adopt_compact_provider_dialogue(
     result["llm_purpose"] = "compact_dialogue_generation"
     result["legacy_visible_prose_consumed"] = False
     result["provider_visible_prose_adopted"] = True
-    result["deterministic_fallback_used"] = False
+    result["deterministic_fallback_used"] = by_rules
     for nested_key in ("result", "resolved_result"):
         nested = _mapping(result.get(nested_key))
         if not nested:
@@ -712,7 +750,7 @@ def _adopt_compact_provider_dialogue(
                 "llm_purpose": "compact_dialogue_generation",
                 "legacy_visible_prose_consumed": False,
                 "provider_visible_prose_adopted": True,
-                "deterministic_fallback_used": False,
+                "deterministic_fallback_used": by_rules,
             }
         )
         result[nested_key] = nested

@@ -17,19 +17,28 @@ own intent call on RPG's route (``--model``, ``--effort``) and played through ``
 - ``undertaking`` (undertakings.md, section 9; the `undertaking` family): Aurelia's village with two of the people
   there planning a break-in the hero knows of (what it is and who), its strongbox's owner and a guard of the watch
   there too; once with the hero not in it, once taking part. Each move the card offers, typed, and talk with the
-  same people that is no move. Item text may hold ``{a}``, ``{b}``, ``{owner}`` and ``{guard}``.
+  same people that is no move. Item text may hold ``{a}``, ``{b}``, ``{owner}`` and ``{guard}``. Without the plan, the same
+  two at odds (life-stories-next.md, section 4).
 
 - ``aspiration`` (npc-lives.md, section 8; the talk topics ``aspiration``, ``urge_aspiration`` and
   ``dissuade_aspiration``): the starter town's tavern with someone there (``{p}``) who told the hero they want to
   learn smithing. Asking, urging on and talking out of it, and talk with them that is none of these. ``topics`` names what
   the reading must hold and ``not_topics`` what it must not. Then four of the lines again with the model writing the
-  answer, kept for reading under ``said`` beside how code decided they take it.
+  answer, kept for reading under ``said`` beside how code decided they take it. And somebody whose wish needs a teacher,
+  with a master the hero has met there or elsewhere (life-stories-next.md, section 3), as ``{learner}`` and
+  ``{master}``: these lines are moves, read as the `undertaking` family.
+- ``craft`` (professions.md, sections 10 and 12; the ``craft`` family): the starter town's market, where a smith and a
+  carpenter stand, the hero learning smithing with goods and made things in the pack. Every act of a trade, and talk that is none.
+  Then a lesson that reaches no new level and a piece taken apart in vain, with the model writing the answer.
+- ``game`` (leisure.md, section 8; the ``game`` family with its ``play`` and ``cheat``): the starter town's tavern with
+  coin to stake, the same just after a stake won from Mira, and the fair of the town's archery, in the morning and at
+  noon with the hero entered. Games, contests and cheating, and the lines about cheating that are none.
 
 Item text may hold ``{greedy}``, ``{trusted}``, ``{candidate}`` and ``{office}``: the names the politics scene was
 given, filled in at run time (the set doesn't know which holder is greedy until the world is launched). An item is
 scored on its family (the eval's ``same_family``), on its target (``target`` a fragment of the reading's target id,
 "" for none expected, "*" for any), and on its slots (``slots``: each named slot must hold one of the values given;
-``by`` is matched as a word in the slot's text). ``--probe`` prepares the scenes with the scripted model and prints
+``by``, ``game`` and ``money`` are matched as a word in the slot's text). ``--probe`` prepares the scenes with the scripted model and prints
 what each offers, with no model call.
 
     OMNIX_DATABASE_URL=postgresql://...@127.0.0.1:16432/<disposable db> \\
@@ -42,6 +51,7 @@ import argparse
 import copy
 import json
 import os
+import re
 from pathlib import Path
 import sys
 import time
@@ -57,9 +67,10 @@ SETS = ROOT / "resources" / "benchmarks" / "rpg"
 FILES = {"politics": SETS / "politics_set" / "politics.jsonl", "kin": SETS / "kin_set" / "kin.jsonl",
          "travel": SETS / "travel_set" / "travel.jsonl", "combat": SETS / "combat_set" / "combat.jsonl",
          "undertaking": SETS / "undertaking_set" / "undertaking.jsonl",
-         "aspiration": SETS / "aspiration_set" / "aspiration.jsonl"}
+         "aspiration": SETS / "aspiration_set" / "aspiration.jsonl", "craft": SETS / "craft_set" / "craft.jsonl",
+         "game": SETS / "game_set" / "game.jsonl"}
 WORLD_OF = {"politics": "aurelia", "kin": "starter", "travel": "starter", "combat": "aurelia", "undertaking": "aurelia",
-            "aspiration": "starter"}
+            "aspiration": "starter", "craft": "starter", "game": "starter"}
 VILLAGE_POLITY = "faction:free-marches"
 WEALTH = {"gold": 40, "silver": 0, "copper": 0}
 # The coach to its far end from either end: the morning coach out may arrive the same day, the afternoon one back
@@ -135,6 +146,7 @@ def _undertaking_scenes(snapshot: dict[str, Any]) -> tuple[dict[str, dict[str, A
     from app.apps.rpg.rules import ambient_talk, routines
     from app.apps.rpg.rules.crime import law as L
     from app.apps.rpg.rules.crime import places as P
+    from app.apps.rpg.rules.economy import figures as F
     from app.apps.rpg.rules.undertakings.finding import person_name
 
     snapshot = copy.deepcopy(snapshot)
@@ -172,6 +184,12 @@ def _undertaking_scenes(snapshot: dict[str, Any]) -> tuple[dict[str, dict[str, A
                                                                  ("when", str(start)))]
     outside, _ = reduce(snapshot, [c.TroubleBegan(trouble=trouble), c.UndertakingBegan(undertaking=plan), *learned])
     inside, _ = reduce(outside, [c.HeroPartChanged(undertaking_id=uid, part="taking_part", by=members[0], day=day)])
+    # What it is for, known: the hero may give or lend coin toward it (life-stories.md, 4).
+    need, _ = reduce(outside, [c.UndertakingLearned(undertaking_id=uid, fact="why", value="owes", how="told",
+                                                    source=members[0], day=day)])
+    stranger = _wealthy(need)  # they know the hero too little to borrow from them, so only a gift is on offer
+    need = copy.deepcopy(stranger)
+    need["simulation_state"].setdefault("relationship_state", {}).setdefault(members[0], {})["trust"] = F.LEND_TRUSTED
     # The night itself (step 5): the hero in it at the place, its window open, both of them there.
     night, _ = reduce(inside, [c.WindowOpened(undertaking_id=uid, how="part", minute=start)])
     night_sim = night["simulation_state"]
@@ -182,7 +200,95 @@ def _undertaking_scenes(snapshot: dict[str, Any]) -> tuple[dict[str, dict[str, A
         night_sim.setdefault("npc_index", {}).setdefault(npc, {})["location_id"] = aim
     names = {"a": person_name(sim, members[0]), "b": person_name(sim, members[1]), "owner": person_name(sim, owner),
              "guard": person_name(sim, guard)}
-    return {"village_scheme": outside, "village_scheme_in": inside, "village_night_in": night}, names
+    return {"village_scheme": outside, "village_scheme_in": inside, "village_night_in": night,
+            "village_need": need, "village_need_stranger": stranger}, names
+
+
+def _odds_scenes(snapshot: dict[str, Any], names: dict[str, str]) -> dict[str, dict[str, Any]]:
+    """The same two of the village (life-stories-next.md, section 4), with a quarrel one of them told the hero of; and
+    then the other ready to talk, an hour to be named."""
+    from app.apps.rpg.foundation.state import changes as c
+    from app.apps.rpg.foundation.state import kinship, social_book
+    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.rules.social import ties
+    from app.apps.rpg.rules.undertakings import beside, peace
+    from app.apps.rpg.rules.undertakings.finding import person_name
+
+    sim = snapshot["simulation_state"]
+    day, people = kinship.today(sim), sorted(sim["world_model"]["npcs"])
+    one, other = (next(npc for npc in people if person_name(sim, npc) == names[key]) for key in ("a", "b"))
+    cold = ties.moved(sim, one, other, 0, "argued", day, to=-2, quarrel=True)
+    quarrel = {"id": "trouble:gate:quarrel", "who": one, "kind": "quarrel", "about": other,
+               "cause": {"from": "ordinary"}, "since": day}
+    told = c.PrivateHeard(npc_id=social_book.HERO, day=day, heard={
+        "id": "heard:gate", "about": quarrel["id"], "what": "quarrel", "subject": one, "from": one, "first": one,
+        "sure": "told", "knows": ["name"], "day": day})
+    odds, _ = reduce(snapshot, [*cold, c.TroubleBegan(trouble=quarrel), told])
+    made = beside.move(odds["simulation_state"], "speak_for", trouble_id=peace.pair_id(one, other), target=other,
+                       turn_key="gate")
+    assert not made.refused and made.changes, made
+    ready, _ = reduce(odds, made.changes)
+    assert peace.trying(ready["simulation_state"], one, other), made.lines
+    return {"village_at_odds": odds, "village_ready": ready}
+
+
+def _wish_scenes(snapshot: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
+    """The tavern with somebody who told the hero they want to learn smithing, and a smith the hero has met
+    (life-stories-next.md, section 3): here too, and then elsewhere. The town's cast has no trade to teach, so one of
+    those with no part in its story is made the smith."""
+    from app.apps.rpg.foundation.state import changes as c
+    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.rules import ambient_talk, routines
+    from app.apps.rpg.rules.aspirations import view
+    from app.apps.rpg.rules.undertakings import wishing
+    from app.apps.rpg.rules.undertakings.finding import person_name
+
+    base = snapshot["simulation_state"]
+    here = routines.hero_location(base)
+    pool = sorted(ambient_talk.people_here(base, here, routines.clock(base), hearing="room", addressee="").pool)
+    elsewhere = next(place for place in sorted(base["world_model"]["locations"]) if place != here)
+    for learner in pool:
+        for master in sorted(set(base["world_model"]["npcs"]) - {learner}):
+            tried = _with_wish(snapshot, learner, "smithing")
+            sim = tried["simulation_state"]
+            sim["world_model"]["npcs"][master].update(
+                {"role": "smith", "trades": [{"trade": "smithing", "level": "master"}]})
+            said, changes = view.told_changes(sim, learner, routines.clock(sim) // 1440)
+            if not said:
+                break
+            near, _ = reduce(tried, [*changes, *(c.EntryMet(entry_id=npc, kind="met") for npc in (learner, master))])
+            away = copy.deepcopy(near)
+            _stand(near["simulation_state"], master, here)
+            scene = near["simulation_state"].setdefault("present_npc_state", {})  # in the scene, whatever their day says
+            scene.update({"location_id": here, "present_npc_ids": sorted({*(scene.get("present_npc_ids") or ()), *pool, master})})
+            _stand(away["simulation_state"], master, elsewhere)
+            found = [{(row["move"], row["target"]) for row in wishing.offers(one["simulation_state"])}
+                     for one in (near, away)]
+            if ("carry", master) in found[0] and ("name_one", master) in found[1]:
+                return {"tavern_learner": near, "tavern_learner_away": away}, {
+                    "learner": person_name(sim, learner), "master": person_name(sim, master)}
+    raise AssertionError(f"nobody in the tavern can be taught smithing by anybody of the town: {pool}")
+
+
+def _stand(sim: dict[str, Any], npc: str, place: str) -> None:
+    sim["world_model"]["npcs"][npc]["location_id"] = place
+    sim.setdefault("npc_index", {}).setdefault(npc, {})["location_id"] = place
+
+
+def _with_wish(snapshot: dict[str, Any], npc: str, trade: str) -> dict[str, Any]:
+    """The world with ``npc`` marked as wanting to learn ``trade``, glad to tell the hero."""
+    tried = copy.deepcopy(snapshot)
+    sim = tried["simulation_state"]
+    rows = sim["world_model"].setdefault("routines", [])
+    mine = next((row for row in rows if row.get("npc_id") == npc), None)
+    if mine is None:
+        mine = {"npc_id": npc, "schedule": [], "goals": []}
+        rows.append(mine)
+    mine["goals"] = [*(mine.get("goals") or []), {"goal_id": "gate-goal", "summary": f"Learn {trade}", "priority": 3,
+                                                   "aspires": "learn_trade", "of": {"trade": trade},
+                                                   "shares": "freely"}]
+    sim.setdefault("relationship_state", {}).setdefault(npc, {})["trust"] = 60
+    return tried
 
 
 # --- aspiration -----------------------------------------------------------------------------------------------------
@@ -201,17 +307,8 @@ def _aspiration_scene(snapshot: dict[str, Any]) -> tuple[dict[str, Any], dict[st
     pool = sorted(ambient_talk.people_here(here, routines.hero_location(here), routines.clock(here), hearing="room",
                                            addressee="").pool)
     for npc in pool:
-        tried = copy.deepcopy(snapshot)
+        tried = _with_wish(snapshot, npc, "smithing")
         sim = tried["simulation_state"]
-        rows = sim["world_model"].setdefault("routines", [])
-        mine = next((row for row in rows if row.get("npc_id") == npc), None)
-        if mine is None:
-            mine = {"npc_id": npc, "schedule": [], "goals": []}
-            rows.append(mine)
-        mine["goals"] = [*(mine.get("goals") or []), {"goal_id": "gate-goal", "summary": "Learn the smith's trade",
-                                                       "priority": 3, "aspires": "learn_trade", "of": {"trade": "smithing"},
-                                                       "shares": "freely"}]
-        sim.setdefault("relationship_state", {}).setdefault(npc, {})["trust"] = 60
         said, changes = view.told_changes(sim, npc, routines.clock(sim) // 1440)
         if not said:
             continue
@@ -219,6 +316,91 @@ def _aspiration_scene(snapshot: dict[str, Any]) -> tuple[dict[str, Any], dict[st
         if view.known(told["simulation_state"], npc):
             return told, {"p": person_name(sim, npc)}, said
     raise AssertionError(f"nobody in the tavern can want to learn smithing: {pool}")
+
+
+# --- craft ----------------------------------------------------------------------------------------------------------
+
+# Told by the model: the first of several lessons, and two things taken apart. The bow is common and has no pattern; the
+# sword's is learned on a check, so the report says beside the prose whether it was.
+TOLD_OF = ("craft-0005", "craft-0004", "craft-0003")
+# What would say more than happened: a level reached, or how the thing is made learned.
+MORE = re.compile(r"\byou(?:'re| are) now (?:able|a master)\b|\bnew level\b|\bmaster(?:ed|y)\b|\bpattern\b"
+                  r"|\byou (?:now )?(?:know|understand|have learned|learn) how (?:it|the \w+)\b", re.IGNORECASE)
+
+
+def _craft_scene(snapshot: dict[str, Any]) -> dict[str, Any]:
+    """The market with the hero early in smithing, rich enough for a lesson, and with what the lines name in the pack."""
+    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.rules.crafts import materials
+    from app.apps.rpg.rules.interactions.gear_items import definition, instance_row
+
+    there = _wealthy(snapshot)
+    sim = there["simulation_state"]
+    pack = sim["player_state"]["inventory_state"]["items"]
+    for one in ("item:caravan-guards-sword", "item:hunting-bow", "item:longbow-of-the-boreal-wind"):
+        pack.append(instance_row(sim, definition(sim, one), level=1, quantity=1))
+    sim.setdefault("crafts", {}).setdefault("trades", {})["smithing"] = {"level": "learning", "practice": 0}
+    return reduce(there, [materials.good_row(sim, group, 6) for group in ("metal", "timber")])[0]
+
+
+def _craft_told(runner: Any, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The lines played with the model writing the answer, the question code asks first agreed to; what was learned by
+    the campaign, and the words that would claim more, for a reader to judge."""
+    os.environ.pop("OMNIX_RPG_NARRATIVE_WRITER_MODE", None)
+    told, session_id = [], runner.sessions[WORLD_OF["craft"]]
+
+    def crafts() -> dict[str, Any]:
+        return dict(runner.harness.load(session_id)["simulation_state"].get("crafts") or {})
+
+    for item in items:
+        runner.restore(session_id, runner.snapshots[(WORLD_OF["craft"], item["scene"])])
+        before = crafts()
+        response = runner.client.post(f"/api/rpg/sessions/{session_id}/turn", json={"command": item["input"]})
+        body = response.json() if response.status_code == 200 else {}
+        cards = ((body.get("outcome") or {}).get("presentation") or {}).get("choices") or []
+        if cards:
+            body = _card_turn(runner, session_id, cards[0])
+        after = crafts()
+        visible = body.get("visible_response") if isinstance(body.get("visible_response"), dict) else {}
+        said = str(visible.get("plain_text") or body.get("narration") or "")
+        told.append({"id": item["id"], "input": item["input"], "asked_first": bool(cards),
+                     "patterns_learned": sorted(set(after.get("patterns") or {}) - set(before.get("patterns") or {})),
+                     "level": [(row.get("trades") or {}).get("smithing", {}).get("level") for row in (before, after)],
+                     "said": said[:1200], "says_more": MORE.findall(said)})
+    return told
+
+
+# --- game -----------------------------------------------------------------------------------------------------------
+
+
+def _game_scenes(tavern: dict[str, Any], market: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """The tavern with coin to stake, the same with a stake just won from Mira, and the fair on the day of the town's
+    archery: at ten, and at noon with the hero entered."""
+    from app.apps.rpg.foundation.state.reducer import reduce
+    from app.apps.rpg.rules import contests, leisure
+
+    table = _wealthy(tavern)
+    after: dict[str, Any] = {}
+    for _day in range(40):  # a day's throws are the day's own: the first day the hero wins
+        after = copy.deepcopy(after or table)
+        after["simulation_state"]["environment"]["absolute_minutes"] += contests.DAY
+        done = leisure.play(after["simulation_state"], "npc:mira", game_words="dice", money="two coppers")
+        if any(getattr(change, "result", "") == "won" for change in done.changes):
+            after, _ = reduce(after, done.changes)
+            break
+    last = after["simulation_state"]["leisure"]["last_win"]
+    after["simulation_state"]["environment"]["absolute_minutes"] = last["minute"]
+    fair = _wealthy(market)
+    sim = fair["simulation_state"]
+    today = leisure.today(sim)
+    contest = next(one for day in range(today, today + 366) if (one := contests.here(sim, day)))
+    sim["environment"]["absolute_minutes"] = contest.day * contests.DAY + 10 * 60
+    assert contests.announced(sim), "too few people here for the contest"
+    entered = contests.enter(sim)
+    assert not entered.refused, entered.lines
+    noon, _ = reduce(fair, entered.changes)
+    noon["simulation_state"]["environment"]["absolute_minutes"] = contest.day * contests.DAY + contests.NOON
+    return {"tavern_table": table, "tavern_won": after, "fair_morning": fair, "fair_noon": noon}
 
 
 # --- kin ------------------------------------------------------------------------------------------------------------
@@ -448,7 +630,7 @@ def _score(item: dict[str, Any], ran: dict[str, Any], slots: dict[str, Any]) -> 
     want, got = item.get("target", ""), str(ran.get("target_ref") or "")
     target = True if want == "*" else (got == "" if want == "" else want in got)
     def matched(wanted: dict[str, Any]) -> dict[str, bool]:
-        return {name: any(value in str(slots.get(name) or "").casefold() for value in values) if name == "by"
+        return {name: any(value in str(slots.get(name) or "").casefold() for value in values) if name in {"by", "game", "money"}
                 else slots.get(name) in values for name, values in wanted.items()}
 
     topics = {str(topic) for topic in slots.get("topics") or ()}
@@ -488,10 +670,10 @@ def main(argv: list[str] | None = None) -> int:
 
     planned_turn = run.run_planned_turn
 
-    def recorded(session: Any, *, request: Any, planned: Any, reading: Any, resolution: Any) -> Any:
+    def recorded(session: Any, *, request: Any, planned: Any, reading: Any, resolution: Any, **more: Any) -> Any:
         seen.append({"mechanic": planned.mechanic, "reason": planned.reason, "family": reading.family,
                      "target_ref": reading.target_id, "slots": reading.slots.model_dump(exclude_defaults=True)})
-        return planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution)
+        return planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution, **more)
 
     setattr(run, "run_planned_turn", recorded)
     names: dict[str, str] = {}
@@ -508,6 +690,8 @@ def main(argv: list[str] | None = None) -> int:
         from app.apps.rpg.rules.undertakings.moves import choices as move_choices
 
         scenes, scheme_names = _undertaking_scenes(runner.snapshots[("aurelia", "village")])
+        village = runner.snapshots[("aurelia", "village")]
+        scenes.update(_odds_scenes(village, scheme_names))
         names.update(scheme_names)
         for scene, there in scenes.items():
             runner.snapshots[("aurelia", scene)] = there
@@ -517,6 +701,27 @@ def main(argv: list[str] | None = None) -> int:
         names.update(wanting)
         runner.snapshots[("starter", "tavern_wish")] = snapshot
         prepared["aspiration"] = {"names": wanting, "wants": said}
+        from app.apps.rpg.rules.undertakings.moves import choices as wish_choices
+
+        scenes, wish_names = _wish_scenes(runner.snapshots[("starter", "tavern")])
+        names.update(wish_names)
+        for scene, there in scenes.items():
+            runner.snapshots[("starter", scene)] = there
+            prepared[scene] = {"names": wish_names, "choices": wish_choices(there["simulation_state"])}
+    if "craft" in chosen:
+        from app.apps.rpg.session.turn.scene import scene_view
+
+        snapshot = _craft_scene(runner.snapshots[("starter", "market")])
+        runner.snapshots[("starter", "market_trades")] = snapshot
+        there = scene_view(snapshot["simulation_state"], snapshot.get("runtime_state") or {}, []).entities
+        aimed = {item["target"] for item in _items("craft") if item.get("target") not in (None, "", "*")}
+        prepared["craft"] = {"trades": [entity.names[0] for entity in there if entity.trade], "not_there": sorted(
+            target for target in aimed if not any(target in entity.entity_id for entity in there))}
+    if "game" in chosen:
+        for scene, there in _game_scenes(runner.snapshots[("starter", "tavern")],
+                                         runner.snapshots[("starter", "market")]).items():
+            runner.snapshots[("starter", scene)] = there
+            prepared[scene] = {"leisure": there["simulation_state"].get("leisure")}
     if "kin" in chosen:
         snapshot, read = _kin_scene(runner.snapshots[("starter", "tavern")])
         runner.snapshots[("starter", "tavern_wed")] = snapshot
@@ -567,7 +772,9 @@ def main(argv: list[str] | None = None) -> int:
     if "aspiration" in chosen:
         results["aspiration"]["said"] = _said(runner, [_filled(raw, names) for raw in _items("aspiration")
                                                        if raw["id"] in READ_ALOUD], seen)
-    report = {"measurement": "the intent gates of politics, family, travel modes, combat, undertakings and aspirations",
+    if "craft" in chosen:
+        results["craft"]["said"] = _craft_told(runner, [raw for raw in _items("craft") if raw["id"] in TOLD_OF])
+    report = {"measurement": "the intent gates of politics, family, travel modes, combat, undertakings, aspirations, trades and games",
               "measured_on": time.strftime("%Y-%m-%d"), "database": database,
               "model": {"provider": "route", "model": args.model, "effort": args.effort},
               "prepared": prepared, "results": results, "elapsed_s": round(time.perf_counter() - started, 1)}

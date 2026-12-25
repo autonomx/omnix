@@ -110,15 +110,19 @@ def board(simulation: Mapping[str, Any]) -> list[str]:
 
     law_id = L.law_at(simulation)
     names = wanted(simulation, law_id)
+    from app.apps.rpg.rules.intrigue.arrests import seen_names
+
+    looks = [f"The watch looks for {words}, wherever they are seen." for words in seen_names(simulation)]
     if not names:
-        return ["The board at the post lists no one wanted."]
+        return ["The board at the post lists no one wanted by name.", *looks] if looks else [
+            "The board at the post lists no one wanted."]
     meal = L.meal(simulation)
     rows = []
     for npc_id in names:
         found = terms(simulation, npc_id)
         rows.append(f"{_name(simulation, npc_id)}: {coins(found['reward_meals'] * meal, simulation)}, "
                     + ("alive." if found["alive_only"] else "dead or alive."))
-    return ["The board at the post lists those the law wants:", *rows]
+    return ["The board at the post lists those the law wants:", *rows, *looks]
 
 
 def takeable(simulation: Mapping[str, Any]) -> list[str]:
@@ -181,8 +185,10 @@ def deliver(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]
     held = {}
     if act_id:  # someone sought for another person's act: held their days, then home (undertakings.md, 7)
         from app.apps.rpg.rules.crime.others import acts, stay_days
+        from app.apps.rpg.rules.crime.others_court import heard_on
 
-        held = {"act_id": act_id, "until": L.today(simulation) + stay_days(_s(acts(simulation)[act_id].get("kind")))}
+        held = {"act_id": act_id, "hearing": heard_on(simulation, acts(simulation)[act_id], L.today(simulation)),
+                "until": L.today(simulation) + stay_days(_s(acts(simulation)[act_id].get("kind")))}
     return ([PersonDelivered(npc_id=npc_id, law_id=law_id, place_id=jail or here, alive=True, **held), *paid[0],
              PresenceChanged(location_id=at, present_npc_ids=tuple(npc for npc in present if npc != npc_id))],
             [f"You hand {_name(simulation, npc_id)} to the watch, who take them to the cells.", *paid[1]])

@@ -17,6 +17,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat import points, quickened
+from app.apps.rpg.rules.health.kits import KITS
 from app.apps.rpg.rules.interactions import gear, gear_properties
 from app.apps.rpg.rules.interactions.equipment_runtime import (
     BARE_HANDS, FOCUS_MANA, TOOL_HELPS, gear_of, project_equipment_stats, tool_help, worn_pieces,
@@ -74,6 +75,11 @@ def property_text(name: str, strength: int) -> tuple[str, str]:
     if prop.kind == "checks":
         label = name.removeprefix("check:").replace("_", " ")
         return label, f"{' and '.join(check.replace('_', ' ') for check in prop.checks)} checks {signed(strength)}"
+    if prop.kind == "ward":
+        return "ward", f"half the chance of catching {KITS[name.removeprefix('wards:')].name} from those about you"
+    if prop.kind == "resist":
+        kind = name.removeprefix("resists:")
+        return f"{kind} resistance", f"half the harm {kind} does you in a fight"
     if prop.kind == "points":
         return "quickness", "a point more in every turn of a fight"
     if prop.kind == "reserve":
@@ -322,6 +328,11 @@ def card(simulation: Mapping[str, Any], item: Mapping[str, Any], *, use: Mapping
     compared = compare(simulation, snap, item_id=_s(item.get("item_id") or item.get("id")))
     if compared:
         out["compare"] = compared
+    if item.get("made_for"):
+        from app.apps.rpg.rules.crafts.orders import for_whom
+
+        if whom := for_whom(simulation, item):  # ordered of the hero, while the order is open (professions.md, 9)
+            out["made_for"] = whom
     return out
 
 

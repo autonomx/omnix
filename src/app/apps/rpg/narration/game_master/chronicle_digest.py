@@ -50,9 +50,17 @@ def chosen(simulation: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> 
 
 def digest(document: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The campaign's digest, read from its chronicle; [] when it has none or the read fails."""
-    from app.apps.rpg.rules.chronicle import as_read, as_the_world_knows
     from app.apps.rpg.rules.contracts import secrets_held
     from app.apps.rpg.rules.secrets import for_the_model
+
+    simulation = _d(_sections.simulation_state_of(document))
+    world = _d(_sections.world_model_of(simulation))
+    return list(for_the_model(chosen(simulation, on_line(document)), list(secrets_held(world.get("npcs")))))
+
+
+def on_line(document: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The rows of the campaign's chronicle, newest first, each as the world knows it; [] as ``digest``."""
+    from app.apps.rpg.rules.chronicle import as_read, as_the_world_knows
     from app.persistence.unit_of_work import unit_of_work
     from app.runtime.tenant_context import current_tenant
 
@@ -70,9 +78,7 @@ def digest(document: Mapping[str, Any]) -> list[dict[str, Any]]:
     except Exception:
         logger.warning("rpg_chronicle_digest_failed session=%s", session_id, exc_info=True)
         return []
-    world = _d(_sections.world_model_of(simulation))
-    told = as_the_world_knows(simulation, as_read(simulation, rows))
-    return list(for_the_model(chosen(simulation, told), list(secrets_held(world.get("npcs")))))
+    return list(as_the_world_knows(simulation, as_read(simulation, rows)))
 
 
 def with_chronicle(context: dict[str, Any], document: Mapping[str, Any]) -> dict[str, Any]:
@@ -81,4 +87,4 @@ def with_chronicle(context: dict[str, Any], document: Mapping[str, Any]) -> dict
     return {**context, "CHRONICLE": rows} if rows else context
 
 
-__all__ = ["DIGEST_MOST", "NOTABLE_MOST", "RULE", "chosen", "digest", "with_chronicle"]
+__all__ = ["DIGEST_MOST", "NOTABLE_MOST", "RULE", "chosen", "digest", "on_line", "with_chronicle"]

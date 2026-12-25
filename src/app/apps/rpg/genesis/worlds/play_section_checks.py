@@ -5,8 +5,10 @@ memberships a draft from before brokers keeps for the canon's brokers.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any, Mapping
 
+from app.apps.rpg.foundation.state.pronouns import CHOICES as PRONOUNS
 from app.apps.rpg.rules.quest.marks import way_marks
 
 from .lore_sections import lore_rows
@@ -96,34 +98,83 @@ def ammunition_notes(canon: Mapping[str, Any], sections: WorldPlaySections, abil
     return found
 
 
+POWER_NOTES = ("play_section_unknown_source", "play_section_unknown_harm")  # they refuse nothing
+
+
+def power_notes(sections: WorldPlaySections, tree: Mapping[str, Any]) -> list[str]:
+    """A creature's power of a source, or a kind of harm, that the world's ability tree doesn't name (powers.md, 7): it
+    plays, under the engine's own word for it; a mark alone gives it nothing."""
+    from app.apps.rpg.rules.powers import contract
+
+    sources, kinds = contract.sources(tree), contract.harm_names(tree)
+    found: list[str] = []
+    for creature in sections.bestiary:
+        named = {power.power for power in creature.powers} | ({creature.power_user} if creature.power_user else set())
+        found += [f"play_section_unknown_source:bestiary:{creature.id}"] if named - set(sources) else []
+        harms = {power.harm for power in creature.powers if power.harm}
+        found += [f"play_section_unknown_harm:bestiary:{creature.id}"] if harms - set(kinds) else []
+    return found
+
+
+def called_by(creature: Mapping[str, Any]) -> list[str]:
+    """The creatures one's powers call to fight beside it (fight-tactics.md, 12)."""
+    from app.apps.rpg.rules.powers import leavings
+
+    leaves = [leavings.leaves_of(power) for power in map(_mapping, _rows(creature.get("powers")))]
+    return [left.creature for left in leaves if left is not None and left.summons]
+
+
 def creature_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> list[str]:
     """A creature whose attacks, in its worst whole turn, do more than its level's band holds (action-points.md, 6):
     worked out with the fight's own rule, at each level it can be met at, before what its build, rank or phase adds
     once a turn. A rank its author gives it, or being a boss, raises the band by that rank's own. One that names no
-    attacks isn't checked."""
+    attacks isn't checked for that. A power prepared in the open does three times that top at most, and twice at least
+    when its damage is all that has it prepared (powers.md, 7). One that is to keep away, always or in a phase, has a
+    shot (fight-tactics.md, 13): its name and its traits count, which stand in its lore. None of its powers leaves a
+    barrier: no creature puts one up (Q-961). One it calls to fight beside it is a creature of the world, and calls
+    none of its own (12)."""
     from types import SimpleNamespace
 
     from app.apps.rpg.rules.budgets import budget
+    from app.apps.rpg.rules.combat import foe_powers
     from app.apps.rpg.rules.combat.points import worst_turn
     from app.apps.rpg.rules.creature_kinds import levels_of, numbers_at
+    from app.apps.rpg.rules.powers import leavings
     from app.apps.rpg.rules.ranks import RANK_TABLE, rank_of
 
+    from .fight_checks import keeps_away_without_a_shot, names_moves
     from .published_world_setup import bestiary_mechanics
 
-    named = {row.id for row in sections.bestiary if row.attacks}
+    named = {row.id for row in sections.bestiary if row.attacks or row.powers or names_moves(row)}
     if not named:
         return []
     world = {"world_model": {"budgets": [row.model_dump(mode="json") for row in sections.budgets]}}
     found: list[str] = []
-    for creature_id, row in bestiary_mechanics(SimpleNamespace(canon=canon, revision=1)).get("creatures", {}).items():
+    creatures = bestiary_mechanics(SimpleNamespace(canon=canon, revision=1)).get("creatures", {})
+    for creature_id, row in creatures.items():
         if creature_id not in named:
             continue
         extra = max(0, int(RANK_TABLE[rank_of(row)]["damage"]))
         low, high = levels_of(row)
+        wrong = {"creature_keeps_away_without_a_shot"} if keeps_away_without_a_shot(row) else set()
+        if any((left := leavings.leaves_of(power)) and left.barrier for power in map(_mapping, _rows(row.get("powers")))):
+            wrong.add("creature_power_leaves_a_barrier")
+        for called in called_by(row):
+            wrong |= {"summon_unknown_creature"} if called not in creatures else (
+                {"summon_summons"} if called_by(creatures[called]) else set())
         for level in range(low, high + 1):
-            if worst_turn({**row, **numbers_at(row, level)}) > budget(world, level).creature.damage_max.high + extra:
-                found.append(f"play_section_turn_over_band:bestiary:{creature_id}")
-                break
+            met = {**row, **numbers_at(row, level)}
+            top = budget(world, level).creature.damage_max.high + extra
+            if row.get("attacks") and worst_turn(met) > top:
+                wrong.add("turn_over_band")
+            for power in foe_powers.powers_of(met):
+                prepared, for_its_damage = foe_powers.in_the_open(power, met, top)
+                does = int(power.get("damage_max") or 0)
+                if prepared and does > foe_powers.AT_MOST * top:
+                    wrong.add("power_too_strong")
+                if for_its_damage and does < foe_powers.AT_LEAST * top:
+                    wrong.add("power_too_weak_to_prepare")
+        found += [f"play_section_{what}:bestiary:{creature_id}" for what in sorted(wrong)]
     return found
 
 
@@ -235,13 +286,17 @@ def people_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, np
                      if isinstance(secret, str)]
     quest_ids = {_s_id(row) for row in _rows(_mapping(canon).get("quests"))} - {""}
     found += kin_findings(characters, npc_ids)
-    found += tie_findings(characters, npc_ids) + trade_findings(characters)
+    found += tie_findings(characters, npc_ids) + trade_findings(characters) + debt_findings(characters, npc_ids)
     for character in characters:
         recruitable, own = str(character.get("recruitable") or "").strip(), str(character.get("personal_story") or "").strip()
         if recruitable and recruitable not in ("never", "story"):  # party.md, 1
             found.append(f"play_section_bad_recruitable:characters:{character.get('id')}:{recruitable}")
         if own and own not in quest_ids:  # party.md, 7: one of the world's quests
             found.append(f"play_section_unknown_quest:characters:{character.get('id')}:{own}")
+        if not isinstance(character.get("roams", False), bool):  # encounters.md: whether they live nowhere
+            found.append(f"play_section_bad_roams:characters:{character.get('id')}")
+        if character.get("heals") is not None and not isinstance(character.get("heals"), bool):
+            found.append(f"play_section_bad_heals:characters:{character.get('id')}")  # disease-and-medicine.md, 6
         wanted_by = character.get("wanted_by")
         if wanted_by is not None and not _wanted_by_ok(wanted_by, sections):  # crime-and-law.md, 14
             found.append(f"play_section_bad_wanted_by:characters:{character.get('id')}")
@@ -255,6 +310,40 @@ def people_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, np
         pardon = _mapping(quest).get("pardon")
         if pardon is not None and pardon not in laws:
             found.append(f"play_section_bad_pardon:quests:{_s_id(quest)}")
+    return found
+
+
+def layer_findings(canon: Mapping[str, Any], locations: Iterable[Mapping[str, Any]], *, npc_ids: set[str],
+                   location_ids: set[str]) -> list[str]:
+    """What is wrong with the places' spots and the quests' layers (deep-quests.md, sections 2 and 5)."""
+    from app.apps.rpg.rules.quest.layer_checks import Known, layer_problems, spot_problems, spots_and_things
+
+    rows = [_mapping(row) for row in locations]
+    spots, things = spots_and_things(rows)
+    known = Known(people=frozenset(npc_ids), places=frozenset(location_ids), spots=spots, things=things)
+    found = [f"play_section_bad_spot:places:{problem}" for row in rows if row.get("spots")
+             for problem in spot_problems(_s_id(row), row["spots"], known)]
+    ids = [str(_mapping(spot).get("id") or "") for row in rows for spot in _rows(row.get("spots"))]
+    found += [f"play_section_bad_spot:places:{spot_id}: another place has a spot of that id"
+              for spot_id in sorted(set(ids)) if ids.count(spot_id) > 1]
+    groups = {_s_id(row) for row in lore_rows(canon, "groups")}
+    keeping = {_s_id(row) for row in lore_rows(canon, "characters") if row.get("secrets")}
+    return found + [f"play_section_bad_layers:quests:{_s_id(quest)}: {problem}"
+                    for quest in map(_mapping, lore_rows(canon, "quests")) if quest.get("layers")
+                    for problem in [*layer_problems(quest, known),
+                                    *_writing_problems(quest, {*npc_ids, *location_ids, *groups}, keeping)]]
+
+
+def _writing_problems(quest: Mapping[str, Any], known: set[str], keeping: set[str]) -> list[str]:
+    """What would leave a layer written in play nothing true to say. Its writer isn't told what somebody keeps, unless
+    the author lets it (``may_use``), and so may not explain what is odd about them."""
+    allowed = [str(entry_id) for entry_id in quest.get("may_use") or ()]
+    found = [f"its writer may use {entry_id}, who is nobody" for entry_id in allowed if entry_id not in known]
+    if quest.get("open") is True:
+        end = _mapping(_mapping(quest["layers"][-1]).get("loose_end"))
+        found += [f"it is open and its last loose end is about {who}, who keeps a secret its writer isn't told: name "
+                  "them in may_use, or leave another loose end" for who in map(str, end.get("about") or ())
+                  if who in keeping and who not in allowed]
     return found
 
 
@@ -275,6 +364,9 @@ def kin_findings(characters: list[Mapping[str, Any]], npc_ids: set[str]) -> list
         band = character.get("age_band")
         if band is not None and band not in K.BANDS:
             found.append(f"play_section_bad_age_band:characters:{person}")
+        called = character.get("pronouns")
+        if called not in (None, "") and called not in PRONOUNS:
+            found.append(f"play_section_bad_pronouns:characters:{person}")
         for row in _rows(character.get("kin")):
             row = _mapping(row)
             tie = K.tie_from_view(person, row, source="authored")
@@ -340,6 +432,23 @@ def trade_findings(characters: list[Mapping[str, Any]]) -> list[str]:
     return found
 
 
+def debt_findings(characters: list[Mapping[str, Any]], npc_ids: set[str]) -> list[str]:
+    """What is wrong with the people's ``owes`` (life-stories.md, section 5): more than two debts of a person's, one to
+    nobody of the world, to themselves or named twice, or one that isn't one to twenty meals."""
+    from app.apps.rpg.rules.undertakings.figures import WRITTEN_DEBTS_MOST, WRITTEN_MEALS_MOST
+
+    found: list[str] = []
+    for character in characters:
+        person, rows = _s_id(character), [_mapping(row) for row in _rows(character.get("owes"))]
+        named = [str(row.get("to") or "") for row in rows]
+        if len(rows) > WRITTEN_DEBTS_MOST or len(set(named)) != len(named) \
+                or any(to not in npc_ids or to == person for to in named) \
+                or any(set(row) != {"to", "meals"} or type(row["meals"]) is not int
+                       or not 1 <= row["meals"] <= WRITTEN_MEALS_MOST for row in rows):
+            found.append(f"play_section_bad_debt:characters:{person}")
+    return found
+
+
 def aspiration_findings(sections: WorldPlaySections, npc_id: str, goal: Any, npc_ids: set[str]) -> list[str]:
     """What is wrong with a goal's mark (npc-lives.md, sections 2 and 3): a trade that isn't one, somebody the world
     doesn't have (or themselves), peace with nobody, and a place of their own or better work for whoever trades from a
@@ -372,5 +481,5 @@ def kept_broker_members(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> l
     return [{"group_id": group, "members": members} for group, members in kept.items()]
 
 
-__all__ = ["AMMUNITION_NOTES", "ammunition_notes", "aspiration_findings", "broker_findings", "creature_findings", "gear_findings", "hire_pay_bound", "kept_broker_members", "kin_findings",
+__all__ = ["AMMUNITION_NOTES", "POWER_NOTES", "power_notes", "ammunition_notes", "aspiration_findings", "broker_findings", "creature_findings", "debt_findings", "gear_findings", "hire_pay_bound", "kept_broker_members", "kin_findings",
            "people_findings", "tie_findings", "trade_findings"]

@@ -16,7 +16,9 @@ from typing import Any
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.intrigue import fame as F
 from app.apps.rpg.rules.word import state as S
+from app.apps.rpg.rules.wording import in_sentence
 from app.apps.rpg.rules.word import travel as T
 
 BANDS = S.BANDS
@@ -113,16 +115,21 @@ def facts_carried(row: Mapping[str, Any], band: str) -> list[str]:
 
 # -- what is said -------------------------------------------------------------------------------------------------
 
-_VERBS = {"killed": "killed", "finished": "finished off", "spared": "spared", "attacked": "attacked",
+_VERBS = {"killed": "killed", "finished": "finished off", "spared": "spared", "rescued": "freed", "attacked": "attacked",
           "defeated": "beat", "robbed": "robbed", "offence": "broke the law against", "gave": "gave a gift to",
           "helped": "did a service for", "kept_word": "kept their word to", "broke_word": "broke their word to",
           "lied": "lied about", "fought": "fought in the battle at", "took_office": "took office in",
           "lost_office": "lost office in", "profaned": "broke what is held sacred",
-          "renounced": "renounced their faith"}
+          "renounced": "renounced their faith", "healed": "healed", "brought_sickness": "brought the sickness to",
+          "repaired": "helped to rebuild", "built": "built", "gave_to_town": "gave a great deal to",
+          "burned": "set fire to", "mastered": "made a master's piece",
+          "won_contest": "won the contest at the fair against", "cheated": "cheated"}
 # a verb's words where no one is named as its object; any other takes "someone"
-_ALONE = {"defeated": "won a fight", "offence": "broke the law", "lied": "was caught in a lie",
+_ALONE = {"defeated": "won a fight", "cheated": "cheated at a game", "offence": "broke the law", "lied": "was caught in a lie",
           "fought": "fought in a battle", "took_office": "took office", "lost_office": "lost office",
-          "profaned": _VERBS["profaned"], "renounced": _VERBS["renounced"]}
+          "brought_sickness": "brought a sickness",
+          "profaned": _VERBS["profaned"], "renounced": _VERBS["renounced"],
+          "mastered": _VERBS["mastered"], "won_contest": "won the contest at the fair"}
 _NAMED_MOST = 3  # the names a plain line gives before it counts the rest
 
 
@@ -130,16 +137,30 @@ def _name(simulation: Mapping[str, Any], who: str) -> str:
     world = T.world_of(simulation)
     if who == S.HERO:
         return "the stranger"
-    for key in ("npcs", "groups", "locations"):
+    for key in ("npcs", "groups", "locations", "regions"):
         row = _d(_d(world.get(key)).get(who))
         if _s(row.get("name")):
             return _s(row.get("name"))
     creature = _d(_d(_d(simulation.get("campaign_mechanics")).get("creatures")).get(who))
     if _s(creature.get("name")):
         return _s(creature.get("name"))
+    if named := _region_named(world, who):
+        return named
     from app.apps.rpg.rules.politics.state import polity
 
     return _s(polity(simulation, who).get("name")) or who.rsplit(":", 1)[-1].replace("_", " ").replace("-", " ")
+
+
+def _region_named(world: Mapping[str, Any], region: str) -> str:
+    """A region's name as its places carry it (a published world keeps no list of regions); a district is its own
+    settlement, and was told as its id: "Those who heal in sump levels"."""
+    return next((_s(row.get("region_name")) for row in map(_d, _d(world.get("locations")).values())
+                 if _s(row.get("region_id")) == region and _s(row.get("region_name"))), "")
+
+
+def name_of(simulation: Mapping[str, Any], who: str) -> str:
+    """What the world calls a person, group, place, creature or polity (an id says itself, readably)."""
+    return _name(simulation, who)
 
 
 def _region(simulation: Mapping[str, Any], place: str) -> str:
@@ -148,7 +169,8 @@ def _region(simulation: Mapping[str, Any], place: str) -> str:
     world = T.world_of(simulation)
     region = region_of(world, place)
     regions = _d(world.get("regions"))
-    return _s(_d(regions.get(region)).get("name")) if isinstance(regions, Mapping) else ""
+    return _s(_d(regions.get(region)).get("name")) if isinstance(regions, Mapping) and region in regions \
+        else _region_named(world, region) if region else ""
 
 
 def ago(days: int) -> str:
@@ -156,7 +178,7 @@ def ago(days: int) -> str:
             else "a week or so ago" if days < 14 else "weeks ago")
 
 
-def plain(simulation: Mapping[str, Any], *, act: str, actor: str, subjects: Sequence[str] = ()) -> str:
+def plain(simulation: Mapping[str, Any], *, act: str, actor: str, subjects: Sequence[str] = (), contest: str = "") -> str:
     """What happened, in one line of the world's record (the chronicle's): no band, no age, nothing grown; the hero
     is "the hero", and an ``actor`` of "", or one gone from the world whose id says nothing (a wayside stranger's), is
     "someone"."""
@@ -167,7 +189,9 @@ def plain(simulation: Mapping[str, Any], *, act: str, actor: str, subjects: Sequ
     names = list(dict.fromkeys(called(who) for who in subjects if who))
     if act == "died":
         return f"{names[0][:1].upper()}{names[0][1:]} died." if names else "Someone died."
-    if not names or act in ("profaned", "renounced"):
+    if contest and act == "won_contest":
+        said = f"won {contest}"
+    elif not names or act in ("profaned", "renounced"):
         said = _ALONE.get(act) or f"{_VERBS.get(act, act.replace('_', ' '))} someone"
     else:
         rest = len(names) - _NAMED_MOST
@@ -182,19 +206,25 @@ def line(simulation: Mapping[str, Any], row: Mapping[str, Any], told: Mapping[st
          day: int, hero_name: str = "") -> str:
     """What the people of ``settlement`` say of ``row`` on ``day``, at its telling: as it happened ``here`` and
     ``near``, the actor described and the numbers grown ``far`` (one seeded roll), the act alone ``distant``; with its
-    age. Hearsay: never the word behind it."""
+    age. Hearsay: never the word behind it. What a guise of the hero's did is that somebody's where the two aren't
+    tied (stealth-and-intrigue.md, 9)."""
     band = _s(told.get("band")) or "here"
     age = max(0, day - int(row.get("day") or 0))
     place = _s(row.get("place"))
     world = T.world_of(simulation)
     where = (_s(_d(_d(world.get("locations")).get(place)).get("name")) if band in KEEPS_NAMES
              else _region(simulation, place) if band == "far" else "")
+    where = in_sentence(where)
     when = ago(age) + (f", at {where}" if where and band in KEEPS_NAMES else f", in {where}" if where else "")
     text = _s(row.get("text"))
     if text:  # a source's own line (a beat's, the game master's, politics' and war's): told as written, with its age
+        if _s(row.get("id")).startswith("later:"):  # a later fact's landing (rules/later.WORD): its line may be of an
+            when = f"the talk began {when}"  # older deed ("They are saying you killed...": "yesterday" was the talk's age)
         return f"{text} ({when})" if band != "here" or age else text
     actor = _s(row.get("actor"))
-    if told.get("named") is True:
+    if F.guise_of(row) and F.hers_since(simulation, row, settlement, day) is None:
+        who = F.called(simulation, row, named=told.get("named") is True) if band != "distant" else "someone"
+    elif told.get("named") is True:
         who = hero_name if actor == S.HERO and hero_name else _name(simulation, actor) if actor else "someone"
     else:
         who = _s(row.get("described")) if band != "distant" and _s(row.get("described")) else "someone"
@@ -220,8 +250,10 @@ def line(simulation: Mapping[str, Any], row: Mapping[str, Any], told: Mapping[st
                     step = min(len(NUMBERS) - 1, step + (1 if roll.randrange(3) < 2 else 0))
                 whom = first if step == 0 else f"{first} and {NUMBERS[step]} others"
     verb = _VERBS.get(act, act.replace("_", " "))
-    return f"{who[:1].upper()}{who[1:]} {verb} {whom}".rstrip() + f" ({when})"
+    if act == "won_contest" and not whom:
+        verb = f"won {_s(row.get('contest'))}" if _s(row.get("contest")) else _ALONE[act]
+    return f"{who[:1].upper()}{who[1:]} {verb} {in_sentence(whom)}".rstrip() + f" ({when})"
 
 
 __all__ = ["BANDS", "KEEPS_NAMES", "ago", "arrival", "arrived", "band_at", "band_of_days", "better", "denial_exposed",
-           "denied_since", "facts_carried", "line", "plain", "telling", "worse"]
+           "denied_since", "facts_carried", "line", "name_of", "plain", "telling", "worse"]

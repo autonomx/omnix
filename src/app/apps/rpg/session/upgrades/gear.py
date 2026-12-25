@@ -127,7 +127,8 @@ class _Upgrade:
         kept = {key: value for key, value in row.items()
                 if key not in {"item_id", "id", "name", "qty", "quantity", "category", "type", "definition_id",
                                "gear", "equipment", "tier", "kind", "slot", "equipment_stats"}}
-        out = {**kept, **made}
+        # A thing that lies in a spot has its own key and text (finds-and-old-stories.md, 4.1), before its definition's.
+        out = {**kept, **made, **{key: row[key] for key in ("clue", "reads") if row.get(key)}}
         if "quantity" in row:
             out["quantity"] = out["qty"]
         if "id" in row:

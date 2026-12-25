@@ -27,7 +27,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.foundation.model_records import attach_structured, describe_messages, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, pronouns
 from app.prompts import PromptTemplate, prompt_template
 
 _LOGGER = logging.getLogger(__name__)
@@ -110,7 +110,7 @@ def person_digest(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     secrets = [_s(secret) for secret in _l(npc.get("secrets")) if _s(secret)]
     hidden = {_s(_d(goal).get("summary")) for routine in _l(world.get("routines")) if _s(_d(routine).get("npc_id")) == npc_id
               for goal in _l(_d(routine).get("goals")) if _d(goal).get("hidden") is True}
-    person = {"name": _s(npc.get("name")), "role": _s(npc.get("role")), "species": _s(npc.get("species")),
+    person = {"name": _s(npc.get("name")), "pronouns": pronouns.of(npc), "role": _s(npc.get("role")), "species": _s(npc.get("species")),
               "description": _s(npc.get("description")), "speech_style": _s(npc.get("speech_style")),
               "personality": [_s(row) for row in _l(npc.get("personality"))][:8],
               "goals": [_s(row) for row in _l(npc.get("goals")) if _s(row) and _s(row) not in hidden][:6]}

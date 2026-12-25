@@ -74,9 +74,9 @@ def test_a_blow_does_its_prices_share_once_rounded_and_what_comes_once_a_turn_wh
 
 def test_the_attacks_a_creature_uses_with_so_many_points() -> None:
     claws = {"attacks": [{"name": "bite", "points": 4, "a_turn": 1, "damage_max": 9}, {"name": "claw", "points": 2, "damage_max": 3}]}
-    used = {left: [attack["name"] for attack in points.attacks_used(claws, left)] for left in (1, 2, 4, 6, 8)}
+    used = {left: [attack["name"] for attack in points.attacks_used(claws, left, shoots=False)] for left in (1, 2, 4, 6, 8)}
     assert used == {1: [], 2: ["claw"], 4: ["bite"], 6: ["bite", "claw"], 8: ["bite", "claw", "claw"]}
-    assert points.attacks_used({}, 4) == [] and points.attacks_used({}, 5) == [{}] and points.attacks_used({}, 14) == [{}]
+    assert points.attacks_used({}, 4, shoots=False) == [] and points.attacks_used({}, 5, shoots=False) == [{}] and points.attacks_used({}, 14, shoots=False) == [{}]
     assert points.least_blow(claws) == 2 and points.least_blow({}) == 5
     assert points.worst_turn(claws) == 15 and points.worst_turn({"damage_max": 7}) == 7
     cheap = {"points": 8, "attacks": [{"points": 5, "damage_max": 2}, {"points": 4, "a_turn": 1, "damage_max": 9}]}
@@ -137,6 +137,28 @@ def test_keep_striking_is_the_same_blows_one_by_one() -> None:
     assert not last.open and not turn.open
     assert _troll(kept) == _troll(one_by_one)
     assert [row for row in _combat(kept)["combat_log"]] == [row for row in _combat(one_by_one)["combat_log"]]
+
+
+def test_to_keep_fighting_without_the_points_for_a_blow_ends_the_turn_and_only_that() -> None:
+    met, _ = _do(_met(), "attack", "a")
+    met, _ = _do(met, "attack", "b", costs=lambda _left: (1,))  # two left: something else could be done, but no blow
+    before = _troll(met)["hp"]
+    _, refused = _do(deepcopy(met), "attack", "c")
+    assert refused.refused and refused.lines[0].startswith("That takes 3 points, and you have 2.")
+    document, turn = _do(met, "keep_striking", "c")
+    assert not turn.refused and not turn.open and turn.minutes and turn.report["other_turns"]
+    assert _troll(document)["hp"] == before and any("so your turn ends" in line for line in turn.lines)
+    assert hero_turn.left(_combat(document)) == 8
+
+
+def test_to_keep_fighting_a_foe_out_of_reach_is_refused_while_there_are_points_to_get_to_it() -> None:
+    document = _foe_document()
+    document = _do(document, "confront", "0", seen_first=True)[0]
+    _, refused = _do(document, "keep_striking", "a")
+    assert refused.refused and "within your reach" in refused.lines[0]
+    document, _ = _do(document, "pass", "b", cost=5, costs=lambda _left: (1,))
+    _, turn = _do(document, "keep_striking", "c")
+    assert not turn.refused and not turn.open and turn.report["other_turns"]
 
 
 def test_what_takes_a_whole_turn_can_only_be_the_first_thing() -> None:

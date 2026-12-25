@@ -24,6 +24,7 @@ from app.apps.rpg.foundation.state.changes import (
     ItemRemoved,
     QuestStatusChanged,
     StateChange,
+    TroubleEased,
 )
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.deeds import Read, read
@@ -119,6 +120,9 @@ class _Turn:
         elif kind == "theft_poor":
             if change.outcome == "done" and change.taken:
                 self.add("stole_from_poor", target, once=change.act_id, place=change.place_id)
+        elif kind == "arson":
+            if change.outcome == "done":
+                self.add("set_fire", target, once=change.act_id, place=change.place_id)
         elif kind == "shared_theft":
             if self.knew(change):
                 self.add(_book.STOLE, once=change.undertaking_id)
@@ -131,6 +135,9 @@ class _Turn:
         elif kind == "gift":
             self.gift(target)
         elif kind == "need_answered":
+            if isinstance(change, TroubleEased):  # coin given for it, all that was needed or part of it
+                self.given(target, change.coins)
+                return
             row = self.undertaking(change)
             trouble = _troubles(self.before).get(_s(_d(row.get("why")).get("trouble")), {})
             if _s(trouble.get("about")) != "hero":  # a wrong of their own is made good, not given
@@ -236,11 +243,12 @@ class _Turn:
         """Whether it is what an open step of a running quest wants given, or the favour an ask of theirs takes: a
         thing done for something, not a gift."""
         from app.apps.rpg.rules.dialogue.asks import payable_asks
+        from app.apps.rpg.rules.intrigue.quests import held_off
         from app.apps.rpg.rules.quest.progress import hero_ways
 
         named = {change.item_id, change.definition_id} - {""}
         if any(_s(_d(_d(row.get("ways")).get("favour")).get("item")) in named
-               for row in payable_asks(self.before, change.to_npc)):
+               for row in payable_asks(self.before, change.to_npc) if not held_off(self.before, row)):
             return True
         for quest in _quests(self.before).values():
             steps = _l(quest.get("steps"))
@@ -251,6 +259,9 @@ class _Turn:
                 if any(_s(row.get("give")) in named and _s(row.get("target")) in {"", change.to_npc}
                        for row in conditions if row.get("give")):
                     return True
+                if (any(_s(row.get("hold")) in named for row in conditions if row.get("hold"))
+                        and any(_s(row.get("talk")) == change.to_npc for row in conditions)):
+                    return True  # brought to them, as the step has it (``quest/progress.py``)
         return False
 
     def promise(self, npc_id: str, change: Any) -> None:
@@ -271,9 +282,9 @@ class _Turn:
 
     def story(self, quest_id: str) -> None:
         """A companion's own story, taken on before this turn and seen through with them still along."""
-        from app.apps.rpg.rules.party.stories import personal_of
+        from app.apps.rpg.rules.party.stories import whose
 
-        npc_id = personal_of(self.quests.get(quest_id, {}))
+        npc_id = whose(self.simulation, self.quests.get(quest_id, {}))
         if npc_id and npc_id in _members(self.simulation) and _s(
                 _quests(self.before).get(quest_id, {}).get("status")) in _RUNNING:
             self.add("companion_story", npc_id)

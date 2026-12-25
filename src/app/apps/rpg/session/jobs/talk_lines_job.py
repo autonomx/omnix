@@ -112,28 +112,31 @@ def _hour(minute: int) -> str:
 
 def _writing(simulation: Mapping[str, Any], plan: Mapping[str, Any], place_id: str) -> dict[str, Any]:
     """What the writer and the check read of the campaign: public profiles, the place, the secrets, the coins."""
-    from app.apps.rpg.foundation.state import access as sections
+    from app.apps.rpg.foundation.state import access as sections, pronouns
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
     from app.apps.rpg.narration.talk_lines import moment_of, world_words
     from app.apps.rpg.rules.chatter import how_they_speak
     from app.apps.rpg.rules.contracts import secrets_held
     from app.apps.rpg.rules.dialogue.profiles import profile_of
     from app.apps.rpg.rules.economy import currency
-    from app.apps.rpg.rules.secrets import for_the_model
+    from app.apps.rpg.rules.secrets import for_the_model, names_a_secret
 
     world = _d(sections.world_model_of(simulation))
     secrets = [secret for secret in secrets_held(world.get("npcs")) if secret]
+    # What the hero just heard two people keep between them may be the secret of one of them: it is theirs to say here.
+    heard = _s(_d(plan.get("must_say")).get("text")) if _s(plan.get("kind")) == "guarded" else ""
     profiles: dict[str, Any] = {}
     speakers = [_s(npc_id) for npc_id in _l(plan.get("speakers"))]
     for npc_id in speakers:
         person = _d(_d(world.get("npcs")).get(npc_id))
         profile = profile_of(simulation, npc_id)
-        public = {"role": person.get("role"), "description": person.get("description"), "bio": profile.bio,
+        public = {"pronouns": pronouns.of(person), "role": person.get("role"), "description": person.get("description"), "bio": profile.bio,
                   "values": list(profile.values), "interests": list(profile.interests), "wants": profile.wants,
                   **how_they_speak(simulation, npc_id, next((npc for npc in speakers if npc != npc_id), ""), secrets)}
         profiles[npc_id] = for_the_model({key: value for key, value in public.items() if value}, secrets)
     place = _s(_d(_d(world.get("locations")).get(place_id)).get("name")) or place_id
-    return {"profiles": profiles, "place": place, "secrets": secrets, "coins": tuple(currency.units(world)),
+    return {"profiles": profiles, "place": place, "coins": tuple(currency.units(world)),
+            "secrets": [secret for secret in secrets if not (heard and names_a_secret(heard, [secret]))],
             "words": world_words(world),
             "moment": moment_of(plan, rng_for(int(sections.rng_seed_of(simulation) or 0) % 2**64, 0, "talk_lines:moment",
                                               stable_sub_index("|".join([place_id, _s(plan.get("about")), *speakers])))),

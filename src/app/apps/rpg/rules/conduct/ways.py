@@ -128,8 +128,9 @@ def _acts(way: Sequence[Mapping[str, Any]], marks: Mapping[str, Any], *,
     answers (an ``about`` or a ``needs``)."""
     apart = bool(marks.get("needs"))
     return [("talk", _s(row["talk"]), "", apart or bool(row.get("about"))) if row.get("talk")
+            else ("talk", _s(row.get("target")), "", True) if row.get("guise")  # said as somebody else: told apart
             else ("give", _s(row.get("target")), _s(row["give"]), False)
-            for row in way if row.get("talk") or (row.get("give") and (all_gifts or row.get("target")))]
+            for row in way if row.get("talk") or (row.get("guise") and row.get("target")) or (row.get("give") and (all_gifts or row.get("target")))]
 
 
 def _same(mine: tuple[str, str, str, bool], theirs: tuple[str, str, str, bool]) -> bool:

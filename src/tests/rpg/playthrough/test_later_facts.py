@@ -24,7 +24,7 @@ LATE = 23 * 60 + 55  # five to midnight
 CALM = {"hunger": "off", "thirst": "off", "fatigue": "off", "going_without": "off", "road_encounters": "off",
         "camp_encounters": "off", "others_fights": "off", "traveller_encounters": "off", "situation_encounters": "off",
         "special_encounters": "off"}
-GIVE, REFUSED = "I give the Lantern Bread to Liora Fen.", "I buy a sword from the king."  # the second takes ten minutes
+GIVE, REFUSED = "I give the Lantern Bread to Liora Fen.", "I sell my Waterskin to Liora Fen."  # the second takes ten minutes
 
 
 def _row(row_id: str, value="dear", days=1, *, fact: str = "bread", **more) -> dict:

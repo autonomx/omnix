@@ -7,6 +7,8 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+import pytest
+
 from app.apps.rpg.foundation.state import access as A
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
@@ -123,6 +125,16 @@ def test_the_first_board_is_posted_on_the_first_visit_and_a_non_member_sees_thre
     jobs = [job for job in S.listings(_sim(document), GUILD).values() if not job.get("taken")]
     assert 1 <= len(jobs) <= Board.BASE_SLOTS
     assert any(job["source"] == "authored" for job in jobs)
+
+
+def test_the_board_says_what_each_job_asks_and_pays() -> None:
+    document = _visited()
+    view = Board.board_view(_sim(document), W.broker(_sim(document), GUILD))
+    [job] = [row for row in view["jobs"] if row["source"] == "authored"][:1]
+    assert job["notice"] and "less a cut of" in job["pay"]
+    [line] = [line for line in D._board_lines(_sim(document), W.broker(_sim(document), GUILD)) if job["title"] in line]
+    assert job["notice"] in line and f"Pays {job['pay']}." in line
+    assert line.endswith("Open to anyone.") == (job["grade"] == W.broker(_sim(document), GUILD)["ladder"]["grades"][0]["id"])
 
 
 def _day(document: dict) -> int:
@@ -290,6 +302,41 @@ def test_a_fall_withdraws_a_job_above_the_new_grade_plus_one_and_keeps_the_rest(
 
 
 # --- money ------------------------------------------------------------------------------------------------------------
+
+
+def test_an_authored_jobs_check_is_passed_where_the_job_sent_the_hero() -> None:
+    from app.apps.rpg.rules.brokers.jobs import build
+
+    simulation = {"world_model": {"locations": {"place:clinic": {"name": "the Clinic"}}, "npcs": {"npc:oren": {"name": "Oren"}}}}
+    row = {"id": "broker:t", "name": "The book", "ladder": {"grades": [{"id": "new", "renown": 0, "level": 1}]},
+           "jobs": [{"id": "look", "title": "Look", "grade": "new", "report": False, "pay": 1, "conditions": [
+               {"kind": "check", "subject": "persuade", "target": "npc:oren"}, {"kind": "reach", "subject": "place:clinic"},
+               {"kind": "check", "subject": "sneak"}]}]}
+    quest, _ = build(simulation, row, {"source": "authored", "level": 1, "facts": {"template": "look", "grade": "new"}},
+                     "job:1", "quest:1", "npc:oren")
+    assert [(step["summary"], step["all_of"]) for step in quest["steps"]] == [
+        ("Talk Oren round", [{"check": "persuade", "target": "npc:oren"}]),
+        ("Go to the Clinic", [{"reach": "place:clinic"}]),
+        ("Get in and look unseen at the Clinic", [{"reach": "place:clinic"}, {"check": "sneak"}])]
+
+
+def test_a_persons_request_says_what_to_do_and_what_they_want_of_it() -> None:
+    from app.apps.rpg.rules.brokers.jobs import build
+
+    simulation = {"world_model": {"npcs": {"npc:dex": {"name": "Dex"}}, "locations": {}},
+                  "campaign_mechanics": {"creatures": {"creature:drone": {"definition_id": "creature:drone",
+                                                                          "name": "Scrubber Drone"}}}}
+    row = {"id": "broker:t", "name": "The book", "ladder": {"grades": [{"id": "new", "renown": 0, "level": 1}]}}
+
+    def built(done_when: dict) -> dict:
+        facts = {"summary": "Keep the bunkhouse off every map", "done_when": done_when, "npc_id": "npc:dex"}
+        return build(simulation, row, {"source": "person", "level": 1, "facts": facts}, "job:1", "quest:1", "npc:dex")[0]
+
+    quest = built({"kind": "defeat", "subject": "scrubber drone", "count": 2})
+    assert quest["steps"][0]["summary"] == "Defeat 2 Scrubber Drones"
+    assert quest["hook"] == "Keep the bunkhouse off every map. Defeat 2 Scrubber Drones."
+    # A fact has no words of its own to do: what they want is the step.
+    assert built({"kind": "fact", "subject": "fact:x"})["steps"][0]["summary"] == "Keep the bunkhouse off every map"
 
 
 def test_the_cut_is_doubled_for_an_open_job_and_never_above_thirty() -> None:
@@ -644,3 +691,107 @@ def test_two_cuts_in_one_step_never_take_more_than_the_purse_has_left() -> None:
     cuts = [change.cut for change in made if change.type == "job_completed"]
     assert sorted(cuts) == [5, 10] and sum(cuts) <= 15
     _apply(document, made)
+
+
+def test_a_job_kept_for_members_says_what_joining_asks_and_so_does_the_heros_standing() -> None:
+    """The Vesper-9 playthrough: a gig was refused as only for "those on the books", with no word of how to get there."""
+    from app.apps.rpg.rules.brokers.view import told_standing
+
+    document = _visited()
+    simulation = _sim(document)
+    row = W.broker(simulation, GUILD)
+    row["joining"], row["open_jobs"] = {**row.get("joining", {}), "introduction": True}, False
+    asks = "someone of theirs who trusts you to vouch for you"
+    done = J.take(simulation, GUILD, next(iter(S.listings(simulation, GUILD))))
+    assert done.refused and asks in done.lines[0]
+    assert any(W.name(row) in line and asks in line for line in told_standing(simulation))
+    joined = _sim(_joined())
+    [line] = [line for line in told_standing(joined) if W.name(W.broker(joined, GUILD)) in line]
+    assert "you still need" not in line and L.label(W.broker(joined, GUILD), 0) in line
+
+
+@pytest.mark.parametrize("ended, test_passed, taken_on", [
+    (("completed",) * 5, False, True), (("completed",) * 4 + ("failed",), False, False),
+    (("completed",) * 5, True, False), (("completed",) * 6, True, True)])
+def test_five_jobs_completed_for_a_broker_stand_in_for_an_introduction(ended, test_passed, taken_on) -> None:
+    """Q-1082: five gigs and every quest left a hero at 50 trust where a friend's 75 was asked. The test is no such job."""
+    document = _visited()
+    row = W.broker(_sim(document), GUILD)
+    row["joining"] = {"introduction": True}
+    for index in range(len(ended)):
+        document = _apply(document, [c.JobTaken(broker_id=GUILD, job_id=f"job:{index}", opportunity_id=f"opp:{index}",
+                                                quest_id=f"quest:job-{index}", minute=60)])
+    document = _apply(document, [c.JobEnded(broker_id=GUILD, job_id=f"job:{index}", outcome=outcome, ended_at_minute=600)
+                                 for index, outcome in enumerate(ended)])
+    if test_passed:
+        document = _apply(document, [c.BrokerTestRecorded(broker_id=GUILD, grade=L.grade_id(row, 0), passed=True, day=1)])
+    done = _deal(document, D.request_id("join", GUILD))
+    assert done.refused is not taken_on, done.lines
+    if taken_on:  # nobody vouched, so nobody is said to have
+        assert not any(change.type.startswith("ask_") for change in done.changes)
+        assert S.is_member(_sim(_apply(document, done.changes)), GUILD)
+    else:
+        assert "5 jobs completed for them; you have 4" in done.lines[0]
+
+
+def test_someone_asked_to_vouch_says_whether_they_can(monkeypatch) -> None:
+    """The hero's kin, no member of the fixer's crew, was asked to vouch: a roll "settled" it and nothing changed
+    (the Vesper-9 playthrough)."""
+    from app.apps.rpg.rules.dialogue.plan import build_plan
+
+    simulation, row = _sim(_visited()), None
+    row = W.broker(simulation, GUILD)
+    row["joining"] = {**row.get("joining", {}), "introduction": True}
+    from app.apps.rpg.rules.brokers import members as M
+
+    monkeypatch.setattr(M.W, "broker", lambda *_: row)
+    topics, friend = [D.request_id("join", GUILD)], "npc:someone"
+    groups: dict[str, str] = {}
+    monkeypatch.setattr(M, "group_of", lambda *_: groups)
+    assert D.vouching_asked(simulation, friend, topics).startswith("Not one of ")
+    groups[friend] = row["group_id"]
+    monkeypatch.setattr(M, "trust", lambda *_: 40)
+    assert "does not trust the hero enough" in D.vouching_asked(simulation, friend, topics)
+    monkeypatch.setattr(M, "trust", lambda *_: M.FRIEND_TRUST)
+    assert "vouches for the hero gladly" in D.vouching_asked(simulation, friend, topics)
+    assert D.vouching_asked(simulation, MIRI, topics) == "" == D.vouching_asked(simulation, friend, [])  # the keeper's own
+    groups.clear()
+    other = next(npc for npc in simulation["world_model"]["npcs"] if npc != MIRI)
+    assert build_plan(simulation, other, topics=topics, text="Vouch for me?").context()["asked_to_vouch"].startswith("Not one")
+
+
+def test_a_keeper_asked_for_work_knows_their_own_board() -> None:
+    """A fixer asked what is on her book said she had nothing, with two jobs open on it (the Vesper-9 playthrough)."""
+    from app.apps.rpg.rules.dialogue.plan import WORK, build_plan
+
+    simulation = _sim(_visited())
+    row = W.broker(simulation, GUILD)
+    jobs = [job for job in Board.board_view(simulation, row)["jobs"] if not job["taken"]]
+    told = D.board_told(simulation, MIRI)
+    assert jobs and all(any(line.startswith(f"{job['title']}: ") for line in told) for job in jobs)
+    plan = build_plan(simulation, MIRI, topics=[WORK], text="What work have you got?")
+    assert plan.context()["their_board"] == list(told)
+    assert "their_board" not in build_plan(simulation, MIRI, topics=[], text="Morning.").context()
+    assert D.board_told(simulation, "npc:someone-else") == ()
+
+
+def test_a_job_reported_from_afar_goes_by_message() -> None:
+    """"You report back to Nell Kessick's book." seated its keeper in a street they were nowhere near."""
+    document = _visited()
+    row = {**W.broker(_sim(document), GUILD), "channel": "message"}
+    assert not J._by_message(_sim(document), {**row, "channel": "board"})
+    assert "by message" in J._by_message(_sim(document), {**row, "keeper_ids": ["npc:elsewhere"]})[0]
+
+
+def test_a_masters_hunt_from_a_broker_with_no_rooms_is_told_and_paid() -> None:
+    """The playtest: once a book reached by message listed the hunt for a region's master, the campaign no longer
+    opened (every read of it was a server error)."""
+    from app.apps.rpg.rules.brokers import jobs
+
+    document = _document()
+    row = {**W.broker(_sim(document), GUILD), "location_ids": []}
+    keeper = next(iter(W.keepers(row)))
+    built = jobs.build(_sim(document), row, {"id": "master:creature:echo-wolf:1", "source": "master", "level": 3,
+                                             "facts": {"creature_id": "creature:echo-wolf", "name": "Echo Wolf"}},
+                       "job:1", "quest:1", keeper)
+    assert isinstance(built, tuple) and built[0]["steps"][0]["summary"] == "Defeat Echo Wolf"

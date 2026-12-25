@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_list as _l
+from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.rules.word import state as S
 from app.apps.rpg.rules.word import travel as T
 
@@ -31,9 +32,10 @@ def due(simulation: Mapping[str, Any], here: str, *, turn_key: str) -> dict[str,
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
     from app.apps.rpg.rules.settings import amount
     from app.apps.rpg.rules.word.records import day_of
+    from app.apps.rpg.rules.intrigue.state import worn
     from app.apps.rpg.rules.word.reputation import reputation
 
-    if not S.words(simulation):
+    if not S.words(simulation) or worn(simulation):  # nobody knows them for the one talked of (stealth, 9)
         return None
     day = day_of(simulation)
     last = last_met(simulation)
@@ -51,6 +53,7 @@ def due(simulation: Mapping[str, Any], here: str, *, turn_key: str) -> dict[str,
     return {"card_id": f"challenger:{day}", "kind": "hostile", "challenger": True, "title": "A challenger",
             "told": "Someone steps into the road ahead. They have heard of you, and want to know if it is true.",
             "strangers": [{"name": "The challenger", "calling": "a fighter with something to prove",
+                           "pronouns": pronouns.seeded(f"challenger|{here}|{turn_key}"),
                            "line": "So you're the one they talk about. Show me."}]}
 
 

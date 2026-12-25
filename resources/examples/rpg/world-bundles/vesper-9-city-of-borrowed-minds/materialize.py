@@ -148,8 +148,10 @@ def _payload(source_dir: Path) -> dict[str, Any]:
     }
     # The author's own additions (lore-additions.json: people and things the catalogue lacks) and how the world plays
     # (play-sections.json: the world editor's draft, written into the revision when the world is published).
-    additions = _read_json(source_dir / "lore-additions.json").get("topics", {})
-    amend = _read_json(source_dir / "lore-additions.json").get("amend", {})
+    lore = _read_json(source_dir / "lore-additions.json")
+    additions, amend = lore.get("topics", {}), lore.get("amend", {})
+    if lore.get("cover"):  # its scene where a world is chosen (opening-screen.md, 6)
+        metadata["cover"] = lore["cover"]
     sections = _read_json(source_dir / "play-sections.json")
     # What the world's facts change (fact-effects.json), the main story's epic fact among them (main-story.md, 2b).
     effects = _read_json(source_dir / "fact-effects.json").get("fact_effects", [])
@@ -163,6 +165,9 @@ def _payload(source_dir: Path) -> dict[str, Any]:
     story = _read_json(source_dir / "main-story.json")  # the author's main story (main-story.md, Q-99)
     if story:
         metadata["main_story"] = story
+    atlas = _read_json(source_dir / "map-atlas.json")  # what each place is on the map: which are towns (maps.md)
+    if atlas:
+        metadata["map_atlas"] = atlas
     # What a player knows at the start (known-at-start.json): the rest stays game-master canon until play reveals it.
     known_at_start = _read_json(source_dir / "known-at-start.json").get("topics", {})
     topics: list[dict[str, Any]] = []
@@ -219,7 +224,7 @@ def build_bundle(source_dir: Path) -> bytes:
     world_bytes = _canonical(payload)
     manifest = {
         "format": "omnix_rpg_world_bundle",
-        "version": 4,  # its things name their prices: an older install refuses it rather than dropping them
+        "version": 8,  # it has old stories, texts and a hidden place: an older install refuses it rather than dropping the marks and showing the place
         "exported_at": EXPORTED_AT,
         "source_world_id": payload["world"]["id"],
         "data_path": "world.json",
