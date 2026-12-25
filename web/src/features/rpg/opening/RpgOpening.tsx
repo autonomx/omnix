@@ -26,8 +26,8 @@ type OpeningPage = 'title' | 'quick' | 'all' | 'worlds' | 'new' | 'own-hero';
 
 /** How often a tab renews that its campaign is in front of the player: a long read isn't an absence. */
 const SEEN_EVERY_MS = 30_000;
-/** The scene in front of the play screen fades this long; RpgOpening.css has the same time. */
-const FADE_MS = 1_300;
+/** When the scene in front of the play screen has faded and goes: just after RpgOpening.css's fade (--motion-scene). */
+const FADE_MS = 1_000;
 
 /** Visits to the title so far, over every mount: an answer kept from an earlier one has a last played of before the play. */
 let visits = 0;

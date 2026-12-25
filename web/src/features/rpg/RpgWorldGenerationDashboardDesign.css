@@ -465,7 +465,7 @@
 
   @media (prefers-reduced-motion: no-preference) {
     :root:not(.omnix-reduce-motion) .rpg-generation-row-progress.is-indeterminate i {
-      animation: rpg-generation-pulse 1.4s var(--motion-ease-drift) infinite alternate;
+      animation: rpg-generation-pulse calc(var(--motion-scene) * 1.5) var(--motion-ease-drift) infinite alternate;
     }
   }
 

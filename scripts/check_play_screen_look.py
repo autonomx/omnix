@@ -86,16 +86,20 @@ def _flush(found: list[Declaration], path: Path, buffer: str, stack: list[str], 
     found.append(Declaration(path, line, prop.strip().lower(), value.strip(), tuple(stack)))
 
 
+def _split_list(value: str) -> list[str]:
+    """A list at its own commas, not at those inside a function: ``:is(a, b) c, d`` is two selectors."""
+    return re.split(r",(?![^(]*\))", value)
+
+
 def gated(declaration: Declaration) -> bool:
     if GATE not in declaration.preludes:
         return False
     selector = declaration.preludes[-1]
-    return all(part.strip().startswith(GATE_SELECTOR) for part in selector.split(","))
+    return all(part.strip().startswith(GATE_SELECTOR) for part in _split_list(selector))
 
 
 def _transition_properties(value: str) -> list[str]:
-    parts = re.split(r",(?![^(]*\))", value)
-    return [part.strip().split()[0] for part in parts if part.strip()]
+    return [part.strip().split()[0] for part in _split_list(value) if part.strip()]
 
 
 def stylesheets() -> list[Path]:
@@ -155,7 +159,7 @@ def unguarded_app_theme_selectors(names: tuple[str, ...] = GLOBAL_SHEETS) -> lis
     for name in names:
         path = WEB / name
         for selector in re.findall(r"[^{};]+(?=\{)", _strip_comments(path.read_text(encoding="utf-8"))):
-            for part in re.split(r",(?![^(]*\))", selector):
+            for part in _split_list(selector):
                 text = " ".join(part.split())
                 match = _APP_THEME.match(text)
                 if match and _PLAIN_ELEMENT.match(text[match.end():].strip()) and OWN_THEME not in text:

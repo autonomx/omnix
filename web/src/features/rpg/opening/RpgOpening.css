@@ -336,19 +336,17 @@
     .rpg-opening .rpg-opening-campaign.rpg-opening-cover { height: 148px; }
   }
 
-  .rpg-opening-stage .rpg-opening { transition: opacity .3s ease-out; }
-
   @media (prefers-reduced-motion: no-preference) {
-    :root:not(.omnix-reduce-motion) .rpg-opening-stage .rpg-opening { transition: opacity 1.2s ease-in; }
-    :root:not(.omnix-reduce-motion) :is(.rpg-opening-gold, .rpg-opening-tile) { transition: translate .12s, filter .15s; }
-    :root:not(.omnix-reduce-motion) .rpg-opening-front { animation: rpg-opening-rise .8s cubic-bezier(.2, .8, .2, 1); }
+    :root:not(.omnix-reduce-motion) .rpg-opening-stage .rpg-opening { transition: opacity var(--motion-scene) var(--motion-ease-drift); }
+    :root:not(.omnix-reduce-motion) :is(.rpg-opening-gold, .rpg-opening-tile) { transition: translate var(--motion-instant) var(--motion-ease-snap), filter var(--motion-quick) var(--motion-ease-settle); }
+    :root:not(.omnix-reduce-motion) .rpg-opening-front { animation: rpg-opening-rise var(--motion-scene) var(--motion-ease-settle); }
     :root:not(.omnix-reduce-motion) .rpg-opening-tilt {
-      transform-style: preserve-3d; transition: transform .25s ease-out;
+      transform-style: preserve-3d; transition: transform var(--motion-move) var(--motion-ease-settle);
       transform: perspective(900px) translateY(var(--up, 0)) rotateX(calc(var(--ty, 0) * -9deg)) rotateY(calc(var(--tx, 0) * 11deg));
     }
     :root:not(.omnix-reduce-motion) .rpg-opening-tilt:hover { --up: -8px; }
-    :root:not(.omnix-reduce-motion) .rpg-opening-tilt .rpg-opening-bust { transition: transform .25s ease-out; transform: translate3d(calc(var(--tx, 0) * 5px), 0, 46px); }
-    :root:not(.omnix-reduce-motion) :is(.rpg-opening.is-entering, .rpg-opening.is-fading) .rpg-opening-content { opacity: 0; transition: opacity .5s .5s; }
+    :root:not(.omnix-reduce-motion) .rpg-opening-tilt .rpg-opening-bust { transition: transform var(--motion-move) var(--motion-ease-settle); transform: translate3d(calc(var(--tx, 0) * 5px), 0, 46px); }
+    :root:not(.omnix-reduce-motion) :is(.rpg-opening.is-entering, .rpg-opening.is-fading) .rpg-opening-content { opacity: 0; transition: opacity var(--motion-beat) var(--motion-ease-drift) var(--motion-beat); }
     @keyframes rpg-opening-rise { from { opacity: 0; transform: translateY(26px); } }
   }
   @media (pointer: coarse) {
