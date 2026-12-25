@@ -22,7 +22,8 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     WorkDone,
 )
-from app.apps.rpg.rules.economy import figures as F, livelihood, market_trade, quotes, works as W
+from app.apps.rpg.rules.crafts import trades
+from app.apps.rpg.rules.economy import carrying, figures as F, livelihood, market_trade, quotes, works as W
 from app.apps.rpg.rules.economy.currency import read, say
 from app.apps.rpg.rules.places import condition as C, grounds, works
 from app.apps.rpg.rules.places.authored import place_row
@@ -266,11 +267,12 @@ def _good(simulation: Mapping[str, Any], row: Mapping[str, Any], item: Mapping[s
     """The good a thing in the pack is, its group and its worth to the work; all empty when no work uses it."""
     from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 
-    model, good = market_trade.model_of(simulation), definition_id_of(item)
-    group = _s(_d(_d(model.get("goods")).get(good)).get("group"))
+    good = definition_id_of(item)
+    traded = carrying.good_of(simulation, good)  # what no market of the world trades may still be gathered and built with
+    group = _s(traded.get("group"))
     if group not in W.GROUPS:
         return "", "", 0
-    price = _int(_d(_d(row.get("base")).get(group)).get(good)) or quotes.base(model, good)
+    price = _int(_d(_d(row.get("base")).get(group)).get(good)) or _int(traded.get("base"))
     return (good, group, price) if price > 0 else ("", "", 0)
 
 
@@ -497,7 +499,7 @@ def labour(simulation: Mapping[str, Any], work_id: str, hours: int | None, *, un
                             (Card("Work for nothing", f"I work on {name} for nothing.", f"{WORK}{work_id}",
                                   slots=(("unpaid", True),)),))
     span = max(1, min(hours or F.OPENING_HOURS, most))
-    rate, roll, rolled = livelihood.went(simulation, work_id, turn_key)
+    rate, roll, rolled = livelihood.went(simulation, work_id, turn_key, *trades.builders_term(simulation))
     done = min(room, F.half_up(span * rate, F.K)) if rate > F.K else span
     # never more than the work's own wage for what was done; what is no whole coin, or isn't in the account, waits for
     # the next hours
@@ -519,7 +521,9 @@ def labour(simulation: Mapping[str, Any], work_id: str, hours: int | None, *, un
                       worth=done * _int(row.get("wage")) // (W.HOURS * F.K) if free else 0, rest=rest)]
     if paid:
         changes.append(PurseChanged(delta_copper=paid, reason=f"worked on {name}", counterparty=work_id))
-    return Outcome(changes, lines, span * 60, rolls=(rolled,))
+    if (learned := trades.built(simulation, span)).change:
+        changes.append(learned.change)
+    return Outcome(changes, [*lines, *learned.lines], span * 60, rolls=(rolled,))
 
 
 __all__ = ["Card", "GIVE", "MEND", "Outcome", "PREFIX", "STOP", "WORK", "act", "amount_of", "at_hand", "building_here",

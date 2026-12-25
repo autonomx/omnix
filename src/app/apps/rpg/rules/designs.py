@@ -138,8 +138,10 @@ def _choice(value: Any, allowed: tuple[str, ...] | set[str], what: str) -> tuple
 def designed_type(simulation: Mapping[str, Any], region_id: str, entry_id: str, name: str, text: str,
                   play: Mapping[str, Any], *, master: bool = False) -> tuple[dict[str, Any], str]:
     """A designed creature type as a stored definition, or why it is refused (section 13's checks)."""
+    from app.apps.rpg.rules.combat.distance import PACES, SIZE_WORDS, ranged_foe
+    from app.apps.rpg.rules.combat.habits import HABITS
     from app.apps.rpg.rules.creature_kinds import (ARCHETYPES, KINDS, derived_archetype, derived_kind,
-                                                   numbers_at, usual_habitats)
+                                                   matched_kind, numbers_at, usual_habitats)
     from app.apps.rpg.rules.ecology import GROUPS, SITE_KINDS, TERRAINS, derived_group, derived_habitats, hero_level
 
     if not region_id or not _places(simulation, region_id):
@@ -154,7 +156,8 @@ def designed_type(simulation: Mapping[str, Any], region_id: str, entry_id: str, 
                                             *drop_names.values())):
         return {}, "its words name a number: code makes every number"
     chosen: dict[str, str] = {}
-    for field, allowed in (("kind", KINDS), ("archetype", ARCHETYPES), ("group", GROUPS), ("behaviour", BEHAVIOURS)):
+    for field, allowed in (("kind", KINDS), ("archetype", ARCHETYPES), ("group", GROUPS), ("behaviour", BEHAVIOURS),
+                           ("moves", HABITS), ("size", tuple(SIZE_WORDS)), ("pace", PACES)):
         chosen[field], why = _choice(play.get(field), allowed, field)
         if why:
             return {}, why
@@ -171,6 +174,7 @@ def designed_type(simulation: Mapping[str, Any], region_id: str, entry_id: str, 
     resists = [_s(word).casefold() for word in _l(play.get("resists"))[:3] if _s(word).strip()]
     if any(word not in materials for word in resists):
         return {}, "it resists a material the world's weapons are not made of"
+    told = bool(kind or matched_kind(name, traits))  # not only a beast because no word fits (living-nature.md, 5.1)
     kind = kind or derived_kind(name, traits)
     if not terrains and not site_kinds:  # none chosen: its words', else its kind's usual ones
         found = derived_habitats(name, traits, text)
@@ -204,9 +208,18 @@ def designed_type(simulation: Mapping[str, Any], region_id: str, entry_id: str, 
                      "site_kinds": [word for word in SITE_KINDS if word in site_kinds]},
         "regions": [region_id], "behaviour": behaviour or "fights", "morale_threshold": 35, "loot": [],
         "resists": resists, "source": "game_master"}
+    if told:
+        definition["kind_told"] = True
     definition["group"] = "solitary" if master else group or derived_group(definition)
     if weight_word and not master:
         definition["encounter_weight"] = WEIGHT_WORDS[weight_word]
+    # How it fights on the map (fight-tactics.md, 13); nobody keeps away without a shot, and it fights by its archetype.
+    if chosen["moves"] and (chosen["moves"] != "keep_away" or ranged_foe(definition)):
+        definition["moves"] = chosen["moves"]
+    if chosen["size"]:
+        definition["size"] = SIZE_WORDS[chosen["size"]]
+    if chosen["pace"]:
+        definition["pace"] = chosen["pace"]
     if weakness:
         definition["weakness"] = weakness
         definition["vulnerabilities"] = [{"trigger_tag": weakness, "aliases": [], "condition": "stunned",

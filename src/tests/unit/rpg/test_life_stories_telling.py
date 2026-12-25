@@ -96,7 +96,7 @@ def test_what_an_earlier_chapter_had_open_and_is_over_is_said_to_be_over() -> No
     assert briefs.brief_of(simulation, story, paid).data["NO_LONGER_OPEN"] == gone
     for unsure in ({"open": [{"id": f"x{at}", "what": "cell"} for at in range(3)]}, {"open": [], "end": "moved"}):
         assert "NO_LONGER_OPEN" not in briefs.brief_of(simulation, story, {**paid, **unsure}).data
-    waiting = {**story, "events": [{**over, "named": True}]}  # learned, and left for the next chapter
+    waiting = {**story, "events": [{**over, "named": True, "clear": True}]}  # learned, and left for the next chapter
     assert briefs.brief_of(simulation, waiting, {**row, "open": []}).data["NO_LONGER_OPEN"] == gone
 
 
@@ -267,12 +267,51 @@ def test_the_last_chapter_of_one_that_is_over_is_written_like_the_others() -> No
     document, _ = _turn(_written(_following())[0], c.TroubleSettled(trouble_id=OWES, how="paid", day=5), on=5)
     document, _ = _turn(document, _heard(OWES, TOMAS, "over", 6, instead=(OWES,)), on=6)
     brief, story, _ = _brief(document)
-    assert brief.data["CHAPTER"]["last"] and brief.data["LOOK_BACK"].startswith("Looking back")
+    assert brief.data["CHAPTER"]["last"] and set(brief.data["ANSWERS"]) == {"where", "changed", "open", "part"}
     assert story["earlier"] and "What Orik Stonewake owed is paid." in brief.data["HAPPENED"][0]["lines"]
-    draft = {"title": "Paid", "text": "What Orik owed Liora is paid. Nothing of it is left open, and it went its way "
-                                      "without you.", "concern": "", "goal": "", "turns_on": ""}
+    draft = {"title": "Paid", "text": "Orik works where he did. What he owed Liora is paid. Nothing of it is left "
+                                      "open. You knew of it, and let it be.", "concern": "", "goal": "", "turns_on": "",
+             "answers": {"where": [1], "changed": [2], "open": [3], "part": [4]}}
+    assert telling.unanswered(brief, draft) == []
+    assert telling.unanswered(brief, {**draft, "answers": {"where": [1], "changed": [9], "open": [], "part": [True]}}
+                              ) == ["changed", "open", "part"]
     told = turns.book_of(_sim(_folded(document, _payload(document, draft))))[B.OVER][-1]
-    assert told["last"]["title"] == "Paid" and "earlier" not in told
+    assert told["last"]["title"] == "Paid" and "earlier" not in told and "missing" not in told["last"]
+
+
+def _over() -> dict:
+    document, _ = _turn(_written(_following())[0], c.TroubleSettled(trouble_id=OWES, how="paid", day=5), on=5)
+    return _turn(document, _heard(OWES, TOMAS, "over", 6, instead=(OWES,)), on=6)[0]
+
+
+LAST = {"title": "Paid", "text": "Orik works where he did. What he owed Liora is paid. Nothing of it is left open. You "
+                                 "knew of it, and let it be.", "concern": "", "goal": "", "turns_on": ""}
+
+
+def test_codes_own_last_chapter_answers_from_the_whole_story_as_the_brief_does() -> None:
+    brief, story, row = _brief(_over())
+    text = telling.plainly(_over()["simulation_state"], story, row).text
+    assert "chapters" not in story, "one that is over keeps its last alone"
+    assert brief.data["ANSWERS"]["open"] == ["Nothing of it is left open."]
+    assert all(line in text for lines in brief.data["ANSWERS"].values() for line in lines)
+
+
+def test_a_last_chapter_that_leaves_a_question_out_is_asked_for_again_and_told_which(monkeypatch, stored) -> None:
+    model = _Model({**LAST, "answers": {"where": [1], "changed": [2]}}, FINE,
+                   {**LAST, "answers": {"where": [1], "changed": [2], "open": [3], "part": [4]}}, FINE)
+    _ask(monkeypatch, model, _over())
+    asked_again = next(one for one in model.asked[1:] if '"PREVIOUS"' in one)
+    assert "it doesn't say what is still open, what the hero had to do with it" in asked_again
+    assert "missing" not in stored[0]["payload"]["chapter"]
+
+
+def test_one_that_never_says_everything_is_told_with_what_it_left_out_in_codes_words(monkeypatch, stored) -> None:
+    lacks = {**LAST, "answers": {"where": [1], "changed": [2], "open": [3]}}
+    document = _over()
+    _ask(monkeypatch, _Model(lacks, FINE, lacks, FINE, lacks, FINE), document)
+    assert stored[0]["payload"]["chapter"]["missing"] == ["part"]
+    last = turns.book_of(_sim(_folded(document, stored[0]["payload"])))[B.OVER][-1]["last"]
+    assert last["title"] == "Paid" and last["missing"] == ["part"]
 
 
 # -- the job -----------------------------------------------------------------------------------------------------------

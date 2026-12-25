@@ -8,13 +8,15 @@ from collections.abc import Collection, Mapping
 from dataclasses import replace
 from typing import Any
 
+from app.apps.rpg.foundation.safe_values import safe_dict as _d
+from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.health.asked import asked_of_healers, asked_of_sickness
 from app.apps.rpg.rules.health.healers import is_healer
 from app.apps.rpg.rules.hero_knowledge import asked_of_places
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneView
 from app.apps.rpg.rules.rumours import asked_of_news
 from app.apps.rpg.rules.undertakings.moves import is_asking
-from app.apps.rpg.session.turn.naming import put_to_here
+from app.apps.rpg.session.turn.naming import called as called_here, put_to_here, spoken_names, words_of
 
 
 def asked_of_no_one(readings: list[IntentCandidate], text: str, *, sure: float, called: bool = False) -> IntentCandidate | None:
@@ -63,7 +65,8 @@ _CARE_OF_ME = (  # what a healer is asked to do for the hero, by the words that 
 def care_asked(simulation: Mapping[str, Any], scene: SceneView, readings: list[IntentCandidate], text: str, *,
                sure: float) -> list[IntentCandidate]:
     """A healer here asked to care for the hero ("I ask Brother Static to examine me"): read so, unsure and with the
-    healer as the patient, it was a try at which nothing came of it."""
+    healer as the patient, it was a try at which nothing came of it. A companion told to look after the hero is asked too."""
+    readings = companion_care(simulation, readings, text, sure=sure)
     first = readings[0] if readings else None
     healers = {entity.entity_id for entity in scene.entities if entity.kind == "person" and entity.here
                and is_healer(simulation, entity.entity_id)}
@@ -79,6 +82,31 @@ def care_asked(simulation: Mapping[str, Any], scene: SceneView, readings: list[I
     healer = first.second_target_id if first.second_target_id in healers else first.target_id
     return [replace(first, target_id=None, target_kind=None, second_target_id=healer, asks=False,
                     confidence=max(sure, first.confidence)), *readings[1:]]
+
+
+_LOOK_AFTER_ME = re.compile(r"\b(?:look after|take care of|care for|tend(?: to)?|nurse|treat|heal|see to)\s+(?:me\b|my\b)|"
+                            r"\b(?:patch|fix) me up\b", re.IGNORECASE)
+
+
+def companion_care(simulation: Mapping[str, Any], readings: list[IntentCandidate], text: str, *, sure: float
+                   ) -> list[IntentCandidate]:
+    """A companion asked to look after the hero, who is ill or hurt ("Ines, look after me"): care that is asked of them.
+    Read as an order to stand guard, one who is no healer stood guard and the sick hero was told nothing of it."""
+    from app.apps.rpg.rules.health.effects import HERO
+    from app.apps.rpg.rules.health.talk import hurts, shows
+
+    first = readings[0] if readings else None
+    if _d(_sections.combat_state_of(simulation)).get("active") is True:
+        return readings  # in a fight it is their guard that is asked for
+    if first is None or first.family != "order" or first.slots.order != "guard" or not first.target_id \
+            or first.second_target_id not in {None, "", HERO} or not _LOOK_AFTER_ME.search(text):
+        return readings
+    ill, hurt = shows(simulation, HERO), hurts(simulation, HERO)
+    if not ill and not hurt:
+        return readings
+    return [replace(first, family="treat", target_id=None, target_kind=None, second_target_id=first.target_id, asks=False,
+                    confidence=max(sure, first.confidence), slots=ReadingSlots(treatment="nurse" if ill else "dress")),
+            *readings[1:]]
 
 
 def own_care(scene: SceneView, readings: list[IntentCandidate], text: str) -> list[IntentCandidate]:
@@ -160,7 +188,7 @@ def named_care(simulation: Mapping[str, Any], scene: SceneView, readings: list[I
         return readings
     people = _said_here(scene, text)
     healers = [entity.entity_id for entity in people if is_healer(simulation, entity.entity_id)]
-    hurt = [entity.entity_id for entity in people if entity.entity_id not in healers]
+    hurt = [entity.entity_id for entity in people if entity.entity_id not in {*healers, first.second_target_id}]
     if len(hurt) != 1 or first.target_id == hurt[0] and first.confidence >= sure:
         return readings
     by = first.second_target_id if first.second_target_id in healers else healers[0] if len(healers) == 1 else None
@@ -260,5 +288,26 @@ def standing(readings: list[IntentCandidate], here: Collection[str], *, line_ask
     return [reading for reading in readings if stands(reading)]
 
 
+def said_to_them(readings: list[IntentCandidate], scene: SceneView, text: str, *, sure: float) -> list[IntentCandidate]:
+    """The readings of a line that names somebody here, whom it is said to. "Juno, who are you?" was read as a wish put
+    to the storyteller, and told where such wishes go: a question that calls somebody by name is theirs. "Talk to Juno",
+    read as just that but unsure, was a line the game couldn't make out: the one reading there is, of talking to
+    somebody the line itself names, is what it means."""
+    first = readings[0] if readings else None
+    if first is None:
+        return readings
+    if first.family == "status" and "storyteller" in first.slots.status and text.rstrip(" \"\u201d").endswith("?") and (
+            hearer := called_here(scene, text)):
+        return [IntentCandidate(family="talk", target_id=hearer, target_kind="person", asks=True,
+                                confidence=max(sure, first.confidence), reason="model_reading")]
+    if first.family == "talk" and len(readings) == 1 and first.confidence < sure:
+        said = f" {words_of(text)} "
+        spoken = scene.entity(first.target_id or "")
+        if spoken is not None and spoken.here and any(
+                (name := words_of(row)) and f" {name} " in said for row in spoken_names(spoken)):
+            return [replace(first, confidence=sure)]
+    return readings
+
+
 __all__ = ["asked_of_no_one", "care_asked", "companion_health", "fee_asked", "named_care", "no_such_place",
-           "on_the_way", "own_care", "remedy_held", "slept_rough", "standing"]
+           "on_the_way", "own_care", "remedy_held", "said_to_them", "slept_rough", "standing"]

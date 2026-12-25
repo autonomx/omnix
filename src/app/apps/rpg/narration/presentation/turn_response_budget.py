@@ -205,7 +205,9 @@ def _around_you_without_lines(value: Any) -> dict[str, Any]:
         return {}
     threads = [{key: item for key, item in _dict(thread).items() if key != "lines"}
                for thread in (strip.get("threads") or ())[:6] if isinstance(thread, dict)]
-    return {"shown": strip.get("shown") is True, "threads": threads, "lines_dropped": True}
+    signs = [str(line)[:200] for line in (strip.get("signs") or ())[:3]]
+    return {"shown": strip.get("shown") is True, "threads": threads, "lines_dropped": True,
+            **({"signs": signs} if signs else {})}
 
 
 def _compact_outcome(value: Any) -> dict[str, Any]:

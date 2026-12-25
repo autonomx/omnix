@@ -154,7 +154,7 @@ NODES = [
     node("web_contracts", "Web contracts", "edge",
          "Pydantic shapes of what the web client reads from the RPG and Hermes routes (responses=documented(...)); "
          "the gateway OpenAPI export feeds web/src/api/generated and features/rpg/api/generated.ts.",
-         [A + "edge/api/web_contracts*", A + "edge/api/route_contracts.py", A + "edge/api/hermes_web_contracts.py"],
+         [A + "edge/api/web_contracts*", A + "edge/api/route_contracts.py", A + "edge/api/grid_contracts.py", A + "edge/api/hermes_web_contracts.py"],
          key_files=[A + "edge/api/web_contracts.py"]),
     node("hermes", "Hermes (RPG)", "edge",
          "The hermes feature: suggestions, plans, approved commands and sequences for a campaign, checked by a "
@@ -426,13 +426,17 @@ NODES = [
          "Code-drawn maps from a world's atlas and geography (world, regions, towns, interiors, sites, wayside "
          "grounds), session-scoped map definitions from the world graph, grid map instances and their events, map "
          "actions, observers and fog, overlays; a hidden place laid on the finished map at its find, moving nothing "
-         "(map_hidden.py); the ground a fight stands on: ways and their price, reach, cover and "
-         "foes' walks (tactical_field.py).",
-         [A + "world/map_*", A + "world/tactical_spatial.py", A + "world/tactical_field.py", A + "world/grid_runtime_performance*", A + "world/persistence/"],
+         "(map_hidden.py); the ground a fight stands on: who has which square and who comes on "
+         "(tactical_entry.py), ways and their price, reach and cover (tactical_ground.py), what powers left lying there (tactical_leavings.py), everyone else's walks "
+         "(tactical_walks.py), where a companion may be sent and what they walk for (tactical_members.py), and the "
+         "hero's own (tactical_field.py).",
+         [A + "world/map_*", A + "world/tactical_*", A + "world/grid_runtime_performance*", A + "world/persistence/"],
          key_files=[A + "world/map_world_integration.py", A + "world/map_drawn.py", A + "world/map_atlas.py",
                     A + "world/map_instance_runtime.py", A + "world/map_actions.py", A + "world/tactical_spatial.py"],
-         tests=["src/tests/unit/rpg/test_drawn_maps.py", "src/tests/unit/rpg/test_interior_grid.py"],
-         docs=["docs/rpg/design/maps.md"]),
+         tests=["src/tests/unit/rpg/test_drawn_maps.py", "src/tests/unit/rpg/test_interior_grid.py",
+                "src/tests/unit/rpg/test_fight_on_the_grid.py", "src/tests/unit/rpg/test_fight_squares.py",
+                "src/tests/unit/rpg/test_grid_orders.py"],
+         docs=["docs/rpg/design/maps.md", "docs/rpg/design/fight-tactics.md"]),
     node("environment", "Time, weather & seasons", "world",
          "The one in-game clock (the simulation's environment) and its narration guardrails; the weather as rules "
          "(rules/environment: calendar, climates, fronts, terrain memory, long-horizon signals, the timeline and "
@@ -691,10 +695,14 @@ EDGE_ROWS = [
     ("maps", "repositories", "sql", "map instances, interior designs, observers"),
     ("rules_core", "state", "uses", "StateChange values"),
     ("combat", "state", "uses", "StateChange values"),
+    ("combat", "nature", "calls", "where a creature lives today, and in any season; the hero's animal in a fight"),
     ("economy", "state", "uses", "StateChange values"),
     ("economy", "crafts", "calls", "the craft mechanic: make, take apart, study, a lesson, a pattern"),
     ("crafts", "economy", "uses", "stations and rents, prices, the world's sellers"),
     ("crafts", "state", "uses", "the crafts part and its changes"),
+    ("leisure", "state", "uses", "the leisure part and its changes"),
+    ("leisure", "economy", "uses", "what an hour's work pays, the accounts coin moves to and from"),
+    ("leisure", "crime", "calls", "a sitting cheated at: who notices, the act, the answer"),
     ("crime", "state", "uses", "StateChange values"),
     ("politics", "state", "uses", "the politics section"),
     ("family", "state", "uses", "the family section and kinship"),

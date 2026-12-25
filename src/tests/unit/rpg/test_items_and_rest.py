@@ -192,20 +192,44 @@ def test_a_sleep_to_a_named_hour_lasts_until_it() -> None:
     campaign = _campaign(hp=20)
     campaign["simulation_state"]["environment"] = {"absolute_minutes": 17 * 60 + 50}
     assert rest(campaign["simulation_state"], "camp", 7).minutes == 13 * 60 + 10
-    assert rest(campaign["simulation_state"], "camp", 20).minutes == 480  # never less than a night's sleep
-    assert rest(campaign["simulation_state"], "camp", 17).minutes == 480  # nor nearly a day
 
 
-def test_a_sleep_by_day_is_told_as_one_and_says_when_it_ends() -> None:
-    """"I sleep until 8 tomorrow morning", said at eleven, rested "through the night" and woke them at seven that
-    evening, with not a word of it."""
+def _asked(at: int, how: str, hour: int):
+    """A sleep or a rest begun at minute ``at`` of the second day, to ``hour``: refused with no change and no time."""
     campaign = _campaign(hp=20)
-    campaign["simulation_state"]["environment"] = {"absolute_minutes": 1440 + 11 * 60}
-    said = " ".join(rest(campaign["simulation_state"], "camp", 8).lines)
-    assert "sleep the day away" in said and "You wake at 19:00, and can sleep no longer." in said
-    campaign["simulation_state"]["environment"] = {"absolute_minutes": 1440 + 21 * 60}
-    said = " ".join(rest(campaign["simulation_state"], "camp", 8).lines)
-    assert "through the night" in said and "You wake" not in said
+    campaign["simulation_state"]["environment"] = {"absolute_minutes": 1440 + at}
+    outcome = rest(campaign["simulation_state"], how, hour)
+    if outcome.refused:
+        assert not outcome.changes and outcome.minutes == 0 and outcome.offers
+        for offer in outcome.offers:  # what is offered is something the rule takes as offered, to the minute it says
+            if offer.act != "wait":
+                done = rest(campaign["simulation_state"], offer.act, offer.until_hour, offer.minutes)
+                assert not done.refused and (1440 + at + done.minutes) % 1440 == offer.ends, offer
+    return outcome
+
+
+def test_a_sleep_to_an_hour_too_far_off_is_refused_with_what_can_be_done() -> None:
+    """"I sleep until 8 tomorrow morning", said at eleven, slept the day away and woke them at seven that evening, and
+    said so only then."""
+    noon = _asked(12 * 60, "camp", 8)
+    assert noon.lines == ["08:00 is 20 hours away, and you can sleep no longer than 18 hours at once: you have not "
+                          "slept yet. You can sleep now and wake at 20:00, or wait until 21:00 and sleep until 08:00 "
+                          "from then."]
+    assert [(offer.act, offer.until_hour) for offer in noon.offers] == [("camp", None), ("wait", 21)]
+    evening = _asked(17 * 60 + 50, "camp", 17)  # nearly a whole day: waiting until nine still leaves twenty hours
+    assert [offer.act for offer in evening.offers] == ["camp"]
+    night = _asked(22 * 60, "camp", 8)
+    assert not night.refused and night.minutes == 600 and "through the night" in night.lines[0]
+
+
+def test_a_sleep_to_an_hour_too_near_is_refused_with_when_they_would_wake() -> None:
+    early = _asked(60, "sleep", 6)
+    assert early.lines == ["06:00 is only 5 hours away, and a night's sleep takes 8 hours: you have not slept yet. You "
+                           "can sleep and wake at 09:00, or only rest until 06:00."]
+    assert [(offer.act, offer.minutes) for offer in early.offers] == [("camp", 480), ("while", 300)]
+    late = _asked(22 * 60 + 16, "sleep", 6)
+    assert late.lines[0].startswith("06:00 is a little less than 8 hours away, and a night's sleep takes 8 hours")
+    assert [offer.act for offer in _asked(23 * 60, "sleep", 6).offers] == ["camp"]  # seven hours: no rest is that long
 
 
 def test_a_rest_of_a_named_length_lasts_that_long_wherever_it_is_taken() -> None:
@@ -229,5 +253,7 @@ def test_a_rest_to_a_named_hour_lasts_to_it_or_says_when_it_ends() -> None:
     simulation["environment"] = {"absolute_minutes": 1440 + 4 * 60 + 22}
     short = rest(simulation, "while", 8)
     assert short.minutes == 218 and short.kind == "while" and "You are up again" not in short.lines[0]
-    long = rest(simulation, "while", 14)
-    assert long.minutes == 360 and "You are up again at 10:22: longer than that takes a night's sleep." in long.lines[0]
+    long = _asked(4 * 60 + 22, "while", 14)
+    assert long.refused and "You can rest until 10:22, or sleep rough until 14:00." in long.lines[0]
+    assert [(offer.act, offer.until_hour) for offer in long.offers] == [("camp", 14), ("while", None)]
+    assert [offer.act for offer in _asked(12 * 60, "while", 8).offers] == ["while"]  # twenty hours: no sleep keeps it

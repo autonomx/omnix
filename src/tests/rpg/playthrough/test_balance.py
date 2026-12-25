@@ -9,6 +9,9 @@ on their world's tree (ability-trees.md) the starter world's win rate too (0.80 
 was a strict expected failure while a level's choice raised an attribute by 2 and use alone raised ranks, so a hero
 outgrew its bestiary (little between the town's rats and bandits and the northern pass's Icefang Wolves).
 A measure that leaves its band again goes into ``PENDING`` with its reason.
+
+The pace of the fights is judged on the fights of all the campaigns joined, after 100 turns and after 500
+(``scripts/rpg_balance_fights``): the rounds of ordinary ones, how many drag on, and a fixed set of boss fights.
 """
 from __future__ import annotations
 
@@ -23,20 +26,29 @@ pytestmark = POSTGRES
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts"))
 # Each world's measures outside their bands now, with the reason.
 PENDING: dict[str, dict[str, str]] = {
-    # 2026-12-22, for the owner. The simulated player used to ask the same person to join turn after turn, so its first
-    # hundred turns held two or three fights. It now fights about eight, at levels 1 and 2, and a third of them end with
-    # the foe running off, which the measure counts as not won (28 campaigns: 113 won, 74 got away, 30 lost or left, of
-    # 229). The rules before that day's changes give the same with the same player (0.487 of fights won, 0.493 after).
-    # Either a foe driven off counts as won, or Aurelia's wolves hold their ground longer, or the early band is lower.
-    "aurelia": {"after 100 turns, win_rate": "many early fights end with the wolf running off"},
+    # 2026-12-24, for the owner. The bands of the fights were met by no single number for a boss's health: at less than
+    # twice an ordinary foe's, Aurelia's bosses still last too long and the others' fall too soon.
+    "aurelia": {"after 100 turns, boss_rounds": "its creatures are sturdy for their level: a fixed boss takes 14 rounds",
+                "after 500 turns, boss_rounds": "the same: 15 rounds"},
+    "vesper": {"after 100 turns, past_10_share": "two armoured guardians, the Lockdown Warden and the Sludge Mender, stand a "
+                                                 "level or two over a new hero, whose pistol takes about 2 a shot off them",
+               "after 100 turns, past_20_share": "the same two",
+               "after 500 turns, past_20_share": "the same two: 1.3% of the fights so far, most of them the early ones",
+               "after 100 turns, boss_rounds": "at the edge: a fixed boss takes 13 rounds since main was merged, 12 before",
+               "after 500 turns, boss_rounds": "its strongest wild creatures are raised to level 5 at most, and the hero is "
+                                               "level 10: 6 rounds, and 7 or 8 from other starts",
+               "after 500 turns, level ": "a hero who does its quests, 17 by then, is level 10"},
 }
 
 
 def _outside(report: dict, world: str) -> list[str]:
     """The measures outside their bands, and EV-5's for Aurelia: later gear better than early gear."""
+    from rpg_balance_fights import missed
     from rpg_balance_sim import outside
 
     lines = list(outside(report))
+    for at, row in report.items():
+        lines += [f"after {at} turns, {line}" for line in missed(row["counted"], fixed_bosses=row["boss_set"])]
     if world == "aurelia" and not report[500]["gear"] > report[100]["gear"]:
         lines.append(f"later gear {report[500]['gear']} is no better than early gear {report[100]['gear']}")
     return lines
@@ -50,18 +62,16 @@ def _report(launch, world: str) -> dict:
     return typical(load_session(launch(world).session_id), turns=500)
 
 
-@pytest.mark.parametrize("world", ["aurelia", "starter"])
+@pytest.mark.parametrize("world", ["aurelia", "starter", "vesper"])
 def test_a_reasonable_player_stays_inside_the_progression_bands(launch, world) -> None:
+    """Strict: a pending measure that comes inside its band fails too, and leaves the pending list."""
     report = _report(launch, world)
-    broken = [line for line in _outside(report, world) if not any(key in line for key in PENDING.get(world, {}))]
-    assert broken == [], report
+    lines, pending = _outside(report, world), PENDING.get(world, {})
+    said = "\n".join(["outside their bands:", *lines, *(f"after {at} turns, a fixed boss: {row['boss_set']['boss_rounds']}"
+                                                      for at, row in report.items())])
+    print(said)
+    assert [line for line in lines if not any(key in line for key in pending)] == [], said
+    assert [key for key in pending if not any(key in line for line in lines)] == [], said
     assert report[500]["unplanned"] == 0  # every command the player gives, the pipeline plays
     if world == "aurelia":  # EV-5's bands: the purse rises and is spent, and later gear is better than early gear
         assert report[500]["spent"] > report[100]["spent"]  # later gear: in _outside
-
-
-@pytest.mark.parametrize("world", sorted(PENDING))
-def test_what_is_pending_is_still_outside_its_band(launch, world) -> None:
-    """Strict: when a pending measure comes inside its band, this fails, and it leaves the pending list."""
-    lines = _outside(_report(launch, world), world)
-    assert all(any(key in line for line in lines) for key in PENDING[world]), (PENDING[world], lines)

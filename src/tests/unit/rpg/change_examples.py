@@ -10,7 +10,9 @@ from app.apps.rpg.foundation.state.reducer import reduce
 
 from .craft_examples import craft_examples
 from .find_examples import find_examples
+from .leisure_examples import leisure_examples
 from .intrigue_examples import intrigue_examples
+from .nature_examples import nature_examples
 
 A_POWER = {"ability_id": "a:sting", "name": "Sting", "power": "spark", "told": {"harm": "sparks"}}
 
@@ -200,6 +202,7 @@ def _examples(doc: dict) -> list:
         (c.AttributesWorn(worn={"hunger": {"strength": 1}}), doc), (c.EffectGained(kind="well_fed", expires_at=9), doc),
         (c.EffectEnded(kind="well_fed"), reduce(doc, [c.EffectGained(kind="well_fed", expires_at=9)])[0]),
         (c.Foraged(location_id=here, day=1, kind="water"), doc), (c.WaterskinChanged(draughts=2), doc),
+        (c.SuppliesNoted(need="thirst", level="low"), doc),
         (c.MaximumsChanged(hp=95), doc),
         (c.QuestStatusChanged(quest_id="quest:voices-in-the-phone", status="active"), doc),
         (c.QuestPlaceReached(quest_id="quest:first-night-in-aurelia", location_id="location:aurelia:starfall-village"), doc),
@@ -272,6 +275,7 @@ def _examples(doc: dict) -> list:
         (c.RevisionRestored(source_revision=0, document=json.loads(json.dumps(doc))), joined),
         (c.QuestStepCompleted(quest_id="quest:voices-in-the-phone", stage=1, next_objective="Go on"), doc),
         (c.QuestProgressed(quest_id="quest:voices-in-the-phone", counts={"creature:echo-wolf": 1}), doc),
+        (c.QuestTimeHeld(quest_id="quest:voices-in-the-phone", minutes=90, chapter_minutes=60), doc),
         (c.QuestOffered(quest_id="quest:pressure:roads:1", npc_id=npc, quest={"title": "Roads", "status": "available"}),
          doc),
         (c.PressuresMoved(moves=[], runtime={"pressure_plan": {}}), doc),
@@ -335,6 +339,7 @@ def _examples(doc: dict) -> list:
         (c.FactEffectsAdded(quest_id="gm:c:story", effects=[{"when": {"quest:gm:c:story:ending": "e1"}}]), doc),
         (_peopled(here), doc),
         (c.PersonDeepened(npc_id="pop:00000000:wren"), reduce(doc, [_peopled(here)])[0]),
+        (c.PerkUsed(day=3), doc),
         (c.PointsSpent(kind="attribute", points=1, attribute="strength", value=12),
          reduce(doc, [c.LevelReached(level=2, xp=0, xp_to_next=200, unspent_points=2, points_gained=2)])[0]),
         (c.PointsRefunded(points=1, attributes={"strength": 11}), doc),
@@ -364,7 +369,9 @@ def _examples(doc: dict) -> list:
         *_undertakings_examples(doc, "npc:liora-fen"),  # one who sells nothing yet
         *craft_examples(doc, here, npc),
         *find_examples(doc, here, npc),
+        *leisure_examples(doc, here, npc),
         *intrigue_examples(doc, npc),
+        *nature_examples(doc),
         *_deep_quest_examples(),
     ]
 
@@ -497,6 +504,8 @@ def _burgle_examples(troubled: dict, npc: str, market: str, trouble: str) -> lis
         (c.WindowOpened(undertaking_id="undertaking:3:1", how="part", minute=6000), begun),
         (c.TieMoved(npc_id=npc, other_id=next(other for other in begun["simulation_state"]["world_model"]["npcs"]
                                               if other != npc), warmth=2, why="got_on", day=4), begun),
+        (c.PeaceMoved(npc_id=npc, other_id=next(other for other in begun["simulation_state"]["world_model"]["npcs"]
+                                                if other != npc), turn="refused", row={"again": 34}, day=4), begun),
         (c.MeetingsPlanned(day=4, meetings=[{"id": "meet:4:x:0", "reason": "drink", "who": sorted(
             [npc, next(other for other in begun["simulation_state"]["world_model"]["npcs"] if other != npc)]),
             "at": market, "from": 4 * 1440 + 1140, "to": 4 * 1440 + 1230, "seen": "having a drink"}]), begun),
@@ -581,6 +590,7 @@ def _home_examples(doc: dict, npc: str, tie: dict, tied: dict) -> list:
     return [
         (c.FamilyScene(scene={"kind": "home", "day": 4, "place": "loc:home", "children": [npc]}), doc),
         (c.ChildNamed(npc_id=child, name="Wren"), newborn),
+        (c.HelpGiven(npc_id=npc, what="meal", day=5), doc),
         (c.CarerSet(carer_id="carer:hand:s", carer=carer), doc),
         (c.CarerRemoved(carer_id="carer:hand:s", why="let_go", day=5), hired),
         (c.CarerPaid(carer_id="carer:hand:s", day=7, amount=6, paid=True), hired),

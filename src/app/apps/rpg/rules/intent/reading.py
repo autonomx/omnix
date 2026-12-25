@@ -20,11 +20,11 @@ Family = Literal[
     "take", "drop", "give", "use_item", "equip", "unequip", "manipulate", "rest", "wait", "quest",
     "practice", "party", "status", "order", "clarify", "ability", "check", "grow", "explore", "provision",
     "wayside", "pay", "work", "craft", "lend", "own", "steal", "law", "ride", "broker", "politics", "word",
-    "rite", "undertaking", "stealth", "treat", "settle", "build", "burn",
+    "rite", "undertaking", "stealth", "treat", "settle", "build", "burn", "attempt", "game", "animal",
 ]
 EntityKind = Literal["person", "creature", "item", "place", "offer", "quest", "skill", "group", "ability", "ask", "law",
                      "strongbox", "ward", "broker", "politics", "word", "rite", "undertaking", "stealth", "spot",
-                     "matter", "build"]
+                     "matter", "build", "animal"]
 
 # Families that change the campaign's state when carried out.
 STATEFUL_FAMILIES = frozenset(
@@ -135,6 +135,11 @@ class ReadingSlots(BaseModel):
     fight_move: Literal["", "close_in", "charge", "fall_back", "keep_striking", "step_clear", "reload"] = ""
     # The square of the map a power's burst is centred on, as "column,row" (powers.md, 4): a card's own, never read.
     square: str = Field(default="", max_length=12, pattern=r"^(\d+,\d+)?$")
+    # Which way a barrier runs from that square (fight-tactics.md, 12): a card's or a click's own, never read.
+    turned: Literal["", "across", "down"] = ""
+    # Where a companion told to stay is to stand in a fight on the map (fight-tactics.md, 8): one of the places the
+    # reading was offered, or "elsewhere" when the line names a place that is none of them. Code picks the square.
+    place: str = Field(default="", max_length=120)
     # The hero's answer to "Her or me" (party.md, 8), aimed at a member: keep them, or refuse to choose.
     ultimatum: Literal["", "keep", "refuse"] = ""
     # A romance with a person (party.md, 10), on a party reading aimed at them: the hero asks for more (to court them,
@@ -144,11 +149,13 @@ class ReadingSlots(BaseModel):
     # marriage ended, a home made with them or kept by them, a child asked of a partner, a child adopted or fostered.
     # Also: a child named (``kin_name``: the name as said), a paid carer hired or let go, a youth apprenticed (to the
     # second target), a blood price paid to an avenger, a spouse talked round, a child brought home, where a child yet
-    # to be born will live when a couple parts (``child_home``: with the hero, or ``child_away``: with the partner).
+    # to be born will live when a couple parts (``child_home``: with the hero, or ``child_away``: with the partner),
+    # food or a bed asked of somebody close to the hero (``meal``, ``bed``: code reads these, not the model).
     kin: Literal["", "wed", "end_marriage", "home", "keep_home", "child", "adopt", "foster", "name", "hire_carer",
                  "end_carer", "apprentice", "blood_price", "talk_round", "bring_home", "child_home",
-                 "child_away"] = ""
+                 "child_away", "meal", "bed"] = ""
     kin_name: str = Field(default="", max_length=60)
+    animal_name: str = Field(default="", max_length=60)  # what the line names the hero's animal (living-nature.md, 5.2)
     # Money (world-economy.md, 18 and 19): what the hero does with credit, with property, and the amount the line
     # names, as said ("50 silver"); code reads the amount in the world's money.
     finance: Literal["", "borrow", "repay", "lend", "give"] = ""
@@ -182,6 +189,12 @@ class ReadingSlots(BaseModel):
     trade: Literal["", "smithing", "carpentry", "weaving", "fine_work", "healing", "cooking", "masonry"] = ""
     # The carried material a line puts into the piece by name (5.3): "a cloak with the wyrm's scale".
     with_thing: str = Field(default="", alias="with", max_length=160)
+    # A game with somebody, or a festival's contest (leisure.md, 2): what is done, the game in the line's own words
+    # (``rules/leisure.game_named`` matches it to the world's), and whether the hero plainly says they cheat. The stake
+    # is ``money``.
+    play: Literal["", "play", "give_back", "enter", "take_part", "watch"] = ""
+    game: str = Field(default="", max_length=80)
+    cheat: bool = False
 
 
 NO_SLOTS = ReadingSlots()

@@ -53,7 +53,7 @@ MECHANIC_OWNERS = {
     "explore": "app.apps.rpg.rules.exploration",  # a search for what is hidden (EV-10)
     "provision": "app.apps.rpg.rules.survival",  # foraging, filling, boiling (needs.md)
     "ride": "app.apps.rpg.rules.ride_acts",  # a ride parked, taken back, filled or kept hired (travel-modes.md, 12)
-    "act": "app.apps.rpg.session.turn.resolution",  # a free action: no rule of the game decides it
+    "act": "app.apps.rpg.session.turn.unplayed",  # an attempt: no rule of the game decides it
     "settings": "app.apps.rpg.rules.settings",  # the campaign's settings, from the Settings panel (settings.md)
     "wayside": "app.apps.rpg.rules.wayside",  # the hero's choice about an encounter on the road (encounters.md)
     "story_arc": "app.apps.rpg.rules.arc.choices",  # a story thread's Retry, Let it go, Begin, Decline (main-story.md)
@@ -62,6 +62,7 @@ MECHANIC_OWNERS = {
     "undertaking": "app.apps.rpg.rules.undertakings.finding",  # listening closer to a plan (undertakings.md, 8)
     "work": "app.apps.rpg.rules.economy.livelihood",  # paid work for an employer here (world-economy.md, 13)
     "craft": "app.apps.rpg.rules.economy.crafting",  # an item made from trade goods (world-economy.md, 14)
+    "game": "app.apps.rpg.rules.leisure",  # a game, a stake given back, a festival's contest (leisure.md, 3)
     "lend": "app.apps.rpg.rules.economy.credit",  # borrowing, repaying, lending (world-economy.md, 18)
     "own": "app.apps.rpg.rules.economy.property",  # property, business and stakes (world-economy.md, 19)
     "steal": "app.apps.rpg.rules.crime.steal",  # a pocket or a stall (crime-and-law.md, 6 and 7)
@@ -75,6 +76,7 @@ MECHANIC_OWNERS = {
     "stealth": "app.apps.rpg.rules.intrigue.moves",  # guises, hiding, following, freeing (stealth-and-intrigue.md, 16)
     "treat": "app.apps.rpg.rules.health.treat",  # care by the hero's hands or a healer's (disease-and-medicine.md, 5)
     "spare": "app.apps.rpg.rules.combat.yielded",  # one who yielded, let go by choice (conduct-and-character.md, 3)
+    "animal": "app.apps.rpg.rules.nature.animals",  # a beast won with food, and the hero's own (living-nature.md, 5)
 }
 
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
@@ -92,6 +94,9 @@ TICK_OWNERS = ("app.apps.rpg.rules.routines",
                "app.apps.rpg.rules.health.day",  # illness, injuries and outbreaks (disease-and-medicine.md, 3 and 7)
                "app.apps.rpg.rules.places.works",  # fires, storms and the work on buildings (building-and-places.md, 6)
                "app.apps.rpg.rules.places.known",  # what the hero learned of the buildings (building-and-places.md, 3.5)
+               "app.apps.rpg.rules.nature.day",  # floods and wildfires, first in the day (living-nature.md, 4.2)
+               "app.apps.rpg.rules.nature.staying", "app.apps.rpg.rules.nature.news",  # what staying costs, and word of them (4.4)
+               "app.apps.rpg.rules.nature.animals",  # the hero's animal: its day, and where it is at the end (5.3)
                "app.apps.rpg.rules.later",  # facts whose day has come (delayed-consequences.md, 3)
                "app.apps.rpg.rules.character.day")  # who changes today, last of all (conduct-and-character.md, 6)
 
@@ -102,6 +107,7 @@ CONSEQUENCE_OWNERS = ("app.apps.rpg.rules.hero_knowledge", "app.apps.rpg.rules.d
                       # a look put to the hero by a law, and what that is to those who took them for it (the same, 7, 8)
                       "app.apps.rpg.rules.intrigue.tie", "app.apps.rpg.rules.intrigue.as_seen",
                       "app.apps.rpg.rules.exploration",
+                      "app.apps.rpg.rules.quest.held",  # a quest's time while a flood keeps the hero from it (living-nature.md, 4.4)
                       "app.apps.rpg.rules.people_memory",  # what people saw the hero do (memory.md)
                       "app.apps.rpg.rules.wayside",  # an encounter on the road ended (encounters.md)
                       "app.apps.rpg.rules.arc.turn",  # the story threads' acts, sleepers and stories (main-story.md)
@@ -219,7 +225,7 @@ CHANGE_WRITES = {
     "undertaking_ended": {"undertakings", "economy"}, "venture_opened": {"economy", "world"},
     "venture_closed": {"economy", "world"},
     "hotbar_changed": {"player"},
-    "check_resolved": {"player"},
+    "check_resolved": {"player"}, "perk_used": {"player"},
     "invention_added": {"world", "inventory"},  # an invented item may lie where the hero can pick it up (EV-0)
     "points_spent": {"player"},
     "points_refunded": {"player"},
@@ -294,12 +300,12 @@ def test_every_change_has_an_example_here() -> None:
     assert sorted({change.type for change, _ in _examples(_document())}) == sorted(CHANGE_TYPES)  # some have two
 
 
-EXAMPLES = len(_examples(_document()))  # some changes have two (every one is checked)
+EXAMPLES = _examples(_document())  # made once, for every case; some changes have two (every one is checked)
 
 
-@pytest.mark.parametrize("index", range(EXAMPLES))
+@pytest.mark.parametrize("index", range(len(EXAMPLES)))
 def test_each_change_writes_only_the_sections_it_owns(index: int) -> None:
-    change, base = _examples(_document())[index]
+    change, base = EXAMPLES[index]
     written = _written(change, base)
     assert "(no section)" not in written or "(no section)" in CHANGE_WRITES[change.type], (
         f"{change.type} writes a path no section owns")
@@ -338,7 +344,7 @@ HARMLESS = frozenset({
     "companion_levelled", "companion_ordered", "companion_paid", "companion_picked", "companion_returned",
     "companion_wage_missed", "conflict_resolved", "conflict_told", "conversation_ended", "decision_set_aside", "decision_delayed",
     "dialogue_exchanged", "encounter_advanced", "encounter_ended", "entry_met", "estate_settled", "kin_news_sent",
-    "care_changed", "child_expected", "closeness_changed", "marriage_asked", "milestone_reached",
+    "care_changed", "child_expected", "closeness_changed", "help_given", "marriage_asked", "milestone_reached",
     "word_passed", "goal_added", "group_member_added", "family_scene", "child_named", "carer_set", "carer_removed",
     "carer_paid", "apprenticed", "strain_counted", "match_made", "stall_kept",
     # a deep quest's (deep-quests.md): a line learnt, a person put out of reach by another change, a memory taken
@@ -366,6 +372,7 @@ HARMLESS = frozenset({
     # what became of people (conduct-and-character.md, sections 6 and 7): no child changes, and noting harms no one
     "character_changed", "character_noted", "companion_saw",
     "tie_moved",  # how two people feel toward each other moves; it harms no one (social-life.md, section 5)
+    "peace_moved",  # the hero between two people at odds, no child ever one of them (life-stories-next.md, section 4)
     "meetings_planned",  # no child is chosen for a meeting (social-life.md, section 4)
     "private_heard",  # nothing about a child is told, and no child tells (social-life.md, section 6)
     # what people want from life (npc-lives.md): never a minor's, and no child is taught or told of
@@ -377,6 +384,8 @@ HARMLESS = frozenset({
     "arrest_opened",  # the guards come for the hero at a place: it names no other person
     # a funeral attended and remembered (belief-and-culture.md, section 11): the dead and the kin who remember
     "funeral_attended", "funeral_remembered",
+    # a game, a stake back, a contest: those drawn are grown, and a child plays for nothing alone (leisure.md, 2)
+    "game_played", "stake_returned", "contest_entered", "contest_resolved",
     "pattern_learned",  # who taught the hero how a thing is made (professions.md, 4)
     "guise_looked", "taken_for", "hearing_set", "hearing_moved", "captive_told", "captive_freed", "captive_led", "captors_gone", "help_asked", "help_brought",  # what somebody makes of a look (stealth-and-intrigue.md): it is about the hero
 })

@@ -455,6 +455,18 @@
    ],
    "checks": [
     "deceive"
+   ],
+   "styles": [
+    {
+     "style_id": "straight_face",
+     "name": "The Straight Face",
+     "summary": "One story, told until it is true."
+    },
+    {
+     "style_id": "loose_end",
+     "name": "The Loose End",
+     "summary": "There is always a way out of a lie, if you left one."
+    }
    ]
   },
   {
@@ -643,6 +655,18 @@
    "checks": [
     "search",
     "notice"
+   ],
+   "styles": [
+    {
+     "style_id": "patient_eye",
+     "name": "The Patient Eye",
+     "summary": "What you miss once, you look for differently."
+    },
+    {
+     "style_id": "first_glance",
+     "name": "The First Glance",
+     "summary": "You know a room by the time the door has closed."
+    }
    ]
   },
   {
@@ -1020,6 +1044,38 @@
    "flavor_tags": []
   },
   {
+   "ability_id": "no_wasted_step",
+   "name": "No Wasted Step",
+   "icon": "⛰",
+   "description": "Up and over, while the others are still looking for a way round.",
+   "kind": "passive",
+   "path_id": "warrior",
+   "tier": 2,
+   "capability": "combat",
+   "power_source": "magic",
+   "purpose": "mobility",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "athletics",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "quick_work"
+  },
+  {
    "ability_id": "aimed_shot",
    "name": "Aimed Shot",
    "icon": "✦",
@@ -1288,6 +1344,234 @@
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
+  },
+  {
+   "ability_id": "same_old_story",
+   "name": "Same Old Story",
+   "icon": "↻",
+   "description": "Only a liar changes the details.",
+   "kind": "passive",
+   "path_id": "rogue",
+   "tier": 2,
+   "capability": "recon",
+   "power_source": "magic",
+   "purpose": "social_manipulation",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "deception",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "try_again",
+   "style": "straight_face"
+  },
+  {
+   "ability_id": "borrowed_name",
+   "name": "Borrowed Name",
+   "icon": "☺",
+   "description": "A cousin in the next town, a seal from the last one, and no blink at all.",
+   "kind": "active",
+   "path_id": "rogue",
+   "tier": 3,
+   "capability": "recon",
+   "power_source": "magic",
+   "purpose": "social_manipulation",
+   "dimensions": [
+    "relationships"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 12
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [
+    "same_old_story"
+   ],
+   "requires_skill": {
+    "skill_id": "deception",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "relationships",
+     "op": "modify_next_check",
+     "check": "deceive",
+     "amount": 4,
+     "duration_turns": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "style": "straight_face"
+  },
+  {
+   "ability_id": "believe_it_yourself",
+   "name": "Believe It Yourself",
+   "icon": "❝",
+   "description": "By the second telling, even you are sure of it.",
+   "kind": "passive",
+   "path_id": "rogue",
+   "tier": 4,
+   "capability": "recon",
+   "power_source": "magic",
+   "purpose": "social_manipulation",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [
+    "borrowed_name"
+   ],
+   "requires_skill": {
+    "skill_id": "deception",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "try_again",
+   "stronger": true,
+   "style": "straight_face",
+   "mastery": true
+  },
+  {
+   "ability_id": "half_a_truth",
+   "name": "Half a Truth",
+   "icon": "◐",
+   "description": "Tell them the half that can be checked.",
+   "kind": "active",
+   "path_id": "rogue",
+   "tier": 2,
+   "capability": "recon",
+   "power_source": "magic",
+   "purpose": "social_manipulation",
+   "dimensions": [
+    "relationships"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 8
+   },
+   "cooldown_turns": 2,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "deception",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "relationships",
+     "op": "modify_next_check",
+     "check": "deceive",
+     "amount": 3,
+     "duration_turns": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "style": "loose_end"
+  },
+  {
+   "ability_id": "what_i_meant",
+   "name": "What I Meant Was",
+   "icon": "↶",
+   "description": "A laugh, a shrug, and the lie becomes a joke you both were in on.",
+   "kind": "passive",
+   "path_id": "rogue",
+   "tier": 3,
+   "capability": "recon",
+   "power_source": "magic",
+   "purpose": "escape",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [
+    "half_a_truth"
+   ],
+   "requires_skill": {
+    "skill_id": "deception",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "second_chance",
+   "style": "loose_end"
+  },
+  {
+   "ability_id": "never_caught",
+   "name": "Never Quite Caught",
+   "icon": "⚯",
+   "description": "They are sure you lied. They are less sure about what.",
+   "kind": "passive",
+   "path_id": "rogue",
+   "tier": 4,
+   "capability": "recon",
+   "power_source": "magic",
+   "purpose": "escape",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [
+    "what_i_meant"
+   ],
+   "requires_skill": {
+    "skill_id": "deception",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "second_chance",
+   "stronger": true,
+   "style": "loose_end",
+   "mastery": true
   },
   {
    "ability_id": "arcane_dart",
@@ -1615,6 +1899,234 @@
    "flavor_tags": []
   },
   {
+   "ability_id": "second_look",
+   "name": "Second Look",
+   "icon": "↻",
+   "description": "The second look is for what the first one took for granted.",
+   "kind": "passive",
+   "path_id": "mage",
+   "tier": 2,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "information_gathering",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "investigation",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "try_again",
+   "style": "patient_eye"
+  },
+  {
+   "ability_id": "lamp_and_lens",
+   "name": "Lamp and Lens",
+   "icon": "⌕",
+   "description": "Low light, a good lens, and a scholar's patience for dust.",
+   "kind": "active",
+   "path_id": "mage",
+   "tier": 3,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "information_gathering",
+   "dimensions": [
+    "information"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 10
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [
+    "second_look"
+   ],
+   "requires_skill": {
+    "skill_id": "investigation",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "information",
+     "op": "modify_next_check",
+     "check": "search",
+     "amount": 4,
+     "duration_turns": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "style": "patient_eye"
+  },
+  {
+   "ability_id": "nothing_missed",
+   "name": "Nothing Missed",
+   "icon": "◎",
+   "description": "If it is here, you will have it. It may take you two tries.",
+   "kind": "passive",
+   "path_id": "mage",
+   "tier": 4,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "information_gathering",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [
+    "lamp_and_lens"
+   ],
+   "requires_skill": {
+    "skill_id": "investigation",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "try_again",
+   "stronger": true,
+   "style": "patient_eye",
+   "mastery": true
+  },
+  {
+   "ability_id": "quick_study",
+   "name": "Quick Study",
+   "icon": "⌛",
+   "description": "You have read enough rooms to read this one standing up.",
+   "kind": "passive",
+   "path_id": "mage",
+   "tier": 2,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "information_gathering",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "investigation",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "quick_work",
+   "style": "first_glance"
+  },
+  {
+   "ability_id": "watchful_quiet",
+   "name": "Watchful Quiet",
+   "icon": "◔",
+   "description": "Stand still, say nothing, and let the room go on without you.",
+   "kind": "active",
+   "path_id": "mage",
+   "tier": 3,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "information_gathering",
+   "dimensions": [
+    "information"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 10
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [
+    "quick_study"
+   ],
+   "requires_skill": {
+    "skill_id": "investigation",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "information",
+     "op": "modify_next_check",
+     "check": "notice",
+     "amount": 4,
+     "duration_turns": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "style": "first_glance"
+  },
+  {
+   "ability_id": "corner_of_the_eye",
+   "name": "Corner of the Eye",
+   "icon": "◉",
+   "description": "You didn't see it. Some part of you did, and kept it.",
+   "kind": "passive",
+   "path_id": "mage",
+   "tier": 4,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "information_gathering",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [
+    "watchful_quiet"
+   ],
+   "requires_skill": {
+    "skill_id": "investigation",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "second_chance",
+   "stronger": true,
+   "style": "first_glance",
+   "mastery": true
+  },
+  {
    "ability_id": "inspiring_song",
    "name": "Inspiring Song",
    "icon": "♫",
@@ -1814,6 +2326,38 @@
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
+  },
+  {
+   "ability_id": "hold_the_note",
+   "name": "Hold the Note",
+   "icon": "♪",
+   "description": "The room didn't quiver when you wanted it to. So you hold the silence a little longer.",
+   "kind": "passive",
+   "path_id": "bard",
+   "tier": 3,
+   "capability": "influence",
+   "power_source": "magic",
+   "purpose": "social_manipulation",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "performance",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "second_chance"
   }
  ],
  "augments": [],

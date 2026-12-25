@@ -17,6 +17,8 @@ each built to test one situation, and checks the plan's bands:
   no recipe's output worth more than its inputs at base prices by more than a quarter, at levels 1, 5 and 10;
 - trades (professions.md, section 14): on every fixture campaign the day's money of a maker and a gatherer
   (``rpg_trades_sim.py``) and the days a trade takes (``rpg_trades_practice.py``);
+- games (leisure.md, scenario 17): on every fixture campaign, 60 days at the tables and the contests of each market pay
+  an honest hero less an hour than its work (``rpg_leisure_sim.py``);
 - businesses and stakes (section 19): in every fixture market a stall of the hero's, stocked with a good the market
   wants at no margin, and a stake in a seller, run 60 days: coin conserved, the stall sells, its takings a day after
   its hand and upkeep at most the level 1 quest reward a day, and the stake's dividends a day at most the same;
@@ -305,7 +307,8 @@ def livelihoods() -> dict[str, Any]:
 
 
 def trades() -> list[dict[str, Any]]:
-    """The trades' bands on every fixture campaign that has markets."""
+    """The trades' and the games' bands on every fixture campaign that has markets."""
+    import rpg_leisure_sim
     import rpg_trades_practice
     import rpg_trades_sim
 
@@ -317,7 +320,8 @@ def trades() -> list[dict[str, Any]]:
         simulation = document.get("simulation_state") or {}
         if ((simulation.get("world_model") or {}).get("economy") or {}).get("settlements"):
             name = path.name.split(".")[0]
-            found += [rpg_trades_sim.bands(name, simulation), rpg_trades_practice.counts(name, simulation)]
+            found += [rpg_trades_sim.bands(name, simulation), rpg_trades_practice.counts(name, simulation),
+                      rpg_leisure_sim.pays(name, simulation)]
     return found
 
 

@@ -374,7 +374,8 @@ def _authored_providers(
 
 def _road_weather(route: Mapping[str, Any]) -> dict[str, Any]:
     """What a road authors for the weather (weather-and-seasons.md, 2.3 and 2.9), only what it names: the region whose
-    sky it is walked under, the seasons it is shut (checked on import) and the line a closure is told with."""
+    sky it is walked under, the seasons it is shut (checked on import), the line a closure is told with, and whether it
+    is among the first a flood closes (living-nature.md, 4.2)."""
     kept: dict[str, Any] = {}
     if clean_text(route.get("region_id")):
         kept["region_id"] = clean_text(route.get("region_id"))
@@ -383,6 +384,8 @@ def _road_weather(route: Mapping[str, Any]) -> dict[str, Any]:
         kept["closed_in"] = [clean_text(season) for season in closed if clean_text(season)]
     if clean_text(route.get("closed_line")):
         kept["closed_line"] = clean_text(route.get("closed_line"))
+    if route.get("floods") is True:
+        kept["floods"] = True
     return kept
 
 

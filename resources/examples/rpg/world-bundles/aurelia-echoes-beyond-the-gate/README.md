@@ -14,7 +14,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/aurelia-echoes-beyond-the-gate.omnix-world.zip`
 
-Bundle SHA-256: `c9a13f85303c632eaf862ed0f41dd7ad88b71b6cf6ef08e7dacba7ddb14b46ea`
+Bundle SHA-256: `a7081fda24056ff2d96f15d04ef1f3c663dfa281e65a2f1839a80ad6d929a4c6`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:aurelia-echoes-beyond-the-gate`, or enter another ID to create a clone.
 
@@ -32,6 +32,8 @@ Its atlas (`lore-additions.json`'s `map_atlas`) says what each of its places is,
 
 It holds three old stories (finds-and-old-stories.md; `old_stories` and `texts` in `play-sections.json`, the places and the books in `lore-additions.json`), each put together from things found and read. *Two winters of letters*: what Starfall's letter carrier did in the Nine-Banner War, from the names cut in the grove's oldest trunk, what is left in the old post box by the moonwell, and the desk and the pigeonholes of the sorting room behind the guild's shelves, which is on no map until somebody finds it. *The hundred of Skybridge*: who held the bridge for nine days, from the stone to them, the garrison's kitchen book and the wall walk. *Shut from this side*: what became of the gatewright's daughter, from the threshold, the post and the fallen leaf of the gate at Moonroot. Orik Stonewake, Captain Rhea and Elyra Moonroot have something to say to whoever tells them. A notice by Valecourt's engine hall belongs to no story. The stories, their words and the room are Claude's, and wait for the owner's review.
 
+How its creatures fight on the squares (fight-tactics.md, sections 6 and 9; `play-sections.json`'s `bestiary`): the Sky Manta is two squares wide and quick; the Glass Wight goes for the weakest; the Rootbound Knight holds its ground and is slow; Echo Wolves are quick and come from two sides; the Hollow Archon is two squares wide with a reach of two, comes from two sides once it splits, and is slow at the last. All of it is Claude's, and waits for the owner's review.
+
 The sections are written in the way a world author writes them, by the world library's own lifecycle: `author_play_sections.py` imports the bundle into a disposable database, saves and publishes the sections (a new world revision, each opening pinned to it), exports the world, and writes its `world.json` into the source parts, the checksum above and this README.
 
 ```bash
@@ -40,6 +42,8 @@ OMNIX_DATABASE_URL=postgresql://...@127.0.0.1:16432/<disposable db> \
 ```
 
 What its people make (professions.md; `professions` in `play-sections.json`, the things and trades in `lore-additions.json`): smithing and carpentry can each be followed to a master's piece. Hollis Brask is a master smith and Elyra Moonroot an able carpenter; the makings of the skybridge crossbow and the Cloudspine longbow are in the Bridge-bowyer's Roll, sold at the Wayfarers' Guild. Skybridge Pass and Starfall Grove bear metal, which no market in Aurelia deals in. Three things were added for it: the Foundry Row Sword, the Cloudspine Longbow and the roll. The recipes, prices and what the ground bears are Claude's, and wait for the owner's review.
+
+What its people play (leisure.md, section 6; `games` in `play-sections.json`, each festival's `contest` in its `belief`): falling shards, which are chance; star-shooting, with a bow; and stone-lifting, which is strength. The Free Marches shoot at the stars on Starfall Night, and the Crown's lands lift the stones on Crown Day. The games and contests are Claude's, and wait for the owner's review.
 
 ## Production artwork
 

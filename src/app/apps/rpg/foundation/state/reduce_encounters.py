@@ -56,7 +56,9 @@ def apply_encounters(writer: _Writer, change: StateChange) -> bool:  # noqa: C90
         combat = writer.get(("simulation_state", "combat_state"))
         if not isinstance(combat, dict) or not combat.get("active"):
             raise ChangeRejected("there is no fight to end")
-        writer.set(("simulation_state", "combat_state"), {**combat, "active": False, "outcome": change.outcome})
+        # what lay on its ground goes with the fight (fight-tactics.md, 12)
+        over = {name: value for name, value in combat.items() if name != "ground"}
+        writer.set(("simulation_state", "combat_state"), {**over, "active": False, "outcome": change.outcome})
     elif isinstance(change, CombatAdvanced):
         writer.set(("simulation_state", "combat_state"), copy_state(change.combat_state))
     elif isinstance(change, (PhaseEntered, GuardSet)):
@@ -95,7 +97,7 @@ def _advance_ecology(writer: Any, change: EcologyAdvanced) -> None:
 
 def _noted(entry: dict[str, Any], note: dict[str, Any]) -> dict[str, Any]:
     """A bestiary entry with a note added (enemies.md, 13b): counts summed, places, ranks, drops and resistances
-    gathered once each, a learned weakness kept."""
+    gathered once each, a learned weakness kept, and how the kind fights (fight-tactics.md, 15)."""
     out = {"met": int(entry.get("met") or 0) + int(note.get("met") or 0),
            "beaten": int(entry.get("beaten") or 0) + int(note.get("beaten") or 0)}
     for key, single in (("ranks", "rank"), ("regions", "region"), ("terrains", "terrain"), ("drops", "drops"),
@@ -106,8 +108,11 @@ def _noted(entry: dict[str, Any], note: dict[str, Any]) -> dict[str, Any]:
             if str(value) and str(value) not in kept:
                 kept.append(str(value))
         out[key] = kept
-    out["learned"] = str(note.get("learned") or entry.get("learned") or "")
+    for key in ("learned", "habit"):
+        out[key] = str(note.get(key) or entry.get(key) or "")
     return out
+
+
 WAYSIDE_MET_KEPT = 20  # the last encounters ended, kept for the record
 
 
@@ -134,8 +139,9 @@ def _open_encounter(writer: _Writer, change: EncounterOpened) -> None:
     if isinstance(held, dict) and held:
         raise ChangeRejected("a wayside encounter is under way already")
     region, card_id = str(encounter.get("region_id") or ""), str(encounter.get("card_id") or "")
-    # Hunters are the law's and a challenger the word's: drawn from no deck (crime-and-law.md, 11; news, 7).
-    if encounter.get("kind") != "bounty_hunters" and encounter.get("challenger") is not True:
+    # Hunters are the law's, a challenger the word's, and what a flood brings the land's: drawn from no deck
+    # (crime-and-law.md, 11; news, 7; living-nature.md, 4.5).
+    if encounter.get("kind") != "bounty_hunters" and encounter.get("challenger") is not True and not encounter.get("nature"):
         deck = [dict(row) for row in writer.get(_WAYSIDE + ("deck", region)) or () if isinstance(row, dict)]
         if not any(row.get("card_id") == card_id for row in deck):
             raise ChangeRejected(f"the wayside card {card_id or '?'} is not in {region or '?'}'s deck")

@@ -16,6 +16,7 @@ from app.apps.rpg.rules.contracts import hero_ways, step_address
 from app.apps.rpg.rules.intrigue.guise import passes_for
 from app.apps.rpg.rules.quest.marks import way_marks
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.wording import the
 
 _LOGGER = logging.getLogger(__name__)
 MAX_SUGGESTIONS = 6
@@ -149,6 +150,21 @@ _CARE_MOST = 3
 _CARE = {"dress": ("Dress {} wound", "I dress {} wound"), "set": ("Set {} broken limb", "I set {} broken limb"),
          "nurse": ("Nurse {}", "I nurse {}"), "dose": ("Give {} a remedy", "I give {} a remedy"),
          "examine": ("Look {} over", "I look {} over")}
+
+
+def _helped(simulation: Mapping[str, Any], people: Sequence[tuple[str, str]]) -> list[Suggestion]:
+    """What somebody close to a hero in need gives them for nothing (improvements-after-vesper-9.md, 3): food, or a bed."""
+    from app.apps.rpg.rules.family import help as family_help, offered
+
+    rows: list[Suggestion] = []
+    if fed := next(((npc_id, name) for npc_id, name in people if offered.meal_now(simulation, npc_id)), None):
+        rows.append(card(f"Eat with {fed[1]}", f"I ask {fed[1]} for something to eat.", "party", fed[0], kin="meal", group="more"))
+    if (given := family_help.bed_here(simulation)[1]) is not None:
+        name = next((name for npc_id, name in people if npc_id == given.npc_id), "") or family_help.name_of(simulation, given.npc_id)
+        rows.append(card(f"Sleep in the bed {name} gives you", "I lie down to sleep until morning.", "rest", rest="sleep", group="more"))
+    elif bed := next(((npc_id, name) for npc_id, name in people if offered.bed_now(simulation, npc_id)), None):
+        rows.append(card(f"Ask {bed[1]} for a bed", f"I ask {bed[1]} for a bed for the night.", "party", bed[0], kin="bed", group="more"))
+    return rows
 
 
 def _care(simulation: Mapping[str, Any], people: Sequence[tuple[str, str]]) -> list[Suggestion]:
@@ -329,7 +345,7 @@ class _QuestCards:
         if condition.get("defeat"):
             name = _s(_d(self.creatures.get(_s(condition["defeat"]))).get("name"))
             if name and (self.here in quest_places or (not quest_places and routines.is_wild(self.simulation))):
-                self.offered.append(card(f"Fight the {name}", f"I attack the {name}.", "attack", _s(condition["defeat"]),
+                self.offered.append(card(f"Fight {the(name)}", f"I attack {the(name)}.", "attack", _s(condition["defeat"]),
                                          group="story", quest=title, reason=why))
             elif name and quest_places:  # where the quest meets it: the road there
                 self.go(sorted(quest_places)[0], title, quest_places, why)
@@ -417,11 +433,15 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
         return [*law_cards(simulation, held=True), *standing_cards(True)]
     people = _people_here(simulation)
     spared = _yielded(simulation)  # who yielded in the fight just won: outside the scene's six, before all else
+    from app.apps.rpg.session.turn.nature_stop import stay_or_leave
+
     offered = _ultimatum(simulation)  # "Her or me" waits on the hero before anything else (party.md, 8)
+    offered += stay_or_leave(document)  # a place under water or burning (living-nature.md, 4.4)
     offered += _wayside(simulation)  # the road's encounter first: it is what stands before the hero
     from app.apps.rpg.session.turn.passage_ride import line_choices, trip_choices
 
     offered += trip_choices(document)  # the open trip's ticket (travel-modes.md, section 10)
+    offered += _helped(simulation, people)
     offered += _care(simulation, people)  # the hurt and ill of the party, by the hero's hands or a healer's
     from app.apps.rpg.session.turn.stealth_cards import asked_cards, law_cards, stealth_cards
 
@@ -433,6 +453,12 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
     from app.apps.rpg.session.turn.building import building_cards
 
     offered += building_cards(simulation)  # the buildings being mended or put up here (building-and-places.md, 14)
+    from app.apps.rpg.session.turn.animals import animal_cards
+
+    offered += animal_cards(simulation)  # the beast being won with food here, the animal hurt (living-nature.md, 8)
+    from app.apps.rpg.session.turn.leisure import table_cards
+
+    offered = table_cards(simulation) + offered  # the stake just won, to be given back (leisure.md, 2.7)
     focus, name = _talking_to(document, people)
     # Only to the one the hero is still talking with, here (``replying_to``: their id).
     said = [Suggestion(label=reply, command=reply, group="story", reply_to=name)
@@ -470,6 +496,9 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
     if held is not None:
         return [row for row in _once([*story, *scene, *held, *bed.help_cards(document), *standing_cards(False)])
                 if not row.action or bed.still_open(document, row.action)]
+    from app.apps.rpg.session.turn.nature_stop import ways_through
+
+    roads += ways_through(document)  # shut in by a flood or a fire: a closed road to get through (living-nature.md, 4.4)
     roads += bed.help_cards(document)  # a companion as ill, waiting here, taken to a healer
     memo = Memo()  # one turn's edge times for every card's estimate (travel-modes.md, section 5)
     for place in _exits(simulation):

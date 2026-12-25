@@ -27,7 +27,7 @@ from app.prompts import prompt_template
 logger = logging.getLogger(__name__)
 WAYSIDE_TIMEOUT_SECONDS = 60.0
 _PROMPT = prompt_template(
-    "rpg.game_master.wayside", "2",
+    "rpg.game_master.wayside", "4",
     "You are the game master of a role-playing campaign, casting encounters for the wild roads of a REGION before the "
     "hero travels them: at most WANTED of each kind. Shape each from the REGION's lore and the world's PALETTE, so it "
     "belongs there and keeps the road interesting. Kinds: hostile (a band of 1 to 4 people who bar the way and ask a "
@@ -38,11 +38,13 @@ _PROMPT = prompt_template(
     "faction or pressure named is one of WORLD's. Never write the hero's actions or what comes of them, never a "
     "number (code sets tolls, prices and strength), never a reward. Each person has a new name, a calling (what they "
     "do) and a line (how they come across). Reply with JSON only: {{\"cards\": [{{\"kind\", \"shape\" (special only), "
-    "\"title\", \"told\" (what the hero comes upon, a sentence or two), \"strangers\": [{{\"name\", \"calling\", "
+    "\"title\", \"told\" (what the hero comes upon, a sentence or two), \"strangers\": [{{\"name\", \"pronouns\" (she/her, he/him or they/them), \"calling\", "
     "\"line\", \"sells\": [{{\"name\", \"kind\": meal|drink|shop_goods, \"value\": cheap|ordinary|dear, "
     "\"description\"}}]}}], \"sides\" (skirmish: two of {{\"name\", \"strangers\"}} or {{\"name\", \"creature_id\", "
     "\"count\"}}, and \"told\" says that many of them), \"check\", \"try\" (what trying is called), \"success\", \"failure\", \"hazard\" (true when failing "
-    "hurts) (situation), \"faction_id\", \"pressure_id\" (optional)}}]}}. " + WORLD_DATA_RULE
+    "hurts) (situation), \"faction_id\", \"pressure_id\" (optional), "
+    "\"needs\" (only for an encounter that tells of a flood or of a "
+    "wildfire: high_water or fire; it is met only while there is one, and beside the others WANTED)}}]}}. " + WORLD_DATA_RULE
     + "\nREGION: {v0}\nCONTEXT: ",
 )
 
@@ -80,7 +82,7 @@ def _parse(raw: str) -> list[dict[str, Any]] | None:
 def checked(document: Mapping[str, Any], region_id: str, rows: list[dict[str, Any]]
             ) -> tuple[list[dict[str, Any]], list[str]]:
     """The cards that pass code's checks, within what the region lacks, and why the others did not."""
-    from app.apps.rpg.rules.wayside import MOST_CARDS, checked_card, creatures_live_in, wanted
+    from app.apps.rpg.rules.wayside import MOST_CARDS, checked_card, creatures_live_in, land_wrong, wanted
 
     simulation = _d(_sections.simulation_state_of(document))
     lacks = wanted(simulation, region_id)
@@ -92,14 +94,16 @@ def checked(document: Mapping[str, Any], region_id: str, rows: list[dict[str, An
             *_l(made.get("strangers")), *(person for side in _l(made.get("sides")) for person in _l(_d(side).get("strangers"))))]
         if not why and not creatures_live_in(simulation, made, region_id):
             why = "a side's creature lives nowhere in the region"
-        if not why and lacks.get(made["kind"], 0) <= 0:
+        why = why or land_wrong(simulation, made, region_id)
+        if not why and not made.get("needs") and lacks.get(made["kind"], 0) <= 0:
             why = f"no {made['kind']} encounter is wanted"
         if not why and names & set(people):
             why = "a name another card gave"
         if why:
             dropped.append(f"{_s(row.get('kind')) or '?'}: {why}")
             continue
-        lacks[made["kind"]] -= 1
+        if not made.get("needs"):  # it fills no place of the deck's (``wayside_cards.wanted``)
+            lacks[made["kind"]] -= 1
         names |= set(people)
         kept.append(made)
     return kept, dropped

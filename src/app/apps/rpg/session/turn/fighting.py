@@ -27,10 +27,25 @@ def campaign_id_of(document: Mapping[str, Any]) -> str:
     return _s(manifest.get("session_id") or manifest.get("id"))
 
 
-def ground_of(document: Mapping[str, Any], written: Sequence[Mapping[str, Any]] = ()) -> tuple[Any, Any] | None:
+def _seen_there(campaign_id: str, map_instance_id: str) -> frozenset[tuple[int, int]]:
+    """The squares of a map the hero has seen, as its grid shows them."""
+    from app.apps.rpg.world.tactical_spatial import hero_on_map
+    from app.persistence.unit_of_work import unit_of_work
+    from app.runtime.tenant_context import current_tenant
+
+    with unit_of_work() as work:
+        row = work.observers.get_knowledge(current_tenant(), campaign_id=campaign_id, map_instance_id=map_instance_id,
+                                           observer_actor_id=hero_on_map(campaign_id))
+        work.rollback()
+    return frozenset((int(cell[0]), int(cell[1])) for cell in (row or {}).get("known_cells") or ())
+
+
+def ground_of(document: Mapping[str, Any], written: Sequence[Mapping[str, Any]] = (), *,
+              remembered: bool = False) -> tuple[Any, Any] | None:
     """The map the fight under way is fought on: what the fight may ask of it (``TacticalField``), and the map's own
     snapshot, which the hero's way is written on; ``None`` for a fight in text. ``written``: what the turn under way
-    has done to the maps and not yet committed (``local_map.as_left``)."""
+    has done to the maps and not yet committed (``local_map.as_left``). ``remembered``: with the squares the hero has
+    seen on it, which an order to hold one needs."""
     from app.apps.rpg.rules.combat.distance import on_the_grid
     from app.apps.rpg.session.turn.local_map import as_left
     from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
@@ -44,7 +59,8 @@ def ground_of(document: Mapping[str, Any], written: Sequence[Mapping[str, Any]] 
     found = as_left(campaign_id_of(document), current, written)
     if found is None or not isinstance(found[0], GridMapDefinition):
         return None
-    ground = field_of(found[0], found[1], simulation, combat, _d(_sections.runtime_state_of(document)))
+    ground = field_of(found[0], found[1], simulation, combat, _d(_sections.runtime_state_of(document)),
+                      known=_seen_there(campaign_id_of(document), current) if remembered else None)
     return (ground, found[1]) if ground is not None else None
 
 
@@ -116,7 +132,7 @@ def fought(session: Mapping[str, Any], action: str, *, after: Mapping[str, Any] 
     return turn, Resolution(timed_changes(session, [*spent, *again, *turn.changes, *seen.changes], turn.minutes),
                             [*turn.lines, *seen.lines],
                             minutes=turn.minutes, needs="standard_turn" if turn.minutes else None, told=not turn.open,
-                            map_event=event, rolls=tuple(turn.report.get("rolls") or ()))
+                            notices=(turn.word,) if turn.word else (), map_event=event, rolls=tuple(turn.report.get("rolls") or ()))
 
 
 def _price_again(document: Mapping[str, Any], spent: Sequence[StateChange]) -> list[StateChange]:
@@ -131,17 +147,18 @@ def _price_again(document: Mapping[str, Any], spent: Sequence[StateChange]) -> l
 
 def asks_first(session: Mapping[str, Any], turn: FightTurn, go_on: Any) -> tuple[Any, ...]:
     """The cards that answer "they will strike as you go": the same again, the foes named, or stepping clear
-    (edge-reactions-and-sustain.md, 3.5). ``go_on``: the card of the action asked about."""
-    from dataclasses import replace
-
+    (edge-reactions-and-sustain.md, 3.5); and "Mira is standing in it": the same again, with whom it would catch named
+    (fight-tactics.md, 11). ``go_on``: the card of the action asked about."""
     from app.apps.rpg.rules.combat import hero_turn
     from app.apps.rpg.session.turn.suggestions import card
 
+    if turn.catching:
+        return (go_on.model_copy(update={"action": {**go_on.action, "catching": list(turn.catching)}}),)
     if not turn.asks:
         return ()
     combat = _d(_sections.combat_state_of(_d(_sections.simulation_state_of(session))))
     clear = () if hero_turn.acted(combat) else (card("Step clear", "I step clear of them.", "attack", fight_move="step_clear"),)
-    return (replace(go_on, action={**go_on.action, "leaving": list(turn.asks)}), *clear)
+    return (go_on.model_copy(update={"action": {**go_on.action, "leaving": list(turn.asks)}}), *clear)
 
 
 __all__ = ["asks_first", "campaign_id_of", "fought", "ground_of", "way_event"]

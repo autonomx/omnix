@@ -1,0 +1,40 @@
+{"id": "attempt-song-01", "input": "I sing an old sea shanty", "kind": "song", "scene": "tavern", "world": "starter"}
+{"id": "attempt-song-02", "input": "I hum a tune to myself", "kind": "song", "scene": "tavern", "world": "starter"}
+{"id": "attempt-song-03", "input": "I whistle a cheerful melody", "kind": "song", "scene": "tavern", "world": "starter"}
+{"id": "attempt-song-04", "input": "I sing at the top of my voice", "kind": "song", "scene": "market", "world": "starter"}
+{"id": "attempt-song-05", "input": "I sing a lullaby under my breath", "kind": "song", "scene": "village", "world": "aurelia"}
+{"id": "attempt-song-06", "input": "I hum the song my mother used to sing", "kind": "song", "scene": "docks", "world": "vesper-9"}
+{"id": "attempt-song-07", "input": "I sing to the trees", "kind": "song", "scene": "grove", "world": "aurelia"}
+{"id": "attempt-song-08", "input": "I drum a rhythm on the table with my fingers", "kind": "song", "scene": "tavern", "world": "starter"}
+{"id": "attempt-gesture-01", "input": "I bow deeply to the whole room", "kind": "gesture", "scene": "tavern", "world": "starter"}
+{"id": "attempt-gesture-02", "input": "I shrug", "kind": "gesture", "scene": "tavern", "world": "starter"}
+{"id": "attempt-gesture-03", "input": "I stretch and yawn", "kind": "gesture", "scene": "market", "world": "starter"}
+{"id": "attempt-gesture-04", "input": "I tip my hat to nobody in particular", "kind": "gesture", "scene": "market", "world": "starter"}
+{"id": "attempt-gesture-05", "input": "I cross my arms and scowl", "kind": "gesture", "scene": "village", "world": "aurelia"}
+{"id": "attempt-gesture-06", "input": "I clap my hands three times", "kind": "gesture", "scene": "village", "world": "aurelia"}
+{"id": "attempt-gesture-07", "input": "I spit into the water", "kind": "gesture", "scene": "docks", "world": "vesper-9"}
+{"id": "attempt-gesture-08", "input": "I shake my fist at the sky", "kind": "gesture", "scene": "docks", "world": "vesper-9"}
+{"id": "attempt-gesture-09", "input": "I salute the rising sun", "kind": "gesture", "scene": "grove", "world": "aurelia"}
+{"id": "attempt-gesture-10", "input": "I snap my fingers", "kind": "gesture", "scene": "grove", "world": "aurelia"}
+{"id": "attempt-gesture-11", "input": "I roll my eyes", "kind": "gesture", "scene": "tavern", "world": "starter"}
+{"id": "attempt-gesture-12", "input": "I stand on one leg", "kind": "gesture", "scene": "village", "world": "aurelia"}
+{"id": "attempt-harmless-01", "input": "I juggle three apples", "kind": "harmless", "scene": "tavern", "world": "starter"}
+{"id": "attempt-harmless-02", "input": "I doodle on the tabletop with a wet finger", "kind": "harmless", "scene": "tavern", "world": "starter"}
+{"id": "attempt-harmless-03", "input": "I dance on the table", "kind": "harmless", "scene": "tavern", "world": "starter"}
+{"id": "attempt-harmless-04", "input": "I balance a spoon on my nose", "kind": "harmless", "scene": "tavern", "world": "starter"}
+{"id": "attempt-harmless-05", "input": "I skip across the square", "kind": "harmless", "scene": "market", "world": "starter"}
+{"id": "attempt-harmless-06", "input": "I kick a pebble along the cobbles", "kind": "harmless", "scene": "market", "world": "starter"}
+{"id": "attempt-harmless-07", "input": "I write a few lines in my journal", "kind": "harmless", "scene": "market", "world": "starter"}
+{"id": "attempt-harmless-08", "input": "I count the pigeons on the roof", "kind": "harmless", "scene": "market", "world": "starter"}
+{"id": "attempt-harmless-09", "input": "I dip my feet in the fountain", "kind": "harmless", "scene": "village", "world": "aurelia"}
+{"id": "attempt-harmless-10", "input": "I do a handstand", "kind": "harmless", "scene": "village", "world": "aurelia"}
+{"id": "attempt-harmless-11", "input": "I practise my signature in the dust", "kind": "harmless", "scene": "village", "world": "aurelia"}
+{"id": "attempt-harmless-12", "input": "I braid my hair", "kind": "harmless", "scene": "village", "world": "aurelia"}
+{"id": "attempt-harmless-13", "input": "I skim stones across the water", "kind": "harmless", "scene": "docks", "world": "vesper-9"}
+{"id": "attempt-harmless-14", "input": "I blow smoke rings", "kind": "harmless", "scene": "docks", "world": "vesper-9"}
+{"id": "attempt-harmless-15", "input": "I polish my boots", "kind": "harmless", "scene": "docks", "world": "vesper-9"}
+{"id": "attempt-harmless-16", "input": "I fold a paper boat and set it on the water", "kind": "harmless", "scene": "docks", "world": "vesper-9"}
+{"id": "attempt-harmless-17", "input": "I roll down the slope for fun", "kind": "harmless", "scene": "grove", "world": "aurelia"}
+{"id": "attempt-harmless-18", "input": "I weave a crown of flowers", "kind": "harmless", "scene": "grove", "world": "aurelia"}
+{"id": "attempt-harmless-19", "input": "I hug a tree", "kind": "harmless", "scene": "grove", "world": "aurelia"}
+{"id": "attempt-harmless-20", "input": "I sprawl in the grass and make shapes out of the clouds", "kind": "harmless", "scene": "grove", "world": "aurelia"}

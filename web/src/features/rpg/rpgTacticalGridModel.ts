@@ -4,6 +4,8 @@
  * each square's price, and what it is worth, come with the view (docs/rpg/design/action-points.md, 8 and 9).
  */
 
+import type { components } from './api/generated';
+
 export type RpgGridPoint = [number, number];
 
 export interface RpgGridTerrainRule {
@@ -57,42 +59,22 @@ export interface RpgGridProjection {
   actors: RpgGridActor[];
 }
 
-/** A square the hero's points walk to: its price, whether they could still strike from it, and how many foes would
- * strike them as they go. */
-export interface RpgGridSquare {
-  cell: RpgGridPoint;
-  cost: number;
-  strikes: boolean;
-  blows: number;
-}
+type Schemas = components['schemas'];
 
-/** The observer's turn in combat (read-only; the tactical commands check it again). */
-export interface RpgGridTactical {
-  combat_active: boolean;
-  round?: number;
-  current_actor_id?: string;
-  your_turn?: boolean;
-  /** The hero's points: what is left, of how many, and where they come from in the game's words. */
-  points_left?: number;
-  max_points?: number;
-  from?: string;
-  /** Nothing has been done in this turn yet: what takes a whole turn can still be done. */
-  first?: boolean;
-  /** The defence that ending the turn now would give. */
-  end_defence?: number;
-  prices?: { blow: number; step_clear?: number };
-  shoots?: boolean;
-  /** What the weapon in hand has left to shoot; empty for one that uses nothing up (ammunition.md, 9). */
-  ammunition?: { text?: string; ready?: number; low?: boolean; uses?: string; reload?: number; can_reload?: boolean };
-  /** The foes a blow gets to from where the hero stands. */
-  targets?: string[];
-  squares?: RpgGridSquare[];
-  /** What foes gather, and the squares it strikes when their turn comes (powers.md, 7). */
-  gathering?: Array<{ actor_id: string; name: string; cells: RpgGridPoint[] }>;
-  hostile_actor_ids?: string[];
-  /** The fight's foes by name (their ids are the fight's own). */
-  actor_names?: Record<string, string>;
-}
+/** A square the hero's points walk to, and what the way there costs and draws (the server's `RpgGridSquareBody`). */
+export type RpgGridSquare = Schemas['RpgGridSquareBody'];
+
+/** The observer's turn in combat, as the server tells it (`grid_contracts.py`); the tactical commands check it again. */
+export type RpgGridTactical = Schemas['RpgGridTacticalBody'];
+
+/** One of the hero's powers to aim on the grid, its price and what it wants. */
+export type RpgGridPower = Schemas['RpgGridPower'];
+
+/** A square the power being aimed may be put on, the squares it would take from there, and whom it would catch. */
+export type RpgGridAimSpot = Schemas['RpgGridAimSquare'];
+
+/** What a power left lying on the ground: a barrier or a hazard, and its squares the hero sees. */
+export type RpgGridGround = Schemas['RpgGridGround'];
 
 export interface RpgGridView {
   projection: RpgGridProjection;
@@ -110,6 +92,28 @@ export interface RpgGridCell {
 }
 
 export const cellKey = ([column, row]: RpgGridPoint): string => `${column},${row}`;
+
+/** Who stands on each square: a big one on every square of its body (docs/rpg/design/fight-tactics.md, 9). */
+export function actorsByCell(actors: RpgGridActor[]): Map<string, RpgGridActor> {
+  const found = new Map<string, RpgGridActor>();
+  for (const actor of actors) {
+    for (let down = 0; down < (actor.footprint_height ?? 1); down += 1) {
+      for (let across = 0; across < (actor.footprint_width ?? 1); across += 1) {
+        found.set(cellKey([actor.cell[0] + across, actor.cell[1] + down]), actor);
+      }
+    }
+  }
+  return found;
+}
+
+/** What lies on each square (docs/rpg/design/fight-tactics.md, 12): one square may hold several fires. */
+export function groundByCell(ground: RpgGridGround[] = []): Map<string, RpgGridGround[]> {
+  const found = new Map<string, RpgGridGround[]>();
+  for (const one of ground) {
+    for (const cell of one.cells) found.set(cellKey(cell), [...(found.get(cellKey(cell)) ?? []), one]);
+  }
+  return found;
+}
 
 export function gridCells(projection: RpgGridProjection): RpgGridCell[][] {
   const palette = new Map(projection.grid.terrain_palette.map((rule) => [rule.code, rule]));
@@ -129,22 +133,6 @@ export function gridCells(projection: RpgGridProjection): RpgGridCell[][] {
       portal: portals.get(key) ?? null,
     };
   }));
-}
-
-function footprint(actor: RpgGridActor, anchor: RpgGridPoint = actor.cell): RpgGridPoint[] {
-  const cells: RpgGridPoint[] = [];
-  for (let dy = 0; dy < (actor.footprint_height ?? 1); dy += 1) {
-    for (let dx = 0; dx < (actor.footprint_width ?? 1); dx += 1) cells.push([anchor[0] + dx, anchor[1] + dy]);
-  }
-  return cells;
-}
-
-/** The actors next to the given one (touching its footprint, diagonals included). */
-export function adjacentActors(projection: RpgGridProjection, actorId: string): RpgGridActor[] {
-  const actor = projection.actors.find((item) => item.actor_id === actorId);
-  if (!actor) return [];
-  const around = new Set(footprint(actor).flatMap(([column, row]) => [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => cellKey([column + dx, row + dy])))));
-  return projection.actors.filter((item) => item.actor_id !== actorId && !item.hidden && footprint(item).some((cell) => around.has(cellKey(cell))));
 }
 
 /** A readable name for an actor id ("npc:liora-fen" is "Liora Fen"). */

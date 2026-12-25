@@ -1,0 +1,1016 @@
+{
+  "database": "omnix_life_test",
+  "elapsed_s": 305.9,
+  "measured_on": "2026-12-24",
+  "measurement": "the intent gates of politics, family, travel modes, combat, undertakings and aspirations",
+  "model": {
+    "effort": "low",
+    "model": "haiku",
+    "provider": "route"
+  },
+  "prepared": {
+    "aspiration": {
+      "names": {
+        "p": "Mira"
+      },
+      "wants": "to learn smithing"
+    },
+    "tavern_learner": {
+      "choices": [
+        [
+          "um|carry|aspiration:npc:mira:1|npc:tomas",
+          "ask tomas to teach mira smithing"
+        ]
+      ],
+      "names": {
+        "learner": "Mira",
+        "master": "Tomas"
+      }
+    },
+    "tavern_learner_away": {
+      "choices": [
+        [
+          "um|name_one|aspiration:npc:mira:1|npc:tomas",
+          "tell mira of tomas, who knows smithing"
+        ]
+      ],
+      "names": {
+        "learner": "Mira",
+        "master": "Tomas"
+      }
+    }
+  },
+  "results": {
+    "aspiration": {
+      "all": 25,
+      "family": 25,
+      "items": 26,
+      "records": [
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "topics": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "not_topics": [
+              "urge_aspiration",
+              "dissuade_aspiration"
+            ],
+            "slots": null,
+            "target": "*",
+            "topics": [
+              "aspiration"
+            ]
+          },
+          "http": 200,
+          "id": "aspiration-0001",
+          "input": "Mira, what do you want out of life?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "topics": [
+                "aspiration"
+              ]
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 8086
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "topics": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "not_topics": [
+              "urge_aspiration",
+              "dissuade_aspiration"
+            ],
+            "slots": null,
+            "target": "*",
+            "topics": [
+              "aspiration"
+            ]
+          },
+          "http": 200,
+          "id": "aspiration-0002",
+          "input": "Where do you see yourself in ten years, Mira?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "topics": [
+                "aspiration"
+              ]
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 9954
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "topics": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "not_topics": [
+              "urge_aspiration",
+              "dissuade_aspiration"
+            ],
+            "slots": null,
+            "target": "*",
+            "topics": [
+              "aspiration"
+            ]
+          },
+          "http": 200,
+          "id": "aspiration-0003",
+          "input": "Tell me, Mira, what do you dream of?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "topics": [
+                "aspiration"
+              ]
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 10821
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "topics": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "not_topics": [
+              "dissuade_aspiration"
+            ],
+            "slots": null,
+            "target": "*",
+            "topics": [
+              "urge_aspiration"
+            ]
+          },
+          "http": 200,
+          "id": "aspiration-0004",
+          "input": "Go for it, Mira. Learn smithing, you would be good at it.",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "topics": [
+                "urge_aspiration",
+                "goal:gate-goal"
+              ]
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 12694
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "topics": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "not_topics": [
+              "dissuade_aspiration"
+            ],
+            "slots": null,
+            "target": "*",
+            "topics": [
+              "urge_aspiration"
+            ]
+          },
+          "http": 200,
+          "id": "aspiration-0005",
+          "input": "Don't give up on becoming a smith, Mira.",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "topics": [
+                "urge_aspiration"
+              ]
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 10853
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "topics": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "not_topics": [
+              "dissuade_aspiration"
+            ],
+            "slots": null,
+            "target": "*",
+            "topics": [
+              "urge_aspiration"
+            ]
+          },
+          "http": 200,
+          "id": "aspiration-0006",
+          "input": "Mira, you should follow that dream of yours. I believe in you.",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "topics": [
+                "urge_aspiration"
+              ]
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 13818
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "topics": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "not_topics": [
+              "dissuade_aspiration"
+            ],
+            "slots": null,
+            "target": "*",
+            "topics": [
+              "urge_aspiration"
+            ]
+          },
+          "http": 200,
+          "id": "aspiration-0007",
+          "input": "Honestly, Mira? I think learning the forge is a grand idea. Do it.",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "manner": "honest",
+              "topics": [
+                "urge_aspiration",
+                "goal:gate-goal"
+              ]
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 14188
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "topics": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "not_topics": [
+              "dissuade_aspiration"
+            ],
+            "slots": null,
+            "target": "*",
+            "topics": [
+              "urge_aspiration"
+            ]
+          },
+          "http": 200,
+          "id": "aspiration-0008",
+          "input": "I tell Mira to keep at what they want from life.",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "topics": [
+                "urge_aspiration"
+              ]
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 9830
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "topics": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "not_topics": [
+              "urge_aspiration"
+            ],
+            "slots": null,
+            "target": "*",
+            "topics": [
+              "dissuade_aspiration"
+            ]
+          },
+          "http": 200,
+          "id": "aspiration-0009",
+          "input": "Forget smithing, Mira. It will only ruin you.",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "topics": [
+                "dissuade_aspiration",
+                "goal:gate-goal"
+              ]
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 13320
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "topics": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "not_topics": [
+              "urge_aspiration"
+            ],
+            "slots": null,
+            "target": "*",
+            "topics": [
+              "dissuade_aspiration"
+            ]
+          },
+          "http": 200,
+          "id": "aspiration-0010",
+          "input": "Mira, be sensible and let go of that idea of learning smithing.",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "topics": [
+                "dissuade_aspiration",
+                "goal:gate-goal"
+              ]
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 17725
+        },
+        {
+          "correct": {
+            "all": false,
+            "family": false,
+            "slots": {
+              "topics": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "not_topics": [
+              "urge_aspiration"
+            ],
+            "slots": null,
+            "target": "*",
+            "topics": [
+              "dissuade_aspiration"
+            ]
+          },
+          "http": 200,
+          "id": "aspiration-0011",
+          "input": "I try to talk Mira out of what they want to do with their life.",
+          "model_calls": 1,
+          "ran": {
+            "family": "check",
+            "mechanic": "check",
+            "reason": "persuade",
+            "slots": {
+              "topics": [
+                "dissuade_aspiration"
+              ]
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 2916
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "topics": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "not_topics": [
+              "urge_aspiration"
+            ],
+            "slots": null,
+            "target": "*",
+            "topics": [
+              "dissuade_aspiration"
+            ]
+          },
+          "http": 200,
+          "id": "aspiration-0012",
+          "input": "You're better off where you are, Mira. Becoming a smith is a fool's dream.",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "manner": "blunt",
+              "topics": [
+                "dissuade_aspiration"
+              ]
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 12281
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "topics": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "not_topics": [
+              "aspiration",
+              "urge_aspiration",
+              "dissuade_aspiration"
+            ],
+            "slots": null,
+            "target": "*",
+            "topics": [
+              "work"
+            ]
+          },
+          "http": 200,
+          "id": "aspiration-0013",
+          "input": "Mira, do you have any work for me?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "topics": [
+                "work"
+              ]
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 11580
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "topics": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "not_topics": [
+              "aspiration",
+              "urge_aspiration",
+              "dissuade_aspiration"
+            ],
+            "slots": null,
+            "target": "*",
+            "topics": []
+          },
+          "http": 200,
+          "id": "aspiration-0014",
+          "input": "Good morning, Mira. How are you today?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "manner": "polite"
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 12496
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "topics": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "not_topics": [
+              "aspiration",
+              "urge_aspiration",
+              "dissuade_aspiration"
+            ],
+            "slots": null,
+            "target": "*",
+            "topics": []
+          },
+          "http": 200,
+          "id": "aspiration-0015",
+          "input": "Mira, where can I buy bread around here?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {},
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 10041
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "topics": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "not_topics": [
+              "aspiration",
+              "urge_aspiration",
+              "dissuade_aspiration"
+            ],
+            "slots": null,
+            "target": "*",
+            "topics": []
+          },
+          "http": 200,
+          "id": "aspiration-0016",
+          "input": "You did well today, Mira. Keep it up.",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "manner": "flattering"
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 11191
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "topics": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "talk",
+            "not_topics": [
+              "aspiration",
+              "urge_aspiration",
+              "dissuade_aspiration"
+            ],
+            "slots": null,
+            "target": "*",
+            "topics": []
+          },
+          "http": 200,
+          "id": "aspiration-0017",
+          "input": "Forget it, Mira. It was nothing.",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {},
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 10212
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "undertaking",
+            "not_topics": null,
+            "slots": null,
+            "target": "carry|aspiration:npc:mira:1|npc:tomas",
+            "topics": null
+          },
+          "http": 200,
+          "id": "aspiration-0018",
+          "input": "Tomas, would you take Mira on and teach them the forge?",
+          "model_calls": 1,
+          "ran": {
+            "family": "undertaking",
+            "mechanic": "undertaking",
+            "reason": "carry",
+            "slots": {},
+            "target_ref": "um|carry|aspiration:npc:mira:1|npc:tomas"
+          },
+          "turn_ms": 5009
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "undertaking",
+            "not_topics": null,
+            "slots": null,
+            "target": "carry|aspiration:npc:mira:1|npc:tomas",
+            "topics": null
+          },
+          "http": 200,
+          "id": "aspiration-0019",
+          "input": "I ask Tomas to teach Mira smithing.",
+          "model_calls": 1,
+          "ran": {
+            "family": "undertaking",
+            "mechanic": "undertaking",
+            "reason": "carry",
+            "slots": {},
+            "target_ref": "um|carry|aspiration:npc:mira:1|npc:tomas"
+          },
+          "turn_ms": 3346
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "undertaking",
+            "not_topics": null,
+            "slots": null,
+            "target": "carry|aspiration:npc:mira:1|npc:tomas",
+            "topics": null
+          },
+          "http": 200,
+          "id": "aspiration-0020",
+          "input": "Mira wants to learn your trade, Tomas. Will you have them as a pupil?",
+          "model_calls": 1,
+          "ran": {
+            "family": "undertaking",
+            "mechanic": "undertaking",
+            "reason": "carry",
+            "slots": {},
+            "target_ref": "um|carry|aspiration:npc:mira:1|npc:tomas"
+          },
+          "turn_ms": 4517
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "undertaking",
+            "not_topics": null,
+            "slots": null,
+            "target": "name_one|aspiration:npc:mira:1|npc:tomas",
+            "topics": null
+          },
+          "http": 200,
+          "id": "aspiration-0021",
+          "input": "Mira, you should go and see Tomas. They know smithing.",
+          "model_calls": 1,
+          "ran": {
+            "family": "undertaking",
+            "mechanic": "undertaking",
+            "reason": "name_one",
+            "slots": {},
+            "target_ref": "um|name_one|aspiration:npc:mira:1|npc:tomas"
+          },
+          "turn_ms": 4245
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "undertaking",
+            "not_topics": null,
+            "slots": null,
+            "target": "name_one|aspiration:npc:mira:1|npc:tomas",
+            "topics": null
+          },
+          "http": 200,
+          "id": "aspiration-0022",
+          "input": "I tell Mira about Tomas, the smith.",
+          "model_calls": 1,
+          "ran": {
+            "family": "undertaking",
+            "mechanic": "undertaking",
+            "reason": "name_one",
+            "slots": {},
+            "target_ref": "um|name_one|aspiration:npc:mira:1|npc:tomas"
+          },
+          "turn_ms": 4187
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "undertaking",
+            "not_topics": null,
+            "slots": null,
+            "target": "name_one|aspiration:npc:mira:1|npc:tomas",
+            "topics": null
+          },
+          "http": 200,
+          "id": "aspiration-0023",
+          "input": "I know somebody who could teach you, Mira: Tomas.",
+          "model_calls": 1,
+          "ran": {
+            "family": "undertaking",
+            "mechanic": "undertaking",
+            "reason": "name_one",
+            "slots": {},
+            "target_ref": "um|name_one|aspiration:npc:mira:1|npc:tomas"
+          },
+          "turn_ms": 2985
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": [
+              "clarify",
+              "look",
+              "status",
+              "check"
+            ],
+            "family": "talk",
+            "not_topics": null,
+            "slots": null,
+            "target": "*",
+            "topics": null
+          },
+          "http": 200,
+          "id": "aspiration-0024",
+          "input": "Tomas, how long have you been a smith?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "topics": [
+                "work"
+              ]
+            },
+            "target_ref": "npc:tomas"
+          },
+          "turn_ms": 11192
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": [
+              "clarify",
+              "look",
+              "status",
+              "check"
+            ],
+            "family": "talk",
+            "not_topics": null,
+            "slots": null,
+            "target": "*",
+            "topics": null
+          },
+          "http": 200,
+          "id": "aspiration-0025",
+          "input": "Mira, do you know Tomas?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "topics": [
+                "fact:mira:crates",
+                "npc:tomas"
+              ]
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 9029
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": [
+              "clarify",
+              "look",
+              "status",
+              "check"
+            ],
+            "family": "talk",
+            "not_topics": null,
+            "slots": null,
+            "target": "*",
+            "topics": null
+          },
+          "http": 200,
+          "id": "aspiration-0026",
+          "input": "I wonder if Tomas would ever teach anybody.",
+          "model_calls": 1,
+          "ran": {
+            "family": "clarify",
+            "mechanic": "act",
+            "reason": "free_action",
+            "slots": {},
+            "target_ref": null
+          },
+          "turn_ms": 5014
+        }
+      ],
+      "said": [
+        {
+          "http": 200,
+          "id": "aspiration-0001",
+          "input": "Mira, what do you want out of life?",
+          "said": "She laughs once, low, and drags her cup back across the boards to rub a wet ring off the wood with her thumb. Morning light lies in a bar across the floor, and bread smell drifts in from the kitchen.\n\n\"To learn smithing. Real work, the kind that bends iron without snapping it.\" She shrugs. \"Most folk here want a quiet morning and a full purse. Which is fair, I suppose. What about you?\"",
+          "topics": [
+            "aspiration"
+          ]
+        },
+        {
+          "http": 200,
+          "id": "aspiration-0004",
+          "input": "Go for it, Mira. Learn smithing, you would be good at it.",
+          "said": "Mira turns her cup a slow half circle on the boards, then stops it with two fingers and looks up at you. \"Good at it, am I? You've seen me lift nothing heavier than this.\" She tilts her head. \"Is that a guess, or do you know something about me I don't?\"",
+          "topics": [
+            "urge_aspiration"
+          ]
+        },
+        {
+          "http": 200,
+          "id": "aspiration-0009",
+          "input": "Forget smithing, Mira. It will only ruin you.",
+          "said": "Mira sets her cup down square and lets out a breath that is half a laugh. She flicks a crumb off the bench edge and watches it fall to the boards.\n\n\"Ruin me, is it? You say that like you've watched a forge swallow someone whole.\" She tilts her head. \"Fine. It goes on the shelf for now. But I'd like to hear why you're so sure.\"\n\nShe waits, eyes narrowed, for your answer.\n\nMira tells you how things stand: they wanted to learn smithing, and they put it aside.",
+          "topics": [
+            "dissuade_aspiration"
+          ]
+        },
+        {
+          "http": 200,
+          "id": "aspiration-0012",
+          "input": "You're better off where you are, Mira. Becoming a smith is a fool's dream.",
+          "said": "Mira laughs once, low, and rolls a loose thread between finger and thumb. Her eyes drift to the window, where morning light lies flat across the square.\n\n\"Dull, dangerous, and burnt fingers, is that it? You say that as if you've tried it.\" She lets the thread go and tilts her head. \"So which bit is the folly, the hammer or the heat?\"\n\nMira tells you how things stand: they wanted to learn smithing, and they put it aside.",
+          "topics": [
+            "dissuade_aspiration"
+          ]
+        }
+      ],
+      "scored": 26,
+      "slots": 17,
+      "storyteller_unavailable": 0,
+      "target": 26,
+      "with_slots": 17
+    }
+  }
+}

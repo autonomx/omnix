@@ -7,6 +7,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.foundation.state.changes import WaysideCardAdded
 from app.apps.rpg.rules.wording import first_sentences
 
@@ -17,6 +18,7 @@ SETTING_OF = {"hostile": "road_encounters", "traveller": "traveller_encounters",
 DECK_WANTED = 1  # the cards of each kind a region's deck is kept stocked with
 DECK_MOST = 3  # and the most of a kind it holds
 MOST_CARDS = 6  # cards a call may cast
+NEEDS = {"high_water": "flood", "fire": "wildfire"}  # what a card may need to be met, and the event it is
 STRANGERS = {"hostile": (1, 4), "traveller": (1, 2), "situation": (0, 1)}
 SIDE_MOST = 3
 MOST_SELLS = 6
@@ -73,6 +75,26 @@ def _dealt_names(simulation: Mapping[str, Any]) -> set[str]:
 
 
 def usable(simulation: Mapping[str, Any], region_id: str) -> list[dict[str, Any]]:
+    """The cards of ``region_id`` that can be met now: those that need high water or a fire while there is one."""
+    return [card for card in _meetable(simulation, region_id) if _needs_met(simulation, card, region_id)]
+
+
+def _needs_met(simulation: Mapping[str, Any], card: Mapping[str, Any], region_id: str) -> bool:
+    """Whether the region has what a card needs (living-nature.md, 4.5): a flood or a wildfire at its height, or for
+    high water a sky that has brought enough for one."""
+    kind = NEEDS.get(_s(card.get("needs")))
+    if kind is None:
+        return True
+    from app.apps.rpg.rules.nature.course import HEIGHT, events_of, flood_chance, stage
+    from app.apps.rpg.rules.weather import now
+
+    minute = now(simulation)
+    return (any(event["kind"] == kind and event["region_id"] == region_id and stage(event, minute) == HEIGHT
+                for event in events_of(simulation))
+            or kind == "flood" and flood_chance(simulation, region_id, minute) > 0)
+
+
+def _meetable(simulation: Mapping[str, Any], region_id: str) -> list[dict[str, Any]]:
     """``region_id``'s cards that can still be met: none whose stranger now shares a name with one of the world's
     people (a town peopled since it was cast); such a card is never met, and leaves the deck when the next is added."""
     from app.apps.rpg.rules.inventions import _known_names
@@ -82,8 +104,9 @@ def usable(simulation: Mapping[str, Any], region_id: str) -> list[dict[str, Any]
 
 
 def wanted(simulation: Mapping[str, Any], region_id: str) -> dict[str, int]:
-    """The cards of each allowed kind ``region_id``'s deck lacks."""
-    held = usable(simulation, region_id)
+    """The cards of each allowed kind ``region_id``'s deck lacks: one that needs high water or a fire fills no place,
+    for the most days it can't be met."""
+    held = [card for card in _meetable(simulation, region_id) if not card.get("needs")]
     return {kind: DECK_WANTED - sum(1 for card in held if _s(card.get("kind")) == kind) for kind in allowed(simulation)
             if sum(1 for card in held if _s(card.get("kind")) == kind) < DECK_WANTED}
 
@@ -115,7 +138,7 @@ def _stranger(row: Any) -> dict[str, Any]:
             sells.append({"name": _text(sale, "name"), "kind": _s(sale.get("kind")),
                           "value": _s(sale.get("value")) if _s(sale.get("value")) in VALUES else "ordinary",
                           "description": _text(sale, "description")})
-    return {**made, **({"sells": sells} if sells else {})}
+    return {**made, **pronouns.for_made(row, made["line"], made["calling"]), **({"sells": sells} if sells else {})}
 
 
 def checked_card(simulation: Mapping[str, Any], card: Mapping[str, Any]) -> tuple[dict[str, Any], str]:
@@ -132,7 +155,11 @@ def checked_card(simulation: Mapping[str, Any], card: Mapping[str, Any]) -> tupl
     shape = _s(card.get("shape")) if kind == "special" else kind
     if shape not in SHAPES:
         return {}, "a special plays as a hostile band, a traveller, a fight or a situation"
+    needs = _s(card.get("needs"))
+    if needs and needs not in NEEDS:
+        return {}, f"a card needs nothing, or one of {', '.join(NEEDS)}"
     made: dict[str, Any] = {"kind": kind, **({"shape": shape} if kind == "special" else {}),
+                            **({"needs": needs} if needs else {}),
                             "title": _text(card, "title"), "told": _text(card, "told")}
     if not made["title"] or not made["told"]:
         return {}, "a card has a title and what the hero sees"
@@ -228,6 +255,22 @@ def _lives_here(simulation: Mapping[str, Any], card: Mapping[str, Any], place_id
     return all(lives_at(simulation, creature, place_id) for creature in _card_creatures(simulation, card))
 
 
+def land_wrong(simulation: Mapping[str, Any], card: Mapping[str, Any], region_id: str) -> str:
+    """Why a card's words don't fit its region's land (living-nature.md, 4.5), "" where they do: a flood or a wildfire
+    needs its ground there, and a card that tells of one says so, unless the region's own words have it for good."""
+    from app.apps.rpg.rules.nature import claims, land
+
+    needed = NEEDS.get(_s(card.get("needs")))
+    if needed and not land.ground(simulation, needed, region_id):
+        return f"{region_id} has no ground for a {needed}"
+    told = " ".join(_s(card.get(key)) for key in ("title", "told", "try", "success", "failure"))
+    written = " ".join(_s(row.get("description")) for row in map(_d, land.places(simulation).values())
+                       if _s(row.get("region_id")) == region_id)
+    return next((f"it tells of {claims.WORDS[kind]} and doesn't say that it needs one"
+                 for kind in land.KINDS if kind in claims.speaks_of(told) and kind != needed
+                 and not claims.in_the_words(kind, written)), "")
+
+
 def _pressure_ids(simulation: Mapping[str, Any]) -> set[str]:
     world = _d(_sections.world_model_of(simulation))
     return {_s(_d(row).get("pressure_id")) for row in _l(world.get("pressures")) if _s(_d(row).get("pressure_id"))}
@@ -249,14 +292,16 @@ def fold_card(document: Mapping[str, Any], payload: Mapping[str, Any]):
         return refused(why)
     if not creatures_live_in(simulation, made, region_id):
         return refused(f"a side's creature lives nowhere in {region_id}")
+    if why := land_wrong(simulation, made, region_id):
+        return refused(why)
     if made["kind"] not in allowed(simulation):
         return refused(f"the campaign's settings bring no {made['kind']} encounters")
-    if sum(1 for card in usable(simulation, region_id) if _s(card.get("kind")) == made["kind"]) >= DECK_MOST:
+    if sum(1 for card in _meetable(simulation, region_id) if _s(card.get("kind")) == made["kind"]) >= DECK_MOST:
         return refused(f"{region_id}'s deck holds its {made['kind']} encounters")
     if card_id in {_s(card.get("card_id")) for card in deck(simulation, region_id)} | {
             _s(_d(row).get("card_id")) for row in _l(_wayside(simulation).get("met"))}:
         return refused(f"{card_id} is dealt already")
-    meetable = {_s(card.get("card_id")) for card in usable(simulation, region_id)}
+    meetable = {_s(card.get("card_id")) for card in _meetable(simulation, region_id)}
     dropped = tuple(_s(card.get("card_id")) for card in deck(simulation, region_id)
                     if _s(card.get("card_id")) not in meetable)
     return Folded([WaysideCardAdded(region_id=region_id, card={**made, "card_id": card_id}, dropped=dropped)])

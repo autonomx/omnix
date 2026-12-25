@@ -105,6 +105,22 @@ uses them in the order you write them, as often as its points pay for; give it n
 numbers. What the attacks of one whole turn can do is checked against the creature's level as you publish. A creature
 that carries a bow may name its **shots** (`arrow`), and leaves a few of them; one that spits names none.
 
+A creature may live elsewhere for a season: its **grounds** name the seasons, and the regions, places or kinds of
+country it goes to (`grounds`); a hunter may **follow** another creature instead (`follows`, one step only). Leave it
+somewhere to live in every season, or publication refuses it.
+
+A young or ordinary beast can be won with food over three days and then keeps the hero company. **Tame** says no for one
+that never could be, or yes for one whose name doesn't tell that it is a beast; **diet** is meat, plants or both; a
+**large** one eats twice as much and waits outside towns and roofs. Give it a **price in meals** and those who sell
+animals have one; mark it **bred** if it is only ever bred and sold and never met in the wild. A food may say whose it
+is (`food_of`: meat or plants).
+
+### Floods and wildfires
+
+Open country by water may flood after days of rain, and dry woods and grass may burn in summer. The game tells which
+places those are from what your lore says of them. Where it is wrong, a place's or a road's `floods` (yes or no) has the
+last word, for a quay in a town too, and a place's `downstream` names the place the water runs on to.
+
 ### Weapons, things used up, and ammunition
 
 These are written on the item itself:

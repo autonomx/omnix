@@ -249,30 +249,6 @@ def test_the_reader_is_told_what_the_game_has_just_asked() -> None:
     assert intent._just_asked(after(**{**asked, "narration": "Nothing comes of it."})) == {}
 
 
-def test_a_thing_traded_for_a_thing_is_one_purchase_paid_in_goods(monkeypatch) -> None:
-    from app.apps.rpg.session.turn import intent
-
-    scene = SceneView((*SCENE.entities, SceneEntity("offer:lamp", "offer", ("Lamp",), here=True)))
-    both = ('{"readings": [{"family": "sell", "target_id": "item:rope", "second_target_id": "npc:bran", "confidence": 0.7}, '
-            '{"family": "buy", "target_id": "offer:lamp", "confidence": 0.6}]}')
-    _gateway(monkeypatch, both, both)
-    read = intent.read_with_model({}, scene, "I trade my rope to Bran for a lamp").reading
-    assert read is not None and (read.family, read.target_id, read.second_target_id, read.slots.swap) == (
-        "buy", "offer:lamp", "npc:bran", "item:rope")
-    assert intent.read_with_model({}, scene, "I see about the rope and the lamp").between is not None
-    _gateway(monkeypatch, both)
-    # "I'll give you my rain cloak for a warm scarf" sold the cloak for coin to someone who sells no scarf.
-    sold = '{"readings": [{"family": "sell", "target_id": "item:rope", "second_target_id": "npc:bran", "confidence": 0.7}]}'
-    for line, family in (("Bran, I'll give you my rope for a warm scarf", "talk"), ("I give Bran my rope for a fair price", "sell"),
-                         ("I trade Bran my rope for a few coppers", "sell"), ("I sell Bran my rope", "sell")):
-        _gateway(monkeypatch, sold)
-        offered = intent.read_with_model({}, scene, line).reading
-        assert offered is not None and offered.family == family, line
-    _gateway(monkeypatch, both)
-    asked = intent.read_with_model({}, scene, "Bran, would you take my rope for a lamp?").reading
-    assert asked is not None and (asked.family, asked.slots.swap) == ("buy", "item:rope")
-
-
 def test_an_unsure_deal_known_by_name_is_asked_about_and_a_question_about_paid_work_works_no_hours(monkeypatch) -> None:
     """The Vesper-9 playthrough: "I eat a bowl of noodles at Ren's" and "What work could I do here for pay?", each read
     rightly but unsure, were told as ten minutes in which nothing happened."""

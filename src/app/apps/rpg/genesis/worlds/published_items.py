@@ -49,8 +49,8 @@ def _item(item: Mapping[str, Any]) -> dict[str, Any]:
         # How it is worn or wielded and fights, as the world wrote it (a slot and its numbers): a world's own
         # gear, not only the kinds the engine knows by name.
         **({"equipment": dict(_mapping(item.get("equipment")))} if _mapping(item.get("equipment")) else {}),
-        # food's and drink's own quality and size, as authored (needs.md)
-        **{key: item[key] for key in ("quality", "kcal", "ml") if isinstance(item.get(key), (str, int))
+        # food's and drink's own quality and size, as authored (needs.md), and what food is made of (living-nature.md, 5.3)
+        **{key: item[key] for key in ("quality", "kcal", "ml", "food_of") if isinstance(item.get(key), (str, int))
            and item.get(key)},
         # what its kind, rarity, level and value are read from (gear-and-items.md section 10): a unique stays one
         **{key: item[key] for key in ("rarity", "kind", "level", "price", "price_copper")

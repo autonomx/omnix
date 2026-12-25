@@ -1,9 +1,9 @@
 """Steps 3-4 for every mechanic on the pipeline: the planned action's resolution by its own rule.
 
 Each rule answers with a ``Resolution``: its changes, the facts the narrator is told, the in-game minutes it took,
-whether it was refused, and the survival profile its turn presses on the hero's needs with. ``resolve_turn``
-returns ``None`` when the rule has nothing to say for this campaign (a world without an economy section has no
-trade on the pipeline), and the older path answers.
+whether it was refused, and the survival profile its turn presses on the hero's needs with. A rule with nothing to do
+here says so itself: what is missing is named and no time passes, or it is an attempt the game means to tell
+(``unplayed.py``).
 """
 from __future__ import annotations
 
@@ -33,26 +33,28 @@ from app.apps.rpg.rules.interactions.items import (
     use_item,
 )
 from app.apps.rpg.rules.party.join import join, leave
-from app.apps.rpg.rules.party.orders import POWER, can_use_now, order
+from app.apps.rpg.rules.party.orders import POWER, can_use_now
 from app.apps.rpg.rules.player.requests import accept_quest, manage_quest, practise, status
-from app.apps.rpg.rules.rest import rest
 from app.apps.rpg.rules.waiting import A_WHILE, wait_for, wait_minutes
+from app.apps.rpg.session.turn.companion_orders import ordered
 from app.apps.rpg.session.turn.fighting import asks_first, fought
 from app.apps.rpg.session.turn.looking import look_closer
+from app.apps.rpg.session.turn.nature_stop import cut_to, held_off
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolvers import outcome_lines, resolve
 from app.apps.rpg.session.turn.trade import ABSENT, resolve_trade
 from app.apps.rpg.session.turn.travel import resolve_travel
+from app.apps.rpg.session.turn.unplayed import free_action, nothing_for, takes_no_orders
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.contracts import called as _called
 from .resolution_acts import (
-    _ability, _crime_reaction, _expected_within, _used_out_of_fight, _wards_saw as _wards_saw, DEALING_MINUTES, law_around, let_go,
+    _ability, _crime_reaction, _expected_within, _minor_refusal, _used_out_of_fight, _wards_saw as _wards_saw, DEALING_MINUTES, law_around, let_go,
     MINUTES_PER_TICK, next_turn, Resolution, seen_at_it as seen_at_it, spent_in_a_fight, thrown_at, timed_changes,
     trespassed, went_to,
 )
 from app.apps.rpg.session.turn.cut_short import (
-    CAMP_NIGHT_SHARE as CAMP_NIGHT_SHARE, STAGE_WORDS as STAGE_WORDS, _camp_attacked, _cut_short,
-    _fell, _lived, _meet_spotted, _night_cut_short, _spotted, _stage_said as _stage_said,
+    CAMP_NIGHT_SHARE as CAMP_NIGHT_SHARE, STAGE_WORDS as STAGE_WORDS, _cut_short,
+    _fell, _lived, _meet_spotted, _spotted, _stage_said as _stage_said,
     _turning_back, _woken as _woken,
 )
 
@@ -108,7 +110,7 @@ def met_on_the_road(session: Mapping[str, Any], travel: Any
     from app.apps.rpg.rules.exploration import hazard_dice, room_encounter, room_hazard
 
     # A site's room's hazard is met as the hero comes in (EV-10).
-    rolls = hazard_dice(arrived_at, turn_key=turn_key)
+    rolls = (*travel.rolls, *hazard_dice(arrived_at, turn_key=turn_key))
     hazard, hazard_lines = room_hazard(arrived_at, turn_key=turn_key)
     if hazard:
         arrived, _ = reduce(arrived, hazard)
@@ -140,9 +142,10 @@ def met_on_the_road(session: Mapping[str, Any], travel: Any
     road_foe = _s(_d(next(iter(_l(road.get("members"))), {})).get("definition_id"))
     card = None if encounter else wayside.due(arrived_at, turn_key=turn_key)
     # A member scouting ahead may see the road's creature or the wayside encounter first: it waits (party.md, 3).
-    seen = (scouting.spot(arrived_at, foe=road_foe, card=card, minutes=travel.minutes, turn_key=turn_key,
+    drawn = card if card is not None and not card.get("nature") else None  # what a flood brings is met on arriving
+    seen = (scouting.spot(arrived_at, foe=road_foe, card=drawn, minutes=travel.minutes, turn_key=turn_key,
                           came_from=routines.hero_location(_d(_sections.simulation_state_of(session))))
-            if road_foe or card is not None else None)
+            if road_foe or drawn is not None else None)
     if seen is not None:
         return [*changes, *seen[0]], [*lines, *seen[1]], 0, rolls
     met = fight(arrived_at, action="confront", encounter=encounter, turn_key=turn_key) if encounter else None
@@ -158,32 +161,11 @@ def met_on_the_road(session: Mapping[str, Any], travel: Any
     return [*changes, *met.changes], [*lines, *met.lines], met.minutes, (*rolls, *(met.report.get("rolls") or ()))
 
 
-FREE_ACTION_MINUTES = 10
-FREE_ACTION_TOLD = ("with what is here and what you carry, and a few minutes pass. Nothing that is neither here nor in "
-                    "your pack comes to hand: no dish, drink or thing the scene does not hold. No wound is mended, "
-                    "nothing changes hands and no one's mind is changed by it.")
-FREE_ACTION_SAID = 200  # how much of the player's line the attempt is told by
-
-
 def _wayside_struck(simulation: Mapping[str, Any], target_id: str) -> bool:
     """Whether an attack on ``target_id`` joins others' fight on the road (rules/wayside.struck)."""
     from app.apps.rpg.rules import wayside
 
     return wayside.struck(simulation, target_id)
-
-
-def free_action(session: Mapping[str, Any], said: str = "") -> Resolution:
-    """What no rule of the game decides (a song, a gesture, a look at the sky): the attempt is told and takes its few
-    minutes; the game keeps nothing of it (RQ-3.2). The narrator is told it as an attempt with what is here and what
-    the hero carries: the 2026-12-06 playtest's "I sit and eat the broth you slid over", broth no one had, was told
-    ("You do so") as a meal eaten, and "nothing comes of it that the world keeps" came back as "the world keeps no
-    record of the moment". ``said``, the player's line, names what was tried: without it, a telling that said so (the
-    hero bent over a companion's wound) was refused twice as unsupported, and the player read this line alone."""
-    line = " ".join(said.replace('"', "'").split())
-    line = line if len(line) <= FREE_ACTION_SAID else line[:FREE_ACTION_SAID].rsplit(" ", 1)[0] + "..."
-    tried = f'You try it ("{line}"), {FREE_ACTION_TOLD}' if line else f"You try it, {FREE_ACTION_TOLD}"
-    return Resolution(timed_changes(session, [next_turn(session)], FREE_ACTION_MINUTES),
-                      [tried], minutes=FREE_ACTION_MINUTES, needs="standard_turn", paced=True)
 
 
 def _not_here(session: Mapping[str, Any], simulation: Mapping[str, Any], npc_id: str) -> Resolution | None:
@@ -236,7 +218,7 @@ def _law_cards(simulation: Mapping[str, Any]) -> tuple[Any, ...]:
     return tuple(card(name, f"I {name[0].lower()}{name[1:]}.", "law", law_id) for law_id, name in choices(simulation))
 
 
-def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) -> Resolution | None:
+def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) -> Resolution:
     """The planned action's resolution by its own rule, from the plan's ids and slots (EV-9: no rule reads the
     player's words; ``text`` is only the line a person answers). The law comes first (crime-and-law.md, 9 and 10):
     in the cells only their choices and the game's own are open, waiting and resting wait out the day; elsewhere a
@@ -264,31 +246,8 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         return Resolution([next_turn(session)], [ill], refused=True, told=False, choices=tuple(bed.cards(session) or ()))
     if planned.mechanic in _THE_LAW_WAITS:
         return _resolve_turn(planned, session, text)
-    return out_first(planned, session, lambda out: law_around(  # what can't be done unseen comes out of hiding first
-        planned, out, lambda current: _resolve_turn(planned, current, text)))
-
-
-# The hero's acts no one may aim at a child or a youth (family.md, section 4, Q-387): an attack, a threat, a theft
-# from them, taking them into the party, and romance. Refused here, with the reason, before any rule makes a change.
-_NEVER_AT_A_MINOR = frozenset({"fight", "steal", "party", "romance", "ability"})
-
-
-def _minor_refusal(planned: PlannedAction, session: Mapping[str, Any]) -> Resolution | None:
-    from app.apps.rpg.foundation.state.kinship import band_of, people
-
-    simulation = _d(_sections.simulation_state_of(session))
-    target = _s(planned.target_id)
-    aimed = planned.mechanic in _NEVER_AT_A_MINOR or (
-        planned.mechanic == "check" and "intimidate" in _s(planned.reason))
-    if not aimed or not target or target not in people(simulation):
-        return None
-    band = band_of(simulation, target)
-    if band not in ("child", "youth"):
-        return None
-    name = _s(_d(people(simulation).get(target)).get("name")) or "They"
-    young = "a child" if band == "child" else "too young"
-    return Resolution([next_turn(session)], [f"{name} is {young}. That is not something you will do."],
-                      refused=True, told=False)
+    return held_off(planned, session, out_first(planned, session, lambda out: law_around(  # what can't be done unseen
+        planned, out, lambda current: _resolve_turn(planned, current, text))))  # comes out of hiding first
 
 
 def _treated(planned: PlannedAction, session: Mapping[str, Any]) -> Resolution:
@@ -314,7 +273,7 @@ def _treated(planned: PlannedAction, session: Mapping[str, Any]) -> Resolution:
                       action_result={"kind": "check", **done.record} if done.record else None)
 
 
-def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) -> Resolution | None:
+def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) -> Resolution:
     mechanic = planned.mechanic
     slots = planned.slots
     refusal = _minor_refusal(planned, session)
@@ -367,16 +326,21 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
                 minutes, named, expected = planned.stop_at - clock_minute(session), True, 0
             if expected:
                 minutes, named = expected, True
+            flooded = cut_to(session, minutes)  # a flood or a fire comes here first (living-nature.md, 4.4)
+            if flooded:
+                minutes, named, expected = flooded.minutes, True, 0
             if named:  # a named wait stops where a need reaches a new stage (needs.md)
                 lived = _lived(session, minutes, "awake", stop_at="stage", segment="wait")
                 minutes = max(MINUTES_PER_TICK, lived.minutes) if lived.stopped or lived.died else minutes
-                expected = 0 if lived.stopped or lived.died else expected  # a need cut it first: that is the line
+                if lived.stopped or lived.died:  # a need cut it first: that is the line
+                    expected, flooded = 0, None
             planned = planned.model_copy(update={"ticks": max(1, math.ceil(minutes / 10))})
         changes = resolve(planned, session)
         document, _ = reduce(dict(session), changes)  # what is seen, from where the hero then stands
         # Waiting is the game's own line, with no model call (F3: deterministic turns make none); looking is told.
-        said = [*outcome_lines(planned, document), *(["You stop waiting: it is nearly time."] if expected else [])] \
-            if mechanic == "wait" else outcome_lines(planned, document)
+        said = outcome_lines(planned, document)
+        if mechanic == "wait" and (expected or flooded):
+            said = [*said, f"You stop waiting: {flooded.why if flooded else 'it is nearly time'}."]
         waited = Resolution(changes, said, minutes=planned.ticks * MINUTES_PER_TICK,
                             needs=None if mechanic == "clarify" else "wait", told=mechanic == "look", paced=not named)
         return _cut_short(session, waited, lived, "You stop waiting") if lived is not None else waited
@@ -526,16 +490,16 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         return Resolution(timed_changes(session, paid.changes, paid.minutes), paid.lines, minutes=paid.minutes,
                           paced=True)
     if mechanic == "trade":
-        from app.apps.rpg.rules.economy.trade import eaten_here
+        from app.apps.rpg.session.turn.table import not_served
 
-        if planned.reason != "sell" and (said := eaten_here(_d(_sections.simulation_state_of(session)),
-                                                            planned.target_id, text)):
-            return Resolution([next_turn(session)], [said], refused=True, told=False)
+        if refused := not_served(session, planned, slots, text):
+            return refused
         trade = resolve_trade(session, planned.target_id, planned.second_target_id, selling=planned.reason == "sell",
                               quantity=slots.quantity, bundles=slots.bundles, eaters=slots.topics, given=slots.swap,
                               given_quantity=slots.swap_quantity)
-        if trade is None:
-            return None
+        if trade is None:  # a world with no trade of its own
+            return nothing_for(session, "sell" if planned.reason == "sell" else "buy",
+                               line="No one here buys or sells anything.")
         if trade.kind == ABSENT:  # said by the game alone: told, a seller elsewhere was painted at the hero's side
             return Resolution(trade.changes, trade.lines, refused=True, told=False)
         return Resolution(trade.changes, trade.lines, minutes=trade.minutes, refused=trade.refused, paced=True)
@@ -552,17 +516,21 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         moved = slots.fight_move if planned.reason == "attack" else ""  # closing, charging, falling back (combat.md, 3)
         done = fought(session, moved or {"flee": "flee", "defend": "defend", "end_turn": "end_turn", "sneak": "sneak",
                                          "persuade": "parley", "intimidate": "parley", "deceive": "parley", "pay": "pay",
-                                         "go_quietly": "go_quietly", "bribe": "bribe",
+                                         "go_quietly": "go_quietly", "bribe": "bribe", "handle": "handle",
                                          "ask_hearing": "ask_hearing"}.get(planned.reason, "attack"),
                       target_ref=planned.target_id, parley=planned.reason if planned.reason in {"intimidate", "deceive"} else "persuade",
                       weakness=slots.weakness, blows=(slots.quantity or 0) if planned.reason == "attack" else 0,
                       confirmed=planned.leaving)
         if done is None:
-            return None  # not a creature the world knows: the older path
+            return nothing_for(session, "attack")  # not a creature the world knows
         turn, resolved = done
         if turn.asks:  # foes would strike as the hero goes: asked first (edge-reactions-and-sustain.md, 3.5)
             from app.apps.rpg.session.turn.suggestions import card
 
+            if planned.reason == "handle":  # another beast is being won: this ends that (living-nature.md, 5.2)
+                from app.apps.rpg.session.turn.animals import instead
+
+                return replace(resolved, choices=(instead(simulation, turn.asks),))
             go_on = card("Go anyway", text or "I go anyway.", "attack", planned.target_id, fight_move=moved,
                          weakness=slots.weakness)
             return replace(resolved, choices=asks_first(session, turn, go_on))
@@ -579,7 +547,7 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, paced=True, needs="standard_turn",
                           action_result={"kind": "spare", "target_id": planned.target_id, "detail": " ".join(lines)})
     if mechanic == "ability":
-        return _ability(planned, session, simulation)
+        return _ability(planned, session, simulation, text)
     if mechanic == "wayside":  # the hero's choice about the encounter on the road (rules/wayside.py, encounters.md)
         from app.apps.rpg.rules import wayside
 
@@ -598,7 +566,7 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
                           else None, paced=not acted.fought, rolls=acted.rolls, told=not acted.open_turn)
     if mechanic == "grow":
         if not slots.choice and int(_d(_sections.player_state_of(simulation)).get("unspent_points") or 0) <= 0:
-            return None  # nothing named and no points waiting: "learn to swim" is an attempt, told as one
+            return free_action(session, text)  # nothing named, no points waiting: "learn to swim" is an attempt
         grown = progression.spend_times(session, slots.choice, slots.quantity)
         return Resolution([next_turn(session), *grown.changes], grown.lines, refused=grown.refused, told=False,
                           action_result={"kind": "growth", **grown.detail})
@@ -697,7 +665,8 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         quest = next((topic for topic in slots.topics
                       if planned.reason in asked_here(simulation).get(topic, ("", ()))[1]), "")
         tried = check(simulation, planned.reason, target, turn_key=turn_key,
-                      difficulty=aimed.difficulty, ask_id=aimed.ask_id, subject=aimed.subject or quest)
+                      difficulty=aimed.difficulty, ask_id=aimed.ask_id, subject=aimed.subject or quest,
+                      about=aimed.about, second_chance=True, quick_work=True)
         changes, lines, minutes = list(tried.changes), list(tried.lines), tried.minutes
         if planned.reason == "sneak":  # hiding where the hero may not be sets the visit's band (crime-and-law.md, 6)
             from app.apps.rpg.rules.crime.trespass import sneaked
@@ -732,6 +701,10 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         return tell_story(session, planned)
     if mechanic in {"talk", "give"} and (kept := visiting.refused(simulation, planned, slots)):
         return Resolution([next_turn(session)], [kept], refused=True, told=False)
+    if mechanic == "animal":  # a beast won with food, or the hero's own (living-nature.md, 5)
+        from app.apps.rpg.session.turn.animals import tending
+
+        return tending(session, planned)
     if mechanic == "burn":  # a building set on fire (building-and-places.md, 4.2)
         from app.apps.rpg.session.turn.building import burning
 
@@ -811,10 +784,10 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
                      else join(simulation, planned.target_id,
                                revision=int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0)))
         else:
-            ordered = order(simulation, planned.target_id, slots.order, target=planned.second_target_id)
-            if ordered is None:
-                return None  # spoken to someone who takes no orders: it is talk, the older path's
-            asked = ordered
+            given = ordered(session, planned)
+            if given is None:
+                return takes_no_orders(session, planned.target_id)
+            asked = given
             power = slots.order.removeprefix(POWER) if slots.order.startswith(POWER) else ""
             if power and can_use_now(simulation, planned.target_id):  # with no fight on, at once (powers.md, 8)
                 from app.apps.rpg.rules.party.powers import use
@@ -852,7 +825,8 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         answer = resolve_dialogue(heard, planned.target_id, text, topics=slots.topics, step=step,
                                   manner=slots.manner, given_name=slots.given_name)
         if answer is None:
-            return _not_here(session, simulation, planned.target_id)
+            return _not_here(session, simulation, planned.target_id) or nothing_for(
+                session, "talk", line="" if planned.target_id else "There is no one here to hear you.")
         speech = ({"speaker_id": answer.speaker_id, "speaker": answer.speaker_name, "line": answer.line,
                    "scene": answer.scene, "written_by_model": answer.written_by_model, **({"also": dict(answer.also)} if answer.also else {})}
                   if answer.line else None)
@@ -892,7 +866,7 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         used_up = followed(simulation)  # the tracks a power read here (powers.md, 6)
         found = compose_encounter(simulation, place=hero_location(simulation), purpose="hunt", seed_key=str(turn),
                                   among=(hunted.found,)) if hunted.found else None
-        met = fight(simulation, action="confront", encounter=found, turn_key=str(turn)) if found else None
+        met = fight(simulation, action="confront", encounter={**found, "hunted": True}, turn_key=str(turn)) if found else None
         if met is None or met.refused:
             return Resolution(timed_changes(session, used_up, hunted.minutes), hunted.lines, minutes=hunted.minutes,
                               needs="standard_turn", paced=True, rolls=hunted.rolls)
@@ -910,10 +884,10 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         from app.apps.rpg.session.turn.building import building
 
         return building(session, planned)
-    if mechanic == "craft":  # an act of a trade (rules/crafts; professions.md)
-        from app.apps.rpg.session.turn import crafts
+    if mechanic in {"craft", "game"}:  # an act of a trade (professions.md); a game or a contest (leisure.md)
+        from app.apps.rpg.session.turn import crafts, leisure
 
-        return crafts.resolve(session, planned)
+        return (crafts if mechanic == "craft" else leisure).resolve(session, planned)
     if mechanic == "work":  # a livelihood (rules/economy/livelihood.py; world-economy.md)
         from app.apps.rpg.rules.economy import livelihood
 
@@ -962,14 +936,10 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         return Resolution(timed_changes(session, got.changes, got.minutes), got.lines, minutes=got.minutes,
                           needs="standard_turn", rolls=got.rolls)
     if mechanic == "rest":
-        rested = rest(simulation, slots.rest, slots.until_hour, slots.wait_minutes)
-        slept = Resolution(timed_changes(session, rested.changes, rested.minutes), rested.lines, minutes=rested.minutes,
-                           refused=rested.refused, needs="rest" if rested.kind == "while" else "sleep",
-                           told=not rested.refused)
-        if rested.refused or rested.kind == "while":
-            return slept
-        return _camp_attacked(session, rested) or _night_cut_short(session, slept, rested)
-    return None
+        from app.apps.rpg.session.turn.resting import rested
+
+        return rested(session, slots)
+    return nothing_for(session, mechanic)
 
 
-__all__ = ["FREE_ACTION_MINUTES", "Resolution", "free_action", "met_on_the_road", "resolve_turn"]
+__all__ = ["Resolution", "free_action", "met_on_the_road", "resolve_turn"]

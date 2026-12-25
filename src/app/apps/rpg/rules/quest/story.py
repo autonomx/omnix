@@ -50,6 +50,7 @@ from .story_package import (
 _PUBLIC_KEYS = ("quest_id", "id", "title", "objective", "description", "premise", "status", "giver_id", "offered_by",
                 "tier", "story", "archived", "reward", "rewards", "chapter", "accepted_at_minute", "offered_at_minute",
                 "ended_at_minute", "awaiting_since_minute", "places", "giver_name", "director", "sealed", "personal_of")
+_HELD_KEYS = frozenset({"held_minutes", "chapter_held_minutes"})  # quest/held.py
 
 
 def generation_on(simulation: Mapping[str, Any]) -> bool:
@@ -301,7 +302,18 @@ def public_row(row: Mapping[str, Any], simulation: Mapping[str, Any] | None = No
     deadline once it runs; a held one not at all. An authored quest's ways marked with a conduct stay behind: the
     player hears of one by its card, and nobody else does (conduct-and-character.md, 5). A quest with layers, whoever
     wrote it, shows its log and no more (quest/log.py): ``simulation`` is the campaign its buttons are worked out from,
-    ``played`` its turns so far."""
+    ``played`` its turns so far. The time a flood or a fire held it stays behind, since the hero may know of neither;
+    its line says so when they do (``held_by``, quest/held.py)."""
+    from app.apps.rpg.rules.quest.held import held_line
+
+    shown = _public_row(row, simulation, played=played)
+    if shown is None:
+        return None
+    line = held_line(simulation, row) if simulation else ""
+    return {**{key: value for key, value in shown.items() if key not in _HELD_KEYS}, **({"held_by": line} if line else {})}
+
+
+def _public_row(row: Mapping[str, Any], simulation: Mapping[str, Any] | None, *, played: int) -> dict[str, Any] | None:
     from app.apps.rpg.rules.quest import log
     from app.apps.rpg.rules.quest.layers import layered
 

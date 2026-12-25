@@ -67,6 +67,8 @@ def instantiate_campaign_creature(
     definition = campaign_creature_definition(simulation_state, creature_ref)
     if definition is None:
         return None
+    from app.apps.rpg.rules.combat.habits import of_creature
+
     if level is not None:
         from app.apps.rpg.rules.creature_kinds import numbers_at
 
@@ -120,6 +122,7 @@ def instantiate_campaign_creature(
         # combat depth (combat.md): how it picks its prey, whether it leads, its rank and kind (enemies.md)
         **{key: clean_text(definition.get(key)) for key in ("tactics", "rank", "creature_kind")
            if clean_text(definition.get(key))},
+        **of_creature(definition),  # how it likes to stand and move (fight-tactics.md, 6)
         **({"leader": True} if definition.get("leader") is True else {}),
         **({"traits": [clean_text(trait) for trait in definition.get("traits") or () if clean_text(trait)]}
            if definition.get("traits") else {}),
@@ -137,3 +140,11 @@ def instantiate_campaign_creature(
         "status_effects": [],
         "mechanics_source": "campaign_mechanics_catalog",
     }
+
+
+def one_like(simulation_state: Mapping[str, Any], actor: Mapping[str, Any], instance_index: int) -> dict[str, Any] | None:
+    """Another of a creature's kind, called into its fight: an ordinary one at the caller's own level, not at the level
+    its definition is written at, so what a small one calls is no greater than itself (enemies.md, 12)."""
+    level = int(actor.get("level") or 0)
+    return instantiate_campaign_creature(simulation_state, clean_text(actor.get("definition_id")),
+                                         instance_index=instance_index, level=level or None)

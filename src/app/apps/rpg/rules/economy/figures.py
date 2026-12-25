@@ -50,6 +50,10 @@ FACTOR_MIN_K, FACTOR_MAX_K = 600, 3000
 # The Trade margins setting (section 22): the curve's bounds by its amount; the widest is what a deposit is safe at.
 MARGIN_BOUNDS_K = {80: (800, 2000), 100: (FACTOR_MIN_K, FACTOR_MAX_K), 150: (500, 4000)}
 FACTOR_WIDEST_K = 4000
+# A coarse ration never costs more than these shares of what ten hours' work pays where it is sold, at usual prices and
+# at the dearest (improvements-after-vesper-9.md, 3): four last three days, and the rest pays for a shared bed.
+COARSE_DAY_K = 350
+COARSE_DEAREST_K = 500
 STALL_FACTOR_CAP_K = 2000  # the provisions stall's price never more than twice its own (Q-247)
 FLOOR_OVER_BID_K = 1050  # the hero's ask for a market good is never below 1.05 times the best bid here
 
@@ -68,8 +72,8 @@ STORAGE_TARGETS = 3  # and at least three times the group's targets
 SHORTAGE_MET_K = 900  # a day a group's demand is less than 90% met is a shortage day
 
 # Section 5: what the provisions stall draws from its market for each staple, in thousandths of a unit.
-STALL_DRAWS_K = {"ration": ("food", 2000), "snack": ("food", 500), "meal": ("food", 1000),
-                 "hearty_meal": ("food", 1500), "drink": ("drink", 1000)}
+STALL_DRAWS_K = {"ration": ("food", 2000), "coarse_ration": ("food", 1000), "snack": ("food", 500),
+                 "meal": ("food", 1000), "hearty_meal": ("food", 1500), "drink": ("drink", 1000)}
 
 # Section 20: carrying.
 HAND_BULK = 10
@@ -203,7 +207,7 @@ def week_of(day: int, days: int = WEEK) -> int:
     return day // days
 
 __all__ = ["ARREARS_WEEKS", "BASE", "BOUNTY_AFTER_OFFENCES", "BOUNTY_K", "BUFFER_DAYS", "BULK", "CARAVAN_BULK",
-           "CARAVAN_KEPT_DAYS", "CART", "CLASSES", "DEFAULT_CLASS", "DEMAND_K", "EXTRACTED", "FACTOR_MAX_K",
+           "CARAVAN_KEPT_DAYS", "CART", "CLASSES", "COARSE_DAY_K", "COARSE_DEAREST_K", "DEFAULT_CLASS", "DEMAND_K", "EXTRACTED", "FACTOR_MAX_K",
            "FACTOR_MIN_K", "FACTOR_WIDEST_K", "FAIR_DAYS", "FAIR_DAYS_MOST", "FENCE_K", "FINE_K", "FLOOR_OVER_BID_K",
            "FOREST_SITES", "GATHER_MINUTES", "GROUPS", "GUARDS_K", "GUARD_FROM_DANGER",
            "GUARD_PER_DAY", "HAND_BULK", "HAUL_COOLDOWN_DAYS", "HAUL_FEE_K", "HAUL_SPARE_HOURS",

@@ -1,7 +1,8 @@
 """Joining, leaving, rivals and expulsion (guilds-and-fixers.md, section 6).
 
 Joining asks what the world wrote, every ask required: a fee (into the broker's reserve), a test job passed, an
-introduction by a member of the broker's group who trusts the hero (at least 75: a friend, real-people.md), standing
+introduction by a member of the broker's group who trusts the hero (at least 75: a friend, real-people.md) or, in its
+place, five jobs completed for that broker (Q-1082), standing
 neutral or better with the group, a level. A broker won't take a member of a broker it names as a rival (Q-309).
 Leaving abandons every job taken through the broker, each costing its renown and its giver's regard once, then the
 rest of leaving: for a rival, standing with the group left and renown (to 0 at a certified broker, to half at a
@@ -37,6 +38,7 @@ RIVAL_STANDING = -10  # leaving for a rival
 EXPELLED_DAYS = 30
 EXPEL_TRUST = -50
 INTRODUCE = "introduce"
+PROVEN_JOBS = 5  # jobs completed for a broker that stand in for an introduction (Q-1082)
 
 
 @dataclass(frozen=True)
@@ -95,6 +97,18 @@ def introduced(simulation: Mapping[str, Any], broker_id: str) -> bool:
                and _d(ask).get("status") in {"met", "granted"} for ask in asks.values())
 
 
+def proven_jobs(simulation: Mapping[str, Any], broker_id: str) -> int:
+    """The jobs the hero completed for this broker, its tests aside: a passed test is counted among the completed."""
+    record = S.record(simulation, broker_id)
+    passed = sum(_d(test).get("passed") is True for test in _d(record.get(B.TESTS)).values())
+    return max(0, int(_d(record.get(B.COUNTS)).get("completed") or 0) - passed)
+
+
+def vouched_for(simulation: Mapping[str, Any], broker_id: str) -> bool:
+    """Whether the introduction is settled without anyone at the hero's side: given before, or earned by good work."""
+    return introduced(simulation, broker_id) or proven_jobs(simulation, broker_id) >= PROVEN_JOBS
+
+
 def voucher(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     """A member of the broker's group with the hero who trusts them as a friend does ("" for none)."""
     from app.apps.rpg.rules import routines
@@ -116,7 +130,7 @@ def vouching(simulation: Mapping[str, Any], npc_id: str, broker_ids: Iterable[st
     for broker_id in broker_ids:
         row = W.broker(simulation, broker_id)
         if (not row or npc_id in W.keepers(row) or S.is_member(simulation, broker_id)
-                or not _d(row.get("joining")).get("introduction") or introduced(simulation, broker_id)):
+                or not _d(row.get("joining")).get("introduction") or vouched_for(simulation, broker_id)):
             continue
         title, word = W.name(row), W.word(row, "join")
         if group_of(simulation).get(npc_id) != _s(row.get("group_id")):
@@ -143,8 +157,9 @@ def joining_asks(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[
     if asks.get("test") and _d(_d(S.record(simulation, broker_id).get(B.TESTS)).get(L.grade_id(row, 0))).get(
             "passed") is not True:
         missing.append("a test job done first")
-    if asks.get("introduction") and not introduced(simulation, broker_id) and not voucher(simulation, row):
-        missing.append("someone of theirs who trusts you to vouch for you")
+    if asks.get("introduction") and not vouched_for(simulation, broker_id) and not voucher(simulation, row):
+        missing.append("someone of theirs who trusts you to vouch for you "
+                       f"(or {PROVEN_JOBS} jobs completed for them; you have {proven_jobs(simulation, broker_id)})")
     if asks.get("standing") and standing_band(standing(simulation, _s(row.get("group_id")))) in {"wary", "hostile"}:
         missing.append("a better name with them")
     if int(asks.get("level") or 0) > hero_level(simulation):
@@ -184,7 +199,7 @@ def join(simulation: Mapping[str, Any], broker_id: str) -> Done:
         return refused(f"To {W.word(row, 'join')} {title} you need " + ", and ".join(missing) + ".")
     changes: list[StateChange] = []
     asks = _d(row.get("joining"))
-    if asks.get("introduction") and not introduced(simulation, broker_id):
+    if asks.get("introduction") and not vouched_for(simulation, broker_id):
         friend = voucher(simulation, row)
         ask_id = f"ask:{INTRODUCE}:{broker_id}:{friend}"[:200]
         changes += [AskMade(ask_id=ask_id, npc_id=friend, subject=f"{INTRODUCE}:{broker_id}", kind=INTRODUCE,

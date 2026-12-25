@@ -17,6 +17,8 @@ from typing import Any
 from app.apps.rpg.foundation.core.seasons import DEFAULT_DAYS_PER_WEEK, DEFAULT_DAYS_PER_YEAR
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 
+from .world_forge_leisure import contest_word
+
 CHILD_HARM = "harms_a_child"
 _RULES = ("Invent the world's own faiths: never a real-world religion, its gods, scriptures, prophets or names, and no "
           "doctrine on real-world questions. No rite, taboo, penance or description harms, binds or offers a child.")
@@ -38,7 +40,8 @@ def culture_contract() -> dict[str, Any]:
             "naming": f"one of {list(W.NAMINGS)}",
             "taboos": f"up to {W.MOST_TABOOS} of {list(W.CULTURE_TABOOS)}, or eat:<goods> / drink:<goods>",
             "funeral": {"kind": f"one of {list(W.FUNERALS)}", "words": "what is said, in the world's words"},
-            "festivals": f"up to {W.MOST_FESTIVALS} of {{name, day_of_year (1-360)}}",
+            "festivals": f"up to {W.MOST_FESTIVALS} of {{name, day_of_year (1-360), contest}}; contest is the name of the "
+                         "game of skill or of the body its fair is held for, one of the games this stage names",
             "regions": "the region or settlement ids from the dependencies where this culture is how people live",
         },
     }
@@ -134,7 +137,8 @@ def _culture(entity: Mapping[str, Any], block: Mapping[str, Any], ids: Mapping[s
     funeral = _d(block.get("funeral"))
     if _s(funeral.get("kind")) in W.FUNERALS:
         row["funeral"] = {"kind": _s(funeral["kind"]), "words": _s(funeral.get("words"))}
-    row["festivals"] = _days(block.get("festivals"), ("name", "day_of_year"))[:W.MOST_FESTIVALS]
+    row["festivals"] = [{**{key: day[key] for key in ("name", "day_of_year") if key in day}, **contest_word(day)}
+                        for day in _days(block.get("festivals"), ("name", "day_of_year", "contest"))][:W.MOST_FESTIVALS]
     return row
 
 

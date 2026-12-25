@@ -35,6 +35,18 @@
             "restock_per_day": 6
           },
           {
+            "offer_key": "shared-bed",
+            "service": "lodging",
+            "name": "A shared bed",
+            "description": "Half of a wide bed under the eaves of the Lantern Below, with a stranger in the other half.",
+            "price": {
+              "silver": 0,
+              "copper": 2
+            },
+            "stock": 8,
+            "restock_per_day": 8
+          },
+          {
             "offer_key": "meal",
             "service": "meal",
             "name": "A hot meal",
@@ -1556,6 +1568,19 @@
   "bestiary": [
     {
       "id": "creature:sky-manta",
+      "large": true,
+      "grounds": [
+        {
+          "seasons": [
+            "early_autumn",
+            "late_autumn"
+          ],
+          "terrains": [
+            "fields",
+            "forest"
+          ]
+        }
+      ],
       "stats": {
         "level": 4,
         "hp": 26,
@@ -1581,7 +1606,10 @@
           "damage_min": 2,
           "damage_max": 4
         }
-      ]
+      ],
+      "moves": "press",
+      "size": 2,
+      "pace": "quick"
     },
     {
       "id": "creature:glass-wight",
@@ -1602,7 +1630,9 @@
           "quantity": 2
         }
       ],
-      "weakness_effect": "damage"
+      "weakness_effect": "damage",
+      "moves": "press",
+      "tactics": "weakest"
     },
     {
       "id": "creature:rootbound-knight",
@@ -1645,7 +1675,9 @@
           "damage_min": 1,
           "damage_max": 3
         }
-      ]
+      ],
+      "moves": "hold",
+      "pace": "slow"
     },
     {
       "id": "creature:hollow-archon",
@@ -1667,7 +1699,8 @@
           "at": 0.75,
           "defense_bonus": 1,
           "damage_bonus": 2,
-          "told": "it splits into conflicting versions of itself, each remembering the fight differently."
+          "told": "it splits into conflicting versions of itself, each remembering the fight differently.",
+          "moves": "surround"
         },
         {
           "at": 0.5,
@@ -1678,12 +1711,30 @@
           "at": 0.25,
           "exposes_weakness": true,
           "damage_bonus": 1,
-          "told": "its versions contradict each other: a shared witnessed truth would bind it now."
+          "told": "its versions contradict each other: a shared witnessed truth would bind it now.",
+          "pace": "slow"
         }
-      ]
+      ],
+      "moves": "press",
+      "size": 2,
+      "reach": 2
     },
     {
       "id": "creature:echo-wolf",
+      "diet": "meat",
+      "grounds": [
+        {
+          "seasons": [
+            "summer"
+          ],
+          "terrains": [
+            "coast",
+            "hills",
+            "mountain",
+            "snow"
+          ]
+        }
+      ],
       "carries": "bite",
       "loot": [
         {
@@ -1694,7 +1745,9 @@
       "resists": [
         "plain steel"
       ],
-      "weakness_effect": "morale"
+      "weakness_effect": "morale",
+      "moves": "surround",
+      "pace": "quick"
     }
   ],
   "quests": [
@@ -3034,6 +3087,26 @@
     },
     "crier": "the herald"
   },
+  "games": [
+    {
+      "id": "shards",
+      "name": "falling shards",
+      "kind": "chance"
+    },
+    {
+      "id": "star-shooting",
+      "name": "star-shooting",
+      "kind": "skill",
+      "attribute": "dexterity",
+      "weapon": "bow"
+    },
+    {
+      "id": "stone-lifting",
+      "name": "stone-lifting",
+      "kind": "body",
+      "attribute": "strength"
+    }
+  ],
   "belief": {
     "creeds": [
       {
@@ -3186,7 +3259,10 @@
         "festivals": [
           {
             "name": "Starfall Night",
-            "day_of_year": 150
+            "day_of_year": 150,
+            "contest": {
+              "game": "star-shooting"
+            }
           }
         ]
       },
@@ -3204,7 +3280,10 @@
         "festivals": [
           {
             "name": "Crown Day",
-            "day_of_year": 210
+            "day_of_year": 210,
+            "contest": {
+              "game": "stone-lifting"
+            }
           }
         ]
       }

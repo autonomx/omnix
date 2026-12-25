@@ -175,6 +175,12 @@ function BestiaryPanel({ entries, sessionId }: { entries: RpgBestiaryEntry[]; se
                   <dd>{[...entry.regions, ...entry.terrains].join(', ')}</dd>
                 </>
               ) : null}
+              {entry.grounds ? (
+                <>
+                  <dt>Through the year</dt>
+                  <dd>{entry.grounds}</dd>
+                </>
+              ) : null}
               {entry.ranks.length ? (
                 <>
                   <dt>Seen</dt>
@@ -183,6 +189,12 @@ function BestiaryPanel({ entries, sessionId }: { entries: RpgBestiaryEntry[]; se
               ) : null}
               <dt>Weakness</dt>
               <dd>{entry.weakness || 'Not yet learned'}</dd>
+              {entry.habit ? (
+                <>
+                  <dt>How it fights</dt>
+                  <dd>{entry.habit}</dd>
+                </>
+              ) : null}
               {entry.resisted.length ? (
                 <>
                   <dt>Resisted</dt>

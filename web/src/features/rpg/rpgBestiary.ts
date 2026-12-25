@@ -1,5 +1,6 @@
 import { creatureLookOf } from './figures/CreatureFigure';
 import type { CreatureLook } from './figures/creatureParts';
+import { habitWords } from './rpgHabits';
 import { recordValue } from './rpgUiRecords';
 import type { RpgSession } from './rpgUiTypes';
 
@@ -11,10 +12,14 @@ export interface RpgBestiaryEntry {
   kind: string;
   regions: string[];
   terrains: string[];
+  /** Where it goes as the year turns (living-nature.md, 3.5); absent for one that stays where it is. */
+  grounds?: string;
   ranks: string[];
   met: number;
   beaten: number;
   weakness: string;
+  /** How its kind fights, in words, once the hero has seen it (fight-tactics.md, 15). */
+  habit?: string;
   resisted: string[];
   drops: string[];
   /** How it looks, from what the world says of it (docs/rpg/design/looks.md); null when the view carries none. */
@@ -44,10 +49,12 @@ export function buildBestiary(session: RpgSession | undefined): RpgBestiaryEntry
       kind: typeof row.kind === 'string' ? row.kind : '',
       regions: words(row.regions),
       terrains: words(row.terrains),
+      grounds: typeof row.grounds === 'string' ? row.grounds : '',
       ranks: words(row.ranks),
       met: count(row.met),
       beaten: count(row.beaten),
       weakness: typeof row.weakness === 'string' ? row.weakness : '',
+      habit: habitWords(row.habit),
       resisted: words(row.resisted),
       drops: words(row.drops),
       look: creatureLookOf(row.look),

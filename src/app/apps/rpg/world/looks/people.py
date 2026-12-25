@@ -13,6 +13,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.world.looks import vocabulary as V
 from app.apps.rpg.world.looks.seeded import pick, roll
 
@@ -137,13 +138,6 @@ def hero_look(sheet: Mapping[str, Any], *, style: str) -> dict[str, Any]:
                        key=f"player:{_s(sheet.get('name'))}", style=style)
 
 
-# The words of a line that say who someone is ("your mother"), pronouns among them: only a beard hangs on them.
-_FEMININE = frozenset({"she", "her", "hers", "herself", "woman", "mother", "grandmother", "wife", "widow", "sister",
-                       "daughter", "aunt"})
-_MASCULINE = frozenset({"he", "him", "his", "himself", "man", "father", "grandfather", "husband", "widower", "brother",
-                        "son", "uncle"})
-
-
 def _choices(style: str) -> dict[str, tuple[str, ...]]:
     return {"skin": V.SKINS, "hair": V.HAIR_STYLES[style], "hair_colour": V.HAIR_COLOURS[style], "beard": V.BEARDS,
             "build": V.PERSON_BUILDS, "age": V.AGES, "outfit": V.OUTFITS[style], "colour": V.COLOURS[style],
@@ -166,7 +160,10 @@ def _derived(person: Mapping[str, Any], *, key: str, style: str) -> dict[str, An
     hair = ("bald" if words & {"bald", "shaven", "shaved"} else
             pick(V.HAIR_STYLES[style][1:], key, "hair") if roll(key, "bald") > (0.25 if age == "old" else 0.06)
             else "bald")
-    feminine, masculine = bool(words & _FEMININE), bool(words & _MASCULINE)
+    # Only a beard hangs on who somebody is: as their pronouns state it, else as their line says ("your mother").
+    called = pronouns.of(person)
+    feminine = called == pronouns.SHE if called else bool(words & pronouns.FEMININE)
+    masculine = called == pronouns.HE if called else bool(words & pronouns.MASCULINE)
     beard = ("full" if words & {"bearded", "beard"} else "none" if feminine and not masculine or age == "young"
              else pick(V.BEARDS, key, "beard") if masculine or roll(key, "beard-chance") < 0.4 else "none")
     build = ("heavy" if words & {"fat", "stout", "portly", "heavy", "big"} else

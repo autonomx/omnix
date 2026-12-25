@@ -105,7 +105,8 @@ def _check(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, leve
            ) -> tuple[str, list, list, tuple]:
     from app.apps.rpg.rules.checks import check
 
-    rolled = check(simulation, "steal", target_id, turn_key=turn_key, difficulty=level, named=named)
+    rolled = check(simulation, "steal", target_id, turn_key=turn_key, difficulty=level, named=named,
+                   second_chance=True)
     return rolled.band, list(rolled.changes), list(rolled.lines), tuple(rolled.rolls)
 
 
@@ -190,6 +191,7 @@ def stall(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: in
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.economy import market_trade, quotes
     from app.apps.rpg.rules.economy.trade import bought_items, copper, price_of, stock_left
+    from app.apps.rpg.rules.nature.sold import sells_animal
 
     match = _stall_match(simulation, target_id)
     if match is None:
@@ -199,7 +201,8 @@ def stall(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: in
     holder = _s(provider.get("provider_id"))
     label = _s(offer.get("label")) or "it"
     kind = _s(offer.get("service_kind"))
-    if kind not in {"", "shop_goods", "goods", "staples"} and not market_trade.is_market_offer(offer):
+    if sells_animal(offer) or (kind not in {"", "shop_goods", "goods", "staples"}
+                               and not market_trade.is_market_offer(offer)):
         return _refused(f"{label} isn't a thing you can pocket.")
     goods = market_trade.active(simulation) and market_trade.is_market_offer(offer)
     definition = _s(offer.get("market_good"))

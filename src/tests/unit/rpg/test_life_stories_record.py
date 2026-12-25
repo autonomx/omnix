@@ -72,11 +72,20 @@ def _heard(of: str = OWES, npc: str = TOMAS, kind: str = "owes", on: int = 1, in
                                                         "knows": ["name"]})
 
 
+def _said_over(of: str = OWES, npc: str = TOMAS, on: int = 1) -> c.PrivateHeard:
+    """They have told the hero that it is behind them."""
+    from app.apps.rpg.rules.social import telling
+
+    heard = _heard(of, npc, telling.OVER, on)
+    return heard.model_copy(update={"heard": {**heard.heard, "id": f"private:over:{of}"}})
+
+
 def _begun(uid: str = U, npc: str = TOMAS, of: str = OWES, kind: str = "raise_coin") -> c.UndertakingBegan:
     return c.UndertakingBegan(undertaking={**_plan(kind, who=npc, why={"trouble": of}), "id": uid, "pot": f"pot:{uid}"})
 
 
-def _hears(uid: str = U, on: int = 2, fact: str = "who", value: str = TOMAS) -> c.UndertakingLearned:
+def _hears(uid: str = U, on: int = 2, fact: str = "why", value: str = OWES) -> c.UndertakingLearned:
+    """The hero learns what a plan is for: without that its failing says nothing of anybody's trouble."""
     return c.UndertakingLearned(undertaking_id=uid, fact=fact, value=value, how="told", source=TOMAS, day=on)
 
 
@@ -100,7 +109,8 @@ def test_following_opens_on_what_the_hero_knows_and_the_first_chapter_is_how_thi
     lives.turn(_heard())
     assert not lives.open  # hearing of it isn't enough by itself
     story = lives.turn(follow=TOMAS)[B.OPEN]
-    assert (story["opened"]["kind"], story["opened"]["id"], story["people"]) == ("trouble", OWES, [ELARA])
+    assert (story["opened"]["kind"], story["opened"]["id"], story["concern"]) == (
+        "trouble", OWES, {"kind": "trouble", "id": OWES, "what": "owes", "about": ELARA})
     [first] = story["chapters"]
     assert (first["n"], first["kind"], first["told"]) == (1, "first", [])
     assert [one["id"] for one in first["open"]] == [OWES]
@@ -174,8 +184,38 @@ def test_news_the_hero_has_not_heard_brings_none_until_they_do_and_is_told_with_
     lives.turn(_hears(on=21), on=21)
     [event] = lives.open["chapters"][1]["told"]
     assert (event["how"], event["day"], event["learned"], event["knows"]) == (
-        "failed", 3, {"day": 21, "how": "card"}, ["who"])
+        "failed", 3, {"day": 21, "how": "card"}, ["why"])
     assert "ids" not in event
+
+
+def test_a_failed_plan_says_nothing_of_the_trouble_until_the_hero_knows_what_it_was_for() -> None:
+    lives = _following(_begun(), _hears(on=1, fact="who", value=TOMAS))
+    lives.turn(_fails(on=3), on=3)
+    lives.turn(on=20)
+    [event] = lives.open["events"]
+    assert event["learned"] and not event.get("clear") and len(lives.open["chapters"]) == 1
+    lives.turn(_hears(on=21), on=21)
+    assert lives.told[1] == [("plan", "failed")] and lives.open["chapters"][1]["told"][0]["means"] == "back"
+
+
+def test_who_helps_with_a_plan_for_a_trouble_they_know_knows_what_it_is_for() -> None:
+    lives = _following(_begun(), _hears(on=1, fact="who", value=TOMAS))
+    lives.turn(_puts_in(5), on=2)
+    lives.turn(_fails(on=3), on=5)
+    assert lives.told[1] == [("coin", "s2"), ("plan", "failed")]
+    assert "why" in lives.open["chapters"][1]["told"][1]["knows"]
+
+
+def test_their_own_try_at_collecting_what_they_are_owed_sets_them_back_and_nobody_elses_does() -> None:
+    short = "trouble:1:e"
+    for whose, told in ((ELARA, [[("plan", "failed")]]), (MIRI, [])):
+        lives = Lives(_trouble(ELARA, of=short, kind="short", about=""), _heard(short, ELARA, "short"), _trouble(), _heard(),
+                      _begun(npc=whose, kind="collect"), _hears(on=1, fact="what", value="collect"))
+        lives.turn(follow=ELARA)
+        lives.turn(_fails(on=3), on=3)
+        lives.turn(on=9)
+        assert lives.told[1:] == told
+        assert not told or lives.open["chapters"][1]["told"][0]["means"] == "back"
 
 
 def test_two_days_lie_between_two_chapters() -> None:
@@ -186,22 +226,19 @@ def test_two_days_lie_between_two_chapters() -> None:
     assert len(lives.open["chapters"]) == 2
 
 
-def test_of_two_linked_events_the_one_not_heard_of_is_neither_told_nor_lost() -> None:
+def test_a_second_trouble_is_no_part_of_the_story_though_the_first_led_to_it() -> None:
     lives = _following(_begun(), _hears(on=1))
     lives.turn(_fails(on=4), _trouble(TOMAS, of="trouble:4:x", kind="wronged", since=4, **{"from": "quarrel",
-                                                                                           "undertaking": U}), on=4)
-    assert lives.told[1] == [("plan", "failed")]
-    assert [one["id"] for one in lives.open["events"]] == ["trouble_new:trouble:4:x:wronged:4"]
+                                                                                           "undertaking": U}),
+               _heard("trouble:4:x", TOMAS, "wronged", 4), on=4)
     lives.turn(on=20)
-    assert len(lives.open["chapters"]) == 2
-    lives.turn(_heard("trouble:4:x", TOMAS, "wronged", 21), on=21)
-    assert lives.told[2] == [("trouble_new", "wronged")]
-    assert lives.open["chapters"][2]["open"][0]["id"] == "trouble:4:x"  # what the last turn brought comes first
+    assert lives.told[1:] == [[("plan", "failed")]] and lives.open["events"] == []
+    assert lives.open["concern"]["id"] == OWES and "trouble:4:x" not in lives.open["ids"]
 
 
 def test_only_what_the_ids_tie_belongs_and_two_things_with_no_link_make_two_chapters() -> None:
     lives = _following(_begun(), _hears(on=1), _trouble(MIRI, of="trouble:1:m", kind="short", about=""),
-                       _begun("undertaking:1:1", MIRI, "trouble:1:m"), _hears("undertaking:1:1", 1, value=MIRI))
+                       _begun("undertaking:1:1", MIRI, "trouble:1:m"), _hears("undertaking:1:1", 1, value="trouble:1:m"))
     lives.turn(_fails("undertaking:1:1", 3), on=3)
     assert lives.open["events"] == [] and len(lives.open["chapters"]) == 1  # hers is a story of its own
     lives.turn(_fails(on=4), c.CharacterChanged(npc_id=TOMAS, trait="warmth", was=3, now=2, day=4, because={
@@ -210,15 +247,52 @@ def test_only_what_the_ids_tie_belongs_and_two_things_with_no_link_make_two_chap
     assert all(one["kind"] != "character" for one in lives.open["events"])
 
 
-def test_a_road_ties_nothing_and_a_new_trouble_like_the_first_does() -> None:
+def test_a_road_ties_nothing_and_a_new_trouble_like_the_first_does_not_either() -> None:
     lives = Lives(_trouble(kind="short", about=""), _heard(kind="short"))
     lives.turn(follow=TOMAS)
     road = {"kind": "road", "id": "way:1"}
     lives.turn(c.TroubleSettled(trouble_id=OWES, how="answered", day=5, cause=road),
                _trouble(MIRI, of="trouble:5:m", kind="short", about="", since=5), on=5)
-    assert [one["kind"] for one in lives.open["events"]] == ["trouble_over"]
+    assert [(one["kind"], one["means"]) for one in lives.open["events"]] == [("trouble_over", "ends")]
     lives.turn(_trouble(of="trouble:9:t", kind="short", about="", since=9), on=9)
-    assert [one["of"] for one in lives.open["events"]] == [OWES, "trouble:9:t"]
+    assert [one["of"] for one in lives.open["events"]] == [OWES]
+
+
+# -- what a trouble leaves behind (Q-1012) ----------------------------------------------------------------------------------
+
+def _left(of: str = "trouble:4:after", kind: str = "short", about: str = "", **cause) -> c.TroubleBegan:
+    return _trouble(of=of, kind=kind, about=about, since=4, **(cause or {"from": "after", "trouble": OWES}))
+
+
+def test_a_debt_paid_that_leaves_them_short_goes_on_as_the_same_story_told_as_a_change() -> None:
+    lives = _following()
+    lives.turn(c.TroubleSettled(trouble_id=OWES, how="paid", day=4), _said_over(on=4), _left(),
+               _heard("trouble:4:after", kind="short", on=4), on=4)
+    assert lives.open["concern"] == {"kind": "trouble", "id": "trouble:4:after", "what": "short"}
+    assert lives.open["ids"] == [OWES, "trouble:4:after"]
+    [_, change] = lives.open["chapters"]
+    assert [(one["kind"], one["means"]) for one in change["told"]] == [("trouble_over", "changes"), ("trouble_new", "changes")]
+    assert change["about"]["kind"] == "short" and [one["id"] for one in change["open"]] == ["trouble:4:after"]
+
+
+def test_what_was_left_the_day_after_changes_an_end_no_chapter_has_told() -> None:
+    lives = _following()
+    lives.turn(c.TroubleSettled(trouble_id=OWES, how="paid", day=4), _said_over(on=4), on=4)
+    assert [one["means"] for one in lives.open["events"]] == ["ends"]  # not told on the day itself
+    lives.turn(_left(), _heard("trouble:4:after", kind="short", on=5), on=5)
+    assert [one["means"] for one in lives.open["chapters"][1]["told"]] == ["changes", "changes"]
+
+
+def test_an_end_whose_consequence_nobody_told_is_told_as_over_so_far_and_ends_unsaid_after_a_month() -> None:
+    lives = _following()
+    lives.turn(c.TroubleSettled(trouble_id=OWES, how="paid", day=4), _said_over(on=4), _left(), on=4)
+    [event] = lives.open["chapters"][1]["told"]
+    assert event["means"] == "so_far" and "left" not in event and lives.open["chapters"][1]["about"]["id"] == OWES
+    assert not lives.open["chapters"][1]["open"]
+    lives.turn(on=33)
+    assert lives.open
+    lives.turn(on=34)
+    assert lives.book[B.OVER][-1]["end"] == chapters.UNSAID
 
 
 # -- the four uses of the hero's coin ---------------------------------------------------------------------------------------
@@ -263,10 +337,14 @@ def test_the_fifth_chapter_ends_it_and_only_new_news_of_it_lets_it_open_again(re
         uid, day = f"undertaking:{turn}:7", 3 + 3 * turn
         lives.turn(_begun(uid), _hears(uid, day), _fails(uid, day), c.UndertakingEnded(undertaking_id=uid, day=day),
                    on=day)
+    assert len(lives.open["chapters"]) == 4 and len(lives.open["events"]) == 1  # what came after waits for the end
+    lives.turn(on=41)
+    assert lives.open
+    lives.turn(on=42)  # a month after the last thing that meant anything for it
     [over] = lives.book[B.OVER]
     assert not lives.open and (over["end"], over["last"]["n"]) == ("fifth", 5)
     if read:
-        B.tell(lives.book, c.LifeStoryTold(story_id=over["id"], n=5, title="Five", text="It failed.", day=13))
+        B.tell(lives.book, c.LifeStoryTold(story_id=over["id"], n=5, title="Five", text="It failed.", day=42))
     assert not lives.turn(on=300, follow=TOMAS)[B.OPEN]
     lives.turn(_begun("undertaking:9:9"), _hears("undertaking:9:9", 301), _fails("undertaking:9:9", 301), on=301)
     assert lives.book[B.OVER][0]["again"]
@@ -333,30 +411,44 @@ def test_the_older_news_of_one_put_aside_is_folded_and_loses_no_deed() -> None:
 def test_moving_twice_while_the_hero_is_away_marks_only_what_they_were_shown() -> None:
     lives = _following()
     for day, start, to in ((5, "loc:here", "loc:one"), (9, "loc:one", "loc:two"), ):
-        lives.turn(c.HomeMoved(npc_id=ELARA, settlement=to, from_settlement=start, day=day, cause={}), on=day)
-    lives.turn(c.ChangesSeen(settlement="loc:here", day=30, seen=[{"npc_id": ELARA, "what": "moved", "since": 5}]), on=30)
-    assert [(one["kind"], one["day"], one.get("to")) for one in lives.open["chapters"][1]["told"]] == [("home", 5, None)]
-    assert [(one["kind"], one["day"]) for one in lives.open["events"]] == [("home", 9)]
-    assert not lives.open["events"][0].get("learned")
+        lives.turn(c.HomeMoved(npc_id=TOMAS, settlement=to, from_settlement=start, day=day, cause={}), on=day)
+    lives.turn(c.ChangesSeen(settlement="loc:here", day=30, seen=[{"npc_id": TOMAS, "what": "moved", "since": 5}]), on=30)
+    [over] = lives.book[B.OVER]
+    assert over["end"] == chapters.MOVED
+    assert [(one["kind"], one["day"], one.get("to")) for one in over["last"]["told"]] == [("home", 5, None)]
+    assert [(one["kind"], one["day"]) for one in over["events"]] == [("home", 9)]
+    assert not over["events"][0].get("learned")
 
 
 def test_the_first_and_the_latest_of_what_was_not_heard_are_kept_and_one_let_go_comes_back_when_it_is_seen() -> None:
     lives = _following()
     for day in (5, 9, 14, 19):
-        lives.turn(c.HomeMoved(npc_id=ELARA, settlement=f"loc:{day}", from_settlement="loc:x", day=day, cause={}), on=day)
-    first, latest = lives.open["events"]
-    assert (first["day"], latest["day"]) == (5, 19) and f"home:{ELARA}:moved:9" in latest["led"]
-    lives.turn(c.ChangesSeen(settlement="loc:9", day=40, seen=[{"npc_id": ELARA, "what": "moved", "since": 14}]), on=40)
-    [event] = lives.open["chapters"][1]["told"]
-    assert (event["day"], event["learned"]["day"], event["cause"], event.get("to")) == (14, 40, {}, None)
+        lives.turn(c.HomeMoved(npc_id=TOMAS, settlement=f"loc:{day}", from_settlement="loc:x", day=day, cause={}), on=day)
     assert [one["day"] for one in lives.open["events"]] == [5, 19]
+    lives.turn(c.ChangesSeen(settlement="loc:9", day=40, seen=[{"npc_id": TOMAS, "what": "moved", "since": 14}]), on=40)
+    [over] = lives.book[B.OVER]
+    [event] = over["last"]["told"]
+    assert (event["day"], event["learned"]["day"], event["cause"], event.get("to")) == (14, 40, {}, None)
+    assert [one["day"] for one in over["events"]] == [5, 19]
+
+
+def test_where_somebody_else_lives_is_in_the_story_only_when_it_holds_their_coin_up() -> None:
+    lives = _following(_trouble(MIRI, of="trouble:1:m", about=TOMAS))
+    lives.turn(c.HomeMoved(npc_id=ELARA, settlement="loc:one", from_settlement="loc:here", day=5, cause={}),
+               c.HomeMoved(npc_id=MIRI, settlement="loc:one", from_settlement="loc:here", day=5, cause={}), on=5)
+    [event] = lives.open["events"]  # Miri owes him; Elara, whom he owes, doesn't
+    assert (event["of"], event["means"], event["needs"]) == (MIRI, "held", ["trouble:1:m"])
+    lives.turn(c.ChangesSeen(settlement="loc:here", day=9, seen=[{"npc_id": MIRI, "what": "moved", "since": 5}]), on=9)
+    assert len(lives.open["chapters"]) == 1  # they know she has gone, and not that she owes him
+    lives.turn(_heard("trouble:1:m", MIRI, on=10), on=10)
+    assert [(one["of"], one["means"]) for one in lives.open["chapters"][1]["told"]] == [(MIRI, "held")]
 
 
 def test_a_story_of_years_keeps_only_so_much_of_what_nobody_told_the_hero() -> None:
     lives = _following()
     for day in range(2, 900, 6):
-        of = f"trouble:{day}:{TOMAS}:0"
-        lives.turn(_trouble(of=of, since=day), c.TroubleSettled(trouble_id=of, how="paid", day=day), on=day)
+        uid = f"undertaking:{day}:0"
+        lives.turn(_begun(uid), _fails(uid, day), c.UndertakingEnded(undertaking_id=uid, day=day), on=day)
     assert len(lives.open["events"]) == B.UNHEARD_MOST and len(lives.open["chapters"]) == 1
     assert len(lives.open["ids"]) < 40 and len(json.dumps(lives.book)) < 40_000
 
@@ -386,7 +478,7 @@ def test_years_of_following_one_after_another_stay_under_the_limits_and_nothing_
         _note()
         lives.turn(follow=npc)
         _note()
-        lives.turn(_begun(uid, npc, of), _hears(uid, day, value=npc), _fails(uid, day), c.UndertakingEnded(
+        lives.turn(_begun(uid, npc, of), _hears(uid, day, value=of), _fails(uid, day), c.UndertakingEnded(
             undertaking_id=uid, day=day), c.TroubleSettled(trouble_id=of, how="paid", day=day), on=day + 1)
         if any(uid == event["of"] for story in B.stories(lives.book) for event in story["events"]):
             did.add(uid)
@@ -428,57 +520,35 @@ def _wishing() -> Lives:
     return lives
 
 
-def test_a_wish_that_has_stood_still_for_a_month_takes_in_the_trouble_the_hero_hears_of() -> None:
+def test_a_trouble_of_theirs_is_no_part_of_a_story_about_a_wish_however_long_that_stands_still() -> None:
     lives = _wishing()
-    lives.turn(_trouble(since=10), on=10)
-    lives.turn(_heard(on=12), on=12)
-    lives.turn(on=30)
-    assert len(lives.open["chapters"]) == 1 and OWES not in lives.open["ids"]
-    lives.turn(on=31)
-    assert lives.told[1:] == [[("trouble_new", "owes")]] and OWES in lives.open["ids"]
-    assert [one["what"] for one in lives.open["chapters"][1]["open"]] == ["trouble", "wish"]
+    lives.turn(_trouble(since=10), _heard(on=10), on=10)
+    lives.turn(_begun(), _hears(on=12), _fails(on=12), on=12)
     lives.turn(on=90)
-    assert len(lives.open["chapters"]) == 2  # taken in once
-    lives.turn(_begun(), _hears(on=91), _fails(on=91), on=91)
-    assert lives.told[2] == [("plan", "failed")]  # and what comes of it is the story's
+    assert len(lives.open["chapters"]) == 1 and OWES not in lives.open["ids"] and not lives.open["events"]
 
 
-def test_what_the_hero_does_about_another_trouble_of_theirs_brings_it_in_at_once() -> None:
+def test_what_the_hero_does_about_another_trouble_of_theirs_is_kept_for_the_last_chapter() -> None:
     lives = _wishing()
     lives.turn(_trouble(since=10), _heard(on=10), on=10)
     lives.turn(*giving.move(lives.sim, "gift", trouble_id=OWES, target=TOMAS, turn_key="t1", money="15 copper").changes,
                on=12)
-    assert lives.told[1:] == [[("trouble_new", "owes"), ("coin", lives.open["chapters"][1]["told"][1]["how"])]]
-    assert lives.open["chapters"][1]["told"][1]["sum"] == 15 and OWES in lives.open["ids"]
-    lives = _wishing()  # and what covers it whole, with the trouble over the same day
-    lives.turn(_trouble(since=10), _heard(on=10), on=10)
-    lives.turn(*giving.move(lives.sim, "gift", trouble_id=OWES, target=TOMAS, turn_key="t1", money="40 copper").changes,
-               on=12)
-    assert lives.told[1:] == [[("trouble_new", "owes"), ("trouble_over", "answered")]]
-    lives = _wishing()  # a story put aside keeps it for when it is taken up
-    lives.turn(_trouble(since=10), _heard(on=10), stop=True, on=10)
-    lives.turn(*giving.move(lives.sim, "gift", trouble_id=OWES, target=TOMAS, turn_key="t1", money="15 copper").changes,
-               on=12, opens=False)
-    assert [one["kind"] for one in lives.book[B.ASIDE][0]["events"]] == ["trouble_new", "coin"]
-
-
-def test_it_takes_in_nothing_the_hero_has_not_heard_and_a_story_about_a_trouble_takes_in_nothing() -> None:
-    lives = _wishing()
-    lives.turn(_trouble(since=10), on=10)
-    lives.turn(on=80)
-    assert len(lives.open["chapters"]) == 1
-    lives = _following()
-    lives.turn(_trouble(of="trouble:5:t", kind="wronged", about=ORIK, since=5),
-               _heard("trouble:5:t", kind="wronged", on=5), on=5)
-    lives.turn(on=80)
-    assert len(lives.open["chapters"]) == 1
+    lives.turn(*giving.move(lives.sim, "gift", trouble_id=OWES, target=TOMAS, turn_key="t2", money="5 copper").changes,
+               on=20, stop=True, opens=False)
+    [aside] = lives.book[B.ASIDE]
+    assert len(aside["chapters"]) == 1 and [(one["move"], one["coins"]) for one in aside["did"]] == [("gift", 15), ("gift", 5)]
+    lives.turn(c.HomeMoved(npc_id=TOMAS, settlement="loc:elsewhere", from_settlement="loc:here", day=21, cause={}), on=21)
+    lives.turn(c.ChangesSeen(settlement="loc:here", day=22, seen=[{"npc_id": TOMAS, "what": "moved", "since": 21}]),
+               follow=TOMAS, on=22)
+    [over] = lives.book[B.OVER]
+    assert [one["move"] for one in over["last"]["now"]["did"]] == ["gift", "gift"]
 
 
 # -- what the first review of the code found ----------------------------------------------------------------------------
 
 def _event(n: int, kind: str = events.OVER, how: str = "paid", of: str = "", day: int = 1, *, learned: bool = True) -> dict:
-    return {**events.event(kind, of or f"t{n}", how, day, [TOMAS], [f"t{n}"], {}),
-            **({"learned": {"day": day, "how": "told"}} if learned else {})}
+    return {**events.event(kind, of or f"t{n}", how, day, [TOMAS], [f"t{n}"], {}), "means": "nearer",
+            **({"learned": {"day": day, "how": "told"}, "clear": True} if learned else {})}
 
 
 @pytest.mark.parametrize(("kind", "how", "end"), [(events.HOME, "moved", chapters.MOVED), (events.DEATH, "died", chapters.DIED),
@@ -547,22 +617,14 @@ def _makes_room(lives: Lives) -> dict:
     return closed
 
 
-def test_one_that_made_room_is_told_to_its_end_and_loses_nothing_when_taken_up_before_that() -> None:
+def test_one_that_made_room_gets_no_last_chapter_and_loses_nothing_when_taken_up_again() -> None:
     lives = _following()
     closed = _makes_room(lives)
-    assert closed["closed"] and closed["end"] == closed["last"]["end"] == chapters.ROOM
-    assert [(row["kind"], row["how"]) for row in closed["last"]["told"]] == [("plan", "failed")]
+    assert closed["closed"] and closed["end"] == chapters.ROOM and "end" not in closed["last"]
+    assert closed["last"]["n"] == closed["chapters_told"] == 1
+    assert [(row["kind"], row["how"]) for row in closed["events"]] == [("plan", "failed")]
     lives.turn(follow=TOMAS, on=5)
-    assert not lives.book[B.OVER] and ("plan", "failed") in lives.told[0]
-
-
-def test_one_that_made_room_and_was_read_doesnt_tell_it_again() -> None:
-    lives = _following()
-    closed = _makes_room(lives)
-    B.tell(lives.book, c.LifeStoryTold(story_id=closed["id"], n=closed["last"]["n"], title="Left", text="It failed.", day=4))
-    assert "events" not in lives.book[B.OVER][0]["last"] and "earlier" not in lives.book[B.OVER][0]
-    lives.turn(follow=TOMAS, on=5)
-    assert lives.told == [[]]
+    assert not lives.book[B.OVER] and lives.told == [[("plan", "failed")]]
 
 
 def _changes(day: int, was: int, *, spoken: bool = True) -> c.CharacterChanged:

@@ -351,6 +351,7 @@ def _spoken_to(text: str, scene: SceneView, whole: IntentCandidate) -> IntentCan
 
 _ORDERS = (
     "keep watch", "stand guard", "stand watch", "keep guard", "guard me", "guard the", "wait here", "stay here", "stay back",
+    "hang back", "get back", "stay out of it",
     "follow me", "scout ahead", "scout", "hold back", "hold position", "protect me", "cover me", "take point",
 )
 _STATUS_QUESTIONS = (

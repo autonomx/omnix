@@ -6,10 +6,12 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.combat import habits
 from app.apps.rpg.rules.ranks import AFFIXES, rank_of
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition, instantiate_campaign_creature
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.blows import weapon_material
+from app.apps.rpg.rules.wording import sentence, the
 
 
 def defeats(step: Any) -> list[str]:
@@ -84,9 +86,12 @@ def not_met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> str
     definition = _d(campaign_creature_definition(simulation, kind)) or dict(enemy)
     name = _s(enemy.get("name")) or kind
     from app.apps.rpg.rules.exploration import room_foe
+    from app.apps.rpg.rules.nature.driven import driven_by
+    from app.apps.rpg.rules.nature.known import burnt_known
+    from app.apps.rpg.rules.nature.ranges import lives_today
 
     if ecology.master_beaten(simulation, kind):  # a region's master, once beaten, is gone for the campaign
-        return f"The {name} is gone: it fell, and its land is quieter for it."
+        return f"{sentence(the(name))} is gone: it fell, and its land is quieter for it."
     if _sent_here(simulation, kind, here) or room_foe(simulation) == kind:  # a quest's, or the room's own encounter
         return ""
     if not routines.is_wild(simulation):
@@ -97,11 +102,12 @@ def not_met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> str
         if here in lairs and not _has_rooms(simulation, here):  # a lair that is a place: met there (section 10)
             return ""
         if ecology.site_of(simulation, here) in lairs or here in lairs:  # a lair of rooms: its last room's (above)
-            return f"The {name} is not here. It waits deeper in its lair."
+            return f"{sentence(the(name))} is not here. It waits deeper in its lair."
         return f"No {name} is here. It is met in its own lair, or where a quest sends you after it."
     if ecology.lives_at(simulation, definition, here):
         return ""
-    if ecology.lives_at(simulation, definition, here, anytime=True):  # out only in its seasons or hours (2.10)
+    where = ecology.whereabouts(simulation, definition)
+    if lives_today(simulation, definition, here):  # out only in its seasons or hours (2.10)
         from app.apps.rpg.foundation.core.seasons import SEASON_ORDER
         from app.apps.rpg.rules.environment.calendar import season_label
         from app.apps.rpg.rules.weather import environment, season_and_daylight
@@ -112,7 +118,15 @@ def not_met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> str
         when = ("in " + " and ".join(season_label(row, calendar).lower() for row in SEASON_ORDER if row in seasons)
                 if seasons and season not in seasons else "by day" if daylight == "night" else "at night")
         return f"No {name} is about now. It comes out {when}."
-    where = ecology.whereabouts(simulation, definition)
+    if (event := driven_by(simulation, definition, here)) is not None:  # section 3.3 there
+        # why, only where the hero knows of it, or stands on what it burnt
+        seen = driven_by(simulation, definition, here, known=True) or (
+            event if event["kind"] == "wildfire" and here in burnt_known(simulation, here) else None)
+        return f"No {name} is here now." + (
+            f" The {'high water' if seen['kind'] == 'flood' else 'fire'} drove them off." if seen else "")
+    if ecology.lives_at(simulation, definition, here, anytime=True):  # gone with the year (living-nature.md, 3)
+        met = kind in _d(_d(_sections.ecology_of(simulation)).get("bestiary"))
+        return (f"The {name} has moved on. {where}" if met and where else f"No {name} is here at this time of year.")
     return f"No {name} is here." + (where and f" {where}")
 
 
@@ -172,7 +186,10 @@ def _as_a_boss(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> dict[
         out["recovers"] = 0.5  # a boss regains half of what it lost when left, as an authored one does (section 10)
     if not _l(enemy.get("phases")):
         solitary = ecology.group_of(definition) == "solitary"
-        out["phases"] = [{"at": 0.5, "defense_bonus": 2} if solitary else {"at": 0.5, "calls_ally": True}]
+        phase: dict[str, Any] = {"at": 0.5, "defense_bonus": 2} if solitary else {"at": 0.5, "calls_ally": True}
+        if habits.of_creature(definition)["moves"] == "hold":
+            phase["moves"] = "press"  # hurt that badly, it leaves the place it held (fight-tactics.md, 6)
+        out["phases"] = [phase]
     if _s(definition.get("entrance")):
         out["entrance"] = _s(definition["entrance"])
     return out

@@ -1,6 +1,6 @@
 """A published world as a campaign begins in it: its places on their ground, its things defined, its stalls stocked and
 its economy founded (docs/rpg/design/professions.md, section 11). The launch builds a campaign from these, and the notes of
-a release ask the same two functions what a hero could do in the world, so the two can't come apart. They are two because
+a release ask the same functions what a hero could do in the world, so the two can't come apart. They are several because
 the launch makes its weather, and the rest of the campaign, in between."""
 from __future__ import annotations
 
@@ -107,6 +107,16 @@ def begun_world(revision: Any, world: Mapping[str, Any], opening: Any, hero: Her
     return world_model, [*pack, *tools]  # with what powers ask to have to hand
 
 
+def begun_ruins(simulation: dict[str, Any], world_model: Mapping[str, Any], environment: Mapping[str, Any]) -> None:
+    """The ruins its author wrote, and that the hero knows of them, put into a beginning ``simulation``."""
+    from app.apps.rpg.foundation.state import places_book
+    from app.apps.rpg.rules.places import authored
+
+    if world_model.get("place_works"):
+        minute = int(_record(environment).get("absolute_minutes") or 0)
+        simulation["place_works"] = {**places_book.empty(), **authored.opening(world_model["place_works"], minute)}
+
+
 def begun_economy(revision: Any, world: Mapping[str, Any], simulation: dict[str, Any], environment: Mapping[str, Any],
                   purse: int = 0) -> None:
     """The world's creatures, what they leave, its rides, offices and markets, put into a beginning ``simulation``."""
@@ -115,6 +125,7 @@ def begun_economy(revision: Any, world: Mapping[str, Any], simulation: dict[str,
     from app.apps.rpg.rules.ecology import kind_habitats
     from app.apps.rpg.rules.economy.markets import founded
     from app.apps.rpg.rules.loot import all_drop_definitions
+    from app.apps.rpg.rules.nature.ranges import nowhere
     from app.apps.rpg.rules.rides import resolved
     from app.apps.rpg.rules.unfound import with_unfound
 
@@ -134,6 +145,13 @@ def begun_economy(revision: Any, world: Mapping[str, Any], simulation: dict[str,
         creatures = _record(_record(simulation.get("campaign_mechanics")).get("creatures"))
         simulation["campaign_mechanics"] = {**_record(simulation.get("campaign_mechanics")), "creatures": {
             key: {**_record(row), "habitats": placed[key]} if key in placed else row for key, row in creatures.items()}}
+    # One sent for a season where the world has no such ground stays where it is (living-nature.md, 3.1).
+    creatures = _record(_record(simulation.get("campaign_mechanics")).get("creatures"))
+    lost = {key for key, row in creatures.items() if nowhere(simulation, _record(row))}
+    if lost:
+        simulation["campaign_mechanics"] = {**_record(simulation.get("campaign_mechanics")), "creatures": {
+            key: {name: value for name, value in _record(row).items() if key not in lost or name not in ("grounds", "follows")}
+            for key, row in creatures.items()}}
     # What its creatures leave when they fall, defined as they enter the campaign (enemies.md, 11).
     drops = all_drop_definitions(_record(_record(simulation.get("campaign_mechanics")).get("creatures")))
     if drops:

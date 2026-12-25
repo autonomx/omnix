@@ -27,6 +27,13 @@ def _simulation(*, hero_at: str = INN, scene: tuple[str, ...] = (), party: tuple
     }
 
 
+def test_a_hall_the_town_put_up_is_no_wild_place_though_nobody_lives_in_it() -> None:
+    """The simulated hero looked for wolves in Valecourt's new market hall."""
+    simulation = _simulation()
+    simulation["world_model"]["locations"].update({"built:town:1": {"name": "Market hall"}, "location:wood": {}})
+    assert not routines.is_wild(simulation, "built:town:1") and routines.is_wild(simulation, "location:wood")
+
+
 def _at(hour: float, day: int = 0) -> int:
     return int(day * routines.MINUTES_PER_DAY + hour * 60)
 

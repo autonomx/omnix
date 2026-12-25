@@ -8,6 +8,7 @@ import { useRpgLoreLinks } from './rpgLoreLinks';
 import { RpgToldName } from './RpgIntrigueCards';
 import { RpgMapDialog } from './RpgMapDialog';
 import { RpgMapThumbnail, useRpgCardMapChain } from './RpgMapThumbnail';
+import { RpgGameTable } from './RpgGameTable';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
 import { RpgPlotsHere } from './RpgPlotsHere';
 import { RpgReadablesHere } from './RpgReading';
@@ -292,6 +293,9 @@ export function RpgWorldRail({
         {(here.talkTo ?? []).map((person) => <RpgHereAsks key={`asks-${person.id}`} onCardAction={onCardAction} onSelectCommand={onSelectCommand} person={person} />)}
         {(here.talkTo ?? []).map((person) => <RpgStoriesToTell key={`tell-${person.id}`} onCardAction={onCardAction} onSelectCommand={onSelectCommand} person={person} />)}
         <RpgReadablesHere onCardAction={onCardAction} onSelectCommand={onSelectCommand} readable={here.readable} />
+        {isPreview ? null : (here.talkTo ?? []).map((person) => (
+          <RpgGameTable key={`game-${person.id}`} onCardAction={onCardAction} person={person} sessionId={selectedSessionSummary.id} />
+        ))}
         <RpgWorksHere onCardAction={onCardAction} onSelectCommand={onSelectCommand} works={here.works} />
         <RpgPlotsHere onCardAction={onCardAction} onSelectCommand={onSelectCommand} plots={here.plots} />
         {(here.talkTo ?? []).map((person) => <RpgHereMemories key={`remembers-${person.id}`} person={person} />)}

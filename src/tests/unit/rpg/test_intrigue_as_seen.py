@@ -25,7 +25,8 @@ RPG = Path(__file__).resolve().parents[4] / "src" / "app" / "apps" / "rpg"
 # Every reason a rule gives a regard, as the code writes it (section 7, "What the writers write").
 REASONS = {
     A.SEEN_NOW: {"REASON", "reason", "'saw_an_attack'", "'attacked'", "'crime:bribe_refused'", "f'crime:{kind}'",
-                 "f'crime:{change.kind}'", "'crime:warned_off'", "'crime:returned'", "'coin_given'", "'talked_down'",
+                 "f'crime:{change.kind}'", "'crime:cheat'", "GAME", "RETURNED",
+                 "'crime:warned_off'", "'crime:returned'", "'coin_given'", "'talked_down'",
                  "f'gift:{_id(item)}'",
                  "'stood_aside'", "'helped'", "'found_hiding'", "'followed'", "'told_story'", "RESCUED", "TOOK",
                  "f\"minds:{ids['quest_id']}\"", "f'minds:{L.quest_id_of(quest)}'"},
@@ -64,13 +65,14 @@ def test_every_reason_of_a_regard_is_in_one_of_three_groups() -> None:
             if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "RegardChanged":
                 found.add(next(ast.unparse(word.value) for word in node.keywords if word.arg == "reason"))
     assert found == set().union(*REASONS.values()), "say whether it is of whom they saw, or of the hero (section 7)"
+    from app.apps.rpg.rules import leisure
     from app.apps.rpg.rules.belief.judging import REASON
     from app.apps.rpg.rules.party import deeds, stories, upkeep
 
     said = {"REASON": REASON, "reason": "persuade", "JOINED": deeds.JOINED, "BREAKING_DEED": deeds.BREAKING_DEED,
             "TURN_CAP": deeds.TURN_CAP, "DEED": deeds.DEED, "DEED_BOND": deeds.DEED, "STEP": stories.STEP,
             "END": stories.END, "LEFT_WAITING": upkeep.LEFT_WAITING, "SEEN_THROUGH": A.SEEN_THROUGH,
-            "LEFT_THERE": "left_captive", "FOUND_OUT": A.FOUND_OUT, "cause": "ending:q:layer:e", "f'{why}:{quest_id}'": "abandoned:q"}
+            "GAME": leisure.GAME, "RETURNED": leisure.RETURNED, "LEFT_THERE": "left_captive", "FOUND_OUT": A.FOUND_OUT, "cause": "ending:q:layer:e", "f'{why}:{quest_id}'": "abandoned:q"}
     for group, reasons in REASONS.items():
         for reason in reasons:
             spoken = said.get(reason) or reason.removeprefix("f").strip("'").replace("{", "").replace("}", "")

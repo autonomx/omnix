@@ -43,6 +43,15 @@ describe('the fight on the play screen', () => {
     expect(read({ ...wolf, hp: 0 })).toBeUndefined();
   });
 
+  it('says how a foe fights only once the hero has seen it, and never of a companion', () => {
+    const read = (id: string, row: object) => buildRpgFight(session({ ...FIGHT, participants: {
+      ...FIGHT.participants, [id]: { ...FIGHT.participants['enemy:creature-echo-wolf:1'], ...row } } }), 'Wren')
+      ?.fighters.find((fighter) => fighter.id === id)?.habit;
+    expect(read('enemy:creature-echo-wolf:1', { habit: 'surround' })).toBe('Goes round to the far side');
+    expect(read('enemy:creature-echo-wolf:1', { habit: '' })).toBeUndefined();
+    expect(read('npc:liora-fen', { side: 'party', habit: 'hold' })).toBeUndefined();
+  });
+
   it("carries each fighter's look: a creature's seeded by its definition, as in the bestiary, a person's by their id", () => {
     const participants = {
       player: { ...FIGHT.participants.player, look: { style: 'village', outfit: 'hunter' } },
@@ -55,6 +64,15 @@ describe('the fight on the play screen', () => {
     expect(wolf.figure).toMatchObject({ kind: 'creature', seed: 'creature:echo-wolf', look: { plan: 'quadruped', build: 'lean' } });
     expect(hero.figure).toMatchObject({ kind: 'person', seed: 'player', look: { outfit: 'hunter' } });
     expect(liora.figure).toBeUndefined(); // a person's slot given no person's look draws nothing
+  });
+
+  it("draws the hero's animal and a creature called to their side as the creatures they are", () => {
+    const beast = { ...FIGHT.participants['enemy:creature-echo-wolf:1'], side: 'ally', definition_id: 'creature:echo-wolf', look: { plan: 'quadruped' } };
+    const read = (row: object) => buildRpgFight(session({ ...FIGHT, participants: { ...FIGHT.participants, 'animal:1': { ...beast, ...row } } }), 'Wren')
+      ?.fighters.find((fighter) => fighter.id === 'animal:1')?.figure;
+    expect(read({ animal: true })).toMatchObject({ kind: 'creature', seed: 'creature:echo-wolf' });
+    expect(read({ summoned_by: 'player' })).toMatchObject({ kind: 'creature' });
+    expect(read({})).toBeUndefined();
   });
 
   it('shows one who surrendered, or a member who left the party mid-fight, as out of it', () => {

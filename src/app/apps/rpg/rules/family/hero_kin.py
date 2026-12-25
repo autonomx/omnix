@@ -22,6 +22,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.foundation.state.changes import HeroKinMade
 
 MOST = 3
@@ -70,7 +71,7 @@ def hero_kin(simulation: Mapping[str, Any], choices: Sequence[Mapping[str, Any]]
         if who == "child" and not young and band != "elder":
             raise KinRefused("a grown child needs an elder hero")
         people.append({"id": _id(slot), "name": name, "role": "", "description": _s(row.get("line"))[:200],
-                       "location_id": where, "hero_kin": who,
+                       "location_id": where, "hero_kin": who, **pronouns.for_made(row, row.get("line")),
                        **({"age_band": "child", "stage": "young_child"} if young else
                           {"age_band": "elder" if who in ("parent", "step_parent") and band == "elder" else "adult"})})
     parents = [slot for slot, row in chosen.items() if _s(row.get("who")) == "parent"]

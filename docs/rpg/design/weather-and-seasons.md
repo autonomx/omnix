@@ -364,8 +364,9 @@ At either level, the calendar and seasons are untouched: festivals, harvests and
   looks settled through tomorrow." It gives no raw values.
 - **The roll** is seeded by `forecast|<environment seed>|<region>|<front index>`. So it is the same for a given
   campaign, region and coming front, and differs between campaigns. Asking again with the hero unchanged gives the
-  same result. If the hero's Wisdom or practice changes, the same roll is judged against the new total. No forecast
-  is stored.
+  same result. If the hero's Wisdom or practice changes, the same roll is judged against the new total. What was
+  read is not stored, but the reading is a check of its own kind (`forecast`), so the same front read again within two
+  hours, from anywhere in the region, gives no practice (perks-and-styles.md, 3.3).
 - **A local** of the region tells it without a roll in small talk (real-people.md).
 - A `controlled` place or region has no forecast.
 

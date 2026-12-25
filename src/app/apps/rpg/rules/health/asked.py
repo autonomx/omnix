@@ -158,6 +158,17 @@ def healers_told(simulation: Mapping[str, Any]) -> list[str]:
     return ["No healer is here, and you know of none yet; ask someone who lives here."]
 
 
+def _when(simulation: Mapping[str, Any], npc: str) -> str:
+    """When a healer can be had, where it is known: a hero sent to a healer who sleeps was told of an open door."""
+    from app.apps.rpg.rules.dialogue.reach import NOT_KNOWN, told
+
+    row = told(simulation, npc)
+    said = ["asleep now"] if row.get("now") == "asleep" else []
+    if (hours := row.get("service_hours", NOT_KNOWN)) != NOT_KNOWN:
+        said.append(f"at work {hours}")
+    return f" ({', '.join(said)})" if said else ""
+
+
 def _healers_of(simulation: Mapping[str, Any], settlement: str, but: str = "") -> list[str]:
     """The healers of a settlement and where each is now ("Brother Static, at The Undertone")."""
     from app.apps.rpg.rules import routines
@@ -167,6 +178,7 @@ def _healers_of(simulation: Mapping[str, Any], settlement: str, but: str = "") -
     people, places = _d(world.get("npcs")), _d(world.get("locations"))
     at = routines.whereabouts(simulation, routines.clock(simulation))
     return [f"{_s(_d(people.get(npc)).get('name')) or 'someone'}, at {_s(_d(places.get(place)).get('name'))}"
+            f"{_when(simulation, npc)}"
             for npc in (healers.healers_in(simulation, settlement) if settlement else []) if npc != but
             if (place := getattr(at.get(npc), "location_id", "") or _s(_d(people.get(npc)).get("location_id"))) in places]
 
@@ -186,11 +198,17 @@ def healers_known(simulation: Mapping[str, Any], text: str, speaker_id: str, pla
 
 def care_given(simulation: Mapping[str, Any], speaker_id: str) -> tuple[dict[str, str], ...]:
     """What a healer who can be asked now does for the hurt and the ill, and what they ask for each (section 6): the
-    playtest's healer said that he dressed the sick for nothing, and had no price for a wound."""
+    playtest's healer said that he dressed the sick for nothing, and had no price for a wound. Of a companion who is no
+    healer, while the hero is ill or hurt: that they aren't one, and what they can offer."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.health import treat
+    from app.apps.rpg.rules.health import healers, talk, treat
+    from app.apps.rpg.rules.health.effects import HERO
 
+    if speaker_id in routines.with_hero(simulation) and not healers.is_healer(simulation, speaker_id) \
+            and (talk.shows(simulation, HERO) or talk.hurts(simulation, HERO)):
+        return ({"the_care_they_give": "none: they are no healer. Asked to look after the hero they say so, never that they "
+                                       "treated them or will, and offer to stand guard while a healer is found"},)
     if speaker_id in routines.with_hero(simulation) or treat.may_ask(simulation, speaker_id):
         return ()
     asked = {"look someone over": treat.EXAMINE, "dress a wound": treat.DRESS, "set a broken limb": treat.SET,

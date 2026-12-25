@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { PersonBadge } from './figures/PersonBadge';
-import { RpgFollowButton, type RpgLifeStoryFollowing } from './RpgLifeStoryCards';
+import { RpgFollowButton, RpgPersonMoves, type RpgLifeStoryFollowing } from './RpgLifeStoryCards';
 import { RpgLoreEntryPanel } from './RpgLoreEntryPanel';
 import { isPersonEntry, useRpgLoreLinks } from './rpgLoreLinks';
 import { RpgLorePanel } from './RpgLorePanel';
 import { RpgFamilyCard } from './RpgFamilyCard';
 import { RpgPoliticsCards } from './RpgPoliticsCards';
 import { RpgWorldPeople } from './RpgWorldPeople';
+import type { RpgAnimalPreview } from './rpgAnimal';
 import type { RpgFamilyCardPreview } from './rpgFamily';
 import type { RpgPoliticsPreview } from './rpgPolitics';
 import type { RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
@@ -17,6 +18,9 @@ import './RpgWorldPanel.css';
 type RpgWorldTab = 'here' | 'lore' | 'people' | 'family' | 'politics' | 'conditions';
 
 interface RpgWorldPanelProps {
+  /** The animal that follows the hero, and the turn a button on its card plays (living-nature.md, 8). */
+  animal?: RpgAnimalPreview;
+  onCardAction?: (command: string, card: Record<string, unknown>) => void;
   /** The hero's household and family acts (family.md, step 7); absent for a hero with no household or kin. */
   family?: RpgFamilyCardPreview;
   /** Whose life story the player follows and could follow (life-stories.md, 2), and the turn that chooses. */
@@ -53,6 +57,7 @@ function OpenedEntry({ backTo, entryId, follow, onBack, partyMembers, talk }: Pi
             ? <p className="rpg-lore-entry-talking">You are talking to them: your next line goes to {here.name}.</p>
             : <button className="rpg-lore-entry-talk" onClick={() => talk.pick(entryId)} type="button">Talk to {here.name}</button>}
           <RpgFollowButton {...follow} key={entryId} name={name} npcId={entryId} />
+          <RpgPersonMoves {...follow} key={`moves:${entryId}`} name={name} npcId={entryId} />
         </>
       )}
       backTo={backTo}
@@ -64,7 +69,9 @@ function OpenedEntry({ backTo, entryId, follow, onBack, partyMembers, talk }: Pi
 
 /** What the hero knows of the world beyond this scene: its lore, its people and how things stand. A name opened
  * anywhere on the play screen shows here: a person under People, anything else under Lore. */
-export function RpgWorldPanel({ family, follow, here, loreReturn, npcRelationships, onSelectCommand, partyMembers, politics, talk, worldStateRows }: RpgWorldPanelProps) {
+export function RpgWorldPanel({
+  animal, family, follow, here, loreReturn, npcRelationships, onCardAction, onSelectCommand, partyMembers, politics, talk, worldStateRows,
+}: RpgWorldPanelProps) {
   const tabs: Array<{ id: RpgWorldTab; label: string }> = [
     ...(here ? [{ id: 'here' as const, label: 'Here' }] : []),
     { id: 'lore', label: 'Lore' },
@@ -132,8 +139,8 @@ export function RpgWorldPanel({ family, follow, here, loreReturn, npcRelationshi
       {activeTab === 'people' ? (
         <div aria-labelledby="rpg-world-people-tab" className="rpg-world-people" id="rpg-world-people-panel" role="tabpanel">
           {entry ?? (
-            <RpgWorldPeople npcRelationships={npcRelationships} onSelectCommand={onSelectCommand} partyMembers={partyMembers}
-              peopleHere={talk?.people ?? []} />
+            <RpgWorldPeople animal={animal} npcRelationships={npcRelationships} onCardAction={onCardAction} onSelectCommand={onSelectCommand}
+              partyMembers={partyMembers} peopleHere={talk?.people ?? []} />
           )}
         </div>
       ) : null}

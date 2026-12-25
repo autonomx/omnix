@@ -14,6 +14,8 @@ from app.apps.rpg.foundation.state import access as _sections
 from .hidden_lore import without_places
 from .published_finds import found_in_play
 
+from .world_play_sections import BESTIARY_PLAY
+
 
 # Entities the world's author wrote: runtime lore never generates over them.
 AUTHORED_CANON = "published_world"
@@ -34,7 +36,13 @@ _LEARNED_IN_PLAY = frozenset({"power_user", "teaches_powers", "teaches_patterns"
                                "reads", "inscriptions", "left_by", "old_stories", "place_finds"})
 _LEARNED_BY_ASKING = frozenset({"guise", "freed"})  # a quest's conditions (stealth-and-intrigue.md, 7 and 15)
 _NOT_ON_THE_PAGE = frozenset({"secrets", "profile", "recruitable", "personal_story", "ties", "trades", "captive", "owes",
-                              "roams"}) | _OF_POWERS | _OF_TRADES
+                              "roams", "moves"}) | _OF_POWERS | _OF_TRADES
+# How a creature fights is learned by fighting it (fight-tactics.md, 15): what its author gives it for play, and the words
+# World Forge gave it that say the same.
+_OF_FIGHTS = frozenset({"moves", "tactics", "size", "reach", "pace", "fights_by", "fights_from", "build", "pace_word",
+                        "creature_archetype", "creature_behaviour", "creature_kind", "creature_company"})
+# Where a creature goes with the year is learned by meeting it (living-nature.md, 3.5).
+_OF_NATURE = frozenset({"grounds", "follows", "away_season", "away_terrain", "tame", "diet", "large", "price_meals", "bred"})
 
 
 def _mapping(value: Any) -> dict[str, Any]:
@@ -288,7 +296,8 @@ def project_published_canon(
         for index, row in enumerate(_rows(bible.get(key)), start=1):
             entry_id = clean_text(row.get("id")) or f"{kind}:{index}"
             title = clean_text(row.get(title_field)) or _label(entry_id.split(":")[-1])
-            safe_row = {field: value for field, value in row.items() if field not in {"secrets", *_OF_POWERS}}
+            unsaid = {"secrets", *_OF_POWERS, *((*_OF_FIGHTS, *_OF_NATURE, *BESTIARY_PLAY) if kind == "monster" else ())}
+            safe_row = {field: value for field, value in row.items() if field not in unsaid}
             add(
                 _page(
                     document_id=f"lore:published:{_slug(entry_id)}",

@@ -69,6 +69,14 @@ def with_lore_additions(payload: dict, additions: dict) -> dict:
     if additions.get("map_atlas"):  # what its places are: the guild is a hall of the village (building-and-places.md, 12)
         payload["world"]["metadata"] = {**(payload["world"].get("metadata") or {}), "map_atlas": additions["map_atlas"]}
     topics = {str(topic.get("topic_id")): topic for topic in payload.get("topics") or ()}
+    if additions.get("topology"):  # places and roads it adds, and what it says of those the world has (living-nature.md, 9)
+        regions = topics["regions"]["content"]
+        for held in (regions["topology"], *(row["document"]["topology"] for row in payload["world_revisions"])):
+            with_topology(held, additions["topology"])
+        topics["regions"]["content_hash"] = canonical_hash(regions)
+        for row in payload["world_revisions"]:
+            listed = row["document"]["entity_manifest"]["locations"]
+            listed += [place["id"] for place in row["document"]["topology"]["locations"] if place["id"] not in listed]
     for topic_id, lists in (additions.get("topics") or {}).items():
         content = topics[topic_id]["content"]
         for key, rows in lists.items():
@@ -101,6 +109,17 @@ def with_places(payload: dict, places: list, texts: dict) -> dict:
     for row in payload["world_revisions"]:
         row["document"]["canon"]["texts"] = texts
     return payload
+
+
+def with_topology(topology: dict, added: dict) -> None:
+    """A topology with an author's places and roads: a new one appended, the fields of one it holds set, by id."""
+    for key in ("locations", "routes"):
+        rows = {str(row.get("id")): row for row in topology[key]}
+        for row in added.get(key) or ():
+            if row["id"] in rows:
+                rows[row["id"]].update(row)
+            else:
+                topology[key].append(dict(row))
 
 
 def source_world_json() -> dict:
@@ -175,7 +194,24 @@ def with_maps(payload: dict, maps: list) -> dict:
     return payload
 
 
-def published_world_json(sections: dict) -> dict:
+def with_starting_kit(world_id: str, kit: dict, item_ids: set[str]) -> None:
+    """``lore-additions.json``'s ``starting_kit`` in what each opening of the published world gives its hero, as a new
+    revision of the opening (none when it already gives it)."""
+    from app.apps.rpg.genesis.worlds.launch_repair_service import opening_starting_kit, repair_world_for_launch
+    from app.persistence.unit_of_work import unit_of_work
+    from app.security.tenant_context import current_tenant
+
+    kit = opening_starting_kit({"starting_kit": kit}, item_ids)
+    context = current_tenant()
+    with unit_of_work(None) as work:
+        starts = {str(row["id"]): work.world_library.list_scenario_revisions(context, str(row["id"]))[0]["document"]
+                  ["starting_location_id"] for row in work.world_library.iter_scenarios(context, world_id=world_id)}
+        work.rollback()
+    for scenario_id, start in starts.items():
+        repair_world_for_launch(world_id, scenario_id=scenario_id, starting_location_id=start, starting_kit=kit)
+
+
+def published_world_json(sections: dict, starting_kit: dict) -> dict:
     from app.apps.rpg.genesis.worlds.play_section_authoring import (
         publish_play_sections,
         read_play_sections,
@@ -218,6 +254,7 @@ def published_world_json(sections: dict) -> dict:
     published = publish_play_sections(world_id)
     if refused(published):
         raise SystemExit(f"publication findings: {refused(published)}")
+    with_starting_kit(world_id, starting_kit, {row["id"] for row in published["references"]["items"]})
     exported = export_world_bundle(world_id)
     with zipfile.ZipFile(io.BytesIO(exported.content)) as archive:
         payload = json.loads(archive.read("world.json"))
@@ -274,7 +311,7 @@ def main(argv: list[str] | None = None) -> int:
     source = with_places(with_lore_additions(source_world_json(), additions), additions.get("places") or [],
                          sections.get("texts") or {})
     write_source(with_maps(source, additions.get("maps") or []))
-    payload = published_world_json(sections)
+    payload = published_world_json(sections, additions.get("starting_kit") or {})
     source = write_source(payload)
     bundle = _materializer().materialize_bundle(HERE)
     bundle_digest = hashlib.sha256(bundle.read_bytes()).hexdigest()

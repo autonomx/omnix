@@ -1,0 +1,200 @@
+{"id": "one-two-verbs-01", "input": "I sit down and eat the stew", "kind": "two_verbs", "scene": "tavern", "world": "starter"}
+{"id": "one-two-verbs-02", "input": "I walk over to Bran and greet him", "kind": "two_verbs", "scene": "tavern", "world": "starter"}
+{"id": "one-two-verbs-03", "input": "I go up to the bar and order an ale", "kind": "two_verbs", "scene": "tavern", "world": "starter"}
+{"id": "one-two-verbs-04", "input": "I pull up a chair and ask Mira how she is", "kind": "two_verbs", "scene": "tavern", "world": "starter"}
+{"id": "one-two-verbs-05", "input": "I take out a ration and eat it", "kind": "two_verbs", "scene": "tavern", "world": "starter"}
+{"id": "one-two-verbs-06", "input": "I lean in and ask Bran about the old road", "kind": "two_verbs", "scene": "tavern", "world": "starter"}
+{"id": "one-two-verbs-07", "input": "I lie down and sleep", "kind": "two_verbs", "scene": "tavern", "world": "starter"}
+{"id": "one-two-verbs-08", "input": "I open my pack and drink some water", "kind": "two_verbs", "scene": "tavern", "world": "starter"}
+{"id": "one-two-verbs-09", "input": "I raise my mug and drink the ale", "kind": "two_verbs", "scene": "tavern", "world": "starter"}
+{"id": "one-two-verbs-10", "input": "I catch Mira's eye and say hello", "kind": "two_verbs", "scene": "tavern", "world": "starter"}
+{"id": "one-two-verbs-11", "input": "I turn around and look at the room", "kind": "two_verbs", "scene": "tavern", "world": "starter"}
+{"id": "one-two-verbs-12", "input": "I get up and leave for the market", "kind": "two_verbs", "scene": "tavern", "world": "starter"}
+{"id": "one-two-verbs-13", "input": "I reach into my purse and pay Bran for the cot", "kind": "two_verbs", "scene": "tavern", "world": "starter"}
+{"id": "one-two-verbs-14", "input": "I sit by the fire and wait an hour", "kind": "two_verbs", "scene": "tavern", "world": "starter"}
+{"id": "one-two-verbs-15", "input": "I close my eyes and rest for a while", "kind": "two_verbs", "scene": "tavern", "world": "starter"}
+{"id": "one-two-verbs-16", "input": "i go over to mira and ask about rumors", "kind": "two_verbs", "scene": "tavern", "world": "starter"}
+{"id": "one-two-verbs-17", "input": "I stand up and walk out to the old road", "kind": "two_verbs", "scene": "tavern", "world": "starter"}
+{"id": "one-two-verbs-18", "input": "I step up to the stall and buy a torch", "kind": "two_verbs", "scene": "market", "world": "starter"}
+{"id": "one-two-verbs-19", "input": "I pick a coil of rope and pay Elara for it", "kind": "two_verbs", "scene": "market", "world": "starter"}
+{"id": "one-two-verbs-20", "input": "I wave to Elara and wish her a good morning", "kind": "two_verbs", "scene": "market", "world": "starter"}
+{"id": "one-two-verbs-21", "input": "I stop and look around the square", "kind": "two_verbs", "scene": "market", "world": "starter"}
+{"id": "one-two-verbs-22", "input": "I take off my pack and look through it", "kind": "two_verbs", "scene": "market", "world": "starter"}
+{"id": "one-two-verbs-23", "input": "I approach Elara and ask what she sells", "kind": "two_verbs", "scene": "market", "world": "starter"}
+{"id": "one-two-verbs-24", "input": "I turn back and head for the tavern", "kind": "two_verbs", "scene": "market", "world": "starter"}
+{"id": "one-two-verbs-25", "input": "I hold out my knife and ask Elara to repair it", "kind": "two_verbs", "scene": "market", "world": "starter"}
+{"id": "one-two-verbs-26", "input": "I find a bench and sit down for an hour", "kind": "two_verbs", "scene": "market", "world": "starter"}
+{"id": "one-two-verbs-27", "input": "I walk up to Orik and ask for a meal", "kind": "two_verbs", "scene": "village", "world": "aurelia"}
+{"id": "one-two-verbs-28", "input": "I go to Brindle's stall and buy a healing potion", "kind": "two_verbs", "scene": "village", "world": "aurelia"}
+{"id": "one-two-verbs-29", "input": "I salute and address Captain Rhea", "kind": "two_verbs", "scene": "village", "world": "aurelia"}
+{"id": "one-two-verbs-30", "input": "I take a seat and order a drink from Orik", "kind": "two_verbs", "scene": "village", "world": "aurelia"}
+{"id": "one-two-verbs-31", "input": "I uncork the waterskin and drink", "kind": "two_verbs", "scene": "village", "world": "aurelia"}
+{"id": "one-two-verbs-32", "input": "I count out the coins and pay Orik for a bed", "kind": "two_verbs", "scene": "village", "world": "aurelia"}
+{"id": "one-two-verbs-33", "input": "I shoulder my pack and set off for Skybridge Pass", "kind": "two_verbs", "scene": "village", "world": "aurelia"}
+{"id": "one-two-verbs-34", "input": "I stop at the gate and look back at the village", "kind": "two_verbs", "scene": "village", "world": "aurelia"}
+{"id": "one-two-verbs-35", "input": "I sit down with Rhea and ask about the wolves", "kind": "two_verbs", "scene": "village", "world": "aurelia"}
+{"id": "one-two-verbs-36", "input": "I lean on the rail and watch the water", "kind": "two_verbs", "scene": "docks", "world": "vesper-9"}
+{"id": "one-two-verbs-37", "input": "I walk over to Juno and ask who runs the pier", "kind": "two_verbs", "scene": "docks", "world": "vesper-9"}
+{"id": "one-two-verbs-38", "input": "I pull my hood up and head to the Null Chapel", "kind": "two_verbs", "scene": "docks", "world": "vesper-9"}
+{"id": "one-two-verbs-39", "input": "I nod to Selene and say good evening", "kind": "two_verbs", "scene": "docks", "world": "vesper-9"}
+{"id": "one-two-verbs-40", "input": "I crouch and search the crates", "kind": "two_verbs", "scene": "docks", "world": "vesper-9"}
+{"id": "one-two-verbs-41", "input": "I kneel and examine the tracks", "kind": "two_verbs", "scene": "grove", "world": "aurelia"}
+{"id": "one-two-verbs-42", "input": "I turn to Liora and ask where we are", "kind": "two_verbs", "scene": "grove", "world": "aurelia"}
+{"id": "one-two-verbs-43", "input": "I get to my feet and look around the grove", "kind": "two_verbs", "scene": "grove", "world": "aurelia"}
+{"id": "one-two-verbs-44", "input": "I draw my bow and shoot the wolf", "kind": "two_verbs", "scene": "fight", "world": "aurelia"}
+{"id": "one-two-verbs-45", "input": "I lunge and stab the wolf", "kind": "two_verbs", "scene": "fight", "world": "aurelia"}
+{"id": "one-two-verbs-46", "input": "I take aim and loose an arrow at the wolf", "kind": "two_verbs", "scene": "fight", "world": "aurelia"}
+{"id": "one-two-verbs-47", "input": "I turn and run", "kind": "two_verbs", "scene": "fight", "world": "aurelia"}
+{"id": "one-two-verbs-48", "input": "I raise my arms and brace for the attack", "kind": "two_verbs", "scene": "fight", "world": "aurelia"}
+{"id": "one-two-verbs-49", "input": "I grab the bomb and throw it at the wolf", "kind": "two_verbs", "scene": "fight", "world": "aurelia"}
+{"id": "one-two-verbs-50", "input": "I uncork the potion and drink it", "kind": "two_verbs", "scene": "fight", "world": "aurelia"}
+{"id": "one-manner-or-reason-01", "input": "I pay Bran to keep quiet about me", "kind": "manner_or_reason", "scene": "tavern", "world": "starter"}
+{"id": "one-manner-or-reason-02", "input": "I sleep lightly, with one hand on my knife", "kind": "manner_or_reason", "scene": "tavern", "world": "starter"}
+{"id": "one-manner-or-reason-03", "input": "I ask Mira quietly, so that Bran doesn't hear", "kind": "manner_or_reason", "scene": "tavern", "world": "starter"}
+{"id": "one-manner-or-reason-04", "input": "I drink an ale to steady my nerves", "kind": "manner_or_reason", "scene": "tavern", "world": "starter"}
+{"id": "one-manner-or-reason-05", "input": "I buy the stew because I haven't eaten since yesterday", "kind": "manner_or_reason", "scene": "tavern", "world": "starter"}
+{"id": "one-manner-or-reason-06", "input": "I rent the private room so that nobody disturbs me", "kind": "manner_or_reason", "scene": "tavern", "world": "starter"}
+{"id": "one-manner-or-reason-07", "input": "I rest until evening to get my strength back", "kind": "manner_or_reason", "scene": "tavern", "world": "starter"}
+{"id": "one-manner-or-reason-08", "input": "I greet Bran warmly, like an old friend", "kind": "manner_or_reason", "scene": "tavern", "world": "starter"}
+{"id": "one-manner-or-reason-09", "input": "I eat slowly, watching the door", "kind": "manner_or_reason", "scene": "tavern", "world": "starter"}
+{"id": "one-manner-or-reason-10", "input": "I ask Bran about the road, trying to sound bored", "kind": "manner_or_reason", "scene": "tavern", "world": "starter"}
+{"id": "one-manner-or-reason-11", "input": "I hide under the stairs and wait for them to pass", "kind": "manner_or_reason", "scene": "tavern", "world": "starter"}
+{"id": "one-manner-or-reason-12", "input": "I wait an hour in the hope that somebody turns up", "kind": "manner_or_reason", "scene": "tavern", "world": "starter"}
+{"id": "one-manner-or-reason-13", "input": "I persuade Bran to let me sleep in the stable for free", "kind": "manner_or_reason", "scene": "tavern", "world": "starter"}
+{"id": "one-manner-or-reason-14", "input": "I look around the room for anyone who might be following me", "kind": "manner_or_reason", "scene": "tavern", "world": "starter"}
+{"id": "one-manner-or-reason-15", "input": "I tell Mira a joke to cheer her up", "kind": "manner_or_reason", "scene": "tavern", "world": "starter"}
+{"id": "one-manner-or-reason-16", "input": "I buy a torch so I can see on the old road", "kind": "manner_or_reason", "scene": "market", "world": "starter"}
+{"id": "one-manner-or-reason-17", "input": "I haggle with Elara to get the rope cheaper", "kind": "manner_or_reason", "scene": "market", "world": "starter"}
+{"id": "one-manner-or-reason-18", "input": "I walk to the tavern as quickly as I can", "kind": "manner_or_reason", "scene": "market", "world": "starter"}
+{"id": "one-manner-or-reason-19", "input": "I go to the old road to look for the bandits", "kind": "manner_or_reason", "scene": "market", "world": "starter"}
+{"id": "one-manner-or-reason-20", "input": "I ask Elara about rope, keeping my hands in sight", "kind": "manner_or_reason", "scene": "market", "world": "starter"}
+{"id": "one-manner-or-reason-21", "input": "I give Elara a silver as thanks for her help", "kind": "manner_or_reason", "scene": "market", "world": "starter"}
+{"id": "one-manner-or-reason-22", "input": "I have my dagger mended so it will last the journey", "kind": "manner_or_reason", "scene": "market", "world": "starter"}
+{"id": "one-manner-or-reason-23", "input": "I search the stalls for something useful", "kind": "manner_or_reason", "scene": "market", "world": "starter"}
+{"id": "one-manner-or-reason-24", "input": "I hang around the market to see who comes by", "kind": "manner_or_reason", "scene": "market", "world": "starter"}
+{"id": "one-manner-or-reason-25", "input": "I buy a healing potion in case we meet wolves", "kind": "manner_or_reason", "scene": "village", "world": "aurelia"}
+{"id": "one-manner-or-reason-26", "input": "I go to the guild to look for work", "kind": "manner_or_reason", "scene": "village", "world": "aurelia"}
+{"id": "one-manner-or-reason-27", "input": "I ask Rhea politely if she could spare a moment", "kind": "manner_or_reason", "scene": "village", "world": "aurelia"}
+{"id": "one-manner-or-reason-28", "input": "I pay Orik for a bed so I don't have to sleep outside", "kind": "manner_or_reason", "scene": "village", "world": "aurelia"}
+{"id": "one-manner-or-reason-29", "input": "I sneak past Captain Rhea without making a sound", "kind": "manner_or_reason", "scene": "village", "world": "aurelia"}
+{"id": "one-manner-or-reason-30", "input": "I ask Orik about the pass while pretending to admire his mugs", "kind": "manner_or_reason", "scene": "village", "world": "aurelia"}
+{"id": "one-manner-or-reason-31", "input": "I flatter Brindle to win her over", "kind": "manner_or_reason", "scene": "village", "world": "aurelia"}
+{"id": "one-manner-or-reason-32", "input": "I drink water to get the taste out of my mouth", "kind": "manner_or_reason", "scene": "village", "world": "aurelia"}
+{"id": "one-manner-or-reason-33", "input": "I wait until dark so that nobody sees me leave", "kind": "manner_or_reason", "scene": "village", "world": "aurelia"}
+{"id": "one-manner-or-reason-34", "input": "I eat a hot meal to warm up", "kind": "manner_or_reason", "scene": "village", "world": "aurelia"}
+{"id": "one-manner-or-reason-35", "input": "I ask Nadi for a boat, careful not to say why", "kind": "manner_or_reason", "scene": "docks", "world": "vesper-9"}
+{"id": "one-manner-or-reason-36", "input": "I walk to Black Rain Station with my collar up", "kind": "manner_or_reason", "scene": "docks", "world": "vesper-9"}
+{"id": "one-manner-or-reason-37", "input": "I lie to Juno to protect Selene", "kind": "manner_or_reason", "scene": "docks", "world": "vesper-9"}
+{"id": "one-manner-or-reason-38", "input": "I look at the boats to work out which one is fastest", "kind": "manner_or_reason", "scene": "docks", "world": "vesper-9"}
+{"id": "one-manner-or-reason-39", "input": "I offer Selene ten silver to look the other way", "kind": "manner_or_reason", "scene": "docks", "world": "vesper-9"}
+{"id": "one-manner-or-reason-40", "input": "I head to the Null Chapel hoping to find shelter", "kind": "manner_or_reason", "scene": "docks", "world": "vesper-9"}
+{"id": "one-manner-or-reason-41", "input": "I search the grove carefully for anything left behind", "kind": "manner_or_reason", "scene": "grove", "world": "aurelia"}
+{"id": "one-manner-or-reason-42", "input": "I ask Liora how she knew I was coming, half joking", "kind": "manner_or_reason", "scene": "grove", "world": "aurelia"}
+{"id": "one-manner-or-reason-43", "input": "I climb a tree to get a better view", "kind": "manner_or_reason", "scene": "grove", "world": "aurelia"}
+{"id": "one-manner-or-reason-44", "input": "I walk to the village before it gets dark", "kind": "manner_or_reason", "scene": "grove", "world": "aurelia"}
+{"id": "one-manner-or-reason-45", "input": "I shoot the wolf in the leg to slow it down", "kind": "manner_or_reason", "scene": "fight", "world": "aurelia"}
+{"id": "one-manner-or-reason-46", "input": "I attack the wolf with everything I have", "kind": "manner_or_reason", "scene": "fight", "world": "aurelia"}
+{"id": "one-manner-or-reason-47", "input": "I step back so it can't reach me", "kind": "manner_or_reason", "scene": "fight", "world": "aurelia"}
+{"id": "one-manner-or-reason-48", "input": "I throw the bomb to scare the wolf off", "kind": "manner_or_reason", "scene": "fight", "world": "aurelia"}
+{"id": "one-manner-or-reason-49", "input": "I circle left, keeping my eyes on the wolf", "kind": "manner_or_reason", "scene": "fight", "world": "aurelia"}
+{"id": "one-manner-or-reason-50", "input": "I run away before the wolf can bite me", "kind": "manner_or_reason", "scene": "fight", "world": "aurelia"}
+{"id": "one-one-act-two-things-01", "input": "I smell the stew and the ale", "kind": "one_act_two_things", "scene": "tavern", "world": "starter"}
+{"id": "one-one-act-two-things-02", "input": "I order two bowls of stew", "kind": "one_act_two_things", "scene": "tavern", "world": "starter"}
+{"id": "one-one-act-two-things-03", "input": "I greet Bran and Mira", "kind": "one_act_two_things", "scene": "tavern", "world": "starter"}
+{"id": "one-one-act-two-things-04", "input": "I ask Bran about the old road and the market", "kind": "one_act_two_things", "scene": "tavern", "world": "starter"}
+{"id": "one-one-act-two-things-05", "input": "I eat the bread and the cheese", "kind": "one_act_two_things", "scene": "tavern", "world": "starter"}
+{"id": "one-one-act-two-things-06", "input": "I look at the door and the windows", "kind": "one_act_two_things", "scene": "tavern", "world": "starter"}
+{"id": "one-one-act-two-things-07", "input": "I ask Bran and Mira if they heard anything last night", "kind": "one_act_two_things", "scene": "tavern", "world": "starter"}
+{"id": "one-one-act-two-things-08", "input": "I ask Bran what the cot and the private room cost", "kind": "one_act_two_things", "scene": "tavern", "world": "starter"}
+{"id": "one-one-act-two-things-09", "input": "I thank them both, Bran and Mira", "kind": "one_act_two_things", "scene": "tavern", "world": "starter"}
+{"id": "one-one-act-two-things-10", "input": "I put down my pack and my cloak", "kind": "one_act_two_things", "scene": "tavern", "world": "starter"}
+{"id": "one-one-act-two-things-11", "input": "I ask Mira about herself and her family", "kind": "one_act_two_things", "scene": "tavern", "world": "starter"}
+{"id": "one-one-act-two-things-12", "input": "I tell Bran about the bandits and the burnt cart", "kind": "one_act_two_things", "scene": "tavern", "world": "starter"}
+{"id": "one-one-act-two-things-13", "input": "I compare the torches and the ropes on the stall", "kind": "one_act_two_things", "scene": "market", "world": "starter"}
+{"id": "one-one-act-two-things-14", "input": "I ask Elara for the price of rope and torches", "kind": "one_act_two_things", "scene": "market", "world": "starter"}
+{"id": "one-one-act-two-things-15", "input": "I look over the ropes and the torches", "kind": "one_act_two_things", "scene": "market", "world": "starter"}
+{"id": "one-one-act-two-things-16", "input": "I buy three torches from Elara", "kind": "one_act_two_things", "scene": "market", "world": "starter"}
+{"id": "one-one-act-two-things-17", "input": "I ask Elara about the tavern and its owner", "kind": "one_act_two_things", "scene": "market", "world": "starter"}
+{"id": "one-one-act-two-things-18", "input": "I show Elara my dagger and my cloak", "kind": "one_act_two_things", "scene": "market", "world": "starter"}
+{"id": "one-one-act-two-things-19", "input": "I pick up the rope and the torch", "kind": "one_act_two_things", "scene": "market", "world": "starter"}
+{"id": "one-one-act-two-things-20", "input": "I drop the rope and the torch", "kind": "one_act_two_things", "scene": "market", "world": "starter"}
+{"id": "one-one-act-two-things-21", "input": "I ask what the healing potion and the lantern bread cost", "kind": "one_act_two_things", "scene": "village", "world": "aurelia"}
+{"id": "one-one-act-two-things-22", "input": "I greet Orik, Brindle and the captain", "kind": "one_act_two_things", "scene": "village", "world": "aurelia"}
+{"id": "one-one-act-two-things-23", "input": "I thank Orik and Brindle for their time", "kind": "one_act_two_things", "scene": "village", "world": "aurelia"}
+{"id": "one-one-act-two-things-24", "input": "I ask Rhea about the guild and the pass", "kind": "one_act_two_things", "scene": "village", "world": "aurelia"}
+{"id": "one-one-act-two-things-25", "input": "I buy two healing potions", "kind": "one_act_two_things", "scene": "village", "world": "aurelia"}
+{"id": "one-one-act-two-things-26", "input": "I ask Orik and Brindle about the wolves", "kind": "one_act_two_things", "scene": "village", "world": "aurelia"}
+{"id": "one-one-act-two-things-27", "input": "I take the bread and the potion", "kind": "one_act_two_things", "scene": "village", "world": "aurelia"}
+{"id": "one-one-act-two-things-28", "input": "I look at Brindle's breads and bottles", "kind": "one_act_two_things", "scene": "village", "world": "aurelia"}
+{"id": "one-one-act-two-things-29", "input": "I ask Brindle about potions, repairs and prices", "kind": "one_act_two_things", "scene": "village", "world": "aurelia"}
+{"id": "one-one-act-two-things-30", "input": "I say good night to Orik and Rhea", "kind": "one_act_two_things", "scene": "village", "world": "aurelia"}
+{"id": "one-one-act-two-things-31", "input": "I ask Juno and Nadi about the station", "kind": "one_act_two_things", "scene": "docks", "world": "vesper-9"}
+{"id": "one-one-act-two-things-32", "input": "I look at the pier and the boats", "kind": "one_act_two_things", "scene": "docks", "world": "vesper-9"}
+{"id": "one-one-act-two-things-33", "input": "I ask Selene about the chapel and the priest", "kind": "one_act_two_things", "scene": "docks", "world": "vesper-9"}
+{"id": "one-one-act-two-things-34", "input": "I greet Juno and Selene", "kind": "one_act_two_things", "scene": "docks", "world": "vesper-9"}
+{"id": "one-one-act-two-things-35", "input": "I take off my dagger and my cloak", "kind": "one_act_two_things", "scene": "docks", "world": "vesper-9"}
+{"id": "one-one-act-two-things-36", "input": "I tell Nadi about the storm and the blackout", "kind": "one_act_two_things", "scene": "docks", "world": "vesper-9"}
+{"id": "one-one-act-two-things-37", "input": "I examine the roots and the stones", "kind": "one_act_two_things", "scene": "grove", "world": "aurelia"}
+{"id": "one-one-act-two-things-38", "input": "I ask Liora about the village and the guild", "kind": "one_act_two_things", "scene": "grove", "world": "aurelia"}
+{"id": "one-one-act-two-things-39", "input": "I gather sticks and dry leaves", "kind": "one_act_two_things", "scene": "grove", "world": "aurelia"}
+{"id": "one-one-act-two-things-40", "input": "I eat the bread and an apple", "kind": "one_act_two_things", "scene": "grove", "world": "aurelia"}
+{"id": "one-one-act-two-things-41", "input": "I throw both axes at the wolf", "kind": "one_act_two_things", "scene": "fight", "world": "aurelia"}
+{"id": "one-one-act-two-things-42", "input": "I shoot the wolf twice", "kind": "one_act_two_things", "scene": "fight", "world": "aurelia"}
+{"id": "one-one-act-two-things-43", "input": "I fire two arrows at the wolf", "kind": "one_act_two_things", "scene": "fight", "world": "aurelia"}
+{"id": "one-one-act-two-things-44", "input": "I look over the wolf and the ground around it", "kind": "one_act_two_things", "scene": "fight", "world": "aurelia"}
+{"id": "one-one-act-two-things-45", "input": "Liora and Rhea, wait here", "kind": "one_act_two_things", "scene": "party", "world": "aurelia"}
+{"id": "one-one-act-two-things-46", "input": "I tell both of them to keep watch", "kind": "one_act_two_things", "scene": "party", "world": "aurelia"}
+{"id": "one-one-act-two-things-47", "input": "Rhea and Liora, follow me", "kind": "one_act_two_things", "scene": "party", "world": "aurelia"}
+{"id": "one-one-act-two-things-48", "input": "I ask Liora and Rhea what they think of this place", "kind": "one_act_two_things", "scene": "party", "world": "aurelia"}
+{"id": "one-one-act-two-things-49", "input": "Both of you, attack the wolf!", "kind": "one_act_two_things", "scene": "party_fight", "world": "aurelia"}
+{"id": "one-one-act-two-things-50", "input": "Rhea and Liora, stay behind me", "kind": "one_act_two_things", "scene": "party_fight", "world": "aurelia"}
+{"id": "one-plan-told-01", "input": "I buy an ale. Tomorrow I'll go to the market.", "kind": "plan_told", "scene": "tavern", "world": "starter"}
+{"id": "one-plan-told-02", "input": "I'll sleep now; in the morning we leave for the old road", "kind": "plan_told", "scene": "tavern", "world": "starter"}
+{"id": "one-plan-told-03", "input": "I tell Bran I will pay him back next week", "kind": "plan_told", "scene": "tavern", "world": "starter"}
+{"id": "one-plan-told-04", "input": "I eat the stew and think about sleeping later", "kind": "plan_told", "scene": "tavern", "world": "starter"}
+{"id": "one-plan-told-05", "input": "I ask Mira if she would come with me to the market tomorrow", "kind": "plan_told", "scene": "tavern", "world": "starter"}
+{"id": "one-plan-told-06", "input": "I rest an hour. I still mean to talk to Bran some time.", "kind": "plan_told", "scene": "tavern", "world": "starter"}
+{"id": "one-plan-told-07", "input": "I plan to rob the tavern one day, but for now I drink my ale", "kind": "plan_told", "scene": "tavern", "world": "starter"}
+{"id": "one-plan-told-08", "input": "I tell Mira that I am going to look for the bandits", "kind": "plan_told", "scene": "tavern", "world": "starter"}
+{"id": "one-plan-told-09", "input": "I drink some water, since I'll be walking to the market later", "kind": "plan_told", "scene": "tavern", "world": "starter"}
+{"id": "one-plan-told-10", "input": "I rent the cot; I won't sleep yet", "kind": "plan_told", "scene": "tavern", "world": "starter"}
+{"id": "one-plan-told-11", "input": "I ask Bran for a room. If he has none I'll sleep on the road.", "kind": "plan_told", "scene": "tavern", "world": "starter"}
+{"id": "one-plan-told-12", "input": "I'm tired and should sleep soon, but first I talk to Mira", "kind": "plan_told", "scene": "tavern", "world": "starter"}
+{"id": "one-plan-told-13", "input": "I look around. Maybe later I'll have a stew.", "kind": "plan_told", "scene": "tavern", "world": "starter"}
+{"id": "one-plan-told-14", "input": "I tell Bran that I'll buy his ale when I'm back", "kind": "plan_told", "scene": "tavern", "world": "starter"}
+{"id": "one-plan-told-15", "input": "I wait for an hour before I decide what to do next", "kind": "plan_told", "scene": "tavern", "world": "starter"}
+{"id": "one-plan-told-16", "input": "I buy a torch; I'll need it when I go down the old road", "kind": "plan_told", "scene": "market", "world": "starter"}
+{"id": "one-plan-told-17", "input": "I tell Elara I might sell her my dagger some day", "kind": "plan_told", "scene": "market", "world": "starter"}
+{"id": "one-plan-told-18", "input": "I buy rope for the climb we're doing next week", "kind": "plan_told", "scene": "market", "world": "starter"}
+{"id": "one-plan-told-19", "input": "I look for a buyer for the dagger I hope to find", "kind": "plan_told", "scene": "market", "world": "starter"}
+{"id": "one-plan-told-20", "input": "I promise Elara I'll come back and buy a torch", "kind": "plan_told", "scene": "market", "world": "starter"}
+{"id": "one-plan-told-21", "input": "I ask Elara what I should buy before I leave for the old road", "kind": "plan_told", "scene": "market", "world": "starter"}
+{"id": "one-plan-told-22", "input": "I go to the tavern, where I hope to eat something", "kind": "plan_told", "scene": "market", "world": "starter"}
+{"id": "one-plan-told-23", "input": "I say goodbye to Elara for now and that I'll see her tomorrow", "kind": "plan_told", "scene": "market", "world": "starter"}
+{"id": "one-plan-told-24", "input": "I buy a potion to drink when I get hurt", "kind": "plan_told", "scene": "village", "world": "aurelia"}
+{"id": "one-plan-told-25", "input": "I tell Rhea that I'm going to join the guild", "kind": "plan_told", "scene": "village", "world": "aurelia"}
+{"id": "one-plan-told-26", "input": "I eat a meal. After that I want to see the guild at some point.", "kind": "plan_told", "scene": "village", "world": "aurelia"}
+{"id": "one-plan-told-27", "input": "I ask Orik to wake me tomorrow at dawn", "kind": "plan_told", "scene": "village", "world": "aurelia"}
+{"id": "one-plan-told-28", "input": "I tell Orik I'd like to rent a bed later tonight", "kind": "plan_told", "scene": "village", "world": "aurelia"}
+{"id": "one-plan-told-29", "input": "I walk to the guild, where I will ask about work", "kind": "plan_told", "scene": "village", "world": "aurelia"}
+{"id": "one-plan-told-30", "input": "I buy lantern bread for the road we take tomorrow", "kind": "plan_told", "scene": "village", "world": "aurelia"}
+{"id": "one-plan-told-31", "input": "I sleep until morning. Tomorrow I'll cross the pass.", "kind": "plan_told", "scene": "village", "world": "aurelia"}
+{"id": "one-plan-told-32", "input": "I ask Brindle if she could repair my knife next week", "kind": "plan_told", "scene": "village", "world": "aurelia"}
+{"id": "one-plan-told-33", "input": "I tell the captain I once meant to be a soldier and then went to sea", "kind": "plan_told", "scene": "village", "world": "aurelia"}
+{"id": "one-plan-told-34", "input": "I drink some water. One day I'll own this place.", "kind": "plan_told", "scene": "village", "world": "aurelia"}
+{"id": "one-plan-told-35", "input": "I tell Juno I'll meet her at the station at midnight", "kind": "plan_told", "scene": "docks", "world": "vesper-9"}
+{"id": "one-plan-told-36", "input": "I look at the boats and dream of buying one some day", "kind": "plan_told", "scene": "docks", "world": "vesper-9"}
+{"id": "one-plan-told-37", "input": "I ask Nadi if I can hire her boat next week", "kind": "plan_told", "scene": "docks", "world": "vesper-9"}
+{"id": "one-plan-told-38", "input": "I go to the Null Chapel; I'll question the priest when I find him", "kind": "plan_told", "scene": "docks", "world": "vesper-9"}
+{"id": "one-plan-told-39", "input": "I tell Selene that I plan to leave the city", "kind": "plan_told", "scene": "docks", "world": "vesper-9"}
+{"id": "one-plan-told-40", "input": "I wait here until dark, and then we'll see", "kind": "plan_told", "scene": "docks", "world": "vesper-9"}
+{"id": "one-plan-told-41", "input": "I remember how I bought that dagger and lost it again", "kind": "plan_told", "scene": "docks", "world": "vesper-9"}
+{"id": "one-plan-told-42", "input": "I walk to the village. I hope to buy a potion there.", "kind": "plan_told", "scene": "grove", "world": "aurelia"}
+{"id": "one-plan-told-43", "input": "I tell Liora I'll follow her once I've rested", "kind": "plan_told", "scene": "grove", "world": "aurelia"}
+{"id": "one-plan-told-44", "input": "I rest for an hour; I'll search the grove when I feel better", "kind": "plan_told", "scene": "grove", "world": "aurelia"}
+{"id": "one-plan-told-45", "input": "I ask Liora what we will do after the village", "kind": "plan_told", "scene": "grove", "world": "aurelia"}
+{"id": "one-plan-told-46", "input": "I shoot the wolf. If it lives I'll run next time.", "kind": "plan_told", "scene": "fight", "world": "aurelia"}
+{"id": "one-plan-told-47", "input": "I defend and will strike when it gets close", "kind": "plan_told", "scene": "fight", "world": "aurelia"}
+{"id": "one-plan-told-48", "input": "I back away; I'll drink the potion if it bites me", "kind": "plan_told", "scene": "fight", "world": "aurelia"}
+{"id": "one-plan-told-49", "input": "Rhea, wait here until I come back from the guild and then we'll go on", "kind": "plan_told", "scene": "party", "world": "aurelia"}
+{"id": "one-plan-told-50", "input": "Liora, keep watch tonight; tomorrow you can rest", "kind": "plan_told", "scene": "party", "world": "aurelia"}

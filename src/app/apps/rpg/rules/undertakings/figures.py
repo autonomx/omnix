@@ -76,7 +76,8 @@ FALSE_DAYS = 1  # a false day is the real one moved on this far
 MOVE_MINUTES = {"listen": 10, "ask_in": 10, "help": 60, "spoil": 60, "advise": 10, "ask_about": 10, "warn": 10,
                 "inform": 20, "turn": 20, "answer_need": 10, "threaten": 10, "leave": 5, "answer": 10,
                 "be_there": 5, "act": 30, "stop": 10, "take_share": 5, "take_bag": 10,
-                "gift": 10, "lend_for": 10}
+                "gift": 10, "lend_for": 10, "name_one": 10, "carry": 10,
+                "speak_for": 20, "bring_together": 10, "take_side": 10, "pass_on": 10}
 
 # The day itself (section 11, step 5).
 ABSENT_CALL_OFF = 3  # a leader this careful calls it off when the hero, in it, isn't there by its end; else they go on

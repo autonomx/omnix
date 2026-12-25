@@ -1,9 +1,9 @@
 # Living nature: herds that move, floods and wildfires, and a beast that walks beside you
 
-**Status:** plan, sixth draft, 2026-12-24, after an outside review and four rounds by a Claude reviewer, who was
-satisfied with the fifth draft; the sixth takes its last nine minor points
-([living-nature-reviews.md](living-nature-reviews.md)). Checked against `main` at document version 75 by reading the
-code; nothing here was run and nothing is built. Questions Q-1024 to Q-1034, Q-1059 to Q-1064, Q-1073 and Q-1074
+**Status:** built 2026-12-24, all eight steps, and on `main` since the same day (document version 80; 78 on its branch).
+A Claude agent reviewed the build and was satisfied in the second round; the plan before it had an outside review and
+four rounds by a Claude reviewer ([living-nature-reviews.md](living-nature-reviews.md)). What is still to be run is in
+[current-state.md](../current-state.md). Questions Q-1024 to Q-1034, Q-1059 to Q-1064, Q-1073 and Q-1074
 (section 12) were decided by the owner on 2026-12-24, all as recommended.
 
 The owner asked for it on 2026-12-23: "creatures have habitats, but don't migrate. There are no animal companions or
@@ -88,11 +88,11 @@ the signs. The party panel gets a small card for the animal, with its trust, its
 A creature's definition may name where it goes and when:
 
 ```json
-"moves": [{"seasons": ["late_autumn", "winter"], "terrains": ["fields", "forest"], "regions": ["lowlands"]}]
+"grounds": [{"seasons": ["late_autumn", "winter"], "terrains": ["fields", "forest"], "regions": ["lowlands"]}]
 ```
 
 In a season an entry names, its regions, terrains and site kinds stand **in place of** the creature's own; what an
-entry leaves out stays as it was. The first entry that names the season counts. A creature with no `moves` stays where
+entry leaves out stays as it was. The first entry that names the season counts. A creature with no `grounds` stays where
 it is, all year. Seasons are the calendar's six ids (`foundation/core/seasons.SEASON_ORDER`): `early_spring`, `spring`,
 `summer`, `early_autumn`, `late_autumn`, `winter`.
 
@@ -134,7 +134,7 @@ it gets the place, and counts weights in thousandths, so that a half and a share
 ### 3.4 Who doesn't move
 
 - One of a kind, and a region's master: they have their lair, and no event drives them from it.
-- Undead, constructs and spirits, unless the author wrote `moves` for them. A flood or a fire doesn't drive them out.
+- Undead, constructs and spirits, unless the author wrote `grounds` for them. A flood or a fire doesn't drive them out.
 - **A creature a quest the hero has taken still asks for.** While `meetings.still_wanted` says a quest wants more of it
   beaten, it also lives at its ordinary grounds. A season never makes a quest impossible, and nor does a fire: where
   its ordinary grounds are taken, its refuges stand in for them. **Where it has none, it stays at its ordinary
@@ -182,18 +182,24 @@ world of streets may well have floods at its quays and never a wildfire.
 | | Flood | Wildfire |
 |---|---|---|
 | Ground | Open country by water: terrain `water`, `coast` or `swamp`, unless marked `floods: false`. Or any outdoor place its author marked `floods: true`, in a settlement too: a quay, an underpass | Open country of terrain `forest`, `jungle`, `hills` or `fields`, not burnt in the last 60 days |
-| Condition | At least 24 hours of catchable rain in the last 72 (`weather.rain_minutes`), or a thaw: rain in `early_spring` after snow in the last ten days | `summer` or `early_autumn`, and no catchable rain for 14 days |
-| Chance a day | 60‰, and 20‰ more for each further 6 hours of rain, at most 200‰ | 15‰, doubled on a day of wind or dust |
+| Condition | At least 24 hours of catchable rain in the last 72 (`weather.rain_minutes`), or a thaw: rain in `early_spring` after snow in the last ten days | `summer` or `early_autumn`, and no catchable rain for 7 days |
+| Chance a day | 60‰, and 20‰ more for each further 6 hours of rain, at most 200‰ | 300‰, doubled on a day of wind or dust |
 | Climate | Half as much again where its climate carries `flash_flood_risk` or `flooded_road_risk` | Half as much again where it carries `dust_risk` |
 
 One event at a time in a region, two in the world, and 45 quiet days in a region after one ends. The setting
 **Floods and wildfires** scales the chances (Q-1026).
 
+**Measured when it was built (step 3).** The first draft asked for 14 rainless days, 15‰ a day, and let 3 hours of rain
+end a fire. Two rainless weeks are 0 to 1.5% of the fire season's days in the shipped worlds' climates, so there were
+no fires at all, and one shower ended the few there were. The figures above give, at Normal and over 60 seeded years, 4
+to 5 events a year near a hero in a region with ground, a quarter of them wildfires where there is ground for both:
+about one in 75 to 90 days.
+
 **What the conditions read.** The region's fronts, not the stored signals: the fronts are the same whoever asks, while
 the memory behind the signals is only kept where the hero has been. Two things follow.
 
 - A region's fronts begin at the campaign's `weather_since`, and asking for an earlier minute is an error
-  (`timeline.BeforeAnchor`). A window that would begin earlier isn't met: no wildfire in a campaign's first 14 days.
+  (`timeline.BeforeAnchor`). A window that would begin earlier isn't met: no wildfire in a campaign's first 7 days.
   A flood needs its 24 hours within the days there are.
 - **The Weather setting doesn't matter.** Off means that weather is only described; the fronts are there all the same,
   and so are their floods. Whoever wants none turns this plan's own setting off.
@@ -233,7 +239,7 @@ that minute; asked for a later minute it rolls on from where it stood, always wi
 | Stage | Flood | Wildfire | What holds |
 |---|---|---|---|
 | Sign, from `sign_from` | `rising`, 24 hours | `smoke`, 24 hours | A sign in the region; nothing is closed |
-| Height, from `high_from` | `high`, 2 to 5 days | `burning`, 3 to 8 days, or until 3 hours of catchable rain have fallen since `high_from`, if that comes first | Closed roads, driven creatures, danger |
+| Height, from `high_from` | `high`, 2 to 5 days | `burning`, 3 to 8 days, or until 12 hours of catchable rain have fallen since `high_from`, if that comes first, though never less than a day | Closed roads, driven creatures, danger |
 | After, from `after_from` to `ends` | `falling`, 3 days | `smouldering`, 2 days | Roads are open again and slow (section 4.3) |
 
 Rain in the hours of smoke doesn't count: every fire has a height, and what the sign promised comes.
@@ -298,8 +304,10 @@ When many days pass at once, each day is rolled in order, as outbreaks are. The 
 - **No loss counted twice.** `events.effects` multiplies every event's figures. Among `flood`, `wildfire` and
   `bad_harvest` it takes, for each group of goods, the worst figure alone, and multiplies that with the rest.
 - **Creatures** are driven out (section 3.3).
-- **The ground.** A wildfire's places are kept as `burnt` with the day it ended. For 60 days foraging there is a step
-  poorer, then for 90 days a step richer. The trades' grounds (professions.md, on `main`) read the same mark.
+- **The ground.** A wildfire's places are kept as `burnt` with the day it ended, and those the hero knows of as
+  `burnt_known`: ground stays burnt, and known to be, long after the event is off the record. Smoke seen over a place
+  is not yet knowing that it burnt. For 60 days foraging there is a step poorer, then for 90 days a step richer. The
+  trades' grounds (professions.md, on `main`) read the same mark.
 - **Word.** The event is a public happening at its height and at its end, told as an outbreak is (`outbreak_word` is
   the pattern), and carried on from there.
 
@@ -339,7 +347,8 @@ they learned it stands beside it: "under water, as you heard six days ago".
   hero back. This is the hero's own exception, kept in their travel. `road_open` still says closed, so no caravan, line
   or word goes with it. On entering, the truth is asked: a road that has come open again is walked like any other, and
   they learn it. One who sets out by a road they think open and finds it closed is offered the crossing then, if it was
-  their last.
+  their last. The check is made once for each time they set out on such a road, however far they come: whoever stops
+  part of the way, for hunger or the night, has paid it, and may go on to either end.
 - **Staying** at a taken place costs one such blow for each 4 hours at the height of a wildfire, and none in a flood.
   The hours are counted from the place's own `from`: a turn pays for each fourth hour it crosses, so many short turns
   cost what one long one does. A wait there is allowed, and pays. The world's time while the player is away costs no
@@ -387,8 +396,9 @@ time it is cut to the earlier of the two, since both ways of cutting ask how lon
 
 **Nothing is refused or warned of but from what the hero knows.** An act of hours at a place they know is taken is
 refused. One at the place where the sign is ("the water is rising here"), of more than two hours, says so first and goes
-on if they still want it, whether anything comes or not. Everything else begins as ever. Step 4 lists every act of
-hours.
+on if they still want it, whether anything comes or not. Everything else begins as ever. The acts that
+can last hours: rest, work, crafting, a trainer's lesson or respec, learning a power, a working, building, a rite and
+practice (`nature_stop.OF_HOURS`; one counts from two hours).
 
 ### 4.5 Something to do about it
 
@@ -401,6 +411,9 @@ situations with a card the rule writes, tried with an ordinary check. A success 
 - the settlement it names is hit on one building less: the event's row for it says so, and `causes.hits` takes one off
   its count. Which buildings are hit is drawn only at the midnight itself, so no card can promise one by name, or
 - somebody is brought out, who remembers it (`HELPED_REGARD`).
+
+A card may name the settlement the event has still to come to, and so tells where it is heading. That is what the hero
+finds out by being there, and the one place where they do.
 
 A failure costs what the wayside's hazard costs. Nobody dies of it (Q-1025). They need no quest, and the game master
 may still make one of the event, as of any happening.
@@ -541,8 +554,9 @@ burnt in the last 60 days or taken by an event. Otherwise the day is unfed.
 | Onto a scheduled line | A small one comes aboard, at no fare; a large one stays at the stop |
 | Told to **stay** | Stays, and is fed only by what it finds |
 
-One that waited joins again when the hero is next at that place. Left behind means that the hero is in another place
-overnight; the three days run from there. If the place it waits at is taken by an event, it goes to the nearest place
+One that waited joins again when the hero is next at that place. One that waits at the edge of a town comes after the
+hero when they go straight on to the next town, and waits at the edge of that one. Left behind means that the hero is in
+another place overnight; the three days run from there, for one left at a stop as for one told to stay. If the place it waits at is taken by an event, it goes to the nearest place
 that isn't and is found there.
 
 ### 5.4 What it does
@@ -584,23 +598,41 @@ stays needs four things more, and is built last for that reason:
   If it is on `main` first, step 8 uses its rules: `habits.fitted` gives the animal's size, reach and pace from its
   definition, and the rule about whom a foe turns on becomes a reason in `foe_target`, not a second choice beside it.
 
-It gives no experience and takes none, and brings nothing in a fight the hero ran from: it runs too. The balance run
-decides its numbers before the step is done.
+It gives no experience and takes none, and brings nothing in a fight the hero ran from: it runs too.
+
+**Measured 2026-12-24** (`scripts/rpg_animal_balance.py`, 40 fights at each of levels 4 to 6 against Aurelia's
+creatures): its kind's numbers stand as they are, for a beast of the foe's level is worth no more than a grown companion.
+
+| Beside the hero | Fights won | Health lost | Blows aimed at it | Brought down |
+|---|---|---|---|---|
+| nobody | 0.81 | 0.51 | | |
+| one grown companion | 0.94 | 0.25 | 0.30 | 0.00 |
+| a sky manta, level 4 | 0.93 | 0.29 | 0.23 | 0.02 |
+| the same, guarding | 0.93 | 0.24 | 0.46 | 0.23 |
+| an echo wolf, level 1 | 0.84 | 0.41 | 0.11 | 0.18 |
+| the same, guarding | 0.85 | 0.37 | 0.27 | 0.82 |
+
+A weak one told to guard against foes of four levels more is brought down in most fights; that is the hero's choice, and
+it costs three days and ten trust. In a fight told without a map a lone foe that it struck turns on it in every third
+round, in every second when it guards. With a person beside the hero there, only the person is struck, so telling the
+animal to guard changes nothing.
 
 ## 6. State it changes
 
-A new section `nature`: `events` by id, `burnt` by place, `rolled_day`. A region's quiet time is read from the ended
-records, and refuges are in the event's own. A quest gets `held_minutes` and `chapter_held_minutes` (section 4.4). The
+A new section `nature`: `events` by id, `burnt` and `burnt_known` by place, and `told`, the day a region's sign of creatures on the move
+was last shown (section 3.6). A region's quiet time is read from the ended records, and refuges are in the event's own.
+Days are rolled after the last one the world's tick turned (`day_turned`), so nothing keeps the day of the last roll. A quest gets `held_minutes` and `chapter_held_minutes` (section 4.4). The
 animal is `player_state.animal`, and a beast being won is `player_state.handling`: `{creature, level, rank, affixes,
 place_id, first_day, last_day, days}`, where `days` are those with a success.
 
 | Change | Owner |
 |---|---|
 | `NatureEventBegan` (the whole record), `NatureEventChanged` (its later times and places, after a situation), `NatureEventKnown` (`known`), `NatureEventForgotten` (45 days on), `GroundBurnt` | `nature`, a step of the world tick. `NatureEventKnown` also from a word, and from what a journey passed |
-| `BeastHandled` (the try, its day, the place, how it went), `AnimalJoined`, `AnimalChanged` (trust, food, health, place, state), `AnimalLeft` | The new mechanic `animal`; `rules/nature/animals.py` makes them all. A first try comes through `fight`, and a day's food through the world tick |
+| `BeastHandled` (the try, its day, the place, how it went), `AnimalJoined`, `AnimalChanged` (trust, food, health, place, state), `AnimalLeft` | The new mechanic `animal` (`session/turn/animals.py`). `rules/nature/winning.py` makes the first, `animals.py` the others. A first try comes through `fight`, a bought one through `trade` (`sold.py`), and a day's food through the world tick |
 | `QuestTimeHeld` | `quest` |
+| `NatureSignTold` (the region and the day) | `rules/nature/signs.py`, at the turn's end |
 
-Part A stores nothing. The world tick's new step runs after the weather and before the economy, so that an event's
+Of part A only that last one is stored. The world tick's new step runs after the weather and before the economy, so that an event's
 goods count the same day.
 
 **What has to be registered**, and is checked by a test unless it says otherwise:
@@ -631,7 +663,8 @@ Rolls are seeded and named by purpose; nothing reads the wall clock.
 
 ## 7. What the narrator is told
 
-- The sign, the stage and what is closed, as the hero knows it. Never the end day, the next place or a chance: the
+- The sign, the stage and what is closed, as the hero knows it. Never the end day, the next place (a situation's own
+  card aside, section 4.5) or a chance: the
   record holds the whole course, so what goes into the prompt is picked field by field, never the record.
 - That a creature is on passage, or gone, with where only if the hero knows it.
 - The animal: its name, kind, whether it is at the hero's side, hurt or hungry, and its manner toward the hero in one
@@ -641,7 +674,8 @@ Rolls are seeded and named by purpose; nothing reads the wall clock.
 ## 8. The web side
 
 - **Map:** marked stretches for known events, the closed road with its reason and the way round, burnt ground. The
-  server leaves out what the hero doesn't know; the page never gets it.
+  server leaves out what the hero doesn't know; the page never gets it. That goes for names too: a place they have
+  never heard of isn't marked, nor a road unless they can name both its ends.
 - **The fight's cards:** **Handle**, with its food, on a beast that can be won, for as long as no blow has been struck.
 - **Around you:** signs; **Handle** at the place of a beast being won, with the day it stands at and the days left.
 - **Party panel:** the animal's card, with stay, come, guard, care and let go.
@@ -652,16 +686,20 @@ Generated API contracts, component tests and CSS go with each.
 
 ## 9. World Forge, the editor and bundles
 
-- Creature definitions take `moves`, `follows`, `tame`, `diet` and `large`, and a launch writes `kind_told` on each
-  (section 5.1); items `food_of` (see below); places take `floods` and `downstream`, roads `floods`. The launch checks
-  refuse a season, region, place or creature that isn't there, a `follows` of two steps, a `downstream` that comes back
-  to where it began, and a creature whose moves leave it nowhere to live.
+- Creature definitions take `grounds` (the drafts said `moves`, which fight tactics took for how a creature stands),
+  `follows`, `tame`, `diet` and `large`, and a launch writes `kind_told` on each (section 5.1); items `food_of` (see
+  below); places take `floods` and `downstream`, roads `floods`. The launch checks refuse a season, region, place or
+  creature that isn't there, a `follows` of two steps, a `downstream` that comes back to where it began, and a creature
+  whose `grounds` leave it nowhere to live.
 - `food_of` reaches a campaign only if `published_items._item` copies it: it names every field it keeps. The game reads
   it from the world's item, as it reads kcal. `gear_items.KEPT_FIELDS`, `gear_kit.py` and `economy/trade.py` name
   fields too and are gone through with it. A test follows the field from a bundle to the food in a pack.
-- World Forge proposes `moves` for beasts where the world has seasons that differ, and the same checks read them.
+- World Forge proposes `grounds` for beasts where the world has seasons that differ, and the same checks read them.
+- **Animals for sale.** `price_meals` is what a beast costs, in the world's own median meals: a seller of animals has one
+  of each kind that is priced. `bred` marks a kind that is only ever bred and sold: it runs wild nowhere and is met
+  nowhere. Both are the author's, and neither may be a person or a creature that is one of a kind.
 - Bundles carry the new fields through export and import. One without them imports as it does now.
-- The shipped worlds get one to three entries of `moves` each, and `floods` and `downstream` on the places by water.
+- The shipped worlds get one to three entries of `grounds` each, and `floods` and `downstream` on the places by water.
   Their beasts get `diet` and `large`, and their food `food_of` where it is plainly one or the other. No world's names
   go into code.
 - **That is content to be written, not only marks.** By their atlases, Aurelia has flood ground at one place alone, a
@@ -673,16 +711,16 @@ Generated API contracts, component tests and CSS go with each.
 
 ## 10. Old campaigns
 
-A new document version (the next free one when it is built; 76 today) adds the empty section. Floods and
+A new document version (80) adds the empty section. Floods and
 wildfires read **Off** in a campaign from before, as sickness did, and can be turned on. Creatures move only once the
-world's definitions have `moves`; a running campaign has its own copy of those, so its creatures stay as they were.
+world's definitions have `grounds`; a running campaign has its own copy of those, so its creatures stay as they were.
 Taming works at once.
 
 ## 11. Build steps
 
 | Step | What | Useful alone because |
 |---|---|---|
-| 1 | `ranges.py`: seasonal grounds and passage, behind `lives_at`; the callers' table; checks; `moves` in the shipped worlds | Winter is a different hunt from summer |
+| 1 | `ranges.py`: seasonal grounds and passage, behind `lives_at`; the callers' table; checks; `grounds` in the shipped worlds | Winter is a different hunt from summer |
 | 2 | Signs and `whereabouts` by season; bestiary | The player can learn it |
 | 3 | The event core: the record with its whole course, the daily roll and the turn's `Ahead`, signs, what the hero knows, the setting, the narrator, `floods` in the shipped worlds. **It closes nothing yet**, and says nothing of closed roads | The land has weather with consequences to read |
 | 4 | The consequences, together: closed roads for every caller in section 4.3, stops, the way out, quests' time, trade, the economy kinds, driven creatures, burnt ground, the map | The consequences are felt |
@@ -721,7 +759,7 @@ than none.
    needs a word with somebody here and a place behind the water: held.
 10. A flood in a region with a bad harvest: food is at the worse of the two figures.
 11. A dry week and a proposal of a flood from the game master, also sent in as an economic event: refused both ways.
-12. A wildfire in a burnt or controlled region, in `winter`, or in a campaign's first 14 days: none.
+12. A wildfire in a burnt or controlled region, in `winter`, or in a campaign's first 7 days: none.
 13. A situation won: the event ends a day sooner. A flooded ford in a drought: never drawn.
 14. Three days of food within seven, a failure between; the same with the third on the ninth day: gone. A strike: gone.
 15. An animal unfed until it leaves; one that finds its own food; one hurt in a fight, back on the fourth day with half
@@ -749,9 +787,13 @@ Gates: the RPG Python suites, the playthrough suite, the published-world golden,
 the narration, intent and latency gates for steps 3 and 7. Two times are measured, in steps 1 and 3:
 
 - `lives_at` is asked for many creatures at many places; what `ranges.py` adds must not show in a turn's overhead.
-- A look **back** over 14 days can't use a region's stored checkpoint, which stands at the last commit: it walks from
+- A look **back** over 10 days (snow before a thaw) can't use a region's stored checkpoint, which stands at the last commit: it walks from
   the campaign's start. The walk is remembered while the process runs, so the first turn after a restart in a long
   campaign is the one to measure. If it shows, the nature step keeps a point of its own 15 days back.
+
+Measured 2026-12-24 on the three shipped worlds' launches: one `lives_at` takes 23 to 31 microseconds, so a table of
+every creature at every place takes 1 to 4 milliseconds. The first look back over 10 days in a campaign of 1,500 days
+takes about 50 milliseconds, once after a restart, and 0.3 after that. No point of its own is kept.
 
 ## 12. Questions for the owner
 
@@ -787,7 +829,7 @@ came from the next review.
 - Over 100 seeded campaign years in each shipped world: events per year near a hero in a region with ground for them
   inside the band Q-1026 names, none in a region without, none without its sign stage, and no hour in which the hero
   can't leave.
-- Every creature with `moves` lives somewhere on each day of the year.
+- Every creature with `grounds` lives somewhere on each day of the year.
 - No place where others live has encounters that weigh more than double because of driven creatures, a quest's creature
   aside (section 3.3).
 - A reader who sees only the scenes of a sign stage says what is coming in at least 8 of 10.

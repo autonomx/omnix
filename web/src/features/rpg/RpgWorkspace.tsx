@@ -46,6 +46,7 @@ import { useRpgAutoplay } from './useRpgAutoplay';
 import { HERO_WIDTH, PANEL_WIDTH } from './useRpgColumnWidths';
 import '../../design/motion.css';
 import { RpgStoryScene } from './RpgStoryScene';
+import { aimedOnTheGrid } from './rpgGridAiming';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
 import { RpgWorkspaceHeader } from './RpgWorkspaceHeader';
 import { RpgWorldRail } from './RpgWorldRail';
@@ -69,6 +70,8 @@ const RPG_WORKSPACE_QUERY_KEYS = [
   ['feature', 'rpg', 'ability-tree-session'],
   // What the hero can make, learn and be taught changes with every turn (professions.md, 10.3).
   ['feature', 'rpg', 'trades'],
+  // What can be played for, and the cards of an open table, are one turn's (leisure.md, 5).
+  ['feature', 'rpg', 'games'],
   // Who stands where on the local map, and whether a fight is on, change with story turns too.
   ['feature', 'rpg', 'tactical-grid'],
   ['feature', 'rpg', 'hermes-suggestions'],
@@ -428,6 +431,10 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
   ));
   const pickPerson = (id: string) => { closeSheet(); talk.pick(id); }; // their line is typed in the story
   const localMap = rpgLocalMap(selectedSessionQuery.data?.session, selectedSessionSummary.id);
+  // Plays a card the game made as a turn; none while a turn is under way.
+  const playCard = selectedLiveSessionId && !createJobMutation.isPending
+    ? (command: string, card: Record<string, unknown>) => createJobMutation.mutate({ sessionId: selectedLiveSessionId, command, card })
+    : undefined;
   const worldRail = (
     <RpgWorldRail
       developerTools={developerTools}
@@ -441,9 +448,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
       jobCards={jobCards}
       onRefreshJobs={() => void invalidateRpgWorkspaceQueries()}
       onPickPerson={pickPerson}
-      onCardAction={selectedLiveSessionId && !createJobMutation.isPending
-        ? (command, card) => createJobMutation.mutate({ sessionId: selectedLiveSessionId, command, card })
-        : undefined}
+      onCardAction={playCard}
       onSelectCommand={selectCommand}
       onToggleAutoplay={autoplay.toggle}
       rpgAssets={rpgAssets}
@@ -459,12 +464,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
     onApplyLoadoutAction: applyLoadoutAction,
     onSelectCommand: selectCommand,
     partyMembers,
-    onCardAction: selectedLiveSessionId && !createJobMutation.isPending
-      ? (command: string, card: Record<string, unknown>) => {
-        closeSheet();
-        createJobMutation.mutate({ sessionId: selectedLiveSessionId, command, card });
-      }
-      : undefined,
+    onCardAction: playCard && ((command: string, card: Record<string, unknown>) => { closeSheet(); playCard(command, card); }),
     // A typed turn from the pack (selling): the story is where its outcome shows.
     onSubmitCommand: (command: string) => {
       closeSheet();
@@ -530,6 +530,7 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
             }}
             onJoinTalk={(thread, addressee) => talk.join?.(addressee, thread.id)}
             onJoinChatter={talk.joinChatter}
+            onCardAction={playCard}
             onPlayTalk={(thread) => void speakTalk(selectedLiveSessionId ?? '', thread)}
             onListenTalk={async (target) => {
               if (!selectedLiveSessionId || createJobMutation.isPending) return 'Wait for the turn to end.';
@@ -594,9 +595,11 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
               isPending={createJobMutation.isPending || isReconcilingTimedOutTurn}
               liveSessionId={selectedLiveSessionId ?? ''}
               onAskGameMaster={() => choosePanel('game-master', { gameMaster: 'ask' })}
-              onQuickAction={(action) => (action.card && selectedLiveSessionId
-                ? createJobMutation.mutate({ sessionId: selectedLiveSessionId, command: action.command, card: action.card })
-                : selectCommand(action.command))}
+              onQuickAction={(action) => {
+                if (aimedOnTheGrid(action.card)) return;  // it wants a place: the grid in the story asks for it
+                if (!action.card || !selectedLiveSessionId) selectCommand(action.command);
+                else createJobMutation.mutate({ sessionId: selectedLiveSessionId, command: action.command, card: action.card });
+              }}
               onSubmit={handleSubmit((values) => {
                 createJobMutation.mutate({ ...values, addressee: talk.addressee, joining: talk.joining, chatter: talk.chatter }, {
                   onError: (error) => {  // the conversation ended, or the hero moved: the strip shows it as it stands
@@ -659,16 +662,12 @@ export function RpgWorkspace({ module }: { module: OmnixModuleDefinition }) {
             lifeStories: lifeStoryCards, oldStories, papers,
             sessionId: selectedLiveSessionId || undefined,
             // A log action is a turn like any other: the card names the quest and what to do with it.
-            onQuestAction: selectedLiveSessionId && !createJobMutation.isPending
-              ? (command, card) => createJobMutation.mutate({ sessionId: selectedLiveSessionId, command, card })
-              : undefined,
+            onQuestAction: playCard,
           }}
           journalTab={journalTab}
           loadout={loadoutProps}
           loadoutFeedback={{ error: loadoutActionMutation.error, isError: loadoutActionMutation.isError, isPending: loadoutActionMutation.isPending }}
-          onCardAction={selectedLiveSessionId && !createJobMutation.isPending
-            ? (command, card) => createJobMutation.mutate({ sessionId: selectedLiveSessionId, command, card })
-            : undefined}
+          onCardAction={playCard}
           onSelectCommand={selectCommand}
           onTurnApplied={refreshAfterTurn}
           panel={openPanel} tableThemeFollows={tableTheme.worldTheme}

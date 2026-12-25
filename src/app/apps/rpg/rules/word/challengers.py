@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_list as _l
+from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.rules.word import state as S
 from app.apps.rpg.rules.word import travel as T
 
@@ -52,6 +53,7 @@ def due(simulation: Mapping[str, Any], here: str, *, turn_key: str) -> dict[str,
     return {"card_id": f"challenger:{day}", "kind": "hostile", "challenger": True, "title": "A challenger",
             "told": "Someone steps into the road ahead. They have heard of you, and want to know if it is true.",
             "strangers": [{"name": "The challenger", "calling": "a fighter with something to prove",
+                           "pronouns": pronouns.seeded(f"challenger|{here}|{turn_key}"),
                            "line": "So you're the one they talk about. Show me."}]}
 
 

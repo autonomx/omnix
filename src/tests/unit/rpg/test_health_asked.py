@@ -27,7 +27,7 @@ from app.apps.rpg.session.turn.intent_asked import (
     remedy_held,
     slept_rough,
 )
-from tests.unit.rpg.health_worlds import DACE, INFIRMARY, MIRA, WEN, ill
+from tests.unit.rpg.health_worlds import DACE, INFIRMARY, MIRA, WEN, ill, member
 from tests.unit.rpg.test_health_treat import COUGH, FEVER, scene, sim
 
 SURE = 0.7
@@ -191,3 +191,35 @@ def test_a_person_asked_of_a_sickness_by_name_has_heard_of_it() -> None:
     assert asked is not None and [row["shows_as"] for row in asked.common_knowledge] == [kits.symptoms(simulation, "fever")]
     other = build_plan(simulation, DACE, "What do you sell?")
     assert other is not None and other.common_knowledge == ()
+
+
+def told_to_guard(who: str) -> list[IntentCandidate]:
+    return [IntentCandidate(family="order", target_id=who, target_kind="person", confidence=0.9,
+                            slots=ReadingSlots(order="guard"))]
+
+
+def test_a_companion_who_is_no_healer_says_so_and_offers_to_stand_guard() -> None:
+    from app.apps.rpg.rules.health.treat import treat
+
+    simulation = sim(scene(ill(), members=(member(DACE), member(WEN))))
+    for line in ("Dace, look after me.", "I ask Dace to take care of me."):
+        guard = told_to_guard(DACE)
+        read = named_care(simulation, HERE, care_asked(simulation, HERE, guard, line, sure=SURE), line, sure=SURE)
+        assert (read[0].family, read[0].target_id, read[0].second_target_id, read[0].slots.treatment) == (
+            "treat", None, DACE, "nurse")
+    done = treat(simulation, "nurse", healer=DACE, turn_key="t1")
+    assert done.refused and not done.changes and not done.minutes
+    assert done.lines == ["Dace is no healer, and can't treat you. They offer to stand guard while a healer is found."]
+    assert not treat(simulation, "nurse", healer=WEN, turn_key="t1").refused  # a companion who heals helps the hero's hands
+    [said] = care_given(simulation, DACE)  # and in talk
+    assert "they are no healer" in said["the_care_they_give"] and "never that they treated them" in said["the_care_they_give"]
+
+
+def test_a_guard_is_a_guard_for_a_hero_who_is_well_or_in_a_fight() -> None:
+    line, guard = "Dace, look after me.", told_to_guard(DACE)
+    well = sim(scene(members=(member(DACE),)))
+    assert care_asked(well, HERE, guard, line, sure=SURE) is guard and care_given(well, DACE) == ()
+    sick = sim(scene(ill(), members=(member(DACE),)))
+    assert care_asked(sick, HERE, guard, "Dace, stand guard over me.", sure=SURE) is guard
+    sick["combat_state"] = {"active": True}
+    assert care_asked(sick, HERE, guard, line, sure=SURE) is guard

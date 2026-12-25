@@ -9,7 +9,7 @@ from .changes import (
     ConversationClosed, ConversationHeard, ConversationJoined, StateChange, DialogueExchanged, JournalWritten,
     MemoryNoted, InteractionPresented, InteractionRecorded, InteractionsReplayed, LifecycleRecorded, MapStateProjected,
 )
-
+from .left_behind import TURNS_LEFT_BEHIND, closed
 from .reduce_writer import _Writer, ChangeRejected
 
 DIALOGUE_EXCHANGES_KEPT = 8
@@ -98,6 +98,9 @@ def _record_interaction(writer: _Writer, event: dict[str, Any]) -> None:
                     last_sequence=event.get("sequence"), state_revision=event.get("state_revision"))
     writer.set(_RUNTIME + ("interaction_seq",), event.get("sequence"))
     writer.set(_RUNTIME + ("state_revision",), event.get("state_revision"))
+    if writer.get(_RUNTIME + (TURNS_LEFT_BEHIND,)):
+        writer.set(_RUNTIME + (TURNS_LEFT_BEHIND,), closed(
+            writer.get(_RUNTIME) or {}, int(event.get("sequence") or 0), int(events[0].get("sequence") or 0)))
     _show_timeline(writer, timeline, events)
 
 

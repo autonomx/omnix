@@ -14,12 +14,13 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.model_records import attach_outcome, model_call
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.narration.game_master.story_call import STORY_TIMEOUT_SECONDS, _parse, _record
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
 from app.apps.rpg.rules.life_stories import telling
 from app.apps.rpg.rules.life_stories.brief import Brief, brief_of, digest, ways_of
+from app.apps.rpg.rules.life_stories.closing import QUESTIONS
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -29,11 +30,12 @@ JUDGE_TIMEOUT_SECONDS = 60.0
 JUDGE_MAX_TOKENS = 1200
 
 _CHAPTER = prompt_template(
-    "rpg.game_master.life_chapter", "1",
+    "rpg.game_master.life_chapter", "2",
     "You write one chapter of a true story: what has been happening in the life of PERSON, somebody in the hero's "
     "world, told to the hero as 'you'. Everything in it is given to you below, and it is all that the hero knows. You "
     "choose what to say first and how to say it; you never add to it. "
-    "WHAT IS THERE. HAPPENED is what this chapter tells, with when. OPEN is what is still unsettled now, each by a key. "
+    "WHAT IS THERE. ABOUT is what the story is about. HAPPENED is what this chapter tells, with when, and means says what "
+    "it is to the story. OPEN is what is still unsettled now, each by a key. "
     "SO_FAR are the chapters before this one, each as things stood when it was told: go on from them, and don't tell "
     "them again. NO_LONGER_OPEN is what they had open and is over now: never tell it as open. LAST_HEARD is what they had "
     "open and the hero has heard nothing more of: where it is told, it is told as how things stood when they last heard, "
@@ -46,8 +48,10 @@ _CHAPTER = prompt_template(
     "say that one bears on the other only where what is given says so, or where it can't be otherwise (somebody who "
     "wants their house paid for, and is short of coin). Otherwise tell what is open, and leave the other out or let it "
     "stand by itself: never that a search is held up, that coin was meant for something, that one debt waits on "
-    "another, or that a thing pulls against another. Lead with what matters most, "
-    "not with the first line of the list. What SO_FAR has said is known: don't say again what they care about, who the "
+    "another, or that a thing pulls against another. Lead with what the "
+    "most telling thing in HAPPENED means for what the story is about, as its own means has it, and say it in the words "
+    "of the case, never in those of the list ('this sets it back'): what they have now that they hadn't, or what is "
+    "further off. What SO_FAR has said is known: don't say again what they care about, who the "
     "others are or what trade is like in the same words, only what this chapter changes in it. Give a sum where it "
     "matters, not each time. That nobody has told the hero why is said where it is the point of the chapter, and not "
     "where SO_FAR has said the like. Say it right after the thing it is said of. Say when a thing "
@@ -62,9 +66,13 @@ _CHAPTER = prompt_template(
     "your help' only where a line says so, 'because you' only where a line says so. It never says what the hero wanted, "
     "felt or meant, and never what they should do. Don't tell what hasn't happened, hasn't changed or isn't owed, unless a line says so. It never calls them the hero or the player. Say he or she of "
     "somebody only where the lines do; otherwise use the name, or 'they'. "
-    "THE LAST CHAPTER (CHAPTER.last) says how it ends (HOW_IT_ENDS), and looks back in one sentence at the hero's "
-    "part in it, good or bad, without judging it: LOOK_BACK says which part it was, and SO_FAR and HAPPENED what they "
-    "did, to name in place of 'you helped'. "
+    "THE LAST CHAPTER (CHAPTER.last) is 5 to 8 sentences and ends the story. It answers four questions, in whatever "
+    "order reads best, from the lines ANSWERS has for each: where PERSON ended up, held against how it was when the "
+    "hero first followed it (where); what has changed (changed); what is still open (open); and what the hero had to do "
+    "with it, by what they did and what came of it, good or bad, without judging it (part). Choose from the lines, and "
+    "let one sentence answer two where it can. An end can be a loss: say it plainly, and that nothing came of it where "
+    "nothing did. What the lines say the hero doesn't know is told as that, never as over and never as fine. answers "
+    "says for each of the four, by its key, the numbers of the sentences of text that answer it, counted from 1. "
     "concern is one line, a dozen words or so, that says what the whole story is about for PERSON: something they are "
     "trying to keep, get or mend, with what stands against it, as in 'keeping faith with her crew when she can't pay "
     "them'. Not an event, and nothing that isn't given. The first chapter writes it. A later one gives it again as it is, unless what HAPPENED "
@@ -73,10 +81,11 @@ _CHAPTER = prompt_template(
     "on, or \"\". "
     "PREVIOUS, when given, is your last draft and why it was refused: mend that, and keep what was right. "
     "Reply with JSON only: {{\"title\": \"...\", \"text\": \"...\", \"concern\": \"...\", \"goal\": \"G1\", "
-    "\"turns_on\": \"O1\"}}. " + WORLD_DATA_RULE + "\nCONTEXT: ",
+    "\"turns_on\": \"O1\"}}, and for the last chapter also "
+    "\"answers\": {{\"where\": [1], \"changed\": [2, 3], \"open\": [4], \"part\": [5]}}. " + WORLD_DATA_RULE + "\nCONTEXT: ",
 )
 _JUDGE = prompt_template(
-    "rpg.game_master.life_chapter_judge", "1",
+    "rpg.game_master.life_chapter_judge", "2",
     "You check a chapter of a story against the brief it was written from. The chapter speaks to the hero as 'you'. "
     "Read it a sentence at a time, with the title and the concern, and ask of each: does BRIEF give this? "
     "HAPPENED is what the chapter tells, and OPEN is what is open now. SO_FAR is how things stood when each chapter was "
@@ -92,45 +101,60 @@ _JUDGE = prompt_template(
     "where a line there says them. Before you name a problem, look for it once more in every part of BRIEF. "
     "No problem is: the same thing in other words; leaving something out; the order; tone; what plainly follows for "
     "PERSON (short of coin, they may not keep their house paid); a fact from PERSON, "
-    "SO_FAR, GOALS or WAYS. "
+    "SO_FAR, GOALS, WAYS or ANSWERS. "
+    "When BRIEF has ANSWERS, the chapter is the last and has to answer four questions for somebody who reads it by "
+    "itself: where PERSON ended up (where), what has changed (changed), what is still open, or that nothing is, or that "
+    "the hero doesn't know (open), and what the hero had to do with it, or that they let it be (part). unanswered are "
+    "the keys of those it doesn't answer. That it answers one with less than ANSWERS has is no fault. "
     "Reply with JSON only: {{\"problems\": [{{\"where\": \"the words in the chapter\", \"why\": \"what BRIEF says, or "
-    "that it says nothing of it\"}}]}}, with an empty list when there are none. " + WORLD_DATA_RULE + "\nCONTEXT: ",
+    "that it says nothing of it\"}}], \"unanswered\": []}}, with empty lists when there are none. " + WORLD_DATA_RULE + "\nCONTEXT: ",
 )
 
 
-def judged(gateway: Any, brief: Brief, made: Mapping[str, Any]) -> str:
-    """Why the small call refuses a chapter; "" when it finds nothing. A reply that can't be read is a refusal too, and
-    a call that fails is raised: no model answered."""
+def judged(gateway: Any, brief: Brief, made: Mapping[str, Any]) -> tuple[str, list[str]]:
+    """(why the small call refuses a chapter, "" when it finds nothing; the questions a last chapter doesn't answer). A
+    reply that can't be read is a refusal too, and a call that fails is raised: no model answered."""
     chapter = {"title": made.get("title"), "text": made.get("text"), "concern": made.get("wording")}
     prompt = world_prompt(_JUDGE, {"BRIEF": brief.data, "CHAPTER": {key: text for key, text in chapter.items() if text}})
     raw = _parse(_s(gateway.generate(prompt, timeout_s=JUDGE_TIMEOUT_SECONDS,
                                      provider_options={"temperature": 0.0, "max_tokens": JUDGE_MAX_TOKENS})))
     if not isinstance(raw.get("problems"), list):
-        return "it couldn't be checked"
-    return "; ".join(f"{_s(row.get('where'))!r}: {_s(row.get('why'))}" for row in map(_d, raw["problems"])
-                     if _s(row.get("why")))[:900]
+        return "it couldn't be checked", []
+    why = "; ".join(f"{_s(row.get('where'))!r}: {_s(row.get('why'))}" for row in map(_d, raw["problems"])
+                    if _s(row.get("why")))[:900]
+    return why, [key for key in QUESTIONS if key in _l(raw.get("unanswered"))] if brief.last else []
 
 
-def written(gateway: Any, simulation: Mapping[str, Any], brief: Brief) -> tuple[dict[str, str], list[str], bool]:
-    """(a chapter both the rules and the judge took, or {}; why each refused try was; whether a model answered)."""
+def written(gateway: Any, simulation: Mapping[str, Any], brief: Brief) -> tuple[dict[str, Any], list[str], bool]:
+    """(a chapter both the rules and the judge took, or {}; why each refused try was; whether a model answered). A last
+    chapter whose only fault is an answer it leaves out is taken after the last try, with what is ``missing``: no story
+    is left without its end for that."""
     previous: dict[str, Any] = {}
     refusals: list[str] = []
+    spare: dict[str, Any] = {}
     for _ in range(TRIES):
         prompt = world_prompt(_CHAPTER, {**brief.data, **({"PREVIOUS": previous} if previous else {})})
         try:
             draft = _parse(_s(gateway.generate(prompt, timeout_s=STORY_TIMEOUT_SECONDS,
                                                provider_options={"temperature": 0.8, "max_tokens": MAX_TOKENS})))
             made, why = telling.read(simulation, brief, draft) if draft else ({}, "it was no JSON object")
-            why = why or judged(gateway, brief, made)
+            missing = set(telling.unanswered(brief, draft)) if draft else set()
+            if not why:
+                why, more = judged(gateway, brief, made)
+                missing |= set(more)
         except Exception:
             logger.warning("rpg_game_master_life_story_failed", exc_info=True)
-            return {}, [*refusals, "the model failed"], bool(refusals)
-        attach_outcome("malformed" if not draft else "refused" if why else "accepted")
-        if not why:
+            return spare, [*refusals, "the model failed"], bool(refusals)
+        lacks = [key for key in QUESTIONS if key in missing]
+        attach_outcome("malformed" if not draft else "refused" if why or lacks else "accepted")
+        if not why and not lacks:
             return made, refusals, True
-        refusals.append(why)
-        previous = {"draft": draft, "refused_because": why}
-    return {}, refusals, True
+        if not why and (not spare or len(lacks) < len(spare["missing"])):
+            spare = {**made, "missing": lacks}
+        unsaid = f"it doesn't say {', '.join(QUESTIONS[key] for key in lacks)}" if lacks else ""
+        refusals.append("; ".join(one for one in (why, unsaid) if one))
+        previous = {"draft": draft, "refused_because": refusals[-1]}
+    return spare, refusals, True
 
 
 def _asked_already(session_id: str, story_id: str, n: int, told: str) -> bool:

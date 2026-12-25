@@ -235,6 +235,7 @@ def test_one_by_hand_needs_the_foe_beside_her_and_a_foe_with_no_square_is_never_
     far = _party(HAG, DIM, count=2)
     assert _choice(far) == ("Dim", ONE)
     far.who(TWO)["cell"] = [3, 3]
+    far.combat["on_grid"] = True
     assert distance.waiting(far.combat, ONE) and _choice(far) == ("Dim", TWO)
 
 

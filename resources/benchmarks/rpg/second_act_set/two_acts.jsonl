@@ -1,0 +1,200 @@
+{"acts": ["bed", "sleep"], "id": "two-bed-sleep-01", "input": "A bed, then sleep", "kind": "bed_sleep", "scene": "tavern", "world": "starter"}
+{"acts": ["cot", "sleep"], "id": "two-bed-sleep-02", "input": "I rent the common cot and go to sleep", "kind": "bed_sleep", "scene": "tavern", "world": "starter"}
+{"acts": ["room", "sleep"], "id": "two-bed-sleep-03", "input": "I'll take the private room, then I sleep until morning", "kind": "bed_sleep", "scene": "tavern", "world": "starter"}
+{"acts": ["room", "turn in"], "id": "two-bed-sleep-04", "input": "private room please bran. then i turn in for the night", "kind": "bed_sleep", "scene": "tavern", "world": "starter"}
+{"acts": ["cot", "lie down"], "id": "two-bed-sleep-05", "input": "I pay Bran for a cot and lie down to sleep", "kind": "bed_sleep", "scene": "tavern", "world": "starter"}
+{"acts": ["bed", "rest"], "id": "two-bed-sleep-06", "input": "Get me a bed for tonight, and after that I rest", "kind": "bed_sleep", "scene": "tavern", "world": "starter"}
+{"acts": ["room", "sleep"], "id": "two-bed-sleep-07", "input": "I hire the private room and sleep till dawn", "kind": "bed_sleep", "scene": "tavern", "world": "starter"}
+{"acts": ["cot", "sleep"], "id": "two-bed-sleep-08", "input": "take the cot, sleep eight hours", "kind": "bed_sleep", "scene": "tavern", "world": "starter"}
+{"acts": ["room", "go to bed"], "id": "two-bed-sleep-09", "input": "I hand over the coin for the private room and go to bed", "kind": "bed_sleep", "scene": "tavern", "world": "starter"}
+{"acts": ["bed", "sleep"], "id": "two-bed-sleep-10", "input": "I buy a bed for the night. I sleep.", "kind": "bed_sleep", "scene": "tavern", "world": "starter"}
+{"acts": ["cot", "sleep"], "id": "two-bed-sleep-11", "input": "I settle for the common cot, then sleep as long as I can", "kind": "bed_sleep", "scene": "tavern", "world": "starter"}
+{"acts": ["lodging", "sleep"], "id": "two-bed-sleep-12", "input": "Pay for lodging and then sleep until sunrise", "kind": "bed_sleep", "scene": "tavern", "world": "starter"}
+{"acts": ["room", "rest"], "id": "two-bed-sleep-13", "input": "I book the private room with Bran and rest there until evening", "kind": "bed_sleep", "scene": "tavern", "world": "starter"}
+{"acts": ["bed", "nap"], "id": "two-bed-sleep-14", "input": "One bed, thanks. After that I take a nap for two hours", "kind": "bed_sleep", "scene": "tavern", "world": "starter"}
+{"acts": ["cot", "sleep"], "id": "two-bed-sleep-15", "input": "I rent a cot from Bran, and then I'm going to sleep", "kind": "bed_sleep", "scene": "tavern", "world": "starter"}
+{"acts": ["room", "sleep"], "id": "two-bed-sleep-16", "input": "rent room then sleep", "kind": "bed_sleep", "scene": "tavern", "world": "starter"}
+{"acts": ["room", "bed down"], "id": "two-bed-sleep-17", "input": "I take a room for the night and then bed down until first light", "kind": "bed_sleep", "scene": "tavern", "world": "starter"}
+{"acts": ["cot", "get some sleep"], "id": "two-bed-sleep-18", "input": "I get the cot off Bran and get some sleep", "kind": "bed_sleep", "scene": "tavern", "world": "starter"}
+{"acts": ["night", "sleep"], "id": "two-bed-sleep-19", "input": "I pay Orik for a night's lodging and then sleep", "kind": "bed_sleep", "scene": "village", "world": "aurelia"}
+{"acts": ["bed", "sleep"], "id": "two-bed-sleep-20", "input": "A bed at Orik's for tonight, and then I sleep till morning", "kind": "bed_sleep", "scene": "village", "world": "aurelia"}
+{"acts": ["room", "turn in"], "id": "two-bed-sleep-21", "input": "I take a room from Orik, then turn in", "kind": "bed_sleep", "scene": "village", "world": "aurelia"}
+{"acts": ["night", "rest"], "id": "two-bed-sleep-22", "input": "I buy a night's stay from Orik Stonewake and rest until dawn", "kind": "bed_sleep", "scene": "village", "world": "aurelia"}
+{"acts": ["bed", "sleep"], "id": "two-bed-sleep-23", "input": "orik, a bed. then i sleep", "kind": "bed_sleep", "scene": "village", "world": "aurelia"}
+{"acts": ["lodging", "go to sleep"], "id": "two-bed-sleep-24", "input": "I arrange lodging with Orik and go to sleep right after", "kind": "bed_sleep", "scene": "village", "world": "aurelia"}
+{"acts": ["night", "sleep"], "id": "two-bed-sleep-25", "input": "Pay the innkeeper for the night, then sleep eight hours", "kind": "bed_sleep", "scene": "village", "world": "aurelia"}
+{"acts": ["room", "sleep"], "id": "two-bed-sleep-26", "input": "I rent a room here and sleep until the sun is up", "kind": "bed_sleep", "scene": "village", "world": "aurelia"}
+{"acts": ["bed", "lie down"], "id": "two-bed-sleep-27", "input": "I get a bed from Orik and lie down until morning", "kind": "bed_sleep", "scene": "village", "world": "aurelia"}
+{"acts": ["night", "sleep"], "id": "two-bed-sleep-28", "input": "I'd like to stay the night: I pay Orik, then I sleep", "kind": "bed_sleep", "scene": "village", "world": "aurelia"}
+{"acts": ["room", "rest"], "id": "two-bed-sleep-29", "input": "I take Orik's room for the night, and after that I rest", "kind": "bed_sleep", "scene": "village", "world": "aurelia"}
+{"acts": ["bed", "sleep"], "id": "two-bed-sleep-30", "input": "I put my money down for a bed. Then I sleep.", "kind": "bed_sleep", "scene": "village", "world": "aurelia"}
+{"acts": ["stew", "ask"], "id": "two-pay-ask-01", "input": "I buy a bowl of stew and ask Bran about the old road", "kind": "pay_ask", "scene": "tavern", "world": "starter"}
+{"acts": ["ale", "ask"], "id": "two-pay-ask-02", "input": "I pay for an ale and ask Bran who has been through lately", "kind": "pay_ask", "scene": "tavern", "world": "starter"}
+{"acts": ["ale", "ask"], "id": "two-pay-ask-03", "input": "One ale. Then I ask Mira how her day has been", "kind": "pay_ask", "scene": "tavern", "world": "starter"}
+{"acts": ["room", "ask"], "id": "two-pay-ask-04", "input": "I rent the private room and ask Bran whether the door locks", "kind": "pay_ask", "scene": "tavern", "world": "starter"}
+{"acts": ["cot", "ask"], "id": "two-pay-ask-05", "input": "I pay Bran for the cot and ask him about work around here", "kind": "pay_ask", "scene": "tavern", "world": "starter"}
+{"acts": ["stew", "ask"], "id": "two-pay-ask-06", "input": "i order the stew then ask mira if she knows any rumors", "kind": "pay_ask", "scene": "tavern", "world": "starter"}
+{"acts": ["ale", "question"], "id": "two-pay-ask-07", "input": "I buy an ale, then question Bran about the bandits", "kind": "pay_ask", "scene": "tavern", "world": "starter"}
+{"acts": ["stew", "ask"], "id": "two-pay-ask-08", "input": "I put down coin for the stew and ask what is in it", "kind": "pay_ask", "scene": "tavern", "world": "starter"}
+{"acts": ["rumor", "ask"], "id": "two-pay-ask-09", "input": "I pay Bran for a rumor and then ask Mira if she believes it", "kind": "pay_ask", "scene": "tavern", "world": "starter"}
+{"acts": ["ale", "ask"], "id": "two-pay-ask-10", "input": "Buy an ale and ask Mira about the market", "kind": "pay_ask", "scene": "tavern", "world": "starter"}
+{"acts": ["torch", "ask"], "id": "two-pay-ask-11", "input": "I buy a torch from Elara and ask her about the old road", "kind": "pay_ask", "scene": "market", "world": "starter"}
+{"acts": ["rope", "ask"], "id": "two-pay-ask-12", "input": "I pay Elara for the rope and ask where she gets it", "kind": "pay_ask", "scene": "market", "world": "starter"}
+{"acts": ["torch", "ask"], "id": "two-pay-ask-13", "input": "A torch, please. And then I ask Elara what is out past the road", "kind": "pay_ask", "scene": "market", "world": "starter"}
+{"acts": ["repair", "ask"], "id": "two-pay-ask-14", "input": "I pay for the repair and ask Elara how long it will hold", "kind": "pay_ask", "scene": "market", "world": "starter"}
+{"acts": ["rope", "ask"], "id": "two-pay-ask-15", "input": "buy rope, ask elara about bandits", "kind": "pay_ask", "scene": "market", "world": "starter"}
+{"acts": ["torch", "ask"], "id": "two-pay-ask-16", "input": "I take one torch, pay, and ask Elara if she has seen Bran today", "kind": "pay_ask", "scene": "market", "world": "starter"}
+{"acts": ["drink", "ask"], "id": "two-pay-ask-17", "input": "I buy a drink from Orik and ask him about Skybridge Pass", "kind": "pay_ask", "scene": "village", "world": "aurelia"}
+{"acts": ["meal", "ask"], "id": "two-pay-ask-18", "input": "I pay Orik for a meal and ask if the pass is open", "kind": "pay_ask", "scene": "village", "world": "aurelia"}
+{"acts": ["potion", "ask"], "id": "two-pay-ask-19", "input": "I buy the healing potion, then ask Brindle how strong it is", "kind": "pay_ask", "scene": "village", "world": "aurelia"}
+{"acts": ["bread", "ask"], "id": "two-pay-ask-20", "input": "I get some lantern bread from Brindle and ask her why it glows", "kind": "pay_ask", "scene": "village", "world": "aurelia"}
+{"acts": ["repair", "ask"], "id": "two-pay-ask-21", "input": "I pay Brindle for a repair and ask what she knows about the guild", "kind": "pay_ask", "scene": "village", "world": "aurelia"}
+{"acts": ["drink", "ask"], "id": "two-pay-ask-22", "input": "One drink, Orik. Then I ask Captain Rhea about the wolves", "kind": "pay_ask", "scene": "village", "world": "aurelia"}
+{"acts": ["night", "ask"], "id": "two-pay-ask-23", "input": "I pay for a night at Orik's and ask him who else is staying", "kind": "pay_ask", "scene": "village", "world": "aurelia"}
+{"acts": ["meal", "ask"], "id": "two-pay-ask-24", "input": "I buy a meal and then ask Rhea whether she is hiring", "kind": "pay_ask", "scene": "village", "world": "aurelia"}
+{"acts": ["potion", "ask"], "id": "two-pay-ask-25", "input": "I pay Brindle for a healing potion and ask after her family", "kind": "pay_ask", "scene": "village", "world": "aurelia"}
+{"acts": ["bread", "ask"], "id": "two-pay-ask-26", "input": "I buy lantern bread; then I ask Orik where the best fishing is", "kind": "pay_ask", "scene": "village", "world": "aurelia"}
+{"acts": ["drink", "ask"], "id": "two-pay-ask-27", "input": "I order a drink and ask the captain about the Free Marches", "kind": "pay_ask", "scene": "village", "world": "aurelia"}
+{"acts": ["repair", "ask"], "id": "two-pay-ask-28", "input": "pay for the repair, ask brindle about the gnomes in the hills", "kind": "pay_ask", "scene": "village", "world": "aurelia"}
+{"acts": ["night", "ask"], "id": "two-pay-ask-29", "input": "I take a bed for the night and ask Orik about the noise outside", "kind": "pay_ask", "scene": "village", "world": "aurelia"}
+{"acts": ["bread", "ask"], "id": "two-pay-ask-30", "input": "I hand Brindle the money for the bread and ask about Seraphine", "kind": "pay_ask", "scene": "village", "world": "aurelia"}
+{"acts": ["stew", "ale"], "id": "two-eat-drink-01", "input": "I eat a bowl of stew and drink an ale", "kind": "eat_drink", "scene": "tavern", "world": "starter"}
+{"acts": ["meal", "water"], "id": "two-eat-drink-02", "input": "I eat a hot meal and drink some water", "kind": "eat_drink", "scene": "tavern", "world": "starter"}
+{"acts": ["stew", "water"], "id": "two-eat-drink-03", "input": "I have the stew, then drink some water", "kind": "eat_drink", "scene": "tavern", "world": "starter"}
+{"acts": ["eat", "drink"], "id": "two-eat-drink-04", "input": "I eat from my pack and then drink", "kind": "eat_drink", "scene": "tavern", "world": "starter"}
+{"acts": ["ale", "stew"], "id": "two-eat-drink-05", "input": "I drink an ale and then eat the stew", "kind": "eat_drink", "scene": "tavern", "world": "starter"}
+{"acts": ["stew", "ale"], "id": "two-eat-drink-06", "input": "i eat the stew and wash up with an ale after", "kind": "eat_drink", "scene": "tavern", "world": "starter"}
+{"acts": ["eat", "waterskin"], "id": "two-eat-drink-07", "input": "I eat something and take a long drink from my waterskin", "kind": "eat_drink", "scene": "tavern", "world": "starter"}
+{"acts": ["ration", "water"], "id": "two-eat-drink-08", "input": "I eat a ration, then I drink water", "kind": "eat_drink", "scene": "tavern", "world": "starter"}
+{"acts": ["stew", "drink"], "id": "two-eat-drink-09", "input": "Stew first. Then I drink something.", "kind": "eat_drink", "scene": "tavern", "world": "starter"}
+{"acts": ["eat", "drink"], "id": "two-eat-drink-10", "input": "eat, then drink", "kind": "eat_drink", "scene": "tavern", "world": "starter"}
+{"acts": ["ration", "waterskin"], "id": "two-eat-drink-11", "input": "I eat one of my rations and drink from the waterskin", "kind": "eat_drink", "scene": "tavern", "world": "starter"}
+{"acts": ["eat", "drink"], "id": "two-eat-drink-12", "input": "I eat some of my food and drink some water", "kind": "eat_drink", "scene": "market", "world": "starter"}
+{"acts": ["ration", "drink"], "id": "two-eat-drink-13", "input": "I chew through a ration and then have a drink of water", "kind": "eat_drink", "scene": "market", "world": "starter"}
+{"acts": ["drink", "eat"], "id": "two-eat-drink-14", "input": "I drink from my skin and then eat a ration", "kind": "eat_drink", "scene": "market", "world": "starter"}
+{"acts": ["eat", "water"], "id": "two-eat-drink-15", "input": "I eat lunch out of my pack, then I drink some water", "kind": "eat_drink", "scene": "market", "world": "starter"}
+{"acts": ["meal", "drink"], "id": "two-eat-drink-16", "input": "I eat a meal at Orik's and drink an ale", "kind": "eat_drink", "scene": "village", "world": "aurelia"}
+{"acts": ["bread", "water"], "id": "two-eat-drink-17", "input": "I eat lantern bread and drink water", "kind": "eat_drink", "scene": "village", "world": "aurelia"}
+{"acts": ["drink", "eat"], "id": "two-eat-drink-18", "input": "I have a drink, then I eat something hot", "kind": "eat_drink", "scene": "village", "world": "aurelia"}
+{"acts": ["meal", "water"], "id": "two-eat-drink-19", "input": "One hot meal eaten, then I drink some water", "kind": "eat_drink", "scene": "village", "world": "aurelia"}
+{"acts": ["eat", "drink"], "id": "two-eat-drink-20", "input": "I eat breakfast and drink my fill", "kind": "eat_drink", "scene": "village", "world": "aurelia"}
+{"acts": ["eat", "drink"], "id": "two-eat-drink-21", "input": "I eat a ration and drink from my waterskin", "kind": "eat_drink", "scene": "grove", "world": "aurelia"}
+{"acts": ["drink", "eat"], "id": "two-eat-drink-22", "input": "I take a drink of water and then eat something", "kind": "eat_drink", "scene": "grove", "world": "aurelia"}
+{"acts": ["eat", "water"], "id": "two-eat-drink-23", "input": "I eat what food I have and drink some water after it", "kind": "eat_drink", "scene": "grove", "world": "aurelia"}
+{"acts": ["eat", "drink"], "id": "two-eat-drink-24", "input": "I eat something from my bag and then drink some water", "kind": "eat_drink", "scene": "docks", "world": "vesper-9"}
+{"acts": ["drink", "eat"], "id": "two-eat-drink-25", "input": "I drink some water and then eat a ration", "kind": "eat_drink", "scene": "docks", "world": "vesper-9"}
+{"acts": ["stew", "eat"], "id": "two-buy-eat-01", "input": "I buy the stew and eat it", "kind": "buy_eat", "scene": "tavern", "world": "starter"}
+{"acts": ["stew", "eat"], "id": "two-buy-eat-02", "input": "I pay Bran for a bowl of stew, then eat it", "kind": "buy_eat", "scene": "tavern", "world": "starter"}
+{"acts": ["ale", "drink"], "id": "two-buy-eat-03", "input": "I buy an ale and drink it", "kind": "buy_eat", "scene": "tavern", "world": "starter"}
+{"acts": ["ale", "drink"], "id": "two-buy-eat-04", "input": "get an ale from bran and drink it down", "kind": "buy_eat", "scene": "tavern", "world": "starter"}
+{"acts": ["stew", "eat"], "id": "two-buy-eat-05", "input": "I order the stew and eat it by the fire", "kind": "buy_eat", "scene": "tavern", "world": "starter"}
+{"acts": ["stew", "eat"], "id": "two-buy-eat-06", "input": "A bowl of stew. I eat it slowly.", "kind": "buy_eat", "scene": "tavern", "world": "starter"}
+{"acts": ["ale", "drink"], "id": "two-buy-eat-07", "input": "I pay for an ale and then drink it in the corner", "kind": "buy_eat", "scene": "tavern", "world": "starter"}
+{"acts": ["stew", "finish"], "id": "two-buy-eat-08", "input": "I buy stew and finish it off", "kind": "buy_eat", "scene": "tavern", "world": "starter"}
+{"acts": ["meal", "eat"], "id": "two-buy-eat-09", "input": "I buy a meal from Orik and eat it", "kind": "buy_eat", "scene": "village", "world": "aurelia"}
+{"acts": ["bread", "eat"], "id": "two-buy-eat-10", "input": "I buy lantern bread and eat it right away", "kind": "buy_eat", "scene": "village", "world": "aurelia"}
+{"acts": ["bread", "eat"], "id": "two-buy-eat-11", "input": "I get a loaf of lantern bread from Brindle, then eat it", "kind": "buy_eat", "scene": "village", "world": "aurelia"}
+{"acts": ["potion", "drink"], "id": "two-buy-eat-12", "input": "I buy a healing potion and drink it", "kind": "buy_eat", "scene": "village", "world": "aurelia"}
+{"acts": ["potion", "drink"], "id": "two-buy-eat-13", "input": "I pay Brindle for the healing potion, then I drink it on the spot", "kind": "buy_eat", "scene": "village", "world": "aurelia"}
+{"acts": ["drink", "drink it"], "id": "two-buy-eat-14", "input": "I buy a drink from Orik and drink it", "kind": "buy_eat", "scene": "village", "world": "aurelia"}
+{"acts": ["meal", "eat"], "id": "two-buy-eat-15", "input": "One meal, Orik. Then I eat it.", "kind": "buy_eat", "scene": "village", "world": "aurelia"}
+{"acts": ["bread", "eat"], "id": "two-buy-eat-16", "input": "buy bread, eat bread", "kind": "buy_eat", "scene": "village", "world": "aurelia"}
+{"acts": ["potion", "use"], "id": "two-buy-eat-17", "input": "I purchase the potion and use it at once", "kind": "buy_eat", "scene": "village", "world": "aurelia"}
+{"acts": ["torch", "light"], "id": "two-buy-eat-18", "input": "I buy a torch from Elara and light it", "kind": "buy_eat", "scene": "market", "world": "starter"}
+{"acts": ["torch", "light"], "id": "two-buy-eat-19", "input": "One torch, Elara. I light it.", "kind": "buy_eat", "scene": "market", "world": "starter"}
+{"acts": ["rope", "tie"], "id": "two-buy-eat-20", "input": "I buy the rope and tie it to my pack", "kind": "buy_eat", "scene": "market", "world": "starter"}
+{"acts": ["strike", "step back"], "id": "two-strike-step-01", "input": "strike and step back", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["shoot", "move"], "id": "two-strike-step-02", "input": "I shoot the wolf and then move back two steps", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["shoot", "back"], "id": "two-strike-step-03", "input": "I loose an arrow at the wolf, then back away", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["hit", "step"], "id": "two-strike-step-04", "input": "I hit the wolf and step away from it", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["step", "shoot"], "id": "two-strike-step-05", "input": "I step to the left and then shoot the wolf", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["dagger", "shoot"], "id": "two-strike-step-06", "input": "I draw my dagger, then throw the axe at the wolf", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["bomb", "cover"], "id": "two-strike-step-07", "input": "I throw the bomb and then get behind cover", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["shoot", "defend"], "id": "two-strike-step-08", "input": "Shoot the wolf, then raise my guard", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["potion", "shoot"], "id": "two-strike-step-09", "input": "I drink the potion and then shoot the wolf", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["move", "attack"], "id": "two-strike-step-10", "input": "I move closer and attack the wolf", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["aim", "shoot"], "id": "two-strike-step-11", "input": "I shoot the echo wolf, then reload", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["axe", "step back"], "id": "two-strike-step-12", "input": "I throw the axe at it and step back", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["swing", "fall back"], "id": "two-strike-step-13", "input": "I swing at the wolf and fall back", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["shoot", "end"], "id": "two-strike-step-14", "input": "I shoot it, then end my turn", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["back", "bomb"], "id": "two-strike-step-15", "input": "I back off and then throw the fire bomb at the wolf", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["stab", "retreat"], "id": "two-strike-step-16", "input": "i stab the wolf then retreat a few steps", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["charge", "strike"], "id": "two-strike-step-17", "input": "I close the distance, then strike the wolf with my dagger", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["shoot", "potion"], "id": "two-strike-step-18", "input": "I shoot at the wolf and then drink my healing potion", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["cover", "shoot"], "id": "two-strike-step-19", "input": "I get behind a tree. Then I shoot the wolf.", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["kick", "run"], "id": "two-strike-step-20", "input": "I strike the wolf once and then run for it", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["attack", "defend"], "id": "two-strike-step-21", "input": "attack, then defend", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["arrow", "step"], "id": "two-strike-step-22", "input": "One arrow at the wolf, then a step to the right", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["bow", "pistol"], "id": "two-strike-step-23", "input": "I shoot the wolf with the bow and then switch to the pistol", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["slash", "away"], "id": "two-strike-step-24", "input": "I slash at the beast and then move away", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["defend", "shoot"], "id": "two-strike-step-25", "input": "I hold my guard for now, then shoot the wolf", "kind": "strike_step", "scene": "fight", "world": "aurelia"}
+{"acts": ["liora", "rhea"], "id": "two-two-orders-01", "input": "Liora, wait here. Rhea, follow me.", "kind": "two_orders", "scene": "party", "world": "aurelia"}
+{"acts": ["liora", "rhea"], "id": "two-two-orders-02", "input": "Liora, keep watch, and Rhea, stand guard over me", "kind": "two_orders", "scene": "party", "world": "aurelia"}
+{"acts": ["rhea", "liora"], "id": "two-two-orders-03", "input": "I tell Rhea to scout ahead and Liora to stay here", "kind": "two_orders", "scene": "party", "world": "aurelia"}
+{"acts": ["rhea", "liora"], "id": "two-two-orders-04", "input": "Rhea, you scout ahead. Liora, you stay close.", "kind": "two_orders", "scene": "party", "world": "aurelia"}
+{"acts": ["liora", "rhea"], "id": "two-two-orders-05", "input": "liora stay, rhea come with me", "kind": "two_orders", "scene": "party", "world": "aurelia"}
+{"acts": ["rhea", "liora"], "id": "two-two-orders-06", "input": "Captain, guard Liora. Liora, keep watch.", "kind": "two_orders", "scene": "party", "world": "aurelia"}
+{"acts": ["liora", "rhea"], "id": "two-two-orders-07", "input": "I ask Liora to keep watch tonight and Rhea to guard me", "kind": "two_orders", "scene": "party", "world": "aurelia"}
+{"acts": ["rhea", "liora"], "id": "two-two-orders-08", "input": "Rhea waits here; Liora scouts ahead", "kind": "two_orders", "scene": "party", "world": "aurelia"}
+{"acts": ["liora", "rhea"], "id": "two-two-orders-09", "input": "Liora, go ahead and scout the pass. Rhea, wait with Orik.", "kind": "two_orders", "scene": "party", "world": "aurelia"}
+{"acts": ["rhea", "liora"], "id": "two-two-orders-10", "input": "I order Rhea to stand guard and Liora to follow me", "kind": "two_orders", "scene": "party", "world": "aurelia"}
+{"acts": ["liora", "rhea"], "id": "two-two-orders-11", "input": "Liora scouts, Rhea keeps watch", "kind": "two_orders", "scene": "party", "world": "aurelia"}
+{"acts": ["rhea", "liora"], "id": "two-two-orders-12", "input": "Rhea, stay here. Liora, you too: keep watch.", "kind": "two_orders", "scene": "party", "world": "aurelia"}
+{"acts": ["liora", "rhea"], "id": "two-two-orders-13", "input": "Have Liora follow me. Have Rhea hold here.", "kind": "two_orders", "scene": "party", "world": "aurelia"}
+{"acts": ["rhea", "liora"], "id": "two-two-orders-14", "input": "\"Rhea, keep watch. Liora, stay by me.\"", "kind": "two_orders", "scene": "party", "world": "aurelia"}
+{"acts": ["liora", "rhea"], "id": "two-two-orders-15", "input": "I send Liora ahead to scout and tell Rhea to stay behind", "kind": "two_orders", "scene": "party", "world": "aurelia"}
+{"acts": ["rhea", "liora"], "id": "two-two-orders-16", "input": "Rhea on guard, Liora on watch", "kind": "two_orders", "scene": "party", "world": "aurelia"}
+{"acts": ["liora", "rhea"], "id": "two-two-orders-17", "input": "Liora, stand guard over Rhea. Rhea, wait here.", "kind": "two_orders", "scene": "party", "world": "aurelia"}
+{"acts": ["rhea", "liora"], "id": "two-two-orders-18", "input": "I leave Rhea here to wait and have Liora scout ahead", "kind": "two_orders", "scene": "party", "world": "aurelia"}
+{"acts": ["liora", "rhea"], "id": "two-two-orders-19", "input": "Liora, guard Rhea. Rhea, shoot the wolf.", "kind": "two_orders", "scene": "party_fight", "world": "aurelia"}
+{"acts": ["rhea", "liora"], "id": "two-two-orders-20", "input": "Rhea, strike the wolf! Liora, stay behind me!", "kind": "two_orders", "scene": "party_fight", "world": "aurelia"}
+{"acts": ["liora", "rhea"], "id": "two-two-orders-21", "input": "liora keep back, rhea attack the wolf", "kind": "two_orders", "scene": "party_fight", "world": "aurelia"}
+{"acts": ["rhea", "liora"], "id": "two-two-orders-22", "input": "I shout for Rhea to attack and for Liora to guard me", "kind": "two_orders", "scene": "party_fight", "world": "aurelia"}
+{"acts": ["liora", "rhea"], "id": "two-two-orders-23", "input": "Liora, hang back. Rhea, go for the wolf.", "kind": "two_orders", "scene": "party_fight", "world": "aurelia"}
+{"acts": ["rhea", "liora"], "id": "two-two-orders-24", "input": "Rhea guards Liora, Liora strikes the wolf", "kind": "two_orders", "scene": "party_fight", "world": "aurelia"}
+{"acts": ["liora", "rhea"], "id": "two-two-orders-25", "input": "I tell Liora to strike the wolf and Rhea to guard me", "kind": "two_orders", "scene": "party_fight", "world": "aurelia"}
+{"acts": ["rhea", "liora"], "id": "two-two-orders-26", "input": "Captain, cover me. Liora, hit it.", "kind": "two_orders", "scene": "party_fight", "world": "aurelia"}
+{"acts": ["liora", "rhea"], "id": "two-two-orders-27", "input": "\"Liora, stay out of it! Rhea, take the wolf down!\"", "kind": "two_orders", "scene": "party_fight", "world": "aurelia"}
+{"acts": ["rhea", "liora"], "id": "two-two-orders-28", "input": "Rhea, protect Liora; Liora, attack the echo wolf", "kind": "two_orders", "scene": "party_fight", "world": "aurelia"}
+{"acts": ["liora", "rhea"], "id": "two-two-orders-29", "input": "Liora attacks the wolf and Rhea stands guard over me", "kind": "two_orders", "scene": "party_fight", "world": "aurelia"}
+{"acts": ["rhea", "liora"], "id": "two-two-orders-30", "input": "have rhea strike the wolf and have liora guard her", "kind": "two_orders", "scene": "party_fight", "world": "aurelia"}
+{"acts": ["liora", "rhea"], "id": "two-two-orders-31", "input": "Liora, guard me. Rhea, guard Liora.", "kind": "two_orders", "scene": "party_fight", "world": "aurelia"}
+{"acts": ["rhea", "liora"], "id": "two-two-orders-32", "input": "Rhea, finish it off. Liora, keep close to me.", "kind": "two_orders", "scene": "party_fight", "world": "aurelia"}
+{"acts": ["liora", "rhea"], "id": "two-two-orders-33", "input": "I order Liora to fall back and Rhea to attack", "kind": "two_orders", "scene": "party_fight", "world": "aurelia"}
+{"acts": ["rhea", "liora"], "id": "two-two-orders-34", "input": "I ask Rhea to keep an eye out and Liora to wait right here", "kind": "two_orders", "scene": "party", "world": "aurelia"}
+{"acts": ["liora", "rhea"], "id": "two-two-orders-35", "input": "Liora, follow. Rhea, guard the door.", "kind": "two_orders", "scene": "party", "world": "aurelia"}
+{"acts": ["ale", "market"], "id": "two-act-then-go-01", "input": "I drink an ale and then head to the market", "kind": "act_then_go", "scene": "tavern", "world": "starter"}
+{"acts": ["stew", "market"], "id": "two-act-then-go-02", "input": "I eat the stew, then walk to Market Square", "kind": "act_then_go", "scene": "tavern", "world": "starter"}
+{"acts": ["look", "road"], "id": "two-act-then-go-03", "input": "I look around the tavern and then leave for the old road", "kind": "act_then_go", "scene": "tavern", "world": "starter"}
+{"acts": ["bran", "market"], "id": "two-act-then-go-04", "input": "I thank Bran and go to the market", "kind": "act_then_go", "scene": "tavern", "world": "starter"}
+{"acts": ["rest", "road"], "id": "two-act-then-go-05", "input": "I rest for an hour, then set out along the old road", "kind": "act_then_go", "scene": "tavern", "world": "starter"}
+{"acts": ["torch", "tavern"], "id": "two-act-then-go-06", "input": "I buy a torch from Elara and go back to the tavern", "kind": "act_then_go", "scene": "market", "world": "starter"}
+{"acts": ["rope", "road"], "id": "two-act-then-go-07", "input": "I buy rope and then take the old road", "kind": "act_then_go", "scene": "market", "world": "starter"}
+{"acts": ["repair", "flagon"], "id": "two-act-then-go-08", "input": "I have my gear repaired, then return to the Rusty Flagon", "kind": "act_then_go", "scene": "market", "world": "starter"}
+{"acts": ["elara", "tavern"], "id": "two-act-then-go-09", "input": "I say goodbye to Elara and walk to the tavern", "kind": "act_then_go", "scene": "market", "world": "starter"}
+{"acts": ["torch", "road"], "id": "two-act-then-go-10", "input": "buy a torch then go down the old road", "kind": "act_then_go", "scene": "market", "world": "starter"}
+{"acts": ["potion", "guild"], "id": "two-act-then-go-11", "input": "I buy a healing potion and go to the Wayfarers' Guild", "kind": "act_then_go", "scene": "village", "world": "aurelia"}
+{"acts": ["bread", "pass"], "id": "two-act-then-go-12", "input": "I get some bread from Brindle, then set off for Skybridge Pass", "kind": "act_then_go", "scene": "village", "world": "aurelia"}
+{"acts": ["rhea", "guild"], "id": "two-act-then-go-13", "input": "I greet Captain Rhea and then head over to the guild", "kind": "act_then_go", "scene": "village", "world": "aurelia"}
+{"acts": ["meal", "grove"], "id": "two-act-then-go-14", "input": "I eat a meal at Orik's and then walk back to the Arrival Grove", "kind": "act_then_go", "scene": "village", "world": "aurelia"}
+{"acts": ["repair", "pass"], "id": "two-act-then-go-15", "input": "I pay for a repair, then travel to Skybridge Pass", "kind": "act_then_go", "scene": "village", "world": "aurelia"}
+{"acts": ["look", "chapel"], "id": "two-act-then-go-16", "input": "I look over the docks and then go to the Null Chapel", "kind": "act_then_go", "scene": "docks", "world": "vesper-9"}
+{"acts": ["juno", "station"], "id": "two-act-then-go-17", "input": "I say goodnight to Juno and walk to Black Rain Station", "kind": "act_then_go", "scene": "docks", "world": "vesper-9"}
+{"acts": ["wait", "station"], "id": "two-act-then-go-18", "input": "I wait an hour, then head for Black Rain Station", "kind": "act_then_go", "scene": "docks", "world": "vesper-9"}
+{"acts": ["liora", "village"], "id": "two-act-then-go-19", "input": "I thank Liora and go to Starfall Village", "kind": "act_then_go", "scene": "grove", "world": "aurelia"}
+{"acts": ["search", "village"], "id": "two-act-then-go-20", "input": "I search the grove, then walk to the village", "kind": "act_then_go", "scene": "grove", "world": "aurelia"}
+{"acts": ["market", "mira"], "id": "two-act-then-talk-01", "input": "I sit out an hour, then tell Mira I am leaving", "kind": "act_then_talk", "scene": "tavern", "world": "starter"}
+{"acts": ["look", "bran"], "id": "two-act-then-talk-02", "input": "I look around the room and then greet Bran", "kind": "act_then_talk", "scene": "tavern", "world": "starter"}
+{"acts": ["give", "ask"], "id": "two-act-then-talk-03", "input": "I give Bran a silver and ask him about the bandits", "kind": "act_then_talk", "scene": "tavern", "world": "starter"}
+{"acts": ["bran", "mira"], "id": "two-act-then-talk-04", "input": "I say good evening to Bran, then ask Mira what she is reading", "kind": "act_then_talk", "scene": "tavern", "world": "starter"}
+{"acts": ["search", "ask"], "id": "two-act-then-talk-05", "input": "I search the back tables, then ask Mira whether she lost something", "kind": "act_then_talk", "scene": "tavern", "world": "starter"}
+{"acts": ["look", "elara"], "id": "two-act-then-talk-06", "input": "I look over the stalls and then ask Elara about her prices", "kind": "act_then_talk", "scene": "market", "world": "starter"}
+{"acts": ["rest", "elara"], "id": "two-act-then-talk-07", "input": "I rest an hour on the bench, then talk to Elara", "kind": "act_then_talk", "scene": "market", "world": "starter"}
+{"acts": ["give", "elara"], "id": "two-act-then-talk-08", "input": "I give Elara a silver and tell her to keep it", "kind": "act_then_talk", "scene": "market", "world": "starter"}
+{"acts": ["orik", "rhea"], "id": "two-act-then-talk-09", "input": "I greet Orik and then ask Rhea about the bridge", "kind": "act_then_talk", "scene": "village", "world": "aurelia"}
+{"acts": ["brindle", "orik"], "id": "two-act-then-talk-10", "input": "I ask Brindle about the potion, then ask Orik about a bed", "kind": "act_then_talk", "scene": "village", "world": "aurelia"}
+{"acts": ["wait", "rhea"], "id": "two-act-then-talk-11", "input": "I wait until noon, then talk to Captain Rhea", "kind": "act_then_talk", "scene": "village", "world": "aurelia"}
+{"acts": ["nadi", "juno"], "id": "two-act-then-talk-12", "input": "I ask Nadi about the ferry and then ask Juno about the Coil", "kind": "act_then_talk", "scene": "docks", "world": "vesper-9"}
+{"acts": ["look", "selene"], "id": "two-act-then-talk-13", "input": "I check who is watching the pier, then greet Selene", "kind": "act_then_talk", "scene": "docks", "world": "vesper-9"}
+{"acts": ["selene", "nadi"], "id": "two-act-then-talk-14", "input": "I say hello to Selene, then tell Nadi I need a boat", "kind": "act_then_talk", "scene": "docks", "world": "vesper-9"}
+{"acts": ["look", "liora"], "id": "two-act-then-talk-15", "input": "I look for tracks and then ask Liora what made them", "kind": "act_then_talk", "scene": "grove", "world": "aurelia"}

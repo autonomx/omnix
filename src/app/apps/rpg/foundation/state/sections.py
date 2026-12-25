@@ -475,7 +475,7 @@ class InteractionsSection(Section):
 
     PATHS = tuple(("runtime_state", key) for key in (
         "interaction_timeline", "interaction_seq", "state_revision", "recent_interactions", "last_interaction",
-        "interaction_lifecycles", "interaction_id_by_turn"))
+        "interaction_lifecycles", "interaction_id_by_turn", "turns_left_behind"))
 
     sequence: int = 0
     revision: int = 0
@@ -825,6 +825,19 @@ class HealthSection(Section):
         return cls(health=_mapping(read_path(document, ("simulation_state", "health"))))
 
 
+class NatureSection(Section):
+    """What the land does: the signs of creatures on the move, floods and wildfires (docs/rpg/design/living-nature.md,
+    section 6); written by its changes alone (``foundation/state/nature_book.py``). Never sent as it stands."""
+
+    PATHS = (("simulation_state", "nature"),)
+
+    nature: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> NatureSection:
+        return cls(nature=_mapping(read_path(document, ("simulation_state", "nature"))))
+
+
 class HomesSection(Section):
     """Where the world's people live now and the goods they hold (docs/rpg/design/lives-that-change.md, section 3;
     undertakings.md, Q-720); written by its changes alone (``foundation/state/homes_book.py``)."""
@@ -862,6 +875,18 @@ class FindsSection(Section):
     @classmethod
     def from_document(cls, document: Mapping[str, Any]) -> "FindsSection":
         return cls(finds=_mapping(read_path(document, ("simulation_state", "finds"))))
+
+
+class LeisureSection(Section):
+    """Games, wagers and contests (docs/rpg/design/leisure.md, section 3; ``foundation/state/leisure_book.py``)."""
+
+    PATHS = (("simulation_state", "leisure"),)
+
+    leisure: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> LeisureSection:
+        return cls(leisure=_mapping(read_path(document, ("simulation_state", "leisure"))))
 
 
 class IntrigueSection(Section):
@@ -955,11 +980,13 @@ SECTIONS: dict[str, type[Section]] = {
     "aspirations": AspirationsSection,
     "life_stories": LifeStoriesSection,
     "health": HealthSection,
+    "nature": NatureSection,
     "homes": HomesSection,
     "conduct": ConductSection,
     "intrigue": IntrigueSection,
     "crafts": CraftsSection,
     "finds": FindsSection,
+    "leisure": LeisureSection,
     "characters": CharactersSection,
     "later_facts": LaterFactsSection,
     "place_works": PlaceWorksSection,

@@ -47,6 +47,7 @@ def commit_turn_interaction(
     # Import lazily so gateway startup can install the interaction hook while
     # app.apps.rpg.narration.presentation is still completing its package initialization.
     from app.apps.rpg.narration.presentation.visible_response import build_visible_response
+    from app.apps.rpg.rules.routines import hero_location
 
     visible = build_visible_response(result, player_input)
     sources = _result_sources(result)
@@ -78,6 +79,8 @@ def commit_turn_interaction(
             # who was there and who missed something in it (conduct-and-character.md, step 1b)
             WITNESSED: _dict(result.get(WITNESSED)),
             TOLD_GUISE: True if result.get(TOLD_GUISE) is True else None,
+            # where the turn left the hero: what a place's earlier tellings said of it is not said again
+            "place_id": hero_location(_dict(_sections.simulation_state_of(session))),
             "created_at": utc_now().isoformat(),
         }
     )

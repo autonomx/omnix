@@ -89,7 +89,7 @@ def _word_text(simulation: Mapping[str, Any], word: Mapping[str, Any]) -> str:
     if not act or act == "told":
         return ""
     return plain(simulation, act=act, actor="" if hero and _s(word.get("source")) == "crime" else actor,
-                 subjects=[_s(who) for who in _l(word.get("subjects"))])
+                 subjects=[_s(who) for who in _l(word.get("subjects"))], contest=_s(word.get("contest")))
 
 
 def _words(simulation: Mapping[str, Any], changes: Sequence[StateChange], seen: set[str], there: set[str],
@@ -245,7 +245,9 @@ def _economy(before: Mapping[str, Any], simulation: Mapping[str, Any]) -> list[d
 
     def under_way(document: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
         day, _ = _clock(document)
-        return events.running(_d(_d(_sections.world_economy_of(document)).get(coin_book.EVENTS)), day)
+        # a flood or a wildfire is told by its word, where that is heard (living-nature.md, 4.3)
+        return {key: row for key, row in events.running(_d(_d(_sections.world_economy_of(document)).get(
+            coin_book.EVENTS)), day).items() if row.get("source") != events.DISASTER}
 
     had, has = under_way(before), under_way(simulation)
     rows = []

@@ -20,6 +20,7 @@ from app.apps.rpg.rules.unfound import came_in_play
 
 TENT = "item:tent"
 HOOD = "item:hood"
+COARSE_RATION = "item:coarse-ration"
 WORN_SLOTS = ("head", "body", "cloak")  # what a seller of clothes sells something for
 STALL_PREFIX = "stall:"
 STALL_NAME = "Provisions stall"
@@ -31,6 +32,9 @@ STAPLES: dict[str, dict[str, Any]] = {
     "drink": {"label": "A hot drink", "service_kind": "drink", "ml": SIZES_ML["cup"], "quality": "plain"},
     "ration": {"label": "Travel ration", "service_kind": STAPLES_KIND, "item_id": "item:ration", "category": "food",
                "kcal": SIZES_KCAL["ration"], "quality": "plain"},
+    # As much as a travel ration and poor fare, at half its price: what a day's work always buys (Q-1079).
+    "coarse_ration": {"label": "Coarse ration", "service_kind": STAPLES_KIND, "item_id": COARSE_RATION,
+                      "category": "food", "kcal": SIZES_KCAL["ration"], "quality": "poor"},
     "snack": {"label": "Snack", "service_kind": STAPLES_KIND, "item_id": "item:snack", "category": "food",
               "kcal": SIZES_KCAL["snack"], "quality": "plain"},
     "waterskin": {"label": "Waterskin", "service_kind": STAPLES_KIND, "item_id": WATERSKIN, "category": "gear"},
@@ -151,5 +155,5 @@ def with_stalls(world_model: Mapping[str, Any]) -> dict[str, Any]:
     return model
 
 
-__all__ = ["HOOD", "STALL_NAME", "STALL_PREFIX", "STAPLES", "STAPLES_KIND", "TENT", "clothes_sold", "is_stall", "settlements",
-           "stall_offers", "with_stalls"]
+__all__ = ["COARSE_RATION", "HOOD", "STALL_NAME", "STALL_PREFIX", "STAPLES", "STAPLES_KIND", "TENT", "clothes_sold",
+           "is_stall", "settlements", "stall_offers", "with_stalls"]

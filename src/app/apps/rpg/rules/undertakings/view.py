@@ -57,6 +57,7 @@ from app.apps.rpg.foundation.state.changes import (
     DoubtAnswered,
     DoubtRaised,
     GoodsHeld,
+    GroundBurnt,
     GuiseLooked,
     GuiseTied,
     HeroPartChanged,
@@ -79,6 +80,9 @@ from app.apps.rpg.foundation.state.changes import (
     MeetingsPlanned,
     MemberChanged,
     MemoryNoted,
+    NatureEventBegan,
+    NatureEventChanged,
+    NatureEventForgotten,
     NewsHeard,
     OffenceIdentified,
     OtherActCommitted,
@@ -86,6 +90,7 @@ from app.apps.rpg.foundation.state.changes import (
     OtherDoerMoved,
     OthersPetitioned,
     Overheard,
+    PeaceMoved,
     PersonDied,
     PlaceCleared,
     PlaceConditionChanged,
@@ -95,6 +100,7 @@ from app.apps.rpg.foundation.state.changes import (
     PrivateHeard,
     PushedBack,
     QuestBottomReached,
+    QuestTimeHeld,
     QuestionHeard,
     RegardChanged,
     ReportMade,
@@ -140,7 +146,7 @@ from app.apps.rpg.rules.word.state import heard, words
 HIDDEN = (TroubleBegan, TroubleSettled, TroubleEased, RoadWatched, UndertakingBegan, StepPlanned, StepTaken, UndertakingSettled,
           UndertakingEnded, SettlementWoke, CharacterKept, VentureOpened, VentureClosed, WorkChanged, PlanChanged,
           MemberChanged, OtherActCommitted, OtherActMoved, OtherDoerMoved, DoubtRaised, DoubtAnswered, DoubtActed,
-          WindowOpened, TieMoved, MeetingsPlanned,  # social life's too (social-life.md, section 11)
+          WindowOpened, TieMoved, MeetingsPlanned, PeaceMoved,  # social life's too (social-life.md, section 11)
           AspirationMoved, TradeLevelMoved, LessonsAgreed, LessonsCounted, LessonsEnded,
           SettlementLeft, ChangesSeen,  # and npc-lives.md's, but AspirationLearned (section 10)
           LifeStoriesKept, LifeStoryTold,  # what a life story keeps: its card shows it (life-stories.md, section 4)
@@ -155,7 +161,10 @@ HIDDEN = (TroubleBegan, TroubleSettled, TroubleEased, RoadWatched, UndertakingBe
           ActNoticed, ReportMade, DecisionSetAside, DecisionDelayed, IncidentKnown, KinNewsSent, KinLearned,
           KinNewsNamed, NewsHeard,
           PlaceConditionChanged,  # and a fire far off, before its news (building-and-places.md, section 14)
-          CaptorsGone)  # and that those who held somebody have left (the same, section 15)
+          CaptorsGone,  # and that those who held somebody have left (the same, section 15)
+          # and a flood or a fire before anyone tells of it, with its whole course, the ground it burnt, and the time
+          # of a quest it holds: what the hero knows of one is ``NatureEventKnown`` (living-nature.md, sections 4 and 6)
+          NatureEventBegan, NatureEventChanged, NatureEventForgotten, GroundBurnt, QuestTimeHeld)
 # What of a fight the hero isn't shown: which look the watch wants, and the one a foe was let go by (the same, 16).
 FIGHT_PRIVATE = frozenset({"guise", "settled_look"})
 # deep-quests.md, 6; and what the game master is asked for: a growth is asked for once a quest has no more under it
@@ -191,6 +200,7 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
                and _holds_news(change.word)} | {word_id for document in (before, after) for word_id, word in words(
                    _d(_sections.simulation_state_of(_d(document)))).items() if _holds_news(word)}
     unheard = {word_id for word_id in unheard if not heard(told, word_id)}
+    from app.apps.rpg.rules.combat.told import fight_told
     from app.apps.rpg.rules.intrigue.captives import unknown_place
     from app.apps.rpg.rules.unfound import still_hidden
 
@@ -225,9 +235,9 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
         if isinstance(change, ActCommitted):  # who saw it and what they mean to do is theirs
             out.append(change.model_copy(update={"decisions": [], "present": [], "guise": {}}))
             continue
-        if isinstance(change, CombatAdvanced) and FIGHT_PRIVATE & change.combat_state.keys():
+        if isinstance(change, CombatAdvanced):  # nor where anybody stands: the map's answer tells what they see of it
             out.append(change.model_copy(update={"combat_state": {
-                key: value for key, value in change.combat_state.items() if key not in FIGHT_PRIVATE}}))
+                key: value for key, value in fight_told(change.combat_state).items() if key not in FIGHT_PRIVATE}}))
             continue
         if isinstance(change, OffenceIdentified):  # "by a witness" would say that somebody there wasn't fooled
             out.append(change.model_copy(update={"how": "witness"}))

@@ -262,11 +262,11 @@ def test_a_fact_a_quest_requires_opens_that_quest() -> None:
     assert quests({"boat_known": False}) == {}
 
 
-def test_a_bundle_with_any_of_it_is_version_6() -> None:
-    assert WORLD_BUNDLE_VERSION == 6 and set(range(1, 7)) <= SUPPORTED_WORLD_BUNDLE_VERSIONS
+def test_a_bundle_with_any_of_it_is_version_8() -> None:
+    assert WORLD_BUNDLE_VERSION == 8 and set(range(1, 9)) <= SUPPORTED_WORLD_BUNDLE_VERSIONS
     for data in ({"texts": TEXTS}, {"old_stories": [story()]}, {"place_finds": [ATTIC]}, {"items": [{"id": LETTER, "reads": "text:letter"}]},
                  {"locations": [{"id": YARD, "inscriptions": ENTITIES[YARD]["inscriptions"]}]},
                  {"locations": [{"id": YARD, "left_by": SEXTON}]}, {"locations": [{"id": YARD, "hidden": True}]}):
-        assert bundle_version(data) == 6, data
+        assert bundle_version(data) == 8, data
     assert not uses_finds({"texts": {}, "old_stories": [], "lore": {"texts": "Old books.", "hidden": True, "reads": "much"},
                            "locations": [{"id": YARD, "roads": [MILL]}], "items": [{"id": LETTER, "clue": "clue:letter"}]})

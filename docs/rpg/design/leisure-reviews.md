@@ -122,3 +122,30 @@ was no further round.
 It didn't check the numbers a calling gives on the fight-tactics branch, the wages again, World Forge, the intent and
 narration prompts, or the web beyond the return after an absence. It said that step 1 needs that branch merged. It
 doesn't: `calling_numbers` is on `main` too (`rules/combat/fighters.py`).
+
+## The build, 2026-12-24
+
+**Claude review of the build, round 1.** Verdict: not satisfied, with one major point and four smaller ones. It read the
+diff from `main` and ran the leisure tests.
+
+| Review point | What was done |
+|---|---|
+| B1-1, major. An open games menu isn't read again after a turn, so its next card is refused as stale | Fixed: the menu is among what the workspace reads again after every turn |
+| B1-2. A fair's place that shuts after the hero entered keeps the fee, and time still stops for the contest | Fixed: it is called off, and the fee is given back for the asking (section 2.6, `contest.shut`) |
+| B1-3. A loss told after a tie passes the narrator's check | Fixed: "nobody wins" is no longer read as a loss |
+| B1-4. A cheat taken back and tried again rolls anew | Fixed: its rolls are the day's, as the throws are |
+| B1-5. Somebody who brought nothing is asked again at the next sitting | Fixed: an empty purse is settled for the day too |
+
+Two things it noted and didn't hold against the build: somebody who plays no more with the hero refuses them in any
+disguise as well, and a hero in custody or out of town still has time held for a contest they entered. The plan settles
+neither.
+
+**Round 2.** Verdict: satisfied, with no major point. Four minor ones and one of wording; four are fixed and one is left as it is.
+
+| Review point | What was done |
+|---|---|
+| B2-1. "You take the dice" and "you take the bet" were read as a win, so true prose of a lost game was refused | Fixed: only the prize, the pot and the stakes are taken by a winner, and "you nearly win" is no win |
+| B2-2. The narrator was still told that a contest is on after its place had shut | Fixed: it is told as called off |
+| B2-3. Small talk still promised it | Fixed |
+| B2-4. A forfeited fee came back if the place shut later that day | Left. The hour a place shut isn't written down, and the other way a hero who comes back at one would lose the fee for a contest that was never held. It gives back a fee, no more |
+| B2-5. "I enter the a hand of crowns" | Fixed |

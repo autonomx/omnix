@@ -11,7 +11,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, places_book as B
 from app.apps.rpg.rules.places import condition as C, works_told
 
-_WHY = {"fire": "a fire", "arson": "a fire", "war": "the fighting", "author": "", "repair": "",
+_WHY = {"fire": "a fire", "arson": "a fire", "flood": "the flood", "war": "the fighting", "author": "", "repair": "",
         "pulled_down": "it was pulled down"}
 
 

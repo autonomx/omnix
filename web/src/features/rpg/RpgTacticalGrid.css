@@ -151,6 +151,71 @@
     stroke-width: 2;
   }
 
+  /* What powers left lying on the ground (fight-tactics.md, 12): a barrier stands, a hazard burns. */
+  .rpg-grid-barrier {
+    fill: color-mix(in srgb, var(--c-slate-450) 78%, transparent);
+    stroke: var(--c-violet-460);
+    stroke-width: 3;
+  }
+
+  .rpg-grid-hazard {
+    fill: color-mix(in srgb, var(--c-amber-480) 40%, transparent);
+    stroke: var(--c-red-560);
+    stroke-dasharray: 2 4;
+    stroke-width: 2;
+  }
+
+  .rpg-grid-harms, .rpg-grid-harms-key { color: var(--c-red-560); fill: var(--c-red-560); font-size: 13px; font-weight: 800; }
+
+  /* Where the chosen companion may be sent to hold, who is chosen, and whom a power reaches (fight-tactics.md, 15). */
+  .rpg-grid-hold {
+    fill: color-mix(in srgb, var(--c-green-650) 34%, transparent);
+    pointer-events: none;
+    stroke: var(--c-green-650);
+    stroke-width: 2;
+  }
+
+  /* What the area being aimed would take; while a square is wanted, the pointer goes through whoever stands on one. */
+  .rpg-grid-covered {
+    fill: color-mix(in srgb, var(--c-amber-670) 38%, transparent);
+    pointer-events: none;
+    stroke: var(--c-amber-670);
+    stroke-width: 2;
+  }
+
+  .rpg-grid-board-squares .rpg-grid-token { pointer-events: none; }
+
+  .rpg-grid-catches { flex-basis: 100%; margin: 0; }
+  .rpg-grid-catches-party { color: var(--c-red-560); font-weight: 700; }
+
+  .rpg-grid-token-aimed .rpg-grid-token-disc {
+    stroke: var(--c-green-650);
+    stroke-width: 5;
+  }
+
+  .rpg-grid-token-chosen .rpg-grid-token-disc {
+    stroke: var(--c-amber-670);
+    stroke-width: 6;
+  }
+
+  .rpg-grid-orders {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .rpg-grid-cover {
+    fill: var(--rpg-grid-token-ink);
+    pointer-events: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+
+  .rpg-grid-cover-half {
+    opacity: 0.55;
+  }
+
   .rpg-grid-draws {
     fill: var(--c-red-560);
     font-size: 15px;
@@ -197,15 +262,34 @@
     cursor: pointer;
   }
 
+  .rpg-grid-token-body {
+    fill: var(--rpg-grid-token-ink);
+    fill-opacity: 0.12;
+    stroke: var(--rpg-grid-token-ink);
+    stroke-opacity: 0.6;
+    stroke-width: 1.5;
+  }
+
   .rpg-grid-token-disc {
     stroke: var(--rpg-grid-token-ink);
     stroke-width: 3;
+  }
+
+  /* A creature that was called into the fight has a broken ring about it. */
+  .rpg-grid-token-called {
+    fill: none;
+    pointer-events: none;
+    stroke: var(--rpg-grid-token-ink);
+    stroke-dasharray: 5 4;
+    stroke-width: 2;
   }
 
   .rpg-grid-token-player .rpg-grid-token-disc,
   .rpg-grid-roster-dot.rpg-grid-token-player { fill: var(--accent-indigo-500); background: var(--accent-indigo-500); }
   .rpg-grid-token-hostile .rpg-grid-token-disc,
   .rpg-grid-roster-dot.rpg-grid-token-hostile { fill: var(--c-red-560); background: var(--c-red-560); }
+  .rpg-grid-token-ally .rpg-grid-token-disc,
+  .rpg-grid-roster-dot.rpg-grid-token-ally { fill: var(--c-teal-520-2); background: var(--c-teal-520-2); }
   .rpg-grid-token-other .rpg-grid-token-disc,
   .rpg-grid-roster-dot.rpg-grid-token-other { fill: var(--c-slate-550); background: var(--c-slate-550); }
 
@@ -350,6 +434,8 @@
   .rpg-grid-swatch-reach { background: color-mix(in srgb, var(--c-cyan-660) 34%, transparent); border: 1px solid var(--c-cyan-660); }
   .rpg-grid-swatch-strikes { background: color-mix(in srgb, var(--c-amber-670) 34%, transparent); border: 1px solid var(--c-amber-670); }
   .rpg-grid-swatch-threatened { background: color-mix(in srgb, var(--c-red-560) 22%, transparent); border: 1px dashed var(--c-red-560); }
+  .rpg-grid-swatch-barrier { background: color-mix(in srgb, var(--c-slate-450) 78%, transparent); border: 2px solid var(--c-violet-460); }
+  .rpg-grid-swatch-hazard { background: color-mix(in srgb, var(--c-amber-480) 40%, transparent); border: 1px dashed var(--c-red-560); }
   .rpg-grid-swatch-remembered { background: color-mix(in srgb, var(--c-green-650) 55%, var(--c-slate-450)); }
   .rpg-grid-swatch-unknown { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--c-slate-450) 35%, transparent) 0 2px, transparent 2px 6px); }
 

@@ -19,6 +19,7 @@ from app.persistence.unit_of_work import unit_of_work
 from app.security.tenant_context import current_tenant
 
 from .contracts import ScenarioRevisionDocument, WorldRevisionDocument
+from .fight_checks import fight_notes
 from .find_choices import NONE as NOTHING_TO_FIND, find_choices
 from .generation_jobs import canonical_hash
 from .hidden_checks import starts_hidden
@@ -42,6 +43,7 @@ from .world_play_sections import (
     draft_findings,
     parse_play_sections,
     play_sections_document,
+    plays,
     unknown_creatures,
     with_play_sections,
 )
@@ -67,9 +69,6 @@ def _stored(world: Mapping[str, Any]) -> dict[str, Any] | None:
     return dict(stored["document"]) if isinstance(stored, Mapping) and isinstance(stored.get("document"), Mapping) else None
 
 
-def _plays(row: Any) -> bool:
-    return isinstance(row, Mapping) and any(row.get(key) for key in ("stats", "behaviour", "loot", "points", "attacks", "harm", "powers", "power_user", "carries"))
-
 
 def _quest_plays(row: Any) -> bool:
     return isinstance(row, Mapping) and any(row.get(key) for key in ("steps", "giver_id", "deadline_hours"))
@@ -78,7 +77,7 @@ def _quest_plays(row: Any) -> bool:
 def _as_played(document: Mapping[str, Any]) -> str:
     """A draft's hash as it plays: a revision lists its creatures and quests in the lore's order, the draft in the
     author's, and a row that says nothing of how it fights (or how it is done) is no row at all."""
-    bestiary = sorted((row for row in document.get("bestiary") or () if _plays(row)),
+    bestiary = sorted((row for row in document.get("bestiary") or () if plays(row)),
                       key=lambda row: clean_text(dict(row).get("id")))
     quests = sorted((row for row in document.get("quests") or () if _quest_plays(row)),
                     key=lambda row: clean_text(dict(row).get("id")))
@@ -189,8 +188,8 @@ def _current(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -
     stored, published = _stored(world), _published(revision)
     if stored is None:
         return published
-    return {**stored, **{section: published[section] for section in ("quests", "professions", "texts", "old_stories",
-                                                                          "place_finds")
+    return {**stored, **{section: published[section] for section in ("quests", "professions", "games", "texts",
+                                                                          "old_stories", "place_finds")
                          if section not in stored and published.get(section)}}
 
 
@@ -217,6 +216,7 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None,
          *find_release_notes(revision.model_copy(update={"canon": drafted_canon}), world),
          *ammunition_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _abilities(world)),
          *power_notes(parse_play_sections(drafted_canon)[0], _tree(world)),
+         *fight_notes(drafted_canon, parse_play_sections(drafted_canon)[0]),
          *tree_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _tree(world)),
          *ward_notes(_places(revision), sources(_tree(world))),
          *later_notes(parse_play_sections(drafted_canon)[0]),
@@ -276,8 +276,8 @@ def save_play_sections(
     if draft is None:
         raise PlaySectionsInvalidError(findings)
     written = draft.model_dump(mode="json", exclude_none=True)
-    # A creature row that names no numbers, behaviour, attacks, powers or loot is the creature as its lore has it: not kept.
-    written["bestiary"] = [row for row in written.get("bestiary") or () if _plays(row)]
+    # A creature row that says nothing of how it plays is the creature as its lore has it: not kept.
+    written["bestiary"] = [row for row in written.get("bestiary") or () if plays(row)]
     context = current_tenant()
     with unit_of_work(database) as work:
         world = require_world_writable(work, context, world_id)
@@ -317,7 +317,11 @@ def publish_play_sections(world_id: str, *, database: Any | None = None) -> dict
     each scenario is repaired at its starting place (``repair_world_for_launch``); a world whose openings are still
     only lore has them prepared (``prepare_opening_scenarios_for_launch``). A draft naming what the world lacks is
     refused there."""
-    from .launch_repair_service import prepare_opening_scenarios_for_launch, repair_world_for_launch
+    from .launch_repair_service import (
+        prepare_opening_scenarios_for_launch,
+        repair_world_for_launch,
+        scenario_starting_kits,
+    )
 
     context = current_tenant()
     with unit_of_work(database) as work:
@@ -332,8 +336,10 @@ def publish_play_sections(world_id: str, *, database: Any | None = None) -> dict
                 pins.append((str(scenario["id"]), start))
         work.rollback()
     if pins:
+        kits = scenario_starting_kits(world_id, database=database)
         for scenario_id, start in pins:
-            repair_world_for_launch(world_id, scenario_id=scenario_id, starting_location_id=start, database=database)
+            repair_world_for_launch(world_id, scenario_id=scenario_id, starting_location_id=start, database=database,
+                                    starting_kit=kits.get(scenario_id))
     else:
         prepare_opening_scenarios_for_launch(world_id, database=database)
     return read_play_sections(world_id, database=database)

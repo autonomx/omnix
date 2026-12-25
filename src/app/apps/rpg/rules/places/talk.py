@@ -9,7 +9,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.rules.places import condition as C
 
 _BECAME = {"damaged": "damaged", "shut": "left unusable", "ruined": "destroyed"}
-_BY = {"fire": " in a fire", "arson": " in a fire", "war": " in the fighting"}
+_BY = {"fire": " in a fire", "arson": " in a fire", "flood": " in the flood", "war": " in the fighting"}
 
 
 def _theirs(simulation: Mapping[str, Any], npc_id: str, place_id: str) -> str:

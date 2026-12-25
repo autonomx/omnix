@@ -191,7 +191,8 @@ _STATUS_TOPICS = {
     "health": re.compile(r"\b(health|hurt|wounds?|hp)\b"),
 }
 _ORDERS = (("keep watch", "watch"), ("stand watch", "watch"), ("stand guard", "guard"), ("keep guard", "guard"),
-           ("guard", "guard"), ("wait here", "stay"), ("stay", "stay"), ("hold", "stay"), ("follow", "follow"),
+           ("guard", "guard"), ("wait here", "stay"), ("hang back", "back"), ("get back", "back"), ("stay back", "back"),
+           ("hold back", "back"), ("stay out of it", "back"), ("stay", "stay"), ("hold", "stay"), ("follow", "follow"),
            ("scout", "scout"), ("protect", "guard"), ("cover", "guard"), ("take point", "scout"))
 _ITEM_NUMBERS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "both": 2, "all": 0}
 _ATTRIBUTE_WORDS = {"str": "strength", "agility": "dexterity", "dex": "dexterity", "endurance": "constitution",

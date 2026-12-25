@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.apps.rpg.rules.wording import first_sentences, seen_doing, sentence, to_the_player, whole_sentences
+from app.apps.rpg.rules.wording import first_sentences, seen_doing, sentence, the, to_the_player, whole_sentences
 
 
 @pytest.mark.parametrize(("written", "read"), [
@@ -44,3 +44,9 @@ def test_a_text_too_long_ends_with_a_whole_sentence() -> None:
     assert first_sentences(told, 100) == whole_sentences(told[:100]) == "Two ferry hands stand waist-deep in the shallows."
     assert whole_sentences(told) == told and whole_sentences("A bridge is out") == "A bridge is out"
     assert whole_sentences(f'{told} "Yours?"') == f'{told} "Yours?"'
+
+
+def test_a_name_that_brings_its_own_article_is_not_given_a_second_one() -> None:
+    assert the("Echo Wolf") == "the Echo Wolf"
+    assert the("the Resin Queen") == "the Resin Queen"
+    assert the("The Resin Queen") == "The Resin Queen"

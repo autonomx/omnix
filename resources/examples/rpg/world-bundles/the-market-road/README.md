@@ -29,6 +29,8 @@ Its magic (powers.md; `powers` and `harm_kinds` in `progression-tree.json`): Arc
 
 What its people make (professions.md; `professions` in `world.source.json`): smithing, carpentry and healing can each be followed from a first lesson to a master's piece. Elara (the smith), Tomas (a carpenter before he carried loads) and Marta (the healer) teach what they know; the makings of the finer things are in the Watch Armourer's Notes (sold at Elara's stall) and the Bowyer's Pattern Book (Bran's), and Marta teaches her winterheart tincture. Nobody here is a master of a trade, so the last of each is learned alone. Eight things were added for it: a hedging axe, two swords, a longbow, a cordial, the tincture and the two writings. The recipes, prices and what the ground bears are Claude's, and wait for the owner's review.
 
+What its people play (leisure.md, section 6; `games` in `world.source.json`, each festival's `contest` in its `belief`): dice, which are chance; archery, a skill of the eye with a bow; and back-hold wrestling, which is strength. The road towns shoot for the Founding Day prize and the northfolk wrestle at First Thaw, where the winner is also given a pass-walker's cordial. The games and contests are Claude's, and wait for the owner's review.
+
 ## Included content
 
 - 11 places in 5 regions (and one more that has to be found), joined by 11 roads with travel times, from the Rusty Flagon up the trade road to
@@ -40,7 +42,9 @@ What its people make (professions.md; `professions` in `world.source.json`): smi
   and, out in the Brushland, Wenna, who minds four sheep and doesn't say much about it;
 - how the world plays (RQ-2.0 sections): three sellers with prices, stock, restock and buy-back; a daily routine
   and goals for each person; what each knows and on what terms; four pressures; a bestiary with fighting numbers,
-  behaviour and loot;
+  behaviour and loot, and how each fights on the squares (`docs/rpg/design/fight-tactics.md`, 6 and 9): archers keep
+  their distance, wolves are quick and come from two sides, a husk holds its ground, and the Icefang Alpha is three
+  squares wide with a reach of two;
 - 15 quests and the story seeds that lead to them, the town's naming the opening hook a new game can choose;
 - *The Missing Guards*, a quest that is a question with another under it (`docs/rpg/design/deep-quests.md`): what
   happened to the two guards, and then why they wouldn't trust the town. Its two layers, the three spots that can

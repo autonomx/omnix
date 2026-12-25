@@ -105,7 +105,8 @@ def pick(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, by_pow
     present = routines.present_now(simulation)[1]
     who = N.present(simulation, owner if owner in present else "")
     rolled = (CheckOutcome([], [], minutes=0, band="success") if by_power
-              else check(simulation, "pick_lock", target_id, turn_key=turn_key))
+              else check(simulation, "pick_lock", target_id, turn_key=turn_key, second_chance=True,
+                         quick_work=True))
     band = rolled.band
     changes: list[StateChange] = [change for change in rolled.changes if not isinstance(change, RegardChanged)]
     name = lock_name(simulation, target_id)

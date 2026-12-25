@@ -21,7 +21,14 @@ missed, and then the whole reworded, since it spoiled other sets; so the score t
 ([results](../../../../docs/measurements/rpg-undertaking-intent-2026-12-23-prompt47.json)). What is still missed: 0038 is
 read as exploring, 0046 asks where it only wonders, and 0062 is taken for talk.
 
-0005 and 0033 are read right, and yet the turn answers HTTP 500 in this gate. Both name two people who are there, so the
+The lines tagged `next_step`, 0066 to 0082, came with the hero's four moves between two at odds (life-stories-next.md,
+section 4), written before their first run. In `village_at_odds` `{a}` and `{b}` have fallen out and the hero has heard
+it from one of them; in `village_ready` the hero has spoken for one already, so an hour can be named. All 17 were right on
+their first run with prompt 50, and 79 of all 82
+([results](../../../../docs/measurements/rpg-undertaking-intent-2026-12-24-prompt50.json)): 0023 is read as a check, 0062
+and 0064 are taken for talk.
+
+0005, 0033, 0066 to 0074, 0076 and 0079 are read right, and yet the turn answers HTTP 500 in this gate. Each names two people who are there, so the
 game asks for a reply written by the model, and the gate runs with the writer switched off. It isn't so in play.
 
 Never put a line of this set in the prompt.

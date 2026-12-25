@@ -6,9 +6,11 @@ from typing import Any, Mapping
 
 from .lore_sections import lore_rows
 from .world_play_sections import CreaturePlay, parse_play_sections
+from app.apps.rpg.foundation.core.seasons import SEASON_ORDER
 from app.apps.rpg.foundation.safe_values import clean_text
 from app.apps.rpg.rules.ecology import SITE_KINDS, TERRAINS
 
+from .play_sections_nature import SeasonalGrounds
 from .published_places import _label_from_id, _mapping, region_play
 
 # A creature's fighting numbers by the world's threat rating for it (the bestiary rates threat, not stats).
@@ -28,6 +30,8 @@ def threat_stats(threat: str) -> dict[str, int]:
     threat = threat.casefold()
     return dict(_THREAT_STATS.get(_THREAT_ALIASES.get(threat, threat), _THREAT_STATS["medium"]))
 
+
+MOVING_KINDS = ("beast", "vermin")  # those World Forge may send elsewhere for a season; an author may send any
 
 # A creature's behaviour as its lore tells it, where the world names none (encounters.md): the first that fits.
 _BEHAVIOUR_WORDS = (
@@ -88,14 +92,29 @@ def creature_ecology(row: Mapping[str, Any], play: Any = None, *, behaviour: str
 def lore_choices(row: Mapping[str, Any]) -> dict[str, Any]:
     """What World Forge chose for a creature from the game's closed lists (enemies.md, 14), as ``CreaturePlay``
     fields, each kept only when it is on its list: its kind, archetype, company and behaviour, the terrain and site
-    kind it lives in, its regions and how common it is."""
+    kind it lives in, its regions, how common it is, and how it likes to stand, its build and its pace
+    (fight-tactics.md, 13). The lore row has them under names of their own, since publishing play takes every play field
+    off it; a world published before that has four of them under the play field's name."""
+    from app.apps.rpg.rules.combat.distance import PACES, SIZE_WORDS, ranged_foe
+    from app.apps.rpg.rules.combat.habits import HABITS
     from app.apps.rpg.rules.creature_kinds import ARCHETYPES, KINDS
     from app.apps.rpg.rules.designs import BEHAVIOURS, WEIGHT_WORDS
     from app.apps.rpg.rules.ecology import GROUPS
 
-    lists = {"kind": KINDS, "archetype": ARCHETYPES, "group": GROUPS, "behaviour": BEHAVIOURS}
-    chosen: dict[str, Any] = {key: clean_text(row.get(key)) for key, values in lists.items()
-                              if clean_text(row.get(key)) in values}
+    named = (("kind", "creature_kind", KINDS), ("archetype", "creature_archetype", ARCHETYPES),
+             ("group", "creature_company", GROUPS), ("behaviour", "creature_behaviour", BEHAVIOURS))
+    chosen: dict[str, Any] = {}
+    for key, own, values in named:
+        word = next((word for word in (clean_text(row.get(own)), clean_text(row.get(key))) if word in values), "")
+        if word:
+            chosen[key] = word
+    moves = clean_text(row.get("fights_from"))
+    if moves in HABITS and (moves != "keep_away" or ranged_foe({**row, "tags": row.get("traits")})):
+        chosen["moves"] = moves  # nobody keeps away without a shot: it fights by its archetype
+    if clean_text(row.get("build")) in SIZE_WORDS:
+        chosen["size"] = SIZE_WORDS[clean_text(row.get("build"))]
+    if clean_text(row.get("pace_word")) in PACES:
+        chosen["pace"] = clean_text(row.get("pace_word"))
     if clean_text(row.get("terrain")) in TERRAINS:
         chosen["terrains"] = (clean_text(row.get("terrain")),)
     if clean_text(row.get("site_kind")) in SITE_KINDS:
@@ -103,6 +122,9 @@ def lore_choices(row: Mapping[str, Any]) -> dict[str, Any]:
     regions = tuple(clean_text(region) for region in row.get("region_ids") or () if clean_text(region))
     if regions:
         chosen["regions"] = regions
+    season, away = clean_text(row.get("away_season")), clean_text(row.get("away_terrain"))
+    if season in SEASON_ORDER and away in TERRAINS and row.get("creature_kind") in MOVING_KINDS:
+        chosen["grounds"] = (SeasonalGrounds(seasons=(season,), terrains=(away,)),)  # where it goes (living-nature.md, 3.1)
     if clean_text(row.get("how_common")) in WEIGHT_WORDS:
         chosen["encounter_weight"] = WEIGHT_WORDS[clean_text(row.get("how_common"))]
     if clean_text(row.get("carries")) == "bite":  # what its bite gives (disease-and-medicine.md, 13)
@@ -157,11 +179,13 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
             # boss half of what it lost, by default; another all of it, as before).
             "resists": list(play.resists) if play is not None else [],
             **({"harm": play.harm.model_dump(mode="json", exclude_defaults=True)} if play is not None and play.harm else {}),
-            "phases": [phase.model_dump() for phase in play.phases] if play is not None else [],
+            "phases": [phase.model_dump(exclude_none=True) for phase in play.phases] if play is not None else [],
             "no_escape": bool(play is not None and play.no_escape),
             "recovers": (play.recovers if play is not None and play.recovers is not None else 0.5 if boss else 1.0),
             "boss": boss,
-            "behaviour": play.behaviour if play is not None and row.get("behaviour") else derived_behaviour(row),
+            # Its author's word, else World Forge's, else its lore's.
+            "behaviour": (play.behaviour if play is not None and row.get("behaviour") else None)
+            or chosen.get("behaviour") or derived_behaviour(row),
             "threat": threat,
             "loot": [drop.model_dump() for drop in play.loot] if play is not None else [],
             **creature_habitats(row, play),
@@ -199,6 +223,22 @@ def bestiary_mechanics(revision: Any) -> dict[str, Any]:
             creature["ammunition"] = play.ammunition
         if play is not None and play.carries == "bite":  # what its bite gives (disease-and-medicine.md, 13)
             creature["carries"] = play.carries
+        # How it fights on the map, as far as somebody said (fight-tactics.md, 13).
+        creature.update({key: value for key in ("moves", "tactics", "size", "reach", "pace")
+                         if (value := getattr(play, key, None))})
+        # Where it goes with the year (living-nature.md, 3.1).
+        if play is not None and play.grounds:
+            creature["grounds"] = [{key: list(value) for key, value in entry.model_dump().items() if value}
+                                   for entry in play.grounds]
+        if play is not None and play.follows:
+            creature["follows"] = play.follows
+        # Whether it can be an animal of the hero's, what it eats, and what it costs (living-nature.md, 5 and 9).
+        if play is not None and play.tame is not None:
+            creature["tame"] = play.tame
+        creature.update({key: value for key in ("diet", "large", "price_meals", "bred")
+                         if (value := getattr(play, key, None))})
+        if named:  # somebody or a word told what it is: it doesn't only pass for a beast (5.1)
+            creature["kind_told"] = True
         if play is not None and play.signature:  # a boss's own (enemies.md, 10)
             creature["signature"] = play.signature
         if play is not None and play.entrance:

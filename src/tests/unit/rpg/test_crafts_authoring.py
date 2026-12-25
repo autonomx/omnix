@@ -173,6 +173,23 @@ def test_a_world_begins_for_its_notes_as_a_campaign_does() -> None:
     assert simulation["player_state"]["current_location_id"] in (FORGE, MINE)
     assert simulation["world_model"]["professions"] == session_world_model(
         merged, SimpleNamespace(starting_location_id=FORGE))["professions"]
+    assert not simulation.get("place_works")
+
+
+def test_the_notes_see_the_ruins_the_author_wrote(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A seller whose place lies in ruins sells nothing in the campaign, and the notes have to know it."""
+    from app.apps.rpg.genesis.worlds import profession_notes
+    from app.apps.rpg.rules.places.condition import ruined
+
+    made = profession_notes.begun_world
+
+    def with_a_ruin(*args: Any) -> Any:
+        model, pack = made(*args)
+        return {**model, "place_works": {"places": {MINE: {"condition": "ruined"}}}}, pack
+
+    monkeypatch.setattr(profession_notes, "begun_world", with_a_ruin)
+    simulation = begun(_merged(SECTION), {"metadata": {}}, (), _tree({}))
+    assert ruined(simulation, MINE) and not ruined(simulation, FORGE)
 
 
 def test_the_editor_keeps_a_section_an_older_draft_never_had() -> None:

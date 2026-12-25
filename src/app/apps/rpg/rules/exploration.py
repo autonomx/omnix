@@ -199,12 +199,17 @@ def hunt(simulation: Mapping[str, Any], creature_ref: str = "", *, turn: int) ->
         return Hunted(lines=["You find no sign of anything to hunt here."])
     seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
     rng = rng_for(seed, turn, "hunt", stable_sub_index(here))
-    natural = roll_d20("", first=rng.randint(1, 20)).natural  # its stream's, which goes on below
+    from app.apps.rpg.rules import rolls
+    from app.apps.rpg.rules.nature import animals
+
+    causes = ("scent",) if animals.tracks(simulation) else ()  # the hero's animal has the scent (living-nature.md, 5.4)
+    rolled = rolls.d20(f"hunt_scent|{turn}|{here}", causes=causes, first=rng.randint(1, 20))  # its stream's, which goes on below
+    natural = rolled.natural
     terms = [*_terms(simulation), *tracks_terms(simulation)]
     bonus = sum(int(row["value"]) for row in terms)
     found = natural + bonus >= HUNT_DIFFICULTY
     shown = die("Hunt", natural, bonus=bonus, against=HUNT_DIFFICULTY, result="success" if found else "failure",
-                terms=terms)
+                terms=terms, rolled=rolled, causes=causes)
     if not found:
         what = f"the {_s(named.get('name'))}" if kind else "anything to hunt"
         return Hunted(lines=[f"You search for {what}, but find no fresh sign this time."], rolls=(shown,))
@@ -308,12 +313,13 @@ def site_ending(simulation: Mapping[str, Any], site_id: str, *, kind: str, boss_
     from app.apps.rpg.rules import ecology
     from app.apps.rpg.rules.wayside import band_rank
 
+    # A site's end is made once and stays: whatever lives there in any season (living-nature.md, 3.5).
     rows = ecology.definitions(simulation)
     if (boss_id in rows and _master_of(simulation, site_id, boss_id)
             and not ecology.master_beaten(simulation, boss_id)):  # a fallen master is gone (enemies.md, 10)
         return master_ending(simulation, site_id, boss_id, rows[boss_id])
     boss = (_as_boss(simulation, boss_id, site_id)
-            if boss_id in rows and ecology.lives_at(simulation, rows[boss_id], site_id) else None)
+            if boss_id in rows and ecology.lives_at(simulation, rows[boss_id], site_id, anytime=True) else None)
     if boss:
         return {"encounter": {"members": [boss], "context": "defending"}}
     quest_foe = _quest_foe(simulation, site_id)
@@ -332,7 +338,8 @@ def site_ending(simulation: Mapping[str, Any], site_id: str, *, kind: str, boss_
         if boss:
             return {"encounter": {"members": [boss], "context": "defending"}}
         break
-    living = [key for key, row in rows.items() if not ecology.is_unique(row) and ecology.lives_at(simulation, row, site_id)]
+    living = [key for key, row in rows.items()
+              if not ecology.is_unique(row) and ecology.lives_at(simulation, row, site_id, anytime=True)]
     for definition_id in sorted(living, key=lambda key: (-ecology.member_cost(
             simulation, {"definition_id": key, "level": int(rows[key].get("level") or 1)}), key)):
         boss = _as_boss(simulation, definition_id, site_id)

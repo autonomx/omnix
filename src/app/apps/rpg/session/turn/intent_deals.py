@@ -4,6 +4,7 @@ by ``session/turn/intent.py`` between the model's readings and the choice among 
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
 
@@ -75,12 +76,86 @@ def of_seller(simulation: dict[str, Any], scene: SceneView, reading: IntentCandi
                    confidence=max(TRUSTED, reading.confidence))
 
 
-def swap(readings: list[IntentCandidate], text: str) -> IntentCandidate | None:
+_DEALS = re.compile(r"\b(?:trade|swap|exchange|barter|take|give|offer|sell|hand|pay)\b", re.I)
+_FOR = re.compile(r"\bfor\b", re.I)
+_NEXT_ACT = re.compile(  # another thing begins: what comes after it belongs to that
+    r"\bthen\b|(?:\band\b|[,;.!?])\s*(?:(?:please|also|i(?:'ll|\u2019ll| will)?)\s+)*(?:buy|purchase|take|get|grab|order|pay|ask|look|"
+    r"search|wait|go|head|leave|eat|drink|rent|hire|pick|sleep|rest|walk|use|sell|talk|speak|call|reach|hunt|settle|spend|stay|want|need|"
+    r"have|offer|give|hand|trade|swap|exchange|barter|bring|i(?:'d|\u2019d| would) like|(?:could|can|may) i)\b", re.I)
+# A sentence ends, or something is done beside the deal: "my knife and visit Mira", "my knife, paying two silver for the stew",
+# but not "my rope, and the fee,".
+_BESIDE = re.compile(r"[.!?;]|\b(?:while|paying)\b|\band\b(?!\s+(?:all|the|my|an?|this|that|these|those|some)\b)", re.I)
+# What follows "for" up to where the phrase ends, and what in it is no thing given in return: a price, a use or a time.
+_PHRASE_ENDS = re.compile(r"[,;:.!?]|\b(?:i|you|and|or|to|from|with|at|in|on|by|for|if|when|so)\b", re.I)
+_NOT_A_THING = re.compile(
+    r"\b(?:road|journey|trip|trouble|safekeeping|luck|enough|bid)\b|\b(?:way|walk|ride|help|later|nothing|me|us|myself|him|her|them|sale|"
+    r"selling|repairs?|(?:what|as much|whatever)(?:ever)?|silvers?|golds?|coppers|marks|crowns|credits|pence|shillings|pieces|bucks)\s*$|"
+    r"^\s*(?:now|free|good|tonight|today|tomorrow|(?:the |this )?(?:evening|morning)|what|as much|whatever|\d+)\b", re.I)
+_IT = re.compile(r"\b(?:it|them|(?:this|that|these|those)(?!\s+(?!to\b)\w))\b", re.I)  # the thing given, named before; not "that bunk"
+_MONEY = re.compile(r"\b(?:\d+|money|cash|coins?|silvers?|golds?|coppers?|credits?|price|ten|twenty|one|two|three|four|five|six)\b", re.I)
+
+
+def _coin(simulation: Mapping[str, Any], words: str) -> bool:
+    """Whether these words speak of money: a number, or a coin of any world's or of this one's."""
+    from app.apps.rpg.rules.economy.currency import coin_words_pattern
+
+    return bool(_MONEY.search(words) or re.search(
+        rf"\b(?:{coin_words_pattern(_sections.world_model_of(simulation))})s?\b", words, re.I))
+
+
+def _no_thing(simulation: Mapping[str, Any], scene: SceneView, phrase: str) -> bool:
+    """Whether what follows "for" is a price, a time, a use or a person, and no thing given in return."""
+    phrase = re.sub(r"\b\w+['\u2019]s(?=\s+\w)", " ", phrase)  # "a night's lodging" is a thing
+    last = (_words(phrase).split() or [""])[-1]
+    return not last or bool(_NO_THING.search(phrase) or _NOT_A_THING.search(phrase)) or _coin(simulation, last) or any(
+        _named_in(person, f" {_words(phrase)} ") for person in scene.of("person"))
+
+
+def _one_deal(simulation: Mapping[str, Any], scene: SceneView, given: str, got: str, text: str) -> bool:
+    """Whether "for" joins the two things. Two acts are two unless the line has one of these shapes: the thing got
+    straight after "for", with the thing given before it (or "it", and no money there); the thing got before "for" and the thing given
+    straight after; or the thing given before it, then a thing worded some other way ("for a hot supper"), and no further
+    act in the line that could be the purchase."""
+    what_is_given, what_is_got = scene.entity(given), scene.entity(got)
+
+    def names(entity: Any, words: str) -> bool:
+        said = f" {_words(words)} "
+        return entity is not None and (_named_in(entity, said) or any(  # "the stew", of a hot stew; "a bunk", of one for the night
+            len(last := (_words(name).split(" for ")[0].split() or [""])[-1]) > 2 and f" {last} " in said for name in entity.names))
+
+    for deal in _DEALS.finditer(text):
+        for joint in _FOR.finditer(text, deal.end()):
+            before, after = text[deal.end():joint.start()], text[joint.end():]
+            if _NEXT_ACT.search(before) or _BESIDE.search(before):
+                break
+            phrase = _PHRASE_ENDS.split(after, maxsplit=1)[0]
+            if names(what_is_got, phrase) and not re.search(r"\b(?:money|cash|price)\b", phrase, re.I) and (
+                    names(what_is_given, before) or _IT.search(before) and not _coin(simulation, before)):
+                return True
+            if names(what_is_got, before) and names(what_is_given, phrase):
+                return True
+            if names(what_is_given, before):  # given for this, whatever a later "for" is about
+                return not (_no_thing(simulation, scene, phrase) or _NEXT_ACT.search(after) or names(what_is_got, after))
+    return False
+
+
+def _sold_by_another(simulation: Mapping[str, Any], scene: SceneView, offer_id: str, buyer: str, text: str) -> bool:
+    """Whether the thing got is sold by somebody else the line names, whom the model left out of its reading."""
+    offers = _d(_d(_sections.world_model_of(simulation)).get("offers"))
+    sellers = {who for who, rows in offers.items() if any(_d(row).get("offer_id") == offer_id for row in _l(rows))}
+    return bool(buyer) and buyer not in sellers and any(
+        _named_in(person, f" {_words(text)} ") for person in scene.of("person") if person.entity_id in sellers)
+
+
+def swap(simulation: Mapping[str, Any], readings: list[IntentCandidate], text: str, scene: SceneView) -> IntentCandidate | None:
     """"I trade my rain cloak to Pell for a stim patch" is one deal, read as a sale and a purchase and asked back
-    which: the purchase, with what is given for it (``rules/economy/trade.swap``). None when the line is no swap."""
+    which: the purchase, with what is given for it (``rules/economy/trade.swap``). None when the line is no swap, as when
+    each half is with somebody else."""
     given = next((row for row in readings if row.family == "sell" and row.target_id and not row.asks), None)
     got = next((row for row in readings if row.family == "buy" and row.target_id and not row.asks), None)
-    if given is None or got is None or not _SWAPS.search(text):
+    if given is None or got is None or not _one_deal(simulation, scene, given.target_id or "", got.target_id or "", text) or (
+            given.second_target_id and got.second_target_id and given.second_target_id != got.second_target_id) or (
+            not got.second_target_id and _sold_by_another(simulation, scene, got.target_id or "", given.second_target_id or "", text)):
         return None
     return replace(got, second_target_id=got.second_target_id or given.second_target_id,
                    confidence=max(TRUSTED, given.confidence, got.confidence),

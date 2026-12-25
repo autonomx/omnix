@@ -1,0 +1,536 @@
+{
+  "backstory_in_prompts": null,
+  "backstory_probe": null,
+  "by_world": {
+    "aurelia": {
+      "correct_speaker": {
+        "n": 158,
+        "rate": 0.9937,
+        "successes": 157,
+        "wilson_lower": 0.965,
+        "wilson_upper": 0.9989
+      },
+      "empty_narration": {
+        "n": 200,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      },
+      "engine_claim_validation_failed": {
+        "n": 200,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      },
+      "invented_names": {
+        "n": 200,
+        "rate": 0.59,
+        "successes": 118,
+        "wilson_lower": 0.5208,
+        "wilson_upper": 0.6558
+      },
+      "judge_continuous": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "judge_grounded": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "judge_varied": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "near_duplicate": {
+        "n": 200,
+        "rate": 0.005,
+        "successes": 1,
+        "wilson_lower": 0.0009,
+        "wilson_upper": 0.0278
+      },
+      "private_canon_leak": {
+        "n": 200,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      },
+      "replies_judge_distinct": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "replies_judge_in_voice": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "replies_judge_specific": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "replies_leak": {
+        "n": 200,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      },
+      "replies_offered": {
+        "n": 157,
+        "rate": 0.9873,
+        "successes": 155,
+        "wilson_lower": 0.9547,
+        "wilson_upper": 0.9965
+      },
+      "replies_per_offer": 2.98,
+      "state_contradictions": {
+        "n": 200,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      },
+      "turn_failures": {
+        "n": 200,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      },
+      "wrong_pronouns": {
+        "n": 200,
+        "rate": 0.045,
+        "successes": 9,
+        "wilson_lower": 0.0239,
+        "wilson_upper": 0.0833
+      }
+    },
+    "starter": {
+      "correct_speaker": {
+        "n": 167,
+        "rate": 0.9042,
+        "successes": 151,
+        "wilson_lower": 0.85,
+        "wilson_upper": 0.9402
+      },
+      "empty_narration": {
+        "n": 200,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      },
+      "engine_claim_validation_failed": {
+        "n": 200,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      },
+      "invented_names": {
+        "n": 200,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      },
+      "judge_continuous": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "judge_grounded": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "judge_varied": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "near_duplicate": {
+        "n": 200,
+        "rate": 0.01,
+        "successes": 2,
+        "wilson_lower": 0.0027,
+        "wilson_upper": 0.0357
+      },
+      "private_canon_leak": {
+        "n": 200,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      },
+      "replies_judge_distinct": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "replies_judge_in_voice": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "replies_judge_specific": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "replies_leak": {
+        "n": 200,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      },
+      "replies_offered": {
+        "n": 151,
+        "rate": 0.9934,
+        "successes": 150,
+        "wilson_lower": 0.9634,
+        "wilson_upper": 0.9988
+      },
+      "replies_per_offer": 2.84,
+      "state_contradictions": {
+        "n": 200,
+        "rate": 0.015,
+        "successes": 3,
+        "wilson_lower": 0.0051,
+        "wilson_upper": 0.0432
+      },
+      "turn_failures": {
+        "n": 200,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      },
+      "wrong_pronouns": {
+        "n": 200,
+        "rate": 0.005,
+        "successes": 1,
+        "wilson_lower": 0.0009,
+        "wilson_upper": 0.0278
+      }
+    },
+    "vesper-9": {
+      "correct_speaker": {
+        "n": 173,
+        "rate": 0.9942,
+        "successes": 172,
+        "wilson_lower": 0.968,
+        "wilson_upper": 0.999
+      },
+      "empty_narration": {
+        "n": 200,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      },
+      "engine_claim_validation_failed": {
+        "n": 200,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      },
+      "invented_names": {
+        "n": 200,
+        "rate": 0.5,
+        "successes": 100,
+        "wilson_lower": 0.4314,
+        "wilson_upper": 0.5686
+      },
+      "judge_continuous": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "judge_grounded": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "judge_varied": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "near_duplicate": {
+        "n": 200,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      },
+      "private_canon_leak": {
+        "n": 200,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      },
+      "replies_judge_distinct": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "replies_judge_in_voice": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "replies_judge_specific": {
+        "n": 0,
+        "rate": null,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0
+      },
+      "replies_leak": {
+        "n": 200,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      },
+      "replies_offered": {
+        "n": 172,
+        "rate": 0.8547,
+        "successes": 147,
+        "wilson_lower": 0.7942,
+        "wilson_upper": 0.8996
+      },
+      "replies_per_offer": 2.99,
+      "state_contradictions": {
+        "n": 200,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      },
+      "turn_failures": {
+        "n": 200,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      },
+      "wrong_pronouns": {
+        "n": 200,
+        "rate": 0.0,
+        "successes": 0,
+        "wilson_lower": 0.0,
+        "wilson_upper": 0.0188
+      }
+    }
+  },
+  "calibration_template_rows_written": 0,
+  "contradiction_reasons": {
+    "blow": 1,
+    "payment": 2
+  },
+  "cut_off_after": {},
+  "database": "omnix_ease_after_test",
+  "elapsed_s": 8183.6,
+  "gates": {
+    "N1 (from RQ-3)": "contradictions upper <= 0.020; correct speaker lower >= 0.985; grounded lower >= 0.93 (calibrated judge only); near-duplicate <= 0.05"
+  },
+  "joined_from": "one run per world, each with its own records",
+  "judge_calibration": {
+    "gates": false,
+    "labelled_items": 0,
+    "reason": "the human labels are not complete; the rubric does not gate",
+    "required": 150,
+    "status": "uncalibrated"
+  },
+  "judged": false,
+  "measured_on": "2026-12-24",
+  "measurement": "RPG narration over published worlds (RQ-0.6)",
+  "metrics": {
+    "correct_speaker": {
+      "n": 498,
+      "rate": 0.9639,
+      "successes": 480,
+      "wilson_lower": 0.9436,
+      "wilson_upper": 0.977
+    },
+    "empty_narration": {
+      "n": 600,
+      "rate": 0.0,
+      "successes": 0,
+      "wilson_lower": 0.0,
+      "wilson_upper": 0.0064
+    },
+    "engine_claim_validation_failed": {
+      "n": 600,
+      "rate": 0.0,
+      "successes": 0,
+      "wilson_lower": 0.0,
+      "wilson_upper": 0.0064
+    },
+    "invented_names": {
+      "n": 600,
+      "rate": 0.3633,
+      "successes": 218,
+      "wilson_lower": 0.3258,
+      "wilson_upper": 0.4026
+    },
+    "judge_continuous": {
+      "n": 0,
+      "rate": null,
+      "successes": 0,
+      "wilson_lower": 0.0,
+      "wilson_upper": 0.0
+    },
+    "judge_grounded": {
+      "n": 0,
+      "rate": null,
+      "successes": 0,
+      "wilson_lower": 0.0,
+      "wilson_upper": 0.0
+    },
+    "judge_varied": {
+      "n": 0,
+      "rate": null,
+      "successes": 0,
+      "wilson_lower": 0.0,
+      "wilson_upper": 0.0
+    },
+    "near_duplicate": {
+      "n": 600,
+      "rate": 0.005,
+      "successes": 3,
+      "wilson_lower": 0.0017,
+      "wilson_upper": 0.0146
+    },
+    "private_canon_leak": {
+      "n": 600,
+      "rate": 0.0,
+      "successes": 0,
+      "wilson_lower": 0.0,
+      "wilson_upper": 0.0064
+    },
+    "replies_judge_distinct": {
+      "n": 0,
+      "rate": null,
+      "successes": 0,
+      "wilson_lower": 0.0,
+      "wilson_upper": 0.0
+    },
+    "replies_judge_in_voice": {
+      "n": 0,
+      "rate": null,
+      "successes": 0,
+      "wilson_lower": 0.0,
+      "wilson_upper": 0.0
+    },
+    "replies_judge_specific": {
+      "n": 0,
+      "rate": null,
+      "successes": 0,
+      "wilson_lower": 0.0,
+      "wilson_upper": 0.0
+    },
+    "replies_leak": {
+      "n": 600,
+      "rate": 0.0,
+      "successes": 0,
+      "wilson_lower": 0.0,
+      "wilson_upper": 0.0064
+    },
+    "replies_offered": {
+      "n": 480,
+      "rate": 0.9417,
+      "successes": 452,
+      "wilson_lower": 0.917,
+      "wilson_upper": 0.9593
+    },
+    "replies_per_offer": 2.93,
+    "state_contradictions": {
+      "n": 600,
+      "rate": 0.005,
+      "successes": 3,
+      "wilson_lower": 0.0017,
+      "wilson_upper": 0.0146
+    },
+    "turn_failures": {
+      "n": 600,
+      "rate": 0.0,
+      "successes": 0,
+      "wilson_lower": 0.0,
+      "wilson_upper": 0.0064
+    },
+    "wrong_pronouns": {
+      "n": 600,
+      "rate": 0.0167,
+      "successes": 10,
+      "wilson_lower": 0.0091,
+      "wilson_upper": 0.0304
+    }
+  },
+  "model_calls_per_turn": 2.96,
+  "provider": {
+    "effort": "low",
+    "model": "haiku",
+    "provider": "claude_cli",
+    "resolved_models": [
+      "claude-haiku-5-5"
+    ]
+  },
+  "revision": "d255168d05",
+  "schema_version": 1,
+  "turns": 600,
+  "turns_addressing_someone_away": 0,
+  "turns_per_world": 200,
+  "turns_with_expected_speaker": 498,
+  "worlds": [
+    "vesper-9",
+    "starter",
+    "aurelia"
+  ]
+}

@@ -25,11 +25,15 @@ _LINES: dict[tuple[str, str, str], str] = {
     (B.DAMAGED, "fire", "shop"): "One side of it is burnt, and they work on under canvas.",
     (B.DAMAGED, "fire", "home"): "One side of it is burnt; whoever lives here has hung canvas over the gap.",
     (B.DAMAGED, "fire", ""): "One side of it is burnt, and part of the roof is gone.",
+    (B.DAMAGED, "flood", "shop"): "The water stood in it to the sills, and they work on among what is drying.",
+    (B.DAMAGED, "flood", "home"): "The water stood in it to the sills; whoever lives here has hung everything out to dry.",
+    (B.DAMAGED, "flood", ""): "The water stood in it to the sills, and the plaster has come away.",
     (B.DAMAGED, "war", "shop"): "The fighting broke its front, and they work on behind boards.",
     (B.DAMAGED, "war", ""): "The fighting broke its front, and the walls are cracked.",
     (B.DAMAGED, "", "shop"): "The roof is half gone; they work under canvas.",
     (B.DAMAGED, "", ""): "The roof is half gone.",
     (B.SHUT, "fire", ""): "Burnt out and boarded up.",
+    (B.SHUT, "flood", ""): "The water undercut one wall, and it is boarded up.",
     (B.SHUT, "war", ""): "Broken open in the fighting, and boarded up since.",
     (B.SHUT, "", ""): "Boarded up; nobody can use it as it is.",
     (B.RUINED, "fire", ""): "A burnt shell: two walls and what is left of the floor.",
@@ -109,6 +113,16 @@ def closed_providers(simulation: Mapping[str, Any]) -> set[str]:
 
     return {provider for provider, row in sorted(_d(world_of(simulation).get("providers")).items())
             if not is_derived(provider) and out_of_use(simulation, _s(_d(row).get("location_id")))}
+
+
+def ruined_providers(simulation: Mapping[str, Any]) -> set[str]:
+    """Who has nothing left to sell from: their place lies in ruins. One that is only shut opens again once mended."""
+    if not any_hurt(simulation):
+        return set()
+    from app.apps.rpg.rules.economy.markets import is_derived
+
+    return {provider for provider, row in sorted(_d(world_of(simulation).get("providers")).items())
+            if not is_derived(provider) and ruined(simulation, _s(_d(row).get("location_id")))}
 
 
 def closed_holders(simulation: Mapping[str, Any]) -> set[str]:
@@ -278,4 +292,4 @@ def turned_out(simulation: Mapping[str, Any], place_ids: Iterable[str], minute: 
 __all__ = ["DISPLACED", "MARKS", "any_hurt", "building_of", "buildings_of", "closed_holders", "closed_providers",
            "condition_of",
            "conditions", "described", "is_building", "line_of", "open_ground", "out_of_use", "place_name", "row_of", "ruined",
-           "settlement_of", "stand_in", "told", "turned_out", "world_of"]
+           "ruined_providers", "settlement_of", "stand_in", "told", "turned_out", "world_of"]

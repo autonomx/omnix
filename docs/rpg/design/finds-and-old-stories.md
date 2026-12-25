@@ -1,6 +1,7 @@
 # Finds and old stories: letters to read, rooms left behind, and what happened here
 
-**Status:** built, all five steps, 2026-12-24, on branch `rpg-finds` (document version 76); not merged. Where the code
+**Status:** built, all five steps, 2026-12-24, on branch `rpg-finds`, on `main` the same day (document
+version 82, 76 on the branch; world bundles version 8, 6 on the branch; intent prompt 68). Where the code
 differs from the text, and what was measured, is in section 16. The text is the twelfth draft of the plan, after an
 outside review and ten rounds by a Claude reviewer ([finds-and-old-stories-reviews.md](finds-and-old-stories-reviews.md)),
 checked against `main` at document version 75 by reading the code. Questions Q-1035 to Q-1041 and Q-1069 to Q-1072 (section
@@ -640,8 +641,7 @@ API contracts, component tests and CSS go with them.
 | Telling too much | One piece that says the whole truth; a name or description that holds its own text; public words that name a hidden place (section 4.4); anything that answers a quest's layer |
 | What comes of it | A `tell` to somebody dead; more than three rows, or a second `fact` or `recognized`; a `recognized` thing without the mark; more than one quest opened by all its facts together; a fact or an entry that doesn't exist |
 
-**Old campaigns:** a new document version (the next one free when this is merged: 76 today, but other plans are being
-built) adds an empty `finds`. A running campaign has its own copy of the world, so no story, text or room appears in it.
+**Old campaigns:** a new document version (82 as merged, 76 on the branch) adds an empty `finds`. A running campaign has its own copy of the world, so no story, text or room appears in it.
 
 ## 11. Build steps
 

@@ -32,7 +32,8 @@ from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
 from app.apps.rpg.rules.wording import sentence
 
-WAR_ACTS = {"battle": "battle", "besieged": "siege", "occupied": "occupied", "liberated": "liberated"}
+WAR_ACTS = {"battle": "battle", "besieged": "siege", "occupied": "occupied", "liberated": "liberated",
+            "left": "liberated", "rising_failed": "battle"}
 
 
 def _polity(simulation: Mapping[str, Any], polity_id: str) -> dict[str, Any]:
@@ -317,6 +318,8 @@ _BECAME = {  # what became of a building, by how it is now and what did it (buil
     ("damaged", "fire"): "There was a fire at {name}. It still stands.",
     ("shut", "fire"): "There was a fire at {name}. It is boarded up.",
     ("ruined", "fire"): "{name} has burned to the ground.",
+    ("damaged", "flood"): "The water got into {name}. It still stands.",
+    ("shut", "flood"): "The water got into {name}. It is boarded up.",
     ("damaged", "war"): "{name} was damaged in the fighting.",
     ("shut", "war"): "{name} was left unusable by the fighting.",
     ("ruined", "war"): "{name} was destroyed in the fighting."}

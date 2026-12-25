@@ -20,6 +20,8 @@ from typing import Any, Iterable, Mapping
 from .lore_sections import lore_rows
 from .world_play_sections import authorship, parse_play_sections
 from app.apps.rpg.foundation.safe_values import clean_text
+from app.apps.rpg.foundation.state import pronouns
+from app.apps.rpg.rules.combat.habits import HABITS
 from app.apps.rpg.rules.crime.places import AUTHORED_ACCESS
 from app.apps.rpg.rules.ecology import SITE_KINDS, TERRAINS
 from app.apps.rpg.rules.powers.contract import SOURCES
@@ -66,6 +68,7 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
             # themselves, which stays on the server (edge/api/payloads/player_view.py).
             **{key: value for key, value in {
                 "species": clean_text(character.get("species")),
+                "pronouns": pronouns.of(character),  # as the author states them; none, and none is guessed
                 "personality": [clean_text(trait) for trait in _rows_or_texts(character.get("personality"))],
                 "speech_style": clean_text(character.get("speech_style")),
                 "goals": [clean_text(goal) for goal in _rows_or_texts(character.get("goals"))],
@@ -91,6 +94,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                 "power_user": clean_text(character.get("power_user")) if clean_text(character.get("power_user"))
                 in SOURCES else "",
                 "harm": _stands_to_harm(character.get("harm")),
+                # how they like to stand and move in a fight on the map (fight-tactics.md, 6)
+                "moves": clean_text(character.get("moves")) if clean_text(character.get("moves")) in HABITS else "",
                 **_kin_fields(character, {clean_text(row.get("id")) for row in characters}),
                 # whom they know and their own warmth to them (social-life.md, 3), and the trades they came with
                 # (npc-lives.md, 5), and whom they owe (life-stories.md, 5): publication refuses a breach
@@ -173,6 +178,9 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
             # The land and site its author says it is, where the atlas reads it wrong (enemies.md, 1 and 4).
             **{key: clean_text(row.get(key)) for key, allowed in (("habitat_terrain", TERRAINS), ("site_kind", SITE_KINDS))
                if clean_text(row.get(key)) in allowed},
+            # Whether its water comes up over it, and where that water runs next (living-nature.md, 4.1 and 4.2).
+            **({"floods": row["floods"]} if isinstance(row.get("floods"), bool) else {}),
+            **({"downstream": next_down} if (next_down := clean_text(row.get("downstream"))) in by_id else {}),
             # Who looks after a market chest here, when the world names one of its people (undertakings.md, 6).
             **({"strongbox": {"keeper": keeper}} if (keeper := clean_text(_mapping(row.get("strongbox")).get("keeper")))
                in npcs else {}),
@@ -248,6 +256,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                        if value or key not in _SAID_ONLY} for row in sections.watch]} if sections.watch else {}),
         # Its brokers of paid work (guilds-and-fixers.md, 15); a world that writes none gets its genre's at launch.
         **({"brokers": [row.model_dump(mode="json") for row in sections.brokers]} if sections.brokers else {}),
+        # The games its people play (leisure.md, 2.1); a world that lists none has dice.
+        **({"games": [row.kept() for row in sections.games]} if sections.games else {}),
         # Its recipes, special materials, what its places give and its words for trades (professions.md, 11).
         **({"professions": sections.professions.kept()} if sections.professions.written() else {}),
         # Its written words and its old stories (finds-and-old-stories.md, 3 and 4), for rules/finds.py alone.
@@ -423,7 +433,8 @@ def opening_kit(
     inventory: Iterable[Mapping[str, Any]],
 ) -> dict[str, Any]:
     """The opening's starting items and purse, keeping the build's equipped gear so the hero can still fight; an
-    opening that equips the hero itself (``equipment``: slot and item) carries that gear instead."""
+    opening that equips the hero itself (``equipment``: slot and item, and the ``level`` it was made at) carries that
+    gear instead."""
 
     canon = _mapping(getattr(revision, "canon", None))
     resources = _mapping(getattr(scenario, "starting_resources", None))
@@ -435,7 +446,7 @@ def opening_kit(
     for row in authored:
         item = _pack_row(canon, clean_text(row.get("id")))
         worn.append({"slot": clean_text(row.get("slot")) or "Gear", "name": item["name"]})
-        items.append(item)
+        items.append({**item, "level": int(row["level"])} if row.get("level") else item)
     for raw in resources.get("inventory") or ():
         item_id = clean_text(raw if isinstance(raw, str) else _mapping(raw).get("id"))
         if not item_id:

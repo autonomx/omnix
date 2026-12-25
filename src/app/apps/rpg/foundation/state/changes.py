@@ -30,7 +30,7 @@ from .changes_brokers import (
 from .changes_family import (
     Apprenticed, CareChanged, CarerPaid, CarerRemoved, CarerSet, ChildBorn, ChildExpected, ChildNamed, ClosenessChanged,
     ConflictResolved, ConflictTold, ConversationClosed, ConversationHeard, ConversationJoined, EstateSettled,
-    ExpectingHomeChosen, FamilyScene, FeudEnded, FeudMet, FeudSworn, HeroKinMade, HomeLost, HomeSet, HouseholdOwed,
+    ExpectingHomeChosen, FamilyScene, FeudEnded, FeudMet, FeudSworn, HelpGiven, HeroKinMade, HomeLost, HomeSet, HouseholdOwed,
     KinLearned, KinNewsNamed, KinNewsSent, KinTied, KinUntied, LivesExpected, LivesNamed, LivesSeason, MarriageAsked, MarriageEnded,
     MatchDeclined, MatchMade, MilestoneReached, NewsHeard, PersonBorn, PersonDied, RebandedTold, RelationCaused,
     StallKept, StrainCounted, Wed, WordPassed,
@@ -44,8 +44,8 @@ from .changes_hero import (
     CampaignEnded, CheckResolved, ConditionsChanged, DefeatRecorded, DeviceUsed, EffectEnded, EffectGained,
     EndedBy as EndedBy, ExperienceGained, Foraged, HeroNameHeard, HotbarChanged, HpChanged, ItemAdded, ItemDropped,
     ItemEquipped, ItemPickedUp, ItemRemoved, ItemUnequipped, LevelReached, MaximumsChanged, NeedsChanged, NeedsSet,
-    PointsRefunded, PointsSpent, PowerFound, PowerLawTold, PurseChanged, ResourcesChanged, RestTaken, ServiceUsed,
-    SkillProgressed, TrailChanged, WardOpened, WaterskinChanged, WorkingDone,
+    PerkUsed, PointsRefunded, PointsSpent, PowerFound, PowerLawTold, PurseChanged, ResourcesChanged, RestTaken,
+    ServiceUsed, SkillProgressed, SuppliesNoted, TrailChanged, WardOpened, WaterskinChanged, WorkingDone,
 )
 from .changes_intrigue import (
     CaptiveFreed, CaptiveLed, CaptiveTaken, CaptiveTold, CaptorsGone, GuiseDropped, GuiseLooked, GuiseMade, GuiseTied,
@@ -64,14 +64,24 @@ from .changes_crafts import (
     TradesTold,
 )
 from .changes_finds import PieceFound, StoryKnown, StoryTold, TextRead, ThingRecognized
+from .changes_leisure import ContestBout as ContestBout, ContestEntered, ContestResolved, GamePlayed, StakeReturned
 from .changes_lives import (
     AspirationLearned, AspirationMoved, ChangesSeen, CharacterChanged, CharacterKept, CharacterNoted,
     CharacterTheft as CharacterTheft, CompanionSaw, CompanionTally as CompanionTally, ConductDeed as ConductDeed,
     ConductMoved, DoubtActed, DoubtAnswered, DoubtRaised, GoodsHeld, HeroPartChanged, HomeMoved, LessonsAgreed,
-    LessonsCounted, LessonsEnded, LifeStoriesKept, LifeStoryTold, MeetingsPlanned, MemberChanged, PlanChanged,
+    LessonsCounted, LessonsEnded, LifeStoriesKept, LifeStoryTold, MeetingsPlanned, MemberChanged, PeaceMoved, PlanChanged,
     PrivateHeard, RoadWatched, SettlementLeft, SettlementWoke, StepPlanned, StepTaken, TieMoved, TradeLevelMoved,
     TroubleBegan, TroubleEased, TroubleSettled, UndertakingBegan, UndertakingEnded, UndertakingLearned,
     UndertakingSettled, VentureClosed, VentureOpened, WindowOpened, WorkChanged,
+)
+from .changes_animals import AnimalChanged, AnimalJoined, AnimalLeft, BeastHandled
+from .changes_nature import (
+    GroundBurnt,
+    NatureEventBegan,
+    NatureEventChanged,
+    NatureEventForgotten,
+    NatureEventKnown,
+    NatureSignTold,
 )
 from .changes_party import (
     AffectionChanged, CompanionDied, CompanionEquipped, CompanionFlagged, CompanionGearReturned, CompanionHpChanged,
@@ -93,7 +103,7 @@ from .changes_play import (
     LocalMapEntered, LocationChanged, MapStateProjected, MemoryNoted, PersonRead,
     PersonWhereabouts as PersonWhereabouts, PhaseEntered, PlaceRead, PreferenceNoted, PresenceChanged,
     QUEST_ENDED as QUEST_ENDED, QUEST_STATUSES as QUEST_STATUSES, QUEST_TAKEN as QUEST_TAKEN, QuestArchived,
-    QuestOffered, QuestPlaceReached, QuestProgressed, QuestStatusChanged, QuestStepCompleted, RevisionRestored,
+    QuestOffered, QuestPlaceReached, QuestProgressed, QuestStatusChanged, QuestStepCompleted, QuestTimeHeld, RevisionRestored,
     RoomCleared, RumourHeard, RumourSpread, SettingsChanged, SiteFound, SmallTalkMark as SmallTalkMark,
     standing_band as standing_band, STANDING_BANDS as STANDING_BANDS, StandingChanged, TimeAdvanced, TurnCounted,
     TurnPlayed, WhereaboutsChanged, WordCaravansRead, WordDropped, WordHeard, WordHushed, WordMade, WordTransmitted,
@@ -128,7 +138,7 @@ StateChange = Annotated[
     PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
     | TurnCounted | TurnPlayed | NeedsChanged | NeedsSet | BodyClocked | AttributesWorn | MaximumsChanged | EffectGained
-    | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft | CompanionDied
+    | EffectEnded | Foraged | SuppliesNoted | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft | CompanionDied
     | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
     | PairRegardChanged | UltimatumOpened | UltimatumAnswered
     | PersonFinished | YieldedSettled | CompanionReturned | MemberNeedsChanged | EncounterSpotted
@@ -139,7 +149,8 @@ StateChange = Annotated[
     | DefeatRecorded | CampaignEnded | WhereaboutsChanged | RegardChanged | AffectionChanged | RomanceStageChanged
     | RomanceScene | RomanceEnded | ResourcesChanged | (AbilityUsed | AbilityHeld | AbilityEnded) | HotbarChanged
     | MapStateProjected | InteractionRecorded | InteractionsReplayed | LifecycleRecorded | InteractionPresented | CheckResolved | PointsSpent
-    | RevisionRestored | QuestStepCompleted | QuestProgressed | PressuresMoved | LocalMapEntered
+    | PerkUsed
+    | RevisionRestored | QuestStepCompleted | QuestProgressed | QuestTimeHeld | PressuresMoved | LocalMapEntered
     | EntryMet | FactSet | FactClaimed | LaterFactSet | LaterFactSettled | DeedCounted | FactLearned
     | StandingChanged | PhaseEntered | GuardSet | DirectionTracked
     | PreferenceNoted | BeatAdvanced | RumourSpread | RumourHeard | WordMade | WordTransmitted | WordHushed
@@ -174,7 +185,7 @@ StateChange = Annotated[
     | KinTied | KinUntied | ConflictTold | ConflictResolved | RebandedTold | WordPassed | KinNewsSent | KinLearned
     | KinNewsNamed
     | NewsHeard | FeudSworn | FeudMet | FeudEnded | EstateSettled | Wed | MarriageEnded | MarriageAsked | HomeSet
-    | HomeLost | HouseholdOwed | ChildExpected | ChildBorn | HeroKinMade | FamilyScene | ChildNamed | CarerSet | CarerRemoved | CarerPaid | Apprenticed
+    | HomeLost | HelpGiven | HouseholdOwed | ChildExpected | ChildBorn | HeroKinMade | FamilyScene | ChildNamed | CarerSet | CarerRemoved | CarerPaid | Apprenticed
     | ExpectingHomeChosen | StrainCounted | StallKept | MatchMade | MatchDeclined | RelationCaused | CareChanged | ClosenessChanged
     | MilestoneReached | ConversationHeard | ConversationJoined | ConversationClosed
     | WorkChanged
@@ -183,7 +194,7 @@ StateChange = Annotated[
        | UndertakingEnded | SettlementWoke | CharacterKept | VentureOpened | VentureClosed | PlanChanged
        | MemberChanged | OtherActCommitted | OtherActMoved | OtherDoerMoved | UndertakingLearned | HeroPartChanged
        | DoubtRaised | DoubtAnswered | DoubtActed | WindowOpened | TroubleEased | RoadWatched
-       | TieMoved | MeetingsPlanned | PrivateHeard)
+       | TieMoved | MeetingsPlanned | PeaceMoved | PrivateHeard)
     | (AspirationMoved | TradeLevelMoved | LessonsAgreed | LessonsCounted | LessonsEnded | AspirationLearned
        | SettlementLeft | ChangesSeen | HomeMoved | GoodsHeld | LifeStoriesKept
        | LifeStoryTold)
@@ -212,7 +223,12 @@ StateChange = Annotated[
     | (TradeChanged | HandsUsed | TradeLeft | PatternLearned | PieceMade | PieceTakenApart | StandWorked | OrderMarked
        | TradesTold)
     # reading and old stories (finds-and-old-stories.md, section 7)
-    | (TextRead | PieceFound | StoryKnown | StoryTold | ThingRecognized),
+    | (TextRead | PieceFound | StoryKnown | StoryTold | ThingRecognized)
+    # the land: creatures on the move, floods and wildfires (living-nature.md, section 6)
+    | NatureSignTold | NatureEventBegan | NatureEventKnown | NatureEventChanged | NatureEventForgotten | GroundBurnt
+    # the hero's animal (living-nature.md, 5)
+    | (BeastHandled | AnimalJoined | AnimalChanged | AnimalLeft)
+    | (GamePlayed | StakeReturned | ContestEntered | ContestResolved),  # leisure (leisure.md, section 3)
     Field(discriminator="type"),
 ]
 STATE_CHANGES: TypeAdapter[list[StateChange]] = TypeAdapter(list[StateChange])

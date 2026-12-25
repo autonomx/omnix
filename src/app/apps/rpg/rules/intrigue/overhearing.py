@@ -153,7 +153,8 @@ def hear(simulation: Mapping[str, Any], fact: Shared, *, turn_key: str, revision
 
     careful = any(character_of(simulation, npc).trait("caution") >= CAUTIOUS_FROM for npc in fact.pair)
     tried = check(simulation, "notice", fact.lead, turn_key=turn_key,
-                  difficulty=DIFFICULTY[fact.guarded] + (CAUTIOUS if careful else 0))
+                  difficulty=DIFFICULTY[fact.guarded] + (CAUTIOUS if careful else 0),
+                  second_chance=True)
     won = tried.band in WON
     who = named(L.world_of(simulation), list(fact.pair))
     made: list[StateChange] = [*tried.changes, Overheard(

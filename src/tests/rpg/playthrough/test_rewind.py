@@ -1,6 +1,8 @@
 """Playthrough: undo and save points (RQ-5.7; docs/rpg/design/rewind.md)."""
 from __future__ import annotations
 
+import json
+
 from tests.rpg.playthrough.campaigns import POSTGRES
 
 pytestmark = POSTGRES
@@ -34,6 +36,19 @@ def test_undo_restores_the_game_as_a_new_revision_and_twice_goes_two_turns_back(
                      headers={"x-omnix-rpg-submission-id": "resume-2"})
     assert _rewind(play).status_code == 200  # past the world's ticks, to before the hero's own turn
     assert play.inventory()["Lantern Bread"] == 2
+
+
+def test_the_words_of_an_undone_turn_are_not_told_again(launch) -> None:
+    """The Vesper-9 playthrough: after an undo the storyteller was still handed what the undone turn had told."""
+    play = launch("aurelia")
+    play.turn("look around")
+    play.turn("I hum the song of the drowned bell.")
+    told = len(play.model.writer_payloads)
+    assert "drowned bell" in json.dumps(play.model.writer_payloads[-1], default=str)
+    assert _rewind(play).status_code == 200
+    play.turn("I whistle to myself.")
+    assert len(play.model.writer_payloads) > told
+    assert "drowned bell" not in json.dumps(play.model.writer_payloads[told:], default=str)
 
 
 def test_a_save_point_is_returned_to_and_can_be_forgotten(launch) -> None:

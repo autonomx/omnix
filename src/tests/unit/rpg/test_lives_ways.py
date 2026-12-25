@@ -103,6 +103,7 @@ MOVES = {
     "rules/party/romance:_ending": ("CompanionLeft", "", PARTY),
     "rules/party/stories:_what_then": ("CompanionLeft", "", PARTY),
     "rules/party/upkeep:party_upkeep": ("CompanionLeft", "", PARTY),
+    "rules/places/condition:turned_out": ("WhereaboutsChanged", "", "their own day turned at once, out of a fallen place"),
     "rules/politics/government:act": ("OfficeFilled", "", "a seat gives a settled life; it moves nobody"),
     "rules/politics/succession:fill": ("OfficeFilled", "", "as above"),
     "rules/politics/succession:regencies": ("OfficeFilled", "", "as above"),

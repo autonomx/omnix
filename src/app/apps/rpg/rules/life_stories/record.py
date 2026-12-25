@@ -14,21 +14,25 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import life_stories_book as B
+from app.apps.rpg.foundation.state.aspirations_book import WORDS
 from app.apps.rpg.foundation.state.changes import ChangesSeen, StateChange
+from app.apps.rpg.rules.life_stories import bearing as M
 from app.apps.rpg.rules.life_stories import chapters as C
 from app.apps.rpg.rules.life_stories import events as E
 from app.apps.rpg.rules.life_stories import learning as L
-from app.apps.rpg.rules.life_stories import opening, part, ties
+from app.apps.rpg.rules.life_stories import opening, part
 
-
-WISH_DAYS = 30  # with no chapter for so long, a story about a wish takes in another trouble of theirs
+_WAITED = ("quiet", "stirred")  # the days it lay aside don't count: taken up again, it has a month to hear more
+DID_MOST = 8  # the hero's other deeds for somebody, kept for the last chapter
 
 
 class _After:
     """What is asked of the campaign once a turn, however many stories and events ask it."""
 
-    def __init__(self, simulation: Mapping[str, Any], changes: Sequence[StateChange], day: int) -> None:
+    def __init__(self, before: Mapping[str, Any], simulation: Mapping[str, Any], changes: Sequence[StateChange], day: int
+                 ) -> None:
         self.simulation, self.changes, self.day = simulation, changes, day
+        self.scene = M.Scene(before, simulation, changes)
         self._heard: frozenset[str] | None = None
 
     @property
@@ -46,34 +50,38 @@ class _After:
             out["learned"] = {"day": self.day, "how": how}
         if out.get("cause") and not out.get("cause_known") and L.cause_known(out, self.simulation):
             out["cause_known"] = True
+        if out.get("kind") == E.OVER and out.get("by") and not out.get("by_known") and L.maker_known(out, self.simulation):
+            out["by_known"] = True
         if not out.get("named") and L.named(out, self.simulation, self.heard):
             out["named"] = True
         if out.get("kind") == E.PLAN:  # what is known of a plan is kept: the game lets go of an ended one
-            knows = sorted({*_l(out.get("knows")), *L.facts(self.simulation, _s(out.get("of")))})
+            why = {"why"} if L.reason_known(out, self.simulation, self.heard) else set()
+            knows = sorted({*_l(out.get("knows")), *why, *L.facts(self.simulation, _s(out.get("of")))})
             people = {*_l(out.get("known_who")), *L.people_known(out, self.simulation, self.heard)}
             out.update({**({"knows": knows} if knows else {}), **({"known_who": sorted(people)} if people else {})})
+        elif out.get("plan") and (people := {*_l(out.get("known_who")),
+                                             *L.people_known(out, self.simulation, self.heard)}):
+            out["known_who"] = sorted(people)
+        if out.get("left") and not out.get("left_known") and M.left_known(out, self.heard, self.simulation):
+            out["left_known"] = True
+        if out.get("learned") and not out.get("clear") and M.clear(out, self.heard):
+            out["clear"] = True
         return out
 
 
 def _key(event: Mapping[str, Any]) -> tuple[str, str]:
     kind = _s(event.get("kind"))
-    return (kind if kind in (E.HOME, E.WORK, E.CELL) else ""), _s(event.get("of"))
+    return (kind if kind in (E.HOME, E.WORK, E.CELL, E.HOURS) else ""), _s(event.get("of"))
 
 
 def _thinned(events: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
-    """Of each thing the hero hasn't heard of, how it began and where it stands: what is dropped between them leaves
-    its ids with the latest."""
+    """Of each thing the hero can't tell of yet, how it began and where it stands."""
     out = [dict(event) for event in events]
-    for key in dict.fromkeys(_key(event) for event in out if not event.get("learned")):
-        rows = [event for event in out if not event.get("learned") and _key(event) == key]
+    for key in dict.fromkeys(_key(event) for event in out if not C.tells(event)):
+        rows = [event for event in out if not C.tells(event) and _key(event) == key]
         between = [row for row in rows[1:-1] if not row.get("promised")]
-        if between:
-            led = [one for event in between for one in (*_l(event.get("led")), event["id"], *_l(event.get("ids")))]
-            latest = rows[-1]
-            own = {*_l(latest.get("ids")), latest["id"]}
-            latest["led"] = [one for one in dict.fromkeys([*_l(latest.get("led")), *led]) if one not in own][-B.LED_MOST:]
-            out = [event for event in out if not any(event is one for one in between)]
-    unheard = [event for event in out if not event.get("learned") and not event.get("promised")]
+        out = [event for event in out if not any(event is one for one in between)]
+    unheard = [event for event in out if not C.tells(event) and not event.get("promised")]
     gone = {event["id"] for event in unheard[:-B.UNHEARD_MOST]}
     return [event for event in out if event["id"] not in gone]
 
@@ -83,11 +91,12 @@ def _part(event: Mapping[str, Any]) -> list[dict[str, Any]]:
         return [dict(_d(one)) for one in _l(event.get("parts"))]
     hero = _d(event.get("hero"))
     return [{**{key: event[key] for key in (
-        "kind", "of", "how", "what", "about", "who", "sum", "by", "to", "ids", "knows", "known_who", "named")
+        "kind", "of", "how", "what", "about", "who", "sum", "by", "to", "ids", "knows", "known_who", "named", "means", "left",
+        "left_known", "clear", "with", "need", "trouble", "reason", "plan", "n", "by_known")
         if event.get(key)},
              **({"hero": dict(hero)} if hero else {}),
-             **({"cause": dict(_d(event["cause"])), "cause_known": True} if hero.get("caused") and event.get("cause")
-                and event.get("cause_known") else {})}]
+             **({"cause": dict(_d(event["cause"])), "cause_known": True} if event.get("cause") and event.get("cause_known")
+                and (hero.get("caused") or event.get("kind") == E.OVER and event.get("what") == "quarrel") else {})}]
 
 
 def _where_they_are(events: Sequence[Mapping[str, Any]], npc_id: str) -> set[str]:
@@ -98,9 +107,9 @@ def _where_they_are(events: Sequence[Mapping[str, Any]], npc_id: str) -> set[str
 
 def folded(events: Sequence[Mapping[str, Any]], story_id: str, npc_id: str = "") -> list[dict[str, Any]]:
     """With more than the latest few the hero has learned, the older ones as one entry: what each was and how it came
-    out, what the hero did in it and any cause that names them. Where the person lives, whether they are held and that
-    they are dead stay as they are: a story ends by them."""
-    learned = [event for event in events if event.get("learned")]
+    out, what the hero did in it, any cause that names them and who made a peace. Where the person lives, whether they
+    are held and that they are dead stay as they are: a story ends by them."""
+    learned = [event for event in events if C.tells(event)]
     fold = [event for event in learned if event.get("kind") == E.FOLD]
     single = [event for event in learned if event.get("kind") != E.FOLD]
     whole = _where_they_are(single, npc_id)
@@ -112,7 +121,7 @@ def folded(events: Sequence[Mapping[str, Any]], story_id: str, npc_id: str = "")
     entry = {"id": f"{E.FOLD}:{story_id}", "kind": E.FOLD, "how": "", "of": story_id, "day": last.get("day"),
              "who": list(dict.fromkeys(one for row in rows for one in _l(row.get("who")))),
              "ids": list(dict.fromkeys(one for row in rows for one in _l(row.get("ids")))), "cause": {}, "hero": {},
-             "parts": [one for row in rows for one in _part(row)], "learned": dict(last["learned"])}
+             "parts": [one for row in rows for one in _part(row)], "learned": dict(last["learned"]), "clear": True}
     gone = {row["id"] for row in rows}  # several folds become one: those of one story share an id, not their parts
     return [entry, *(dict(event) for event in events if event["id"] not in gone)]
 
@@ -126,26 +135,28 @@ def _told_before(story: Mapping[str, Any], kind: str, how: str, of: str, since: 
                for event in [*_l(story.get("events")), *chapters, *parts])
 
 
+def _seen(story: Mapping[str, Any], kind: str, how: str, after: _After) -> str:
+    """What something the hero saw of the person, coming back, is to the story."""
+    if kind == E.WORK:  # that they have work of their own now is the end of a wish for it, and of nothing else
+        concern = _d(story.get("concern"))
+        ends = concern.get("what") in ("own_place", "better_work") and not C.concern_open(story, after.simulation)
+        return M.ENDS if ends else ""
+    return M.OUT if (kind, how) == (E.CELL, "out") else M.GONE if kind in (E.HOME, E.CELL, E.DEATH) else ""
+
+
 def _come_back(story: Mapping[str, Any], after: _After) -> list[dict[str, Any]]:
-    """What the hero saw coming back that the story has let go: learned that day, as what they were told and no more."""
-    theirs = {_s(story.get("npc_id")), *_l(story.get("people"))}
+    """What the hero saw of the person coming back that the story has let go: learned that day, as what they were told
+    and no more."""
     out = []
     for change in after.changes:
         for row in change.seen if isinstance(change, ChangesSeen) else ():
             kind, how = L.SEEN_AS.get(_s(row.get("what")), ("", ""))
             npc, since = _s(row.get("npc_id")), int(row.get("since") or 0)
-            if kind and npc in theirs and not _told_before(story, kind, how, npc, since):
-                out.append({**E.event(kind, npc, how, since, [npc], [], {}),
+            if npc == _s(story.get("npc_id")) and (means := _seen(story, kind, how, after)) \
+                    and not _told_before(story, kind, how, npc, since):
+                out.append({**E.event(kind, npc, how, since, [npc], [], {}), "means": means, "clear": True,
                             "learned": {"day": after.day, "how": L.SAW}})
     return out
-
-
-def _still(simulation: Mapping[str, Any]) -> set[str]:
-    from app.apps.rpg.rules.economy.credit import loans
-    from app.apps.rpg.rules.undertakings.troubles import open_of
-
-    return {row["id"] for row in open_of(simulation)} | {
-        key for key, row in loans(simulation).items() if row.get("state") == "open"}
 
 
 def _with(kept: Sequence[Mapping[str, Any]], events: Sequence[Mapping[str, Any]], told: Collection[str]
@@ -170,49 +181,32 @@ def _with(kept: Sequence[Mapping[str, Any]], events: Sequence[Mapping[str, Any]]
 
 def _followed_on(story: Mapping[str, Any], events: Sequence[Mapping[str, Any]], after: _After, *, waiting: bool
                  ) -> dict[str, Any]:
-    """A story, open, aside or over, with the turn's events that are its own, within its limits."""
-    kept = [dict(_d(event)) for event in _l(story.get("events"))]
+    """A story, open, aside or over, with the turn's events that are its own, within its limits, and with what it is
+    about now."""
+    story, own = M.followed(story, events, after.scene)
     told = {_s(event.get("id")) for row in [*_l(story.get("chapters")), _d(story.get("last"))]
             for event in _l(_d(row).get("told"))}
-    kept = [after.looked_at(event) for event in _with(kept, ties.belonging(story, events), told)]
+    kept = [after.looked_at(event) for event in _with(_l(story.get("events")), own, told)]
     kept = _thinned([*kept, *_come_back({**story, "events": kept}, after)])
     if waiting:
         kept = folded(kept, _s(story.get("id")), _s(story.get("npc_id")))
-    return ties.bounded({**story, "events": kept}, _still(after.simulation) if kept else ())
-
-
-def _taken_in(story: Mapping[str, Any], after: _After) -> dict[str, Any]:
-    """A story about a wish that has stood still for ``WISH_DAYS``, with the latest trouble of theirs the hero knows of
-    as part of it (Q-1010): a wish turns a few times in a year, and the rest of their life would go untold."""
-    from app.apps.rpg.rules.life_stories.who import troubles_known
-
-    if _d(story.get("opened")).get("kind") != opening.WISH or any(map(C.news, story["events"])) \
-            or after.day - int(story["chapters"][-1].get("day") or 0) < WISH_DAYS:
-        return dict(story)
-    npc_id = _s(story.get("npc_id"))
-    theirs = [row for row in troubles_known(after.simulation, npc_id) if row["id"] not in _l(story.get("ids"))]
-    if not theirs:
-        return dict(story)
-    latest = max(theirs, key=lambda row: (int(row.get("since") or 0), _s(row.get("id"))))
-    event = after.looked_at(E.trouble_began(latest))
-    return ties.grow({**story, "events": [*story["events"], event]}, event)
-
-
-def _had_a_part(story: Mapping[str, Any], after: _After, did: Sequence[tuple[str, Mapping[str, Any]]],
-                before: Mapping[str, Any]) -> dict[str, Any]:
-    """A story about a wish with the trouble of theirs the hero has just done something about: it is part of it at
-    once, or what they did would be told nowhere."""
-    from app.apps.rpg.rules.undertakings.troubles import troubles
-
-    out, npc_id = dict(story), _s(story.get("npc_id"))
-    if _d(story.get("opened")).get("kind") != opening.WISH:
-        return out
-    ids = {one for whose, row in did if whose == npc_id for one in _l(row.get("ids"))} - set(_l(story.get("ids")))
-    for trouble_id, row in sorted({**troubles(before), **troubles(after.simulation)}.items()) if ids else ():
-        if trouble_id in ids and _s(row.get("who")) == npc_id:
-            event = after.looked_at(E.trouble_began(row))
-            out = ties.grow({**out, "events": [*_l(out.get("events")), event]}, event)
+    out = {**story, "events": kept}
+    if len(_l(story.get("chapters"))) >= B.CHAPTERS_MOST - 1 and (own or M.under_way(story, after.simulation)):
+        out["stirred"] = after.day
     return out
+
+
+def _did(story: Mapping[str, Any], did: Sequence[tuple[str, Mapping[str, Any]]]) -> dict[str, Any]:
+    """The story with what the hero has just done for the person, or against them, that no turning point of it tells:
+    the last chapter does (Q-1022)."""
+    rows = {_s(one.get("id")): dict(one) for one in _l(story.get("did"))}
+    for whose, row in did:
+        about = set(_l(row.get("ids"))) & set(_l(story.get("ids")))
+        if whose != _s(story.get("npc_id")) or about and row.get("move") not in (*WORDS, *opening.SIDING):
+            continue
+        coins = int(_d(rows.get(row["id"])).get("coins") or 0) + int(row.get("coins") or 0)
+        rows[row["id"]] = {**row, **({"coins": coins} if coins else {})}
+    return {**story, "did": list(rows.values())[-DID_MOST:]} if rows else dict(story)
 
 
 def _looked_back(row: Mapping[str, Any], events: Sequence[Mapping[str, Any]], after: _After) -> dict[str, Any]:
@@ -220,7 +214,7 @@ def _looked_back(row: Mapping[str, Any], events: Sequence[Mapping[str, Any]], af
     out = _followed_on(row, events, after, waiting=True)
     if any(C.news(event) for event in out["events"]):
         out["again"] = True
-    unheard = [event["id"] for event in out["events"] if not event.get("learned")][:-B.UNHEARD_OVER]
+    unheard = [event["id"] for event in out["events"] if not C.tells(event)][:-B.UNHEARD_OVER]
     return {**out, "events": [event for event in out["events"] if event["id"] not in unheard]}
 
 
@@ -229,7 +223,8 @@ def _over(story: Mapping[str, Any], day: int, end: str) -> dict[str, Any]:
     turn or two later (``earlier``)."""
     chapters = _l(story.get("chapters"))
     waits = bool(chapters) and not _s(_d(chapters[-1]).get("text"))
-    return {**{key: story[key] for key in ("id", "npc_id", "since", "opened", *ties.KEYS, "goal", "base", "events")},
+    return {**{key: story[key] for key in ("id", "npc_id", "since", "opened", "concern", "ids", "goal", "events")},
+            **({"did": _l(story["did"])} if story.get("did") else {}),
             "wording": _l(story.get("wording"))[-1:], "day": day, "end": end, "chapters_told": len(chapters),
             "sides": part.sided(story),
             "last": dict(chapters[-1]) if chapters else {}, **({"closed": True} if end == C.ROOM else {}),
@@ -256,7 +251,7 @@ def _with_over(over: Sequence[Mapping[str, Any]], row: Mapping[str, Any], simula
 
 
 def _put_aside(book: dict[str, Any], simulation: Mapping[str, Any], day: int) -> None:
-    """The open story, put aside. The one left longest makes room, with a closing chapter if there is news in it."""
+    """The open story, put aside. The one left longest makes room, and gets no last chapter for that."""
     if not book[B.OPEN]:
         return
     story = {**book[B.OPEN], "left": day}
@@ -264,9 +259,7 @@ def _put_aside(book: dict[str, Any], simulation: Mapping[str, Any], day: int) ->
     book[B.OPEN], book[B.ASIDE] = {}, [*book[B.ASIDE], story]
     while len(book[B.ASIDE]) > B.ASIDE_MOST:
         oldest, *book[B.ASIDE] = book[B.ASIDE]
-        news = any(C.news(event) for event in oldest["events"])
-        row = _over(C.closed(oldest, simulation, day, C.ROOM) if news else oldest, day, C.ROOM)
-        book[B.OVER] = _with_over(book[B.OVER], row, simulation)
+        book[B.OVER] = _with_over(book[B.OVER], _over(oldest, day, C.ROOM), simulation)
 
 
 def _begin(book: dict[str, Any], after: _After, npc_id: str, events: Sequence[Mapping[str, Any]], *, by: str,
@@ -276,7 +269,7 @@ def _begin(book: dict[str, Any], after: _After, npc_id: str, events: Sequence[Ma
     left = next((row for row in book[B.ASIDE] if _s(row.get("npc_id")) == npc_id), None)
     if left is not None:
         # The quiet days it lay aside don't count: taken up again, it has a month to hear how things came out.
-        story, end = C.next_chapter({key: value for key, value in left.items() if key != "quiet"}, simulation, day)
+        story, end = C.next_chapter({key: value for key, value in left.items() if key not in _WAITED}, simulation, day)
         if end:  # it came to its end meanwhile: this is its last chapter, and the open one stays
             book[B.ASIDE] = [row for row in book[B.ASIDE] if row is not left]
             book[B.OVER] = _with_over(book[B.OVER], _over(story, day, end), simulation)
@@ -290,13 +283,13 @@ def _begin(book: dict[str, Any], after: _After, npc_id: str, events: Sequence[Ma
         return False
     _put_aside(book, simulation, day)
     story = opening.opened(simulation, npc_id, about, day, by=by, done=_l(book[B.DEEDS].get(npc_id)))
-    past = [row for row in book[B.OVER] if _s(row.get("npc_id")) == npc_id and (
-        row.get("closed") or about["id"] in _l(row.get("ids")))]
+    past = [row for row in book[B.OVER] if _s(row.get("npc_id")) == npc_id and about["id"] in _l(row.get("ids"))]
     book[B.OVER] = [row for row in book[B.OVER] if not any(row is one for one in past)]
     # What those have noticed is the new one's, each once and the older folded as in any that waited, with this turn's
     # events, which they have taken in already.
     noticed: dict[str, dict[str, Any]] = {}
-    unread = sorted((one for row in past for one in _unread(row)), key=lambda one: int(one.get("day") or 0))
+    unread = sorted((one for row in past for one in _unread(row) if one.get("means") != M.ENDS),  # it is open again
+                    key=lambda one: int(one.get("day") or 0))
     folds = [event for event in unread if event.get("kind") == E.FOLD]
     for event in (one for one in unread if one.get("kind") != E.FOLD):
         if event["id"] not in noticed or event.get("learned") and not noticed[event["id"]].get("learned"):
@@ -304,9 +297,9 @@ def _begin(book: dict[str, Any], after: _After, npc_id: str, events: Sequence[Ma
     story["events"] = folded([*folds, *noticed.values()], _s(story.get("id")), npc_id)
     if past:
         story["before"] = [_s(row.get("id")) for row in past]
-    taken = {event["id"] for row in past for event in ties.belonging(row, events)}
+    taken = {event["id"] for row in past for event in _l(row.get("events"))}
     story = _followed_on(story, [event for event in events if event["id"] not in taken], after, waiting=False)
-    told = [event for event in story["events"] if event.get("learned")]
+    told = [event for event in story["events"] if C.tells(event)]
     book[B.OPEN] = C.chapter(story, simulation, told, day, C.FIRST)
     return True
 
@@ -315,25 +308,22 @@ def _put_aside_but(book: dict[str, Any], simulation: Mapping[str, Any], day: int
     """The open story aside, and ``story`` taken up again in its place."""
     book[B.ASIDE] = [row for row in book[B.ASIDE] if row is not story]
     _put_aside(book, simulation, day)
-    book[B.OPEN] = {key: value for key, value in story.items() if key not in ("left", "quiet")}
+    book[B.OPEN] = {key: value for key, value in story.items() if key not in ("left", *_WAITED)}
 
 
 def kept_after(raw: Any, before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[StateChange], *,
                day: int, follow: str = "", stop: bool = False, opens: bool = True) -> dict[str, Any]:
     """The record as it is once a turn is done. ``follow`` is whom the player has chosen to follow, ``stop`` that they
     follow nobody, and ``opens`` whether a story may open at all."""
-    book, now = B.part_of(raw), _After(after, changes, day)
+    book, now = B.part_of(raw), _After(before, after, changes, day)
     rows = [*B.stories(book), *book[B.OVER]]
     did = opening.deeds(before, after, changes, day)
-    events = E.made(before, after, changes, {one for row in rows for one in (row["npc_id"], *_l(row.get("people")))}) \
+    events = E.made(before, after, changes, {one for row in rows for one in M.people(row, before)}) \
         if rows or did or follow else []
-    if did:
-        book[B.OPEN] = book[B.OPEN] and _had_a_part(book[B.OPEN], now, did, before)
-        book[B.ASIDE] = [_had_a_part(row, now, did, before) for row in book[B.ASIDE]]
     if book[B.OPEN]:
         waiting = C.waits(after, _s(book[B.OPEN]["npc_id"])) if book[B.OPEN]["events"] or events else False
-        book[B.OPEN] = _taken_in(_followed_on(book[B.OPEN], events, now, waiting=waiting), now)
-    book[B.ASIDE] = [_followed_on(row, events, now, waiting=True) for row in book[B.ASIDE]]
+        book[B.OPEN] = _did(_followed_on(book[B.OPEN], events, now, waiting=waiting), did)
+    book[B.ASIDE] = [_did(_followed_on(row, events, now, waiting=True), did) for row in book[B.ASIDE]]
     book[B.OVER] = [_looked_back(row, events, now) for row in book[B.OVER]]
     if did:
         book[B.DEEDS] = opening.noted(book[B.DEEDS], did)
@@ -343,7 +333,7 @@ def kept_after(raw: Any, before: Mapping[str, Any], after: Mapping[str, Any], ch
         _begin(book, now, follow, events, by="follow")
     elif opens and not book[B.OPEN] and not stop:
         for npc_id, row in reversed(did):  # the one they did something for or against last
-            if _begin(book, now, npc_id, events, by="deed", ids=set(row["ids"])):
+            if row["side"] and _begin(book, now, npc_id, events, by="deed", ids=set(row["ids"])):
                 break
     if book[B.OPEN] and int(book[B.OPEN]["chapters"][-1]["day"]) != day:
         story, end = C.next_chapter(book[B.OPEN], after, day)

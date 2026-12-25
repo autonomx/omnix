@@ -210,9 +210,10 @@ describe('RpgNarrativeTabs bestiary', () => {
   it('shows each kind met as the hero knows it, and a weakness only once learned', () => {
     const bestiary = buildBestiary({ bestiary: [
       { id: 'creature:wolf', name: 'Wolf', kind: 'beast', regions: ['Vale'], terrains: ['forest'], ranks: ['young', 'elder'],
+        grounds: 'The forest now; in winter, the fields',
         met: 3, beaten: 2, weakness: '', resisted: ['silver'], drops: ['Wolf Pelt'] },
       { id: 'creature:wight', name: 'Glass Wight', kind: 'undead', regions: [], terrains: [], ranks: ['normal'],
-        met: 1, beaten: 0, weakness: 'fire', resisted: [], drops: [] },
+        met: 1, beaten: 0, weakness: 'fire', habit: 'keep_away', resisted: [], drops: [] },
       { name: 'No id' },
     ] });
     renderWithProviders(
@@ -224,10 +225,14 @@ describe('RpgNarrativeTabs bestiary', () => {
     expect(within(wolf).getByText('3 times, beaten 2 times')).toBeInTheDocument();
     expect(within(wolf).getByText('Vale, forest')).toBeInTheDocument();
     expect(within(wolf).getByText('young, elder')).toBeInTheDocument();
+    expect(within(wolf).getByText('The forest now; in winter, the fields')).toBeInTheDocument();
     expect(within(wolf).getByText('Not yet learned')).toBeInTheDocument();
     expect(within(wolf).getByText('Wolf Pelt')).toBeInTheDocument();
+    expect(within(wolf).queryByText('How it fights')).not.toBeInTheDocument();
     const wight = within(panel).getByRole('heading', { name: 'Glass Wight' }).closest('article') as HTMLElement;
     expect(within(wight).getByText('fire')).toBeInTheDocument();
+    expect(within(wight).getByText('Keeps its distance')).toBeInTheDocument();
+    expect(within(wight).queryByText('Through the year')).not.toBeInTheDocument();
     expect(within(panel).getAllByRole('article')).toHaveLength(2);
   });
 

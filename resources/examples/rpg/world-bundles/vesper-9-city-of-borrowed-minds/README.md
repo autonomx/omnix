@@ -12,7 +12,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/vesper-9-city-of-borrowed-minds.omnix-world.zip`
 
-Bundle SHA-256: `ad132f3dee42841380145426177386ec1a4d3124022137a3e353dfe011ba95fd`
+Bundle SHA-256: `d93eee92c8752b343394e84159af6c34e8f686df0e07cfaa5810f69bdf399bff`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:vesper-9-city-of-borrowed-minds`, or provide another ID to create a clone.
 
@@ -35,7 +35,7 @@ Three files beside the catalogue are applied when the bundle is built (`material
   Stack 77. Halden Ferris, hearing officer of the Continuity Window at Black Rain Station, judges the cases of its watch.
 - `map-atlas.json`: what each place is on the map (a town, a building in it, a site, a venue) and how its regions lie. The five settlements of the economy exist because this file says so.
 - `play-sections.json`: how the world plays, as the world editor's draft, which publishing writes into the revision.
-  Today, its economy (Pell's goods, Dex's bunks and noodles, Brother Static's repairs and Tamsin Rho's news) and the
+  Today, its economy (Pell's goods, Dex's bunks and noodles, Brother Static's repairs, the shared bunks at the station, the docks and the Undertone, and Tamsin Rho's news) and the
   steps of every quest: A Clean Signal, and the six contracts (Contract Zero, Borrowed Face, The Last Honest Backup,
   Strikebreaker Protocol, The City Beneath the Tide, Choir in the Static), each its lore's objectives as steps (reach
   a place, talk to someone, pass a check) with its choice as branches that leave a world fact. Without steps a
@@ -87,11 +87,15 @@ a box at Slip Nine. Tamsin Rho, Dex Marlowe and Oda Brandt have something to say
 
 All of this (2026-12-22, the old story 2026-12-24) is Claude's, and waits for the owner's review.
 
-Whom its people know, what they can do and what they want from life (social-life.md, section 3; npc-lives.md, sections 3 and 4). `lore-additions.json`'s `amend` gives thirteen pairs their ties, each side its own word and warmth, and four people their trades: Brother Static and Dr. Selene Kade master healers, Dex Marlowe able in cooking, Ines Okoro in guarding. `play-sections.json` marks three goals as wishes: Brother Static would teach somebody to mend a body, Ines Okoro would learn enough medicine to keep a client alive, and Pell Sato would show somebody how to run a counter. Nobody else has one: their goals are the story's, or they hold an office, run gigs or keep the watch, which the rules leave alone. Every line rests on what the lore says openly, never on a hidden truth (what Dr. Kade is to Mara, or Tamsin's suspicion about Ilya). All of it is Claude's, and waits for the owner's review.
+Whom its people know, what they can do and what they want from life (social-life.md, section 3; npc-lives.md, sections 3 and 4). `lore-additions.json`'s `amend` gives thirteen pairs their ties, each side its own word and warmth, and four people their trades: Brother Static and Dr. Selene Kade master healers, Dex Marlowe able in cooking, Ines Okoro in guarding. `play-sections.json` marks five goals as wishes: Brother Static would teach somebody to mend a body, Ines Okoro would learn enough medicine to keep a client alive, Pell Sato would show somebody how to run a counter, Wil Tarrow would learn to mend people after seeing what was done to Lomax, and Sefa Hask would learn to mend machines, since she will not go back up to run them (the last two chosen by the owner, 2026-12-24). Nobody else has one: their goals are the story's, or they hold an office, run gigs or keep the watch, which the rules leave alone. Every line rests on what the lore says openly, never on a hidden truth (what Dr. Kade is to Mara, or Tamsin's suspicion about Ilya). All of it is Claude's, and waits for the owner's review.
 
 What makes its people ill (disease-and-medicine.md, section 13). `play-sections.json`'s `illnesses` names drift flu, condenser lung, canal gut, the Sump Rot and septic wounds. `lore-additions.json` adds one crisis, the Sump Rot, in the Sump Levels: a sickness that breaks out in a settlement there once it grows bad enough. Brother Static and Dr. Selene Kade treat the sick (`heals`), and every bloc has a leaning on sickness, which decides whether its council shuts a stricken district. No creature here carries an illness in its bite. All of it is Claude's, and waits for the owner's review.
 
 What its people make (professions.md; `professions` in `play-sections.json`, the things and what people teach in `lore-additions.json`): medtech and fabrication, the city's words for healing and smithing, can each be followed to a master's piece. Selene Kade now sells stims and clinic ampoules at the Halcyon clinic, rents its table and teaches her Second Pulse; Brother Static teaches the Coldfeed Pistol. Metal, timber and salvage come from Tidebreak Docks, scrap from Black Rain Station. The three things, the recipes, prices and what the ground bears are Claude's, and wait for the owner's review.
+
+What its people play (leisure.md, section 6; `games` in `play-sections.json`, each festival's `contest` in its `belief`): static, which is chance; quorum, a game of wits; and deck running, which is quickness. The undercity runs the decks at the Lantern Drift, and the spires sit down to quorum at the Founders' Gala. The games and contests are Claude's, and wait for the owner's review.
+
+How its creatures fight on the squares (fight-tactics.md, sections 6 and 9; `play-sections.json`'s `bestiary`): a Cerberus Squad works round its target and turns on whoever hurt one of its three; Glass Wasps are quick and come from two sides; a Pale Choir Drone is two squares wide, slow, and holds the ground it patrols; the Nullborn hold theirs too; collectors and the Echo-Sick come straight on. All of it is Claude's, and waits for the owner's review.
 
 ## Included content
 

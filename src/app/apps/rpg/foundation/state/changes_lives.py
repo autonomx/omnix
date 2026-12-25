@@ -238,12 +238,36 @@ class PrivateHeard(_Change):
     day: int = Field(ge=0)
 
 
+class PeaceMoved(_Change):
+    """What the hero did, or what became of it, between two people at odds (life-stories-next.md, section 4). ``row`` is
+    all that is kept of the two from here on (``social_book``), nothing when nothing is. ``over`` names what stands
+    between them: open quarrels, and wishes for peace or to be forgiven. ``turn``: ``ready`` or ``refused``, whoever
+    was spoken to (``other_id``) for ``npc_id``; ``named``, an hour for the two; ``goes_on``, one of them couldn't come;
+    ``missed``, the hero didn't; ``mended`` or ``worse``, how it went; ``lapsed``, no hour was named; ``broken`` by the
+    hero's own doing since; ``over``, nothing of it stands any more, and ``soured``, another go-between made it worse;
+    ``held`` and ``runs``, the days that wait for that go-between; ``sided`` with ``npc_id``; ``passed`` on to
+    ``other_id`` what ``npc_id`` said, and ``came_out``, that they know; ``forgotten``, what counts no longer. Never
+    sent: the turn's lines tell the hero what they see of it."""
+
+    type: Literal["peace_moved"] = "peace_moved"
+    npc_id: str = Field(min_length=1)
+    other_id: str = Field(min_length=1)
+    turn: Literal["ready", "refused", "named", "goes_on", "missed", "mended", "worse", "lapsed", "broken", "over",
+                  "soured", "held", "runs", "sided", "passed", "came_out", "forgotten"]
+    over: list[str] = Field(default_factory=list)
+    row: dict[str, Any] = Field(default_factory=dict)
+    day: int = Field(ge=0)
+
+
 class AspirationMoved(_Change):
     """Someone's aspiration taken up, acted on, changed, set aside, taken up again, reached, given up or left
     unfulfilled; a way that failed (``tried``) or the days of better work done (``worked``) (npc-lives.md, sections 2
     and 6). ``id`` is the aspiration's: a new one takes the row and the old goes into its past. ``settlement`` marks a
     turn in that settlement's life (section 5); the turns ``paused`` and ``unpaused`` stop its clocks for a settled
-    life and move them on by the days between (life-stories.md, Q-996, Q-1002); ``replaces`` names a dead person's row dropped for room; ``keep_past``
+    life and move them on by the days between (life-stories.md, Q-996, Q-1002). ``step`` is what a step of it was about
+    (life-stories-next.md, section 3): ``with`` whom, the ``need``, the ``trouble`` that came first, the ``undertaking``
+    or ``lesson`` it came of, ``due``, the day of an answer, and ``hero`` when it was their doing; ``since``, the day it
+    began, for a step that is the first thing written of a wish they began the campaign with. ``replaces`` names a dead person's row dropped for room; ``keep_past``
     is 6 for someone the hero has met, else 1. Never sent."""
 
     type: Literal["aspiration_moved"] = "aspiration_moved"
@@ -261,6 +285,8 @@ class AspirationMoved(_Change):
     settlement: str = ""
     replaces: str = ""
     keep_past: int = Field(default=6, ge=1, le=6)
+    step: dict[str, Any] = Field(default_factory=dict)
+    since: int | None = Field(default=None, ge=0)
     day: int = Field(ge=0)
 
 
@@ -279,7 +305,7 @@ class TradeLevelMoved(_Change):
 
 class LessonsAgreed(_Change):
     """A teacher and a pupil agreed (npc-lives.md, section 4): ``lesson`` is ``{"id", "teacher", "pupil", "trade",
-    "at", "hour", "weekdays", "since", "undertaking"}``. Never sent."""
+    "at", "hour", "weekdays", "since", "undertaking"}``, with ``way`` when the pupil travels to it. Never sent."""
 
     type: Literal["lessons_agreed"] = "lessons_agreed"
     lesson: dict[str, Any] = Field(default_factory=dict)
@@ -306,13 +332,14 @@ class LessonsEnded(_Change):
 
 class AspirationLearned(_Change):
     """The hero learned what someone wants from life (npc-lives.md, section 8): ``how`` told (by them) or heard (from
-    ``source``). The only one of the aspirations' changes a turn's report carries."""
+    ``source``); or, ``step``, how it goes on, up to that step of it (life-stories-next.md, section 3). The only one of the aspirations' changes a turn's report carries."""
 
     type: Literal["aspiration_learned"] = "aspiration_learned"
     npc_id: str = Field(min_length=1)
     aspiration_id: str = Field(min_length=1)
     how: str = "told"
     source: str = ""
+    step: int = Field(default=0, ge=0)
     day: int = Field(ge=0)
 
 
@@ -352,8 +379,9 @@ class LifeStoriesKept(_Change):
 class LifeStoryTold(_Change):
     """A chapter of a life story written (life-stories.md, section 4, *Telling it*): its title and text, with the one
     sentence that says what the story is about when it changed, the person's own goal it turns on (once a story) and
-    which of the open things it turns on. ``failed`` for a try that came to nothing: what was written was refused, or no
-    model answered. Never sent: the card shows it."""
+    which of the open things it turns on. ``missing`` are the questions a last chapter leaves without an answer, taken so
+    after enough tries. ``failed`` for a try that came to nothing: what was written was refused, or no model answered.
+    Never sent: the card shows it."""
 
     type: Literal["life_story_told"] = "life_story_told"
     story_id: str = Field(min_length=1)
@@ -364,6 +392,7 @@ class LifeStoryTold(_Change):
     goal: str = ""
     lead: str = ""
     failed: Literal["", "refused", "unreached"] = ""
+    missing: list[str] = Field(default_factory=list)
     day: int = Field(ge=0)
 
 

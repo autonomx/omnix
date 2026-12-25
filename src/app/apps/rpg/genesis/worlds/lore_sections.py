@@ -125,15 +125,17 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
         # Their kin, birth and age (family.md, 14), as the editor writes them: checked at publication.
         **({"kin": [dict(row) for row in entity["kin"] if isinstance(row, Mapping)]}
            if isinstance(entity.get("kin"), list) else {}),
-        **{key: entity[key] for key in ("age_band", "stage") if clean_text(entity.get(key))},
+        **{key: entity[key] for key in ("age_band", "stage", "pronouns") if clean_text(entity.get(key))},
         # Whom they know and how they feel about them (social-life.md, 3), and what they can do (npc-lives.md, 5), as
         # the editor writes them: checked the same.
         # And the debts between them (life-stories.md, 5).
         **{key: [dict(row) for row in entity[key] if isinstance(row, Mapping)] for key in ("ties", "trades", "owes")
            if isinstance(entity.get(key), list)},
         **({"born": dict(entity["born"])} if isinstance(entity.get("born"), Mapping) else {}),
-        # The powers they have or teach, and how they stand to harm (powers.md, 4, 7 and 9), as the editor writes them.
-        **{key: entity[key] for key in ("power_user", "harm", "teaches_powers", "teaches_patterns") if entity.get(key)},
+        # The powers they have or teach, how they stand to harm (powers.md, 4, 7 and 9), as the editor writes them, and
+        # how they like to stand in a fight (fight-tactics.md, 6).
+        **{key: entity[key] for key in ("power_user", "harm", "teaches_powers", "teaches_patterns", "moves")
+           if entity.get(key)},
     }
 
 
@@ -149,10 +151,13 @@ def _region(entity: Mapping[str, Any]) -> dict[str, Any]:
 
 
 # What World Forge's threats choose from the game's closed lists (enemies.md, 14), as a creature row names them;
-# the play sections check each against its list.
-_CREATURE_CHOICES = (("creature_kind", "kind"), ("archetype", "archetype"), ("company", "group"), ("fights_by", "behaviour"),
-                     ("terrain", "terrain"), ("site_kind", "site_kind"), ("how_common", "how_common"),
-                     ("master_of", "master_of"), ("lair_place_id", "lair"), ("carries", "carries"))
+# ``published_bestiary.lore_choices`` checks each against its list. None has the name of a play field: publishing play
+# takes those off every creature's lore, and the word would go with them (fight-tactics.md, 13).
+_CREATURE_CHOICES = (("creature_kind", "creature_kind"), ("archetype", "creature_archetype"),
+                     ("company", "creature_company"), ("fights_by", "creature_behaviour"),
+                     ("fights_from", "fights_from"), ("build", "build"), ("pace_word", "pace_word"), ("terrain", "terrain"), ("site_kind", "site_kind"), ("how_common", "how_common"),
+                     ("master_of", "master_of"), ("lair_place_id", "lair"), ("carries", "carries"),
+                     ("away_season", "away_season"), ("away_terrain", "away_terrain"))
 
 
 def _creature(entity: Mapping[str, Any]) -> dict[str, Any]:
@@ -194,6 +199,8 @@ def _item(entity: Mapping[str, Any]) -> dict[str, Any]:
             # What hides who somebody is (stealth-and-intrigue.md, 4): a hood, or the dress of a group or a trade.
             **({"covers": True} if entity.get("covers") is True else {}),
             **({"passes_for": passes} if (passes := clean_text(entity.get("passes_for"))) else {}),
+            # What food is made of, for an animal (living-nature.md, 5.3).
+            **({"food_of": food_of} if (food_of := clean_text(entity.get("food_of"))) else {}),
             # The powers a writing holds (powers.md, 9).
             **({"teaches_powers": entity["teaches_powers"]} if entity.get("teaches_powers") else {}),
             # The makings a writing holds (professions.md, 4.2).
@@ -305,7 +312,7 @@ def forge_kin(rows: list[dict[str, Any]], entities: list[Mapping[str, Any]]) -> 
 
 
 # What a place entity's author may say of how it plays, carried to its row as written.
-_PLACE_CHOICES = ("habitat_terrain", "site_kind", "aliases", "environment", "strongbox", "owner_id", "access")
+_PLACE_CHOICES = ("habitat_terrain", "site_kind", "aliases", "environment", "strongbox", "downstream", "owner_id", "access")
 
 
 def lore_location_rows(canon: Mapping[str, Any], topology: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -334,6 +341,8 @@ def lore_location_rows(canon: Mapping[str, Any], topology: Mapping[str, Any]) ->
             filled["callers"] = _texts(entity["callers"])
         # What the place's author chose for it (enemies.md, 1 and 4; undertakings.md, 6): the launch checks each.
         chosen = {key: entity[key] for key in _PLACE_CHOICES if entity.get(key) and not row.get(key)}
+        if isinstance(entity.get("floods"), bool) and "floods" not in row:  # no is an answer too (living-nature.md, 4.1)
+            chosen["floods"] = entity["floods"]
         if clean_text(row.get("id")):
             rows.append(_with_finds({**row, **filled, **chosen}, finds.get(clean_text(row["id"]), ())))
     return rows

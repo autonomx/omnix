@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { PersonBadge } from './figures/PersonBadge';
 import { entryNamed, useRpgLoreLinks } from './rpgLoreLinks';
+import { RpgAnimalCard } from './RpgAnimalCard';
+import type { RpgAnimalPreview } from './rpgAnimal';
 import type { RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonHerePreview } from './rpgUiTypes';
 
 const RPG_PARTY_CAPACITY = 4;
@@ -27,6 +29,9 @@ function PeopleSection({ children, title }: { children: ReactNode; title: string
 }
 
 interface RpgWorldPeopleProps {
+  /** The animal that follows the hero (living-nature.md, 8). */
+  animal?: RpgAnimalPreview;
+  onCardAction?: (command: string, card: Record<string, unknown>) => void;
   npcRelationships: RpgNpcRelationshipPreview[];
   onSelectCommand: (command: string) => void;
   partyMembers: RpgPartyMemberPreview[];
@@ -34,7 +39,7 @@ interface RpgWorldPeopleProps {
 }
 
 /** The people of the World panel: who is here, who travels with the hero and whom they know. Each opens who they are. */
-export function RpgWorldPeople({ npcRelationships, onSelectCommand, partyMembers, peopleHere }: RpgWorldPeopleProps) {
+export function RpgWorldPeople({ animal, npcRelationships, onCardAction, onSelectCommand, partyMembers, peopleHere }: RpgWorldPeopleProps) {
   const others = peopleHere.filter((person) => !partyMembers.some((member) => member.npcId === person.id));
   return (
     <>
@@ -64,6 +69,7 @@ export function RpgWorldPeople({ npcRelationships, onSelectCommand, partyMembers
               </div>
             </article>
           ))}
+          {animal ? <RpgAnimalCard animal={animal} onCardAction={onCardAction} onSelectCommand={onSelectCommand} /> : null}
         </div>
         <button
           className="rpg-secondary-button"

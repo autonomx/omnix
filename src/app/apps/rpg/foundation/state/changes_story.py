@@ -258,7 +258,8 @@ class EcologyAdvanced(_Change):
     definition, name and encounter), a champion's name now used (``name_used``, of ``definition_id``), a region made
     calm by its master's fall (``calm``: ``region``, ``until``, ``master``), and what the hero saw of each kind
     (``bestiary``: definition id -> a note of ``met`` (a count), ``rank``, ``region``, ``terrain``, ``beaten`` (a
-    count), ``drops`` (names), ``learned`` (its weakness) and ``resisted`` (materials), each added to what is kept)."""
+    count), ``drops`` (names), ``learned`` (its weakness), ``habit`` (how it fights) and ``resisted`` (materials), each
+    added to what is kept)."""
 
     type: Literal["ecology_advanced"] = "ecology_advanced"
     last_champion: dict[str, Any] = Field(default_factory=dict)

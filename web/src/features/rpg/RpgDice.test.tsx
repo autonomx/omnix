@@ -32,6 +32,23 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('a throw against somebody else (leisure.md)', () => {
+  const GAME: RpgDiceRollPreview = { label: 'Hazard · Hollis', low: 2, high: 12, natural: 9, bonus: 2, total: 11, against: 8,
+    against_label: 'Hollis', result: 'success', chosen: true, contested: true };
+
+  it('is two six-sided dice, and is won or lost', () => {
+    expect(diceLine(GAME)).toContain(', won');
+    expect(diceLine({ ...GAME, result: 'failure' })).toContain(', lost');
+    expect(diceLine(SNEAK)).toContain(', failure');
+  });
+
+  it('is offered without what is thrown against it', () => {
+    renderWithProviders(<RpgRollOfferCard offer={{ ...OFFER, command: 'I play dice.', label: 'Hazard', low: 2, high: 12, against: null, against_label: '', contested: true }} onRoll={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Roll 2d6' })).toBeInTheDocument();
+    expect(screen.queryByText('Difficulty')).toBeNull();
+  });
+});
+
 describe('the dice settings (Q-127)', () => {
   it('are on until turned off, and kept on the device', () => {
     expect(rpgClickToRoll()).toBe(true);
@@ -129,6 +146,14 @@ describe('the dice on the turn (Q-123, Q-125)', () => {
     expect(entries[0].dice).toEqual([SNEAK]);
     expect(diceLine(SNEAK)).toBe('Sneak: rolled 8, plus 1, 9 against 10, failure');
     expect(diceLine({ ...SNEAK, label: 'Initiative', bonus: 0, total: 8, against: null, result: '' })).toBe('Initiative: rolled 8');
+  });
+
+  it('say what a perk did to the roll, aloud too', () => {
+    const helped = { ...SNEAK, result: 'cost', notes: ['Read the Room: turned a failure into a success at a cost'] };
+    expect(diceLine(helped)).toBe(
+      'Sneak: rolled 8, plus 1, 9 against 10, cost, Read the Room: turned a failure into a success at a cost');
+    renderWithProviders(<RpgDiceTray id="t:perk" dice={[helped]} animate={false} />);
+    expect(screen.getAllByText(/Read the Room: turned a failure/).length).toBeGreaterThan(0);
   });
 
   it('name what the bonus is made of, leaving out what adds nothing', () => {

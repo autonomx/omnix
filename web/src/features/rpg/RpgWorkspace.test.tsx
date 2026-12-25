@@ -13,8 +13,7 @@ function sessionField() {
   return document.querySelector('input[name="sessionId"]');
 }
 
-function renderRpg() {
-  const queryClient = createTestQueryClient();
+function renderRpg(queryClient = createTestQueryClient()) {
   const module = omnixModules.find((entry) => entry.id === 'rpg');
 
   if (!module) {
@@ -274,7 +273,10 @@ describe('RpgWorkspace', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    renderRpg();
+    const queryClient = createTestQueryClient();
+    const games = ['feature', 'rpg', 'games', 'rpg-session-1']; // an open games menu: its cards are of the turn it was read in
+    queryClient.setQueryData(games, { people: [] });
+    renderRpg(queryClient);
 
     expect(await screen.findByRole('heading', { name: 'Your turn' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'rpg_checkpoint / rpg' })).not.toBeInTheDocument(); // a developer panel
@@ -284,6 +286,7 @@ describe('RpgWorkspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Submit RPG turn' }));
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Submit RPG turn' })).toBeEnabled());
+    await waitFor(() => expect(queryClient.getQueryState(games)?.isInvalidated).toBe(true));
     // Players never see job ids; Developer tools shows them.
     expect(screen.queryByText(/job:rpg/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'More' }));

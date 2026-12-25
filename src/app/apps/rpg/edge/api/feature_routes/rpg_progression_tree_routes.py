@@ -16,7 +16,7 @@ _ROUTE_SENTINEL = "_omnix_rpg_progression_tree_routes_registered"
 
 class RpgWorldProgressionTreeResponse(BaseModel):
     """The world's adopted tree, the draft waiting for its author (with what the checker still finds wrong), and the
-    generic tree a world without its own plays."""
+    generic tree a world without its own plays, with what each kind of perk does (its plain form and its stronger one)."""
 
     model_config = ConfigDict(extra="allow")
 
@@ -25,6 +25,7 @@ class RpgWorldProgressionTreeResponse(BaseModel):
     adopted: dict[str, Any] | None
     proposal: dict[str, Any] | None
     generic: dict[str, Any]
+    perks: dict[str, dict[str, str]]
 
 
 def _call(call: Any) -> dict[str, Any]:

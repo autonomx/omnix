@@ -87,14 +87,16 @@ def nourishment(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[
 
 
 def eaten(simulation: Mapping[str, Any], fed: Mapping[str, Any], *, now: int, roll_key: str,
-          by: str = "") -> tuple[list[Any], str]:
+          by: str = "", what: tuple[str, str] = ("", "")) -> tuple[list[Any], str]:
     """Eating or drinking what ``nourishment`` said, as changes, and how it went: the need eased, a good or fine meal's
     well-fed effect, a seeded chance of sickness from spoiled food or foul water. ``by``: how the hero ate (``act``,
-    ``counter``, ``pack``), marked on a hunger-easing change only, a drink carrying none (belief-and-culture.md, 6)."""
+    ``counter``, ``pack``), marked on a hunger-easing change only, a drink carrying none (belief-and-culture.md, 6), as
+    is ``what`` was eaten, its id and its name."""
     from app.apps.rpg.foundation.state.changes import NeedsChanged
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
 
-    marks = {"by": by if fed["need"] == "hunger" else "", "goods": str(fed.get("goods") or "")}
+    marks = {"by": by, "food_id": what[0], "food": what[1]} if fed["need"] == "hunger" else {}
+    marks["goods"] = str(fed.get("goods") or "")
     changes: list[Any] = [NeedsChanged.model_validate({fed["need"]: -int(fed["points"]), **marks})]
     said = ""
     if fed["need"] == "hunger" and fed["quality"] in ("good", "fine"):
@@ -143,12 +145,18 @@ def filled(simulation: Mapping[str, Any], *, quality: str = "clean", draughts: i
     return [WaterskinChanged(draughts=now_held, quality=mixed)]
 
 
-def _expected_rise(simulation: Mapping[str, Any], need: str, minutes: int, activity: str) -> int:
+# A member with the hero eats and drinks before they are hungry: from here on, and they drink down to the second. At the
+# warning itself, each sip came with its own complaint, and a turn's ten minutes had them over it again.
+MEMBER_EATS_AT = 50
+MEMBER_DRINKS_TO = 25
+
+
+def expected_rise(simulation: Mapping[str, Any], need: str, minutes: int, activity: str) -> int:
     rate = RATES.get(activity, RATES["awake"])[need]
     return rate * minutes * _setting(simulation, need) // 600_000
 
 
-def _edible(simulation: Mapping[str, Any], need: str) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+def edible(simulation: Mapping[str, Any], need: str) -> list[tuple[dict[str, Any], dict[str, Any]]]:
     """What the pack holds that eases ``need`` (never a quest item, never spoiled), in the order a journey uses it:
     lowest quality first, fine last, smaller before larger."""
     from app.apps.rpg.foundation.state import access as _sections
@@ -165,13 +173,12 @@ def _edible(simulation: Mapping[str, Any], need: str) -> list[tuple[dict[str, An
 
 
 def provisions(simulation: Mapping[str, Any], *, minutes: int, activity: str, now: int,
-               roll_key: str, hero: bool = True, fed_members: list[tuple[str, str]] | None = None,
-               member_activities: Mapping[str, str] | None = None) -> tuple[list[Any], dict[str, int]]:
+               roll_key: str, hero: bool = True, member_activities: Mapping[str, str] | None = None) -> tuple[list[Any], dict[str, int]]:
     """On a journey (needs.md): before a stretch of ``minutes``, the hero eats and drinks from the pack only as much as
     keeps each need's projected value at its end below warning, as far as the pack allows; the waterskin before cups.
-    The members with the hero then do the same (party.md, 4); with ``hero`` False, only they do (a turn's time in
-    town, where the hero eats by choice), each meal added to ``fed_members`` as (who, what). The changes, and what was
-    eaten and drunk by name."""
+    The members with the hero then do the same (party.md, 4), sooner than the hero (``MEMBER_EATS_AT``); with ``hero``
+    False, only they do (a turn's time in town, where the hero eats by choice). The changes, and what was eaten and drunk
+    by name."""
     from app.apps.rpg.foundation.state.access import world_model_of
     from app.apps.rpg.foundation.state.changes import ItemRemoved, MemberNeedsChanged, WaterskinChanged
     from app.apps.rpg.foundation.state.reducer import reduce
@@ -191,7 +198,7 @@ def provisions(simulation: Mapping[str, Any], *, minutes: int, activity: str, no
             continue  # a fasting hero eats nothing inside the fast's day, and still drinks (belief-and-culture.md, 6.2)
         for _ in range(20):  # a stretch is at most a few hours: a handful of meals at most
             sim = {**simulation, **simulation_state_of(document)}
-            if body_of(sim)[need] + _expected_rise(sim, need, minutes, activity) < NEED_WARNING_AT:
+            if body_of(sim)[need] + expected_rise(sim, need, minutes, activity) < NEED_WARNING_AT:
                 break
             draught = waterskin_draught(sim) if need == "thirst" else {}
             if draught:
@@ -199,7 +206,7 @@ def provisions(simulation: Mapping[str, Any], *, minutes: int, activity: str, no
                 taken: list[Any] = [WaterskinChanged(draughts=skin["draughts"] - 1, quality=skin["quality"])]
                 fed, name = draught, "waterskin"
             else:
-                choice = _edible(sim, need)
+                choice = edible(sim, need)
                 if not choice:
                     break
                 item, fed = choice[0]
@@ -212,21 +219,24 @@ def provisions(simulation: Mapping[str, Any], *, minutes: int, activity: str, no
             used[name] = used.get(name, 0) + 1
     # Then each member with the hero eats and drinks from the same pack by the same rule (party.md, 4), after the
     # hero: food that keeps their needs below warning, the waterskin before cups. No well-fed meal or sickness.
-    for npc_id, member_name, _needs in member_bodies(simulation):
+    for npc_id, _name, _needs in member_bodies(simulation):
         for need in WITHOUT:
+            until = MEMBER_EATS_AT
             for _ in range(20):
                 sim = {**simulation, **simulation_state_of(document)}
                 now_needs = next((body for body_id, _n, body in member_bodies(sim) if body_id == npc_id), {})
                 own = _member_activity(activity, npc_id, member_activities)
-                if not now_needs or now_needs[need] + _expected_rise(sim, need, minutes, own) < NEED_WARNING_AT:
+                if (not now_needs or not now_needs[need]
+                        or now_needs[need] + expected_rise(sim, need, minutes, own) + 1 < until):  # the rise rounds up
                     break
+                until = MEMBER_DRINKS_TO if need == "thirst" else until
                 draught = waterskin_draught(sim) if need == "thirst" else {}
                 if draught:
                     skin = body_of(sim)["waterskin"]
                     taken = [WaterskinChanged(draughts=skin["draughts"] - 1, quality=skin["quality"])]
                     fed, name = draught, "waterskin"
                 else:
-                    choice = _edible(sim, need)
+                    choice = edible(sim, need)
                     if not choice:
                         break
                     item, fed = choice[0]
@@ -237,8 +247,6 @@ def provisions(simulation: Mapping[str, Any], *, minutes: int, activity: str, no
                 owned = True
                 changes += [*taken, *eased]
                 used[name] = used.get(name, 0) + 1
-                if fed_members is not None:
-                    fed_members.append((member_name, name))
     return changes, used
 
 
@@ -334,20 +342,21 @@ def _drunk_deep(simulation: Mapping[str, Any], *, now: int, turn_key: str) -> li
                               "ml": SIZES_ML["draught"] * draughts}, now=now, roll_key=turn_key)[0]
 
 
-def _members_drink(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
-    """The thirsty members with the hero drink their fill beside them where water is free (party.md, 4): one stood
-    parched at the well the hero had drunk from."""
+def members_drink(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
+    """The members with the hero drink their fill beside them where water is free (party.md, 4), thirsty or not: one stood
+    parched at the well the hero had drunk from, and one a little short of thirsty left it and started on the waterskin."""
     from app.apps.rpg.foundation.state.changes import MemberNeedsChanged
+    from app.apps.rpg.rules.wording import listed
 
-    thirsty = [(npc_id, name, needs["thirst"]) for npc_id, name, needs in member_bodies(simulation)
-               if needs["thirst"] >= NEED_WARNING_AT]
+    thirsty = [(npc_id, name, needs["thirst"]) for npc_id, name, needs in member_bodies(simulation) if needs["thirst"]]
+    names = [name for _id, name, _t in thirsty]
     return ([MemberNeedsChanged.model_validate({"npc_id": npc_id, "thirst": -thirst}) for npc_id, _n, thirst in thirsty],
-            [f"{name} drinks their fill too." for _id, name, _t in thirsty])
+            [f"{listed(names)} {'drink' if len(names) > 1 else 'drinks'} their fill too."] if names else [])
 
 
 def _nothing_eaten(simulation: Mapping[str, Any]) -> list[str]:
     """Why an eating line fed no one: "I eat a meal", at seven with no stall open, was told of mines and forests."""
-    if food := _edible(simulation, "hunger"):
+    if food := edible(simulation, "hunger"):
         return [f"You carry food: {', '.join(str(item.get('name') or 'food') for item, _ in food[:4])}. Say which you eat."]
     from app.apps.rpg.rules.economy.trade import wares_here
 
@@ -388,11 +397,11 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
             return Provisioned(lines=["There is no water here to fill from; you would have to search for it."
                                       if water_how else "There is no water to be had in here."], refused=True)
         thirsty = body_of(simulation)["thirst"] >= NEED_WARNING_AT
+        members, who = members_drink(simulation)
         if not has_skin:
-            return Provisioned(_drunk_deep(simulation, now=now, turn_key=turn_key),
-                               ["You have no waterskin; you drink your fill here."], minutes=FILL_MINUTES)
+            return Provisioned([*_drunk_deep(simulation, now=now, turn_key=turn_key), *members],
+                               ["You have no waterskin; you drink your fill here.", *who], minutes=FILL_MINUTES)
         topped = filled(simulation, quality=water)
-        members, who = _members_drink(simulation)
         if not topped and not thirsty and not members:
             return Provisioned(lines=["You aren't thirsty, and your waterskin is already full."], refused=True)
         drunk = _drunk_deep(simulation, now=now, turn_key=turn_key) if thirsty else []
@@ -414,10 +423,12 @@ def provision(simulation: Mapping[str, Any], how: str, *, turn_key: str, now: in
         return Provisioned(lines=[f"You have searched this place for {kind} already today; there is no more to find "
                                   "until tomorrow."], refused=True)
     target = DIFFICULTIES[difficulty] + check_shift(simulation)
-    if kind == "food":  # the season and the recent rain (weather-and-seasons.md, 2.3); Off: none
+    if kind == "food":  # the season and the recent rain (weather-and-seasons.md, 2.3; Off: none), and burnt ground
         from app.apps.rpg.rules import weather
+        from app.apps.rpg.rules.nature import burnt
 
         target = weather.forage(simulation, weather.here(simulation, here, now)).of(target)
+        target += burnt.forage(simulation, here, now)
     from app.apps.rpg.rules import rolls
 
     natural = rolls.d20(f"forage.{kind}|{turn_key}|{here}").natural

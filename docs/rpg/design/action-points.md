@@ -387,9 +387,9 @@ edge can't, so **defending stays a number** and comes off that list.
   beast written as a heavy strike for 5, a claw for 3 and a bite for 2 makes the heavy strike and claws once with 8
   points. If the way cost it 4, it only claws. So it is the same each time, the author decides, and no foe works out
   the worst it could do. **Blows made early are chosen the same way.**
-- **A creature's attacks are all blows or all shots, for now,** and the check refuses a mixture. A beast that bites once
-  and then spits would otherwise do its worst from afar, where the check on its whole turn hadn't looked. One that does
-  both belongs to the plan on how creatures fight.
+- **A creature's attacks were all blows or all shots at first,** and the check refused a mixture. Since each attack says
+  which it is, a creature may have both, and the check on its whole turn counts whatever it can pay for
+  ([fight-tactics.md](fight-tactics.md), 10 and 13).
 - **A creature's numbers are what that attack does, as written.** The price's share is for weapons, whose numbers are
   kept for a blow of four. It is never taken of a creature's, whether its attacks are new or it names none. So there is
   one rule for creatures, and nothing that could be shared twice.

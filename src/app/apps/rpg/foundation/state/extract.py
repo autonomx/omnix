@@ -105,7 +105,9 @@ def _combat_changes(before: CampaignStateView, after: CampaignStateView) -> list
             if previous is not None and row.hp != previous.hp:
                 changes.append(CombatantHpChanged(actor_id=actor, delta=row.hp - previous.hp))
         if not now.active:
-            enemies = [row for actor, row in now.participants.items() if actor.startswith("enemy:")]
+            # Not whoever was called to fight for somebody: they go with their maker, and nobody has to beat them.
+            enemies = [row for actor, row in now.participants.items()
+                       if actor.startswith("enemy:") and not row.extensions.get("summoned_by")]
             hero = now.participants.get("player")
             if enemies and all(row.hp <= 0 for row in enemies):
                 outcome = "victory"
@@ -184,7 +186,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "skill_progressed": "player", "location_changed": "location", "presence_changed": "npcs",
     "time_advanced": "time", "turn_counted": "time", "turn_played": "time", "day_began": "time", "needs_changed": "survival",
     "needs_set": "survival", "body_clocked": "survival", "attributes_worn": "survival", "effect_gained": "survival",
-    "effect_ended": "survival", "foraged": "survival", "waterskin_changed": "survival", "maximums_changed": "player",
+    "effect_ended": "survival", "foraged": "survival", "waterskin_changed": "survival", "supplies_noted": "survival", "maximums_changed": "player",
     "quest_status_changed": "quests", "quest_archived": "quests", "quest_place_reached": "quests", "companion_joined": "party",
     "companion_left": "party", "companion_died": "party", "companion_paid": "party", "companion_wage_missed": "party",
     "companion_flagged": "party", "companion_kind_changed": "party", "party_reacted": "party",
@@ -204,7 +206,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "conflict_resolved": "family", "rebanded_told": "family", "word_passed": "family",
     "kin_news_sent": "family", "kin_learned": "family", "kin_news_named": "family", "news_heard": "family", "feud_sworn": "family", "feud_met": "family",
     "feud_ended": "family", "wed": "family", "marriage_ended": "family",
-    "marriage_asked": "family", "home_set": "family", "home_lost": "family", "household_owed": "family",
+    "marriage_asked": "family", "home_set": "family", "home_lost": "family", "help_given": "family", "household_owed": "family",
     "child_expected": "family", "child_born": "family", "lives_season": "family", "lives_expected": "family", "person_born": "family", "lives_named": "world", "person_died": "world", "hero_kin_made": "family", "family_scene": "family", "child_named": "family", "carer_set": "family", "carer_removed": "family", "carer_paid": "family", "apprenticed": "family", "expecting_home_chosen": "family", "strain_counted": "family", "stall_kept": "family", "match_made": "family", "match_declined": "family", "relation_caused": "politics", "care_changed": "family", "closeness_changed": "family",
     "milestone_reached": "family", "estate_settled": "economy", "war_moved": "politics", "hero_politics_moved": "politics",
     "dues_closed": "economy", "caravan_robbed": "economy", "caravan_spared": "economy", "licence_bought": "economy", "work_done": "economy", "contract_taken": "economy",
@@ -246,7 +248,7 @@ CHANGE_SECTIONS: dict[str, str] = {
     "hero_part_changed": "undertakings", "doubt_raised": "undertakings", "doubt_answered": "undertakings",
     "doubt_acted": "undertakings",
     "window_opened": "undertakings",
-    "tie_moved": "social", "meetings_planned": "social", "private_heard": "social",
+    "tie_moved": "social", "peace_moved": "social", "meetings_planned": "social", "private_heard": "social",
     "aspiration_moved": "aspirations", "trade_level_moved": "aspirations", "lessons_agreed": "aspirations",
     "lessons_counted": "aspirations", "lessons_ended": "aspirations", "aspiration_learned": "aspirations",
     "settlement_left": "aspirations",
@@ -255,12 +257,17 @@ CHANGE_SECTIONS: dict[str, str] = {
     **{kind: "health" for kind in ("person_fell_sick", "person_course_changed", "person_recovered", "health_noted",
                                    "treatment_given", "outbreak_began", "outbreak_spread", "outbreak_exposed",
                                    "outbreak_peopled", "outbreak_ended", "health_day_kept")},
+    "nature_event_began": "nature", "nature_event_known": "nature", "nature_event_forgotten": "nature",
+    "nature_event_changed": "nature",
+    "ground_burnt": "nature", "nature_sign_told": "nature",  # the land (living-nature.md, section 6)
+    "beast_handled": "player", "animal_joined": "player", "animal_changed": "player", "animal_left": "player",
     "home_moved": "homes", "goods_held": "homes",
     "conduct_moved": "conduct",
     **{kind: "crafts" for kind in ("trade_changed", "hands_used", "trade_left", "pattern_learned", "piece_made",
                                    "piece_taken_apart", "stand_worked", "order_marked", "trades_told")},
     **{kind: "finds" for kind in ("text_read", "piece_found", "story_known", "story_told")},
     "thing_recognized": "inventory",
+    **{kind: "leisure" for kind in ("game_played", "stake_returned", "contest_entered", "contest_resolved")},
     "guise_made": "intrigue",
     "guise_worn": "intrigue",
     "guise_dropped": "intrigue",
@@ -289,9 +296,9 @@ CHANGE_SECTIONS: dict[str, str] = {
     "regard_changed": "npcs", "affection_changed": "npcs", "romance_stage_changed": "npcs",
     "romance_ended": "npcs", "romance_scene": "npcs", "resources_changed": "player", "ability_used": "player", "ability_held": "player", "ability_ended": "player", "hotbar_changed": "player", "interaction_recorded": "interactions", "interactions_replayed": "interactions",
     "lifecycle_recorded": "interactions", "interaction_presented": "interactions",
-    "check_resolved": "player", "points_spent": "player", "points_refunded": "player",
+    "check_resolved": "player", "perk_used": "player", "points_spent": "player", "points_refunded": "player",
     "augment_installed": "player", "augment_removed": "player", "revision_restored": "meta",
-    "quest_step_completed": "quests", "quest_progressed": "quests", "pressures_moved": "world",
+    "quest_step_completed": "quests", "quest_progressed": "quests", "quest_time_held": "quests", "pressures_moved": "world",
     "local_map_entered": "location", "map_state_projected": "location",
     "entry_met": "knowledge", "fact_set": "facts", "fact_learned": "facts", "fact_claimed": "facts",
     "place_condition_changed": "place_works", "place_condition_known": "place_works",

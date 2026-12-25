@@ -8,7 +8,7 @@ import pytest
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.crafts import acts, apart, knowing, patterns, recipes, teachers, trades as T
 from app.apps.rpg.rules.interactions.gear_items import definition_id_of
-from tests.unit.rpg.crafts_world import (FINE, GRAND, KNIFE, ONE, SMITH, SWORD, balanced, forge_city, give, goods, next_day,
+from tests.unit.rpg.crafts_world import (CITY, FINE, GRAND, KNIFE, ONE, SMITH, SWORD, balanced, forge_city, give, goods, next_day,
                                          pattern, trade)
 
 PLENTY = {"metal": 40, "timber": 40}
@@ -301,3 +301,20 @@ def test_the_last_piece_a_masterpiece_would_need_is_asked_about(stealing: bool) 
     seen = knowing.known(simulation)
     asked = knowing.last_of_its_kind(simulation, seen, {FINE: 1}, "smithing")
     assert isinstance(asked, list)
+
+
+def test_what_a_ruined_shop_sold_is_no_longer_to_be_had() -> None:
+    from app.apps.rpg.foundation.state import changes as c
+    from app.apps.rpg.foundation.state.reducer import reduce
+
+    doc = forge_city(sells=(SWORD,))
+    world = doc["simulation_state"]["world_model"]
+    world["locations"]["loc:t:forge"] = {"name": "Brenna's Forge", "exits": [CITY], "services": [],
+                                         "land": {"kind": "building", "settlement": CITY}}
+    world["providers"][SMITH]["location_id"] = "loc:t:forge"
+
+    def sold(condition: str) -> bool:
+        ruin = reduce(doc, [c.PlaceConditionChanged(place_id="loc:t:forge", condition=condition, cause="fire", day=3)])[0]
+        return SWORD in knowing.known(ruin["simulation_state"], everything=True).elsewhere
+
+    assert sold("shut") and not sold("ruined")

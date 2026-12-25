@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { RpgPicturesValue } from './figures/pictures';
+import { animalOf } from './rpgAnimal';
 import { currentGoals, RpgPlayerRail } from './RpgPlayerRail';
 import { activeQuests, heroStats as previewHeroStats, partyMembers, previewHeroSummary, previewSurvival } from './rpgUiPreview';
 import { renderWithProviders } from '../../test/renderWithProviders';
@@ -112,6 +113,22 @@ describe('RpgPlayerRail', () => {
     renderWithProviders(<RpgPlayerRail {...baseRailProps} partyMembers={members} />);
     expect(screen.getByText('Dov Hale').querySelector('.rpg-person-badge svg')).not.toBeNull();
     expect(screen.getByText('Ines Okoro').querySelector('svg')).toBeNull();
+  });
+
+  it("shows the hero's animal with what it can be told, with no one else in the party too (living-nature.md, 8)", () => {
+    const onCardAction = vi.fn();
+    const card = { family: 'animal', target_id: 'animal:stay' };
+    const animal = animalOf({ animal: { name: 'Ash', kind: 'Grey Wolf', where: 'at your side', manner: 'watchful', hp: 5, max_hp: 12,
+      hurt: false, hungry: true, guards: true, orders: [{ label: 'Tell Ash to stay', command: 'I tell Ash to stay here.', card }] } });
+    renderWithProviders(<RpgPlayerRail {...baseRailProps} heroSummary={{ ...previewHeroSummary, animal }} onCardAction={onCardAction}
+      onSelectCommand={vi.fn()} partyMembers={[]} />);
+    const shown = screen.getByRole('article', { name: 'Your animal, Ash' });
+    expect(shown).toHaveTextContent('5 / 12');
+    expect(shown).toHaveTextContent('Grey Wolf · watchful');
+    expect(shown).toHaveTextContent('at your side · guards you · hungry');
+    fireEvent.click(screen.getByRole('button', { name: /Tell Ash to stay/ }));
+    expect(onCardAction).toHaveBeenCalledWith('I tell Ash to stay here.', card);
+    expect(animalOf({ animal: {} })).toBeUndefined();
   });
 
   it('shows a hireling with their wage and a companion without one (party.md, 1)', () => {

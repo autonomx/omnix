@@ -29,6 +29,8 @@ const MOST_LEANINGS = 3;
 // play. Whether they'd want to be the only one: empty is yes, the default (Q-179).
 const ROMANCE: Array<[string, string]> = [['', 'Written in play'], ['open', 'Open'], ['closed', 'Never'], ['taken', 'Has a partner']];
 const EXCLUSIVE: Array<[string, string]> = [['', 'Yes (the default)'], ['no', 'No']];
+// What food is made of (living-nature.md, 5.3): an animal eats what fits its diet, and unsaid it is a bit of both.
+const FOOD_OF: Array<[string, string]> = [['', 'A bit of both (default)'], ['meat', 'Meat or fish'], ['plants', 'Plants']];
 const ITEM_KINDS = new Set(['item', 'equipment', 'weapon', 'armor', 'gear']);
 const CHARACTER_KINDS = new Set(['npc', 'character', 'person', 'actor']);
 const PLACE_KINDS = new Set(['location', 'place', 'settlement', 'site']);
@@ -36,8 +38,9 @@ const PLACE_KINDS = new Set(['location', 'place', 'settlement', 'site']);
 // test holds to this list).
 export const PLAY_FIELDS = [
   'equipment', 'points', 'covers', 'passes_for', 'disguise_kit', 'callers', 'wards', 'location_id', 'aliases', 'group_id',
-  'recruitable', 'personal_story', 'age_band', 'kin', 'profile', 'captive', 'wanted_by', 'power_user', 'harm', 'teaches_powers',
-  'teaches_patterns', 'reads', 'clue', 'inscriptions', 'spots', 'left_by', 'hidden', 'difficulty', 'roads', 'owner_id', 'access',
+  'recruitable', 'personal_story', 'pronouns', 'age_band', 'kin', 'profile', 'captive', 'wanted_by', 'power_user', 'harm', 'teaches_powers',
+  'teaches_patterns',
+  'moves', 'food_of', 'reads', 'clue', 'inscriptions', 'spots', 'left_by', 'hidden', 'difficulty', 'roads', 'owner_id', 'access',
 ];
 
 /** What a save sends: the draft, with ``null`` for a play field the opened entity had and the draft no longer has. The
@@ -127,6 +130,12 @@ export function RpgEntityPlayFields({ entity, title, onChange }: { entity: Entit
           <span>Make-up and false hair: how many uses</span>
           <input min={1} max={20} type="number" value={entity.disguise_kit === undefined ? '' : Number(entity.disguise_kit)}
             onChange={(event) => onChange(numbered(entity, 'disguise_kit', event.currentTarget.value))} />
+        </label>
+        <label>
+          <span>As food, it is made of (for an animal)</span>
+          <select value={String(entity.food_of ?? '')} onChange={(event) => onChange(without(entity, 'food_of', event.currentTarget.value))}>
+            {FOOD_OF.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
         </label>
         <RpgItemFinds entity={entity} onChange={onChange} />
         <RpgTaughtPatterns entity={entity} onChange={onChange} />
@@ -280,6 +289,8 @@ const KIN_TIES: Array<[string, string]> = [
   ['guardian', 'their guardian'], ['ward', 'their ward'],
 ];
 const KIN_STATES: Array<[string, string]> = [['couple', 'together'], ['wed', 'married'], ['separated', 'separated']];
+/** The server's choices (`foundation/state/pronouns.py`). */
+const PRONOUNS = ['she/her', 'he/him', 'they/them'];
 const AGE_BANDS: Array<[string, string]> = [['', 'an adult (default)'], ['child', 'a child'], ['youth', 'a youth'], ['elder', 'an elder']];
 
 /** A person's kin and age band (family.md, section 14): each tie names what another person of the world is to them,
@@ -302,6 +313,13 @@ function Kin({ entity, onChange }: { entity: Entity; onChange: (next: Entity) =>
   const used = rows.map((row) => Number(String(row.id ?? '').split(':').pop())).filter(Number.isFinite);
   return (
     <div className="rpg-entity-kin">
+      <label>
+        <span>Pronouns</span>
+        <select value={String(entity.pronouns ?? '')} onChange={(event) => onChange(without(entity, 'pronouns', event.currentTarget.value))}>
+          <option value="">Not said: called by name</option>
+          {PRONOUNS.map((value) => <option key={value} value={value}>{value}</option>)}
+        </select>
+      </label>
       <label>
         <span>Age</span>
         <select value={String(entity.age_band ?? '')} onChange={(event) => onChange(without(entity, 'age_band', event.currentTarget.value))}>
