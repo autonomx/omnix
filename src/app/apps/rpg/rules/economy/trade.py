@@ -31,6 +31,7 @@ from app.apps.rpg.rules.economy import figures as _figures
 from app.apps.rpg.rules.consequences import closed_providers, waived
 from app.apps.rpg.rules.interactions import ammunition
 from app.apps.rpg.rules.interactions.gear_cards import told as item_facts
+from app.apps.rpg.rules.nature import sold
 from app.apps.rpg.rules.survival import WATERSKIN
 from app.apps.rpg.rules.wording import in_sentence
 from app.apps.rpg.foundation.state import access as _sections
@@ -98,8 +99,9 @@ def _sold_by_another(simulation: Mapping[str, Any], sellers: list[dict[str, Any]
 
 
 def _away(simulation: Mapping[str, Any], target_id: str, seller_id: str) -> str:
-    """The one who sells what a line names keeps a counter in this place and is not at it now: who, and when their
-    day brings them back to it."""
+    """The one who sells what a line names keeps a counter in this place and is not at it now, or has shut it early: who,
+    and when their day brings them back to it."""
+    from app.apps.rpg.rules.economy import early
     from app.apps.rpg.rules.routines import clock, days_of
 
     location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
@@ -111,12 +113,16 @@ def _away(simulation: Mapping[str, Any], target_id: str, seller_id: str) -> str:
         if seller_id != provider_id and all(_s(_d(offer).get("offer_id")) != target_id
                                             for offer in _l(_d(world.get("offers")).get(provider_id))):
             continue
+        if shut := early.told(simulation, provider_id, location):
+            return shut
         hour = clock(simulation) % (24 * 60) / 60
         starts = [int(_d(step).get("from_hour") or 0) for step in _l(days_of(simulation).get(provider_id))
                   if _s(_d(step).get("location_id")) == location]
-        back = min(starts, key=lambda start: (start - hour) % 24, default=None)
+        back = None if early.kept_from_it(simulation, provider_id) else min(
+            starts, key=lambda start: (start - hour) % 24, default=None)
         name = _s(_d(provider).get("provider_name"))
-        return f"{name} is not here now." if back is None else f"{name} is not here now: their day here begins at {back:02d}:00."
+        return f"{name} is not here now." if back is None else \
+            f"{name} is not here now: their day here begins at {back:02d}:00."
     return ""
 
 
@@ -262,6 +268,8 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
     left = stock_left(simulation, offer)
     if left is not None and left <= 0:
         return TradeOutcome(lines=[f"{_s(offer.get('label'))} is sold out."], refused=True, kind="refused")
+    if full := sold.refused(simulation, offer):
+        return TradeOutcome(lines=[full], refused=True, kind="refused")
     kind = _s(offer.get("service_kind"))
     if kind == "upgrade":  # a carried piece of gear improved by a tier (EV-5)
         return improve(simulation, provider, offer, item_id=item_id)
@@ -316,7 +324,7 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
         made = bought_items(simulation, item, label=label, count=count, offer_copper=copper(_d(offer.get("price"))))
         changes += made
         lines += [f"The {added.name} ({facts})." for added in made  # its rarity and what it gives (gear-and-items.md 9)
-                  if isinstance(added, ItemAdded) and (facts := item_facts(added.gear))]
+                  if isinstance(added, ItemAdded) and (facts := item_facts(added.gear))] + sold.told(made)
     if any(_s(_d(item).get("item_id")) == WATERSKIN for item in _l(effects.get("items_added"))):
         changes += full_skins(simulation, count)  # a waterskin is sold full (needs.md)
     if kind in {"meal", "drink"}:  # eaten at the counter, by its size and quality (needs.md)
@@ -477,6 +485,8 @@ def bought_items(simulation: Mapping[str, Any], item: Mapping[str, Any], *, labe
     from app.apps.rpg.rules.interactions.gear_items import make
 
     each = max(1, int(item.get("quantity") or 1))
+    if sold.is_animal(item):  # it walks off beside the hero (living-nature.md, 5.1)
+        return sold.bought(simulation, item)
     if _is_ride(simulation, _s(item.get("item_id"))):  # one row per ride (travel-modes.md, section 9)
         return ride_rows_made(simulation, _s(item.get("item_id")), count=each * count, paid=offer_copper // each,
                               name=_s(item.get("name")) or label)
@@ -485,7 +495,7 @@ def bought_items(simulation: Mapping[str, Any], item: Mapping[str, Any], *, labe
                            **({"equipment": _d(item.get("equipment"))} if _d(item.get("equipment")) else {})},
                  # its description, and food's and drink's size and quality (needs.md)
                  fields={**({"description": _s(item.get("description"))} if item.get("description") else {}),
-                         **{key: item[key] for key in ("kcal", "ml", "quality", "permit", "teaches_powers", "device_uses",
+                         **{key: item[key] for key in ("kcal", "ml", "quality", "food_of", "permit", "teaches_powers", "device_uses",
                                                     "covers", "passes_for", "disguise_kit", "teaches_patterns")
                             if item.get(key)}})
     return [added] if added is not None else []
@@ -739,6 +749,10 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
     owned = goods.offered_to_owner(simulation, item, buyer_id)  # their own, stolen (crime-and-law.md, 14)
     if owned is not None:
         return TradeOutcome(changes=owned[0], lines=owned[1], kind="refused")
+    from app.apps.rpg.rules.economy import early
+
+    if shut := early.told(simulation, buyer_id, _s(_d(_sections.player_state_of(simulation)).get("location_id"))):
+        return TradeOutcome(lines=[shut], refused=True, kind=ABSENT)  # at their counter, which is shut for the night
     if market_trade.active(simulation):  # a fence, or a stolen item refused (world-economy.md, 15)
         from app.apps.rpg.rules.economy.crime import fence_sale
 
@@ -769,7 +783,10 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
         buyers = " or ".join(_s(shop.get("provider_name")) for shop in shops)
         return TradeOutcome(lines=[f"To whom do you sell the {name}: {buyers}?"], refused=True, kind="refused")
     if not shops:
-        return TradeOutcome(lines=[f"No one here trades in goods to buy the {name}."], refused=True, kind=ABSENT)
+        there = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
+        shut = next((line for key, row in _d(world.get("providers")).items() if "shop_goods" in _l(_d(row).get("service_kinds"))
+                     and (line := early.told(simulation, key, there)) and _buys(simulation, _d(row), item)), "")
+        return TradeOutcome(lines=[shut or f"No one here trades in goods to buy the {name}."], refused=True, kind=ABSENT)
     shop = shops[0]
     buyer = _s(shop.get("provider_name"))
     known = _known_stolen(simulation, item, _s(shop.get("provider_id")))  # the one who would buy it knows it for stolen (crime-and-law.md, 14)
@@ -868,7 +885,7 @@ def _sell_goods(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id
     the margin, within its cash; None for what is not a market good (sold as today)."""
     from app.apps.rpg.foundation.state.changes import MarketGoodsMoved
     from app.apps.rpg.foundation.state.coin_book import cash_of
-    from app.apps.rpg.rules.economy import quotes
+    from app.apps.rpg.rules.economy import early, quotes
     from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 
     model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
@@ -894,6 +911,10 @@ def _sell_goods(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id
             return TradeOutcome(lines=[f"{name} is banned here: no one will buy it in the open."], refused=True,
                                 kind="refused")
         return TradeOutcome(lines=[f"No one here deals in {name}."], refused=True, kind=ABSENT)
+    shut = {holder: line for holder in holders if (line := early.told(simulation, holder))}
+    holders = [holder for holder in holders if holder not in shut]  # none buys at a counter that has shut early
+    if buyer_id in shut or not holders:
+        return TradeOutcome(lines=[shut.get(buyer_id) or next(iter(shut.values()))], refused=True, kind=ABSENT)
     known = _known_stolen(simulation, item, buyer_id)  # a holder who would buy it knows it for stolen (crime-and-law.md, 14)
     if known is not None:
         return known

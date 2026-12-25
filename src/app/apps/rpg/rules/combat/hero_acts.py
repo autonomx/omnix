@@ -17,7 +17,7 @@ from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.ability_use import FightEffect
 from app.apps.rpg.rules.combat import (
-    afflictions, areas, distance, foe_powers, ground_harm, hero_turn, laying, lost_turns, nerve, points, shots,
+    afflictions, areas, distance, fight_perks, foe_powers, ground_harm, hero_turn, laying, lost_turns, nerve, points, shots,
 )
 from app.apps.rpg.rules.combat.blows import WEAKNESS_DAMAGE, strike, weakness_of
 from app.apps.rpg.rules.combat.exchange_lines import fighter_name
@@ -236,6 +236,8 @@ def _blow(scene: Scene, target: str, *, how: Manner, price: int, cover: int = 0,
                   ranged=how.ranged, price=points.FULL if bomb else price, number=hero_turn.blow(combat), attack=bomb,
                   power=power)
     scene.rolls.extend(blow.pop("dice", ()))
+    if not bomb:
+        blow.update(fight_perks.press_on(wielding, combat, blow))
     scene.struck = True
     scene.report.update(blow)
     held = shots.in_hand(scene.simulation, combat)
@@ -686,7 +688,7 @@ def _down(scene: Scene) -> bool:
 
 
 def step(scene: Scene, to: tuple[int, int] | None) -> str:
-    """A walk over the hero's map, a point for each square and two onto difficult ground."""
+    """A walk over the hero's map, a point for each square and two onto difficult ground, less what a perk makes free."""
     if not scene.on_map or to is None:
         return "There is no room to fight this out on the map: say what you do."
     if held_fast(scene):
@@ -695,10 +697,11 @@ def step(scene: Scene, to: tuple[int, int] | None) -> str:
     if way is None:
         there = next((actor for actor, cell in scene.ground.standing(scene.combat).items() if cell == to), None)
         return f"{participant(scene.combat, there).get('name') or 'Somebody'} stands there." if there else "There is no way there."
-    refusal = hero_turn.refusal(scene.combat, way.cost) or _walks(scene, way.path)
+    price = fight_perks.step_price(scene.simulation, scene.combat, way.cost)
+    refusal = hero_turn.refusal(scene.combat, price) or _walks(scene, way.path)
     if refusal:
         return refusal
-    hero_turn.pay(scene.combat, way.cost)
+    fight_perks.pay_steps(scene.simulation, scene.combat, way.cost)
     if not _down(scene):
         scene.did(distance.walked(scene.combat, scene.ground.walked))
     scene.report["reason"] = "combat_stepped"
@@ -720,6 +723,11 @@ def _reach(scene: Scene) -> int:
     return distance.melee_reach(distance.hero_weapon(scene.simulation))
 
 
+def _walkable(scene: Scene) -> int:
+    """How many points of ordinary movement the hero can still go: what is left, and what a perk makes free."""
+    return hero_turn.left(scene.combat) + fight_perks.free_steps(scene.simulation, scene.combat)
+
+
 def close_in(scene: Scene, target_ref: str) -> str:
     """Up to a foe: in text its four points; on the map the nearest square they can strike it from, as far along the
     way as the points go."""
@@ -734,22 +742,22 @@ def close_in(scene: Scene, target_ref: str) -> str:
     if held_fast(scene):
         return PINNED
     if not scene.on_map:
-        refusal = hero_turn.refusal(combat, points.CLOSE_IN)
+        refusal = hero_turn.refusal(combat, fight_perks.step_price(scene.simulation, combat, points.CLOSE_IN))
         if refusal:
             return refusal
-        hero_turn.pay(combat, points.CLOSE_IN)
+        fight_perks.pay_steps(scene.simulation, combat, points.CLOSE_IN)
         scene.did(distance.engage(combat, "player", target))
     else:
         way = scene.ground.approach(combat, target, reach=_reach(scene))
         if way is None:
             return f"There is no way to {called(combat, target)}."
-        part = scene.ground.as_far_as(combat, way, hero_turn.left(combat))
+        part = scene.ground.as_far_as(combat, way, _walkable(scene))
         if len(part.path) < 2:
-            return hero_turn.refusal(combat, way.cost) or "You can't get any nearer this turn."
+            return hero_turn.refusal(combat, fight_perks.step_price(scene.simulation, combat, way.cost)) or "You can't get any nearer this turn."
         refusal = _walks(scene, part.path)
         if refusal:
             return refusal
-        hero_turn.pay(combat, part.cost)
+        fight_perks.pay_steps(scene.simulation, combat, part.cost)
         if not _down(scene):
             scene.did(distance.walked(combat, scene.ground.walked, toward=target, squares_left=len(way.path) - len(part.path)))
     scene.report["reason"] = "combat_closed_in"
@@ -872,7 +880,7 @@ def goes_beside(scene: Scene, ward: str) -> str:
         return ""
     if held_fast(scene):
         return PINNED
-    way = scene.ground.to_side(combat, "player", ward, most=hero_turn.left(combat))
+    way = scene.ground.to_side(combat, "player", ward, most=_walkable(scene))
     if way is None:
         return f"You can't get to {called(combat, ward)} this turn."
     refusal = _walks(scene, way.path)
@@ -893,9 +901,9 @@ def _parting(scene: Scene, foe: str, member: str) -> None:
 def could_still(scene: Scene, costs: Sequence[int]) -> bool:
     """Whether the hero can afford anything that could be done now (action-points.md, 4): a blow at a foe they can get
     at, a way to one, what else they have (``costs``: abilities, things to use, another weapon), or a free square."""
-    combat, left = scene.combat, hero_turn.left(scene.combat)
+    combat, left, walks = scene.combat, hero_turn.left(scene.combat), _walkable(scene)
     if left <= 0:
-        return False
+        return walks > 0 and scene.on_map and len(scene.ground.heros_ways(combat, most=walks)) > 1
     if points.affordable(costs, left):
         return True
     held, foes = shots.in_hand(scene.simulation, combat), living_enemy_ids(combat)
@@ -907,8 +915,8 @@ def could_still(scene: Scene, costs: Sequence[int]) -> bool:
     if not shots.can_reload(held) and shots.reload_price(scene.simulation, held) <= left:
         return True
     if scene.on_map:
-        return len(scene.ground.heros_ways(combat, most=left)) > 1
-    return points.CLOSE_IN <= left and not held_fast(scene) and any(not distance.in_reach(combat, foe) for foe in foes)
+        return len(scene.ground.heros_ways(combat, most=walks)) > 1
+    return points.CLOSE_IN <= walks and not held_fast(scene) and any(not distance.in_reach(combat, foe) for foe in foes)
 
 
 __all__ = ["Manner", "NONE_IN_REACH", "PINNED", "SILENCED", "Scene", "THROWN_SQUARES", "WHOLE_TURN", "ability",

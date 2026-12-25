@@ -139,8 +139,9 @@ def _open_encounter(writer: _Writer, change: EncounterOpened) -> None:
     if isinstance(held, dict) and held:
         raise ChangeRejected("a wayside encounter is under way already")
     region, card_id = str(encounter.get("region_id") or ""), str(encounter.get("card_id") or "")
-    # Hunters are the law's and a challenger the word's: drawn from no deck (crime-and-law.md, 11; news, 7).
-    if encounter.get("kind") != "bounty_hunters" and encounter.get("challenger") is not True:
+    # Hunters are the law's, a challenger the word's, and what a flood brings the land's: drawn from no deck
+    # (crime-and-law.md, 11; news, 7; living-nature.md, 4.5).
+    if encounter.get("kind") != "bounty_hunters" and encounter.get("challenger") is not True and not encounter.get("nature"):
         deck = [dict(row) for row in writer.get(_WAYSIDE + ("deck", region)) or () if isinstance(row, dict)]
         if not any(row.get("card_id") == card_id for row in deck):
             raise ChangeRejected(f"the wayside card {card_id or '?'} is not in {region or '?'}'s deck")

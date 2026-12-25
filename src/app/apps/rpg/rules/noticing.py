@@ -41,7 +41,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state.witnesses import WITNESSED
 
-UNNOTICED_KINDS = frozenset({"theft", "pickpocket", "break_in", "trespass", "burn", "jailbreak"})  # an act of these says who noticed it
+UNNOTICED_KINDS = frozenset({"theft", "pickpocket", "break_in", "trespass", "burn", "jailbreak", "cheat"})  # an act of these says who noticed it
 PASSED = frozenset({"strong", "success", "cost"})
 DEED, LIE = "deed", "lie"  # what a turn may hold that someone there can miss
 _QUIET_CHECKS = frozenset({"sneak", "pick_lock", "burn"})

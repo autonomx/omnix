@@ -240,7 +240,8 @@ def faults(story: dict[str, Any]) -> list[str]:
         out.append("it gives the hero a part")
     if way == "part":
         if sum("wasn't enough" in one["text"] for one in story["chapters"]) != 1 or \
-                any(_events(one, "coin") and one["n"] != row["n"] for one in story["chapters"]):
+                any(_events(one, "coin") and one["n"] != row["n"] and not _events(one, "hours")
+                    for one in story["chapters"]):  # his counter shutting early may be told between the two (Q-1017)
             out.append("the help and the failure aren't one chapter")
         if _events(row, "trouble_over") or "Bran is still short of coin." not in row["text"]:
             out.append("it doesn't leave him short")

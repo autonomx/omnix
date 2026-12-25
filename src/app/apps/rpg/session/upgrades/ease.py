@@ -1,4 +1,4 @@
-"""Version 77 (docs/rpg/improvements-after-vesper-9.md): the coarse ration, on every provisions stall of a running
+"""Version 81 (docs/rpg/improvements-after-vesper-9.md): the coarse ration, on every provisions stall of a running
 campaign, with the engine's definition of it. The rest of what that note saves (when the hero last ate, a fight that goes
 nowhere, food and beds given, turns left behind, where a line was told, pronouns, the warning of low supplies, a rising's
 promise and paid weeks) is optional, and an older campaign has none of it yet.

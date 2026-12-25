@@ -45,6 +45,7 @@ _BOOST_TARGETS: dict[str, tuple[str, ...]] = {
     "pick_lock": ("fingers", "touch"),
     "recall_lore": ("memory", "mind", "recall", "wits"),
     "medicine": (),  # only an author's ``use`` gives it
+    "handle": (),  # the same
     "accuracy": ("aim", "accuracy"),
     "defense": ("skin", "guard", "defence", "defense"),
 }

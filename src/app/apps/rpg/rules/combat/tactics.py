@@ -23,6 +23,7 @@ ROLES = ("front", "ranged", "support", "protector", "keeps_back")
 _PROTECTOR_WORDS = frozenset({"guard", "bodyguard", "knight", "warden", "sentry", "watchman", "sentinel", "paladin"})
 ALONE_WITHIN = 2  # how near one of their own side leaves nobody alone (fight-tactics.md, 6)
 HURT_SHARE = 0.5  # below half health a member is the one a protector guards (combat.md, part 1)
+GUARD_DEFENCE = 4  # a companion who steps in for another on the map is ready for that blow (fight-tactics.md, 7)
 _BLOWS = frozenset({"attack", "power", "parting_blow", "early_blow"})  # not a reaction: no one chose whom it strikes
 
 
@@ -131,6 +132,28 @@ def _nearest(combat: Mapping[str, Any], ground: Any, actor_id: str, party: Seque
     return ground.nearest(combat, actor_id, party)
 
 
+def _provoked(combat: Mapping[str, Any], foe_id: str, animal: str) -> bool:
+    """What turns a foe on the hero's animal (living-nature.md, 5.5): it was told to guard, or it struck this foe since
+    the foe's last turn. What the foe has done on a turn under way isn't its last one."""
+    if participant(dict(combat), animal).get("guards_hero"):
+        return True
+    log, now = [_d(entry) for entry in _l(combat.get("combat_log"))], int(combat.get("round") or 1)
+    since = max((index for index, entry in enumerate(log) if _s(entry.get("actor_id")) == foe_id
+                 and int(entry.get("round") or 1) < now), default=-1)
+    return any(_s(entry.get("actor_id")) == animal and _s(entry.get("target_id")) == foe_id and entry.get("hit")
+               for entry in log[since + 1:])
+
+
+def prey(combat: Mapping[str, Any], actor_id: str) -> list[str]:
+    """Everyone of the other side whom somebody may choose to strike: whoever stands in the field, the hero's animal
+    for a foe only with a reason."""
+    from app.apps.rpg.rules.combat import distance
+
+    rows, foe = _rows(combat), distance.is_foe(combat, actor_id)
+    return [one for one in distance.against(combat, actor_id) if not distance.waiting(combat, one)
+            and not (foe and rows[one].get("animal") and not _provoked(combat, actor_id, one))]
+
+
 def foe_target(combat: Mapping[str, Any], actor_id: str, *, ground: Any = None, among: Sequence[str] | None = None,
                _seen: frozenset[str] = frozenset()) -> str:
     """Whom a foe strikes this turn, by its tactics (combat.md, part 1). On the hero's map (``ground``) it chooses among
@@ -141,8 +164,7 @@ def foe_target(combat: Mapping[str, Any], actor_id: str, *, ground: Any = None, 
     grid = distance.on_the_grid(combat)
     rows, actor = _rows(combat), participant(dict(combat), actor_id)
     foe = _s(actor.get("side")) == "enemy"
-    party = [other for other in distance.against(combat, actor_id) if not distance.waiting(combat, other)] if (
-        grid or not foe) else living_party_ids(dict(combat))
+    party = prey(combat, actor_id) if grid or not foe else living_party_ids(dict(combat))
     party = [other for other in party if among is None or other in among]
     if not party:
         return ""
@@ -161,7 +183,7 @@ def foe_target(combat: Mapping[str, Any], actor_id: str, *, ground: Any = None, 
         chosen = last_striker(combat, at={one for one, row in rows.items() if _s(row.get("side")) in ours}, side=theirs)
     elif tactics == "pack" and grid and ground is not None:
         # The most alone of them all: one that can't get at that one takes the nearest, and not the next most alone.
-        chosen = _most_alone(combat, ground, [one for one in distance.against(combat, actor_id) if not distance.waiting(combat, one)])
+        chosen = _most_alone(combat, ground, prey(combat, actor_id))
     elif tactics == "pack":
         kind = _s(actor.get("definition_id"))
         side = living_enemy_ids(dict(combat)) if foe else distance.for_the_hero(combat)
@@ -180,7 +202,8 @@ def foe_target(combat: Mapping[str, Any], actor_id: str, *, ground: Any = None, 
 def guard_of(combat: Mapping[str, Any], target_id: str) -> str:
     """The one guard rule (combat.md, part 1): someone on the target's own side who guards it takes the blow, the
     first in initiative order; a companion by their ``guards``, a foe whose tactics are ``protect`` for its leader.
-    No one down, fled or yielded guards; the caller redirects at most once."""
+    No one down, fled or yielded guards; the caller redirects at most once. On the map a companion does it once a round
+    (fight-tactics.md, 7)."""
     from app.apps.rpg.rules.combat.distance import beside_own, on_the_grid
 
     rows, grid = _rows(combat), on_the_grid(combat)
@@ -193,10 +216,28 @@ def guard_of(combat: Mapping[str, Any], target_id: str) -> str:
         if grid and target_id not in beside_own(combat, actor):  # only one who stands beside them (fight-tactics.md, 7)
             continue
         if side == "party" and _s(row.get("guards")) == target_id:
+            if grid and row.get("stood_in") == _round(combat):
+                continue
             return actor
         if side == "enemy" and target_id == ward_of_foes and tactics_of(row) == "protect":
             return actor
     return ""
+
+
+def _round(combat: Mapping[str, Any]) -> int:
+    return int(combat.get("round") or 1)
+
+
+def steps_in(combat: Mapping[str, Any], guard_id: str) -> int:
+    """A guard steps in for the one they guard. For a companion on the map that is their one time this round, and they
+    are ready for the blow: what that adds to their defence against it."""
+    from app.apps.rpg.rules.combat.distance import on_the_grid
+
+    row = _rows(combat).get(guard_id)
+    if row is None or guard_id == "player" or _s(row.get("side")) != "party" or not on_the_grid(combat):
+        return 0
+    row["stood_in"] = _round(combat)
+    return GUARD_DEFENCE
 
 
 def guards_by_calling(person: Mapping[str, Any]) -> bool:
@@ -283,5 +324,6 @@ def front_targets(combat: dict[str, Any]) -> list[str]:
     return [foe for foe in dict.fromkeys(named) if foe in foes]
 
 
-__all__ = ["HURT_SHARE", "ROLES", "TACTICS", "foe_target", "front_targets", "guard_of", "guards_by_calling", "heros_target",
-           "last_striker", "leader", "member_role", "member_target", "most_hurt", "ordered_back", "tactics_of"]
+__all__ = ["GUARD_DEFENCE", "HURT_SHARE", "ROLES", "TACTICS", "foe_target", "front_targets", "guard_of", "guards_by_calling",
+           "heros_target", "last_striker", "leader", "member_role", "member_target", "most_hurt", "ordered_back", "prey",
+           "steps_in", "tactics_of"]

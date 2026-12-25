@@ -19,9 +19,11 @@ from app.apps.rpg.narration.talk_lines import without_directions, words
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, labelled_prompt
 from app.apps.rpg.rules.chatter import ChatterPlan
 from app.apps.rpg.rules.economy.currency import MEDIEVAL
+from app.apps.rpg.rules.nature.claims import claimed as land_claimed
+from app.apps.rpg.rules.nature.land import FLOOD, WILDFIRE
 from app.prompts import prompt_template
 
-PROMPT_VERSION = "3"
+PROMPT_VERSION = "4"
 MIN_LINES, MAX_LINES, MAX_WORDS = 2, 6, 30
 MAX_TOKENS, CALL_SECONDS = 400, 8.0
 PROMPT_MOST = 5400  # characters, about 1,500 tokens, the instruction and the rules included
@@ -53,7 +55,8 @@ _PROMPT = prompt_template(
     "family says so, and name no person, place or group of this world that isn't given here. No offer of work or a sale, "
     "no payment, no threat. They don't speak to the stranger or say what the stranger said.\n"
     "SICKNESS, when given, is one real sickness here: they may speak of it, of nobody else's, never a cure, who else has it "
-    "or how it is going. TODAY is a true thing they may mention.\n"
+    "or how it is going. TODAY is a true thing they may mention. LAND, when given, is what is known here of a real flood "
+    "or wildfire: they may speak of it, and add nobody hurt and nothing lost to it, nor how long it will last.\n"
     "When A_CHILD_IS_THERE is true they talk only of play, food, animals, chores, family and the day: never of "
     "fighting, romance, money, other people's troubles or the stranger.\n"
     "Reply with the lines only. " + WORLD_DATA_RULE + "\nTALK: ",
@@ -81,6 +84,7 @@ def _told(plan: ChatterPlan) -> dict[str, Any]:
         "WHERE": plan.place, "WHEN": plan.hour, "WORLD": dict(plan.voice), "PLACE": plan.place_is,
         "MOMENT": plan.moment, "OPENS": plan.opens_with, "ABOUT": {"subject": _ABOUT.get(plan.subject, plan.subject), "given": list(plan.material)},
         "SICKNESS": plan.sickness.said if plan.sickness else "", "TODAY": plan.today,
+        "LAND": list(plan.land),
         "OLD_NEWS": list(plan.old_news), "A_CHILD_IS_THERE": plan.minor,
         "A": people[0], "B": people[1],
         "LAST_TIME": [[f"{letter.get(line['who'], '?')}: {line['said']}" for line in talk] for talk in plan.last_time],
@@ -384,7 +388,10 @@ def check(plan: ChatterPlan, lines: Sequence[Mapping[str, str]], *, world: Mappi
     given, names = _given(plan), _Names(world)
     # an event counts as given only by what they were handed to talk about: one in a person's past isn't news of it
     about = words(" ".join([*plan.material, *plan.old_news, *(line["said"] for talk in plan.last_time for line in talk)]))
-    about |= words(plan.today)
+    about |= words(" ".join([plan.today, *plan.land]))
+    # the phrases a flood or a fire they know of is spoken of in, of those that would tell of a disaster
+    about |= words(" ".join(said for kind, said in ((FLOOD, "washed away, washed out"), (WILDFIRE, "the fire, watched it burn"))
+                            if plan.land and plan.land_known.get(kind)))
     hero = "|".join(re.escape(name) for name in plan.hero_names)
     quoted = re.compile(rf"\b(?:{_STRANGER}{'|' + hero if hero else ''})\s+(?:just |once |even )?{_SPEECH}\b", re.I)
     called = rf"(?:{_CALLED}{'|' + hero if hero else ''})"
@@ -412,6 +419,8 @@ def check(plan: ChatterPlan, lines: Sequence[Mapping[str, str]], *, world: Mappi
             return f"hero: line {index} speaks for the hero or to them"
         if event := _event(text, about, has_news=plan.subject in {"old_news", "just_happened"}):
             return f"event: line {index} tells of {event}"
+        if land := land_claimed(text, plan.land_known, " ".join(plan.material)):
+            return f"event: line {index} tells of {land[0]}"
         if ill := sickness_problem(text, speaker=speaker, other=other, names=plan.names, sickness=plan.sickness,
                                    about=about, kin=_KIN_WORDS):
             return f"event: line {index} tells of {ill}"

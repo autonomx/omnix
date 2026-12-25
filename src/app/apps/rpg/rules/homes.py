@@ -29,6 +29,13 @@ def moved_to(simulation: Mapping[str, Any], npc_id: str) -> str:
     return _s(_d(_d(_part(simulation).get(B.LIVING)).get(npc_id)).get("settlement"))
 
 
+def left(simulation: Mapping[str, Any], npc_id: str, home: str) -> str:
+    """The settlement someone who lived in ``home`` moved to since, or '' when they live there still. Being elsewhere
+    for a while, on the road or at the hero's side, is no move."""
+    now = moved_to(simulation, npc_id)
+    return now if home and now != home else ""
+
+
 def goods_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, int]:
     """What someone holds of their own: ``{group: units}``."""
     return {_s(group): int(units or 0) for group, units in
@@ -51,4 +58,4 @@ def room_to_move(simulation: Mapping[str, Any], npc_id: str) -> bool:
     return npc_id in rows or len(rows) < B.LIVING_MOST
 
 
-__all__ = ["goods_of", "living", "moved_to", "room_for", "room_to_move"]
+__all__ = ["goods_of", "left", "living", "moved_to", "room_for", "room_to_move"]

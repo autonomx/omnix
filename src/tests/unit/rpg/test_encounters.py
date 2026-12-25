@@ -57,7 +57,7 @@ def test_a_creature_that_calls_allies_does_once_and_its_ally_joins(monkeypatch) 
     monkeypatch.setattr(others.nerve, "tested", lambda combat: [])  # both fight to the end (morale is tested apart)
     document, turns = _play(_with(BRUTE), "brute")
     joined = [line for turn in turns for line in turn.lines if "calls for help" in line]
-    assert joined == ["The Brute calls for help, and the Brute joins the fight."]  # once, not by the ally too
+    assert joined == ["The first Brute calls for help, and the second Brute joins the fight."]  # once, not by the ally too
     participants = document["simulation_state"]["combat_state"]["participants"]
     assert sorted(actor for actor in participants if actor.startswith("enemy:")) == ["enemy:creature-brute:1", "enemy:creature-brute:2"]
     assert turns[-1].ended == "victory"

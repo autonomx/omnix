@@ -18,7 +18,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections, kinship as K
+from app.apps.rpg.foundation.state import access as _sections, kinship as K, social_book as B
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleBegan, TroubleSettled
 from app.apps.rpg.rules.undertakings import figures as F
 
@@ -37,6 +37,25 @@ def open_of(simulation: Mapping[str, Any], npc_id: str = "") -> list[dict[str, A
     """The open troubles (``npc_id``'s, when given), by id."""
     return [row for key, row in sorted(troubles(simulation).items())
             if row.get("state") == "open" and (not npc_id or _s(row.get("who")) == npc_id)]
+
+
+def pair_of(trouble: Mapping[str, Any]) -> str:
+    """The two a quarrel is between, by one name whichever of them has it; '' for any other trouble."""
+    who, about = _s(trouble.get("who")), _s(trouble.get("about"))
+    return B.key(who, about) if _s(trouble.get("kind")) == "quarrel" and who and about else ""
+
+
+def between(simulation: Mapping[str, Any], pair: str) -> list[dict[str, Any]]:
+    """Every quarrel on record between the two of ``pair``, open or over, by id."""
+    return [row for row in troubles(simulation).values() if pair and pair_of(row) == pair]
+
+
+def made_up(simulation: Mapping[str, Any], pair: str) -> dict[str, Any]:
+    """The quarrel between the two that ended last, when none is open; {} otherwise."""
+    rows = between(simulation, pair)
+    if not rows or any(_s(row.get("state")) == "open" for row in rows):
+        return {}
+    return max(rows, key=lambda row: (int(_d(row.get("settled")).get("day") or 0), _s(row.get("id"))))
 
 
 def _seed(simulation: Mapping[str, Any]) -> int:
@@ -168,4 +187,4 @@ def tried(row: Mapping[str, Any], day: int | None = None) -> set[str]:
             if _s(kind) not in again or day - int(again[_s(kind)] or 0) < F.AGAIN_DAYS}
 
 
-__all__ = ["lapses", "open_of", "ordinary", "section", "tried", "troubles"]
+__all__ = ["between", "lapses", "made_up", "open_of", "ordinary", "pair_of", "section", "tried", "troubles"]

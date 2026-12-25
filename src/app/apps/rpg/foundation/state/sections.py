@@ -825,6 +825,19 @@ class HealthSection(Section):
         return cls(health=_mapping(read_path(document, ("simulation_state", "health"))))
 
 
+class NatureSection(Section):
+    """What the land does: the signs of creatures on the move, floods and wildfires (docs/rpg/design/living-nature.md,
+    section 6); written by its changes alone (``foundation/state/nature_book.py``). Never sent as it stands."""
+
+    PATHS = (("simulation_state", "nature"),)
+
+    nature: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> NatureSection:
+        return cls(nature=_mapping(read_path(document, ("simulation_state", "nature"))))
+
+
 class HomesSection(Section):
     """Where the world's people live now and the goods they hold (docs/rpg/design/lives-that-change.md, section 3;
     undertakings.md, Q-720); written by its changes alone (``foundation/state/homes_book.py``)."""
@@ -849,6 +862,18 @@ class CraftsSection(Section):
     @classmethod
     def from_document(cls, document: Mapping[str, Any]) -> "CraftsSection":
         return cls(crafts=_mapping(read_path(document, ("simulation_state", "crafts"))))
+
+
+class LeisureSection(Section):
+    """Games, wagers and contests (docs/rpg/design/leisure.md, section 3; ``foundation/state/leisure_book.py``)."""
+
+    PATHS = (("simulation_state", "leisure"),)
+
+    leisure: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_document(cls, document: Mapping[str, Any]) -> LeisureSection:
+        return cls(leisure=_mapping(read_path(document, ("simulation_state", "leisure"))))
 
 
 class IntrigueSection(Section):
@@ -942,10 +967,12 @@ SECTIONS: dict[str, type[Section]] = {
     "aspirations": AspirationsSection,
     "life_stories": LifeStoriesSection,
     "health": HealthSection,
+    "nature": NatureSection,
     "homes": HomesSection,
     "conduct": ConductSection,
     "intrigue": IntrigueSection,
     "crafts": CraftsSection,
+    "leisure": LeisureSection,
     "characters": CharactersSection,
     "later_facts": LaterFactsSection,
     "place_works": PlaceWorksSection,

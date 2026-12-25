@@ -125,6 +125,11 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("experience", "economy", "Experience", "How much experience quests, fights, discoveries and tries pay.",
             (Option("slow", "Slow", 50), Option("normal", "Normal", 100), Option("fast", "Fast", 150),
              Option("very_fast", "Very fast", 200)), harder=-1),
+    # Leisure.md, 2.8: a taste, not a difficulty.
+    Setting("coin_wagers", "economy", "Coin wagers",
+            "Whether games can be played for coin. Off: people play for nothing, contests ask no fee and pay no coin, and "
+            "there is no cheating.",
+            (Option("off", "Off", 0), Option("on", "On", 1)), default="on", harder=0),
     Setting("checks", "economy", "Check difficulty",
             "How hard a try is: persuading, sneaking, climbing, picking a lock, searching.",
             (Option("easy", "Easy", -2), Option("normal", "Normal", 0), Option("hard", "Hard", 2))),
@@ -180,6 +185,12 @@ SETTINGS: tuple[Setting, ...] = (
             "take weeks to mend. Off: only the short upset of bad food or water.",
             (Option("off", "Off", 0), Option("mild", "Mild", 50), Option("normal", "Normal", 100),
              Option("harsh", "Harsh", 150)), default="off"),
+    # Living-nature.md, section 4 (Q-1026): a campaign made before it reads Off; a new game takes it from its difficulty.
+    Setting("floods_and_wildfires", "world", "Floods and wildfires",
+            "How often rivers rise and dry country burns near you. Each gives a day's warning, closes roads while it "
+            "lasts and drives creatures out of their grounds.",
+            (Option("off", "Off", 0), Option("rare", "Rare", 50), Option("normal", "Normal", 100),
+             Option("often", "Often", 200)), default="off"),
     Setting("traveller_encounters", "road", "Travellers",
             "How often you meet travellers in the wild: a pedlar with wares, pilgrims, a courier.", _FREQUENCY,
             harder=0),
@@ -384,6 +395,7 @@ _ACTIVITY = {"quiet": {"world_activity": "quiet"}, "living_world": {"world_activ
 
 # A new game's weather and sickness by its difficulty (weather-and-seasons.md, 2.6); a campaign made before it reads Off.
 _WEATHER = {"story": "mild", "normal": "normal", "harsh": "harsh"}
+_DISASTERS = {"story": "rare", "normal": "normal", "harsh": "often"}
 
 
 def preset(*, difficulty: str = "normal", economy: str = "normal", lethality: str = "normal",
@@ -393,7 +405,8 @@ def preset(*, difficulty: str = "normal", economy: str = "normal", lethality: st
     campaign given its settings by an upgrade keeps them Off)."""
     weather = ({"weather": _WEATHER.get(difficulty, "normal"), "ambient_talk": "normal", "world_lives": "on",
                 "customs_faith": "usual", "ambitions": "on", "people_change": "usual",
-                "sickness": _WEATHER.get(difficulty, "normal")}
+                "sickness": _WEATHER.get(difficulty, "normal"),
+                "floods_and_wildfires": _DISASTERS.get(difficulty, "normal")}
                if new_game else {})
     return {**DEFAULTS, **_DIFFICULTY.get(difficulty, {}), **_ECONOMY.get(economy, {}),
             **_LETHALITY.get(lethality, {}), **_ACTIVITY.get(world_activity, {}), **weather}
@@ -434,6 +447,11 @@ def ammunition_counted(simulation: Mapping[str, Any]) -> bool:
 def power_dangers(simulation: Mapping[str, Any]) -> bool:
     """Whether a power's risks can happen (powers.md, 13)."""
     return settings(simulation)["power_dangers"] != "none"
+
+
+def coin_wagers(simulation: Mapping[str, Any]) -> bool:
+    """Games and contests are played for coin (leisure.md, 2.8)."""
+    return settings(simulation)["coin_wagers"] == "on"
 
 
 def family_on(simulation: Mapping[str, Any]) -> bool:
@@ -663,7 +681,7 @@ def catalog(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 
 __all__ = ["CUSTOM", "NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "PRESETS", "SETTINGS", "Changed", "Choice", "Option", "Preset", "Setting",
-           "amount", "family_on", "story_pace_days",
+           "amount", "coin_wagers", "family_on", "story_pace_days",
            "catalog", "change", "check_shift", "companions_can_die", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "romance_on", "scaled",
            "settings", "undertakings", "crime_among_people", "ambitions", "social",
            "your_character", "people_change", "story_depth", "written_layers", "life_stories"]

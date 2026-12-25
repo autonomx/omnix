@@ -23,7 +23,7 @@ RUNTIME_VIEW = frozenset({
 _PRIVATE_TOP = frozenset({"simulation_state", "runtime_state", "setup_payload", "campaign_bible_projection"})
 _PRIVATE_STATE = frozenset({"campaign_bible"})
 # The hero's own record, less what the rules keep about them for later (the rest point is fine to show).
-_PLAYER_PRIVATE = frozenset({"progression_log"})
+_PLAYER_PRIVATE = frozenset({"progression_log", "animal", "handling"})  # the last two are said by their own cards
 
 
 def _runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
@@ -132,6 +132,11 @@ def player_session_view(session: Any) -> Any:
     came = help_card(simulation)  # who came by the cells, and what they brought
     if came:
         view["help"] = came
+    from app.apps.rpg.session.turn.animals import panel_card
+
+    animal = panel_card(session)  # the animal that follows the hero, and what it can be told (living-nature.md, 8)
+    if animal:
+        view["animal"] = animal
     reputation = _reputation(simulation)
     if reputation:
         view["reputation"] = reputation
@@ -140,6 +145,16 @@ def player_session_view(session: Any) -> Any:
     known = cards(simulation)  # what the world's people are up to, as far as the hero knows (undertakings.md, 12)
     if known:
         view["undertakings"] = known
+    from app.apps.rpg.rules.undertakings.beside import by_person
+
+    beside = by_person(simulation)  # what the hero could do for what somebody here wants (life-stories-next.md, 3)
+    if beside:
+        view["person_moves"] = beside
+    from app.apps.rpg.rules.undertakings.peacing import notes
+
+    between = notes(simulation)  # how what the hero does between two people at odds stands (the same, 4)
+    if between:
+        view["person_notes"] = between
     from app.apps.rpg.edge.api.payloads.places_view import with_places
     from app.apps.rpg.rules.life_stories.card import cards as life_stories
 
@@ -232,12 +247,13 @@ def _mapping(value: Any) -> Mapping[str, Any]:
 
 def _bestiary(simulation: Mapping[str, Any], style: str = "village") -> list[dict[str, Any]]:
     """Each kind of creature the hero has met, as they know it (enemies.md, 13b): its name and kind, its look
-    (looks.md), where it was met, the ranks met, how many beaten, its weakness once learned, how it fights once seen
-    (fight-tactics.md, 15), what it resisted and what it left. No numbers, and nothing the hero has not seen; the
+    (looks.md), where it was met and where it goes with the year, the ranks met, how many beaten, its weakness once
+    learned, how it fights once seen (fight-tactics.md, 15), what it resisted and what it left. No numbers, and nothing the hero has not seen; the
     record itself (``ecology``) and the definitions stay private."""
     from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
     from app.apps.rpg.foundation.state import access as _sections
     from app.apps.rpg.rules.creature_kinds import kind_of
+    from app.apps.rpg.rules.ecology import year_said
     from app.apps.rpg.world.looks import creature_look
 
     record = _d(_d(_sections.ecology_of(simulation)).get("bestiary"))
@@ -256,6 +272,7 @@ def _bestiary(simulation: Mapping[str, Any], style: str = "village") -> list[dic
             "look": creature_look(definition, key=str(definition_id), style=style, kind=kind_of(definition)),
             "regions": [regions.get(_s(region)) or _s(region) for region in _l(entry.get("regions"))],
             "terrains": [_s(row) for row in _l(entry.get("terrains"))],
+            "grounds": year_said(simulation, definition),
             "ranks": [_s(row) for row in _l(entry.get("ranks"))],
             "met": int(entry.get("met") or 0), "beaten": int(entry.get("beaten") or 0),
             "weakness": _s(entry.get("learned")), "habit": _s(entry.get("habit")),
@@ -421,7 +438,8 @@ def _with_fighter_looks(shown: Mapping[str, Any], hero: Mapping[str, Any], simul
     people = _people(simulation)
 
     def look(actor_id: str, row: Mapping[str, Any]) -> dict[str, Any]:
-        if row.get("side") == "enemy" or row.get("summoned_by"):  # a creature called to the hero's side is one still
+        # a creature called to the hero's side is one still, and so is their animal
+        if row.get("side") == "enemy" or row.get("summoned_by") or row.get("animal"):
             definition_id = str(row.get("definition_id") or actor_id)
             definition = _d(creatures.get(definition_id)) or row
             return creature_look(definition, key=definition_id, style=style, kind=kind_of(definition))

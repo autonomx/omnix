@@ -606,7 +606,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         if quest_id not in in_log:
             new_quests[quest_id] = quest
     from app.apps.rpg.rules.brokers.dealings import board_told, vouching_asked
-    from app.apps.rpg.rules.economy import livelihood
+    from app.apps.rpg.rules.economy import early, livelihood
     from app.apps.rpg.rules.family.offered import told as help_told
     from app.apps.rpg.rules.health.asked import care_given, healers_known, named as sickness_named
 
@@ -683,7 +683,8 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         ask_changes=tuple(terms.changes), brushed=terms.brushed,
         landed=(landed,) if landed else (),
         came_across=f"{landed.manner}, and it {'pleased' if landed.points > 0 else 'put off'} them" if landed else "",
-        right_now="" if terms.brushed else _right_now(simulation, speaker_id),
+        right_now="" if terms.brushed else "; ".join(filter(None, (
+            _right_now(simulation, speaker_id), early.told(simulation, speaker_id) if on_sale or BUYS in asked else ""))),
         party=travelling(simulation, speaker_id),
         sent_by=_senders(simulation, speaker_id),
         romance=_romance_told(simulation, speaker_id),

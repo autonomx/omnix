@@ -162,6 +162,18 @@
     "shortsword",
     "cudgel",
     "glaive"
+   ],
+   "styles": [
+    {
+     "style_id": "waiting_blade",
+     "name": "The Waiting Blade",
+     "summary": "You let them strike first, and be sorry for it."
+    },
+    {
+     "style_id": "gate_stands",
+     "name": "The Gate Stands",
+     "summary": "Whoever is beside you is behind you."
+    }
    ]
   },
   {
@@ -807,6 +819,18 @@
     "persuade",
     "haggle",
     "deceive"
+   ],
+   "styles": [
+    {
+     "style_id": "honest_asking",
+     "name": "The Honest Asking",
+     "summary": "You ask, you listen, and you ask again."
+    },
+    {
+     "style_id": "bound_word",
+     "name": "The Bound Word",
+     "summary": "What you have promised holds, even when the talk goes badly."
+    }
    ]
   }
  ],
@@ -1083,6 +1107,243 @@
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
+  },
+  {
+   "ability_id": "reply_in_kind",
+   "name": "Reply in Kind",
+   "icon": "⤺",
+   "description": "The gate drill's oldest lesson: a missed stroke leaves a door ajar.",
+   "kind": "passive",
+   "path_id": "gatewarden",
+   "tier": 2,
+   "capability": "combat",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "blades",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "answer",
+   "style": "waiting_blade"
+  },
+  {
+   "ability_id": "patient_feint",
+   "name": "Patient Feint",
+   "icon": "⌁",
+   "description": "Offer them an opening that isn't there, and strike through the one that is.",
+   "kind": "active",
+   "path_id": "gatewarden",
+   "tier": 3,
+   "capability": "combat",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "position",
+    "resources"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 16
+   },
+   "cooldown_turns": 3,
+   "points": 4,
+   "prerequisites": [
+    "reply_in_kind"
+   ],
+   "requires_skill": {
+    "skill_id": "blades",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "melee_attack",
+     "amount": 4,
+     "duration_turns": 1
+    },
+    {
+     "dimension": "resources",
+     "op": "resource_delta",
+     "target": "target",
+     "resource": "hp",
+     "amount": -16
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "style": "waiting_blade"
+  },
+  {
+   "ability_id": "the_open_door",
+   "name": "The Open Door",
+   "icon": "⛩",
+   "description": "They see an open door. Then they see what stood behind it.",
+   "kind": "passive",
+   "path_id": "gatewarden",
+   "tier": 4,
+   "capability": "combat",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [
+    "patient_feint"
+   ],
+   "requires_skill": {
+    "skill_id": "blades",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "answer",
+   "stronger": true,
+   "style": "waiting_blade",
+   "mastery": true
+  },
+  {
+   "ability_id": "ringing_steel",
+   "name": "Ringing Steel",
+   "icon": "◉",
+   "description": "Strike your blade on your shield as they come. The din spoils the next swing at you.",
+   "kind": "active",
+   "path_id": "gatewarden",
+   "tier": 2,
+   "capability": "combat",
+   "power_source": "magic",
+   "purpose": "control",
+   "dimensions": [
+    "position"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 12
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "blades",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "position",
+     "op": "modify_next_check",
+     "check": "enemy_attack",
+     "amount": -3,
+     "duration_turns": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "style": "gate_stands"
+  },
+  {
+   "ability_id": "before_the_blow",
+   "name": "Before the Blow",
+   "icon": "⛨",
+   "description": "A guard steps in before thinking. You have stopped thinking about it.",
+   "kind": "passive",
+   "path_id": "gatewarden",
+   "tier": 3,
+   "capability": "combat",
+   "power_source": "magic",
+   "purpose": "defense",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [
+    "ringing_steel"
+   ],
+   "requires_skill": {
+    "skill_id": "blades",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "step_between",
+   "style": "gate_stands"
+  },
+  {
+   "ability_id": "wall_of_one",
+   "name": "Wall of One",
+   "icon": "⛫",
+   "description": "A whole gate's worth of guards, in one pair of boots.",
+   "kind": "passive",
+   "path_id": "gatewarden",
+   "tier": 4,
+   "capability": "combat",
+   "power_source": "magic",
+   "purpose": "defense",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [
+    "before_the_blow"
+   ],
+   "requires_skill": {
+    "skill_id": "blades",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "step_between",
+   "stronger": true,
+   "style": "gate_stands",
+   "mastery": true
   },
   {
    "ability_id": "aimed_shot",
@@ -1397,6 +1658,38 @@
    "hooks": [],
    "influence_tags": [],
    "flavor_tags": []
+  },
+  {
+   "ability_id": "unseen_arrow",
+   "name": "The Unseen Arrow",
+   "icon": "➶",
+   "description": "The first arrow is the only one they never hear.",
+   "kind": "passive",
+   "path_id": "wayfarer",
+   "tier": 3,
+   "capability": "recon",
+   "power_source": "magic",
+   "purpose": "damage",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "archery",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "fresh_foe"
   },
   {
    "ability_id": "loose_thread",
@@ -1720,6 +2013,38 @@
    "flavor_tags": []
   },
   {
+   "ability_id": "second_handhold",
+   "name": "Second Handhold",
+   "icon": "⛰",
+   "description": "The rock that threw you off has shown you where it is loose.",
+   "kind": "passive",
+   "path_id": "weaver",
+   "tier": 2,
+   "capability": "support",
+   "power_source": "magic",
+   "purpose": "mobility",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "herbcraft",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "try_again"
+  },
+  {
    "ability_id": "remembered_spark",
    "name": "Remembered Spark",
    "icon": "ϟ",
@@ -1882,7 +2207,8 @@
    ],
    "hooks": [],
    "influence_tags": [],
-   "flavor_tags": []
+   "flavor_tags": [],
+   "style": "bound_word"
   },
   {
    "ability_id": "schematic",
@@ -2032,6 +2358,192 @@
    "had_by": [
     "gift"
    ]
+  },
+  {
+   "ability_id": "kinder_question",
+   "name": "A Kinder Question",
+   "icon": "↻",
+   "description": "A no is often only a not yet.",
+   "kind": "passive",
+   "path_id": "echoborn",
+   "tier": 2,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "social_manipulation",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 3,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [],
+   "requires_skill": {
+    "skill_id": "persuasion",
+    "rank": 2
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "try_again",
+   "style": "honest_asking"
+  },
+  {
+   "ability_id": "fair_measure",
+   "name": "Fair Measure",
+   "icon": "⚖",
+   "description": "Set out what it is worth to both of you, without a trick in it.",
+   "kind": "active",
+   "path_id": "echoborn",
+   "tier": 3,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "economic_advantage",
+   "dimensions": [
+    "economy"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {
+    "stamina": 12
+   },
+   "cooldown_turns": 3,
+   "prerequisites": [
+    "kinder_question"
+   ],
+   "requires_skill": {
+    "skill_id": "persuasion",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [
+    {
+     "dimension": "economy",
+     "op": "modify_next_check",
+     "check": "haggle",
+     "amount": 4,
+     "duration_turns": 1
+    }
+   ],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "style": "honest_asking"
+  },
+  {
+   "ability_id": "heard_at_last",
+   "name": "Heard at Last",
+   "icon": "❝",
+   "description": "Now that you know what they were really refusing, you know what to say.",
+   "kind": "passive",
+   "path_id": "echoborn",
+   "tier": 4,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "social_manipulation",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [
+    "fair_measure"
+   ],
+   "requires_skill": {
+    "skill_id": "persuasion",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "try_again",
+   "stronger": true,
+   "style": "honest_asking",
+   "mastery": true
+  },
+  {
+   "ability_id": "word_holds",
+   "name": "The Word Holds",
+   "icon": "⚯",
+   "description": "Your name has weight, and some of it stays on the scale.",
+   "kind": "passive",
+   "path_id": "echoborn",
+   "tier": 3,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "relationship_building",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 6,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [
+    "named_promise"
+   ],
+   "requires_skill": {
+    "skill_id": "persuasion",
+    "rank": 3
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "second_chance",
+   "style": "bound_word"
+  },
+  {
+   "ability_id": "oathbound",
+   "name": "Oathbound",
+   "icon": "∞",
+   "description": "Houses have stood on less than your word.",
+   "kind": "passive",
+   "path_id": "echoborn",
+   "tier": 4,
+   "capability": "knowledge",
+   "power_source": "magic",
+   "purpose": "relationship_building",
+   "dimensions": [
+    "narrative"
+   ],
+   "level_required": 9,
+   "rank": 1,
+   "max_rank": 1,
+   "resource_cost": {},
+   "cooldown_turns": 0,
+   "prerequisites": [
+    "word_holds"
+   ],
+   "requires_skill": {
+    "skill_id": "persuasion",
+    "rank": 4
+   },
+   "requires_augment": "",
+   "targeting": {},
+   "effect_ops": [],
+   "hooks": [],
+   "influence_tags": [],
+   "flavor_tags": [],
+   "keeps": "second_chance",
+   "stronger": true,
+   "style": "bound_word",
+   "mastery": true
   }
  ],
  "augments": [

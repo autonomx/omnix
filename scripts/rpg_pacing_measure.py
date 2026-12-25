@@ -1,4 +1,5 @@
-"""How fast a hero grows, for four ways of spending points (docs/rpg/improvements-after-vesper-9.md, section 4).
+"""How fast a hero grows, for four ways of spending points (docs/rpg/design/perks-and-styles.md, 3.1;
+docs/rpg/improvements-after-vesper-9.md, section 4).
 
 A simulated player plays whole campaigns, each until level 9 or ``--turns`` turns: ``rpg_balance_sim``'s ordinary one,
 or (``--player fights``) one that goes looking for fights with its path's own weapon (``rpg_pacing_fighter``). Points go
@@ -144,7 +145,8 @@ def _abilities(session: Mapping[str, Any]) -> list[tuple[dict[str, Any], list[tu
                   key=lambda row: (_s(row.get("path_id")) != own, int(row.get("level_required") or 1),
                                    _s(row["ability_id"])))
     found = [(row, progression.ability_needs(session, _s(row["ability_id"]))) for row in rows]
-    return [(row, needs) for row, needs in found if not any(need == "owned" for need, _ in needs)]
+    return [(row, needs) for row, needs in found if not any(need == "owned" for need, _ in needs)
+            and not progression.closed_by(session, _s(row["ability_id"]))]
 
 
 def main_skill(session: Mapping[str, Any]) -> str:

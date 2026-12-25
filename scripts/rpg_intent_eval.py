@@ -217,6 +217,10 @@ def changes(before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, Any
               if key not in before.get("acts", {}) and kind in {"theft", "pickpocket"}]
     if stolen:
         found.append({"kind": "stolen", "ids": stolen})
+    cheated = [key for key, kind in after.get("acts", {}).items()
+               if key not in before.get("acts", {}) and kind == "cheat"]
+    if cheated:
+        found.append({"kind": "cheated", "ids": cheated})
     if after["location"] != before["location"]:
         found.append({"kind": "location", "to": after["location"]})
     if after["combat"] and not before["combat"]:

@@ -264,8 +264,16 @@ def _annual(raw: Any, most: int, calendar: Mapping[str, Any], where: str, findin
             continue
         kept.append({"name": _s(row.get("name")) or "the day",
                      **{key: row[key] for key in ("day_of_year", "month", "day") if isinstance(row.get(key), int)},
-                     "no_work": row.get("no_work") is True})
+                     "no_work": row.get("no_work") is True,
+                     **({"contest": contest} if (contest := _contest(row)) else {})})
     return kept
+
+
+def _contest(row: Mapping[str, Any]) -> dict[str, str]:
+    """What a festival's fair plays for (leisure.md, 2.6): the game, and the author's thing for the winner. An
+    observance day may carry none: only a culture's festival is asked for one."""
+    raw = _d(row.get("contest"))
+    return {key: _s(raw.get(key)) for key in ("game", "prize") if _s(raw.get(key))} if _s(raw.get("game")) else {}
 
 
 def _creed(raw: Mapping[str, Any], *, calendar: Mapping[str, Any], locations: Mapping[str, Any],

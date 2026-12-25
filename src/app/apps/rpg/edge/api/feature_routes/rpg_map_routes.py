@@ -549,8 +549,17 @@ def _project_overlay_payload(session: dict[str, Any], definition: Any, overlay: 
     markers = project_living_map_markers(session, definition)
     living = project_living_map_state(session, definition)
     politics = _map_politics(session)
+    nature = _map_nature(session)
     return {**merge_living_overlay_payload(payload, markers.markers, living), "lines": _map_lines(session),
-            **({"politics": politics} if politics else {})}
+            **({"politics": politics} if politics else {}), **({"nature": nature} if nature else {})}
+
+
+def _map_nature(session: dict[str, Any]) -> dict[str, Any]:
+    """The floods, wildfires, closed roads and burnt ground the hero knows of (living-nature.md, section 8)."""
+    from app.apps.rpg.foundation.state.access import simulation_state_of
+    from app.apps.rpg.world.nature_map import on_the_map
+
+    return on_the_map(simulation_state_of(session) or {})
 
 
 def _map_politics(session: dict[str, Any]) -> dict[str, Any]:

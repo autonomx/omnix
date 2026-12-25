@@ -99,8 +99,8 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 81,
-      "edges": 191,
+      "nodes": 83,
+      "edges": 195,
       "flows": 10
     }
   },
@@ -1210,7 +1210,7 @@
       "id": "combat",
       "label": "Combat & creatures",
       "layer": "rules",
-      "summary": "A fight as one pure rule (fight.py), a command at a time: the hero's turn is paid for in action points (points.py, hero_turn.py, hero_acts.py); shots used up, thrown things and reloading (shots.py); turn order, tactics, distance, reactions, nerve, conditions, stakes and spoils; what a companion does about their own square on a map (members.py); what a power leaves lying on it (leftovers.py, laying.py, hero_leaves.py), whom that harms and whom a blow pushes (ground_harm.py), and who strikes or steps out of it (ground_turns.py); a creature a power calls (summoning.py); abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
+      "summary": "A fight as one pure rule (fight.py), a command at a time: the hero's turn is paid for in action points (points.py, hero_turn.py, hero_acts.py); shots used up, thrown things and reloading (shots.py); turn order, tactics, distance, reactions, nerve, conditions, stakes and spoils; what a companion does about their own square on a map (members.py); what a power leaves lying on it (leftovers.py, laying.py, hero_leaves.py), whom that harms and whom a blow pushes (ground_harm.py), and who strikes or steps out of it (ground_turns.py); a creature a power calls (summoning.py); what the hero's perks do in a fight (fight_perks.py); abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
       "paths": [
         "src/app/apps/rpg/rules/combat/",
         "src/app/apps/rpg/rules/ability_use.py",
@@ -1243,6 +1243,73 @@
         "docs/rpg/design/edge-reactions-and-sustain.md",
         "docs/rpg/design/enemies.md",
         "docs/rpg/design/encounters.md"
+      ]
+    },
+    {
+      "id": "nature",
+      "label": "Living nature",
+      "layer": "rules",
+      "summary": "The land the campaign is played on, as the year turns: where a creature lives in each season, the days it is on its way between two grounds and what a taken quest keeps in reach (ranges.py), which ecology.lives_at asks for every meeting, hunt and road. Coming into a region shows one line of a creature on the move there (signs.py, read at the turn's end by session/turn/seen.py), and people talk of it. Floods and wildfires: where one can begin (land.py), when, and its whole course worked out as it begins (course.py). One look ahead (course.Ahead), made from the campaign as the turn found it, serves the whole turn, and the day's turn-over writes the rows whose day has come (day.py). What the hero saw or heard of one is kept beside its course (known.py), and the map, the planner and the narrator (claims.py) read that alone. An event closes the country's roads (roads.py, asked by ways.road_open for whoever goes), costs those who stay (staying.py) and stops a wait or a night where it comes (session/turn/nature_stop.py), drives creatures to other ground (driven.py), leaves burnt ground poorer and then richer (burnt.py) and is told on from where it is (news.py). It brings situations the hero can win something by (situations.py), and the game master may propose one where the weather would let one begin (proposed.py). What it does to a settlement's buildings is the places' (rules/places/causes.py). A beast met peacefully can be won with a day's food for its kind on three days (winning.py, what it eats in animal_food.py) or bought from a seller of animals (sold.py), and the one the hero has lives by its trust (animals.py) and fights beside them once it trusts enough (in_fight.py; whom a foe turns on is combat/tactics.py's); session/turn/animals.py is the turn spent on either and the cards that offer it. animal_told.py is what the narrator and the play screen are told of it, and its claims checked.",
+      "paths": [
+        "src/app/apps/rpg/rules/nature/",
+        "src/app/apps/rpg/foundation/state/nature_book.py",
+        "src/app/apps/rpg/session/upgrades/nature.py",
+        "src/app/apps/rpg/foundation/state/animal_book.py",
+        "src/app/apps/rpg/foundation/state/changes_animals.py",
+        "src/app/apps/rpg/foundation/state/reduce_animals.py",
+        "src/app/apps/rpg/session/turn/animals.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/nature/ranges.py",
+        "src/app/apps/rpg/rules/nature/signs.py",
+        "src/app/apps/rpg/rules/nature/land.py",
+        "src/app/apps/rpg/rules/nature/course.py",
+        "src/app/apps/rpg/rules/nature/day.py",
+        "src/app/apps/rpg/rules/nature/known.py",
+        "src/app/apps/rpg/rules/nature/roads.py",
+        "src/app/apps/rpg/rules/nature/staying.py",
+        "src/app/apps/rpg/rules/nature/driven.py",
+        "src/app/apps/rpg/rules/nature/burnt.py",
+        "src/app/apps/rpg/rules/nature/news.py",
+        "src/app/apps/rpg/rules/nature/situations.py",
+        "src/app/apps/rpg/rules/nature/proposed.py",
+        "src/app/apps/rpg/rules/nature/winning.py",
+        "src/app/apps/rpg/rules/nature/animals.py",
+        "src/app/apps/rpg/rules/nature/in_fight.py",
+        "src/app/apps/rpg/rules/nature/sold.py",
+        "src/app/apps/rpg/rules/nature/animal_told.py",
+        "src/app/apps/rpg/session/turn/animals.py",
+        "src/app/apps/rpg/world/nature_map.py",
+        "src/app/apps/rpg/foundation/state/nature_book.py"
+      ],
+      "invariants": [
+        "Where a creature lives is asked of ecology.lives_at alone.",
+        "No season makes a taken quest's creature impossible to find.",
+        "Nothing begins but through the turn's one course.Ahead; the world's tick rolls nothing.",
+        "What the hero is told or shown of an event is what known.py keeps, never the course beside it.",
+        "The hero has one animal at most; it is no member of the party, no ride and no person, and is never killed."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_nature_ranges.py",
+        "src/tests/unit/rpg/test_nature_signs.py",
+        "src/tests/unit/rpg/test_nature_events.py",
+        "src/tests/unit/rpg/test_nature_roads.py",
+        "src/tests/unit/rpg/test_nature_staying.py",
+        "src/tests/unit/rpg/test_nature_trade.py",
+        "src/tests/unit/rpg/test_nature_driven.py",
+        "src/tests/unit/rpg/test_nature_after.py",
+        "src/tests/unit/rpg/test_nature_situations.py",
+        "src/tests/unit/rpg/test_nature_settlements.py",
+        "src/tests/unit/rpg/test_nature_animals.py",
+        "src/tests/unit/rpg/test_nature_animal_turns.py",
+        "src/tests/unit/rpg/test_nature_sold.py",
+        "src/tests/unit/rpg/test_nature_animal_told.py",
+        "src/tests/unit/rpg/test_nature_animal_fight.py",
+        "src/tests/unit/rpg/test_nature_animal_balance.py",
+        "src/tests/rpg/playthrough/test_living_nature.py"
+      ],
+      "docs": [
+        "docs/rpg/design/living-nature.md"
       ]
     },
     {
@@ -1300,7 +1367,7 @@
       "id": "economy",
       "label": "Economy & trade",
       "layer": "rules",
-      "summary": "Trade with the people here and the world's markets, prices and quotes, how well the roads bring trade to a town (access.py: its shops and life_stories/road.py both go by it), currency, the economy's day, caravans and routes, hauling, livelihood, crafting, credit, property, laws over trade, the crime economy.",
+      "summary": "Trade with the people here and the world's markets, prices and quotes, how well the roads bring trade to a town (access.py: its shops and life_stories/road.py both go by it), the two hours a keeper short of coin shuts sooner (early.py: routines.days_of loses them), currency, the economy's day, caravans and routes, hauling, livelihood, crafting, credit, property, laws over trade, the crime economy.",
       "paths": [
         "src/app/apps/rpg/rules/economy/"
       ],
@@ -1311,7 +1378,8 @@
       ],
       "tests": [
         "src/tests/unit/rpg/test_trade_rule.py",
-        "src/tests/unit/rpg/test_world_economy.py"
+        "src/tests/unit/rpg/test_world_economy.py",
+        "src/tests/unit/rpg/test_early_closing.py"
       ],
       "docs": [
         "docs/rpg/design/economy.md",
@@ -1386,6 +1454,50 @@
       ],
       "docs": [
         "docs/rpg/design/professions.md"
+      ]
+    },
+    {
+      "id": "leisure",
+      "label": "Games and contests",
+      "layer": "rules",
+      "summary": "Games with people (leisure.md): rules/leisure.py is one sitting, for nothing or for coin: who sits down, the lead, the most that may be staked, regard and the stake given back. rules/contests.py is a festival's contest: entered until noon, the draw, the bracket, prizes, and who stands at the fair for it. crime/cheat.py is a sitting cheated at: a pocket's check, who notices, and crime's own answer. leisure_claims.py refuses a telling's win, sum or prize the turn doesn't have. session/turn/leisure.py is the readings and cards; games_view.py the person's menu, contest_view.py the contest in the Around you strip. A world's own games and its festivals' contests are authored (play_sections_leisure.py, checked in leisure_checks.py) or forged (world_forge_leisure.py).",
+      "paths": [
+        "src/app/apps/rpg/rules/leisure.py",
+        "src/app/apps/rpg/rules/leisure_claims.py",
+        "src/app/apps/rpg/rules/contests.py",
+        "src/app/apps/rpg/foundation/state/leisure_book.py",
+        "src/app/apps/rpg/foundation/state/changes_leisure.py",
+        "src/app/apps/rpg/foundation/state/reduce_leisure.py",
+        "src/app/apps/rpg/session/turn/leisure.py",
+        "src/app/apps/rpg/edge/api/payloads/games_view.py",
+        "src/app/apps/rpg/edge/api/payloads/contest_view.py",
+        "src/app/apps/rpg/edge/api/feature_routes/rpg_games_routes.py",
+        "src/app/apps/rpg/genesis/worlds/play_sections_leisure.py",
+        "src/app/apps/rpg/genesis/worlds/leisure_checks.py",
+        "src/app/apps/rpg/genesis/forge/world_forge_leisure.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/leisure.py",
+        "src/app/apps/rpg/rules/contests.py",
+        "src/app/apps/rpg/rules/crime/cheat.py",
+        "src/app/apps/rpg/foundation/state/leisure_book.py"
+      ],
+      "invariants": [
+        "Coin only moves, between the hero and the account the other side is paid from; nobody goes into debt.",
+        "The best player earns less at the table than at work, in every market.",
+        "The same day played again throws the same; a contest is decided once.",
+        "Who takes part is drawn from what is true now, and asks no one's whereabouts: whereabouts asks it.",
+        "What an opponent has left to lose is told only where a stake was refused for it."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_leisure_games.py",
+        "src/tests/unit/rpg/test_leisure_contests.py",
+        "src/tests/unit/rpg/test_leisure_cheating.py",
+        "src/tests/unit/rpg/test_leisure_forge.py",
+        "src/tests/unit/rpg/test_leisure_worlds.py"
+      ],
+      "docs": [
+        "docs/rpg/design/leisure.md"
       ]
     },
     {
@@ -1771,7 +1883,7 @@
       "id": "life_stories",
       "label": "One person's life, followed",
       "layer": "rules",
-      "summary": "The rules somebody's life needs to be a story (life-stories.md). A settled life (rules/undertakings/settled_life.py): whoever has a seat, or a part in a story thread that isn't over, may owe, be short, quarrel or miss someone and answer it by six ordinary plans, and nothing else; their wish waits, with its days kept. Who may move whom (moves.py): one function, asked where each kind of move is written, and a game master's move that ends after seven days, its place lent. What is still needed of a sum (rules/undertakings/need.py) and coin given or lent for a trouble (giving.py), each leaving its own record. Causes (causes.py): a change says what brought it about. The road (road.py): a choked one leaves a keeper short of coin, and seven open days in a row end that trouble. What an ended trouble leaves (rules/undertakings/leaves.py): by how it ended, a debt to whoever helped, a sum short, or a quarrel. A person spoken with tells the hero their own trouble and later that it is over (rules/undertakings/confiding.py). The story's own record (record.kept_after, called at the end of every turn through turns.kept): what a turn changed as events (events.py), which belong by their ids (ties.py), whether the hero knows of each (learning.py) and what they did in it (part.py), what one opens on (opening.py) and when a chapter comes (chapters.py), within the limits of foundation/state/life_stories_book.py. Follow and Stop, and the setting (turns.py). A chapter's words are the model's (narration/game_master/life_story_call.py, a job after the turn), from a brief of what the hero knows (brief.py), held against it before they are kept (telling.py); code's plain words (plain.py) tell it only where no model can be reached. The card in the Quests tab (card.py).",
+      "summary": "The rules somebody's life needs to be a story (life-stories.md). A settled life (rules/undertakings/settled_life.py): whoever has a seat, or a part in a story thread that isn't over, may owe, be short, quarrel or miss someone and answer it by six ordinary plans, and nothing else; their wish waits, with its days kept. Who may move whom (moves.py): one function, asked where each kind of move is written, and a game master's move that ends after seven days, its place lent. What is still needed of a sum (rules/undertakings/need.py) and coin given or lent for a trouble (giving.py), each leaving its own record. Causes (causes.py): a change says what brought it about. The road (road.py): a choked one leaves a keeper short of coin, and seven open days in a row end that trouble. The hero between two at odds (rules/undertakings/peace.py, its moves peacing.py): speak for one, name an hour and be there for one seeded roll, take a side, or pass on what one said; kept by the pair (PeaceMoved). What an ended trouble leaves (rules/undertakings/leaves.py): by how it ended, a debt to whoever helped, a sum short, or a quarrel. A person spoken with tells the hero their own trouble and later that it is over (rules/undertakings/confiding.py). The story's own record (record.kept_after, called at the end of every turn through turns.kept): what a turn changed as events (events.py), what each means for the one thing the story is about, which is what lets it belong (bearing.py, ties.py), whether the hero knows of each (learning.py) and what they did in it (part.py), what one opens on (opening.py) with a picture of how things stood (picture.py), when a chapter comes (chapters.py) and the four questions a last one answers (closing.py), within the limits of foundation/state/life_stories_book.py. Follow and Stop, and the setting (turns.py). A chapter's words are the model's (narration/game_master/life_story_call.py, a job after the turn), from a brief of what the hero knows (brief.py), held against it before they are kept (telling.py); code's plain words (plain.py) tell it only where no model can be reached. The card in the Quests tab (card.py).",
       "paths": [
         "src/app/apps/rpg/rules/life_stories/",
         "src/app/apps/rpg/foundation/state/life_stories_book.py"
@@ -1785,7 +1897,11 @@
         "src/app/apps/rpg/rules/undertakings/giving.py",
         "src/app/apps/rpg/rules/undertakings/leaves.py",
         "src/app/apps/rpg/rules/undertakings/confiding.py",
+        "src/app/apps/rpg/rules/undertakings/peace.py",
+        "src/app/apps/rpg/rules/undertakings/peacing.py",
         "src/app/apps/rpg/rules/life_stories/record.py",
+        "src/app/apps/rpg/rules/life_stories/bearing.py",
+        "src/app/apps/rpg/rules/life_stories/closing.py",
         "src/app/apps/rpg/rules/life_stories/turns.py",
         "src/app/apps/rpg/rules/life_stories/telling.py",
         "src/app/apps/rpg/rules/life_stories/brief.py",
@@ -1809,12 +1925,17 @@
         "src/tests/unit/rpg/test_life_stories_turns.py",
         "src/tests/unit/rpg/test_life_stories_card.py",
         "src/tests/unit/rpg/test_lives_ways.py",
+        "src/tests/unit/rpg/test_life_stories_upgrade.py",
         "src/tests/unit/rpg/test_life_stories_pace.py",
         "src/tests/unit/rpg/test_confiding.py",
+        "src/tests/unit/rpg/test_life_stories_wishes.py",
+        "src/tests/unit/rpg/test_life_stories_peace.py",
+        "src/tests/unit/rpg/test_undertakings_peace.py",
         "src/tests/rpg/playthrough/test_lives_first_act.py"
       ],
       "docs": [
-        "docs/rpg/design/life-stories.md"
+        "docs/rpg/design/life-stories.md",
+        "docs/rpg/design/life-stories-next.md"
       ]
     },
     {
@@ -1855,7 +1976,7 @@
       "id": "aspirations",
       "label": "What people want from life",
       "layer": "rules",
-      "summary": "What the world's people want from life (npc-lives.md). Where one comes from (rules/aspirations/nature.py): their row, else an author's mark on a goal (aspires, none included), else nothing for an author's person with unmarked goals (Q-711), else their nature by the seed: four adults in ten, by weights among the kinds open to them; never anyone undertakings never picks. What it is of is settled when the row is written. Trades (rules/aspirations/trades.py): a closed list tied to the market's goods; what someone can do from their row, the author's trades, a made person's job words, shopkeeping and the own craft of whoever trades from a place; a level not given drawn by the seed. What the hero sees (rules/aspirations/view.py): code decides whether they tell (shares, trust 20, candour 4), goals_told keeps a marked goal from every reader until told, a profile's wants waits with it, and code's now line says a job taken since. Only AspirationLearned leaves the server; a made town, a profile and an extension go by ids. Getting there (rules/aspirations/kinds.py, lessons.py, day.py): someone with no trouble to answer may begin an undertaking for the next thing still missing (undertakings.choose owns the begin), at most once in 120 days a person and 300 a town; the only one doing a needed work stays. A lesson holds teacher and pupil at its hour (rules/routines.py); lessons_day counts a day both kept, thirty make them able, ninety with none end it. lives_day reaches, ends or resumes rows; settle_day hands a failed way to after_undertaking. Changing direction (rules/aspirations/turns.py): two ways failed in 180 days, or none left, set it aside or take a neighbour; the hero seen spoiling it is a wronged trouble; out of the cells, a death in the family, a falling-out with the one they work for or a quarrel ended unmended may turn them, one in three; a teacher at odds with their master costs a step of the master's tie; the hero's word (dialogue topics urge_aspiration, dissuade_aspiration) is decided by code, once a season. Coming back (rules/aspirations/back.py, read once a turn by session/turn/run.py): a settlement left is SettlementLeft; back after 14 days, up to three visible changes among people met by then are ChangesSeen and the hero's lines; the person's lore entry carries since_you_met. Later aspirations (step 5): be_forgiven, from a new wrong by a warm one, is carried by make_peace as amends, which forgives the wrong; mastery is lessons from a master, 60 more days.",
+      "summary": "What the world's people want from life (npc-lives.md). Where one comes from (rules/aspirations/nature.py): their row, else an author's mark on a goal (aspires, none included), else nothing for an author's person with unmarked goals (Q-711), else their nature by the seed: four adults in ten, by weights among the kinds open to them; never anyone undertakings never picks. What it is of is settled when the row is written. Trades (rules/aspirations/trades.py): a closed list tied to the market's goods; what someone can do from their row, the author's trades, a made person's job words, shopkeeping and the own craft of whoever trades from a place; a level not given drawn by the seed. What the hero sees (rules/aspirations/view.py): code decides whether they tell (shares, trust 20, candour 4), goals_told keeps a marked goal from every reader until told, a profile's wants waits with it, and code's now line says a job taken since. Only AspirationLearned leaves the server; a made town, a profile and an extension go by ids. Getting there (rules/aspirations/kinds.py, lessons.py, day.py): someone with no trouble to answer may begin an undertaking for the next thing still missing (undertakings.choose owns the begin), at most once in 120 days a person and 300 a town; the only one doing a needed work stays. A lesson holds teacher and pupil at its hour (rules/routines.py); lessons_day counts a day both kept, thirty make them able, ninety with none end it. lives_day reaches, ends or resumes rows; settle_day hands a failed way to after_undertaking. Changing direction (rules/aspirations/turns.py): two ways failed in 180 days, or none left, set it aside or take a neighbour; the hero seen spoiling it is a wronged trouble; out of the cells, a death in the family, a falling-out with the one they work for or a quarrel ended unmended may turn them, one in three; a teacher at odds with their master costs a step of the master's tie; the hero's word (dialogue topics urge_aspiration, dissuade_aspiration) is decided by code, once a season. Coming back (rules/aspirations/back.py, read once a turn by session/turn/run.py): a settlement left is SettlementLeft; back after 14 days, up to three visible changes among people met by then are ChangesSeen and the hero's lines; the person's lore entry carries since_you_met. Later aspirations (step 5): be_forgiven, from a new wrong by a warm one, is carried by make_peace as amends, which forgives the wrong; mastery is lessons from a master, 60 more days. The steps of a wish (life-stories-next.md, section 3; wish_steps.py): found nobody, refused, agreed, halfway, broken off, held up, each kept on it with its number and day. Looking further (further.py, once a day): thirty days with nobody in town, and whoever would say yes within two hours on foot is asked and answers three days later; arranged.py makes the lessons, travel.py the way to them. A trouble they could answer comes first (rules/undertakings/waiting.py). What the hero can do for a wish they know of: name somebody, or ask them for its person (rules/undertakings/wishing.py, offered by beside.py); its person tells how it goes on (rules/undertakings/confiding_wish.py).",
       "paths": [
         "src/app/apps/rpg/rules/aspirations/",
         "src/app/apps/rpg/foundation/state/aspirations_book.py",
@@ -1870,7 +1991,12 @@
         "src/app/apps/rpg/rules/aspirations/lessons.py",
         "src/app/apps/rpg/rules/aspirations/day.py",
         "src/app/apps/rpg/rules/aspirations/turns.py",
-        "src/app/apps/rpg/rules/aspirations/back.py"
+        "src/app/apps/rpg/rules/aspirations/back.py",
+        "src/app/apps/rpg/rules/aspirations/further.py",
+        "src/app/apps/rpg/rules/aspirations/travel.py",
+        "src/app/apps/rpg/rules/aspirations/wish_steps.py",
+        "src/app/apps/rpg/rules/undertakings/wishing.py",
+        "src/app/apps/rpg/rules/undertakings/confiding_wish.py"
       ],
       "invariants": [
         "Nearer only by what happened: no percentage, and nothing earned is held back.",
@@ -1882,10 +2008,13 @@
         "src/tests/unit/rpg/test_aspirations_getting_there.py",
         "src/tests/unit/rpg/test_aspirations_changing.py",
         "src/tests/unit/rpg/test_aspirations_back.py",
-        "src/tests/unit/rpg/test_aspirations_later.py"
+        "src/tests/unit/rpg/test_aspirations_later.py",
+        "src/tests/unit/rpg/test_aspirations_further.py",
+        "src/tests/unit/rpg/test_wishes_beside.py"
       ],
       "docs": [
-        "docs/rpg/design/npc-lives.md"
+        "docs/rpg/design/npc-lives.md",
+        "docs/rpg/design/life-stories-next.md"
       ]
     },
     {
@@ -3246,6 +3375,13 @@
       "label": "StateChange values"
     },
     {
+      "id": "combat->nature:calls",
+      "from": "combat",
+      "to": "nature",
+      "kind": "calls",
+      "label": "where a creature lives today, and in any season; the hero's animal in a fight"
+    },
+    {
       "id": "economy->state:uses",
       "from": "economy",
       "to": "state",
@@ -3272,6 +3408,27 @@
       "to": "state",
       "kind": "uses",
       "label": "the crafts part and its changes"
+    },
+    {
+      "id": "leisure->state:uses",
+      "from": "leisure",
+      "to": "state",
+      "kind": "uses",
+      "label": "the leisure part and its changes"
+    },
+    {
+      "id": "leisure->economy:uses",
+      "from": "leisure",
+      "to": "economy",
+      "kind": "uses",
+      "label": "what an hour's work pays, the accounts coin moves to and from"
+    },
+    {
+      "id": "leisure->crime:calls",
+      "from": "leisure",
+      "to": "crime",
+      "kind": "calls",
+      "label": "a sitting cheated at: who notices, the act, the answer"
     },
     {
       "id": "crime->state:uses",
@@ -5071,6 +5228,7 @@
     "src/app/apps/rpg/edge/api/compat_router.py": "play_routes",
     "src/app/apps/rpg/edge/api/feature_routes/": "play_routes",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_chatter_routes.py": "chatter",
+    "src/app/apps/rpg/edge/api/feature_routes/rpg_games_routes.py": "leisure",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_geometry_patch_routes.py": "map_routes",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_grid_performance_routes.py": "map_routes",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_lore_review_routes.py": "world_routes",
@@ -5087,6 +5245,8 @@
     "src/app/apps/rpg/edge/api/grid_contracts.py": "web_contracts",
     "src/app/apps/rpg/edge/api/hermes_web_contracts.py": "web_contracts",
     "src/app/apps/rpg/edge/api/payloads/": "play_routes",
+    "src/app/apps/rpg/edge/api/payloads/contest_view.py": "leisure",
+    "src/app/apps/rpg/edge/api/payloads/games_view.py": "leisure",
     "src/app/apps/rpg/edge/api/payloads/health_view.py": "health",
     "src/app/apps/rpg/edge/api/payloads/places_view.py": "places",
     "src/app/apps/rpg/edge/api/payloads/trades_view.py": "crafts",
@@ -5119,19 +5279,26 @@
     "src/app/apps/rpg/foundation/response_trace_headers.py": "tracing",
     "src/app/apps/rpg/foundation/semantic_packet_contract.py": "model_access",
     "src/app/apps/rpg/foundation/state/": "state",
+    "src/app/apps/rpg/foundation/state/animal_book.py": "nature",
     "src/app/apps/rpg/foundation/state/aspirations_book.py": "aspirations",
     "src/app/apps/rpg/foundation/state/captives_book.py": "intrigue",
+    "src/app/apps/rpg/foundation/state/changes_animals.py": "nature",
     "src/app/apps/rpg/foundation/state/changes_crafts.py": "crafts",
+    "src/app/apps/rpg/foundation/state/changes_leisure.py": "leisure",
     "src/app/apps/rpg/foundation/state/character_book.py": "character",
     "src/app/apps/rpg/foundation/state/conduct_book.py": "conduct",
     "src/app/apps/rpg/foundation/state/crafts_book.py": "crafts",
     "src/app/apps/rpg/foundation/state/health_book.py": "health",
     "src/app/apps/rpg/foundation/state/intrigue_book.py": "intrigue",
     "src/app/apps/rpg/foundation/state/jobs_book.py": "occupation",
+    "src/app/apps/rpg/foundation/state/leisure_book.py": "leisure",
     "src/app/apps/rpg/foundation/state/life_stories_book.py": "life_stories",
+    "src/app/apps/rpg/foundation/state/nature_book.py": "nature",
     "src/app/apps/rpg/foundation/state/others_book.py": "crime",
     "src/app/apps/rpg/foundation/state/places_book.py": "places",
+    "src/app/apps/rpg/foundation/state/reduce_animals.py": "nature",
     "src/app/apps/rpg/foundation/state/reduce_crafts.py": "crafts",
+    "src/app/apps/rpg/foundation/state/reduce_leisure.py": "leisure",
     "src/app/apps/rpg/foundation/state/social_book.py": "social_life",
     "src/app/apps/rpg/foundation/state/undertakings_book.py": "undertakings",
     "src/app/apps/rpg/foundation/state/witnesses.py": "conduct",
@@ -5147,6 +5314,7 @@
     "src/app/apps/rpg/genesis/forge/promoted_launch.py": "world_launch",
     "src/app/apps/rpg/genesis/forge/wizard_world.py": "world_launch",
     "src/app/apps/rpg/genesis/forge/world_forge_*": "world_generation",
+    "src/app/apps/rpg/genesis/forge/world_forge_leisure.py": "leisure",
     "src/app/apps/rpg/genesis/persistence/": "campaign_lore",
     "src/app/apps/rpg/genesis/worlds/": "world_library",
     "src/app/apps/rpg/genesis/worlds/approved_inventions.py": "world_people",
@@ -5159,9 +5327,11 @@
     "src/app/apps/rpg/genesis/worlds/generation_*": "world_generation",
     "src/app/apps/rpg/genesis/worlds/item_description_authoring.py": "world_maps_art",
     "src/app/apps/rpg/genesis/worlds/launch_repair_service.py": "world_launch",
+    "src/app/apps/rpg/genesis/worlds/leisure_checks.py": "leisure",
     "src/app/apps/rpg/genesis/worlds/map_*": "world_maps_art",
     "src/app/apps/rpg/genesis/worlds/person_profile_authoring.py": "world_people",
     "src/app/apps/rpg/genesis/worlds/play_section_*": "world_people",
+    "src/app/apps/rpg/genesis/worlds/play_sections_leisure.py": "leisure",
     "src/app/apps/rpg/genesis/worlds/population_authoring.py": "world_people",
     "src/app/apps/rpg/genesis/worlds/profile_aware_world_images.py": "world_maps_art",
     "src/app/apps/rpg/genesis/worlds/profile_generation_jobs.py": "world_generation",
@@ -5202,6 +5372,7 @@
     "src/app/apps/rpg/rules/chronicle.py": "chronicle",
     "src/app/apps/rpg/rules/combat/": "combat",
     "src/app/apps/rpg/rules/conduct/": "conduct",
+    "src/app/apps/rpg/rules/contests.py": "leisure",
     "src/app/apps/rpg/rules/crafts/": "crafts",
     "src/app/apps/rpg/rules/creature_kinds.py": "combat",
     "src/app/apps/rpg/rules/crime/": "crime",
@@ -5225,9 +5396,12 @@
     "src/app/apps/rpg/rules/interactions/improving.py": "crafts",
     "src/app/apps/rpg/rules/intrigue/": "intrigue",
     "src/app/apps/rpg/rules/inventions.py": "quests",
+    "src/app/apps/rpg/rules/leisure.py": "leisure",
+    "src/app/apps/rpg/rules/leisure_claims.py": "leisure",
     "src/app/apps/rpg/rules/life_stories/": "life_stories",
     "src/app/apps/rpg/rules/loot.py": "combat",
     "src/app/apps/rpg/rules/meeting_places.py": "undertakings",
+    "src/app/apps/rpg/rules/nature/": "nature",
     "src/app/apps/rpg/rules/noticing.py": "conduct",
     "src/app/apps/rpg/rules/occupation.py": "occupation",
     "src/app/apps/rpg/rules/party/": "party",
@@ -5301,6 +5475,7 @@
     "src/app/apps/rpg/session/state_normalization.py": "campaign_store",
     "src/app/apps/rpg/session/survival_persistence.py": "campaign_store",
     "src/app/apps/rpg/session/turn/": "turn_pipeline",
+    "src/app/apps/rpg/session/turn/animals.py": "nature",
     "src/app/apps/rpg/session/turn/bed.py": "health",
     "src/app/apps/rpg/session/turn/building.py": "places",
     "src/app/apps/rpg/session/turn/crafts.py": "crafts",
@@ -5312,6 +5487,7 @@
     "src/app/apps/rpg/session/turn/intent_prompt.py": "intent",
     "src/app/apps/rpg/session/turn/intent_quests.py": "intent",
     "src/app/apps/rpg/session/turn/intent_scene.py": "intent",
+    "src/app/apps/rpg/session/turn/leisure.py": "leisure",
     "src/app/apps/rpg/session/turn/plots.py": "places",
     "src/app/apps/rpg/session/turn/scene.py": "intent",
     "src/app/apps/rpg/session/turn_budget.py": "commit",
@@ -5321,6 +5497,7 @@
     "src/app/apps/rpg/session/upgrades/conduct.py": "conduct",
     "src/app/apps/rpg/session/upgrades/health.py": "health",
     "src/app/apps/rpg/session/upgrades/intrigue.py": "intrigue",
+    "src/app/apps/rpg/session/upgrades/nature.py": "nature",
     "src/app/apps/rpg/session/upgrades/place_works.py": "places",
     "src/app/apps/rpg/session/upgrades/social.py": "social_life",
     "src/app/apps/rpg/session/upgrades/trades.py": "crafts",

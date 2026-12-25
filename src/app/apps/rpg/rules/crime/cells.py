@@ -404,7 +404,7 @@ def escape(simulation: Mapping[str, Any], kind: str, *, turn_key: str, difficult
         return Cells(lines=["You have tried once today; the turnkey watches you closer now. Wait for another day."],
                      refused=True)
     kind = kind if kind in ESCAPE_KINDS else "pick_lock"
-    tried = check(simulation, kind, "", turn_key=turn_key, difficulty=difficulty)
+    tried = check(simulation, kind, "", turn_key=turn_key, difficulty=difficulty, second_chance=True)
     if tried.band == "failure":
         return caught(simulation, changes=tried.changes, lines=tried.lines, rolls=tried.rolls)
     return away(simulation, turn_key=turn_key, changes=tried.changes, lines=tried.lines, band=tried.band,

@@ -162,6 +162,14 @@
     font-size: 0.86rem;
   }
 
+  /* Why its time doesn't run. */
+  .rpg-quest-held {
+    color: var(--omnix-muted-text);
+    font-size: 0.86rem;
+    line-height: 1.45;
+    margin: 0;
+  }
+
   /* Where it stands: the step, a bar, and what is done (folded away). */
   .rpg-quest-progress {
     display: grid;

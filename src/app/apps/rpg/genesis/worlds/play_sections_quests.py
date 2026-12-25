@@ -16,6 +16,7 @@ from app.apps.rpg.rules.powers import leavings
 from app.apps.rpg.rules.powers.contract import AREA_REACH, OWN_PRICE, REACH_MOST, SOURCES
 from app.apps.rpg.rules.powers.harm import HarmKind
 
+from .play_sections_nature import SeasonalGrounds
 from .play_sections_people import _Section, FactValue, FactWrite, Price, QuestCondition
 
 
@@ -242,6 +243,14 @@ class BestiaryPlay(BaseModel):
     size: Size | None = None
     reach: Reach | None = None
     pace: Pace | None = None
+    # Where it goes in some seasons, or the creature whose grounds it follows (living-nature.md, 3.1).
+    grounds: tuple[SeasonalGrounds, ...] = Field(default=(), max_length=6)
+    follows: str = Field(default="", max_length=120)
+    tame: bool | None = None  # whether it can be won with food, whatever its kind (living-nature.md, 5 and 9)
+    diet: Literal["meat", "plants", "both"] | None = None  # what it eats, and whether it eats as a large one does
+    large: bool = False
+    price_meals: int | None = Field(default=None, ge=1, le=500)  # sellers of animals have it, at so many meals
+    bred: bool = False  # kept and sold only: never met in the wild
 
     @model_validator(mode="after")
     def _attacks(self) -> "BestiaryPlay":

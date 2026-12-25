@@ -66,11 +66,10 @@ def sets_out(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, int] | No
 def difficulty(simulation: Mapping[str, Any], npc_id: str) -> int:
     """How hard they are to follow. The night is the check's own term (``rolls.cover_terms``)."""
     from app.apps.rpg.rules.crime.steal import crowd
-    from app.apps.rpg.rules.routines import with_hero
     from app.apps.rpg.rules.undertakings.bent import character_of
 
     careful = character_of(simulation, npc_id).trait("caution") >= 4
-    return (DIFFICULTY + (CROWDED if crowd(simulation) else 0) + min(hiding.PARTY_MOST, len(with_hero(simulation)))
+    return (DIFFICULTY + (CROWDED if crowd(simulation) else 0) + min(hiding.PARTY_MOST, hiding.beside(simulation))
             + (CAREFUL if careful else 0))
 
 
@@ -100,7 +99,7 @@ def follow(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) -> Leg:
     if going is None:
         return Leg(lines=[f"{name} is going nowhere for the next hours."], refused=True)
     rolled = check(simulation, "sneak", npc_id, turn_key=turn_key, difficulty=difficulty(simulation, npc_id),
-                   subject="follow")
+                   subject="follow", second_chance=True)
     changes = [change for change in rolled.changes if not isinstance(change, RegardChanged)]
     lines, rolls = [*rolled.lines[:1], *rolled.lines[2:]], tuple(rolled.rolls)
     if rolled.band not in N.DONE_BANDS and rolled.band != "cost":

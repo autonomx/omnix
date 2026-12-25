@@ -101,7 +101,8 @@ class ExperienceGained(_Change):
 
 class SkillProgressed(_Change):
     """A skill's practice as the rules computed it (ability-trees.md, Q-44): practice fills toward the next rank, and
-    a full bar marks that rank practised (``practiced``); only points buy a rank (``PointsSpent``)."""
+    a full bar marks that rank practised (``practiced``) and starts the next, up to two beyond the rank bought
+    (perks-and-styles.md, 3.2); only points buy a rank (``PointsSpent``)."""
 
     type: Literal["skill_progressed"] = "skill_progressed"
     skill_id: str = Field(min_length=1)
@@ -354,6 +355,15 @@ class PointsSpent(_Change):
     max_hp_gain: int = Field(default=0, ge=0)
     max_stamina_gain: int = Field(default=0, ge=0)
     max_mana_gain: int = Field(default=0, ge=0)
+    # The ability bought is a perk a rule keeps (perks-and-styles.md, 4.1): what the rules read of it afterwards.
+    perk: dict[str, Any] | None = None
+
+
+class PerkUsed(_Change):
+    """A second chance taken (perks-and-styles.md, 4.2): one more on ``day``, counted from the campaign's start."""
+
+    type: Literal["perk_used"] = "perk_used"
+    day: int
 
 
 class PointsRefunded(_Change):
@@ -406,12 +416,19 @@ class CheckResolved(_Change):
     # the check makes and resolves against on the same turn.
     ask_id: str = ""
     subject: str = ""
+    # What a talk check was about, by name (``tries_book.py``): used only to tell whether a later try is the same one
+    # (perks-and-styles.md, 3.3). Empty where the line named nothing the code can tell apart.
+    about: str = ""
     # What a medicine check did, and to which wound, limb or illness (disease-and-medicine.md, 5): tried again, it is
     # the same attempt only on the same thing. Unset for every other check.
     treatment: str = ""
     # Rolled twice (edge-reactions-and-sustain.md, 2.1): which edge it had, and the die not kept; unset for one die.
     edge: Literal["", "advantage", "disadvantage"] = ""
     other: int | None = None
+    # Only when a perk acted (perks-and-styles.md, 4.2): the result before it did, and each perk with what it did.
+    # ``band`` is always the final result, the one every other rule reads.
+    first_band: Literal["", "strong", "success", "cost", "failure"] = ""
+    perks: tuple[dict[str, str], ...] = ()
 
 
 class HeroNameHeard(_Change):

@@ -86,6 +86,9 @@ def not_met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> str
     definition = _d(campaign_creature_definition(simulation, kind)) or dict(enemy)
     name = _s(enemy.get("name")) or kind
     from app.apps.rpg.rules.exploration import room_foe
+    from app.apps.rpg.rules.nature.driven import driven_by
+    from app.apps.rpg.rules.nature.known import burnt_known
+    from app.apps.rpg.rules.nature.ranges import lives_today
 
     if ecology.master_beaten(simulation, kind):  # a region's master, once beaten, is gone for the campaign
         return f"{sentence(the(name))} is gone: it fell, and its land is quieter for it."
@@ -103,7 +106,8 @@ def not_met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> str
         return f"No {name} is here. It is met in its own lair, or where a quest sends you after it."
     if ecology.lives_at(simulation, definition, here):
         return ""
-    if ecology.lives_at(simulation, definition, here, anytime=True):  # out only in its seasons or hours (2.10)
+    where = ecology.whereabouts(simulation, definition)
+    if lives_today(simulation, definition, here):  # out only in its seasons or hours (2.10)
         from app.apps.rpg.foundation.core.seasons import SEASON_ORDER
         from app.apps.rpg.rules.environment.calendar import season_label
         from app.apps.rpg.rules.weather import environment, season_and_daylight
@@ -114,7 +118,15 @@ def not_met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> str
         when = ("in " + " and ".join(season_label(row, calendar).lower() for row in SEASON_ORDER if row in seasons)
                 if seasons and season not in seasons else "by day" if daylight == "night" else "at night")
         return f"No {name} is about now. It comes out {when}."
-    where = ecology.whereabouts(simulation, definition)
+    if (event := driven_by(simulation, definition, here)) is not None:  # section 3.3 there
+        # why, only where the hero knows of it, or stands on what it burnt
+        seen = driven_by(simulation, definition, here, known=True) or (
+            event if event["kind"] == "wildfire" and here in burnt_known(simulation, here) else None)
+        return f"No {name} is here now." + (
+            f" The {'high water' if seen['kind'] == 'flood' else 'fire'} drove them off." if seen else "")
+    if ecology.lives_at(simulation, definition, here, anytime=True):  # gone with the year (living-nature.md, 3)
+        met = kind in _d(_d(_sections.ecology_of(simulation)).get("bestiary"))
+        return (f"The {name} has moved on. {where}" if met and where else f"No {name} is here at this time of year.")
     return f"No {name} is here." + (where and f" {where}")
 
 

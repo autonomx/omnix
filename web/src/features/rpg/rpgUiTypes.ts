@@ -2,6 +2,7 @@ import type { AssetListResponse, JobListResponse, ReportListResponse } from '../
 import type { PersonLook } from './figures/PersonFigure';
 import type { ItemLook } from './figures/ItemIcon';
 import type { RpgOwnedPreview, RpgPlotsPreview, RpgWorkHerePreview } from './rpgPlaces';
+import type { RpgAnimalPreview } from './rpgAnimal';
 import type { RpgIntriguePreview } from './rpgIntrigue';
 
 export interface RpgHeroSummaryPreview {
@@ -31,6 +32,8 @@ export interface RpgHeroSummaryPreview {
   owned?: RpgOwnedPreview;
   /** A guise worn, hiding, a hearing, those held and help in the cells (stealth-and-intrigue.md, 18). */
   intrigue?: RpgIntriguePreview;
+  /** The animal that follows them (living-nature.md, 8). */
+  animal?: RpgAnimalPreview;
 }
 
 /** A word that holds of the hero, and the deeds that did most for it: what was done, and where and when. */
@@ -175,6 +178,8 @@ export interface RpgQuestPreview {
   done?: string[];
   /** What it promises, as the world words it. */
   rewards?: string[];
+  /** Why its time doesn't run: a flood or a fire the hero knows of is in the way. */
+  heldBy?: string;
   /** A quest that is a question: each one asked so far, the first first (docs/rpg/design/deep-quests.md, 4). */
   questions?: RpgQuestQuestion[];
   /** Who or what might know more, when the hero has got nowhere for a while. */
@@ -509,6 +514,8 @@ export interface RpgDiceRollPreview {
   /** A check's band (strong, success, cost, failure) or a blow's (hit, miss, critical); empty for none. */
   result?: string;
   chosen?: boolean;
+  /** `against` is somebody else's throw (leisure.md, 2.1): the two throws are a game's or a contest's. */
+  contested?: boolean;
   /** What the bonus is made of, by name ("Dexterity +2", "Ines +1"); only the terms that add something. */
   terms?: RpgDiceTerm[];
   /** Rolled twice (edge-reactions-and-sustain.md, 2.3): which edge, the die not kept, and what gave it. Causes that
@@ -516,6 +523,8 @@ export interface RpgDiceRollPreview {
   edge?: string;
   other?: number | null;
   edges?: string[];
+  /** What the hero's perks did to it, a line each: "Read the Room: turned a failure into a success at a cost". */
+  notes?: string[];
 }
 
 /** One named part of a roll's bonus (the shared rules core, ``rules/rolls.py``). */
@@ -535,6 +544,8 @@ export interface RpgRollOfferPreview {
   terms?: RpgDiceTerm[];
   edge?: string;
   edges?: string[];
+  /** Against somebody else's throw, which isn't said before the roll (leisure.md, 2.1). */
+  contested?: boolean;
   /** What Roll sends: the player's line and the card that plays it. */
   command: string;
   card: Record<string, unknown>;

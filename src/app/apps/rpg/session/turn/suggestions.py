@@ -433,7 +433,10 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
         return [*law_cards(simulation, held=True), *standing_cards(True)]
     people = _people_here(simulation)
     spared = _yielded(simulation)  # who yielded in the fight just won: outside the scene's six, before all else
+    from app.apps.rpg.session.turn.nature_stop import stay_or_leave
+
     offered = _ultimatum(simulation)  # "Her or me" waits on the hero before anything else (party.md, 8)
+    offered += stay_or_leave(document)  # a place under water or burning (living-nature.md, 4.4)
     offered += _wayside(simulation)  # the road's encounter first: it is what stands before the hero
     from app.apps.rpg.session.turn.passage_ride import line_choices, trip_choices
 
@@ -450,6 +453,12 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
     from app.apps.rpg.session.turn.building import building_cards
 
     offered += building_cards(simulation)  # the buildings being mended or put up here (building-and-places.md, 14)
+    from app.apps.rpg.session.turn.animals import animal_cards
+
+    offered += animal_cards(simulation)  # the beast being won with food here, the animal hurt (living-nature.md, 8)
+    from app.apps.rpg.session.turn.leisure import table_cards
+
+    offered = table_cards(simulation) + offered  # the stake just won, to be given back (leisure.md, 2.7)
     focus, name = _talking_to(document, people)
     # Only to the one the hero is still talking with, here (``replying_to``: their id).
     said = [Suggestion(label=reply, command=reply, group="story", reply_to=name)
@@ -487,6 +496,9 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
     if held is not None:
         return [row for row in _once([*story, *scene, *held, *bed.help_cards(document), *standing_cards(False)])
                 if not row.action or bed.still_open(document, row.action)]
+    from app.apps.rpg.session.turn.nature_stop import ways_through
+
+    roads += ways_through(document)  # shut in by a flood or a fire: a closed road to get through (living-nature.md, 4.4)
     roads += bed.help_cards(document)  # a companion as ill, waiting here, taken to a healer
     memo = Memo()  # one turn's edge times for every card's estimate (travel-modes.md, section 5)
     for place in _exits(simulation):

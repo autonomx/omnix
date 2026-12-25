@@ -52,6 +52,7 @@ from .lore_sections import lore_location_rows, lore_rows
 from .play_sections_groups import (
     _word_dump, Broker, ConductLabel, ECONOMY_GROUPS, EconomyFair, EconomySettlement, GroupMembers, Watch, WordWords,
 )
+from .play_sections_leisure import WorldGame
 from .play_sections_people import (
     _CONDITION_KINDS as _CONDITION_KINDS, _FACT_ID, _Section, DeedFacts, EconomyLaw, FactWrite as FactWrite,
     GoalBeat as GoalBeat, KnowledgeFact, NAMES_PRICES, NpcGoal, NpcKnowledge, NpcRoutine,
@@ -59,6 +60,7 @@ from .play_sections_people import (
     sleep_state as sleep_state, WorldCurrency, WorldPressure,
 )
 from .play_sections_professions import Professions
+from .play_sections_nature import SeasonalGrounds
 from .play_sections_quests import (
     _attacks_hold, BestiaryPlay, CharacterEffect as CharacterEffect, CreatureAttack, CreatureHarm, CreaturePhase,
     CreaturePower, CreatureStats, FactEffect, LevelRange, LootDrop, Moves, Pace, PowerSource, QuestPlay, QuestStep,
@@ -87,6 +89,7 @@ class WorldPlaySections(_Section):
     budgets: tuple[LevelBudget, ...] = ()
     watch: tuple[Watch, ...] = ()
     brokers: tuple[Broker, ...] = ()  # brokers of paid work (guilds-and-fixers.md, 4)
+    games: tuple[WorldGame, ...] = ()  # what its people play (leisure.md, 2.1); none: dice
     travel: dict[str, Any] | None = None  # its era, rides and lines (travel-modes.md, 3), checked by rules/lines.py
     word: WordWords | None = None  # its words for word (news-and-reputation.md, 12)
     conduct: ConductLabel | None = None  # its own scale for the hero's conduct (conduct-and-character.md, 5)
@@ -117,7 +120,8 @@ BESTIARY_PLAY = ("stats", "behaviour", "loot", "resists", "harm", "phases", "no_
                  "terrains", "site_kinds", "regions", "unique", "encounter_weight", "group", "companions", "kind",
                  "archetype", "levels", "family", "rank", "champion_names",
                  "signature", "entrance", "points", "attacks", "powers", "power_user", "ammunition", "carries",
-                 "moves", "tactics", "size", "reach", "pace")
+                 "moves", "tactics", "size", "reach", "pace", "grounds", "follows", "tame", "diet", "large", "price_meals",
+                 "bred")
 _QUEST_PLAY = ("steps", "giver_id", "deadline_hours", "sets", "requires", "forbids")
 
 
@@ -201,7 +205,7 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
         authored.append("quests")
     for section, section_model in (("fact_effects", FactEffect), ("deed_facts", DeedFacts),
                                    ("group_members", GroupMembers), ("budgets", LevelBudget),
-                                   ("watch", Watch), ("brokers", Broker)):
+                                   ("watch", Watch), ("brokers", Broker), ("games", WorldGame)):
         rows = _rows(canon.get(section))
         if rows:
             parsed[section] = parse(section, section_model, rows)
@@ -283,7 +287,9 @@ def play_section_findings(
 ) -> tuple[str, ...]:
     """Release findings: invalid sections, and authored references to people, places or items the world lacks."""
     from .play_section_checks import broker_findings, creature_findings, gear_findings, layer_findings, people_findings
+    from .nature_checks import nature_findings
     from .play_section_later import later_findings
+    from .leisure_checks import leisure_findings
     from .profession_checks import profession_findings
 
     sections, findings = parse_play_sections(canon)
@@ -336,6 +342,7 @@ def play_section_findings(
                 unknown.append(f"play_section_unknown_item:bestiary:{drop.item_id}")
     unknown += gear_findings(canon, sections)
     unknown += creature_findings(canon, sections)
+    unknown += nature_findings(sections, creature_ids=creature_ids, region_ids=region_ids)
     known = {"reach": (location_ids, "place"), "talk": (npc_ids, "person"), "hold": (item_ids, "item"),
              "defeat": (creature_ids, "creature"), "companion": (npc_ids | {ANYONE}, "person"),
              "check": (set(CHECK_KINDS), "check"), "give": (item_ids, "item"), "regard": (npc_ids, "person"), "freed": (npc_ids, "person"),
@@ -380,6 +387,7 @@ def play_section_findings(
     unknown += people_findings(canon, sections, npc_ids=npc_ids, item_ids=item_ids, group_ids=group_ids,
                                 location_ids=location_ids)
     unknown += profession_findings(canon, sections, location_ids=location_ids)
+    unknown += leisure_findings(canon, sections, location_ids=location_ids)
     unknown += broker_findings(sections, known=known, npc_ids=npc_ids, group_ids=group_ids, place=place)
     for quest in sections.quests:
         if quest.id not in quest_ids:
@@ -471,6 +479,13 @@ class CreaturePlay(_Section):
     size: Size | None = None
     reach: Reach | None = None
     pace: Pace | None = None
+    grounds: tuple[SeasonalGrounds, ...] = Field(default=(), max_length=6)  # where it goes, and with whom (living-nature.md)
+    follows: str = Field(default="", max_length=120)
+    tame: bool | None = None  # whether it can be won with food, whatever its kind (living-nature.md, 5 and 9)
+    diet: Literal["meat", "plants", "both"] | None = None  # what it eats, and whether it eats as a large one does
+    large: bool = False
+    price_meals: int | None = Field(default=None, ge=1, le=500)  # sellers of animals have it, at so many meals
+    bred: bool = False  # kept and sold only: never met in the wild
 
     @model_validator(mode="after")
     def _attacks(self) -> "CreaturePlay":
@@ -497,6 +512,8 @@ class PlaySectionsDraft(_Section):
     deed_facts: tuple[DeedFacts, ...] | None = None
     # None: a draft saved before brokers were a section, which leaves the canon's brokers as they are.
     brokers: tuple[Broker, ...] | None = None
+    # None: a draft saved before games were a section, which leaves the canon's as they are (leisure.md, 6).
+    games: tuple[WorldGame, ...] | None = None
     # Its era, rides and lines (travel-modes.md, sections 3 and 4); None leaves the canon's as they are.
     travel: dict[str, Any] | None = None
     # Its words for word (news-and-reputation.md, 12); None leaves the canon's as they are, empty removes them.
@@ -556,6 +573,7 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
         "budgets": [_dump(row) for row in sections.budgets],
         "watch": [_dump(row) for row in sections.watch],
         "brokers": [_dump(row) for row in sections.brokers],
+        "games": [row.kept() for row in sections.games],
         **({"travel": dict(sections.travel)} if sections.travel else {}),
         **({"word": _word_dump(sections.word)} if sections.word else {}),
         **({"conduct": _dump(sections.conduct)} if sections.conduct else {}),
@@ -606,6 +624,11 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
             canon.pop("brokers", None)
     elif kept_members:  # ... and the memberships its brokers' people hold there
         canon["group_members"] = [*_rows(canon.get("group_members")), *kept_members]
+    if draft.games is not None:  # the games its people play (leisure.md, section 6)
+        if draft.games:
+            canon["games"] = [row.kept() for row in draft.games]
+        else:
+            canon.pop("games", None)
     if draft.travel is not None:  # the world's rides and lines (travel-modes.md, section 3)
         if draft.travel:
             canon["travel"] = dict(draft.travel)

@@ -13,6 +13,8 @@ reads only committed changes. The record, the fine and standing are ``record.ide
   being asked to, -5 more and ``warned_off`` for whoever asked.
 - **A building set on fire** (building-and-places.md, 4.2): -30 for its owner and -15 for others who noticed, with
   ``set_fire`` (5 / 4) or ``tried_to_set_fire`` (4 / 3).
+- **Cheating at a game** (leisure.md, 2.5): -10 for the opponent who noticed and -5 for others, with ``cheated`` (3 / 3)
+  or ``tried_to_cheat`` (3 / 2). An opponent who noticed has lost nothing, so they are never robbed by it.
 """
 from __future__ import annotations
 
@@ -42,6 +44,8 @@ BROKE_IN = "broke_in"
 TRIED_TO_BREAK_IN = "tried_to_break_in"
 SET_FIRE = "set_fire"
 TRIED_TO_SET_FIRE = "tried_to_set_fire"
+CHEATED = "cheated"
+TRIED_TO_CHEAT = "tried_to_cheat"
 WARNED_OFF = "warned_off"
 ARRESTED = "arrested"
 JAILED = "jailed"
@@ -49,9 +53,9 @@ BRIBED = "bribed"
 # (the victim's, anyone else's) importance (section 7)
 IMPORTANCE = {STOLE: (4, 3), TRIED_TO_STEAL: (3, 2), RETURNED: (3, 3), TRESPASSED: (2, 2), BROKE_IN: (3, 3),
               TRIED_TO_BREAK_IN: (2, 2), WARNED_OFF: (2, 2), ARRESTED: (3, 3), JAILED: (2, 2), BRIBED: (3, 3),
-              SET_FIRE: (5, 4), TRIED_TO_SET_FIRE: (4, 3)}
+              SET_FIRE: (5, 4), TRIED_TO_SET_FIRE: (4, 3), CHEATED: (3, 3), TRIED_TO_CHEAT: (3, 2)}
 REGARD = {"theft": (-15, -5), "pickpocket": (-15, -5), "trespass": (-5, -5), "break_in": (-5, -5),
-          "burn": (-30, -15)}
+          "burn": (-30, -15), "cheat": (-10, -5)}
 RETURN_REGARD = -5
 STEALING = frozenset({"theft", "pickpocket"})
 ENTERING = frozenset({"trespass", "break_in"})
@@ -133,6 +137,16 @@ def crime_consequences(simulation: Mapping[str, Any], applied: Sequence[StateCha
                 note(npc, event, text, victim=is_victim)
                 out.append(RegardChanged(npc_id=npc, name=name_of(npc), delta=victim_delta if is_victim else other_delta,
                                          reason=f"crime:{change.kind}"))
+        elif isinstance(change, ActCommitted) and change.kind == "cheat":
+            event, tried = (CHEATED, "cheat") if change.outcome == "done" else (TRIED_TO_CHEAT, "try to cheat")
+            for npc in (_s(_d(row).get("npc_id")) for row in change.decisions):
+                if npc not in people:
+                    continue
+                is_victim = npc == change.victim_id
+                note(npc, event, "The hero tried to cheat me at a game." if is_victim else
+                     f"I saw the hero {tried} {name_of(change.victim_id)} at a game.", victim=is_victim)
+                out.append(RegardChanged(npc_id=npc, name=name_of(npc), delta=REGARD["cheat"][0 if is_victim else 1],
+                                         reason="crime:cheat"))
         elif isinstance(change, ActCommitted) and change.kind in AT_A_PLACE:
             for row in change.decisions:
                 at_a_place(_s(_d(row).get("npc_id")), change.model_dump())

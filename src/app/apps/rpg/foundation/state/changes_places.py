@@ -9,7 +9,7 @@ from pydantic import Field
 from .change_base import _Change
 
 Condition = Literal["sound", "damaged", "shut", "ruined"]
-Cause = Literal["fire", "war", "arson", "author", "pulled_down", "repair"]
+Cause = Literal["fire", "flood", "war", "arson", "author", "pulled_down", "repair"]
 
 
 class PlaceConditionChanged(_Change):

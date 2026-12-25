@@ -1,5 +1,6 @@
 """What damages the world's buildings by itself (docs/rpg/design/building-and-places.md, section 4): a town taken by
-storm, a siege that goes on, a fire. Pure: worked out at the end of a midnight, in that order, a place hit once a day.
+storm, a siege that goes on, a fire, and a flood or a wildfire that reaches a settlement (living-nature.md, 4.6). Pure:
+worked out at the end of a midnight, in that order, a place hit once a day.
 
 Every pick and every roll is seeded by the campaign, the cause's own id and the day. A spared place (``spared.py``) can
 be picked like any other and is left ``damaged`` at worst.
@@ -11,22 +12,24 @@ from random import Random
 from typing import Any, NamedTuple
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, coin_book as _book, places_book as B
 from app.apps.rpg.foundation.state.changes import PlaceConditionChanged
 from app.apps.rpg.rules.places import condition as C
 from app.apps.rpg.rules.places.authored import size_of
 from app.apps.rpg.rules.places.spared import spared
 
-FIRE, WAR = "fire", "war"
+FIRE, FLOOD, WAR = "fire", "flood", "war"
 FIRE_STEPS_K, STORM_STEPS_K = (600, 300, 100), (500, 350, 150)  # one step, two, three
+NATURE_STEPS_K = (800, 200)  # one that came over the fields, met by people who saw it come
 STORM_HITS = {"town": 2, "district": 2, "city": 3}  # buildings broken by the size of the settlement; else one
 SIEGE_EVERY = 10  # days of a siege between two buildings broken
-BIG = frozenset({"town", "district", "city"})  # where a fire takes two
+BIG = frozenset({"town", "district", "city"})  # where a fire or a flood takes two
 
 
 class Hit(NamedTuple):
-    """One cause's day in a settlement: how many buildings, how hard, by whom, and the building it starts with."""
+    """One cause's day in a settlement: how many buildings, how hard, by whom, the building it starts with, and the
+    worst it leaves one in."""
     key: str
     settlement: str
     cause: str
@@ -34,6 +37,7 @@ class Hit(NamedTuple):
     steps_k: tuple[int, ...]
     by: str = ""
     first: str = ""
+    worst: str = B.RUINED
 
 
 def _since(row: Mapping[str, Any]) -> int:
@@ -68,6 +72,24 @@ def hits(simulation: Mapping[str, Any], day: int) -> list[Hit]:
             town = _s(event.get("place"))
             found.append(Hit(event_id, town, FIRE, 2 if size_of(world, town) in BIG else 1, FIRE_STEPS_K,
                              first=_s(event.get("building"))))
+    return found + _of_nature(simulation, day)
+
+
+def _of_nature(simulation: Mapping[str, Any], day: int) -> list[Hit]:
+    """The floods and wildfires that reach a settlement on ``day``, a building fewer where one was spared (4.5)."""
+    from app.apps.rpg.rules.nature import land
+    from app.apps.rpg.rules.nature.course import events_of
+    from app.apps.rpg.rules.word.travel import unit
+
+    world = C.world_of(simulation)
+    found: list[Hit] = []
+    for event in events_of(simulation):
+        for row in map(_d, _l(event.get("reached"))):
+            town = unit(world, _s(row.get("settlement")))
+            count = (2 if size_of(world, town) in BIG else 1) - bool(row.get("saved"))
+            if row.get("day") == day and count > 0:
+                found.append(Hit(f"{event['id']}:{town}", town, FLOOD if event.get("kind") == land.FLOOD else FIRE, count,
+                                 NATURE_STEPS_K, worst=B.SHUT))
     return found
 
 
@@ -117,20 +139,23 @@ def with_condition(simulation: Mapping[str, Any], change: PlaceConditionChanged)
     return {**simulation, "place_works": B.apply(_sections.place_works_of(simulation) or {}, change)}
 
 
-def harmed(simulation: Mapping[str, Any], place_id: str, steps: int, *, cause: str, day: int, by: str = ""
-           ) -> PlaceConditionChanged | None:
-    """The change of a place moved ``steps`` down, no further than ``damaged`` for a spared one; None for no change."""
+def harmed(simulation: Mapping[str, Any], place_id: str, steps: int, *, cause: str, day: int, by: str = "",
+           worst: str = B.RUINED) -> PlaceConditionChanged | None:
+    """The change of a place moved ``steps`` down, no further than ``worst``, or than ``damaged`` for a spared one; None
+    for no change."""
     now = C.condition_of(simulation, place_id)
     if now not in B.STEPS:
         return None
     then = B.DAMAGED if spared(simulation, place_id, day) else B.stepped(now, steps)
+    if B.STEPS.index(then) > B.STEPS.index(worst):
+        then = worst
     if B.STEPS.index(then) <= B.STEPS.index(now):
         return None
     return PlaceConditionChanged(place_id=place_id, condition=then, cause=cause, by=by, day=day)
 
 
 def damage(simulation: Mapping[str, Any], day: int, *, mended: Iterable[str] = ()) -> list[PlaceConditionChanged]:
-    """What war, sieges and fires do to buildings on ``day``. ``mended``: those a work made whole today."""
+    """What war, sieges, fires and floods do to buildings on ``day``. ``mended``: those a work made whole today."""
     done: list[PlaceConditionChanged] = []
     seed = int(_sections.rng_seed_of(simulation) or 0) % 2 ** 64
     struck = {*mended, *_touched(simulation, day)}
@@ -142,11 +167,12 @@ def damage(simulation: Mapping[str, Any], day: int, *, mended: Iterable[str] = (
                 break
             place = hit.first if not turn and hit.first in free else free[rng.randrange(len(free))]
             struck.add(place)
-            change = harmed(simulation, place, _steps(rng, hit.steps_k), cause=hit.cause, day=day, by=hit.by)
+            change = harmed(simulation, place, _steps(rng, hit.steps_k), cause=hit.cause, day=day, by=hit.by,
+                            worst=hit.worst)
             if change is not None:
                 done.append(change)
                 simulation = with_condition(simulation, change)
     return done
 
 
-__all__ = ["FIRE", "Hit", "SIEGE_EVERY", "WAR", "candidates", "damage", "harmed", "hits", "may_burn", "with_condition"]
+__all__ = ["FIRE", "FLOOD", "Hit", "SIEGE_EVERY", "WAR", "candidates", "damage", "harmed", "hits", "may_burn", "with_condition"]

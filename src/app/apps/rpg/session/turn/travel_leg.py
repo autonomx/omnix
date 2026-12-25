@@ -11,6 +11,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.player.progression import DISCOVERY_XP
+from app.apps.rpg.rules.nature.roads import GROUND_WAYS, SLOW, slow as slow_roads
 from app.apps.rpg.rules.quest.arrival import arrival_changes
 from app.apps.rpg.session.turn.world_tick import clock_minute
 from app.apps.rpg.world.map_wayside import STEPS, wayside_id, wayside_spot
@@ -73,9 +74,11 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
                           sheltered=assignment.sheltered(HERO))
     means = _means(simulation, assignment)
     way = _way_for(edge, means) if edge is not None else _walking_way(route)
+    crossing = bool(choice.cross) and choice.cross == route_id
     road, going = edge_minutes(simulation, route, target, now, way=way, means_k=means.pace_on(way),
-                               protects=means.protects)
-    paced = _calm_minutes(simulation, route, means.pace_on(way))
+                               protects=means.protects, events=choice.events, crossing=crossing)
+    left = slow_roads(simulation, now, events=choice.events).get(route_id, "") if way in GROUND_WAYS else ""
+    paced = _calm_minutes(simulation, route, means.pace_on(way)) * (SLOW if crossing or left else 1)
     filled = _fill_here(document, current)
     # a spot's share of the road is its share of the road's march (``along`` is measured so, where the hero stops)
     march = marching_minutes(road) if spot is None else max(1, round(marching_minutes(road) * (1 - start)))
@@ -138,6 +141,9 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
     # The place's own description reaches the narrator with the scene (runtime_state.current_scene).
     verb = _verb(assignment)
     lines = [f"You {verb} to {name}; the road takes {_took(minutes)}.", *ride_lines]
+    if left and not crossing:
+        lines.append(f"What the {'flood' if left.startswith('flood') else 'fire'} left on the road makes it slow going: "
+                     "it takes twice as long as usual.")
     lines += _going_lines(going, paced, road)
     lines += ["You catch the rain in your waterskin on the way."] if caught else []
     lines += _road_lines(walked.camps, walked.used)
@@ -235,7 +241,7 @@ def _drive(document: Mapping[str, Any], assignment: Any, choice: Choice, *, rout
         way_on = _way_for(edge, means) if edge is not None else way
         at += walked.minutes
         minutes, _ = edge_minutes(on, route, road[1], at, way=way_on, means_k=means.pace_on(way_on),
-                                  protects=means.protects)
+                                  protects=means.protects, events=choice.events, crossing=choice.cross == route_id)
         lines[said] = f"The {name} {stopped} on the road to {goal}; you leave it there and " \
                       f"{'walk on' if not again.operated else 'go on'}."
         left_march = max(1, round(marching_minutes(minutes) * (1 - along)))

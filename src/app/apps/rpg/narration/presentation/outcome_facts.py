@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.state.changes import (
     ConditionsChanged,
     EndingShut,
     ExperienceGained,
+    GamePlayed,
     HpChanged,
     ItemAdded,
     ItemDropped,
@@ -58,8 +59,10 @@ from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.interactions import ammunition
 
 FactKind = Literal["coin", "item", "health", "condition", "experience", "level", "quest", "offer", "check", "regard",
-                   "fight", "craft"]
+                   "fight", "craft", "game"]
 Tone = Literal["gain", "loss", "neutral"]
+_GAME_ENDED = {"won": "you won", "lost": "you lost", "tie": "nobody won", "void": "broken off"}
+_GAME_TONE: dict[str, Tone] = {"won": "gain", "lost": "loss", "void": "loss"}
 _BANDS = {"strong": "a strong success", "success": "a success", "cost": "a success at a cost", "failure": "a failure"}
 
 
@@ -253,6 +256,10 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
                                      tone="gain"))
         elif isinstance(change, TradeLeft):
             facts.append(OutcomeFact(kind="craft", text=f"Given up: {trades.word(simulation, change.trade)}", tone="loss"))
+        elif isinstance(change, GamePlayed):
+            facts.append(OutcomeFact(kind="game", text=f"{change.name[:1].upper()}{change.name[1:]} with "
+                                     f"{_s(_d(_d(world.get('npcs')).get(change.who)).get('name')) or 'them'}: "
+                                     f"{_GAME_ENDED[change.result]}", tone=_GAME_TONE.get(change.result, "neutral")))
         elif isinstance(change, LevelReached):
             facts.append(OutcomeFact(kind="level", text=f"Level {change.level}", tone="gain"))
         elif isinstance(change, QuestOffered):
@@ -288,12 +295,17 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
                                      tone="loss" if change.failed else "gain"))
         elif isinstance(change, EndingShut):
             facts.append(OutcomeFact(kind="quest", text=f"No longer open to you: {change.label}", tone="loss"))
+        elif isinstance(change, CheckResolved) and change.kind == "forecast":
+            continue  # the sky read: the rule's own line tells it, with its roll (rules/forecast.py)
         elif isinstance(change, CheckResolved):
             facts.append(OutcomeFact(
                 kind="check", text=(f"{change.kind.replace('_', ' ').capitalize()}: d20 {change.natural} "
                                     f"{'+' if change.bonus >= 0 else '-'} {abs(change.bonus)} = {change.total} against "
                                     f"{change.difficulty}, {_BANDS[change.band]}"),
                 tone="loss" if change.band == "failure" else "gain"))
+            # Every perk that acted, by its name and with what came of it (perks-and-styles.md, 8).
+            facts += [OutcomeFact(kind="check", text=f"{perk['name']}: {perk['did']}", tone="gain")
+                      for perk in change.perks]
         elif isinstance(change, RegardChanged) and change.held and not change.guise:
             continue  # kept to themself (stealth-and-intrigue.md, 7)
         elif isinstance(change, RegardChanged) and change.delta and change.guise:
@@ -322,7 +334,7 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
             said = {"enemy_side_defeated": ("Fight won", "gain"), "party_side_defeated": ("Fight lost", "loss"),
                     "party_fled": ("Broke away", "neutral"), "enemy_fled": ("It got away", "neutral"),
                     "evaded": ("Slipped past", "gain"), "talked_down": ("Talked down", "gain"),
-                    "let_pass": ("Let pass", "neutral")}.get(ended)
+                    "let_pass": ("Let pass", "neutral"), "handled": ("No blow struck", "neutral")}.get(ended)
             if said:
                 facts.append(OutcomeFact(kind="fight", text=said[0], tone=said[1]))  # type: ignore[arg-type]
     return tuple(facts)

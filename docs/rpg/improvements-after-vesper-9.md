@@ -1,6 +1,7 @@
 # What to improve after the Vesper-9 playtest
 
-Status: built, 2026-12-24, on the branch `rpg-after-vesper`; not on `main`. Each section ends with what was built and
+Status: built, 2026-12-24, on the branch `rpg-after-vesper`, and on `main` since that day (document version 81 as merged,
+77 on the branch; intent prompt 67, 62 on the branch, where the typed lines were measured). Each section ends with what was built and
 measured. Two agents reviewed the build in five rounds and were both satisfied in the last
 ([record](improvements-after-vesper-9-reviews.md)). The owner decided its eight questions that day, each as
 recommended (Q-1077 to Q-1084, at the end), and asked for all of it to be built. The plan itself had four outside
@@ -334,7 +335,8 @@ Tidebreak Docks, 11 / 7% of fights go past 10 rounds now and 3.0 / 0.6% past 20.
 
 The figures in bold miss their goal. The balance test (`test_balance.py`) plays them again after the last fixes, and its
 pending list holds what it still finds outside: Aurelia's bosses at both points (14 / 15 rounds), Vesper-9's long fights at
-both, and its hero's level, 10 at turn 500 where the band ends at 9. It fails when one of them comes right.
+both, and its hero's level, 10 at turn 500 where the band ends at 9. It fails when one of them comes right. Since the merge
+with `main` (2026-12-24) a fixed boss in Vesper-9 takes 13 / 6 rounds in it, and both are on the list too.
 - *Vesper-9's long fights.* Two armoured guardians, the Lockdown Warden and the Sludge Mender, stand a level or two over
   a new hero, whose pistol takes about 2 a shot off them. Most of the rise since "before" is the simulated player's: it
   now makes the skill checks its quests ask for, goes further into the city and stays in fights it used to leave (it got
@@ -342,7 +344,8 @@ both, and its hero's level, 10 at turn 500 where the band ends at 9. It fails wh
   at 100 turns, and 4 of 215 from the docks did (1.9%).
 - *Boss fights.* No one number for a boss's health mends both worlds: 2.0, 1.7 and 1.5 times an ordinary foe's were
   tried. Aurelia's creatures are sturdy for their level, and a Vesper-9 hero who does its quests is level 10 by turn
-  500. Such a hero's boss fights are at the edge: 7 or 8 rounds, by the start that is played. Mending it is a change to
+  500. Such a hero's boss fights are at the edge: 6 to 8 rounds, by the start that is played, against a boss that no wild creature of
+  that world raises past level 5. Mending it is a change to
   single creatures, which is left to the owner.
 - *The hero's losses* rose a little in the starter world: from none to 1.6% of fights at 100 turns, and from 0.6 to 2.0%
   at 500. They fell in Vesper-9 (2.9 to 0.1%), and Aurelia has none.
@@ -709,9 +712,12 @@ with a case for each source and each kind of return. Where it is more than the p
   struck. Of the 18 where the right person didn't answer, 13 call Mira "the server" or "the serving girl". In today's
   starter town she is an informant who would travel with the hero, and nobody is a serving girl, so "No serving girl is
   here" is the right answer; the measurement's list of names is from an older starter town. Without those 13 it is 480
-  of 485, lower bound 97.6%, which meets the goal. The list was left as it is, since the intent measurement shares it.
+  of 485, lower bound 97.6%, which meets the goal. The list was put right after the
+  measurement, at the merge: Mira is called by her name or "the informant". The intent measurement shares the list, so its
+  later scores can't be set beside earlier ones to the last line. Its frozen lines still speak of a serving girl; whether
+  to relabel or drop them is the owner's choice ([the label review](../measurements/rpg-intent-label-review-2026-10-26.md)).
   No turn failed, came out empty or gave away a secret. In nine turns in Aurelia, Captain Rhea or Miri was "she",
-  though that world states no pronouns for either.
+  though that world stated no pronouns for either. It states "she/her" for both since the merge.
 - *A first run was thrown away.* The model stopped answering after 179 turns, and the rest was stock lines. The script
   now stops when that happens. Those 179 turns showed three faults in how a line to somebody here is read, put right
   before the run above ([the record](improvements-after-vesper-9-reviews.md), "After the rounds").
@@ -936,7 +942,8 @@ stated pronouns.
 the remote won't find them. `rpg-fight-tactics` is at `4f335d0ec2`, with all nine steps of its design built and its
 review going on. It is 69 commits behind `main`. Its document version, 73, is taken, so it takes 76, and its intent
 prompt is 43 against 59 on `main`. Expect a long merge. `rpg-perks` builds the perks and styles plan. The build of this
-note is on `rpg-after-vesper` and takes the document versions from 77; whoever merges last renumbers.
+note is on `rpg-after-vesper` and takes the document versions from 77; whoever merges last renumbers. It
+merged last, and took 81.
 
 ## The owner's decisions
 

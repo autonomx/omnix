@@ -272,6 +272,10 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
 
     for act_id, name in order_choices(state, lots):  # what can be built for them, and where (section 8)
         add(act_id, "build", (name,), True)
+    from app.apps.rpg.session.turn.animals import choices as animal_choices
+
+    for act_id, name in animal_choices(state):  # a beast to win, or the hero's own animal (living-nature.md, 5)
+        add(act_id, "animal", (name,), True)
     from app.apps.rpg.rules.word.tales import choices as word_choices, tale_choices
 
     for act_id, name in [*word_choices(state), *tale_choices(state)]:  # the hero's hand in word (news, 9)
@@ -390,11 +394,13 @@ def scene_of(session: Mapping[str, Any]) -> SceneView:
 
 
 def hero_abilities(document: Mapping[str, Any]) -> tuple[tuple[str, ...], ...]:
-    """The abilities the hero has, as ``scene_view`` takes them: id, name, and the kind of working each is, if one."""
-    from app.apps.rpg.rules.ability_use import known
+    """The abilities the hero has to use, as ``scene_view`` takes them: id, name, and the kind of working each is, if
+    one. One that works by itself is no act, and isn't listed (perks-and-styles.md, 8)."""
+    from app.apps.rpg.rules.ability_use import by_itself, known
     from app.apps.rpg.rules.powers.contract import working_of
 
-    return tuple((_s(row.get("ability_id")), _s(row.get("name")), working_of(row)[0]) for row in known(document))
+    return tuple((_s(row.get("ability_id")), _s(row.get("name")), working_of(row)[0]) for row in known(document)
+                 if not by_itself(row))
 
 
 def reading_record(reading: IntentCandidate) -> dict[str, Any]:

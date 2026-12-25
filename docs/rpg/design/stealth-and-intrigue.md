@@ -623,6 +623,7 @@ Everybody who calls `reported` or `identify` today, and what they do when there 
 | `arrest.resisted`; `bribe`, when it is refused | The new offence is known, with the look of the fight's row on it (below) |
 | `dialogue/threats` (`called_watch`) | By the look of the person threatened. This case has no stored act, so it carries the guise itself. After a finishing the watch is called where the killing is known *or* identified (`_law_called` asks only for `OffenceIdentified` today) |
 | `politics/government` (a gate opened to a siege) | Known, with the guise: no single witness is kept there. Without a guise it is named by `named` (8.2). It passes `how="seen"` today, which `OffenceIdentified` doesn't allow, so where a law holds the turn fails; that is mended with this step, or before |
+| `politics/resistance` (seen at an ambush of a garrison) | As an opened gate: known, with the guise, or named by `named` without one |
 | `politics/acts` (a bribe refused by an office) | Can't come up: section 7's gate stops whoever is fooled, and whoever isn't saw the hero |
 | `economy/crime` (customs) | The post takes down a name: ties at once, by `caught`, with the `assessed` and `paid` that `_caught` has worked out for its own case |
 | `powers/trail`, `powers/wards` | Ties at once, by `named`: a trail and a ward know whose working it was, and no coat changes that (Q-954) |

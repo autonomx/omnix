@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildLifeStoryCards, buildLifeStoryFollowing, RpgFollowButton, RpgLifeStoryCards } from './RpgLifeStoryCards';
+import { buildLifeStoryCards, buildLifeStoryFollowing, RpgFollowButton, RpgLifeStoryCards, RpgPersonMoves } from './RpgLifeStoryCards';
 import type { RpgSession } from './rpgUiTypes';
 
 const sent = vi.hoisted(() => ({ moves: [] as unknown[], lives: [] as unknown[], answer: '' }));
@@ -35,6 +35,30 @@ const SESSION = {
 
 describe('RpgLifeStoryCards', () => {
   afterEach(() => { sent.moves = []; sent.lives = []; sent.answer = ''; });
+
+  it('offers on a person\'s own card what could be done for them, and says why it was refused', async () => {
+    const label = 'Tell Bran of Ines, who could teach them';
+    const following = buildLifeStoryFollowing({
+      person_moves: { 'npc:bran': [{ move: 'name_one', trouble_id: 'aspiration:npc:bran:1', target: 'npc:ines', label }] },
+    } as unknown as RpgSession);
+    sent.answer = 'Bran has asked Ines already.';
+    const { rerender } = render(<RpgPersonMoves following={following} name="Orik" npcId="npc:orik" sessionId="c1" />);
+    expect(screen.queryByRole('button')).toBeNull();
+    rerender(<RpgPersonMoves following={following} name="Bran" npcId="npc:bran" sessionId="c1" />);
+    fireEvent.click(screen.getByRole('button', { name: label }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Bran has asked Ines already.');
+    expect(sent.moves).toEqual([{ move: 'name_one', trouble_id: 'aspiration:npc:bran:1', target: 'npc:ines' }]);
+  });
+
+  it('says on a person\'s own card how it stands between them and another, with or without a move', () => {
+    const note = 'Orik is ready to talk with Bran. You have 5 days to name an hour.';
+    const following = buildLifeStoryFollowing({ person_notes: { 'npc:bran': [note] } } as unknown as RpgSession);
+    const { rerender } = render(<RpgPersonMoves following={following} name="Mara" npcId="npc:mara" sessionId="c1" />);
+    expect(screen.queryByText(note)).toBeNull();
+    rerender(<RpgPersonMoves following={following} name="Bran" npcId="npc:bran" sessionId="c1" />);
+    expect(screen.getByText(note)).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
 
   it('shows the chapters of the one followed, those put aside, and those that are over folded', () => {
     render(<RpgLifeStoryCards cards={buildLifeStoryCards(SESSION)} />);
@@ -85,7 +109,7 @@ describe('RpgLifeStoryCards', () => {
   it('shows nothing where there is nothing', () => {
     const { container } = render(<RpgLifeStoryCards cards={buildLifeStoryCards({} as RpgSession)} />);
     expect(container).toBeEmptyDOMElement();
-    expect(buildLifeStoryFollowing(undefined)).toEqual({ followed: '', canFollow: [] });
+    expect(buildLifeStoryFollowing(undefined)).toEqual({ followed: '', canFollow: [], personMoves: {}, personNotes: {} });
   });
 
   it('offers to follow only those there is something to follow in', async () => {

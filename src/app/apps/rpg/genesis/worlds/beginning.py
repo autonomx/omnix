@@ -117,6 +117,7 @@ def begun_economy(revision: Any, world: Mapping[str, Any], simulation: dict[str,
     from app.apps.rpg.rules.ecology import kind_habitats
     from app.apps.rpg.rules.economy.markets import founded
     from app.apps.rpg.rules.loot import all_drop_definitions
+    from app.apps.rpg.rules.nature.ranges import nowhere
     from app.apps.rpg.rules.rides import resolved
 
     from .published_pressures import published_causal_runtime
@@ -135,6 +136,13 @@ def begun_economy(revision: Any, world: Mapping[str, Any], simulation: dict[str,
         creatures = _record(_record(simulation.get("campaign_mechanics")).get("creatures"))
         simulation["campaign_mechanics"] = {**_record(simulation.get("campaign_mechanics")), "creatures": {
             key: {**_record(row), "habitats": placed[key]} if key in placed else row for key, row in creatures.items()}}
+    # One sent for a season where the world has no such ground stays where it is (living-nature.md, 3.1).
+    creatures = _record(_record(simulation.get("campaign_mechanics")).get("creatures"))
+    lost = {key for key, row in creatures.items() if nowhere(simulation, _record(row))}
+    if lost:
+        simulation["campaign_mechanics"] = {**_record(simulation.get("campaign_mechanics")), "creatures": {
+            key: {name: value for name, value in _record(row).items() if key not in lost or name not in ("grounds", "follows")}
+            for key, row in creatures.items()}}
     # What its creatures leave when they fall, defined as they enter the campaign (enemies.md, 11).
     drops = all_drop_definitions(_record(_record(simulation.get("campaign_mechanics")).get("creatures")))
     if drops:

@@ -2653,6 +2653,236 @@
         "title": "AnathemaLifted",
         "type": "object"
       },
+      "AnimalChanged": {
+        "additionalProperties": false,
+        "description": "What is given of the hero's animal is so from now on (5.3); what isn't given stays.",
+        "properties": {
+          "animal_id": {
+            "minLength": 1,
+            "title": "Animal Id",
+            "type": "string"
+          },
+          "apart": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apart"
+          },
+          "away_until": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Away Until"
+          },
+          "cared_day": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cared Day"
+          },
+          "fed_day": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fed Day"
+          },
+          "fed_over": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fed Over"
+          },
+          "guards": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guards"
+          },
+          "hp": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hp"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "enum": [
+                  "with",
+                  "waiting",
+                  "staying"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "place_id": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Id"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "well",
+                  "away"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "trust": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trust"
+          },
+          "type": {
+            "const": "animal_changed",
+            "default": "animal_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "animal_id",
+          "type"
+        ],
+        "title": "AnimalChanged",
+        "type": "object"
+      },
+      "AnimalJoined": {
+        "additionalProperties": false,
+        "description": "An animal is the hero's from now on, won or bought: its row, whole (5.3). One at a time.",
+        "properties": {
+          "animal": {
+            "additionalProperties": true,
+            "title": "Animal",
+            "type": "object"
+          },
+          "type": {
+            "const": "animal_joined",
+            "default": "animal_joined",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "animal",
+          "type"
+        ],
+        "title": "AnimalJoined",
+        "type": "object"
+      },
+      "AnimalLeft": {
+        "additionalProperties": false,
+        "description": "The hero's animal is gone: it had no trust left in them, or they let it go (5.3).",
+        "properties": {
+          "animal_id": {
+            "minLength": 1,
+            "title": "Animal Id",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "trust",
+              "let_go"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "animal_left",
+            "default": "animal_left",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "animal_id",
+          "reason",
+          "type"
+        ],
+        "title": "AnimalLeft",
+        "type": "object"
+      },
       "ApplyGeometryPatchCommand": {
         "additionalProperties": false,
         "properties": {
@@ -3887,7 +4117,7 @@
       },
       "AspirationLearned": {
         "additionalProperties": false,
-        "description": "The hero learned what someone wants from life (npc-lives.md, section 8): ``how`` told (by them) or heard (from\n``source``). The only one of the aspirations' changes a turn's report carries.",
+        "description": "The hero learned what someone wants from life (npc-lives.md, section 8): ``how`` told (by them) or heard (from\n``source``); or, ``step``, how it goes on, up to that step of it (life-stories-next.md, section 3). The only one of the aspirations' changes a turn's report carries.",
         "properties": {
           "aspiration_id": {
             "minLength": 1,
@@ -3914,6 +4144,12 @@
             "title": "Source",
             "type": "string"
           },
+          "step": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Step",
+            "type": "integer"
+          },
           "type": {
             "const": "aspiration_learned",
             "default": "aspiration_learned",
@@ -3927,14 +4163,15 @@
           "day",
           "type",
           "how",
-          "source"
+          "source",
+          "step"
         ],
         "title": "AspirationLearned",
         "type": "object"
       },
       "AspirationMoved": {
         "additionalProperties": false,
-        "description": "Someone's aspiration taken up, acted on, changed, set aside, taken up again, reached, given up or left\nunfulfilled; a way that failed (``tried``) or the days of better work done (``worked``) (npc-lives.md, sections 2\nand 6). ``id`` is the aspiration's: a new one takes the row and the old goes into its past. ``settlement`` marks a\nturn in that settlement's life (section 5); the turns ``paused`` and ``unpaused`` stop its clocks for a settled\nlife and move them on by the days between (life-stories.md, Q-996, Q-1002); ``replaces`` names a dead person's row dropped for room; ``keep_past``\nis 6 for someone the hero has met, else 1. Never sent.",
+        "description": "Someone's aspiration taken up, acted on, changed, set aside, taken up again, reached, given up or left\nunfulfilled; a way that failed (``tried``) or the days of better work done (``worked``) (npc-lives.md, sections 2\nand 6). ``id`` is the aspiration's: a new one takes the row and the old goes into its past. ``settlement`` marks a\nturn in that settlement's life (section 5); the turns ``paused`` and ``unpaused`` stop its clocks for a settled\nlife and move them on by the days between (life-stories.md, Q-996, Q-1002). ``step`` is what a step of it was about\n(life-stories-next.md, section 3): ``with`` whom, the ``need``, the ``trouble`` that came first, the ``undertaking``\nor ``lesson`` it came of, ``due``, the day of an answer, and ``hero`` when it was their doing; ``since``, the day it\nbegan, for a step that is the first thing written of a wish they began the campaign with. ``replaces`` names a dead person's row dropped for room; ``keep_past``\nis 6 for someone the hero has met, else 1. Never sent.",
         "properties": {
           "because": {
             "additionalProperties": true,
@@ -3983,10 +4220,27 @@
             "title": "Settlement",
             "type": "string"
           },
+          "since": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
           "state": {
             "default": "pursued",
             "title": "State",
             "type": "string"
+          },
+          "step": {
+            "additionalProperties": true,
+            "title": "Step",
+            "type": "object"
           },
           "tried": {
             "anyOf": [
@@ -7214,6 +7468,82 @@
           "asset_ids"
         ],
         "title": "BatchStart",
+        "type": "object"
+      },
+      "BeastHandled": {
+        "additionalProperties": false,
+        "description": "A try at winning a beast with food, its day and how it went; or the end of the attempt (5.2).",
+        "properties": {
+          "affixes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Affixes",
+            "type": "array"
+          },
+          "creature": {
+            "minLength": 1,
+            "title": "Creature",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "level": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Level",
+            "type": "integer"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "place_id": {
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "rank": {
+            "default": "",
+            "title": "Rank",
+            "type": "string"
+          },
+          "type": {
+            "const": "beast_handled",
+            "default": "beast_handled",
+            "title": "Type",
+            "type": "string"
+          },
+          "went": {
+            "enum": [
+              "success",
+              "cost",
+              "failure",
+              "turned",
+              "struck",
+              "gone"
+            ],
+            "title": "Went",
+            "type": "string"
+          }
+        },
+        "required": [
+          "creature",
+          "name",
+          "place_id",
+          "day",
+          "went",
+          "type",
+          "level",
+          "rank",
+          "affixes"
+        ],
+        "title": "BeastHandled",
         "type": "object"
       },
       "BeatAdvanced": {
@@ -14619,6 +14949,11 @@
         "additionalProperties": false,
         "description": "A check outside a fight (checks.md): the roll against the difficulty, and its band.",
         "properties": {
+          "about": {
+            "default": "",
+            "title": "About",
+            "type": "string"
+          },
           "ask_id": {
             "default": "",
             "title": "Ask Id",
@@ -14652,6 +14987,18 @@
               "disadvantage"
             ],
             "title": "Edge",
+            "type": "string"
+          },
+          "first_band": {
+            "default": "",
+            "enum": [
+              "",
+              "strong",
+              "success",
+              "cost",
+              "failure"
+            ],
+            "title": "First Band",
             "type": "string"
           },
           "kind": {
@@ -14690,6 +15037,17 @@
               }
             ],
             "title": "Other"
+          },
+          "perks": {
+            "default": [],
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Perks",
+            "type": "array"
           },
           "skill": {
             "default": "",
@@ -14738,8 +15096,11 @@
           "minute",
           "ask_id",
           "subject",
+          "about",
           "treatment",
-          "edge"
+          "edge",
+          "first_band",
+          "perks"
         ],
         "title": "CheckResolved",
         "type": "object"
@@ -16562,7 +16923,7 @@
       },
       "CompanionOrdered": {
         "additionalProperties": false,
-        "description": "A standing order a companion keeps until given another: keep watch, stay here, follow. ``stay`` with a\n``waiting_at`` leaves them waiting there from ``since`` (campaign minutes), outside the party's active count\n(party.md, 3). ``guard`` with a ``target`` guards that one of the party (none: the hero); ``strike`` names the\nfoe for their next blow, one turn, and keeps their standing order (an empty target clears it). ``power`` does the\nsame with one of their powers (powers.md, 8): on their next turn they use it, on the target when one was named (no\npower clears it); given in the ``round`` of the fight ``encounter``, one that mends is kept on the map until used\n(fight-tactics.md, 8). ``hold`` has them hold the square ``cell`` in the fight ``encounter``, and keeps their\nstanding order too (no ``cell`` lets go of it); any other standing order takes the square away.",
+        "description": "A standing order a companion keeps until given another: keep watch, stay here, follow. ``stay`` with a\n``waiting_at`` leaves them waiting there from ``since`` (campaign minutes), outside the party's active count\n(party.md, 3). ``guard`` with a ``target`` guards that one of the party (none: the hero); ``strike`` names the\nfoe for their next blow, one turn, and keeps their standing order (an empty target clears it). ``power`` does the\nsame with one of their powers (powers.md, 8): on their next turn they use it, on the target when one was named (no\npower clears it); given in the ``round`` of the fight ``encounter``, one that mends is kept on the map until used\n(fight-tactics.md, 8). ``flank`` with a ``target`` goes round that foe of the fight ``encounter``. ``hold`` has them hold the square ``cell`` in the fight ``encounter``, and keeps their\nstanding order too (no ``cell`` lets go of it); any other standing order takes the square away.",
         "properties": {
           "cell": {
             "anyOf": [
@@ -17398,6 +17759,289 @@
           "type"
         ],
         "title": "ConflictTold",
+        "type": "object"
+      },
+      "ContestBout": {
+        "additionalProperties": false,
+        "description": "One bout of a contest: who met in which round, each throw (thrown again on a tie), and who went on.",
+        "properties": {
+          "first": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "First",
+            "type": "string"
+          },
+          "lead": {
+            "default": 0,
+            "maximum": 3,
+            "minimum": -3,
+            "title": "Lead",
+            "type": "integer"
+          },
+          "rolls": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Rolls",
+            "type": "array"
+          },
+          "round": {
+            "maximum": 3,
+            "minimum": 1,
+            "title": "Round",
+            "type": "integer"
+          },
+          "second": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Second",
+            "type": "string"
+          },
+          "winner": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Winner",
+            "type": "string"
+          }
+        },
+        "required": [
+          "round",
+          "first",
+          "second",
+          "rolls",
+          "winner",
+          "lead"
+        ],
+        "title": "ContestBout",
+        "type": "object"
+      },
+      "ContestEntered": {
+        "additionalProperties": false,
+        "description": "The hero entered a festival's contest and paid its fee (section 2.6).",
+        "properties": {
+          "contest_id": {
+            "maxLength": 260,
+            "minLength": 1,
+            "title": "Contest Id",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "fee": {
+            "default": 0,
+            "maximum": 1000000,
+            "minimum": 0,
+            "title": "Fee",
+            "type": "integer"
+          },
+          "festival": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Festival",
+            "type": "string"
+          },
+          "game": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Game",
+            "type": "string"
+          },
+          "market": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Market",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "settlement": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Settlement",
+            "type": "string"
+          },
+          "type": {
+            "const": "contest_entered",
+            "default": "contest_entered",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contest_id",
+          "settlement",
+          "day",
+          "game",
+          "name",
+          "type",
+          "market",
+          "festival",
+          "fee"
+        ],
+        "title": "ContestEntered",
+        "type": "object"
+      },
+      "ContestResolved": {
+        "additionalProperties": false,
+        "description": "A contest was decided, or called off for want of people (section 2.6). ``paid`` is the coin the hero had of it:\na prize, or the fee back. ``short`` when the settlement's households no longer had the whole of the prize.",
+        "properties": {
+          "bouts": {
+            "items": {
+              "$ref": "#/components/schemas/ContestBout"
+            },
+            "maxItems": 7,
+            "title": "Bouts",
+            "type": "array"
+          },
+          "cancelled": {
+            "default": false,
+            "title": "Cancelled",
+            "type": "boolean"
+          },
+          "contest_id": {
+            "maxLength": 260,
+            "minLength": 1,
+            "title": "Contest Id",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "entrants": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Entrants",
+            "type": "array"
+          },
+          "festival": {
+            "default": "",
+            "maxLength": 160,
+            "title": "Festival",
+            "type": "string"
+          },
+          "first_prize": {
+            "default": 0,
+            "maximum": 1000000,
+            "minimum": 0,
+            "title": "First Prize",
+            "type": "integer"
+          },
+          "game": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Game",
+            "type": "string"
+          },
+          "market": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Market",
+            "type": "string"
+          },
+          "minute": {
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "paid": {
+            "default": 0,
+            "maximum": 1000000,
+            "minimum": 0,
+            "title": "Paid",
+            "type": "integer"
+          },
+          "second": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Second",
+            "type": "string"
+          },
+          "second_prize": {
+            "default": 0,
+            "maximum": 1000000,
+            "minimum": 0,
+            "title": "Second Prize",
+            "type": "integer"
+          },
+          "settlement": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Settlement",
+            "type": "string"
+          },
+          "short": {
+            "default": false,
+            "title": "Short",
+            "type": "boolean"
+          },
+          "thing": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Thing",
+            "type": "string"
+          },
+          "type": {
+            "const": "contest_resolved",
+            "default": "contest_resolved",
+            "title": "Type",
+            "type": "string"
+          },
+          "winner": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Winner",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contest_id",
+          "settlement",
+          "day",
+          "game",
+          "name",
+          "minute",
+          "type",
+          "market",
+          "festival",
+          "winner",
+          "second",
+          "first_prize",
+          "second_prize",
+          "paid",
+          "short",
+          "thing",
+          "cancelled"
+        ],
+        "title": "ContestResolved",
         "type": "object"
       },
       "ContractSettled": {
@@ -19508,6 +20152,11 @@
             ],
             "title": "Behaviour"
           },
+          "bred": {
+            "default": false,
+            "title": "Bred",
+            "type": "boolean"
+          },
           "carries": {
             "anyOf": [
               {
@@ -19540,6 +20189,22 @@
             "title": "Companions",
             "type": "array"
           },
+          "diet": {
+            "anyOf": [
+              {
+                "enum": [
+                  "meat",
+                  "plants",
+                  "both"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diet"
+          },
           "encounter_weight": {
             "anyOf": [
               {
@@ -19568,6 +20233,21 @@
             "maxLength": 80,
             "title": "Family",
             "type": "string"
+          },
+          "follows": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Follows",
+            "type": "string"
+          },
+          "grounds": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SeasonalGrounds"
+            },
+            "maxItems": 6,
+            "title": "Grounds",
+            "type": "array"
           },
           "group": {
             "anyOf": [
@@ -19624,6 +20304,11 @@
               }
             ],
             "title": "Kind"
+          },
+          "large": {
+            "default": false,
+            "title": "Large",
+            "type": "boolean"
           },
           "levels": {
             "anyOf": [
@@ -19736,6 +20421,19 @@
             "maxItems": 4,
             "title": "Powers",
             "type": "array"
+          },
+          "price_meals": {
+            "anyOf": [
+              {
+                "maximum": 500,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Meals"
           },
           "rank": {
             "anyOf": [
@@ -19869,6 +20567,17 @@
             ],
             "title": "Tactics"
           },
+          "tame": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tame"
+          },
           "terrains": {
             "default": [],
             "items": {
@@ -19932,7 +20641,11 @@
           "entrance",
           "attacks",
           "powers",
-          "ammunition"
+          "ammunition",
+          "grounds",
+          "follows",
+          "large",
+          "bred"
         ],
         "title": "CreaturePlay",
         "type": "object"
@@ -29510,6 +30223,156 @@
         "title": "FuneralRemembered",
         "type": "object"
       },
+      "GamePlayed": {
+        "additionalProperties": false,
+        "description": "A sitting with somebody ended (section 2). ``day`` is the day it began, ``minute`` when it ended; ``market`` is\n\"\" where there is none, and ``stake`` 0 for a game for nothing. ``rolls`` are the rounds, the hero's throw first;\n``void`` is a sitting broken off because the opponent caught the hero cheating. ``brought`` is what the opponent\ncame with to lose that day, settled by the day's first sitting, ``None`` for one who doesn't play for coin;\n``goodwill`` the regard they gave for the evening.\n``barred`` are those who noticed a cheat, who play no more before ``barred_until``.",
+        "properties": {
+          "barred": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Barred",
+            "type": "array"
+          },
+          "barred_until": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Barred Until",
+            "type": "integer"
+          },
+          "brought": {
+            "anyOf": [
+              {
+                "maximum": 1000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brought"
+          },
+          "cheat": {
+            "default": "",
+            "enum": [
+              "",
+              "strong",
+              "success",
+              "cost",
+              "failure"
+            ],
+            "title": "Cheat",
+            "type": "string"
+          },
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "game": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Game",
+            "type": "string"
+          },
+          "goodwill": {
+            "default": 0,
+            "maximum": 2,
+            "minimum": 0,
+            "title": "Goodwill",
+            "type": "integer"
+          },
+          "lead": {
+            "default": 0,
+            "maximum": 3,
+            "minimum": -3,
+            "title": "Lead",
+            "type": "integer"
+          },
+          "market": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Market",
+            "type": "string"
+          },
+          "minute": {
+            "minimum": 0,
+            "title": "Minute",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "result": {
+            "enum": [
+              "won",
+              "lost",
+              "tie",
+              "void"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "rolls": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "maxItems": 3,
+            "title": "Rolls",
+            "type": "array"
+          },
+          "stake": {
+            "default": 0,
+            "maximum": 1000000,
+            "minimum": 0,
+            "title": "Stake",
+            "type": "integer"
+          },
+          "type": {
+            "const": "game_played",
+            "default": "game_played",
+            "title": "Type",
+            "type": "string"
+          },
+          "who": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Who",
+            "type": "string"
+          }
+        },
+        "required": [
+          "game",
+          "name",
+          "who",
+          "day",
+          "minute",
+          "result",
+          "type",
+          "market",
+          "stake",
+          "lead",
+          "cheat",
+          "goodwill",
+          "barred_until"
+        ],
+        "title": "GamePlayed",
+        "type": "object"
+      },
       "GapPullbackBacktestCandidateDecision": {
         "additionalProperties": false,
         "properties": {
@@ -32939,6 +33802,50 @@
           "q90"
         ],
         "title": "GrossReturnDistribution",
+        "type": "object"
+      },
+      "GroundBurnt": {
+        "additionalProperties": false,
+        "description": "A wildfire's places are burnt ground from the day it ended; marks from before ``forget_before`` go (4.3).\n``known``: the hero has seen or heard that they are.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "forget_before": {
+            "default": 0,
+            "title": "Forget Before",
+            "type": "integer"
+          },
+          "known": {
+            "default": false,
+            "title": "Known",
+            "type": "boolean"
+          },
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Places",
+            "type": "array"
+          },
+          "type": {
+            "const": "ground_burnt",
+            "default": "ground_burnt",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "places",
+          "type",
+          "forget_before",
+          "known"
+        ],
+        "title": "GroundBurnt",
         "type": "object"
       },
       "GroupMemberAdded": {
@@ -41226,7 +42133,7 @@
       },
       "LessonsAgreed": {
         "additionalProperties": false,
-        "description": "A teacher and a pupil agreed (npc-lives.md, section 4): ``lesson`` is ``{\"id\", \"teacher\", \"pupil\", \"trade\",\n\"at\", \"hour\", \"weekdays\", \"since\", \"undertaking\"}``. Never sent.",
+        "description": "A teacher and a pupil agreed (npc-lives.md, section 4): ``lesson`` is ``{\"id\", \"teacher\", \"pupil\", \"trade\",\n\"at\", \"hour\", \"weekdays\", \"since\", \"undertaking\"}``, with ``way`` when the pupil travels to it. Never sent.",
         "properties": {
           "lesson": {
             "additionalProperties": true,
@@ -41661,7 +42568,7 @@
       },
       "LifeStoryTold": {
         "additionalProperties": false,
-        "description": "A chapter of a life story written (life-stories.md, section 4, *Telling it*): its title and text, with the one\nsentence that says what the story is about when it changed, the person's own goal it turns on (once a story) and\nwhich of the open things it turns on. ``failed`` for a try that came to nothing: what was written was refused, or no\nmodel answered. Never sent: the card shows it.",
+        "description": "A chapter of a life story written (life-stories.md, section 4, *Telling it*): its title and text, with the one\nsentence that says what the story is about when it changed, the person's own goal it turns on (once a story) and\nwhich of the open things it turns on. ``missing`` are the questions a last chapter leaves without an answer, taken so\nafter enough tries. ``failed`` for a try that came to nothing: what was written was refused, or no model answered.\nNever sent: the card shows it.",
         "properties": {
           "day": {
             "minimum": 0,
@@ -41687,6 +42594,13 @@
             "default": "",
             "title": "Lead",
             "type": "string"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
           },
           "n": {
             "minimum": 1,
@@ -47905,6 +48819,139 @@
         "title": "NarrativeDeliveryCancelRequest",
         "type": "object"
       },
+      "NatureEventBegan": {
+        "additionalProperties": false,
+        "description": "A flood or a wildfire begins in a region: its record whole, its course worked out (4.2).",
+        "properties": {
+          "event": {
+            "additionalProperties": true,
+            "title": "Event",
+            "type": "object"
+          },
+          "type": {
+            "const": "nature_event_began",
+            "default": "nature_event_began",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event",
+          "type"
+        ],
+        "title": "NatureEventBegan",
+        "type": "object"
+      },
+      "NatureEventChanged": {
+        "additionalProperties": false,
+        "description": "An event's record changed by what the hero met or did about it, whole; what they know of it stays as it is (4.5).",
+        "properties": {
+          "event": {
+            "additionalProperties": true,
+            "title": "Event",
+            "type": "object"
+          },
+          "event_id": {
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "nature_event_changed",
+            "default": "nature_event_changed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "event",
+          "type"
+        ],
+        "title": "NatureEventChanged",
+        "type": "object"
+      },
+      "NatureEventForgotten": {
+        "additionalProperties": false,
+        "description": "An event long over is dropped, and with it its region's quiet time (4.2).",
+        "properties": {
+          "event_id": {
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "nature_event_forgotten",
+            "default": "nature_event_forgotten",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "type"
+        ],
+        "title": "NatureEventForgotten",
+        "type": "object"
+      },
+      "NatureEventKnown": {
+        "additionalProperties": false,
+        "description": "What the hero knows of an event now: ``{stage, minute, how, places, roads}``, whole (4.4).",
+        "properties": {
+          "event_id": {
+            "minLength": 1,
+            "title": "Event Id",
+            "type": "string"
+          },
+          "known": {
+            "additionalProperties": true,
+            "title": "Known",
+            "type": "object"
+          },
+          "type": {
+            "const": "nature_event_known",
+            "default": "nature_event_known",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "known",
+          "type"
+        ],
+        "title": "NatureEventKnown",
+        "type": "object"
+      },
+      "NatureSignTold": {
+        "additionalProperties": false,
+        "description": "A region's sign of creatures on the move was shown to the hero on a day: one a day for each region (3.6).",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "region_id": {
+            "minLength": 1,
+            "title": "Region Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "nature_sign_told",
+            "default": "nature_sign_told",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "region_id",
+          "day",
+          "type"
+        ],
+        "title": "NatureSignTold",
+        "type": "object"
+      },
       "NeedsChanged": {
         "additionalProperties": false,
         "description": "Hunger, thirst and fatigue, each kept at zero or above.",
@@ -50096,7 +51143,8 @@
               "check",
               "regard",
               "fight",
-              "craft"
+              "craft",
+              "game"
             ],
             "title": "Kind",
             "type": "string"
@@ -56560,6 +57608,77 @@
         "title": "PatternLearned",
         "type": "object"
       },
+      "PeaceMoved": {
+        "additionalProperties": false,
+        "description": "What the hero did, or what became of it, between two people at odds (life-stories-next.md, section 4). ``row`` is\nall that is kept of the two from here on (``social_book``), nothing when nothing is. ``over`` names what stands\nbetween them: open quarrels, and wishes for peace or to be forgiven. ``turn``: ``ready`` or ``refused``, whoever\nwas spoken to (``other_id``) for ``npc_id``; ``named``, an hour for the two; ``goes_on``, one of them couldn't come;\n``missed``, the hero didn't; ``mended`` or ``worse``, how it went; ``lapsed``, no hour was named; ``broken`` by the\nhero's own doing since; ``over``, nothing of it stands any more, and ``soured``, another go-between made it worse;\n``held`` and ``runs``, the days that wait for that go-between; ``sided`` with ``npc_id``; ``passed`` on to\n``other_id`` what ``npc_id`` said, and ``came_out``, that they know; ``forgotten``, what counts no longer. Never\nsent: the turn's lines tell the hero what they see of it.",
+        "properties": {
+          "day": {
+            "minimum": 0,
+            "title": "Day",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "other_id": {
+            "minLength": 1,
+            "title": "Other Id",
+            "type": "string"
+          },
+          "over": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Over",
+            "type": "array"
+          },
+          "row": {
+            "additionalProperties": true,
+            "title": "Row",
+            "type": "object"
+          },
+          "turn": {
+            "enum": [
+              "ready",
+              "refused",
+              "named",
+              "goes_on",
+              "missed",
+              "mended",
+              "worse",
+              "lapsed",
+              "broken",
+              "over",
+              "soured",
+              "held",
+              "runs",
+              "sided",
+              "passed",
+              "came_out",
+              "forgotten"
+            ],
+            "title": "Turn",
+            "type": "string"
+          },
+          "type": {
+            "const": "peace_moved",
+            "default": "peace_moved",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "other_id",
+          "turn",
+          "day",
+          "type"
+        ],
+        "title": "PeaceMoved",
+        "type": "object"
+      },
       "PenanceDone": {
         "additionalProperties": false,
         "properties": {
@@ -56652,6 +57771,28 @@
           "actor"
         ],
         "title": "PenanceSet",
+        "type": "object"
+      },
+      "PerkUsed": {
+        "additionalProperties": false,
+        "description": "A second chance taken (perks-and-styles.md, 4.2): one more on ``day``, counted from the campaign's start.",
+        "properties": {
+          "day": {
+            "title": "Day",
+            "type": "integer"
+          },
+          "type": {
+            "const": "perk_used",
+            "default": "perk_used",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "type"
+        ],
+        "title": "PerkUsed",
         "type": "object"
       },
       "PersistenceInventory": {
@@ -57321,6 +58462,7 @@
           "cause": {
             "enum": [
               "fire",
+              "flood",
               "war",
               "arson",
               "author",
@@ -57999,6 +59141,20 @@
             "title": "Fact Effects",
             "type": "array"
           },
+          "games": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WorldGame"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Games"
+          },
           "group_members": {
             "default": [],
             "items": {
@@ -58359,6 +59515,18 @@
             "minimum": 0,
             "title": "Max Stamina Gain",
             "type": "integer"
+          },
+          "perk": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perk"
           },
           "points": {
             "minimum": 1,
@@ -63882,6 +65050,42 @@
           "next_objective"
         ],
         "title": "QuestStepCompleted",
+        "type": "object"
+      },
+      "QuestTimeHeld": {
+        "additionalProperties": false,
+        "description": "Minutes in which a flood or a wildfire alone kept the hero from a quest's step, off its deadline and off its\nchapter's (living-nature.md, 4.4).",
+        "properties": {
+          "chapter_minutes": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Chapter Minutes",
+            "type": "integer"
+          },
+          "minutes": {
+            "minimum": 0,
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "quest_id": {
+            "minLength": 1,
+            "title": "Quest Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "quest_time_held",
+            "default": "quest_time_held",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quest_id",
+          "minutes",
+          "type",
+          "chapter_minutes"
+        ],
+        "title": "QuestTimeHeld",
         "type": "object"
       },
       "QuestWay": {
@@ -71250,6 +72454,56 @@
         "title": "RpgFeatureOptions",
         "type": "object"
       },
+      "RpgGameHere": {
+        "additionalProperties": false,
+        "properties": {
+          "cheats": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGameStake"
+            },
+            "title": "Cheats",
+            "type": "array"
+          },
+          "game_id": {
+            "title": "Game Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "lead": {
+            "title": "Lead",
+            "type": "integer"
+          },
+          "lead_why": {
+            "title": "Lead Why",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "stakes": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGameStake"
+            },
+            "title": "Stakes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "game_id",
+          "name",
+          "kind",
+          "lead",
+          "lead_why",
+          "stakes",
+          "cheats"
+        ],
+        "title": "RpgGameHere",
+        "type": "object"
+      },
       "RpgGameMasterDirection": {
         "description": "A direction the player gave the game master, and where it stands (game-master-directions.md): ``waiting``,\n``taken_up`` (still standing), ``done``, ``could_not`` (with the reason; still standing) or ``withdrawn``.",
         "properties": {
@@ -71404,6 +72658,97 @@
           "value"
         ],
         "title": "RpgGameMasterWish",
+        "type": "object"
+      },
+      "RpgGamePerson": {
+        "additionalProperties": false,
+        "description": "Somebody here: ``why_not`` they don't sit down now, or \"\"; the most they can be played for, \"\" for no coin.",
+        "properties": {
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGameHere"
+            },
+            "title": "Games",
+            "type": "array"
+          },
+          "most": {
+            "title": "Most",
+            "type": "string"
+          },
+          "most_why": {
+            "title": "Most Why",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "npc_id": {
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "why_not": {
+            "title": "Why Not",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "name",
+          "why_not",
+          "most",
+          "most_why",
+          "games"
+        ],
+        "title": "RpgGamePerson",
+        "type": "object"
+      },
+      "RpgGameStake": {
+        "additionalProperties": false,
+        "description": "One stake a game can be played for: the command its log keeps and the card.",
+        "properties": {
+          "card": {
+            "additionalProperties": true,
+            "title": "Card",
+            "type": "object"
+          },
+          "command": {
+            "title": "Command",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "command",
+          "card"
+        ],
+        "title": "RpgGameStake",
+        "type": "object"
+      },
+      "RpgGamesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/RpgGamePerson"
+            },
+            "title": "People",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "people"
+        ],
+        "title": "RpgGamesResponse",
         "type": "object"
       },
       "RpgGeometryPatchResponse": {
@@ -83343,7 +84688,7 @@
       },
       "RpgWorldProgressionTreeResponse": {
         "additionalProperties": true,
-        "description": "The world's adopted tree, the draft waiting for its author (with what the checker still finds wrong), and the\ngeneric tree a world without its own plays.",
+        "description": "The world's adopted tree, the draft waiting for its author (with what the checker still finds wrong), and the\ngeneric tree a world without its own plays, with what each kind of perk does (its plain form and its stronger one).",
         "properties": {
           "adopted": {
             "anyOf": [
@@ -83365,6 +84710,16 @@
           "ok": {
             "title": "Ok",
             "type": "boolean"
+          },
+          "perks": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Perks",
+            "type": "object"
           },
           "proposal": {
             "anyOf": [
@@ -83388,7 +84743,8 @@
           "world_id",
           "adopted",
           "proposal",
-          "generic"
+          "generic",
+          "perks"
         ],
         "title": "RpgWorldProgressionTreeResponse",
         "type": "object"
@@ -85821,6 +87177,89 @@
         "title": "ScriptVersionSummary",
         "type": "object"
       },
+      "SeasonalGrounds": {
+        "additionalProperties": false,
+        "description": "Where a creature goes in some seasons (living-nature.md, 3.1): what it names stands in place of the creature's\nown, what it leaves out stays.",
+        "properties": {
+          "regions": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Regions",
+            "type": "array"
+          },
+          "seasons": {
+            "items": {
+              "enum": [
+                "early_spring",
+                "spring",
+                "summer",
+                "early_autumn",
+                "late_autumn",
+                "winter"
+              ],
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Seasons",
+            "type": "array"
+          },
+          "site_kinds": {
+            "default": [],
+            "items": {
+              "enum": [
+                "cave",
+                "mine",
+                "crypt",
+                "ruin",
+                "camp",
+                "lair",
+                "tower",
+                "cellar",
+                "sewer",
+                "grove"
+              ],
+              "type": "string"
+            },
+            "title": "Site Kinds",
+            "type": "array"
+          },
+          "terrains": {
+            "default": [],
+            "items": {
+              "enum": [
+                "road",
+                "fields",
+                "forest",
+                "jungle",
+                "hills",
+                "mountain",
+                "snow",
+                "volcanic",
+                "swamp",
+                "desert",
+                "coast",
+                "water",
+                "underground",
+                "ruin"
+              ],
+              "type": "string"
+            },
+            "title": "Terrains",
+            "type": "array"
+          }
+        },
+        "required": [
+          "seasons",
+          "terrains",
+          "site_kinds",
+          "regions"
+        ],
+        "title": "SeasonalGrounds",
+        "type": "object"
+      },
       "SecretAdded": {
         "additionalProperties": false,
         "description": "A story's hidden truth, kept by one of the world's people as a secret of theirs (section 3).",
@@ -87304,7 +88743,7 @@
       },
       "SkillProgressed": {
         "additionalProperties": false,
-        "description": "A skill's practice as the rules computed it (ability-trees.md, Q-44): practice fills toward the next rank, and\na full bar marks that rank practised (``practiced``); only points buy a rank (``PointsSpent``).",
+        "description": "A skill's practice as the rules computed it (ability-trees.md, Q-44): practice fills toward the next rank, and\na full bar marks that rank practised (``practiced``) and starts the next, up to two beyond the rank bought\n(perks-and-styles.md, 3.2); only points buy a rank (``PointsSpent``).",
         "properties": {
           "level": {
             "minimum": 0,
@@ -88407,6 +89846,45 @@
           "name"
         ],
         "title": "SpotSearched",
+        "type": "object"
+      },
+      "StakeReturned": {
+        "additionalProperties": false,
+        "description": "The hero gave back the stake they had just won (section 2.7).",
+        "properties": {
+          "amount": {
+            "maximum": 1000000,
+            "minimum": 1,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "goodwill": {
+            "default": 0,
+            "maximum": 2,
+            "minimum": 0,
+            "title": "Goodwill",
+            "type": "integer"
+          },
+          "type": {
+            "const": "stake_returned",
+            "default": "stake_returned",
+            "title": "Type",
+            "type": "string"
+          },
+          "who": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Who",
+            "type": "string"
+          }
+        },
+        "required": [
+          "who",
+          "amount",
+          "type",
+          "goodwill"
+        ],
+        "title": "StakeReturned",
         "type": "object"
       },
       "StallKept": {
@@ -100798,6 +102276,9 @@
                   "allegiance_moved": "#/components/schemas/AllegianceMoved",
                   "anathema_declared": "#/components/schemas/AnathemaDeclared",
                   "anathema_lifted": "#/components/schemas/AnathemaLifted",
+                  "animal_changed": "#/components/schemas/AnimalChanged",
+                  "animal_joined": "#/components/schemas/AnimalJoined",
+                  "animal_left": "#/components/schemas/AnimalLeft",
                   "apprenticed": "#/components/schemas/Apprenticed",
                   "arc_act_linked": "#/components/schemas/ArcActLinked",
                   "arc_candidate_dropped": "#/components/schemas/ArcCandidateDropped",
@@ -100833,6 +102314,7 @@
                   "augment_installed": "#/components/schemas/AugmentInstalled",
                   "augment_removed": "#/components/schemas/AugmentRemoved",
                   "authority_changed": "#/components/schemas/AuthorityChanged",
+                  "beast_handled": "#/components/schemas/BeastHandled",
                   "beat_advanced": "#/components/schemas/BeatAdvanced",
                   "belief_pruned": "#/components/schemas/BeliefPruned",
                   "board_lapsed": "#/components/schemas/BoardLapsed",
@@ -100905,6 +102387,8 @@
                   "conduct_moved": "#/components/schemas/ConductMoved",
                   "conflict_resolved": "#/components/schemas/ConflictResolved",
                   "conflict_told": "#/components/schemas/ConflictTold",
+                  "contest_entered": "#/components/schemas/ContestEntered",
+                  "contest_resolved": "#/components/schemas/ContestResolved",
                   "contract_settled": "#/components/schemas/ContractSettled",
                   "contract_taken": "#/components/schemas/ContractTaken",
                   "conversation_closed": "#/components/schemas/ConversationClosed",
@@ -100961,9 +102445,11 @@
                   "forgiven": "#/components/schemas/Forgiven",
                   "funeral_attended": "#/components/schemas/FuneralAttended",
                   "funeral_remembered": "#/components/schemas/FuneralRemembered",
+                  "game_played": "#/components/schemas/GamePlayed",
                   "goal_added": "#/components/schemas/GoalAdded",
                   "goods_held": "#/components/schemas/GoodsHeld",
                   "grade_changed": "#/components/schemas/GradeChanged",
+                  "ground_burnt": "#/components/schemas/GroundBurnt",
                   "group_member_added": "#/components/schemas/GroupMemberAdded",
                   "guard_set": "#/components/schemas/GuardSet",
                   "guise_dropped": "#/components/schemas/GuiseDropped",
@@ -101072,6 +102558,11 @@
                   "member_power_used": "#/components/schemas/MemberPowerUsed",
                   "memory_noted": "#/components/schemas/MemoryNoted",
                   "milestone_reached": "#/components/schemas/MilestoneReached",
+                  "nature_event_began": "#/components/schemas/NatureEventBegan",
+                  "nature_event_changed": "#/components/schemas/NatureEventChanged",
+                  "nature_event_forgotten": "#/components/schemas/NatureEventForgotten",
+                  "nature_event_known": "#/components/schemas/NatureEventKnown",
+                  "nature_sign_told": "#/components/schemas/NatureSignTold",
                   "needs_changed": "#/components/schemas/NeedsChanged",
                   "needs_set": "#/components/schemas/NeedsSet",
                   "news_heard": "#/components/schemas/NewsHeard",
@@ -101098,9 +102589,11 @@
                   "pair_regard_changed": "#/components/schemas/PairRegardChanged",
                   "party_reacted": "#/components/schemas/PartyReacted",
                   "pattern_learned": "#/components/schemas/PatternLearned",
+                  "peace_moved": "#/components/schemas/PeaceMoved",
                   "penance_done": "#/components/schemas/PenanceDone",
                   "penance_lapsed": "#/components/schemas/PenanceLapsed",
                   "penance_set": "#/components/schemas/PenanceSet",
+                  "perk_used": "#/components/schemas/PerkUsed",
                   "person_born": "#/components/schemas/PersonBorn",
                   "person_course_changed": "#/components/schemas/PersonCourseChanged",
                   "person_deepened": "#/components/schemas/PersonDeepened",
@@ -101153,6 +102646,7 @@
                   "quest_progressed": "#/components/schemas/QuestProgressed",
                   "quest_status_changed": "#/components/schemas/QuestStatusChanged",
                   "quest_step_completed": "#/components/schemas/QuestStepCompleted",
+                  "quest_time_held": "#/components/schemas/QuestTimeHeld",
                   "question_answered": "#/components/schemas/QuestionAnswered",
                   "question_heard": "#/components/schemas/QuestionHeard",
                   "question_let_lie": "#/components/schemas/QuestionLetLie",
@@ -101198,6 +102692,7 @@
                   "skill_progressed": "#/components/schemas/SkillProgressed",
                   "spot_added": "#/components/schemas/SpotAdded",
                   "spot_searched": "#/components/schemas/SpotSearched",
+                  "stake_returned": "#/components/schemas/StakeReturned",
                   "stall_kept": "#/components/schemas/StallKept",
                   "stand_worked": "#/components/schemas/StandWorked",
                   "standing_changed": "#/components/schemas/StandingChanged",
@@ -101552,6 +103047,9 @@
                   "$ref": "#/components/schemas/PointsSpent"
                 },
                 {
+                  "$ref": "#/components/schemas/PerkUsed"
+                },
+                {
                   "$ref": "#/components/schemas/RevisionRestored"
                 },
                 {
@@ -101559,6 +103057,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/QuestProgressed"
+                },
+                {
+                  "$ref": "#/components/schemas/QuestTimeHeld"
                 },
                 {
                   "$ref": "#/components/schemas/PressuresMoved"
@@ -102392,6 +103893,9 @@
                   "$ref": "#/components/schemas/MeetingsPlanned"
                 },
                 {
+                  "$ref": "#/components/schemas/PeaceMoved"
+                },
+                {
                   "$ref": "#/components/schemas/PrivateHeard"
                 },
                 {
@@ -102711,6 +104215,48 @@
                 },
                 {
                   "$ref": "#/components/schemas/TradesTold"
+                },
+                {
+                  "$ref": "#/components/schemas/NatureSignTold"
+                },
+                {
+                  "$ref": "#/components/schemas/NatureEventBegan"
+                },
+                {
+                  "$ref": "#/components/schemas/NatureEventKnown"
+                },
+                {
+                  "$ref": "#/components/schemas/NatureEventChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/NatureEventForgotten"
+                },
+                {
+                  "$ref": "#/components/schemas/GroundBurnt"
+                },
+                {
+                  "$ref": "#/components/schemas/BeastHandled"
+                },
+                {
+                  "$ref": "#/components/schemas/AnimalJoined"
+                },
+                {
+                  "$ref": "#/components/schemas/AnimalChanged"
+                },
+                {
+                  "$ref": "#/components/schemas/AnimalLeft"
+                },
+                {
+                  "$ref": "#/components/schemas/GamePlayed"
+                },
+                {
+                  "$ref": "#/components/schemas/StakeReturned"
+                },
+                {
+                  "$ref": "#/components/schemas/ContestEntered"
+                },
+                {
+                  "$ref": "#/components/schemas/ContestResolved"
                 }
               ]
             },
@@ -108914,6 +110460,77 @@
           "units"
         ],
         "title": "WorldCurrency",
+        "type": "object"
+      },
+      "WorldGame": {
+        "additionalProperties": false,
+        "description": "One game: how it is decided, what the hero brings to it, and where it is played if not everywhere.",
+        "properties": {
+          "attribute": {
+            "anyOf": [
+              {
+                "enum": [
+                  "strength",
+                  "dexterity",
+                  "constitution",
+                  "intelligence",
+                  "wisdom",
+                  "charisma"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribute"
+          },
+          "id": {
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9:_-]*$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "chance",
+              "skill",
+              "body"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "places": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "Places",
+            "type": "array"
+          },
+          "weapon": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Weapon",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "weapon",
+          "places"
+        ],
+        "title": "WorldGame",
         "type": "object"
       },
       "WorldPressure": {
@@ -129387,6 +131004,48 @@
           }
         },
         "summary": "Rpg Ask Game Master",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{session_id}/games": {
+      "get": {
+        "operationId": "rpg_games_api_rpg_sessions__session_id__games_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgGamesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Games",
         "tags": [
           "rpg-session"
         ]

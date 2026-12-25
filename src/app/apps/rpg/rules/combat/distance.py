@@ -28,7 +28,8 @@ UNENGAGED_BREAK = 5  # breaking away when no foe stands beside any of the party
 # What has a meaning on the map only, on a fighter's row: it goes with the squares, and with whoever goes down or flees.
 RELATIONS = ("reaches", "company", "opposite", "cut_off", "walled_off")
 SQUARE_KEYS = ("cell", *RELATIONS, "post", "goes_round", "no_way_round", "no_guard", "comes_back", "came", "stays_by", "struck_by_hand",
-               "idle", "watched", "took_place", "stooping", "stepped_away", "walked_back", "burned", "flanks")
+               "idle", "watched", "took_place", "stooping", "stepped_away", "walked_back", "burned", "flanks",
+               "stood_in")
 _BESIDE_THE_HERO = "ally"  # ``fighters.ALLY``: one who fights beside the hero for a turn, not of the party
 _RANGED_WORDS = frozenset({"bow", "longbow", "shortbow", "crossbow", "sling"})
 _SHOOTER_WORDS = frozenset({"archer", "archers", "bowman", "crossbowman", "slinger", "marksman", "sniper"})
@@ -201,7 +202,7 @@ def shoots_now(combat: Mapping[str, Any], actor_id: str) -> bool:
     blows, if they have any, and otherwise their shots (fight-tactics.md, 10). A creature that fights for the hero in a
     text fight stands beside every foe (12)."""
     row = participant(dict(combat), actor_id)
-    beside = row.get("summoned_by") and not on_the_grid(combat) and not is_foe(combat, actor_id)
+    beside = (row.get("summoned_by") or row.get("animal")) and not on_the_grid(combat) and not is_foe(combat, actor_id)
     return ranged_foe(row) and not (strikes_too(row) and (beside or in_hand(combat, actor_id)))
 
 

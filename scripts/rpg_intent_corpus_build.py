@@ -119,7 +119,7 @@ ENTITIES: dict[str, dict[str, tuple[str, list[str], list[str]]]] = {
     },
     "starter": {
         "npc:Bran": ("person", ["Bran", "the innkeeper", "the barkeep", "the bartender"], ["npc_innkeeper"]),
-        "npc:Mira": ("person", ["Mira", "the server", "the serving girl"], []),
+        "npc:Mira": ("person", ["Mira", "the informant"], []),
         "npc:Elara": ("person", ["Elara", "Elara the Merchant", "the merchant", "the trader"], ["npc_merchant"]),
         "npc:Aldric": ("person", ["Captain Aldric", "Aldric", "the guard captain"], ["npc_guard_captain", "npc:GuardCaptain"]),
         "location:rusty_flagon": ("place", ["the Rusty Flagon", "the tavern", "the inn"], ["loc_tavern", "rusty_flagon_tavern"]),

@@ -14,6 +14,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import PurseChanged, StateChange
 from app.apps.rpg.rules.combat import afflictions, distance, hero_turn, summoning
+from app.apps.rpg.rules.combat.exchange_lines import fighter_name
 from app.apps.rpg.rules.combat.hero_acts import PINNED, WHOLE_TURN, Scene, held_fast
 from app.apps.rpg.rules.combat.others import settle
 from app.apps.rpg.rules.combat.blows import strike
@@ -38,7 +39,7 @@ def passing(combat: Mapping[str, Any]) -> bool:
         _s(participant(dict(combat), foe).get("context")) == "passing" for foe in foes)
 
 
-BLOWS_STRUCK = frozenset({"attack", "power", "parting_blow", "early_blow", "reaction"})
+BLOWS_STRUCK = frozenset({"attack", "power", "parting_blow", "early_blow", "reaction", "answer"})
 
 
 def blooded(combat: Mapping[str, Any]) -> bool:
@@ -67,9 +68,10 @@ def how_it_stands(simulation: Mapping[str, Any], *, ours: bool = True) -> str:
     resisted), and the turn's points."""
     combat = _d(_sections.combat_state_of(simulation))
     notes = _d(_d(_sections.ecology_of(simulation)).get("bestiary"))
-    lines = [f"{'You have' if one == 'player' else _s(row.get('name')) + ' has'} {int(row.get('hp') or 0)} of "
+    beasts = [one for one in distance.for_the_hero(combat) if participant(combat, one).get("animal")]
+    lines = [f"{'You have' if one == 'player' else fighter_name(combat, one, subject=True) + ' has'} {int(row.get('hp') or 0)} of "
              f"{int(row.get('max_hp') or 0)} health."
-             for one in (living_party_ids(combat) if ours else []) for row in [participant(combat, one)]]
+             for one in ([*living_party_ids(combat), *beasts] if ours else []) for row in [participant(combat, one)]]
     for foe_id in living_enemy_ids(combat):
         foe = participant(combat, foe_id)
         note = _d(notes.get(_s(foe.get("definition_id"))))
@@ -324,6 +326,35 @@ def may_break_away(combat: Mapping[str, Any]) -> bool:
     """Whether the hero may try it now: ``break_away`` would refuse nothing."""
     pinned = afflictions.has(participant(dict(combat), "player"), "pinned")
     return not (_barring(combat) or pinned or hero_turn.acted(combat))
+def handle(scene: Scene) -> str:
+    """Food held out to a beast that means no harm (living-nature.md, 5.2): the first try at winning it. Whatever comes of
+    it the meeting is over, with no blow struck, unless the beast turns on the hero: then the fight goes on."""
+    from app.apps.rpg.rules.nature import winning
+    from app.apps.rpg.rules.routines import clock
+
+    simulation, combat = scene.simulation, scene.combat
+    foe = winning.willing(simulation, combat)
+    if not foe:
+        return "Nothing here will take food from your hand: strike, break away, or use something you carry."
+    tried = winning.attempted(
+        simulation, creature=_s(foe["definition_id"]), level=int(foe.get("level") or 1), rank=_s(foe.get("rank")),
+        affixes=tuple(map(_s, _l(foe.get("affixes")))), place_id=winning.place_kept(simulation),
+        day=clock(simulation) // 1440, turn_key=scene.turn_key, confirmed=winning.KIND in scene.confirmed)
+    if tried.refused:
+        scene.asks = (winning.KIND,) if tried.asks else ()
+        return tried.refused
+    scene.changes.extend(tried.changes)
+    scene.said.extend(tried.lines)
+    scene.rolls.extend(tried.rolls)
+    scene.report["handled"] = True
+    if not tried.turned:
+        _ends(scene, "combat_handled", "let_pass", why="handled")
+        return ""
+    for one in living_enemy_ids(combat):  # it, and those with it, mean harm from here on
+        participant(combat, one)["context"] = "hunting"
+    scene.report["reason"] = "combat_handle_failed"
+    _tried(scene)
+    return ""
 
 
 def break_away(scene: Scene) -> str:
@@ -393,5 +424,5 @@ def left_behind(combat: dict[str, Any], foe_ids: list[str]) -> None:
         combat["left"] = left
 
 
-__all__ = ["avoid", "blooded", "break_away", "bribe", "can_pay", "carried", "go_quietly", "left_behind", "may_break_away",
-           "may_go_quietly", "passing", "pay"]
+__all__ = ["avoid", "blooded", "break_away", "bribe", "can_pay", "carried", "go_quietly", "handle", "left_behind",
+           "may_break_away", "may_go_quietly", "passing", "pay"]

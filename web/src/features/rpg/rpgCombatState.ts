@@ -47,7 +47,7 @@ function number(value: unknown): number {
 }
 
 function figureOf(id: string, row: Record<string, unknown>): RpgFighterFigure | undefined {
-  if (row.side === 'enemy') {
+  if (row.side === 'enemy' || row.summoned_by || row.animal) {
     const look = creatureLookOf(row.look);
     // seeded by its definition, as its bestiary card is, so a creature looks the same in both
     return look ? { kind: 'creature', look, seed: typeof row.definition_id === 'string' && row.definition_id ? row.definition_id : id } : undefined;

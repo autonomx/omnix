@@ -29,7 +29,7 @@ CHECK_WORDS = {  # what an ability's help to a check is called
     "persuade": "persuading", "deceive": "deceiving", "intimidate": "intimidating", "haggle": "haggling",
     "pick_lock": "picking locks", "search": "searching", "sneak": "sneaking and stealing", "steal": "stealing",
     "climb": "climbing", "recall_lore": "recalling lore", "notice": "noticing", "check": "any check",
-    "medicine": "treating the hurt and sick",
+    "medicine": "treating the hurt and sick", "handle": "handling beasts",
     growth_tree.MELEE_BLOW: "blows up close", growth_tree.RANGED_BLOW: "shots", "blows": "blows of any kind"}
 ENDED_WORDS = {
     "let_go": "You let go of {}.", "replaced": "{} ends as you turn to another.", "stunned": "You lose hold of {}, stunned.",

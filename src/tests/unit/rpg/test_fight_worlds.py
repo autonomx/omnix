@@ -205,7 +205,7 @@ def test_a_shipped_world_says_how_its_creatures_fight(world: str, creature: str,
     spec.loader.exec_module(module)
     with zipfile.ZipFile(module.materialize_bundle(source, tmp_path / "world.zip")) as bundle:
         manifest, data = json.loads(bundle.read("manifest.json")), json.loads(bundle.read("world.json"))
-    assert manifest["version"] == bundle_version(data) == 5
+    assert manifest["version"] == bundle_version(data) == 7
     if data["world_revisions"]:
         revision = data["world_revisions"][-1]
         canon = (revision.get("document") or revision)["canon"]

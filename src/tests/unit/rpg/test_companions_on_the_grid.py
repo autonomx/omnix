@@ -12,11 +12,12 @@ import pytest
 from app.apps.rpg.foundation.state import access as _sections, reduce
 from app.apps.rpg.rules import ability_use
 from app.apps.rpg.rules.combat import afflictions, distance, walking
+from app.apps.rpg.rules.combat.tactics import GUARD_DEFENCE, guard_of, steps_in
 from app.apps.rpg.rules.party import orders
 from app.apps.rpg.rules.party.members import member
 from tests.support.rpg_grid import GridFight, ground
 from tests.unit.rpg.test_companion_powers import DART, HUSH, _heal
-from tests.unit.rpg.test_foe_powers import BRAM, MIRA, _met
+from tests.unit.rpg.test_foe_powers import BRAM, MIRA, SPARK, _hag, _met
 from tests.unit.rpg.test_powers import SURE
 
 T1, T2, T3 = (f"enemy:creature-troll:{index}" for index in (1, 2, 3))
@@ -171,6 +172,63 @@ def test_told_to_guard_somebody_behind_a_long_wall_she_goes_round_and_gets_there
         if _together(play, MIRA, BRAM):
             break
     assert _together(play, MIRA, BRAM) and min(left) < 6 and 3 < len(left)
+
+
+def _taken(rows: list[dict[str, Any]], foe: str) -> list[tuple[str, int, int]]:
+    """Who took each of a foe's blows, against what defence, and how much of that was from stepping in."""
+    return [(row["target_id"], row["target_defense"], row.get("braced", 0)) for row in _by(rows, foe) if "hit" in row]
+
+
+def test_a_guard_steps_in_once_a_round_and_is_ready_for_that_blow() -> None:
+    play = _fight(ROOM, (5, 4), {MIRA: {"cell": (5, 5), "role": FRONT, "hp": 400, "max_hp": 400}}, (6, 4), (4, 4), foe=SHARP)
+    _say(play, MIRA, "guard")
+    plain = int(play.who(MIRA)["defense"]) + int(play.who(MIRA).get("unspent") or 0)
+    for _ in range(2):  # and again in the next round
+        rows = _turn(play)
+        took = [*_taken(rows, T1), *_taken(rows, T2)]
+        assert [who for who, _, _ in took] == [MIRA, *["player"] * (len(took) - 1)] and len(took) > 1
+        assert took[0][2] == GUARD_DEFENCE and took[0][1] >= plain + GUARD_DEFENCE
+        assert not any(braced for _, _, braced in took[1:])
+
+
+def test_two_guards_take_one_blow_each() -> None:
+    party = {one: {"cell": cell, "role": FRONT, "hp": 400, "max_hp": 400} for one, cell in ((MIRA, (5, 5)), (BRAM, (5, 3)))}
+    play = _fight(ROOM, (5, 4), party, (6, 4), (4, 4), (6, 5), foe=SHARP)
+    for one in party:
+        _say(play, one, "guard")
+    rows = _turn(play)
+    stood_in = [row["guarded_by"] for foe in (T1, T2, T3) for row in _by(rows, foe) if row.get("guarded_by")]
+    assert sorted(stood_in) == [BRAM, MIRA]
+
+
+def test_a_foes_power_is_the_one_blow_a_guard_takes_that_round() -> None:
+    play = _fight(ROOM, (5, 4), {MIRA: {"cell": (5, 5), "role": FRONT, "hp": 400, "max_hp": 400}}, (9, 4), (9, 5), foe=_hag(SPARK))
+    _say(play, MIRA, "guard")
+    rows = [row for row in _turn(play) if row.get("power") and "hit" in row]
+    assert [(row["target_id"], row.get("braced", 0)) for row in rows[:2]] == [(MIRA, GUARD_DEFENCE), ("player", 0)]
+
+
+def test_a_guard_beside_the_hero_goes_to_the_side_from_which_she_gets_at_a_foe() -> None:
+    play = _fight(ROOM, (5, 4), {MIRA: {"cell": (4, 4), "role": FRONT}}, (6, 4))
+    _say(play, MIRA, "guard")
+    rows = _turn(play)
+    assert _together(play, MIRA, "player") and set(_struck(rows, MIRA)) == {T1}
+
+
+def test_a_guard_does_not_leave_the_hero_for_a_foe_out_of_reach_from_there() -> None:
+    play = _fight(ROOM, (5, 4), {MIRA: {"cell": (4, 4), "role": FRONT}}, (15, 4), foe={**TOUGH, "moves": "hold"})
+    _say(play, MIRA, "guard")
+    rows = _turn(play)
+    assert _together(play, MIRA, "player") and not _struck(rows, MIRA)
+
+
+def test_the_hero_and_a_foe_who_guard_take_every_blow_as_before() -> None:
+    play = _fight(ROOM, (5, 4), {MIRA: {"cell": (5, 5), "role": FRONT}}, (6, 5), (6, 6))
+    combat = play.combat
+    play.who("player")["guards"], play.who(T2)["tactics"], play.who(T1)["level"] = MIRA, "protect", 9
+    for guard, ward in (("player", MIRA), (T2, T1)):
+        for _ in range(2):
+            assert guard_of(combat, ward) == guard and steps_in(combat, guard) == 0
 
 
 # -- holding a square ----------------------------------------------------------------------------------------------------

@@ -502,7 +502,9 @@ class TacticalGround:
             against = [other for other in order if other in bodies and distance.is_foe(combat, other) != foe]
             said[actor] = {
                 "reaches": hands,
-                "company": [other for other in beside if distance.is_foe(combat, other) == foe],
+                # One of its own side whose square it is walking through is as near as one beside it.
+                "company": [other for other in others if distance.is_foe(combat, other) == foe
+                            and (other in beside or set(bodies[other]) & set(body))],
                 **({"engaged": [other for other in beside if distance.is_foe(combat, other) != foe],
                     "cut_off": bool(against) and not any(self._joined(body, bodies[other]) for other in against),
                     "walled_off": not self._joined(body, (self.hero,), drawn=True)} if foe else {})}

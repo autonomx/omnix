@@ -8,11 +8,14 @@ of is in here.
   had to make room, which is not over in any other sense.
 - ``deeds``: what the hero did with people who could have a story, ``{npc: [row, ...]}``.
 
-A story: ``{"id", "npc_id", "since", "opened", "base", "ids", "people", "troubles", "goal", "wording", "events",
-"chapters"}``. ``opened`` is the trouble, wish or debt it began with, as a copy. ``ids``, ``people`` and ``troubles``
-are what ties an event to it, and ``base`` the part of them that stays when an event has gone. ``left`` is the day it
-was put aside, ``quiet`` the day from which nothing of it was open. ``events`` are those no chapter has told, each as
-``rules/life_stories/events.py`` makes it, with ``learned`` once the hero knows of it; a chapter keeps the ones it told.
+A story: ``{"id", "npc_id", "since", "opened", "concern", "ids", "goal", "wording", "events", "chapters"}``. ``opened``
+is the trouble, wish or debt it began with, as a copy, with a ``picture`` of what the hero knew of the person then.
+``concern`` is what it is about now (``rules/life_stories/bearing.py``) and ``ids`` what it has been about, that among
+them. ``left`` is the day it was put aside, ``quiet`` the day from which nothing of it was open that the hero knew of,
+``stirred`` the last day something came of it after the fourth chapter, ``did`` what else the hero did for the person or
+against them. ``events`` are those no chapter has told, each as ``rules/life_stories/events.py`` makes it, with what it
+``means`` for the concern, with ``learned`` once the hero knows of it and ``clear`` once they know enough to see that; a
+chapter keeps the ones it told. The last chapter has the picture of that day (``now``).
 
 A chapter's ``title`` and ``text`` are empty until it is written (``LifeStoryTold``). Until then it keeps the
 ``events`` it tells as they were (``told`` is what the hero knows of them), for a story that takes this one up, its ``tries``
@@ -39,8 +42,6 @@ UNHEARD_MOST = 40  # what the hero hasn't heard of, in one story however long: o
 UNHEARD_OVER = 6  # what a story that is over still notices
 UNTOLD_ASIDE = 3  # in a story put aside or waiting, before the older ones are folded
 CHAPTERS_MOST = 5
-LED_MOST = 6  # the ids of the steps between that led to the latest
-PEOPLE_MOST = 8
 
 
 def part_of(raw: Any) -> dict[str, Any]:
@@ -79,7 +80,7 @@ def tell(part: dict[str, Any], change: LifeStoryTold) -> None:
     elif not change.text or not change.title:
         raise LifeStoriesRefused("a chapter has a title and a text")
     else:
-        row |= {"title": change.title, "text": change.text}
+        row |= {"title": change.title, "text": change.text, **({"missing": list(change.missing)} if change.missing else {})}
         for key in ("events", "tries", "tried_day", "unreached"):
             row.pop(key, None)
         row["open"] = sorted(_l(row.get("open")), key=lambda one: _s(_d(one).get("id")) != change.lead)
@@ -120,6 +121,6 @@ def apply(raw: Any, change: StateChange) -> dict[str, Any]:
     return part
 
 
-__all__ = ["ASIDE", "ASIDE_MOST", "CHAPTERS_MOST", "DEEDS", "DEEDS_EACH", "DEEDS_PEOPLE", "LED_MOST", "LifeStoriesRefused", "OPEN", "OVER",
-           "OVER_MOST", "PEOPLE_MOST", "UNHEARD_MOST", "UNHEARD_OVER", "UNTOLD_ASIDE", "apply", "part_of", "stories", "story_of",
+__all__ = ["ASIDE", "ASIDE_MOST", "CHAPTERS_MOST", "DEEDS", "DEEDS_EACH", "DEEDS_PEOPLE", "LifeStoriesRefused", "OPEN", "OVER",
+           "OVER_MOST", "UNHEARD_MOST", "UNHEARD_OVER", "UNTOLD_ASIDE", "apply", "part_of", "stories", "story_of",
            "tell"]

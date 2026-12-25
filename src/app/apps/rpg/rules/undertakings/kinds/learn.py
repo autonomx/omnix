@@ -15,7 +15,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state.changes import LessonsAgreed, StateChange, TradeLevelMoved
+from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules.undertakings.kinds import talk as T
 
 KIND = "learn"
@@ -65,28 +65,8 @@ raised = T.nothing
 follows = T.follows
 
 
-def _agrees(simulation: Mapping[str, Any], aim: Mapping[str, Any], leader: str) -> bool:
-    from app.apps.rpg.foundation.state import aspirations_book as B
-    from app.apps.rpg.rules.aspirations import trades
-    from app.apps.rpg.rules.aspirations.lessons import has_teacher, pupils_of, will_teach
-    from app.apps.rpg.rules.aspirations.nature import aspiration_of, paused
-    from app.apps.rpg.rules.social import ties
-
-    teacher, pupil, trade = _s(aim.get("teacher")), _s(aim.get("pupil")) or leader, _s(aim.get("trade"))
-    if leader == teacher:  # asked from the other side: the pupil says yes when it is what they want
-        wanted = aspiration_of(simulation, pupil)
-        still_free = (trades.able(simulation, teacher, trade) and len(pupils_of(simulation, teacher)) < B.PUPILS_MOST
-                      and ties.warmth(simulation, teacher, pupil) >= 0)  # others may have taken them on meanwhile
-        return (still_free and not has_teacher(simulation, pupil) and not paused(simulation, pupil)
-                and _s(wanted.get("wants")) == "learn_trade"
-                and _s(_d(wanted.get("of")).get("trade")) in ("", trade))
-    return will_teach(simulation, teacher, pupil, trade)
-
-
 def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: int) -> list[StateChange]:
-    from app.apps.rpg.rules.aspirations import lessons, trades, turns
-    from app.apps.rpg.rules.settings import social
-    from app.apps.rpg.rules.social import ties
+    from app.apps.rpg.rules.aspirations.arranged import arranged, willing
 
     if T.failed(undertaking):
         return T.ended(undertaking, today, "failed", {"step": T.failed(undertaking)})
@@ -95,23 +75,15 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
     aim = _d(undertaking.get("aim"))
     leader = T.leader(undertaking)
     teacher, pupil, trade = _s(aim.get("teacher")), _s(aim.get("pupil")) or leader, _s(aim.get("trade"))
-    if not _agrees(simulation, aim, leader):
-        return T.ended(undertaking, today, "failed", {"refused": teacher if leader == pupil else pupil})
+    asked = teacher if leader == pupil else pupil
+    if not willing(simulation, teacher, pupil, trade, asked=asked):  # others may have been taken on meanwhile
+        return T.ended(undertaking, today, "failed", {"refused": asked})
     uid = _s(undertaking.get("id"))
-    lesson = lessons.arrangement(simulation, teacher=teacher, pupil=pupil, trade=trade,
-                                 place=T.place_for(simulation, teacher, _s(undertaking.get("settlement"))), day=today,
-                                 lesson_id=f"lesson:{uid}", undertaking_id=uid,
-                                 to="master" if trades.able(simulation, pupil, trade) else "")
-    if lesson is None:  # no hour both can keep: waiting, not failing (section 6)
-        return T.ended(undertaking, today, "dropped", {"no_hour": True})
-    if not trades.room(simulation, pupil, trade):
-        return T.ended(undertaking, today, "dropped", {"no_room": True})  # no room to keep what they learn
-    level = [] if trade in trades.levels(simulation, pupil) else [
-        TradeLevelMoved(npc_id=pupil, trade=trade, level="learning", why={"teacher": teacher}, day=today)]
-    tie = [*ties.kept_word(simulation, pupil, teacher, "teaching", today),
-           *turns.master_cools(simulation, pupil, teacher, today)] if social(simulation) else []
-    return [LessonsAgreed(lesson=lesson), *level, *tie,
-            *T.ended(undertaking, today, "worked", {"agreed": teacher, "trade": trade})]
+    why, changes = arranged(simulation, teacher=teacher, pupil=pupil, trade=trade, day=today, lesson_id=f"lesson:{uid}",
+                            place=T.place_for(simulation, teacher, _s(undertaking.get("settlement"))), undertaking_id=uid)
+    if why:  # no hour both can keep, or no room to keep what they learn: waiting, not failing (section 6)
+        return T.ended(undertaking, today, "dropped", {why: True})
+    return [*changes, *T.ended(undertaking, today, "worked", {"agreed": teacher, "trade": trade})]
 
 
 __all__ = ["ANSWERS", "KIND", "LAWLESS", "able_in", "begun", "follows", "means", "raised", "settled", "weight"]

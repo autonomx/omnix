@@ -26,6 +26,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.left_behind import turns_told
 from app.apps.rpg.narration.world_data import world_prompt
+from app.apps.rpg.rules.ability_use import named_by_itself
 from app.apps.rpg.rules.dialogue.plan import BUYS, SERVICE, WORTH
 from app.apps.rpg.rules.intent.reading import STATUS_TOPICS, IntentCandidate, ReadingSlots, SceneView
 from app.apps.rpg.rules.ride_acts import asks_who_mends
@@ -41,7 +42,7 @@ from app.apps.rpg.session.turn.intent_deals import as_named, of_seller, swap, wa
 from app.apps.rpg.session.turn.intent_help import help_asked
 from app.apps.rpg.session.turn.intent_lists import all_at_once, by_price, weapon_first
 from app.apps.rpg.session.turn.intent_prompt import (
-    CHECK_KINDS, FAMILIES, TRUSTED, _CHECK_SAID, _ORDERS_MEAN, _PLANS_PROMPT, _PROMPT, _SAID_TO,
+    CHECK_KINDS, FAMILIES, TRUSTED, _CHECK_SAID, _HOLDS, _ORDERS_MEAN, _PLANS_PROMPT, _PROMPT, _SAID_TO,
 )
 from app.apps.rpg.session.turn.intent_quests import quest_managed, reported, with_matters
 from app.apps.rpg.session.turn.intent_scene import (
@@ -77,7 +78,7 @@ _FREE_WATER = re.compile(r"\bdrink\b.*\b(?:taps?|fountains?|wells?|streams?|spri
 _PAYS_THEM = re.compile(r"^\W*(?:(?:fine|ok(?:ay)?|all right|alright|very well|here)\W+)?(?:i|we)(?:['\u2019]ll| will)?\s+(?:pay|hand over|hand them|give them)\b[^?]*$", re.I)
 _OWED = re.compile(r"\b(?:ow(?:e|ed|ing)|debts?|loans?|borrowed|pay back|wages?)\b", re.I)
 _RAISES = re.compile(r"(?:i(?:'d like to| want to|'ll| will)?\s+)?(?:raise|increase|improve|boost|put|spend|learn)\b", re.IGNORECASE)
-_DEALS = frozenset({"buy", "sell", "broker"})  # what costs or commits: asked about when the reading is unsure
+_DEALS = frozenset({"buy", "sell", "broker", "game"})  # what costs or commits: asked about when the reading is unsure
 
 
 @dataclass(frozen=True)
@@ -225,7 +226,7 @@ def _with_ids(row: dict[str, Any], scene: SceneView, text: str) -> dict[str, Any
 
 
 # A reading named by the slot that says what it is ("family": "kin"), and the family that slot belongs to.
-_FAMILY_OF_SLOT = {"kin": "party", "romance": "party", "ultimatum": "party", "finance": "lend", "holding": "own"}
+_FAMILY_OF_SLOT = {"kin": "party", "romance": "party", "ultimatum": "party", "finance": "lend", "holding": "own", "play": "game"}
 
 
 def _whole(row: dict[str, Any]) -> dict[str, Any]:
@@ -292,6 +293,8 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *, choices: lis
             family, row = "talk", {**row, "slots": {}}
         if family == "craft" and (not target or target in kinds):  # each act has targets of its own; without one, it asks
             target, kind = craft_aimed(_d(row.get("slots")).get("craft"), target, kind)
+        if family == "game" and kind != "person":  # "I play dice", aimed at the dice on sale: with whoever is talked with
+            target, kind = "", ""
         own_home = family == "party" and not target and _s(_d(row.get("slots")).get("kin")) == "home"
         # The passage the hero holds is gone on with, rejoined or given up aimed at nothing (travel-modes.md, 10; the
         # planner carries it): until the owed intent gate of 2026-12-17 every such typed line was dropped here.
@@ -540,7 +543,8 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
     foes = _foes(simulation)
     context = {"FAMILIES": {family: meaning for family, (meaning, _) in FAMILIES.items()},
                "SCENE": _scene_rows(scene, text, fighting=bool(foes)),
-               "STATUS_TOPICS": list(STATUS_TOPICS), "ORDERS": {**ORDERS, **_ORDERS_MEAN},
+               "STATUS_TOPICS": list(STATUS_TOPICS), "ORDERS": {**ORDERS, **_ORDERS_MEAN, **(_HOLDS if places else {})},
+               **({"PLACES": places} if places else {}),
                **({"LEVEL_CHOICES": choices} if choices else {}),
                **({"CHOICE_NAMES": called} if (called := choice_names(document, choices)) else {}), **({"HERO": held} if held else {}),
                **({"PLACES": places} if places else {}),
@@ -568,6 +572,9 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
     if len(used) == 1 and rows and _s(rows[0].get("family")) == "talk":
         # "I talk to the Moth", an ability of the hero's own, was said to the archivist standing by.
         rows = [{"family": "ability", "target_id": used.pop(), "confidence": TRUSTED + CLOSE}]
+    if rows and _s(rows[0].get("family")) == "ability" and (own := named_by_itself(document, text)):  # a perk: no act
+        return ModelReading(reading=IntentCandidate(family="ability", target_id=own, target_kind="ability",
+                                                    confidence=TRUSTED + CLOSE, reason="model_reading"))
     readings = valid_readings([_with_ids(row, scene, text) if _s(row.get("target_id")) not in (choices or []) else row
                                for row in rows], scene, choices=choices, places=places)
     if managed := quest_managed(simulation, text):

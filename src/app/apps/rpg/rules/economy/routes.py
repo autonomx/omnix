@@ -7,8 +7,8 @@ crosses and the world's roads it runs on.
 
 **How it stands** is read from the world at the start of a turn and held for every day the turn advances
 (section 21): its danger, the highest severity among the creature pressures of the regions it crosses (0-100); whether
-it is open (a road on it marked blocked or locked by the world or its story, or a creature pressure at
-``BLOCKED_AT`` or more, closes it); and how many journeys an owner may start on it in a week, from its origin
+it is open (a road on it marked blocked or locked by the world or its story, one under a flood or a fire that day
+(living-nature.md, 4.3), or a creature pressure at ``BLOCKED_AT`` or more, closes it); and how many journeys an owner may start on it in a week, from its origin
 region's ``trade_access``. Pure.
 """
 from __future__ import annotations
@@ -59,8 +59,8 @@ def derive(world_model: Mapping[str, Any], markets: Mapping[str, Mapping[str, An
         one, other = _s(row.get("from")), _s(row.get("to"))
         if one not in locations or other not in locations or one == other:
             continue
-        minutes, road = _minutes(row.get("travel_time")), _s(row.get("id"))
-        if eased and route_id_of(row) in eased:
+        minutes, road = _minutes(row.get("travel_time")), route_id_of(row)
+        if eased and road in eased:
             from app.apps.rpg.rules.places.standing import eased as shorter
 
             minutes = shorter(minutes)
@@ -139,15 +139,35 @@ def _measure(simulation: Mapping[str, Any], region: str, name: str) -> int:
         else F.NORMAL_MEASURE
 
 
-def conditions(simulation: Mapping[str, Any], world_model: Mapping[str, Any], model: Mapping[str, Any]
-               ) -> dict[str, dict[str, Any]]:
-    """How each route stands today: ``{route id: {"danger", "open", "journeys"}}``, read once a turn (section 21)."""
+def _under_water_or_fire(simulation: Mapping[str, Any], world_model: Mapping[str, Any], day: int | None, events: str
+                         ) -> set[str]:
+    """The roads no goods go by on ``day`` (now without one) for a flood or a fire. One that is also a boat's way isn't
+    among them: a route's roads don't say by which way its goods go, and these can go by water."""
+    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
+    from app.apps.rpg.rules.nature import roads
+    from app.apps.rpg.rules.routines import clock
+    from app.apps.rpg.rules.ways import ways_of
+
+    shut = set(roads.closed(simulation, clock(simulation), events=events) if day is None
+               else roads.closed_on(simulation, day))
+    return shut and {route_id_of(row) for row in map(_d, _l(world_model.get("routes")))
+                     if route_id_of(row) in shut and set(ways_of(row)) <= roads.GROUND_WAYS}
+
+
+def conditions(simulation: Mapping[str, Any], world_model: Mapping[str, Any], model: Mapping[str, Any], *,
+               day: int | None = None, events: str = "truth") -> dict[str, dict[str, Any]]:
+    """How each route stands today: ``{route id: {"danger", "open", "journeys"}}``, read once a turn (section 21).
+    ``day``: the day it is asked for (the clock's minute without one); ``events``: whether floods and fires close it by
+    the truth or by what the hero knows (``nature/roads``)."""
     routes = _d(model.get("routes"))
     if not routes:
         return {}
     danger_of = _creature_pressures(simulation, world_model)
-    closed_roads = {_s(_d(row).get("id")) for row in _l(world_model.get("routes"))
+    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
+
+    closed_roads = {route_id_of(_d(row)) for row in _l(world_model.get("routes"))
                     if _s(_d(row).get("status")).casefold() in CLOSED}
+    closed_roads |= _under_water_or_fire(simulation, world_model, day, events)
     places = _d(model.get("settlements"))
     from app.apps.rpg.rules.politics.effective import quarantined
     from app.apps.rpg.rules.politics.war import blockaded

@@ -52,10 +52,13 @@ def night_of(minute: int) -> int:
 
 
 def close_to(simulation: Mapping[str, Any], npc_id: str) -> bool:
-    """Whether somebody is close enough to the hero to help, and not against them."""
+    """Whether somebody is close enough to the hero to help, and not against them. One who takes the hero for somebody else
+    has nobody of theirs in front of them (stealth-and-intrigue.md, 7)."""
     from app.apps.rpg.rules.dialogue.disposition import trust_of
+    from app.apps.rpg.rules.intrigue.gate import fooled
 
-    if npc_id not in K.people(simulation) or not K.alive(simulation, npc_id) or K.is_minor(simulation, npc_id):
+    if npc_id not in K.people(simulation) or not K.alive(simulation, npc_id) or K.is_minor(simulation, npc_id) \
+            or fooled(simulation, npc_id):
         return False
     trust = trust_of(simulation, npc_id)
     return trust >= FRIEND or trust >= 0 and npc_id in K.close_kin(simulation, K.HERO)
@@ -254,7 +257,8 @@ def bed_here(simulation: Mapping[str, Any]) -> tuple[dict[str, Any], HelpGiven |
     now, here = _now(simulation), hero_location(simulation)
     if not here or not dark(now):
         return {}, None
-    near = [npc_id for npc_id, where in _sleeping(simulation).items() if where == here and close_to(simulation, npc_id)]
+    near = [npc_id for npc_id, where in _sleeping(simulation).items()
+            if where == here and close_to(simulation, npc_id)]
     if not near or home_of(simulation, near[0]) != here:
         return {}, None
     about = whereabouts(simulation, now)

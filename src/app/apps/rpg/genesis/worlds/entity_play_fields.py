@@ -14,7 +14,7 @@ from typing import Any
 PLAY_FIELDS = (
     "equipment", "points", "covers", "passes_for", "disguise_kit", "callers", "wards", "location_id", "aliases", "group_id",
     "recruitable", "personal_story", "pronouns", "age_band", "kin", "profile", "captive", "wanted_by", "power_user", "harm", "teaches_powers",
-    "teaches_patterns", "moves",
+    "teaches_patterns", "moves", "food_of",
 )
 
 

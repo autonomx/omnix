@@ -142,8 +142,12 @@ def _candidates(simulation: Mapping[str, Any], settlement: str, people: list[str
         if len(out) == before and not resting and not at_once and npc_id not in settled:
             # a trouble comes first; then what they want from life (npc-lives.md, section 5)
             from app.apps.rpg.rules.aspirations.kinds import candidates
+            from app.apps.rpg.rules.undertakings.waiting import waits
 
-            for need, module, trades in candidates(simulation, npc_id, settlement, day, KINDS):
+            wanted = candidates(simulation, npc_id, settlement, day, KINDS)
+            if wanted and waits(simulation, npc_id, day, ill=ill, lawless_never=lawless_never):
+                wanted = []  # a plan is at their trouble, or they could begin one (life-stories-next.md, section 2)
+            for need, module, trades in wanted:
                 trades = _asking(trades, ill)
                 if not trades:
                     continue

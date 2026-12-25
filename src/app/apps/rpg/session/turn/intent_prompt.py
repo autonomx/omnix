@@ -116,7 +116,12 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                     "talk one of them out of it, see to what it is for, tell one of them what you know of it, answer "
                     "what one of them holds against you, or leave it; or give or lend someone here coin toward a "
                     "trouble of theirs, when SCENE lists that very choice (the sum in the money slot; giving is never "
-                    "a loan to be paid back). What HERO's plans hold is what those choices speak of: a line about the "
+                    "a loan to be paid back); or tell someone here of a person who could teach them what they want to learn, "
+                    "or learn what they want to teach, or ask someone here to teach or learn for another's sake, when "
+                    "SCENE lists that very choice; or, between two people who have fallen out, speak to one of them for the "
+                    "other so that they make peace, bring the two together at an hour it names, take one's side against the "
+                    "other, or tell one what the other says of them, when SCENE lists that very choice (asking about the "
+                    "quarrel is talk). What HERO's plans hold is what those choices speak of: a line about the "
                     "plan or the job that fits a choice is that choice, before talk, party, explore or act",
                     frozenset({"undertaking"})),
     "build": ("a building being mended, rebuilt or put up, aimed at one of its choices listed in SCENE: work on it for "
@@ -129,6 +134,10 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
               frozenset({"build"})),
     "burn": ("set fire to the building the hero is in (aimed at it, or at nothing), to burn it or burn it down; lighting "
              "a lamp or a campfire, or burning a thing or a person, is something else", frozenset({"", "place"})),
+    "animal": ("food held out to a beast to win its trust, or something done with the animal the hero has, aimed at one "
+               "of its choices listed in SCENE: tell it to stay, come, guard or be at ease, see to it, name it "
+               "(animal_name: the name as said) or let it go for good; hunting, striking or riding a creature is "
+               "something else", frozenset({"animal"})),
     "stealth": ("cover who the hero is or show their own face again, aimed at one of its choices listed in SCENE: "
                 "pull up a hood, dress as somebody, make up one's face, take the guise off, hide here, or come out of "
                 "hiding; or follow someone unseen to wherever they go next, aimed at that person; or get out somebody who is "
@@ -147,6 +156,12 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
                 "learned; only when the line plainly "
                 "says what the hero does. Never an unclear line, a question, or one of the others whose target is not "
                 "in SCENE", frozenset({""})),
+    "game": ("play a game with someone here, for nothing or for coin (dice, cards, a board, an arm-wrestle, a match of "
+             "skill), aimed at the one the line names (\"I play Tom at dice\" at Tom), or at nothing when it names no one; give "
+             "back the stake just won from them, or let them keep it (\"keep your stake\": this, not lend); or "
+             "a festival's contest, aimed at nothing: enter it, take part in it or watch it. Asking someone to play, or "
+             "naming a stake to them, is this, with asks false (\"fancy a hand of cards?\", \"two coppers says I beat "
+             "you\"); asking about a game, who plays or who won, is talk", frozenset({"", "person"})),
 }
 TRUSTED = 0.5  # a reading below this is no reading
 CHECK_KINDS = frozenset(_CHECK_KINDS)  # the checks the rules resolve (rules/checks.py)
@@ -159,8 +174,10 @@ _ORDERS_MEAN = {"stay": "wait at this place, left behind while the hero goes els
                 "guard": "stand guard over the hero or one of the party; in a fight, keep close to them and strike whoever "
                          "attacks them",
                 "back": "in a fight, keep out of it: 'hang back', 'get back', 'stay out of it'"}
+# In a fight on the map with somebody to order, holding a place there is what "stay" means (fight-tactics.md, 8).
+_HOLDS = {"stay": "hold where they stand in this fight, or at one of PLACES (\"hold the door\", \"stay by the stairs\")"}
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "62",
+    "rpg.turn_intent.readings", "67",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -251,11 +268,15 @@ _PROMPT = prompt_template(
     "margin, draw, sell_room, sell_house, sell_stall or sell_workshop (the holding it names; sell when it names none), "
     "store, fetch, stake or cash_stake, for own), money (the amount of coin as the line words it, number "
     "and coin; also an offering's, for rite, a gift's or a loan's toward a trouble, for undertaking, and what is put "
-    "into a building, for build), unpaid (true: the hero says "
+    "into a building, for build; the stake, for game), play (play, give_back, enter, take_part or watch, for the game "
+    "family) with game (what is played, as the line words it: \"dice\", \"the archery\") and cheat (true only when the "
+    "hero plainly cheats in the game they play in this line: palms a card, loads the dice; never for a question, a "
+    "warning or a charge about cheating, nor for winning by luck or skill), unpaid (true: the hero says "
     "they work or give goods for nothing, for build; quantity there is the hours worked or the number given), "
     "place_name and place_words (what the line calls a building it has built, and how it describes it, in the line's "
     "own words, for build), build_rooms (the rooms the line wants in a building it orders, of stable, guest room, "
-    "forge, workbench and work table, for build), and manner "
+    "forge, workbench and work table, for build), animal_name (the name the line gives the hero's animal, for animal), "
+    "and manner "
     "(for talk only: how the hero says it, one of polite, rude, flattering, flirting, joking, honest, blunt, generous, "
     "pushy, threatening or plain; leave it out when nothing stands out), and given_name (for talk or a claim: the name the hero gives as their own in "
     "this line, word for word, whether or not it is true: \"Call me Tam\" gives Tam; never a name asked after or "
@@ -323,7 +344,7 @@ _PROMPT = prompt_template(
 # were put to; said among FAMILIES' meanings, the model mostly left it out (2026-12-23).
 _SLOTS_KEY, _SLOTS_RULE = "\"asks\": false, \"slots\"", "slots hold only what the line says: "
 _PLANS_PROMPT = prompt_template(
-    "rpg.turn_intent.readings_with_plans", "7",
+    "rpg.turn_intent.readings_with_plans", "12",
     _PROMPT.text.replace(_SLOTS_KEY, "\"asks\": false, \"wonders\": false, \"slots\"").replace(
         _SLOTS_RULE,
         "wonders is only for a reading of the undertaking family, and left out of every other: true when the line puts it to "

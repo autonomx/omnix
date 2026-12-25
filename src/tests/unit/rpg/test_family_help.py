@@ -322,3 +322,16 @@ def test_the_cards_of_a_hero_in_need() -> None:
     assert "Eat with Captain Bryn" in cards(_family())
     assert not any(label.startswith(("Eat with", "Sleep in", "Ask Captain Bryn")) for label in cards(_family(coin=500, hunger=10)))
     assert any(label.startswith("Sleep in the bed Captain Bryn") for label in cards(_family(NIGHT)))
+
+
+def test_a_hero_they_take_for_somebody_else_is_offered_nothing_of_theirs() -> None:
+    from app.apps.rpg.rules.intrigue import state as S
+    from tests.unit.rpg.test_intrigue_law import _hooded
+
+    masked = _hooded(_family(NIGHT), seen=S.B.FOOLED, who=(MOTHER, BROTHER, SISTER))
+    assert H.bed_here(_sim(masked)) == ({}, None)
+    dined = _hooded(_family(NOON), seen=S.B.FOOLED, who=(MOTHER, BROTHER, SISTER))
+    assert not offered.meal_now(_sim(dined), MOTHER) and offered.meal_now(_sim(_family(NOON)), MOTHER)
+    assert acts.act(_sim(dined), MOTHER, "meal").refused
+    known = _hooded(_family(NIGHT), seen=S.B.KNOWS, who=(MOTHER, BROTHER, SISTER))
+    assert H.bed_here(_sim(known))[1] is not None

@@ -182,7 +182,7 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None,
           openings: Sequence[ScenarioRevisionDocument] = ()) -> dict[str, Any]:
     published = _published(revision)
     stored = _stored(world)
-    for section in ("quests", "professions"):  # saved before this was a section: the published one, so it isn't lost
+    for section in ("quests", "professions", "games"):  # saved before this was a section: the published one, so it isn't lost
         if stored is not None and section not in stored and published.get(section):
             stored = {**stored, section: published[section]}
     document = stored if stored is not None else published

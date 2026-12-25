@@ -394,6 +394,26 @@ class NarrativeValidator:
                         "unsupported_life_claim", f"The prose claims what was not committed: {', '.join(wrong)}.",
                         block.block_id))
 
+        land = request.metadata.get("nature_facts")
+        if isinstance(land, Mapping) and land:  # a flood or a wildfire the hero knows nothing of (living-nature.md, 7)
+            from app.apps.rpg.rules.nature.claims import claimed as nature_claimed
+
+            for block in blocks:
+                if block.kind is not BeatKind.DIALOGUE and (wrong := nature_claimed(block.text, land, evidence_text)):
+                    issues.append(ValidationIssue(
+                        "unsupported_nature_claim", f"The prose tells of what isn't there: {', '.join(wrong)}.",
+                        block.block_id))
+
+        beasts = request.metadata.get("animal_facts")
+        if isinstance(beasts, Mapping) and beasts:  # an animal the hero hasn't, or theirs where it isn't (section 7)
+            from app.apps.rpg.rules.nature.animal_told import claimed as animal_claimed
+
+            for block in blocks:
+                if block.kind is not BeatKind.DIALOGUE and (wrong := animal_claimed(block.text, beasts, evidence_text)):
+                    issues.append(ValidationIssue(
+                        "unsupported_animal_claim", f"The prose claims what isn't so: {', '.join(wrong)}.",
+                        block.block_id))
+
         health = request.metadata.get("health_facts")
         if isinstance(health, Mapping) and health:  # who is ill and who is over it (disease-and-medicine.md, 9; Q-14)
             from app.apps.rpg.rules.health.claims import claimed as health_claimed
@@ -434,6 +454,18 @@ class NarrativeValidator:
                     issues.append(ValidationIssue(
                         "unsupported_place_claim", "The prose says of a place what nothing in this turn or in what the "
                         f"player knows bears out: {', '.join(wrong)}.", block.block_id))
+
+        games = request.metadata.get("game_facts")
+        if isinstance(games, Mapping) and games:  # who won a game or a contest (leisure.md, 4)
+            from app.apps.rpg.rules.leisure_claims import claimed as claimed_games
+
+            told = [record.content for record in evidence]
+            for block in blocks:
+                wrong = [] if block.kind is BeatKind.DIALOGUE else claimed_games(block.text, games, told)
+                if wrong:
+                    issues.append(ValidationIssue(
+                        "unsupported_game_claim", f"The prose says of a game what didn't happen: {', '.join(wrong)}.",
+                        block.block_id))
 
         claim_issues, claim_metadata = validate_claims(
             request,

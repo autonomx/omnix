@@ -37,7 +37,7 @@ from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.wording import whole_sentences
 from .wayside_cards import (
     _level, _lives_here, _name, _people, allowed, checked_card, creatures_live_in, deck, drawn, encounter_of, fold_card,
-    KINDS, MOST_CARDS as MOST_CARDS, region_of, SETTING_OF, shape_of, SHAPES, usable, wanted,
+    KINDS, land_wrong, MOST_CARDS as MOST_CARDS, region_of, SETTING_OF, shape_of, SHAPES, usable, wanted,
 )
 # The chance of each kind on arriving where no one lives, in per cent at Normal; hostile kinds count double where a
 # region's pressure is above the floor (its roads hold danger). One roll decides which, if any.
@@ -53,7 +53,6 @@ STOOD_ASIDE_REGARD = -10  # the side that lost a fight the hero watched (Q-88: r
 TALKED_DOWN_REGARD = 5  # those the hero talked out of a fight with each other
 HELP_XP = 20  # a fight joined and won against people, who yield and pay no experience of their own
 STAND_ASIDE_MINUTES = 10
-TRY_MINUTES = 10
 
 
 @dataclass
@@ -73,17 +72,21 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] | Non
     """The card drawn where the hero has just arrived, or ``None``: only where no one lives (and not in a site's
     rooms), with no fight under way nor an encounter here, on one seeded roll against each allowed kind's chance.
     An encounter the hero walked away from does not stand in the way: the turn ends it (``passed``) before this one
-    opens."""
+    opens. A flood or a wildfire brings its own first, at a settlement's edge too (living-nature.md, 4.5)."""
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.nature import situations
     from app.apps.rpg.rules.pressures import dangerous
     from app.apps.rpg.rules.settings import amount
 
     here = routines.hero_location(simulation)
     place = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(here))
     region = region_of(simulation, here)
-    if (not region or place.get("site_id") or not routines.is_wild(simulation)
-            or _s(encounter_of(simulation).get("place")) == here
+    if (not region or place.get("site_id") or _s(encounter_of(simulation).get("place")) == here
             or _d(_sections.combat_state_of(simulation)).get("active") is True):
+        return None
+    if (brought := situations.due(simulation)) is not None:
+        return brought
+    if not routines.is_wild(simulation):
         return None
     from app.apps.rpg.rules.belief.law import sanctuary_held
     from app.apps.rpg.rules.word.challengers import due as challenger_due
@@ -155,13 +158,15 @@ def _camp_chance(simulation: Mapping[str, Any]) -> tuple[dict[str, Any], int]:
 
 def camp_due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] | None:
     """A hostile band that comes at the hero's camp in the night (Q-184, party.md, 3), or ``None``, on a seeded roll
-    of its chance; a ward worked on the camp halves that, never to nothing (powers.md, 10)."""
+    of its chance; a ward worked on the camp halves that, never to nothing (powers.md, 10), and so does an animal that
+    keeps watch, once for both (living-nature.md, 5.4)."""
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.nature.animals import keeps_watch
     from app.apps.rpg.rules.powers.wards import camp_warded
 
     card, chance = _camp_chance(simulation)
     here = routines.hero_location(simulation)
-    if chance > 0 and camp_warded(simulation, here):
+    if chance > 0 and (camp_warded(simulation, here) or keeps_watch(simulation)):
         chance = max(1, chance // 2)
     return card if card and deterministic_roll(f"camp|{here}|{turn_key}", 1, 100) <= chance else None
 
@@ -228,6 +233,7 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
     section 3, Q-448). The changes, what the narrator is told, and the fight's minutes."""
     from app.apps.rpg.rules.combat.fight import fight
     from app.apps.rpg.rules.combat.fighters import person_in_fight
+    from app.apps.rpg.rules.nature import situations
 
     here = routines.hero_location(simulation)
     card_id = _s(card.get("card_id"))
@@ -263,6 +269,7 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
         "kind": _s(card.get("kind")), "shape": shape, "title": _s(card.get("title")), "told": whole_sentences(_s(card.get("told"))),
         "strangers": [npc_id for npc_id, _ in persons], "helped": [], "traded": [],
         **({"sides": sides} if sides else {}), **({"challenger": True} if card.get("challenger") else {}),
+        **({"nature": _d(card.get("nature"))} if card.get("nature") else {}),
         **({"situation": {key: card.get(key) for key in ("check", "hazard", "try", "success", "failure")}}
            if shape == "situation" else {}),
         **{key: _s(card.get(key)) for key in ("faction_id", "pressure_id") if _s(card.get(key))}}
@@ -290,6 +297,7 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
     opened: list[StateChange] = [
         *([ChallengerMet(day=routines.clock(simulation) // routines.MINUTES_PER_DAY)] if card.get("challenger") else []),
         EncounterOpened(encounter=encounter, people=people),
+        *(situations.opened(simulation, card) if card.get("nature") else []),
         PresenceChanged(location_id=here, present_npc_ids=tuple(dict.fromkeys([*present, *encounter["strangers"]])))]
     if shape == "traveller" and persons:
         from app.apps.rpg.rules.word.brought import traveller_tells
@@ -526,18 +534,24 @@ def _stood_aside(simulation: Mapping[str, Any], encounter: Mapping[str, Any], *,
 
 def _try(simulation: Mapping[str, Any], encounter: dict[str, Any], *, turn_key: str) -> Acted:
     """Trying what the situation asks: a check at a moderate difficulty; done, the one in trouble is helped (they
-    think better of the hero, and remember it); failed, a hazard hurts."""
+    think better of the hero, and remember it), and what a flood or a wildfire would have done is lessened; failed, a
+    hazard hurts. One the hero has let run past its time ends untried."""
     from app.apps.rpg.rules.checks import DIFFICULTIES, check
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.nature import situations
 
+    if not situations.still(simulation, encounter):
+        ended, said = end(simulation, encounter, "passed")
+        return Acted(list(ended), ["It is past the time when anything could be done here.", *said])
     situation = _d(encounter.get("situation"))
     person = next(iter(_l(encounter.get("strangers"))), "")
     tried = check(simulation, _s(situation.get("check")), person, turn_key=turn_key,
-                  difficulty=DIFFICULTIES[SITUATION_DIFFICULTY])
+                  difficulty=DIFFICULTIES[SITUATION_DIFFICULTY], second_chance=True, quick_work=True)
     changes, lines = list(tried.changes), list(tried.lines)
     done = tried.band != "failure"
     if done:
         lines.append(_s(situation.get("success")))
+        changes += situations.won(simulation, encounter)
         if person:
             changes.append(RegardChanged(npc_id=person, name=_name(simulation, person), delta=HELPED_REGARD,
                                          reason="helped"))
@@ -553,7 +567,7 @@ def _try(simulation: Mapping[str, Any], encounter: dict[str, Any], *, turn_key: 
                 changes.append(HpChanged(delta=-damage))
                 lines.append(f"It costs you {damage} health.")
     ended, said = end(simulation, encounter, "tried" if done else "failed")
-    return Acted([*changes, *ended], [*lines, *said], minutes=tried.minutes or TRY_MINUTES,
+    return Acted([*changes, *ended], [*lines, *said], minutes=tried.minutes,
                  record={"kind": "check", **tried.record}, rolls=tried.rolls)
 
 
@@ -808,5 +822,5 @@ def strangers_here(simulation: Mapping[str, Any]) -> list[str]:
 
 __all__ = ["BASE_CHANCE", "KINDS", "SETTING_OF", "SHAPES", "Acted", "act", "allowed", "band_rank", "band_size", "band_within", "camp_due", "can_be_talked_down",
            "checked_card", "creatures_live_in", "deck", "drawn", "due", "encounter_of", "end", "fold_card", "holdup_card",
-           "holdup_left", "in_the_wild", "kept", "open_encounter", "open_holdup",
+           "holdup_left", "in_the_wild", "kept", "land_wrong", "open_encounter", "open_holdup",
            "passed", "region_of", "settle", "shape_of", "strangers_here", "talked_down", "toll_for", "under_way", "usable", "wanted"]

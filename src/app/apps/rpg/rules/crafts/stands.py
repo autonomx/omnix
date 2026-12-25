@@ -243,6 +243,7 @@ def gather(simulation: Mapping[str, Any], good: str = "", *, turn_key: str, now:
     from app.apps.rpg.rules.dice import die
     from app.apps.rpg.rules.economy import carrying, figures as F
     from app.apps.rpg.rules.economy.livelihood import Outcome
+    from app.apps.rpg.rules.nature import burnt
     from app.apps.rpg.rules.settings import check_shift
 
     here = routines.hero_location(simulation)
@@ -254,6 +255,8 @@ def gather(simulation: Mapping[str, Any], good: str = "", *, turn_key: str, now:
     target = DIFFICULTIES["moderate"] + check_shift(simulation)
     if group == "medicine":
         target = weather.forage(simulation, weather.here(simulation, here, now)).of(target)
+    if group in burnt.GROWS:
+        target += burnt.forage(simulation, here, now)
     natural = rolls.d20(f"gather.{here}.{group}|{turn_key}").natural
     terms = [rolls.attribute_term(simulation, "wisdom")]
     if level:

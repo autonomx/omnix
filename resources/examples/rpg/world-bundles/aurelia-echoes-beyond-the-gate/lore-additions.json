@@ -1,4 +1,35 @@
 {
+  "topology": {
+    "locations": [
+      {
+        "id": "location:aurelia:skybridge-pass",
+        "floods": false
+      },
+      {
+        "id": "location:aurelia:valecourt-water-meadows",
+        "name": "Valecourt Water Meadows",
+        "region_id": "region:meridian-heartland",
+        "deferred": true,
+        "habitat_terrain": "fields",
+        "floods": true,
+        "aliases": [
+          "the water meadows",
+          "water meadows",
+          "the riverside"
+        ],
+        "description": "Flat pasture along the river below Valecourt's walls, cut by ditches and crossed by a raised cart track. Painted posts mark how high the water has come, and the oldest mark is over a rider's head."
+      }
+    ],
+    "routes": [
+      {
+        "id": "route:aurelia:valecourt-meadows",
+        "from": "location:aurelia:valecourt",
+        "to": "location:aurelia:valecourt-water-meadows",
+        "travel_time": "20 minutes",
+        "floods": true
+      }
+    ]
+  },
   "names_prices": true,
   "starting_kit": {
     "equipment": [
@@ -46,6 +77,12 @@
       }
     ],
     "places": [
+      {
+        "location_id": "location:aurelia:valecourt-water-meadows",
+        "kind": "site",
+        "site": "landmark",
+        "setting": "river"
+      },
       {
         "location_id": "location:aurelia:arrival-grove",
         "kind": "site",
@@ -556,6 +593,10 @@
           "pronouns": "he/him"
         },
         {
+          "id": "npc:miri-kestrel",
+          "pronouns": "she/her"
+        },
+        {
           "id": "npc:orik-stonewake",
           "pronouns": "he/him"
         },
@@ -613,6 +654,7 @@
         },
         {
           "id": "npc:captain-rhea-sunward",
+          "pronouns": "she/her",
           "power_user": "magic",
           "teaches_powers": [
             "searing_arc"

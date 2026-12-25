@@ -471,16 +471,18 @@ def _story_facts(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 def _failed(quest: Mapping[str, Any], steps: Sequence[Mapping[str, Any]], now: int,
             facts: Mapping[str, Mapping[str, Any]]) -> tuple[str, bool]:
     """Why the quest fails now ("" when it does not), and whether that is its time run out: a quest's deadline from
-    when it was taken, a story's stage's from its chapter's start; else its ``fail_when`` facts hold
-    (dynamic-quests.md, 5)."""
+    when it was taken, a story's stage's from its chapter's start, each without the time a flood or a fire kept the
+    hero from it (living-nature.md, 4.4); else its ``fail_when`` facts hold (dynamic-quests.md, 5)."""
     accepted = quest.get("accepted_at_minute")
     deadline = quest.get("deadline_hours")
-    if deadline and accepted is not None and now >= int(accepted) + int(float(deadline) * 60):
+    held, chapter_held = int(quest.get("held_minutes") or 0), int(quest.get("chapter_held_minutes") or 0)  # quest/held.py
+    if deadline and accepted is not None and now >= int(accepted) + held + int(float(deadline) * 60):
         return "the time for it ran out", True
     stage = int(_d(quest.get("progress")).get("stage") or 0)
     started = quest.get("chapter_started_at_minute", accepted)
     hours = _d(steps[stage]).get("deadline_hours") if stage < len(steps) else None
-    if quest.get("story") is True and hours and started is not None and now >= int(started) + int(float(hours) * 60):
+    if quest.get("story") is True and hours and started is not None and (
+            now >= int(started) + chapter_held + int(float(hours) * 60)):
         return "the time for it ran out", True
     when = _d(quest.get("fail_when"))
     if when and all(fact in facts and facts[fact].get("value") == value for fact, value in when.items()):

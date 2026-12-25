@@ -518,12 +518,14 @@ def decide(simulation: Mapping[str, Any], npc_id: str, subject: Subject, *, pres
 class Aim:
     """What a talk check on a person is aimed at (real-people.md, 2): the open ask it meets (``ask_id``), or the
     subject whose ask it makes (``subject`` alone), at that ask's ``difficulty``; nothing set is a plain check.
-    ``question``: the check names two subjects, and the hero is asked which."""
+    ``question``: the check names two subjects, and the hero is asked which. ``about``: the one thing of theirs the line
+    names, an ask now or not, to tell this try from another (``foundation/state/tries_book.py``)."""
 
     ask_id: str = ""
     subject: str = ""
     difficulty: int | None = None
     question: str = ""
+    about: str = ""
 
 
 def aim(simulation: Mapping[str, Any], kind: str, npc_id: str, *, step: str = "",
@@ -531,7 +533,9 @@ def aim(simulation: Mapping[str, Any], kind: str, npc_id: str, *, step: str = ""
     """The check's one subject: the gated way the reading's step names; else the weighed fact its topics match that a
     check would meet or make an ask on (two: the question); else, naming no such subject, the person's one open ask. Its open ask is met at that ask's difficulty; with
     no ask on it, the order of a decision is worked out once, on the campaign as the turn starts, and only an answer
-    of "ask" aims the check (the ask step makes the ask from the subject alone). Anything else is a plain check."""
+    of "ask" aims the check (the ask step makes the ask from the subject alone). Anything else is a plain check. What it
+    is ``about`` is told either way."""
+    from app.apps.rpg.foundation.state.tries_book import JOIN, about
     from app.apps.rpg.rules.dialogue.asks import payable_asks, unresolved_ask
     from app.apps.rpg.rules.dialogue.plan import facts_of
     from app.apps.rpg.rules.quest.marks import open_way
@@ -554,40 +558,44 @@ def aim(simulation: Mapping[str, Any], kind: str, npc_id: str, *, step: str = ""
         held = unresolved_ask(simulation, npc_id, RECRUIT_SUBJECT)
         level = _d(_d(held.get("ways")).get("checks")).get(kind)
         if held.get("status") == "open" and isinstance(level, int):
-            return Aim(ask_id=_s(held.get("ask_id")), subject=RECRUIT_SUBJECT, difficulty=level)
-        return Aim()
+            return Aim(ask_id=_s(held.get("ask_id")), subject=RECRUIT_SUBJECT, difficulty=level, about=JOIN)
+        return Aim(about=JOIN)
+    known = facts_of(simulation, npc_id, topics) if topics else []
+    whose = about(_s(known[0].get("fact_id"))) if len(known) == 1 else ""
     if step:
         way = open_way(simulation, step)
         named = way is not None and way.person == npc_id
+        whose = about(way.address) if way is not None and named else whose
         if way is not None and way.gated and way.person == npc_id:
             subject = way_subject(simulation, way)
     elif topics:
-        matched = [fact_subject(simulation, npc_id, fact) for fact in facts_of(simulation, npc_id, topics)]
+        matched = [fact_subject(simulation, npc_id, fact) for fact in known]
         named = bool(matched)
         matched = [row for row in matched if weighed(row) and askable(row)]
         if len(matched) > 1:
             return Aim(question=f"Which do you mean: {' or '.join(row.about for row in matched[:3])}?")
         subject = matched[0] if matched else None
     if subject is None and named:  # one of theirs that is given, priced, refused or held back: a plain check
-        return Aim()
+        return Aim(about=whose)
     if subject is None:  # naming no subject of theirs: the person's one open ask, when they have exactly one
         open_asks = payable_asks(simulation, npc_id)
         if len(open_asks) != 1:
-            return Aim()
+            return Aim(about=whose)
         row = open_asks[0]
         level = _d(_d(row.get("ways")).get("checks")).get(kind)
         if not isinstance(level, int):
-            return Aim()
-        return Aim(ask_id=_s(row.get("ask_id")), subject=_s(row.get("subject")), difficulty=level)
+            return Aim(about=whose)
+        return Aim(ask_id=_s(row.get("ask_id")), subject=_s(row.get("subject")), difficulty=level,
+                   about=whose or about(_s(row.get("subject"))))
     held = unresolved_ask(simulation, npc_id, subject.subject)
     if held:
         level = _d(_d(held.get("ways")).get("checks")).get(kind)
         if held.get("status") == "open" and isinstance(level, int):
-            return Aim(ask_id=_s(held.get("ask_id")), subject=subject.subject, difficulty=level)
-        return Aim()  # met, or no check among its ways (a price stands): a plain check
+            return Aim(ask_id=_s(held.get("ask_id")), subject=subject.subject, difficulty=level, about=whose)
+        return Aim(about=whose)  # met, or no check among its ways (a price stands): a plain check
     decision = decide(simulation, npc_id, subject)
     level = _d(decision.terms.get("checks")).get(kind) if decision.answer == "ask" and not decision.ask else None
-    return Aim(subject=subject.subject, difficulty=level) if isinstance(level, int) else Aim()
+    return Aim(subject=subject.subject, difficulty=level, about=whose) if isinstance(level, int) else Aim(about=whose)
 
 
 def _told(simulation: Mapping[str, Any], npc_id: str) -> set[str]:

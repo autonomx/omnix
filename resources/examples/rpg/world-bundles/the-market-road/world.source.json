@@ -2314,6 +2314,18 @@
     {
      "id": "creature:market-road:wolf",
      "name": "Wolf",
+     "diet": "meat",
+     "grounds": [
+      {
+       "seasons": [
+        "late_autumn"
+       ],
+       "terrains": [
+        "fields",
+        "road"
+       ]
+      }
+     ],
      "threat": "low",
      "moves": "surround",
      "pace": "quick",
@@ -2352,6 +2364,30 @@
      "behaviour": "fights"
     },
     {
+     "id": "creature:market-road:drovers-dog",
+     "name": "Drover's Dog",
+     "threat": "low",
+     "moves": "press",
+     "pace": "quick",
+     "tame": true,
+     "diet": "both",
+     "bred": true,
+     "price_meals": 20,
+     "traits": [
+      "bred to turn cattle on the market road"
+     ],
+     "stats": {
+      "level": 1,
+      "hp": 9,
+      "defense": 11,
+      "damage_min": 1,
+      "damage_max": 3,
+      "accuracy_bonus": 2,
+      "xp_value": 10
+     },
+     "behaviour": "flees_when_hurt"
+    },
+    {
      "id": "creature:market-road:quarry-husk",
      "name": "Quarry Husk",
      "threat": "medium",
@@ -2381,6 +2417,18 @@
     {
      "id": "creature:market-road:icefang-wolf",
      "name": "Icefang Wolf",
+     "diet": "meat",
+     "large": true,
+     "grounds": [
+      {
+       "seasons": [
+        "summer"
+       ],
+       "terrains": [
+        "snow"
+       ]
+      }
+     ],
      "threat": "high",
      "moves": "surround",
      "tactics": "pack",
@@ -2412,6 +2460,9 @@
     {
      "id": "creature:market-road:icefang-alpha",
      "name": "Icefang Alpha",
+     "diet": "meat",
+     "large": true,
+     "tame": false,
      "threat": "deadly",
      "moves": "press",
      "size": 3,
@@ -3525,6 +3576,26 @@
      }
     ]
    },
+   "games": [
+    {
+     "id": "dice",
+     "name": "dice",
+     "kind": "chance"
+    },
+    {
+     "id": "archery",
+     "name": "archery",
+     "kind": "skill",
+     "attribute": "dexterity",
+     "weapon": "bow"
+    },
+    {
+     "id": "back-hold",
+     "name": "back-hold wrestling",
+     "kind": "body",
+     "attribute": "strength"
+    }
+   ],
    "belief": {
     "creeds": [
      {
@@ -3599,7 +3670,10 @@
       "festivals": [
        {
         "name": "Founding Day",
-        "day_of_year": 120
+        "day_of_year": 120,
+        "contest": {
+         "game": "archery"
+        }
        }
       ]
      },
@@ -3620,7 +3694,11 @@
       "festivals": [
        {
         "name": "First Thaw",
-        "day_of_year": 75
+        "day_of_year": 75,
+        "contest": {
+         "game": "back-hold",
+         "prize": "item:pass-walkers-cordial"
+        }
        }
       ]
      }
@@ -3862,6 +3940,7 @@
     {
      "id": "location:market-road:old-mill",
      "name": "Old Mill",
+     "floods": true,
      "spots": [
       {
        "id": "spot:market-road:burnt-wagon",
@@ -4045,6 +4124,7 @@
      "from": "location:market-road:northern-road",
      "to": "location:market-road:old-mill",
      "travel_time": "30 minutes",
+     "floods": true,
      "portal_id": "portal:market-road:road-to-mill"
     },
     {

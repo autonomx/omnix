@@ -173,6 +173,9 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
             # The land and site its author says it is, where the atlas reads it wrong (enemies.md, 1 and 4).
             **{key: clean_text(row.get(key)) for key, allowed in (("habitat_terrain", TERRAINS), ("site_kind", SITE_KINDS))
                if clean_text(row.get(key)) in allowed},
+            # Whether its water comes up over it, and where that water runs next (living-nature.md, 4.1 and 4.2).
+            **({"floods": row["floods"]} if isinstance(row.get("floods"), bool) else {}),
+            **({"downstream": next_down} if (next_down := clean_text(row.get("downstream"))) in by_id else {}),
             # Who looks after a market chest here, when the world names one of its people (undertakings.md, 6).
             **({"strongbox": {"keeper": keeper}} if (keeper := clean_text(_mapping(row.get("strongbox")).get("keeper")))
                in npcs else {}),
@@ -235,6 +238,8 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
                        if value or key not in _SAID_ONLY} for row in sections.watch]} if sections.watch else {}),
         # Its brokers of paid work (guilds-and-fixers.md, 15); a world that writes none gets its genre's at launch.
         **({"brokers": [row.model_dump(mode="json") for row in sections.brokers]} if sections.brokers else {}),
+        # The games its people play (leisure.md, 2.1); a world that lists none has dice.
+        **({"games": [row.kept() for row in sections.games]} if sections.games else {}),
         # Its recipes, special materials, what its places give and its words for trades (professions.md, 11).
         **({"professions": sections.professions.kept()} if sections.professions.written() else {}),
         # What the world calls its money (world-economy.md, 3); a world that names none counts in gold, silver, copper.

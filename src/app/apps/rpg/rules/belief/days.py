@@ -49,9 +49,14 @@ def next_service(simulation: Mapping[str, Any], creed_id: str, day: int) -> tupl
 
 
 def festival(simulation: Mapping[str, Any], culture_id: str, day: int) -> dict[str, Any]:
-    """The culture's festival on ``day`` (``{"name", "no_work"}``), else {}."""
+    """The culture's festival on ``day`` (``{"name", "no_work"}``, and the ``contest`` of the first that has one),
+    else {}."""
     rows = _annual_today(W.calendar_of(simulation), W.culture(simulation, culture_id).get("festivals"), day)
-    return {"name": _s(rows[0].get("name")), "no_work": any(row.get("no_work") is True for row in rows)} if rows else {}
+    if not rows:
+        return {}
+    contest = next((_d(row.get("contest")) for row in rows if _d(row.get("contest"))), {})
+    return {"name": _s(rows[0].get("name")), "no_work": any(row.get("no_work") is True for row in rows),
+            **({"contest": dict(contest)} if contest else {})}
 
 
 def observance_today(simulation: Mapping[str, Any], place: str, day: int) -> list[dict[str, Any]]:

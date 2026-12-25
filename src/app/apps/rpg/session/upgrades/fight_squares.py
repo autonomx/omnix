@@ -1,4 +1,4 @@
-"""Version 76 (docs/rpg/design/fight-tactics.md, 3 and 13): squares for everybody in a fight on the map.
+"""Version 77 (docs/rpg/design/fight-tactics.md, 3 and 13): squares for everybody in a fight on the map.
 
 An open fight whose foes stand on squares says so itself (``on_grid``), and what each row kept of the hero's reach
 (``in_reach``) goes: it is read from the squares now. Nobody is given a square here, since an upgrade has no map; whoever

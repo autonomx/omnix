@@ -38,11 +38,19 @@ def _ability(ability_id: str, name: str, path_id: str, tier: int, purpose: str, 
              ops: list[dict[str, Any]], *, cost: dict[str, int] | None = None, cooldown: int = 1,
              needs: tuple[str, int] | None = None, parents: tuple[str, ...] = (), kind: str = "active",
              hooks: tuple[str, ...] = ()) -> dict[str, Any]:
+    """One ability of the generic tree, with everything it does in ``ops``."""
     return {"ability_id": ability_id, "name": name, "path_id": path_id, "tier": tier, "purpose": purpose, "icon": icon,
             "description": description, "kind": kind, "effect_ops": ops, "resource_cost": dict(cost or {}),
             "cooldown_turns": cooldown, "level_required": _tree.TIER_LEVEL[tier],
             "requires_skill": {"skill_id": needs[0], "rank": needs[1]} if needs else {},
             "prerequisites": list(parents), "hooks": list(hooks)}
+
+
+def _perk(ability_id: str, name: str, path_id: str, tier: int, purpose: str, icon: str, description: str, keeps: str,
+          skill_id: str) -> dict[str, Any]:
+    """A passive one, which keeps a rule for the hero (``rules/perks.py``): no cost, no cooldown, nothing to use."""
+    return {**_ability(ability_id, name, path_id, tier, purpose, icon, description, [], cooldown=0, kind="passive",
+                       needs=(skill_id, _tree.TIER_RANK[tier])), "keeps": keeps}
 
 
 def _hp(amount: int, target: str = "target") -> dict[str, Any]:
@@ -109,6 +117,8 @@ _GENERIC_RAW: dict[str, Any] = {
         _ability("hold_the_line", "Hold the Line", "fighter", 2, "defense", "▲",
                  "Plant your feet: the next blows find you ready.", [_next("enemy_attack", -2, 2)],
                  cost={"stamina": 10}, cooldown=3, parents=("second_wind",)),
+        _perk("in_one_breath", "In One Breath", "fighter", 2, "utility", "⇡",
+              "Up and over before the others have found a foothold.", "quick_work", "athletics"),
         _ability("battle_rhythm", "Battle Rhythm", "fighter", 3, "damage", "⟡",
                  "Every swing sets up the next.", [_next("melee_attack", 3, 2), _hp(-12)],
                  cost={"stamina": 16}, cooldown=2, needs=("swordsmanship", 3)),
@@ -125,6 +135,8 @@ _GENERIC_RAW: dict[str, Any] = {
                  cost={"stamina": 12}, cooldown=2, needs=("archery", 2)),
         _ability("ambush", "Ambush", "scout", 2, "damage", "⇥", "Strike from where they never looked.",
                  [_next("ranged_attack", 3), _hp(-16)], cost={"stamina": 14}, cooldown=3, parents=("slip_away",)),
+        _perk("patient_hands", "Patient Hands", "scout", 2, "utility", "⟲",
+              "A lock that held once has told you something.", "try_again", "stealth"),
         _ability("read_the_ground", "Read the Ground", "scout", 3, "information_gathering", "⌕",
                  "Tracks, scuffs, a door used more than the others.", [_next("search", 3, 2, "information"),
                                                                       _next("notice", 3, 2, "information")],
@@ -144,6 +156,8 @@ _GENERIC_RAW: dict[str, Any] = {
         _ability("smooth_story", "Smooth Story", "talker", 2, "social_manipulation", "✎",
                  "A story with no seams in it.", [_next("deceive", 3, 1, "relationships")],
                  cost={"stamina": 8}, cooldown=2, parents=("cutting_insight",)),
+        _perk("a_way_out", "A Way Out", "talker", 3, "escape", "⤺",
+              "When a story starts to sink, you are already telling the next one.", "second_chance", "deception"),
         _ability("web_of_contacts", "Web of Contacts", "talker", 3, "information_gathering", "⌘",
                  "A friend of a friend knows exactly this.", [_next("recall_lore", 4, 1, "information"),
                                                                _next("haggle", 3, 1, "relationships")],
@@ -161,6 +175,8 @@ _GENERIC_RAW: dict[str, Any] = {
                  cost={"mana": 8}, cooldown=2, parents=("read_the_room",)),
         _ability("steady_hands", "Steady Hands", "scholar", 2, "healing", "✚", "A practised hand that mends more.",
                  [_hp(20, "self")], cost={"mana": 12}, cooldown=3, needs=("focus", 2)),
+        _perk("another_shelf", "Another Shelf", "scholar", 2, "information_gathering", "⟲",
+              "If it isn't in one book, it is in the next.", "try_again", "lore"),
         _ability("know_their_weakness", "Know Their Weakness", "scholar", 3, "information_gathering", "⌕",
                  "You have read about this kind of foe.", [_clue("weakness"), _next("attack", 3, 2)],
                  cost={"mana": 12}, cooldown=3, needs=("lore", 3)),

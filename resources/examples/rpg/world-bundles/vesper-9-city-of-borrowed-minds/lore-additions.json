@@ -1807,6 +1807,7 @@
         },
         {
           "id": "ent:places:slip-nine",
+          "floods": true,
           "kind": "place",
           "name": "Slip Nine",
           "region_id": "ent:regions:forge-quarter",
@@ -3124,6 +3125,8 @@
       "entities": [
         {
           "id": "ent:places:tidebreak-docks",
+          "floods": true,
+          "downstream": "ent:places:slip-nine",
           "spots": [
             {
               "id": "spot:tidebreak:crane-four-cab",

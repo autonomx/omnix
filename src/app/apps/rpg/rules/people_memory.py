@@ -71,7 +71,8 @@ SAW_ROMANCE = "saw_romance"
 # by someone not of the party (its subject as a member's deed memory's): what belief's judging reads.
 SAW_PROFANED, SAW_DEED = "profaned", "saw_deed"
 CRAFT = "craft"  # what the hero can make (professions.md, 9): its event is ``craft:<trade>`` (``rules/crafts/repute``)
-IMPORTANCE = {FREED: 5, ATTACKED: 5, SAW_KILLING: 5, SAW_DEATH: 5, SAW_ATTACK: 4, SAW_ROMANCE: 4, QUEST_DONE: 4, GIFT: 3, FORCED_A_LOCK: 3, THREATENED: 3, WON_A_FIGHT: 2,
+GAME = "game"  # the first game with somebody in seven days (leisure.md, 2.7)
+IMPORTANCE = {GAME: 1, FREED: 5, ATTACKED: 5, SAW_KILLING: 5, SAW_DEATH: 5, SAW_ATTACK: 4, SAW_ROMANCE: 4, QUEST_DONE: 4, GIFT: 3, FORCED_A_LOCK: 3, THREATENED: 3, WON_A_FIGHT: 2,
               SAW_THREAT: 2, DEED: 2, SAW_PROFANED: 4, SAW_DEED: 2, CRAFT: 4}
 SETTLED_TAG = "settled:"  # a promise a quest's end settled, by the rules: its memory id's tag
 

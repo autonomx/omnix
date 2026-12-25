@@ -5,12 +5,14 @@ from collections import deque
 from dataclasses import dataclass, field, replace
 from typing import Any, Mapping
 
+from app.apps.rpg.foundation.core.wayside_spots import route_id_of
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.rules.nature.known import road_line
 from app.apps.rpg.rules.powers import wards
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.world.map_wayside import wayside_spot
-from app.apps.rpg.world.travel_graph import REQUIRES, WARDED, closed_line, road_open
+from app.apps.rpg.world.travel_graph import CLOSED_BY, REQUIRES, WARDED, closed_line, road_open
 from app.apps.rpg.foundation.state import access as _sections
 
 MINUTES_PER_TICK = 10
@@ -41,6 +43,7 @@ class TravelResolution:
     toll_lines: list[str] = field(default_factory=list)  # what a border took of the hero's goods on it
     turned_away: bool = False  # refused at the door they were dressed for: the hero ends at ``destination``
     halted: bool = False  # the journey ends short at ``destination`` (a ride ran dry with no one left to go on)
+    rolls: tuple[dict[str, Any], ...] = ()  # the dice of a closed road crossed (living-nature.md, 4.4)
     ill: bool = False  # stopped at ``destination`` where a grave illness begins (disease-and-medicine.md, section 3)
 
 
@@ -176,7 +179,7 @@ def _routes_line(graph: Any, simulation: Mapping[str, Any], current: str) -> str
     spot = wayside_spot(current)
     names = ([graph.location_name(end) for end in spot.ends] if spot is not None else
              [graph.location_name(edge.to_location) for edge in graph.outgoing(current)
-              if not road_open(edge, simulation)])
+              if not road_open(edge, simulation, events="known")])
     names = list(dict.fromkeys(names))
     return ("Available routes: " + ", ".join(names[:4])) if names else "No routes are currently available."
 
@@ -207,10 +210,14 @@ def _starts(graph: Any, current: str) -> list[tuple[Any, str, int]]:
 class Choice:
     """How the hero means to go (travel-modes.md, sections 6 and 11): the ride they operate ("": their fastest), on
     foot (``walk``: every wagon and vehicle left where the party sets out), and ``leave``: the rides no one is left
-    to operate are left there, the player's choice when asked."""
+    to operate are left there, the player's choice when asked. ``events``: whether the roads a flood or a fire has left
+    slow are taken as they are, or as the hero knows them (what is told beforehand); ``cross``: the closed road they
+    get through all the same (living-nature.md, 4.4)."""
     ride_id: str = ""
     walk: bool = False
     leave: bool = False
+    events: str = "truth"
+    cross: str = ""
 
 
 DEFAULT = Choice()  # the party's default means: the hero's fastest ride, else on foot
@@ -355,7 +362,8 @@ def clock_minute_of(simulation: Mapping[str, Any]) -> int:
 
 def _closed_on_the_way(graph: Any, simulation: Mapping[str, Any], current: str, target: str,
                        minute: int | None = None) -> str:
-    """The line for the road that stops the way to ``target``: shut for the season (weather-and-seasons.md, 2.9),
+    """The line for the road that stops the way to ``target``: shut for the season (weather-and-seasons.md, 2.9), by a
+    flood or a fire the hero knows of (living-nature.md, 4.3),
     needing a permit the hero does not hold (travel-modes.md, phase 3) or barred by a ward (powers.md, section 10), the
     first such road on the way these alone block; "" when none stands in the way."""
     starts = wayside_spot(current).ends if wayside_spot(current) is not None else (current,)
@@ -363,8 +371,8 @@ def _closed_on_the_way(graph: Any, simulation: Mapping[str, Any], current: str, 
         way = _way(graph, simulation, start, target, minute, seasons=False, access=False)
         for here, there in zip([start, *(way or ())], way or ()):
             edges = [edge for edge in graph.outgoing(here) if edge.to_location == there]
-            if edges and all(road_open(edge, simulation, minute) for edge in edges):
-                whys = [road_open(edge, simulation, minute) for edge in edges]
+            whys = [road_open(edge, simulation, minute, events="known") for edge in edges]
+            if edges and all(whys):
                 warded = next((why for why in whys if why.startswith(WARDED)), "")
                 if warded and not any(why.startswith("closed:") for why in whys):
                     ward = wards.find(simulation, warded.removeprefix(WARDED))
@@ -372,6 +380,12 @@ def _closed_on_the_way(graph: Any, simulation: Mapping[str, Any], current: str, 
                 needs = next((why for why in whys if why.startswith(REQUIRES)), "")
                 if needs and not any(why.startswith("closed:") for why in whys):
                     return _permit_line(simulation, needs.removeprefix(REQUIRES), graph.location_name(there))
+                by = next(((edge, why) for edge, why in zip(edges, whys) if why.startswith(CLOSED_BY)), None)
+                if by is not None:
+                    routes = _l(_d(_sections.world_model_of(simulation)).get("routes"))
+                    route = next((_d(row) for row in routes if route_id_of(_d(row)) == by[0].route_id), {})
+                    return road_line(simulation, by[1].removeprefix(CLOSED_BY), route,
+                                     clock_minute_of(simulation) if minute is None else minute, here=current)
                 edge = next((edge for edge, why in zip(edges, whys) if why.startswith("closed:")), edges[0])
                 return closed_line(edge, simulation, graph.location_name(there), minute)
     return ""
@@ -420,7 +434,7 @@ def means_action(planned: PlannedAction | None) -> dict[str, Any]:
     """The means fields of a travel action, for a card that goes on with the same means (section 11)."""
     if planned is None:
         return {}
-    return {key: value for key, value in (("means", planned.means), ("ride_id", planned.ride_id),
+    return {key: value for key, value in (("means", planned.means), ("ride_id", planned.ride_id), ("cross", planned.cross),
                                           ("ride_act", planned.ride_act)) if value}
 
 

@@ -13,7 +13,7 @@ from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.combat import distance, foe_powers, leftovers, points
 from app.apps.rpg.rules.combat.blows import phase_entered
-from app.apps.rpg.rules.combat.runtime_core import combat_seed, participant
+from app.apps.rpg.rules.combat.runtime_core import combat_seed, hurt, participant
 from app.apps.rpg.rules.powers import harm as harms
 
 
@@ -63,6 +63,7 @@ def burn(simulation: Mapping[str, Any], combat: dict[str, Any], ground: Any, act
     dealt = as_set(simulation, row, max(1, dealt // 2) if resisted else dealt)
     before = int(row.get("hp") or 0)
     row["hp"] = max(0, before - dealt)
+    hurt(combat, row, before - row["hp"])
     entry = {"kind": "ground_harm", "round": int(combat.get("round") or 1), "actor_id": actor_id, "name": _s(hazard.get("name")),
              "harm": _s(hazard.get("harm")), "damage_applied": before - row["hp"], "target_hp_after": row["hp"],
              "defeated": row["hp"] <= 0, **({"harm_resisted": True} if resisted else {})}

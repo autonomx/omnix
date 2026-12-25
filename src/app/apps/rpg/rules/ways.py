@@ -91,11 +91,13 @@ def indoors(world_model: Mapping[str, Any], location_id: str) -> bool:
 
 
 def edge_minutes(simulation: Mapping[str, Any], route: Mapping[str, Any], destination: str, minute: int, *,
-                 way: str = "", means_k: int = K, own: bool = True,
-                 protects: frozenset[str] = frozenset()) -> tuple[int, Any]:
+                 way: str = "", means_k: int = K, own: bool = True, protects: frozenset[str] = frozenset(),
+                 events: str = "truth", crossing: bool = False) -> tuple[int, Any]:
     """An edge's minutes by the one formula, and the weather's road effect that counted (for the narrator's line):
     ``route`` set out on toward ``destination`` at ``minute``, by ``way`` (the route's walking way when "").
-    ``protects`` is the party's footing (section 5); ``own`` False for a line (the time pace not applied)."""
+    ``protects`` is the party's footing (section 5); ``own`` False for a line (the time pace not applied). A road a
+    flood or a fire has left slow takes twice its time, as does ``crossing`` one that is closed (living-nature.md, 4.3
+    and 4.4); ``events`` as in ``road_open``."""
     from app.apps.rpg.foundation.core.wayside_spots import route_id_of
     from app.apps.rpg.rules import weather
     from app.apps.rpg.rules.places.standing import eased, eased_roads
@@ -111,7 +113,15 @@ def edge_minutes(simulation: Mapping[str, Any], route: Mapping[str, Any], destin
                           going_counts=way in _GOING_WAYS, eased=mended)
     if base <= 0:
         return 0, effect
+    if crossing or _slow(simulation, route_id_of(route), way, minute, events):
+        base *= 2
     return max(1, half_up(base * pace * effect.amount * int(means_k), 100 * 100 * K)), effect
+
+
+def _slow(simulation: Mapping[str, Any], route_id: str, way: str, minute: int, events: str) -> bool:
+    from app.apps.rpg.rules.nature import roads
+
+    return way in roads.GROUND_WAYS and route_id in roads.slow(simulation, minute, events=events)
 
 
 def walking_minutes_between(world_model: Mapping[str, Any], origin: str, target: str) -> int:
@@ -206,6 +216,7 @@ def state_flags(state: Mapping[str, Any]) -> set[str]:
 
 
 BARRED = "barred"
+CLOSED_BY = "closed_by:"  # by a flood or a wildfire, before its event's id (living-nature.md, 4.3)
 WARDED = "warded:"  # by a ward the hero can't pass, before its id
 NO_WAY = "no_way"  # the means cannot take any of the route's ways (travel-modes.md, section 5)
 REQUIRES = "requires:"  # the route needs a permit or access the hero does not hold (section 3, phase 3)
@@ -213,13 +224,16 @@ WALKING = frozenset({"road", "track"})
 
 
 def road_open(edge: Any, state: Mapping[str, Any], minute: int | None = None, *, seasons: bool = True,
-              ways: frozenset[str] = WALKING, access: bool = True) -> str:
+              ways: frozenset[str] = WALKING, access: bool = True, events: str = "truth") -> str:
     """The one road check (weather-and-seasons.md, 2.9; travel-modes.md, section 5): "" when ``edge`` is open at
     ``minute`` (the clock's when None) to a means that takes ``ways`` (walking's by default), else why: ``barred`` by
     the world's flags, ``no_way`` when the means takes none of the route's ways, ``requires:<what>`` when the route
-    needs access the hero does not hold, ``warded:<id>`` where a ward keeps them out, or ``closed:<season>`` in a season the road names in ``closed_in``
-    (``seasons`` False leaves seasons out, to find the way a closure blocks; ``access`` False leaves out what the
-    hero holds, to find the permit a road needs). Weather never closes a road; the
+    needs access the hero does not hold, ``warded:<id>`` where a ward keeps them out, ``closed_by:<event>`` while a flood
+    or a wildfire has it, or ``closed:<season>`` in a season the road names in ``closed_in``
+    (``seasons`` False leaves seasons and events out, to find the way a closure blocks; ``access`` False leaves out what
+    the hero holds, to find the permit a road needs). ``events`` says whose word is taken for a flood or a fire: the
+    ``truth`` for whoever sets out on the road at that minute, what the hero has ``known`` for a planner or a teller,
+    "" to leave them out. Weather never closes a road; the
     setting does not change this. Nothing else decides whether an edge can be taken."""
     flags = state_flags(state)
     if any(flag not in flags for flag in edge.required_flags) or any(flag in flags for flag in edge.blocked_by_flags):
@@ -237,6 +251,10 @@ def road_open(edge: Any, state: Mapping[str, Any], minute: int | None = None, *,
         ward = bar(state, edge.to_location, edge.from_location, minute)
         if ward is not None:
             return WARDED + ward.ward_id
+    if seasons and events:
+        by = _event_on(edge, state, ways, minute, events)
+        if by:
+            return CLOSED_BY + by
     if seasons and edge.closed_in:
         from app.apps.rpg.foundation.core.seasons import season_on
 
@@ -244,6 +262,15 @@ def road_open(edge: Any, state: Mapping[str, Any], minute: int | None = None, *,
         if season in edge.closed_in:
             return f"closed:{season}"
     return ""
+
+
+def _event_on(edge: Any, state: Mapping[str, Any], ways: frozenset[str], minute: int | None, events: str) -> str:
+    """The flood or wildfire that has a road, where every way the means could take it by is over the ground."""
+    from app.apps.rpg.rules.nature import roads
+
+    if not (set(edge.ways) & set(ways)) <= roads.GROUND_WAYS or not edge.route_id:
+        return ""
+    return roads.closed(state, _minute(state, minute), events=events).get(edge.route_id, "")
 
 
 LICENCE_PREFIX = "forbidden_power:"  # leave to use a power the law forbids (rules/crime/forbidden.py): it opens no road
@@ -261,6 +288,6 @@ def held_access(state: Mapping[str, Any]) -> set[str]:
 
 
 
-__all__ = ["BARRED", "DEFAULT_ROAD_MINUTES", "INDOOR_KINDS", "K", "LINE_ONLY", "NO_WAY", "REQUIRES", "TRACK_K", "WALKABLE",
+__all__ = ["BARRED", "CLOSED_BY", "DEFAULT_ROAD_MINUTES", "INDOOR_KINDS", "K", "LINE_ONLY", "NO_WAY", "REQUIRES", "TRACK_K", "WALKABLE",
            "WALKING", "WARDED", "WAYS", "edge_minutes", "half_up", "held_access", "indoors", "minutes_of", "one_way", "requires_of",
            "road_open", "state_flags", "track_pace", "walkable", "walking_minutes_between", "walking_way", "ways_of"]

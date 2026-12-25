@@ -233,14 +233,21 @@ def _keeps_post(play: _Turn) -> None:
 
 
 def _guards(play: _Turn, *, leaving: bool) -> None:
-    """Beside the one they guard, on the side of the nearest foe where they can choose. By an order they walk away from
-    whoever stands before them; by their role past one foe, whose blow they take, and with two or more they stay. One
-    ordered to it who can't get there says so, once, for the hero counts on a guard (improvements-after-vesper-9.md, 6)."""
+    """Beside the one they guard: with nobody in reach, where they get to a foe from, if there is such a square; else on
+    the side of the nearest foe where they can choose. By an order they walk away from whoever stands before them; by
+    their role past one foe, whose blow they take, and with two or more they stay. One ordered to it who can't get there
+    says so, once, for the hero counts on a guard (improvements-after-vesper-9.md, 6)."""
     ward, no_way = _s(play.row.get("guards")), False
-    if ward and not play.pinned and not _beside(play, ward) and (leaving or len(play.reached) < 2):
-        way = play.ground.to_side(play.combat, play.actor_id, ward, before=True)
-        no_way = way is None
-        play.goes(way if way is not None else _toward(play, ward), toward=ward, how="beside")
+    if ward and not play.pinned:
+        way = None
+        if not play.reached and not play.shoots and play.role != "keeps_back":
+            way = play.ground.to_strike_beside(play.combat, play.actor_id, ward, living_enemy_ids(play.combat),
+                                               play.left - play.price)
+        if way is None and not _beside(play, ward) and (leaving or len(play.reached) < 2):
+            way = play.ground.to_side(play.combat, play.actor_id, ward, before=True)
+            no_way = way is None
+            way = way if way is not None else _toward(play, ward)
+        play.goes(way, toward=ward, how="beside")
     if play.over:
         return
     if not ward or _beside(play, ward):

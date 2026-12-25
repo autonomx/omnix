@@ -97,6 +97,8 @@ def _ability(planned: PlannedAction, session: Mapping[str, Any], simulation: Map
     ability = ability_use.find(session, planned.target_id)
     if ability is None:
         return Resolution([next_turn(session)], ["You know no ability like that."], refused=True, told=False)
+    if ability_use.by_itself(ability):  # a perk, a trait: there is nothing to aim, to pay or to practise
+        return Resolution([next_turn(session)], [ability_use.not_ready(session, ability)], refused=True, told=False)
     effect = ability_use.in_fight(ability)
     fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
     against = effect.strikes or effect.aimed
@@ -296,17 +298,42 @@ def _wards_saw(session: Mapping[str, Any], resolved: Resolution) -> Resolution:
     return replace(resolved, changes=[*resolved.changes, *told], lines=[*resolved.lines, *lines]) if told else resolved
 
 
+# The hero's acts no one may aim at a child or a youth (family.md, section 4, Q-387): an attack, a threat, a theft
+# from them, taking them into the party, and romance. Refused here, with the reason, before any rule makes a change.
+_NEVER_AT_A_MINOR = frozenset({"fight", "steal", "party", "romance", "ability"})
+
+
+def _minor_refusal(planned: PlannedAction, session: Mapping[str, Any]) -> Resolution | None:
+    from app.apps.rpg.foundation.state.kinship import band_of, people
+
+    simulation = _d(_sections.simulation_state_of(session))
+    target = _s(planned.target_id)
+    aimed = planned.mechanic in _NEVER_AT_A_MINOR or (
+        planned.mechanic == "check" and "intimidate" in _s(planned.reason))
+    if not aimed or not target or target not in people(simulation):
+        return None
+    band = band_of(simulation, target)
+    if band not in ("child", "youth"):
+        return None
+    name = _s(_d(people(simulation).get(target)).get("name")) or "They"
+    young = "a child" if band == "child" else "too young"
+    return Resolution([next_turn(session)], [f"{name} is {young}. That is not something you will do."],
+                      refused=True, told=False)
+
+
 def _expected_within(session: Mapping[str, Any], minutes: int) -> int:
-    """The minutes until what the hero believes is on, that they are in or mean to be at, or their own hearing, when
-    it comes inside ``minutes`` from now, in whole ticks (at least one); else 0 (undertakings.md, 11: it ends a wait)."""
+    """The minutes until what the hero believes is on, that they are in or mean to be at, their own hearing, or a
+    contest they are entered for, when it comes inside ``minutes`` from now, in whole ticks (at least one); else 0
+    (undertakings.md, 11: it ends a wait)."""
+    from app.apps.rpg.rules import contests
     from app.apps.rpg.rules.crime import court
     from app.apps.rpg.rules.undertakings.played import expected_at
     from app.apps.rpg.session.turn.world_tick import clock_minute
 
     now = clock_minute(session)
     simulation = _d(_sections.simulation_state_of(session))
-    expected = min((at for at in (expected_at(simulation, now), court.expected_at(simulation, now)) if at is not None),
-                   default=now + minutes)
+    expected = min((at for at in (expected_at(simulation, now), court.expected_at(simulation, now),
+                                  contests.expected_at(simulation, now)) if at is not None), default=now + minutes)
     if expected >= now + minutes:
         return 0
     return max(MINUTES_PER_TICK, (expected - now) // MINUTES_PER_TICK * MINUTES_PER_TICK)

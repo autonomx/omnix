@@ -318,6 +318,8 @@ _BECAME = {  # what became of a building, by how it is now and what did it (buil
     ("damaged", "fire"): "There was a fire at {name}. It still stands.",
     ("shut", "fire"): "There was a fire at {name}. It is boarded up.",
     ("ruined", "fire"): "{name} has burned to the ground.",
+    ("damaged", "flood"): "The water got into {name}. It still stands.",
+    ("shut", "flood"): "The water got into {name}. It is boarded up.",
     ("damaged", "war"): "{name} was damaged in the fighting.",
     ("shut", "war"): "{name} was left unusable by the fighting.",
     ("ruined", "war"): "{name} was destroyed in the fighting."}

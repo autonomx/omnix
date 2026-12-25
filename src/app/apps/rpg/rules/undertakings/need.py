@@ -79,7 +79,9 @@ def covered(simulation: Mapping[str, Any], trouble: Mapping[str, Any], coins: in
 
 
 def known(simulation: Mapping[str, Any]) -> set[str]:
-    """The troubles the hero knows of: what a plan is for, once they know that, and what they have heard said."""
+    """The troubles the hero knows of: what a plan is for, once they know that, and what they have heard said. A quarrel
+    is known for the two: whoever heard of it from one side knows of the other's, and "they have fallen out" is
+    enough."""
     from app.apps.rpg.foundation.state import social_book as B
     from app.apps.rpg.rules.social.telling import heard_by
     from app.apps.rpg.rules.undertakings.finding import known as plans, known_facts
@@ -90,10 +92,14 @@ def known(simulation: Mapping[str, Any]) -> set[str]:
     found = {whys.get(uid, "") for uid in plans(simulation)
              if any(_s(fact.get("fact")) == "why" for fact in known_facts(simulation, uid))}
     record = T.troubles(simulation)
-    found |= {_s(row.get("about")) for row in heard_by(simulation, B.HERO)
-              if _s(row.get("what")) == _s(_d(record.get(_s(row.get("about")))).get("kind")) and "name" in
-              _l(row.get("knows"))}
-    return found & set(record)
+    named = [row for row in heard_by(simulation, B.HERO) if "name" in _l(row.get("knows"))]
+    found |= {_s(row.get("about")) for row in named
+              if _s(row.get("what")) == _s(_d(record.get(_s(row.get("about")))).get("kind"))}
+    found &= set(record)
+    pairs = {T.pair_of(record[name]) for name in found} - {""}
+    pairs |= {B.key(*_s(row.get("about")).split("|", 1)) for row in named
+              if _s(row.get("what")) == "fallen_out" and "|" in _s(row.get("about"))}
+    return found | {name for name, row in record.items() if pairs and T.pair_of(row) in pairs}
 
 
 __all__ = ["COIN", "NOT_NEEDED", "answering", "covered", "known", "still_needed", "stopped", "unfound"]

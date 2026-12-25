@@ -1,10 +1,12 @@
 """Reading the sky (weather-and-seasons.md, 2.8, Q-275): a look-kind action, a Wisdom check against 10 with the
 hero's skill for noticing things, which tells in words the region's coming change, its rough timing and its severity,
-from the region's own timeline projected ahead. No raw values, and nothing is stored.
+from the region's own timeline projected ahead. No raw values, and what was read is not stored.
 
 The roll is seeded by ``forecast|<environment seed>|<region>|<coming front index>``: the same for a given campaign,
 region and coming front, so asking again gives the same answer; a hero whose Wisdom or practice has changed has the
-same roll judged against the new total. A ``controlled`` place or region has no forecast.
+same roll judged against the new total. So the reading leaves a check of its own kind (``KIND``: the region and the
+coming front its subject, nobody its target), and the same front read again within two hours, from anywhere in the
+region, teaches nothing (perks-and-styles.md, 3.3). A ``controlled`` place or region has no forecast.
 """
 from __future__ import annotations
 
@@ -14,10 +16,11 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.foundation.state.changes import CheckResolved, StateChange
 from app.apps.rpg.rules import rolls, weather
 from app.apps.rpg.rules.dice import die
 
+KIND = "forecast"  # its row among the hero's checks
 DIFFICULTY = 10
 MINUTES = 10
 LOOK_AHEAD = 24 * 60  # a day's weather ahead
@@ -38,6 +41,7 @@ class Forecast:
 
 def forecast(simulation: Mapping[str, Any]) -> Forecast:
     """The hero reads the sky where they stand (their region's, sheltered or not)."""
+    from app.apps.rpg.rules.checks import retried
     from app.apps.rpg.rules.player import progression
     from app.apps.rpg.rules.player import tree as growth_tree
     from app.apps.rpg.rules.settings import check_shift
@@ -51,7 +55,8 @@ def forecast(simulation: Mapping[str, Any]) -> Forecast:
     minute = weather.now(simulation)
     sky = weather.here(simulation, place, minute, region=region)
     seed = int(weather.environment(simulation).get("environment_seed") or 0)
-    natural = rolls.d20(f"forecast|{seed}|{region}|{sky.front_index + 1}").natural
+    coming = f"{region}|{sky.front_index + 1}"
+    natural = rolls.d20(f"forecast|{seed}|{coming}").natural
     skills = _d(_d(_sections.player_state_of(simulation)).get("skills"))
     skill = growth_tree.check_skill(skills, "notice")
     terms = [rolls.term(skill.replace("_", " ").capitalize() if skill else "Skill",
@@ -63,12 +68,16 @@ def forecast(simulation: Mapping[str, Any]) -> Forecast:
     roll = f"d20 {natural} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {natural + bonus} against {target}"
     shown = (die("Read the sky", natural, bonus=bonus, against=target, result="success" if read else "failure",
                  chosen=True, terms=terms),)
+    row = CheckResolved(kind=KIND, location_id=place, natural=natural, bonus=bonus, total=natural + bonus,
+                        difficulty=target, margin=natural + bonus - target, band="success" if read else "failure",
+                        skill=skill, minute=minute, subject=coming)
     if not read:
-        return Forecast(lines=[f"You study the sky ({roll}), but you cannot tell what it will do."], minutes=MINUTES,
-                        rolls=shown)
-    practised, practice_lines = progression.practice(simulation, skill, PRACTICE) if skill else ([], [])
-    return Forecast(list(practised), [f"You study the sky ({roll}). {told(simulation, region, minute)}",
-                                      *practice_lines], minutes=MINUTES, rolls=shown)
+        return Forecast([row], lines=[f"You study the sky ({roll}), but you cannot tell what it will do."],
+                        minutes=MINUTES, rolls=shown)
+    again = retried(simulation, KIND, "", None, coming)
+    practised, practice_lines = progression.practice(simulation, skill, PRACTICE) if skill and not again else ([], [])
+    return Forecast([row, *practised], [f"You study the sky ({roll}). {told(simulation, region, minute)}",
+                                            *practice_lines], minutes=MINUTES, rolls=shown)
 
 
 def told(simulation: Mapping[str, Any], region: str, minute: int) -> str:

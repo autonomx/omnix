@@ -82,6 +82,17 @@ describe('RpgTacticalGrid', () => {
     await waitFor(() => expect(getRpgTurnUiEntries('s1').map((entry) => entry.text)).toEqual(['Your character: Shifty.']));
   });
 
+  it('calls a square that costs nothing free', async () => {
+    const [near] = YOUR_TURN.squares ?? [];
+    vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view({ ...YOUR_TURN, squares: [{ ...near, cost: 0 }] }));
+    const { container } = renderWithProviders(<RpgTacticalGrid heroName="Alyndra" mapInstanceId={MAP} playerActorId={PLAYER} />);
+
+    expect(await screen.findByText('Your turn')).toBeInTheDocument();
+    fireEvent.click(container.querySelector('[data-cell="4,3"]')!);
+    expect(screen.getByText('free, with enough left to strike')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Move here, free' })).toHaveTextContent('Move here · free');
+  });
+
   it('lights the squares the points reach, apart those to strike from, says what leaving draws, and moves', async () => {
     vi.spyOn(rpgTacticalGridClient, 'observe').mockResolvedValue(view(YOUR_TURN));
     const move = vi.spyOn(rpgTacticalGridClient, 'move').mockResolvedValue({ lines: ['You walk.', 'Seven points left.'], notices: ['Osk is gravely ill.'] });

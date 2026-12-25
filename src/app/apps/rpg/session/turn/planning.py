@@ -20,13 +20,14 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
                            "ability", "let_go", "hotbar", "check", "grow", "growth_service", "learn_power", "rewind", "act", "note_preference", "explore",
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
                            "lend", "own", "steal", "law", "ride", "broker", "politics", "kin", "word", "rite",
-                           "undertaking", "spare", "stealth", "treat", "settle", "life_story", "build", "burn"]
+                           "undertaking", "spare", "stealth", "treat", "settle", "life_story", "build", "burn", "game",
+                           "animal"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
 _NOT_IN_A_FIGHT = frozenset({"move", "rest", "buy", "sell", "take", "drop", "give", "quest", "practice",
                              "explore", "provision", "pay", "work", "craft", "lend", "own", "steal", "ride",
-                             "party", "talk", "ask", "look", "inspect", "broker", "treat", "stealth", "burn", "attempt"})
+                              "party", "talk", "ask", "look", "inspect", "broker", "treat", "stealth", "burn", "attempt", "game"})
 
 
 class PlannedAction(BaseModel):
@@ -62,6 +63,7 @@ class PlannedAction(BaseModel):
     line_id: str = ""
     stop_id: str = ""
     trip_act: Literal["", "board", "go_on", "rejoin", "call", "give_up"] = ""
+    cross: str = ""  # a road a flood or a fire has closed, crossed all the same (living-nature.md, 4.4): only by a card
     days: int = 0
     # The minute a wait or a journey stops at, because a grave illness begins there (disease-and-medicine.md, section
     # 3): set only by the turn, which plays the act again up to it; never stored with the plan.
@@ -95,7 +97,7 @@ def means_fields(action: Any) -> dict[str, Any]:
         out["ride_act"] = action["ride_act"]
     if action.get("trip_act") in _TRIP_ACTS:
         out["trip_act"] = action["trip_act"]
-    for key in ("ride_id", "line_id", "stop_id"):
+    for key in ("ride_id", "line_id", "stop_id", "cross"):
         if isinstance(action.get(key), str) and 0 < len(action[key]) <= 120:
             out[key] = action[key]
     if isinstance(action.get("days"), int) and not isinstance(action.get("days"), bool) and 0 < action["days"] <= 30:
@@ -258,6 +260,13 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         return PlannedAction(mechanic="steal", target_id=reading.target_id, ticks=0, reason="steal")
     if not fighting and reading.family == "burn":  # a building set on fire (building-and-places.md, 4.2)
         return PlannedAction(mechanic="burn", target_id=reading.target_id or "", ticks=0, reason="burn")
+    if reading.family == "animal" and reading.target_id.startswith("animal:") or reading.reason == "check:handle":
+        # A beast won with food, or the hero's own animal (living-nature.md, 5.2): in a fight, only the food held out to
+        # the foe before any blow.
+        verb = "handle" if reading.family == "check" else reading.target_id.removeprefix("animal:")
+        if fighting:
+            return PlannedAction(mechanic="fight", ticks=0, reason=verb if verb == "handle" else "busy")
+        return PlannedAction(mechanic="animal", target_id=f"animal:{verb}", ticks=0, reason=verb)
     if not fighting and reading.family == "check" and reading.reason == "check:medicine" and not reading.slots.step:
         return PlannedAction(mechanic="treat", target_id=reading.target_id or "", ticks=0, reason="examine")
     if not fighting and reading.family == "check" and reading.reason.startswith("check:"):
@@ -394,6 +403,9 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         from app.apps.rpg.session.turn import crafts
 
         return crafts.planned(reading)
+    if reading.family == "game":  # a game with somebody, or a festival's contest (leisure.md)
+        return PlannedAction(mechanic="game", target_id=reading.target_id or "", ticks=0,
+                             reason=reading.slots.play or "play")
     if reading.family == "lend":  # borrowing, repaying, lending (world-economy.md, 18)
         if not reading.slots.finance:
             return PlannedAction(mechanic="clarify", ticks=0, reason="lend_without_kind",

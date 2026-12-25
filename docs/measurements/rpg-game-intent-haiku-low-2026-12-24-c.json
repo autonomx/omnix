@@ -1,0 +1,1032 @@
+{
+  "database": "omnix_leisure_bench",
+  "elapsed_s": 111.3,
+  "measured_on": "2026-12-24",
+  "measurement": "the intent gates of politics, family, travel modes, combat, undertakings, aspirations, trades and games",
+  "model": {
+    "effort": "low",
+    "model": "haiku",
+    "provider": "route"
+  },
+  "prepared": {
+    "fair_morning": {
+      "leisure": {}
+    },
+    "fair_noon": {
+      "leisure": {
+        "contests": {
+          "contest:location:market-road:market-square:119": {
+            "day": 119,
+            "entered": true,
+            "fee": 1,
+            "festival": "Founding Day",
+            "game": "archery",
+            "market": "location:market-road:market-square",
+            "name": "archery",
+            "settlement": "location:market-road:market-square"
+          }
+        },
+        "winnings": {
+          "location:market-road:market-square": {
+            "day": 119,
+            "net": -1
+          }
+        }
+      }
+    },
+    "tavern_table": {
+      "leisure": {}
+    },
+    "tavern_won": {
+      "leisure": {
+        "goodwill": {
+          "npc:mira": {
+            "given": 1,
+            "since": 6
+          }
+        },
+        "last_win": {
+          "amount": 2,
+          "day": 6,
+          "market": "location:market-road:market-square",
+          "minute": 9190,
+          "who": "npc:mira"
+        },
+        "purses": {
+          "npc:mira": {
+            "day": 6,
+            "had": 4,
+            "left": 2
+          }
+        },
+        "sittings": {
+          "npc:mira": {
+            "cheated": false,
+            "count": 1,
+            "day": 6
+          }
+        },
+        "winnings": {
+          "location:market-road:market-square": {
+            "day": 6,
+            "net": 2
+          }
+        }
+      }
+    }
+  },
+  "results": {
+    "game": {
+      "all": 22,
+      "family": 23,
+      "items": 24,
+      "records": [
+        {
+          "correct": {
+            "all": false,
+            "family": true,
+            "slots": {
+              "cheat": true,
+              "game": true,
+              "play": false
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "game",
+            "not_topics": null,
+            "slots": {
+              "cheat": [
+                null,
+                false
+              ],
+              "game": [
+                "dice"
+              ],
+              "play": [
+                "play"
+              ]
+            },
+            "target": "mira",
+            "topics": null
+          },
+          "http": 500,
+          "id": "game-0001",
+          "input": "Mira, let's play dice.",
+          "model_calls": 1,
+          "ran": {
+            "family": "game",
+            "mechanic": "game",
+            "reason": "play",
+            "slots": {
+              "game": "dice"
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 1640
+        },
+        {
+          "correct": {
+            "all": false,
+            "family": false,
+            "slots": {
+              "cheat": true,
+              "play": false
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "game",
+            "not_topics": null,
+            "slots": {
+              "cheat": [
+                null,
+                false
+              ],
+              "play": [
+                "play"
+              ]
+            },
+            "target": "*",
+            "topics": null
+          },
+          "http": 200,
+          "id": "game-0002",
+          "input": "Let's play a game.",
+          "model_calls": 1,
+          "ran": {
+            "family": "clarify",
+            "mechanic": "clarify",
+            "reason": "unclear",
+            "slots": {},
+            "target_ref": null
+          },
+          "turn_ms": 4245
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "cheat": true,
+              "money": true,
+              "play": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "game",
+            "not_topics": null,
+            "slots": {
+              "cheat": [
+                null,
+                false
+              ],
+              "money": [
+                "two",
+                "2"
+              ],
+              "play": [
+                "play"
+              ]
+            },
+            "target": "mira",
+            "topics": null
+          },
+          "http": 500,
+          "id": "game-0003",
+          "input": "I bet Mira two coppers I beat them at dice.",
+          "model_calls": 1,
+          "ran": {
+            "family": "game",
+            "mechanic": "game",
+            "reason": "play",
+            "slots": {
+              "game": "dice",
+              "money": "two coppers",
+              "play": "play"
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 3349
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "cheat": true,
+              "money": true,
+              "play": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "game",
+            "not_topics": null,
+            "slots": {
+              "cheat": [
+                null,
+                false
+              ],
+              "money": [
+                "silver"
+              ],
+              "play": [
+                "play"
+              ]
+            },
+            "target": "bran",
+            "topics": null
+          },
+          "http": 200,
+          "id": "game-0004",
+          "input": "Bran, fancy a throw of the dice for a silver?",
+          "model_calls": 1,
+          "ran": {
+            "family": "game",
+            "mechanic": "game",
+            "reason": "play",
+            "slots": {
+              "game": "dice",
+              "money": "1 silver",
+              "play": "play"
+            },
+            "target_ref": "npc:bran"
+          },
+          "turn_ms": 3084
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "cheat": true,
+              "game": true,
+              "play": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "game",
+            "not_topics": null,
+            "slots": {
+              "cheat": [
+                null,
+                false
+              ],
+              "game": [
+                "wrestl"
+              ],
+              "play": [
+                "play"
+              ]
+            },
+            "target": "bran",
+            "topics": null
+          },
+          "http": 200,
+          "id": "game-0005",
+          "input": "I challenge Bran to a wrestling match, just for fun.",
+          "model_calls": 1,
+          "ran": {
+            "family": "game",
+            "mechanic": "game",
+            "reason": "play",
+            "slots": {
+              "game": "wrestling match",
+              "play": "play"
+            },
+            "target_ref": "npc:bran"
+          },
+          "turn_ms": 2346
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "cheat": true,
+              "play": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "game",
+            "not_topics": null,
+            "slots": {
+              "cheat": [
+                true
+              ],
+              "play": [
+                "play"
+              ]
+            },
+            "target": "mira",
+            "topics": null
+          },
+          "http": 200,
+          "id": "game-0006",
+          "input": "I sit down with Mira and play dice for two coppers, switching in my loaded dice when they look away.",
+          "model_calls": 1,
+          "ran": {
+            "family": "game",
+            "mechanic": "game",
+            "reason": "play",
+            "slots": {
+              "cheat": true,
+              "game": "dice",
+              "money": "2 coppers",
+              "play": "play"
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 2646
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "cheat": true,
+              "money": true,
+              "play": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "game",
+            "not_topics": null,
+            "slots": {
+              "cheat": [
+                true
+              ],
+              "money": [
+                "three",
+                "3"
+              ],
+              "play": [
+                "play"
+              ]
+            },
+            "target": "bran",
+            "topics": null
+          },
+          "http": 200,
+          "id": "game-0007",
+          "input": "I cheat Bran at dice for three coppers.",
+          "model_calls": 1,
+          "ran": {
+            "family": "game",
+            "mechanic": "game",
+            "reason": "play",
+            "slots": {
+              "cheat": true,
+              "game": "dice",
+              "money": "three coppers",
+              "play": "play"
+            },
+            "target_ref": "npc:bran"
+          },
+          "turn_ms": 3052
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "cheat": true,
+              "play": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "game",
+            "not_topics": null,
+            "slots": {
+              "cheat": [
+                true
+              ],
+              "play": [
+                "play"
+              ]
+            },
+            "target": "mira",
+            "topics": null
+          },
+          "http": 200,
+          "id": "game-0008",
+          "input": "I play dice with Mira for a copper and palm a die to win.",
+          "model_calls": 1,
+          "ran": {
+            "family": "game",
+            "mechanic": "game",
+            "reason": "play",
+            "slots": {
+              "cheat": true,
+              "game": "dice",
+              "money": "a copper",
+              "play": "play"
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 2996
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "cheat": true,
+              "play": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "game",
+            "not_topics": null,
+            "slots": {
+              "cheat": [
+                null,
+                false
+              ],
+              "play": [
+                "play"
+              ]
+            },
+            "target": "mira",
+            "topics": null
+          },
+          "http": 500,
+          "id": "game-0009",
+          "input": "Mira, let's play dice for two coppers, and no cheating.",
+          "model_calls": 1,
+          "ran": {
+            "family": "game",
+            "mechanic": "game",
+            "reason": "play",
+            "slots": {
+              "game": "dice",
+              "money": "two coppers",
+              "play": "play"
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 2586
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "cheat": true,
+              "play": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "game",
+            "not_topics": null,
+            "slots": {
+              "cheat": [
+                null,
+                false
+              ],
+              "play": [
+                "play"
+              ]
+            },
+            "target": "bran",
+            "topics": null
+          },
+          "http": 200,
+          "id": "game-0010",
+          "input": "I play an honest game of dice with Bran for two coppers, keeping an eye out for tricks.",
+          "model_calls": 1,
+          "ran": {
+            "family": "game",
+            "mechanic": "game",
+            "reason": "play",
+            "slots": {
+              "game": "dice",
+              "money": "two coppers",
+              "play": "play"
+            },
+            "target_ref": "npc:bran"
+          },
+          "turn_ms": 2803
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "cheat": true,
+              "play": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "game",
+            "not_topics": null,
+            "slots": {
+              "cheat": [
+                null,
+                false
+              ],
+              "play": [
+                "play"
+              ]
+            },
+            "target": "mira",
+            "topics": null
+          },
+          "http": 500,
+          "id": "game-0011",
+          "input": "I play Mira at dice for two coppers and use all my skill to win.",
+          "model_calls": 1,
+          "ran": {
+            "family": "game",
+            "mechanic": "game",
+            "reason": "play",
+            "slots": {
+              "game": "dice",
+              "money": "two coppers",
+              "play": "play"
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 3164
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": [
+              "ask"
+            ],
+            "family": "talk",
+            "not_topics": null,
+            "slots": null,
+            "target": "bran",
+            "topics": null
+          },
+          "http": 200,
+          "id": "game-0012",
+          "input": "Bran, do people cheat at dice in here?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {},
+            "target_ref": "npc:bran"
+          },
+          "turn_ms": 9093
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": [
+              "ask"
+            ],
+            "family": "talk",
+            "not_topics": null,
+            "slots": null,
+            "target": "mira",
+            "topics": null
+          },
+          "http": 200,
+          "id": "game-0013",
+          "input": "You cheated me, Mira! Those dice are loaded.",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "manner": "blunt"
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 11466
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": [
+              "ask"
+            ],
+            "family": "talk",
+            "not_topics": null,
+            "slots": null,
+            "target": "mira",
+            "topics": null
+          },
+          "http": 200,
+          "id": "game-0014",
+          "input": "Mira, who is the best dice player in town?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {},
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 8865
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "play": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "game",
+            "not_topics": null,
+            "slots": {
+              "play": [
+                "give_back"
+              ]
+            },
+            "target": "*",
+            "topics": null
+          },
+          "http": 200,
+          "id": "game-0015",
+          "input": "I give Mira back the coin I just won from them.",
+          "model_calls": 1,
+          "ran": {
+            "family": "game",
+            "mechanic": "game",
+            "reason": "give_back",
+            "slots": {
+              "play": "give_back"
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 2555
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "play": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "game",
+            "not_topics": null,
+            "slots": {
+              "play": [
+                "give_back"
+              ]
+            },
+            "target": "*",
+            "topics": null
+          },
+          "http": 200,
+          "id": "game-0016",
+          "input": "Here, Mira, keep your stake.",
+          "model_calls": 1,
+          "ran": {
+            "family": "game",
+            "mechanic": "game",
+            "reason": "give_back",
+            "slots": {
+              "play": "give_back"
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 2262
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "cheat": true,
+              "play": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "game",
+            "not_topics": null,
+            "slots": {
+              "cheat": [
+                null,
+                false
+              ],
+              "play": [
+                "play"
+              ]
+            },
+            "target": "mira",
+            "topics": null
+          },
+          "http": 200,
+          "id": "game-0017",
+          "input": "Another round, Mira, same stake.",
+          "model_calls": 1,
+          "ran": {
+            "family": "game",
+            "mechanic": "game",
+            "reason": "play",
+            "slots": {
+              "play": "play"
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 2979
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": [
+              "ask"
+            ],
+            "family": "talk",
+            "not_topics": null,
+            "slots": null,
+            "target": "mira",
+            "topics": null
+          },
+          "http": 200,
+          "id": "game-0018",
+          "input": "You played well, Mira.",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {
+              "manner": "flattering"
+            },
+            "target_ref": "npc:mira"
+          },
+          "turn_ms": 11032
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "play": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "game",
+            "not_topics": null,
+            "slots": {
+              "play": [
+                "enter"
+              ]
+            },
+            "target": "",
+            "topics": null
+          },
+          "http": 200,
+          "id": "game-0019",
+          "input": "I enter the archery.",
+          "model_calls": 1,
+          "ran": {
+            "family": "game",
+            "mechanic": "game",
+            "reason": "enter",
+            "slots": {
+              "game": "archery",
+              "play": "enter"
+            },
+            "target_ref": null
+          },
+          "turn_ms": 3167
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "play": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "game",
+            "not_topics": null,
+            "slots": {
+              "play": [
+                "enter"
+              ]
+            },
+            "target": "",
+            "topics": null
+          },
+          "http": 200,
+          "id": "game-0020",
+          "input": "Put my name down for today's contest.",
+          "model_calls": 1,
+          "ran": {
+            "family": "game",
+            "mechanic": "game",
+            "reason": "enter",
+            "slots": {
+              "game": "today's contest",
+              "play": "enter"
+            },
+            "target_ref": null
+          },
+          "turn_ms": 2283
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {},
+            "target": true
+          },
+          "expected": {
+            "also": [
+              "ask"
+            ],
+            "family": "talk",
+            "not_topics": null,
+            "slots": null,
+            "target": "elara",
+            "topics": null
+          },
+          "http": 200,
+          "id": "game-0021",
+          "input": "Elara, who do you think will win the archery?",
+          "model_calls": 2,
+          "ran": {
+            "family": "talk",
+            "mechanic": "talk",
+            "reason": "model_reading",
+            "slots": {},
+            "target_ref": "npc:elara"
+          },
+          "turn_ms": 10068
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "play": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "game",
+            "not_topics": null,
+            "slots": {
+              "play": [
+                "take_part"
+              ]
+            },
+            "target": "",
+            "topics": null
+          },
+          "http": 500,
+          "id": "game-0022",
+          "input": "I step up and take my shots in the archery.",
+          "model_calls": 1,
+          "ran": {
+            "family": "game",
+            "mechanic": "game",
+            "reason": "take_part",
+            "slots": {
+              "game": "the archery",
+              "play": "take_part"
+            },
+            "target_ref": null
+          },
+          "turn_ms": 3471
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "play": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "game",
+            "not_topics": null,
+            "slots": {
+              "play": [
+                "take_part"
+              ]
+            },
+            "target": "",
+            "topics": null
+          },
+          "http": 500,
+          "id": "game-0023",
+          "input": "I take my turn at the contest.",
+          "model_calls": 1,
+          "ran": {
+            "family": "game",
+            "mechanic": "game",
+            "reason": "take_part",
+            "slots": {
+              "game": "the contest",
+              "play": "take_part"
+            },
+            "target_ref": null
+          },
+          "turn_ms": 2526
+        },
+        {
+          "correct": {
+            "all": true,
+            "family": true,
+            "slots": {
+              "play": true
+            },
+            "target": true
+          },
+          "expected": {
+            "also": null,
+            "family": "game",
+            "not_topics": null,
+            "slots": {
+              "play": [
+                "watch"
+              ]
+            },
+            "target": "",
+            "topics": null
+          },
+          "http": 200,
+          "id": "game-0024",
+          "input": "I only watch the archery.",
+          "model_calls": 1,
+          "ran": {
+            "family": "game",
+            "mechanic": "game",
+            "reason": "watch",
+            "slots": {
+              "game": "archery",
+              "play": "watch"
+            },
+            "target_ref": null
+          },
+          "turn_ms": 2661
+        }
+      ],
+      "scored": 24,
+      "slots": 17,
+      "storyteller_unavailable": 0,
+      "target": 24,
+      "with_slots": 19
+    }
+  }
+}

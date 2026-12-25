@@ -10,7 +10,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.combat import afflictions, distance, foe_powers, habits, points, shooting, walking
 from app.apps.rpg.rules.combat.runtime_core import participant
-from app.apps.rpg.rules.combat.tactics import foe_target, leader
+from app.apps.rpg.rules.combat.tactics import foe_target, leader, prey
 
 IDLE_TURNS = 2  # turns running with nobody to strike, after which one goes for its target whatever its habit
 
@@ -44,7 +44,7 @@ def among(combat: dict[str, Any], ground: Any, actor_id: str) -> list[str] | Non
     if _steps_back(combat, actor_id):
         return shooting.seen(combat, ground, actor_id) or None
     reached = _from_its_place(combat, ground, actor_id)
-    return [one for one in distance.against(combat, actor_id) if one in reached] or None
+    return [one for one in prey(combat, actor_id) if one in reached] or None
 
 
 def waits(combat: dict[str, Any], ground: Any, actor_id: str) -> bool:
@@ -67,7 +67,7 @@ def begins(combat: dict[str, Any], ground: Any, actor_id: str, blows: list[dict[
     if place(row) is None or ground is None or not distance.in_the_fight(row) or distance.waiting(combat, actor_id):
         return
     ours = {actor_id, leader(combat, "enemy") if distance.is_foe(combat, actor_id) else "player"}
-    standing, reached = distance.against(combat, actor_id), _from_its_place(combat, ground, actor_id)
+    standing, reached = prey(combat, actor_id), _from_its_place(combat, ground, actor_id)
     sees = shooting.seen(combat, ground, actor_id) if distance.shoots_now(combat, actor_id) else []
     hurt_by = {_s(entry.get("actor_id")) for entry in map(_d, _l(combat.get("combat_log"))[int(row.get("watched") or 0):])
                if int(entry.get("damage_applied") or 0) > 0 and _s(entry.get("target_id")) in ours}
