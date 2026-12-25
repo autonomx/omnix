@@ -696,7 +696,25 @@ with a case for each source and each kind of return. Where it is more than the p
   It is lower than before in all six. What still comes back most is what a room is made of, the bar and the hearth of
   an inn. This was the third attempt, and no fourth was made. The listing itself varies, as the second counts of the
   same tellings show. In 60 tellings checked by hand it listed 259 details, missed about 8 and named about 7 wrongly.
-- NARRATION_RESULT
+- *The narration measurement* (Haiku at low effort, 600 turns, 200 in each of the three worlds,
+  [figures](../measurements/rpg-narration-haiku-low-2026-12-24.json)):
+
+  | | Goal | Measured |
+  |---|---|---|
+  | Told against what happened, upper bound | at most 2.0% | 1.5% (3 of 600): met |
+  | Told nearly as before | at most 5% | 0.5% (3 of 600): met |
+  | The right person answers, lower bound | at least 95% | 94.4% (480 of 498): **short as counted** |
+
+  Read by hand, the three told against what happened were false alarms: coins on a counter and a blow asked about, not
+  struck. Of the 18 where the right person didn't answer, 13 call Mira "the server" or "the serving girl". In today's
+  starter town she is an informant who would travel with the hero, and nobody is a serving girl, so "No serving girl is
+  here" is the right answer; the measurement's list of names is from an older starter town. Without those 13 it is 480
+  of 485, lower bound 97.6%, which meets the goal. The list was left as it is, since the intent measurement shares it.
+  No turn failed, came out empty or gave away a secret. In nine turns in Aurelia, Captain Rhea or Miri was "she",
+  though that world states no pronouns for either.
+- *A first run was thrown away.* The model stopped answering after 179 turns, and the rest was stock lines. The script
+  now stops when that happens. Those 179 turns showed three faults in how a line to somebody here is read, put right
+  before the run above ([the record](improvements-after-vesper-9-reviews.md), "After the rounds").
 - *Found and left alone:* in 4 of 641 recorded answers what a speaker does is told as the hero's own act.
 
 ## 6. Companions
