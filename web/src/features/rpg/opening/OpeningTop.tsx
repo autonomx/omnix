@@ -5,7 +5,7 @@ import { OpeningIcon } from './openingIcons';
 export function OpeningTop({ disabled, onBack, onWorlds }: { disabled: boolean; onBack?: () => void; onWorlds: () => void }) {
   const navigate = useNavigate();
   return (
-    <header className="rpg-opening-top">
+    <header className={`rpg-opening-top${onBack ? ' has-back' : ''}`}>
       <span className="rpg-opening-brand">Omnix RPG</span>
       <span className="rpg-opening-rule" aria-hidden="true" />
       <nav aria-label="Beside the game">

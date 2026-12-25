@@ -123,6 +123,19 @@ const QUICK_START = {
   ],
 };
 
+const world = (id: string, title: string, line: string, ground: string, state = 'ready') => (
+  { id, title, line, genre: 'fantasy', style: 'medieval', state, picture: '', scene: { ground, light: 'dusk', sky: 'none', season: 'early_autumn' } });
+const WORLDS = [
+  world('world:road', 'The Market Road', 'A market town, an inn and a road north that nobody takes twice.', 'road'),
+  world('world:aurelia', 'Aurelia: Echoes Beyond the Gate', 'You wake under a broken gate, in a world that has seen strangers before.', 'forest'),
+  world('world:hills', 'The Long Hills', 'Sheep, standing stones and three villages that remember a war differently.', 'hills'),
+];
+const OPENINGS = [
+  { id: 'opening:inn', title: 'A room at the Rusty Flagon', description: 'Rain, a full common room, and a stranger who knows your name.', place: 'The Rusty Flagon', level: 1, recommended: true, under_way: false, heroes: QUICK_START.heroes },
+  { id: 'opening:mill', title: 'The mill that stopped', description: 'The wheel hangs still. The miller says it is the river, and does not look at it.', place: 'Old Mill', level: 1, recommended: false, under_way: false, heroes: QUICK_START.heroes.slice(0, 1) },
+  { id: 'opening:middle', title: 'Start in the middle', description: 'A story already begun, with friends beside you.', place: 'Glimmerdeep Pass', level: 14, recommended: false, under_way: true, heroes: QUICK_START.heroes.slice(1, 2) },
+];
+
 /** The title screen's own routes over the mocked campaigns, or undefined. */
 function titleAnswer(url: URL, cards: RpgTitleCard[]): object | undefined {
   if (url.pathname === '/api/rpg/title') {
@@ -132,6 +145,8 @@ function titleAnswer(url: URL, cards: RpgTitleCard[]): object | undefined {
       remembered: cards.find((card) => card.id === asked) ?? null, quick_start: QUICK_START,
     };
   }
+  if (url.pathname === '/api/rpg/title/worlds') return { ok: true, worlds: WORLDS };
+  if (/^\/api\/rpg\/title\/worlds\/[^/]+\/openings$/.test(url.pathname)) return { ok: true, world: WORLDS[0], openings: OPENINGS };
   if (url.pathname === '/api/rpg/title/campaigns') {
     const wanted = (url.searchParams.get('search') ?? '').toLowerCase();
     const kept = cards.filter((card) => (card.days_left !== null) === (url.searchParams.get('deleted') === 'true'));

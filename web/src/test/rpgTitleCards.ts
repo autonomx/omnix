@@ -1,4 +1,4 @@
-import type { RpgQuickStartPage, RpgTitleCard, RpgTitleResponse } from '../features/rpg/api/rpgTitleClient';
+import type { RpgOpeningChoice, RpgQuickStartPage, RpgTitleCard, RpgTitleResponse, RpgWorldChoice } from '../features/rpg/api/rpgTitleClient';
 
 /** A campaign's card as the title route gives it, played yesterday. */
 export function titleCard(id: string, changes: Partial<RpgTitleCard> = {}): RpgTitleCard {
@@ -41,5 +41,20 @@ export function titleAnswer(cards: RpgTitleCard[], rememberedId = ''): RpgTitleR
     cards: cards.slice(0, 5),
     remembered: cards.find((card) => card.id === rememberedId) ?? null,
     quick_start: QUICK_START,
+  };
+}
+
+/** A world a campaign can begin in, as a cover. */
+export function worldChoice(id: string, changes: Partial<RpgWorldChoice> = {}): RpgWorldChoice {
+  return {
+    id, title: `World ${id}`, line: `What ${id} is about.`, genre: 'fantasy', style: 'medieval', state: 'ready', picture: '',
+    scene: { ground: 'road', light: 'dusk', sky: 'none', season: 'summer' }, ...changes,
+  };
+}
+
+export function openingChoice(id: string, changes: Partial<RpgOpeningChoice> = {}): RpgOpeningChoice {
+  return {
+    id, title: `Opening ${id}`, description: `How ${id} begins.`, place: `Place of ${id}`, level: 1, recommended: false,
+    under_way: false, heroes: QUICK_START.heroes, ...changes,
   };
 }

@@ -38,10 +38,12 @@ def attempt_id(workspace_id: str, request_id: str, attempt: int) -> str:
     return QUICK_START_PREFIX + hashlib.sha256(made_from.encode()).hexdigest()[:20]
 
 
-def quick_start(hero_id: str, request_id: str, *, world_id: str = "", scenario_id: str = "", gameplay: Mapping[str, Any] | None = None,
-                features: Mapping[str, Any] | None = None, database: PostgresDatabase | None = None) -> str:
+def quick_start(hero_id: str, request_id: str, *, world_id: str = "", scenario_id: str = "",
+                gameplay: Mapping[str, Any] | None = None, features: Mapping[str, Any] | None = None,
+                choices: Mapping[str, Any] | None = None, database: PostgresDatabase | None = None) -> str:
     """The id of the campaign the request makes, or made before. Without ``world_id`` and ``scenario_id`` it begins in
-    the starter world's first opening. ``QuickStartRefused`` when there is none."""
+    the starter world's first opening. ``choices``: the player's own ``seed`` and ``main_story_premise``, where given.
+    ``QuickStartRefused`` when there is none."""
     from app.apps.rpg.session.jobs.game_master_job import fill_areas_at_launch
     from app.apps.rpg.session.persistence.turn_order import campaign_turn
     from app.apps.rpg.session.service import SESSION_CAMPAIGN_SESSIONS
@@ -56,7 +58,7 @@ def quick_start(hero_id: str, request_id: str, *, world_id: str = "", scenario_i
             if found is None:
                 try:
                     launch(sessions=SESSION_CAMPAIGN_SESSIONS, session_id=campaign_id,
-                           gameplay=gameplay, features=features, database=database)
+                           gameplay=gameplay, features=features, choices=choices, database=database)
                 except Exception as error:
                     logger.exception("rpg_quick_start_failed campaign=%s", campaign_id)
                     raise QuickStartRefused("failed") from error

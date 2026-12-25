@@ -102,10 +102,11 @@ def test_aurelia_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
     # (living-nature.md, 9: as adopted, with the sections), and two from the re-export that gave its openings a weapon
     # to start with and its people their pronouns (improvements-after-vesper-9.md, 2 and 5: as adopted, with the
     # sections); a map definition and a scenario revision belong to one world revision, and the last has each opening
-    # twice: as adopted, and with its weapon.
+    # twice: as adopted, and with its weapon; and the recommended one once more, with its three heroes
+    # (opening-screen.md, 1.4).
     assert [row["revision"] for row in payload.world_revisions] == list(range(1, 51))
     assert len(payload.map_definitions) == 350
-    assert len(payload.scenario_revisions) == 153
+    assert len(payload.scenario_revisions) == 154
     assert len(manifest["characters"]) == 12  # with Valecourt's foundry master and engine warden
     assert len(manifest["factions"]) == 6
     assert len(revision["adventure_seeds"]) == 5

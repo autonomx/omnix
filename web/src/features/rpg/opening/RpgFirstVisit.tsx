@@ -14,12 +14,13 @@ export interface RpgFirstVisitProps {
   /** Back to the title screen; none on a first visit, which is the title screen. */
   onBack?: () => void;
   onStarted: (card: RpgTitleCard) => void;
+  onOwnHero: () => void;
   onNewCampaign: () => void;
   onWorlds: () => void;
 }
 
 /** "Who are you?": the starter world's road and three people to be on it (opening-screen.md, 1.2). */
-export function RpgFirstVisit({ page, failure, stage, onBack, onStarted, onNewCampaign, onWorlds }: RpgFirstVisitProps) {
+export function RpgFirstVisit({ page, failure, stage, onBack, onStarted, onOwnHero, onNewCampaign, onWorlds }: RpgFirstVisitProps) {
   const [chosenId, setChosenId] = useState(page.heroes[0]?.id ?? '');
   const beginRef = useRef<HTMLButtonElement | null>(null);
   const start = useQuickStart(onStarted);
@@ -52,11 +53,11 @@ export function RpgFirstVisit({ page, failure, stage, onBack, onStarted, onNewCa
           </div>
           {problem ? <p className="rpg-opening-problem" role="alert">{problem}</p> : null}
           <div className="rpg-opening-actions">
-            <RaisedButton ref={beginRef} large disabled={isBusy || !chosenId} onClick={() => start.begin(chosenId)}>
+            <RaisedButton ref={beginRef} large disabled={isBusy || !chosenId} onClick={() => start.begin({ heroId: chosenId })}>
               {isBusy ? 'Preparing your story…' : start.problem ? 'Try again' : 'Begin'}
             </RaisedButton>
             <p className="rpg-opening-others">
-              <button type="button" className="rpg-opening-link" disabled={isBusy} onClick={onNewCampaign}>Make my own hero</button>
+              <button type="button" className="rpg-opening-link" disabled={isBusy} onClick={onOwnHero}>Make my own hero</button>
               <button type="button" className="rpg-opening-link" disabled={isBusy} onClick={onNewCampaign}>Choose another world</button>
             </p>
           </div>

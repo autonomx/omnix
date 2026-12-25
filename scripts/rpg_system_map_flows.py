@@ -165,13 +165,14 @@ FLOWS = [
            files=[T + "proposals.py"]),
          S("state", "What the rules accepted, reduced"),
      ]},
-    {"id": "campaign_launch", "name": "Starting a campaign", "trigger": "The player creates a campaign from a published world",
-     "summary": "The wizard launches a scenario of a certified world release: the published world is set up for the turn "
+    {"id": "campaign_launch", "name": "Starting a campaign", "trigger": "The player begins a new campaign in a published world",
+     "summary": "New campaign asks which world, where it begins and who the hero is. A ready-made hero goes through "
+                "POST /api/rpg/quick-start; a hero of the player's own launches a scenario of a certified world release: the published world is set up for the turn "
                 "engine, the hero is seated with their growth tree and main story, the campaign is saved in one unit of "
                 "work, and the start's areas are queued for the game master to fill ahead of the hero.",
      "steps": [
-         S("web_forge", "The create-campaign wizard: world, opening, hero, settings",
-           files=[W + "RpgCreateCampaignWizard.tsx", W + "RpgWorldCampaignSetup.tsx"]),
+         S("web_forge", "The player's own hero, or a campaign made in World Forge",
+           files=[W + "RpgCampaignCharacterStep.tsx", W + "publishedOpening.ts", W + "RpgWorldCampaignSetup.tsx"]),
          S("web_api", "POST /api/rpg/scenarios/{id}/revisions/{rev}/launch"),
          S("gateway", "The RPG router"),
          S("world_routes", "rpg_world_launch_scenario", files=[FR + "rpg_world_library_routes.py"]),

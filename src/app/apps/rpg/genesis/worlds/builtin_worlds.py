@@ -250,9 +250,10 @@ def launch_preset(preset_id: str, *, sessions: Any, database: Any | None = None)
 
 
 def launch_option(document: Mapping[str, Any], hero_id: str, *, sessions: Any, database: Any | None,
-                   **launch: Any) -> dict[str, Any]:
+                  choices: Mapping[str, Any] | None = None, **launch: Any) -> dict[str, Any]:
     """An opening (its revision's document) begun by one of its ready-made heroes: ``hero_id``, or its first when "".
-    ``launch`` is what else ``launch_published_scenario`` takes."""
+    ``choices`` are the player's own for the new game (``seed``, ``main_story_premise``); ``launch`` is what else
+    ``launch_published_scenario`` takes."""
     from .postgres_service import load_published_resources
     from .published_launch import launch_published_scenario
     from .ready_heroes import hero_option, hero_request
@@ -267,7 +268,8 @@ def launch_option(document: Mapping[str, Any], hero_id: str, *, sessions: Any, d
     if hero is None:
         raise KeyError(f"ready_hero_not_found:{hero_id}")
     player, new_game = hero_request(hero)
-    return launch_published_scenario(sessions=sessions, **opening, player=player, new_game=new_game, database=database,
+    return launch_published_scenario(sessions=sessions, **opening, player=player,
+                                     new_game={**new_game, **(choices or {})}, database=database,
                                      **launch)
 
 
@@ -295,11 +297,12 @@ def quick_start_page(world: BuiltinWorld = STARTER) -> dict[str, Any]:
 
 
 def launch_ready_hero(hero_id: str, *, sessions: Any, session_id: str, gameplay: Mapping[str, Any] | None = None,
-                      features: Mapping[str, Any] | None = None, database: Any | None = None) -> dict[str, Any]:
+                      features: Mapping[str, Any] | None = None, choices: Mapping[str, Any] | None = None,
+                      database: Any | None = None) -> dict[str, Any]:
     """The starter world's default opening with one of its ready-made heroes, as the campaign ``session_id``."""
     world_id = ensure_builtin_world(STARTER, database=database)
     return launch_option(_opening(world_id, database=database), hero_id, sessions=sessions, database=database,
-                          session_id=session_id, gameplay=gameplay, features=features)
+                          session_id=session_id, gameplay=gameplay, features=features, choices=choices)
 
 
 __all__ = ["STARTER", "BuiltinWorld", "bind_to_starter_world", "builtin_world_model", "ensure_builtin_world", "installed_world_id",

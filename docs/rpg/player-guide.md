@@ -10,12 +10,14 @@ its troubles grow or ease, and coming back after a while finds it moved on.
 
 - **Enter the world** goes on with the campaign in front. The other cards bring another one to the front.
 - **Quick start** asks who you are, one of three ready-made heroes of The Market Road, and begins.
-- **New campaign** starts one your way. Choose a world (the bundled Aurelia, Vesper-9 or The Market Road, or one from
-  your library), an opening, and your hero: a name, pronouns and how they fight. With **World Forge** on, describe the
-  campaign you want instead: Omnix makes a new world for it first and then sets out in it.
+- **New campaign** starts one your way, in three questions: which world (the bundled Aurelia, Vesper-9 or The Market
+  Road, or one from your library), where it begins, and who you are. Take one of the ready-made heroes, or **Make my
+  own**: a name, pronouns and how they fight. **More choices** has the difficulty, the pace, the story you want and the
+  seed. The Market Road's last opening, **Start in the middle**, drops you into a story already begun.
 - **All campaigns** lists every one, to find by title, hero or place. The button on a card renames it, saves it to a
   file or deletes it. A deleted campaign can be brought back from **Recently deleted** for the days it shows.
-- **Worlds** is your world library.
+- **Worlds** is your world library. With **World Forge** on, describe the campaign you want there: Omnix makes a new
+  world for it first and then sets out in it.
 
 **Title screen**, in the play screen's header, comes back here.
 

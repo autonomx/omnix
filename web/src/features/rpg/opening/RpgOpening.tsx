@@ -20,7 +20,7 @@ const RpgWorldsPage = lazy(() => import('./RpgWorldsPage').then((module) => ({ d
 const RpgNewCampaign = lazy(() => import('./RpgNewCampaign').then((module) => ({ default: module.RpgNewCampaign })));
 
 /** `title` and `quick` have the scene, which stays in front of a campaign while it loads. */
-type OpeningPage = 'title' | 'quick' | 'all' | 'worlds' | 'new';
+type OpeningPage = 'title' | 'quick' | 'all' | 'worlds' | 'new' | 'own-hero';
 
 /** How often a tab renews that its campaign is in front of the player: a long read isn't an absence. */
 const SEEN_EVERY_MS = 30_000;
@@ -172,11 +172,13 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
       />
     );
   }
-  if (page === 'worlds' || page === 'new') {
-    const Page = page === 'worlds' ? RpgWorldsPage : RpgNewCampaign;
+  if (page === 'worlds' || page === 'new' || page === 'own-hero') {
+    const beside = { onBack: () => goToTitle(frontId), onEnterCampaign: enterFromElsewhere };
     return (
       <Suspense fallback={<OpeningWait>Opening…</OpeningWait>}>
-        <Page onBack={() => goToTitle(frontId)} onEnterCampaign={enterFromElsewhere} />
+        {page === 'worlds'
+          ? <RpgWorldsPage {...beside} />
+          : <RpgNewCampaign key={page} isOwnHero={page === 'own-hero'} onWorlds={() => setPage('worlds')} {...beside} />}
       </Suspense>
     );
   }
@@ -202,8 +204,8 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
           }}
         />
       ) : null}
-      {entered && !isPlaying && !sceneInFront ? <OpeningWait>Going back to your campaign…</OpeningWait> : null}
-      {isWaiting ? <OpeningWait>Going back to your campaign…</OpeningWait> : null}
+      {entered && !isPlaying && !sceneInFront ? <OpeningWait>Opening your campaign…</OpeningWait> : null}
+      {isWaiting ? <OpeningWait>{wanted ? 'Going back to your campaign…' : 'Opening your campaign…'}</OpeningWait> : null}
       {showsTitle && quickStart ? (
         <RpgFirstVisit
           page={quickStart}
@@ -211,6 +213,7 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
           stage={stage}
           onBack={isFirstVisit ? undefined : () => goToTitle(frontId)}
           onStarted={enterBehindScene}
+          onOwnHero={() => setPage('own-hero')}
           onNewCampaign={() => setPage('new')}
           onWorlds={() => setPage('worlds')}
         />

@@ -92,12 +92,12 @@ NODES = [
     node("web_forge", "World Forge & library", "client",
          "Worlds & Campaigns library, World Forge authoring (topics, dossiers, generation runs and review, maps, "
          "pictures, population, play sections, main story, growth tree), bundle transfer, community worlds and the "
-         "create-campaign wizard.",
-         [W + "RpgWorld*", W + "rpgWorld*", W + "RpgCreateCampaignWizard*", W + "rpgCreateCampaignState*",
+         "player's own hero.",
+         [W + "RpgWorld*", W + "rpgWorld*", W + "RpgCreateCampaignWizard*", W + "publishedOpening*", W + "rpgCreateCampaignState*",
           W + "rpgWizardDefaults*", W + "RpgCampaignCharacter*", W + "RpgCommunityWorlds*", W + "RpgSharedWorldAdoptDialog.tsx",
           W + "rpgSharedWorld.ts", W + "RpgStarterBubblePromotionPanel*", W + "RpgAddWorldEntity*", W + "RpgEntityPlayFields*",
           W + "RpgPlaySectionForm.tsx", W + "rpgPlaySectionFields.ts"],
-         key_files=[W + "RpgWorldAuthoringWorkspace.tsx", W + "RpgWorldGenerationPanel.tsx", W + "RpgCreateCampaignWizard.tsx",
+         key_files=[W + "RpgWorldAuthoringWorkspace.tsx", W + "RpgWorldGenerationPanel.tsx", W + "RpgCampaignCharacterStep.tsx",
                     W + "RpgWorldCampaignSetup.tsx"],
          docs=["docs/rpg/world-author-guide.md", "docs/rpg/design/world-forge-campaigns.md"]),
     node("web_voices", "Voices", "client",
@@ -321,7 +321,9 @@ NODES = [
          "companions, place, day and hour, the four words its scene is drawn from), kept beside the campaign list and "
          "worked out again when the campaign's revision or the code's CARD_VERSION changed; and the end of the last "
          "telling the play screen would show, read at each asking. Quick start: the starter world's ready-made heroes, "
-         "and a campaign for one of them, made once for each request. All campaigns: active or deleted ones, twelve at a "
+         "and a campaign for one of them, made once for each request. New campaign: the worlds to choose from (installed, or "
+         "bundled and not yet installed), a world's openings with their heroes, and an opening made ready for a hero of the "
+         "player's own (genesis/worlds/new_campaign_choices.py). All campaigns: active or deleted ones, twelve at a "
          "time, by title, hero or place; a deleted one comes back unchanged until the retention sweep takes it.",
          [A + "session/title/", A + "rules/places/scenery.py", A + "foundation/persistence/rpg_campaign_card_repository.py",
           A + "edge/api/feature_routes/rpg_title_routes.py"],
@@ -335,7 +337,7 @@ NODES = [
          tests=["src/tests/unit/rpg/test_scenery.py", "src/tests/unit/rpg/test_title_card.py",
                 "src/tests/unit/rpg/test_title_recap.py", "src/tests/rpg/playthrough/test_title_screen.py",
                 "src/tests/unit/rpg/test_ready_heroes.py", "src/tests/rpg/playthrough/test_quick_start.py",
-                "src/tests/rpg/playthrough/test_all_campaigns.py"],
+                "src/tests/rpg/playthrough/test_all_campaigns.py", "src/tests/rpg/playthrough/test_new_campaign.py"],
          docs=["docs/rpg/design/opening-screen.md"]),
     node("voice_cast", "Voice cast", "session",
          "A campaign's cast: the narrator and every speaker heard in a castable voice (matched by description words, "

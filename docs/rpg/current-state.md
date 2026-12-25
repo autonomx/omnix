@@ -387,6 +387,11 @@ The playthrough suite has no expected failures left.
   imported, deleted with *Undo* and brought back from *Recently deleted* (`POST /api/rpg/sessions/{id}/restore`).
   Deleting, restoring and renaming don't count as play. The Campaign Menu is gone; save points have a dialog of their
   own in the play header.
+  Step 4: *New campaign* asks three things, a page each: which world, where it begins, who the hero is. The seed, the
+  story wished for, difficulty and pace are folded under *More choices*; *Make my own* opens the character form
+  (`opening/RpgOwnHero.tsx`). The old wizard is gone. Aurelia and Vesper-9 have three ready-made heroes each and a cover
+  (`cover` and `protagonist_options` in their bundles; the owner's reading is owed; installed copies need the updated
+  bundle), and the demo is the Market Road's last opening, *Start in the middle*.
 - **After the Vesper-9 playtest** (`improvements-after-vesper-9.md`; every recommendation taken, owner 2026-12-24; all nine
   steps built on branch `rpg-after-vesper`, on `main` since 2026-12-24; document version 81, 77 on its branch). A line's second act is named and offered; an
   opening puts a weapon in the hand; a fight going nowhere is said; every fight is counted by how it ended; a poor hero

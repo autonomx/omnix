@@ -160,3 +160,50 @@ test.describe('the first visit', () => {
     await expect(page.getByRole('log', { name: 'Conversation' })).toBeVisible({ timeout: 30_000 });
   });
 });
+
+test.describe('a new campaign', () => {
+  const asked = (page: Page) => page.getByRole('region', { name: 'New campaign' });
+  const violationsOn = async (page: Page) => (await new AxeBuilder({ page }).include('[aria-label="New campaign"]').analyze())
+    .violations.map((one) => `${one.id}: ${one.nodes[0].html.slice(0, 200)}`);
+
+  for (const [width, height] of [[1440, 900], [360, 740]] as const) {
+    test(`three questions fit ${width} by ${height}, without a violation`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await openRpgTitle(page, { cards: CARDS });
+      await title(page).getByRole('button', { name: /new campaign/i }).click();
+      const fits = async () => expect(await page.evaluate(() => {
+        const node = document.querySelector('.rpg-opening-content') as HTMLElement;
+        return node.scrollWidth - node.clientWidth;
+      }), 'nothing scrolls sideways').toBeLessThanOrEqual(0);
+
+      await expect(asked(page).getByRole('heading', { name: 'Which world?' })).toBeFocused();
+      await expect(asked(page).getByRole('button', { name: /The Market Road/ })).toBeVisible();
+      await sceneSettled(page);
+      expect(await violationsOn(page)).toEqual([]);
+      await fits();
+      await asked(page).getByRole('button', { name: /The Market Road/ }).click();
+
+      await expect(asked(page).getByRole('heading', { name: 'Where does it begin?' })).toBeFocused();
+      await expect(asked(page).getByRole('button', { name: /A room at the Rusty Flagon/ })).toHaveAttribute('aria-pressed', 'true');
+      expect(await violationsOn(page)).toEqual([]);
+      await fits();
+      await asked(page).getByRole('button', { name: 'Begin here' }).click();
+
+      await expect(asked(page).getByRole('heading', { name: 'Who are you?' })).toBeFocused();
+      await asked(page).getByText('More choices').first().click();
+      await expect(asked(page).getByLabel('Difficulty')).toBeVisible();
+      expect(await violationsOn(page)).toEqual([]);
+      await fits();
+    });
+  }
+
+  test('is answered by the keyboard alone', async ({ page }) => {
+    await openRpgTitle(page, { cards: CARDS });
+    await title(page).getByRole('button', { name: /new campaign/i }).press('Enter');
+    await asked(page).getByRole('button', { name: /The Long Hills/ }).press('Enter');
+    await asked(page).getByRole('button', { name: 'Begin here' }).press('Enter');
+    await asked(page).getByRole('button', { name: /Corin Hale/ }).press('Enter');
+    await asked(page).getByRole('button', { name: 'Begin', exact: true }).press('Enter');
+    await expect(page.getByRole('log', { name: 'Conversation' })).toBeVisible({ timeout: 30_000 });
+  });
+});

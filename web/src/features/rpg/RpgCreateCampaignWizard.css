@@ -60,6 +60,9 @@
   .rpg-create-campaign-header h3,
   .rpg-create-summary h4,
   .rpg-create-progress-modal h3,
+  .rpg-create-more > summary { min-height: 32px; cursor: pointer; font-weight: 700; }
+  .rpg-create-more[open] > summary { margin-bottom: 10px; }
+
   .rpg-create-section h4 {
     color: var(--fg-slate-970-2);
   }

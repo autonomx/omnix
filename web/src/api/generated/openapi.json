@@ -34867,6 +34867,44 @@
         "title": "HelpBrought",
         "type": "object"
       },
+      "HelpGiven": {
+        "additionalProperties": false,
+        "description": "Food or a bed given to the hero by somebody close to them (improvements-after-vesper-9.md, 3): the day it was\ngiven, kept under who gave it; a bed's is the day its night began.",
+        "properties": {
+          "day": {
+            "minimum": -1,
+            "title": "Day",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "help_given",
+            "default": "help_given",
+            "title": "Type",
+            "type": "string"
+          },
+          "what": {
+            "enum": [
+              "meal",
+              "bed"
+            ],
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "what",
+          "day",
+          "type"
+        ],
+        "title": "HelpGiven",
+        "type": "object"
+      },
       "HelpSpent": {
         "additionalProperties": false,
         "description": "The help is used by a try, or gone without one.",
@@ -48972,6 +49010,16 @@
             "title": "Fatigue",
             "type": "integer"
           },
+          "food": {
+            "default": "",
+            "title": "Food",
+            "type": "string"
+          },
+          "food_id": {
+            "default": "",
+            "title": "Food Id",
+            "type": "string"
+          },
           "goods": {
             "default": "",
             "title": "Goods",
@@ -49000,7 +49048,9 @@
           "thirst",
           "fatigue",
           "by",
-          "goods"
+          "goods",
+          "food_id",
+          "food"
         ],
         "title": "NeedsChanged",
         "type": "object"
@@ -76859,6 +76909,120 @@
         "title": "RpgObserverProjectionResponse",
         "type": "object"
       },
+      "RpgOpeningChoice": {
+        "additionalProperties": false,
+        "description": "``under_way``: a story already begun, with its hero, party and journal.",
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "heroes": {
+            "items": {
+              "$ref": "#/components/schemas/RpgReadyHero"
+            },
+            "title": "Heroes",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "place": {
+            "title": "Place",
+            "type": "string"
+          },
+          "recommended": {
+            "title": "Recommended",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "under_way": {
+            "title": "Under Way",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "place",
+          "level",
+          "recommended",
+          "under_way",
+          "heroes"
+        ],
+        "title": "RpgOpeningChoice",
+        "type": "object"
+      },
+      "RpgOpeningChoicesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "openings": {
+            "items": {
+              "$ref": "#/components/schemas/RpgOpeningChoice"
+            },
+            "title": "Openings",
+            "type": "array"
+          },
+          "world": {
+            "$ref": "#/components/schemas/RpgWorldChoice"
+          }
+        },
+        "required": [
+          "ok",
+          "world",
+          "openings"
+        ],
+        "title": "RpgOpeningChoicesResponse",
+        "type": "object"
+      },
+      "RpgOpeningReadyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "scenario_id": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Scenario Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scenario_id"
+        ],
+        "title": "RpgOpeningReadyRequest",
+        "type": "object"
+      },
+      "RpgOpeningReadyResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "scenario_id": {
+            "title": "Scenario Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "scenario_id"
+        ],
+        "title": "RpgOpeningReadyResponse",
+        "type": "object"
+      },
       "RpgOperationsDay": {
         "description": "One day of the workspace's turns (RQ-8.4).",
         "properties": {
@@ -78214,10 +78378,41 @@
             "title": "Hero Id",
             "type": "string"
           },
+          "main_story_premise": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Main Story Premise",
+            "type": "string"
+          },
           "request_id": {
             "maxLength": 100,
             "minLength": 8,
             "title": "Request Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551616,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "world_id": {
+            "default": "",
+            "maxLength": 300,
+            "title": "World Id",
             "type": "string"
           }
         },
@@ -82286,6 +82481,82 @@
           "worlds"
         ],
         "title": "RpgWorldCatalogResponse",
+        "type": "object"
+      },
+      "RpgWorldChoice": {
+        "additionalProperties": false,
+        "description": "A world to begin in. ``state``: ``adopt`` for one made in another Omnix and not yet adopted, ``prepare`` for one\nwithout a published opening. ``picture``: the asset of its painted cover, \"\" when its cover is drawn.",
+        "properties": {
+          "genre": {
+            "title": "Genre",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "line": {
+            "title": "Line",
+            "type": "string"
+          },
+          "picture": {
+            "title": "Picture",
+            "type": "string"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/RpgScene"
+          },
+          "state": {
+            "enum": [
+              "ready",
+              "adopt",
+              "prepare"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "style": {
+            "title": "Style",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "line",
+          "genre",
+          "style",
+          "state",
+          "scene",
+          "picture"
+        ],
+        "title": "RpgWorldChoice",
+        "type": "object"
+      },
+      "RpgWorldChoicesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "worlds": {
+            "items": {
+              "$ref": "#/components/schemas/RpgWorldChoice"
+            },
+            "title": "Worlds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "worlds"
+        ],
+        "title": "RpgWorldChoicesResponse",
         "type": "object"
       },
       "RpgWorldDeletionBlocker": {
@@ -96509,6 +96780,43 @@
         "title": "Suggestion",
         "type": "object"
       },
+      "SuppliesNoted": {
+        "additionalProperties": false,
+        "description": "The party was told how its food or its drink stands (party.md, 4): ``low``, ``gone``, or filled up past that\nagain, when the next word of it may come.",
+        "properties": {
+          "level": {
+            "default": "",
+            "enum": [
+              "",
+              "low",
+              "gone"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "need": {
+            "enum": [
+              "hunger",
+              "thirst"
+            ],
+            "title": "Need",
+            "type": "string"
+          },
+          "type": {
+            "const": "supplies_noted",
+            "default": "supplies_noted",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "need",
+          "type",
+          "level"
+        ],
+        "title": "SuppliesNoted",
+        "type": "object"
+      },
       "SupplyFact": {
         "additionalProperties": false,
         "properties": {
@@ -102927,6 +103235,7 @@
                   "held_returned": "#/components/schemas/HeldReturned",
                   "help_asked": "#/components/schemas/HelpAsked",
                   "help_brought": "#/components/schemas/HelpBrought",
+                  "help_given": "#/components/schemas/HelpGiven",
                   "help_spent": "#/components/schemas/HelpSpent",
                   "hero_found": "#/components/schemas/HeroFound",
                   "hero_hid": "#/components/schemas/HeroHid",
@@ -103168,6 +103477,7 @@
                   "strongbox_rolled": "#/components/schemas/StrongboxRolled",
                   "strongbox_taken": "#/components/schemas/StrongboxTaken",
                   "subject_closed": "#/components/schemas/SubjectClosed",
+                  "supplies_noted": "#/components/schemas/SuppliesNoted",
                   "taboo_broken": "#/components/schemas/TabooBroken",
                   "taken_for": "#/components/schemas/TakenFor",
                   "threat_answered": "#/components/schemas/ThreatAnswered",
@@ -103296,6 +103606,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/Foraged"
+                },
+                {
+                  "$ref": "#/components/schemas/SuppliesNoted"
                 },
                 {
                   "$ref": "#/components/schemas/WaterskinChanged"
@@ -104205,6 +104518,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/HomeLost"
+                },
+                {
+                  "$ref": "#/components/schemas/HelpGiven"
                 },
                 {
                   "$ref": "#/components/schemas/HouseholdOwed"
@@ -133883,6 +134199,121 @@
           }
         },
         "summary": "Rpg Title Campaigns",
+        "tags": [
+          "rpg"
+        ]
+      }
+    },
+    "/api/rpg/title/worlds": {
+      "get": {
+        "operationId": "rpg_title_worlds_api_rpg_title_worlds_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldChoicesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rpg Title Worlds",
+        "tags": [
+          "rpg"
+        ]
+      }
+    },
+    "/api/rpg/title/worlds/{world_id}/openings": {
+      "get": {
+        "operationId": "rpg_title_openings_api_rpg_title_worlds__world_id__openings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgOpeningChoicesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Title Openings",
+        "tags": [
+          "rpg"
+        ]
+      }
+    },
+    "/api/rpg/title/worlds/{world_id}/ready": {
+      "post": {
+        "operationId": "rpg_title_opening_ready_api_rpg_title_worlds__world_id__ready_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgOpeningReadyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgOpeningReadyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Title Opening Ready",
         "tags": [
           "rpg"
         ]

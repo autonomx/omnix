@@ -10,6 +10,8 @@ is exported (``export_world_bundle``). Its ``world.json`` replaces the source bu
 placeholder assets and manifest, and ``materialize.py`` still adds the artwork. Then the source parts, the
 materializer's checksum and the README's bundle hash are rewritten.
 
+``--heroes-only`` writes the ready-made heroes and the cover alone, and leaves every play section as it is. It needs no database.
+
     OMNIX_DATABASE_URL=postgresql://...@127.0.0.1:16432/<disposable db> \\
         python resources/examples/rpg/world-bundles/aurelia-echoes-beyond-the-gate/author_play_sections.py \\
         --allow-database <disposable db>

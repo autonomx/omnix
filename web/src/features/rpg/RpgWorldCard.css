@@ -4,48 +4,11 @@
     gap: 1rem;
   }
 
-  .rpg-world-catalog-heading {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-
-  .rpg-world-catalog-heading h4,
   .rpg-world-card h5,
-  .rpg-world-catalog-heading p,
   .rpg-world-card p {
     margin: 0;
   }
 
-  .rpg-world-catalog-heading h4 {
-    font-size: clamp(1.8rem, 3vw, 2.5rem);
-  }
-
-  .rpg-world-catalog-heading > div > p:last-child {
-    margin-top: 0.35rem;
-    color: var(--omnix-muted, var(--fg-slate-730));
-  }
-
-  .rpg-world-catalog-search {
-    display: grid;
-    gap: 0.35rem;
-    color: color-mix(in srgb, var(--fg-slate-940) 90%, transparent);
-    font-size: 0.82rem;
-    font-weight: 700;
-  }
-
-  .rpg-world-catalog-search input,
-  .rpg-world-card-campaign-select select {
-    width: 100%;
-    border: 1px solid color-mix(in srgb, var(--accent-violet-710) 24%, transparent);
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--bg-indigo-170) 88%, transparent);
-    color: var(--fg-neutral-1000);
-    padding: 0.7rem 0.8rem;
-  }
-
-  .rpg-world-catalog-message,
   .rpg-world-catalog-error {
     padding: 1rem;
     border-radius: 14px;
@@ -100,7 +63,8 @@
     font-weight: 800;
   }
 
-  /* Text on the cover artwork: light in both appearances, like the shadow behind it. */
+  /* Text on the cover artwork: light in both appearances,
+  like the shadow behind it. */
   .rpg-world-card-cover-copy {
     --rpg-cover-ink: var(--c-neutral-1000);
     color: var(--rpg-cover-ink);
@@ -167,18 +131,6 @@
     font-weight: 700;
   }
 
-  .rpg-world-card-campaign-select {
-    display: grid;
-    gap: 0.35rem;
-    color: color-mix(in srgb, var(--fg-slate-940) 90%, transparent);
-    font-size: 0.78rem;
-    font-weight: 700;
-  }
-
-  .rpg-world-card-empty {
-    min-height: 2.2rem;
-  }
-
   .rpg-world-card-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -192,7 +144,6 @@
   }
 
   @media (max-width: 680px) {
-    .rpg-world-catalog-heading,
     .rpg-world-card-actions {
       display: grid;
     }

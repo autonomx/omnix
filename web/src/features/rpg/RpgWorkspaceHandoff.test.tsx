@@ -4,7 +4,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { omnixModules } from '../../app/modules';
 import { omnixTheme } from '../../design/theme';
-import { RpgCreateCampaignWizard } from './RpgCreateCampaignWizard';
+import { choicesFrom } from './opening/campaignChoices';
+import { RpgOwnHero } from './opening/RpgOwnHero';
 import { RpgWorkspace } from './RpgWorkspace';
 import type { RpgCampaignEntry } from './rpgUiTypes';
 import { createTestQueryClient, renderWithProviders } from '../../test/renderWithProviders';
@@ -16,9 +17,10 @@ function requestPath(input: RequestInfo | URL): string {
     : new URL(input.toString(), 'http://localhost').pathname;
 }
 
-/** The page that starts a campaign: what it hands to the opening is the campaign to enter. */
-function renderNewCampaign(onEnterCampaign: (campaign: RpgCampaignEntry) => void) {
-  return renderWithProviders(<RpgCreateCampaignWizard onClose={vi.fn()} onEnterCampaign={onEnterCampaign} />);
+/** The page that starts a campaign with the player's own hero: what it hands to the opening is the campaign to enter. */
+function renderOwnHero(onEnterCampaign: (campaign: RpgCampaignEntry) => void) {
+  const place = { worldId: world.id, openingId: scenario.id };
+  return renderWithProviders(<RpgOwnHero place={place} choices={choicesFrom()} onBack={vi.fn()} onEnterCampaign={onEnterCampaign} />);
 }
 
 function renderRpg(sessionId: string) {
@@ -79,16 +81,6 @@ const release = {
   release_hash: 'sha256:release',
   created_at: '2026-07-17T00:00:00Z',
 };
-
-function worldLibraryPayload() {
-  return {
-    ok: true,
-    worlds: [world],
-    scenarios: [scenario],
-    campaigns: [],
-    generation_runs: [],
-  };
-}
 
 function worldDetailPayload() {
   return {
@@ -177,7 +169,7 @@ describe('RpgWorkspace campaign handoff', () => {
       if (path === '/api/rpg/sessions/rpg-previous-1') {
         return Response.json({ ok: true, session_id: 'rpg-previous-1', session: previousSessionSummary() });
       }
-      if (path === '/api/rpg/world-library') return Response.json(worldLibraryPayload());
+      if (path === `/api/rpg/title/worlds/${encodeURIComponent(world.id)}/ready`) return Response.json({ ok: true, scenario_id: scenario.id });
       if (path === `/api/rpg/worlds/${encodeURIComponent(world.id)}/library`) return Response.json(worldDetailPayload());
       if (
         path === `/api/rpg/scenarios/${encodeURIComponent(scenario.id)}/revisions/1/launch`
@@ -193,9 +185,8 @@ describe('RpgWorkspace campaign handoff', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const onEnterCampaign = vi.fn();
-    renderNewCampaign(onEnterCampaign);
-    fireEvent.click(await screen.findByRole('button', { name: `New campaign in ${world.title}` }));
-    expect(await screen.findByText(`Ready: ${world.title} · ${scenario.title}`)).toBeInTheDocument();
+    renderOwnHero(onEnterCampaign);
+    expect(await screen.findByText(scenario.title)).toBeInTheDocument();
     // The hero's name starts empty: the player names them.
     fireEvent.change(within(screen.getByRole('region', { name: 'Create Campaign' })).getByLabelText('Name'), { target: { value: 'Elara' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create Campaign' }));
@@ -225,7 +216,7 @@ describe('RpgWorkspace campaign handoff', () => {
       if (path === '/api/rpg/sessions/rpg-created-1') {
         return Response.json({ ok: true, session_id: 'rpg-created-1', session: createdSessionState() });
       }
-      if (path === '/api/rpg/world-library') return Response.json(worldLibraryPayload());
+      if (path === `/api/rpg/title/worlds/${encodeURIComponent(world.id)}/ready`) return Response.json({ ok: true, scenario_id: scenario.id });
       if (path === `/api/rpg/worlds/${encodeURIComponent(world.id)}/library`) return Response.json(worldDetailPayload());
       if (
         path === `/api/rpg/scenarios/${encodeURIComponent(scenario.id)}/revisions/1/launch`
@@ -278,9 +269,8 @@ describe('RpgWorkspace campaign handoff', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const onEnterCampaign = vi.fn();
-    const firstView = renderNewCampaign(onEnterCampaign);
-    fireEvent.click(await screen.findByRole('button', { name: `New campaign in ${world.title}` }));
-    expect(await screen.findByText(`Ready: ${world.title} · ${scenario.title}`)).toBeInTheDocument();
+    const firstView = renderOwnHero(onEnterCampaign);
+    expect(await screen.findByText(scenario.title)).toBeInTheDocument();
     // The hero's name starts empty: the player names them.
     fireEvent.change(within(screen.getByRole('region', { name: 'Create Campaign' })).getByLabelText('Name'), { target: { value: 'Elara' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create Campaign' }));

@@ -3413,7 +3413,7 @@
                 "10 silver"
               ],
               "starting_items": [
-                "ent:equipment_vehicles:clinic-ampoule",
+                "ent:equipment_vehicles:union-meal-chit",
                 "ent:equipment_vehicles:stim-patch",
                 "ent:equipment_vehicles:filter-hood"
               ]

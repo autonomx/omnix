@@ -166,6 +166,8 @@ class RpgQuickStartRequest(BaseModel):
     scenario_id: str = Field(default="", max_length=300)
     gameplay: RpgQuickStartGameplay = Field(default_factory=RpgQuickStartGameplay)
     features: dict[str, bool] = Field(default_factory=dict)
+    seed: int | None = Field(default=None, ge=0, le=(2**64) - 1)
+    main_story_premise: str = Field(default="", max_length=1000)
 
 
 class RpgQuickStartResponse(BaseModel):
@@ -292,10 +294,12 @@ def register_rpg_title_routes(router: APIRouter, state: Any) -> None:
         from app.apps.rpg.session.title.quick_start import QuickStartRefused, quick_start
         from app.apps.rpg.session.title.service import campaign_card
 
+        choices = {key: value for key, value in (
+            ("seed", request.seed), ("main_story_premise", request.main_story_premise.strip())) if value not in (None, "")}
         try:
             campaign_id = quick_start(request.hero_id, request.request_id, world_id=request.world_id,
                                       scenario_id=request.scenario_id, gameplay=request.gameplay.model_dump(),
-                                      features=request.features)
+                                      features=request.features, choices=choices)
         except QuickStartRefused as refused:
             status, words = _REFUSED[refused.reason]
             detail = {"code": f"quick_start_{refused.reason}", "message": words}

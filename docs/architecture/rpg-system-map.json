@@ -234,11 +234,12 @@
       "id": "web_forge",
       "label": "World Forge & library",
       "layer": "client",
-      "summary": "Worlds & Campaigns library, World Forge authoring (topics, dossiers, generation runs and review, maps, pictures, population, play sections, main story, growth tree), bundle transfer, community worlds and the create-campaign wizard.",
+      "summary": "Worlds & Campaigns library, World Forge authoring (topics, dossiers, generation runs and review, maps, pictures, population, play sections, main story, growth tree), bundle transfer, community worlds and the player's own hero.",
       "paths": [
         "web/src/features/rpg/RpgWorld*",
         "web/src/features/rpg/rpgWorld*",
         "web/src/features/rpg/RpgCreateCampaignWizard*",
+        "web/src/features/rpg/publishedOpening*",
         "web/src/features/rpg/rpgCreateCampaignState*",
         "web/src/features/rpg/rpgWizardDefaults*",
         "web/src/features/rpg/RpgCampaignCharacter*",
@@ -254,7 +255,7 @@
       "key_files": [
         "web/src/features/rpg/RpgWorldAuthoringWorkspace.tsx",
         "web/src/features/rpg/RpgWorldGenerationPanel.tsx",
-        "web/src/features/rpg/RpgCreateCampaignWizard.tsx",
+        "web/src/features/rpg/RpgCampaignCharacterStep.tsx",
         "web/src/features/rpg/RpgWorldCampaignSetup.tsx"
       ],
       "docs": [
@@ -810,7 +811,7 @@
       "id": "title_screen",
       "label": "Title screen",
       "layer": "session",
-      "summary": "What the opening screen shows before a campaign is entered (docs/rpg/design/opening-screen.md): whether the player is coming back, has only deleted campaigns or is new; a card for each campaign last played (hero, companions, place, day and hour, the four words its scene is drawn from), kept beside the campaign list and worked out again when the campaign's revision or the code's CARD_VERSION changed; and the end of the last telling the play screen would show, read at each asking. Quick start: the starter world's ready-made heroes, and a campaign for one of them, made once for each request. All campaigns: active or deleted ones, twelve at a time, by title, hero or place; a deleted one comes back unchanged until the retention sweep takes it.",
+      "summary": "What the opening screen shows before a campaign is entered (docs/rpg/design/opening-screen.md): whether the player is coming back, has only deleted campaigns or is new; a card for each campaign last played (hero, companions, place, day and hour, the four words its scene is drawn from), kept beside the campaign list and worked out again when the campaign's revision or the code's CARD_VERSION changed; and the end of the last telling the play screen would show, read at each asking. Quick start: the starter world's ready-made heroes, and a campaign for one of them, made once for each request. New campaign: the worlds to choose from (installed, or bundled and not yet installed), a world's openings with their heroes, and an opening made ready for a hero of the player's own (genesis/worlds/new_campaign_choices.py). All campaigns: active or deleted ones, twelve at a time, by title, hero or place; a deleted one comes back unchanged until the retention sweep takes it.",
       "paths": [
         "src/app/apps/rpg/session/title/",
         "src/app/apps/rpg/rules/places/scenery.py",
@@ -836,7 +837,8 @@
         "src/tests/rpg/playthrough/test_title_screen.py",
         "src/tests/unit/rpg/test_ready_heroes.py",
         "src/tests/rpg/playthrough/test_quick_start.py",
-        "src/tests/rpg/playthrough/test_all_campaigns.py"
+        "src/tests/rpg/playthrough/test_all_campaigns.py",
+        "src/tests/rpg/playthrough/test_new_campaign.py"
       ],
       "docs": [
         "docs/rpg/design/opening-screen.md"
@@ -4804,14 +4806,15 @@
     {
       "id": "campaign_launch",
       "name": "Starting a campaign",
-      "trigger": "The player creates a campaign from a published world",
-      "summary": "The wizard launches a scenario of a certified world release: the published world is set up for the turn engine, the hero is seated with their growth tree and main story, the campaign is saved in one unit of work, and the start's areas are queued for the game master to fill ahead of the hero.",
+      "trigger": "The player begins a new campaign in a published world",
+      "summary": "New campaign asks which world, where it begins and who the hero is. A ready-made hero goes through POST /api/rpg/quick-start; a hero of the player's own launches a scenario of a certified world release: the published world is set up for the turn engine, the hero is seated with their growth tree and main story, the campaign is saved in one unit of work, and the start's areas are queued for the game master to fill ahead of the hero.",
       "steps": [
         {
           "node": "web_forge",
-          "action": "The create-campaign wizard: world, opening, hero, settings",
+          "action": "The player's own hero, or a campaign made in World Forge",
           "files": [
-            "web/src/features/rpg/RpgCreateCampaignWizard.tsx",
+            "web/src/features/rpg/RpgCampaignCharacterStep.tsx",
+            "web/src/features/rpg/publishedOpening.ts",
             "web/src/features/rpg/RpgWorldCampaignSetup.tsx"
           ],
           "n": 1
@@ -5658,6 +5661,7 @@
     "web/src/features/rpg/hermesSequence*": "web_gm",
     "web/src/features/rpg/mapArt/": "web_maps",
     "web/src/features/rpg/opening/": "web_opening",
+    "web/src/features/rpg/publishedOpening*": "web_forge",
     "web/src/features/rpg/rpgChatter*": "web_chatter",
     "web/src/features/rpg/rpgCreateCampaignState*": "web_forge",
     "web/src/features/rpg/rpgLocalMap.ts": "web_maps",

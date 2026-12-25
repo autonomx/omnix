@@ -2,6 +2,7 @@
 nothing, and a ready-made hero of any world is what the card showed."""
 from __future__ import annotations
 
+import json
 from uuid import uuid4
 
 import pytest
@@ -50,8 +51,8 @@ def test_looking_at_the_starter_world_installs_nothing_and_an_older_one_isnt_sho
     _start()
     assert list(_worlds()) == [starter]
     assert _openings(starter) == openings
-    _change("INSERT INTO omnix_rpg_worlds (workspace_id, id, title, genre, description, metadata) SELECT "
-            "workspace_id, %s, title, genre, description, metadata FROM omnix_rpg_worlds WHERE workspace_id = %s",
+    _change("INSERT INTO omnix_rpg_worlds (workspace_id, id, title, genre, description, metadata_jsonb) SELECT "
+            "workspace_id, %s, title, genre, description, metadata_jsonb FROM omnix_rpg_worlds WHERE workspace_id = %s",
             starter[:-12] + "0" * 12, workspace)
     assert list(_worlds()) == [starter]
 
@@ -127,10 +128,16 @@ def test_the_routes_and_a_request_that_is_sent_twice(workspace) -> None:  # noqa
     openings = client.get(f"/api/rpg/title/worlds/{world['id']}/openings").json()["openings"]
     assert client.get("/api/rpg/title/worlds/world:nowhere/openings").status_code == 404
     assert client.post("/api/rpg/title/worlds/world:nowhere/ready", json={"scenario_id": "a"}).status_code == 404
-    body = {"hero_id": WREN, "request_id": "request-new-campaign", "world_id": world["id"], "scenario_id": openings[0]["id"]}
+    body = {"hero_id": WREN, "request_id": "request-new-campaign", "world_id": world["id"], "scenario_id": openings[0]["id"],
+            "seed": 77, "main_story_premise": "  Who rings the drowned bell? "}
     first, again = (client.post("/api/rpg/quick-start", json=body).json() for _ in range(2))
     assert first["card"]["id"] == again["card"]["id"] and len(_campaigns(workspace)) == 1
+    # What stood under "More choices" is the campaign's own: its story and its seed.
+    document = _document(first["card"]["id"])
+    assert "Who rings the drowned bell?" in json.dumps(document["simulation_state"])
+    assert '"seed": 77' in json.dumps(document)
     nowhere = client.post("/api/rpg/quick-start", json={**body, "request_id": "request-two", "scenario_id": "scenario:none"})
     assert nowhere.status_code == 404 and nowhere.json()["detail"]["code"] == "quick_start_unknown_opening"
     ready = client.post(f"/api/rpg/title/worlds/{world['id']}/ready", json={"scenario_id": openings[1]["id"]}).json()
-    assert _rows("SELECT title FROM omnix_rpg_scenarios WHERE id = %s", ready["scenario_id"]) == [(openings[1]["title"],)]
+    assert _rows("SELECT title FROM omnix_rpg_scenarios WHERE workspace_id = %s AND id = %s",
+                 workspace, ready["scenario_id"]) == [(openings[1]["title"],)]

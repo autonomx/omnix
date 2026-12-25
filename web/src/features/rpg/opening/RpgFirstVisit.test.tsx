@@ -106,6 +106,6 @@ describe('the first visit', () => {
     await waitFor(() => expect(sent).toHaveLength(2));
     expect(sent[1].request_id).not.toBe(sent[0].request_id);
     expect(sent[1]).toMatchObject({ hero_id: 'hero:corin' });
-    expect(sent[1].gameplay).toBeUndefined();
+    expect(sent[1].gameplay).toMatchObject({ difficulty: 'normal' });
   });
 });

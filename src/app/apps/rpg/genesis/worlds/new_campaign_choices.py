@@ -104,7 +104,7 @@ def ready_opening(world_id: str, scenario_id: str, *, database: Any | None = Non
 
 def launch_opening(world_id: str, scenario_id: str, hero_id: str, *, sessions: Any, session_id: str,
                    gameplay: Mapping[str, Any] | None = None, features: Mapping[str, Any] | None = None,
-                   database: Any | None = None) -> dict[str, Any]:
+                   choices: Mapping[str, Any] | None = None, database: Any | None = None) -> dict[str, Any]:
     """The opening of that world begun by one of its ready-made heroes, as the campaign ``session_id``."""
     scenario_id = ready_opening(world_id, scenario_id, database=database)
     with unit_of_work(database) as work:
@@ -113,7 +113,7 @@ def launch_opening(world_id: str, scenario_id: str, hero_id: str, *, sessions: A
     if document is None:
         raise OpeningNotFound(scenario_id)
     return launch_option(document, hero_id, sessions=sessions, database=database, session_id=session_id,
-                         gameplay=gameplay, features=features)
+                         gameplay=gameplay, features=features, choices=choices)
 
 
 def _launchable(work: Any, context: Any, world_id: str, scenario_id: str) -> dict[str, Any] | None:
