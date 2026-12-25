@@ -1,4 +1,4 @@
-import type { RpgCapability, RpgNewGameRequest, RpgPowerSource } from './api/rpgSessionClient';
+import type { RpgCapability, RpgNewGameRequest } from './api/rpgSessionClient';
 import { heroFamilyRequest, type HeroFamily } from './rpgHeroFamily';
 
 export type Capability = 'combat' | 'influence' | 'technical' | 'survival' | 'knowledge' | 'support';
@@ -51,8 +51,8 @@ export interface CampaignCreationSelections {
   openingHook?: string;
   openingPace?: string;
   origin?: string;
-  powerSource: string;
-  primaryCapability: string;
+  /** The path the hero starts on (ability-trees.md): one of the world's own tree's, and the capability it is of. */
+  path?: { id: string; capability: string };
   pronouns: string;
   relationshipPreset?: string;
   seed: string;
@@ -160,21 +160,6 @@ export const locations: SelectOption[] = [
   { value: 'watch-post', label: 'Northern Watch Post', detail: 'Combat, guard intervention, patrols, and faction pressure.' },
 ];
 
-export const powerSources: SelectOption[] = [
-  { value: 'mundane', label: 'Mundane', detail: 'Low-magic physical/social fantasy; strongest deterministic baseline.' },
-  { value: 'divine', label: 'Divine Oath', detail: 'Support, healing hooks, vow pressure, and social expectations.' },
-  { value: 'arcane', label: 'Arcane Talent', detail: 'Knowledge and utility-magic flavor while mechanics stay simulation-owned.' },
-  { value: 'technique', label: 'Martial Technique', detail: 'Combat stance and skill flavor without supernatural assumptions.' },
-];
-
-export const primaryCapabilities: SelectOption[] = [
-  { value: 'recon', label: 'Recon', detail: 'Clues, scouting, perception, travel safety.' },
-  { value: 'combat', label: 'Combat', detail: 'Initiative, damage, target choice, survival under threat.' },
-  { value: 'influence', label: 'Influence', detail: 'Negotiation, recruitment, rumors, prices.' },
-  { value: 'support', label: 'Support', detail: 'Party care, rest safety, service interactions.' },
-  { value: 'craft', label: 'Craft / Technical', detail: 'Item use, crafting, salvage, repair, and knowledge items.' },
-];
-
 export const openingHooks: SelectOption[] = [
   { value: 'tavern-rumor', label: 'Tavern Rumor', detail: 'Social opening with inn, rumor, service, and local NPC coverage.' },
   { value: 'bandit-trail', label: 'Bandit Trail', detail: 'Recon-forward danger hook with tracks, witnesses, and combat pressure.' },
@@ -238,7 +223,7 @@ export function buildRpgNewGameRequest(selections: CampaignCreationSelections): 
   const openingHook = mapOpeningHook(selectedHook.value);
   const openingPace = mapOpeningPace(selectedPace.value);
   const relationshipPreset = mapRelationshipPreset(selectedRelationship.value);
-  const primary = mapPrimaryCapability(selections.primaryCapability);
+  const primary = mapPrimaryCapability(selections.path?.capability ?? '');
   const secondary = (Object.entries(selections.capabilities) as Array<[Capability, boolean]>)
     .filter(([, enabled]) => enabled)
     .map(([capability]) => mapSecondaryCapability(capability))
@@ -261,7 +246,7 @@ export function buildRpgNewGameRequest(selections: CampaignCreationSelections): 
     },
     primary_capability: primary,
     secondary_capabilities: secondary,
-    power_source: mapPower(selections.powerSource),
+    ...(selections.path ? { path: selections.path.id } : {}),
     generated_class_name: selectedBuild.label,
     generated_class_summary: buildGeneratedSummary(selectedBuild, selectedHook, selectedPace, selectedRelationship, selections),
     difficulty: mapDifficulty(selections.difficulty),
@@ -338,23 +323,16 @@ function mapBuild(value: BuildKey): RpgNewGameRequest['player'] extends infer Pl
   return 'balanced_adventurer';
 }
 
+/** A path's capability as the request names it; one it doesn't know is left to the hero's build. */
 function mapPrimaryCapability(value: string): RpgCapability {
-  if (value === 'craft') return 'technical';
-  if (['combat', 'recon', 'influence', 'support'].includes(value)) return value as RpgCapability;
-  return 'custom';
+  const known: RpgCapability[] = ['combat', 'recon', 'influence', 'technical', 'survival', 'knowledge', 'support'];
+  return known.find((capability) => capability === value) ?? 'custom';
 }
 
 function mapSecondaryCapability(value: Capability): RpgCapability {
   if (value === 'technical') return 'technical';
   if (value === 'combat' || value === 'influence' || value === 'survival' || value === 'knowledge' || value === 'support') return value;
   return 'custom';
-}
-
-function mapPower(value: string): RpgPowerSource {
-  if (value === 'arcane') return 'magic';
-  if (value === 'technique') return 'martial';
-  if (value === 'divine') return 'divine';
-  return 'mundane';
 }
 
 function mapLocation(value: string): string {

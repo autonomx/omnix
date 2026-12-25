@@ -60,6 +60,41 @@ export function RpgHeroCreedField({ creeds, value, onChange }: {
   );
 }
 
+/** A path a new hero may start on (ability-trees.md): one of the tree's that the campaign will play. */
+export interface PathChoice {
+  id: string;
+  name: string;
+  summary: string;
+  capability: string;
+  skills: string[];
+}
+
+/** The path picked, or the first of the world's when none is (or the pick is another world's); none before they load. */
+export function chosenPath(paths: PathChoice[] | undefined, picked: string): PathChoice | undefined {
+  return paths?.find((path) => path.id === picked) ?? paths?.[0];
+}
+
+/** The hero's path: what they start able to do, and the skills it opens with. Any other can be bought into later. */
+export function RpgHeroPathField({ paths, value, onChange }: {
+  paths?: PathChoice[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const chosen = chosenPath(paths, value);
+  if (!paths?.length || !chosen) {
+    return null;
+  }
+  return (
+    <label>
+      <span>Path</span>
+      <select aria-label="Path" value={chosen.id} onChange={(event) => onChange(event.target.value)}>
+        {paths.map((path) => <option key={path.id} value={path.id}>{path.name}</option>)}
+      </select>
+      <small>{[chosen.summary, chosen.skills.length ? `Skills: ${chosen.skills.join(', ')}.` : ''].filter(Boolean).join(' ')}</small>
+    </label>
+  );
+}
+
 /** Adds or drops one pick, never past the limit. The server checks the picks again against the world. */
 export function toggleStartingItemPick(current: string[], id: string): string[] {
   if (current.includes(id)) {

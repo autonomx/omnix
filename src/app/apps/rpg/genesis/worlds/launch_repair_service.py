@@ -387,7 +387,7 @@ def _publish_repaired_world(
 
         revision, release = merge_authored_play_sections(revision, release, authored_play_sections(world),
                                                          approved_inventions(world), priced=names_prices(world),
-                                                         world=world)
+                                                         world=world, forged=bool(runs) and not imported_topics)
         compiled = WorldGenerationPublication(
             world_revision=revision,
             world_release=release,

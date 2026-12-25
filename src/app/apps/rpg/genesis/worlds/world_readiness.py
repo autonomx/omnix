@@ -9,13 +9,13 @@ from __future__ import annotations
 
 from typing import Any, Literal, Mapping
 
-from app.apps.rpg.foundation.safe_values import clean_text
+from app.apps.rpg.foundation.safe_values import clean_text, safe_dict, safe_list
 from app.apps.rpg.rules.arc.setup import MAIN_STORY_KEY
 from app.apps.rpg.rules.player.growth import TREE_KEY
 from app.apps.rpg.rules.pressures import INTENSITIES
 
 from .contracts import WorldRevisionDocument
-from .lore_sections import lore_entities, lore_rows
+from .lore_sections import lore_entities, lore_rows, polity_rows
 from .map_atlas_source import ATLAS_KEY
 from .world_play_sections import authorship, parse_play_sections
 
@@ -40,6 +40,27 @@ def _listed(system: str, rows: list[dict[str, Any]], authored: bool, plays: Any)
     return _row(system, "written" if authored or written else "inferred", written, len(rows))
 
 
+def _of_its_own(canon: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The systems a world gives its own content: with none, its people hold no creed, no law is kept and no group
+    governs (missing); the rest play what every world of its kind has (inferred): its genre's broker, the ordinary
+    illnesses, dice, its era's trades and its era's ways to travel."""
+    polities, groups = polity_rows(canon), lore_rows(canon, "groups")
+    governed = _row("politics", "written" if polities else "missing", len(polities), max(len(groups), len(polities)))
+    return [
+        _row("law", "written" if canon.get("watch") else "missing"),
+        governed,
+        _row("belief", "written" if safe_list(safe_dict(canon.get("belief")).get("creeds")) else "missing"),
+        *(_row(system, "written" if written else "inferred") for system, written in (
+            ("brokers", canon.get("brokers")),
+            ("illnesses", canon.get("illnesses")),
+            ("games", canon.get("games")),
+            # an era, and an era's words for the trades, are what every world has
+            ("professions", any(rows for key, rows in safe_dict(canon.get("professions")).items() if key != "trade_words")),
+            ("travel", any(rows for key, rows in safe_dict(canon.get("travel")).items() if key != "era")),
+        )),
+    ]
+
+
 def world_readiness(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -> list[dict[str, Any]]:
     """Each system's row for ``world`` as its published ``revision`` plays (none published: every lore row missing)."""
     metadata = dict(world.get("metadata") or {})
@@ -62,6 +83,8 @@ def world_readiness(world: Mapping[str, Any], revision: WorldRevisionDocument | 
             rows.append(_listed(system, forged, False, lambda entity: clean_text(entity.get("intensity")) in INTENSITIES))
             continue
         rows.append(_row(system, source if revision is not None else "missing"))
+    own = _of_its_own(canon)
+    rows.extend(own if revision is not None else [_row(row["system"], "missing") for row in own])
     rows.append(_listed("bestiary", lore_rows(canon, "bestiary") if revision is not None else [],
                         sections.get("bestiary") == "authored",
                         lambda row: any(row.get(key) for key in ("stats", "behaviour", "terrains", "terrain", "kind",

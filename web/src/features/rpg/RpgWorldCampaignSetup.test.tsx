@@ -42,6 +42,10 @@ const detail = {
   world,
   topics: [],
   map_blueprints: [],
+  hero_paths: [
+    { id: 'gatewarden', name: 'Gatewarden', summary: '', capability: 'combat', skills: [] },
+    { id: 'echoborn', name: 'Echoborn', summary: '', capability: 'knowledge', skills: [] },
+  ],
   revisions: [],
   releases: [{
     world_revision: 3,
@@ -116,12 +120,13 @@ describe('RpgWorldCampaignSetup', () => {
     expect(await screen.findByRole('heading', { name: 'Aurelia' })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Character template'), { target: { value: '0' } });
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Mira' } });
+    fireEvent.change(screen.getByLabelText('Path'), { target: { value: 'echoborn' } });
     fireEvent.change(screen.getByLabelText('Difficulty'), { target: { value: 'harsh' } });
     fireEvent.change(screen.getByLabelText('Economy pressure'), { target: { value: 'strict' } });
     fireEvent.click(screen.getByLabelText('Permadeath'));
     fireEvent.click(screen.getByLabelText('Tts'));
 
-    expect(screen.getByRole('region', { name: 'Campaign launch review' })).toHaveTextContent('Mira');
+    expect(screen.getByRole('region', { name: 'Campaign launch review' })).toHaveTextContent('Mira · Ranger · Echoborn');
     fireEvent.click(screen.getByRole('button', { name: 'Launch Campaign' }));
 
     await waitFor(() => expect(onSessionLaunched).toHaveBeenCalledWith('campaign:new'));
@@ -137,6 +142,8 @@ describe('RpgWorldCampaignSetup', () => {
         build: 'ranger',
       },
       gameplay: {
+        path: 'echoborn',
+        primary_capability: 'knowledge',
         difficulty: 'harsh',
         economy_pressure: 'strict',
         permadeath: true,

@@ -135,6 +135,10 @@ describe('RpgCreateCampaignWizard', () => {
       if (path === `/api/rpg/worlds/${encodeURIComponent(world.id)}/library`) {
         return Response.json({
           ...detailPayload(),
+          hero_paths: [
+            { id: 'gatewarden', name: 'Gatewarden', summary: 'Holds the line.', capability: 'combat', skills: ['Shield'] },
+            { id: 'echoborn', name: 'Echoborn', summary: 'Hears what was.', capability: 'knowledge', skills: ['Echoes'] },
+          ],
           revisions: [{ revision: 1, starting_items: [
             { id: 'item:lantern', name: 'Storm Lantern', type: 'tool', description: 'Burns in any weather.' },
             { id: 'item:charter', name: 'Ferry Charter', type: 'document', description: '' },
@@ -189,6 +193,9 @@ describe('RpgCreateCampaignWizard', () => {
     fireEvent.change(screen.getByLabelText(/Backstory \(optional\)/), { target: { value: 'Raised by lighthouse keepers.' } });
     fireEvent.click(screen.getByRole('checkbox', { name: /Storm Lantern/ }));
     expect(screen.getByLabelText('Campaign setup summary')).toHaveTextContent('Storm Lantern');
+    // The hero's path is one of this world's own (ability-trees.md).
+    fireEvent.change(screen.getByRole('combobox', { name: 'Path' }), { target: { value: 'echoborn' } });
+    expect(screen.getByLabelText('Campaign setup summary')).toHaveTextContent('Echoborn');
     fireEvent.click(screen.getByRole('button', { name: 'Create Campaign' }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
@@ -202,7 +209,9 @@ describe('RpgCreateCampaignWizard', () => {
       gameplay: { genre: string; tone: string; starting_items: string[]; initial_stats: Record<string, number> };
       player: { background: string; backstory: string };
     };
-    expect(launchBody.gameplay).toMatchObject({ genre: world.genre, tone: world.tone });
+    expect(launchBody.gameplay).toMatchObject({
+      genre: world.genre, tone: world.tone, path: 'echoborn', primary_capability: 'knowledge',
+    });
     expect(launchBody.gameplay.starting_items).toEqual(['item:lantern']);
     expect(Object.keys(launchBody.gameplay.initial_stats)).toHaveLength(6);
     expect(launchBody.player.background).toBe('Ashen Ford');

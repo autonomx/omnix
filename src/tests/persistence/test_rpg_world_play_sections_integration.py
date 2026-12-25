@@ -83,9 +83,10 @@ def test_an_author_writes_how_the_world_plays_and_the_next_campaign_plays_it(tmp
     provider["sells"][0]["price"] = {"gold": 7, "silver": 0, "copper": 0}
     saved = save_play_sections(world_id, expected_content_hash=first["content_hash"], document=drafted)
     assert saved["saved"] and saved["unpublished"] and saved["findings"] == []
-    # The written sections kept as written; a draft from the lore writes no consequences. Its
-    # group rosters are kept too: the guild that brokers work is answered for by its people (guilds-and-fixers.md, 16).
-    assert saved["readiness"]["draft"] == {**lore, "fact_effects": "derived"}
+    # The written sections are kept as written: what its facts change, which no draft writes, and its group rosters
+    # (the guild that brokers work is answered for by its people; guilds-and-fixers.md, 16).
+    assert drafted["fact_effects"] and drafted["fact_effects"] == first["document"]["fact_effects"]
+    assert saved["readiness"]["draft"] == lore
     assert saved["readiness"]["published"] == lore  # not published yet
 
     with pytest.raises(ValueError, match="world_play_sections_conflict"):  # written over a newer save
@@ -104,7 +105,7 @@ def test_an_author_writes_how_the_world_plays_and_the_next_campaign_plays_it(tmp
 
     published = publish_play_sections(world_id)
     assert published["saved"] and not published["unpublished"]
-    assert published["readiness"]["published"] == {**lore, "fact_effects": "derived"}
+    assert published["readiness"]["published"] == lore
 
     revision, pinned = _pinned_revision(world_id)
     assert revision.revision == published["published_revision"]

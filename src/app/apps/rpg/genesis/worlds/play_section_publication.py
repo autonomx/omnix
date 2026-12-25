@@ -2,7 +2,8 @@
 
 The world editor keeps the author's sections with the world (``play_section_authoring``); a publication (a
 generation run's, or a repair's from the world's topics) compiles canon from the lore and then writes them in, as it
-does authored map blueprints. A draft whose references the world lacks stops the publication here, naming them,
+does authored map blueprints. A world World Forge wrote, whose author has saved none, has them drafted from its lore
+here (``forged_play_sections``). A draft whose references the world lacks stops the publication here, naming them,
 rather than at launch.
 """
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from .contracts import WorldReleaseDocument, WorldRevisionDocument
+from .forged_play_sections import DRAFTED, DRAFTED_LEFT_OUT, forged_play_sections
 from .generation_jobs import canonical_hash
 from .semantic_validation import play_section_release_findings
 from .service import compile_world_release, compile_world_revision
@@ -47,14 +49,22 @@ def merge_authored_play_sections(
     *,
     priced: bool = False,
     world: Mapping[str, Any] | None = None,
+    forged: bool = False,
 ) -> tuple[WorldRevisionDocument, WorldReleaseDocument]:
     """The revision and release with the author's play sections written in, and the inventions they approved from
     their campaigns' review (EV-0, part 2: each a lore entity with its play data, ``session/lore_review.py``).
     ``priced`` (``names_prices``) writes the mark in, and what it asks for is checked here with the rest. ``world``:
-    the world, whose atlas its places' ground is read from."""
-    if draft is None and not approved and not priced:
+    the world, whose atlas its places' ground is read from. ``forged``: World Forge wrote the world, so with no draft
+    of the author's its lore gives the sections (``forged_play_sections``)."""
+    said: dict[str, Any] = {}
+    if draft is not None:
+        canon = with_play_sections(world_revision.canon, draft)
+    elif forged:
+        canon, said = forged_play_sections(world_revision, world or {}, priced=priced)
+    else:
+        canon = dict(world_revision.canon)
+    if draft is None and not approved and not priced and not said:
         return world_revision, world_release
-    canon = with_play_sections(world_revision.canon, draft) if draft is not None else dict(world_revision.canon)
     if priced:
         canon[NAMES_PRICES] = True
     topology = world_revision.topology
@@ -74,7 +84,9 @@ def merge_authored_play_sections(
         topology=topology,
         adventure_seeds=world_revision.adventure_seeds,
         blueprint_requirements=world_revision.blueprint_requirements,
-        provenance={**dict(world_revision.provenance), "authored_play_sections": play_sections_hash(draft)},
+        provenance={**{key: value for key, value in dict(world_revision.provenance).items()
+                       if draft is None or key not in (DRAFTED, DRAFTED_LEFT_OUT)},
+                    "authored_play_sections": play_sections_hash(draft), **said},
     )
     findings = ((*unknown_creatures(world_revision.canon, draft),) if draft is not None else ()) \
         + tuple(play_section_release_findings(revision, world))

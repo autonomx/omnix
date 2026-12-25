@@ -79,6 +79,10 @@ _CONTRACTS: Mapping[str, LoreQualityContract] = {
         500, 24, 18,
         ("overview", "origins", "ideology", "organisation", "leadership", "resources", "relations", "current-objective", "methods"),
     ),
+    "creeds": LoreQualityContract(
+        500, 24, 18,
+        ("overview", "origins", "beliefs", "practices", "clergy", "internal-tensions", "relations"),
+    ),
     "cultures": LoreQualityContract(
         500, 24, 18,
         ("overview", "origins", "values", "customs", "social-structure", "internal-tensions", "relations"),

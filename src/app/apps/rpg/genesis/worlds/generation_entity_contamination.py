@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping, Sequence
+from app.apps.rpg.genesis.forge.world_forge_play_blocks import BLOCK_ROLE
 from .graph_audit import GraphAuditError
 from .topic_graph import candidate as _candidate, mapping as _mapping, rows as _rows
 
@@ -247,7 +248,7 @@ def _profile_fields(
                 continue
             if value_type in {"entity_ref", "entity_ref_list"}:
                 reference_fields.setdefault(topic_id, set()).add(field_id)
-            elif value_type in {"string", "structured_object"}:
+            elif value_type in {"string", "structured_object"} and definition.get("semantic_role") != BLOCK_ROLE:
                 self_fields.setdefault(topic_id, set()).add(field_id)
     return self_fields, reference_fields
 

@@ -18,8 +18,7 @@ const baseSelections: CampaignCreationSelections = {
   economyPressure: 'tight',
   openingHook: 'bandit-trail',
   openingPace: 'immediate-action',
-  powerSource: 'arcane',
-  primaryCapability: 'craft',
+  path: { id: 'veil_diver', capability: 'technical' },
   pronouns: 'she/her',
   relationshipPreset: 'known-contact',
   seed: '9137',
@@ -50,7 +49,7 @@ describe('RPG campaign creation state', () => {
       economy_pressure: 'strict',
       opening_hook: 'bandit_trail',
       opening_pace: 'immediate_action',
-      power_source: 'magic',
+      path: 'veil_diver',
       primary_capability: 'technical',
       relationship_preset: 'known_contact_nearby',
       seed: 9137,
@@ -59,6 +58,7 @@ describe('RPG campaign creation state', () => {
     });
     expect(request.player).toMatchObject({ build: 'ranger', name: 'Mira', portrait_seed: 9137, pronouns: 'she/her' });
     expect(request.secondary_capabilities).toEqual(['combat', 'survival']);
+    expect(request.power_source).toBeUndefined(); // the path is the world's own; no power is picked apart from it
     expect(request.initial_stats).toEqual({ strength: 8, agility: 12, endurance: 10, intellect: 8, charisma: 8, perception: 15 });
     expect(request.starter_gear).toBeUndefined(); // the world's own items are picked instead (Q-59)
     expect(request.starting_items).toEqual([]);
@@ -86,8 +86,7 @@ describe('RPG campaign creation state', () => {
       economyPressure: 'low',
       openingHook: undefined,
       openingPace: undefined,
-      powerSource: 'technique',
-      primaryCapability: 'recon',
+      path: undefined,
       relationshipPreset: undefined,
       seed: '',
       startingLocation: 'rusty-flagons',
@@ -100,8 +99,7 @@ describe('RPG campaign creation state', () => {
       economy_pressure: 'relaxed',
       opening_hook: 'tavern_rumor',
       opening_pace: 'balanced',
-      power_source: 'martial',
-      primary_capability: 'recon',
+      primary_capability: 'custom', // no paths known: left to the build
       relationship_preset: 'unknown_outsider',
       seed: null,
       starting_location: 'rusty_flagon_tavern',

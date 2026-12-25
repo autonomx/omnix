@@ -25,6 +25,7 @@ from pydantic import (
 from app.apps.rpg.genesis.forge.world_forge_contract import CampaignTopicNode
 from app.apps.rpg.genesis.forge.world_forge_dossiers import dossier_prompt_contract
 from app.apps.rpg.genesis.forge.world_forge_generation import GeneratedTopic
+from app.apps.rpg.genesis.forge.world_forge_play_blocks import block_contracts, declared_blocks
 from app.apps.rpg.genesis.worlds.providers.world_forge import WorldForgeTopicResponse
 from app.apps.rpg.genesis.worlds.providers.world_forge_foundation import topic_member_ids
 from app.apps.rpg.genesis.worlds.generation_prose_references import render_prose_references
@@ -34,7 +35,7 @@ from app.apps.rpg.genesis.worlds.generation_contract_receipt import (
 )
 
 CONTRACT_VERSION = "world-topic-authored-draft-v2"
-AUTHORING_PROMPT_VERSION = "world-topic-authoring-prompt-v2"
+AUTHORING_PROMPT_VERSION = "world-topic-authoring-prompt-v3"
 MATERIALIZER_VERSION = "world-topic-materializer-v2"
 SEMANTIC_POLICY_VERSION = "world-topic-semantics-v3"
 COLLECTION_POLICY_VERSION = "world-topic-collections-v2"
@@ -660,6 +661,8 @@ def build_topic_contract_bundle(
         },
         "collection_policy": policy.as_dict(),
         "provenance": "omitted; server-authored",
+        # The live providers send this contract in place of the request's own required output: what isn't here isn't asked.
+        **block_contracts(declared_blocks(_definitions(node))),
     }
     prompt_contract_hash = _canonical_hash(prompt_contract)
     canonical_components = {

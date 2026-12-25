@@ -198,11 +198,29 @@ def generic_tree() -> dict[str, Any]:
 
 
 # -- the hero's start -----------------------------------------------------------------------------------------------------
+def _is_path(row: Mapping[str, Any], wanted: str) -> bool:
+    wanted = _s(wanted).casefold()
+    return bool(wanted) and wanted in {_s(row.get("path_id")).casefold(), _s(row.get("name")).casefold()}
+
+
+def has_path(tree: Mapping[str, Any], wanted: str) -> bool:
+    """Whether ``wanted`` (a path's id or name) is one of the tree's paths."""
+    return any(_is_path(row, wanted) for row in _tree.paths(tree))
+
+
+def path_choices(tree: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The tree's paths as a new hero is offered them: id, name, summary, capability, and their skills' names."""
+    skills = _tree.skills(tree)
+    return [{"id": _s(row.get("path_id")), "name": _s(row.get("name")) or _s(row.get("path_id")),
+             "summary": _s(row.get("summary")), "capability": _s(row.get("capability")),
+             "skills": [_s(skills[_s(skill)].get("name")) for skill in _l(row.get("skills")) if _s(skill) in skills]}
+            for row in _tree.paths(tree)]
+
+
 def choose_path(tree: Mapping[str, Any], wanted: str = "", capability: str = "") -> dict[str, Any]:
     """The hero's path: the one named (id or name), else the first whose capability is the hero's, else the first."""
     rows = _tree.paths(tree)
-    wanted = _s(wanted).casefold()
-    named = [row for row in rows if wanted and wanted in {_s(row.get("path_id")).casefold(), _s(row.get("name")).casefold()}]
+    named = [row for row in rows if _is_path(row, wanted)]
     matched = [row for row in rows if capability and _s(row.get("capability")) == capability]
     return (named or matched or rows or [{}])[0]
 
@@ -355,4 +373,4 @@ def infer_character_identity(request_payload: Mapping[str, Any], build_id: str =
 
 
 __all__ = ["HOTBAR_SLOTS", "TREE_KEY", "choose_path", "free_start", "generic_tree", "hero_skill_rows",
-           "free_pools", "infer_character_identity", "path_name", "seat_hero", "seat_state", "world_tree"]
+           "free_pools", "has_path", "infer_character_identity", "path_choices", "path_name", "seat_hero", "seat_state", "world_tree"]

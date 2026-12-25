@@ -13,6 +13,8 @@ from .world_forge_generation import GeneratedTopic
 from .world_forge_local_markets import deterministic_local_market_signature
 from .world_forge_network_constraints import deterministic_network_constraint_signature
 from .world_forge_ordinary_life import deterministic_ordinary_life_signature
+from .world_forge_play_blocks import BLOCK_ROLE
+from .world_forge_play_choices import CHOICE_ROLE
 from .world_forge_resource_dependencies import deterministic_resource_dependency_signature
 from .world_forge_route_effects import deterministic_route_effect_signature
 from .world_forge_spatial_routes import deterministic_spatial_route_signature
@@ -248,7 +250,7 @@ def generate_deterministic_profile_topic(
         for definition in definitions:
             required = bool(definition.get("required", False))
             role = str(definition.get("semantic_role") or "").strip()
-            if not required and role in _OPTIONAL_CAUSAL_REFERENCE_ROLES:
+            if not required and (role in _OPTIONAL_CAUSAL_REFERENCE_ROLES or role in (BLOCK_ROLE, CHOICE_ROLE)):
                 continue
             value = _value_for_field(
                 definition, name=name, anchor=anchor, index=index, known=known,

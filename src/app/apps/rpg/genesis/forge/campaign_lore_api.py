@@ -250,6 +250,7 @@ def _category(document: Mapping[str, Any]) -> str:
         "magic_technology": "World Lore",
         "hero_system": "World Lore",
         "pantheon": "World Lore",
+        "creeds": "World Lore",
         "cultures": "World Lore",
         "regions": "Regions",
         "places": "Locations",

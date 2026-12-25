@@ -1,6 +1,7 @@
 """World Forge's creeds and cultures (belief-and-culture.md, section 13): the ``cultures`` stage may write a closed
-``culture`` block on a culture it forges, the "Creeds and Beliefs" stage (``pantheon``) a closed ``creed`` block on a
-faith, and publication gathers them into the world's ``belief`` block, keeping only what the world can hold.
+``culture`` block on a culture it forges, the "Creeds and Beliefs" stage (``pantheon``, a genre profile's ``creeds``) a
+closed ``creed`` block on a faith, and publication gathers them into the world's ``belief`` block,
+keeping only what the world can hold.
 
 The blocks are proposals. ``culture_contract`` and ``creed_contract`` are what the two stages are told they may write;
 ``forged_belief`` cleans them against the forged canon before release, deterministically: closed fields keep only

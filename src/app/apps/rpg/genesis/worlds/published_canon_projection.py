@@ -5,6 +5,7 @@ import re
 from copy import deepcopy
 from typing import Any, Mapping
 
+from app.apps.rpg.genesis.forge.world_forge_play_choices import CHOICE_ROLE
 from app.apps.rpg.rules.contracts import public_canon
 from app.apps.rpg.foundation.safe_values import clean_text
 
@@ -36,6 +37,12 @@ _OF_FIGHTS = frozenset({"moves", "tactics", "size", "reach", "pace", "fights_by"
 _OF_NATURE = frozenset({"grounds", "follows", "away_season", "away_terrain", "tame", "diet", "large", "price_meals", "bred"})
 
 
+# The same of a person in a compiled canon, whose entities are shown whole.
+_OF_A_PERSON = frozenset({"recruitable", "personal_story", "ties", "trades", "owes", "moves"})
+_COMPILED = frozenset({"documents", "entities", "facts", "relationships", "retrieval_cards", "indexes",
+                       "generation_provenance"})
+
+
 def _mapping(value: Any) -> dict[str, Any]:
     return dict(value) if isinstance(value, Mapping) else {}
 
@@ -48,6 +55,27 @@ def _without_powers(value: Any) -> Any:
     if isinstance(value, Mapping):
         return {key: _without_powers(row) for key, row in value.items() if key not in _LEARNED_IN_PLAY}
     return [_without_powers(row) for row in value] if isinstance(value, (list, tuple)) else value
+
+
+def _without_choices(bible: dict[str, Any]) -> dict[str, Any]:
+    """A compiled canon without what World Forge asked its entities for play's sake: the compiler makes a fact, a card
+    and a link of every field, and whom somebody can't stand or owes would be there for anyone to look up."""
+    gone = {str(row.get("id")) for row in _rows(bible.get("facts")) if row.get("semantic_role") == CHOICE_ROLE}
+    gone |= {str(row.get("id")) for row in _rows(bible.get("relationships")) if row.get("kind") == CHOICE_ROLE}
+    if not gone:
+        return bible
+    gone |= {str(row.get("id")) for row in _rows(bible.get("retrieval_cards")) if str(row.get("fact_id")) in gone}
+
+    def kept(value: Any) -> Any:
+        if isinstance(value, Mapping):
+            return {key: kept(row) for key, row in value.items()
+                    if key not in gone and not (isinstance(row, str) and row in gone)}
+        if isinstance(value, (list, tuple)):
+            return [kept(row) for row in value
+                    if str(row.get("id") if isinstance(row, Mapping) else row) not in gone]
+        return value
+
+    return {key: kept(value) if key in _COMPILED else value for key, value in bible.items()}
 
 
 def _asks_who(way: Any) -> bool:
@@ -146,10 +174,11 @@ def project_published_canon(
         # Its people, places and things are the author's as a structured canon's are: without the mark, each newcomer
         # got a built-in dossier over their own entry, and a place added after the lore a settlement's history.
         bible["entities"] = {
-            entity_id: {**entity, "canon_source": AUTHORED_CANON} if isinstance(entity, Mapping) else entity
+            entity_id: {**{key: value for key, value in entity.items() if key not in _OF_A_PERSON},
+                        "canon_source": AUTHORED_CANON} if isinstance(entity, Mapping) else entity
             for entity_id, entity in _mapping(bible.get("entities")).items()
         }
-        return public_canon(bible)
+        return public_canon(_without_choices(bible))
 
     revision = int(bible["canon_revision"])
     pages: list[dict[str, Any]] = []

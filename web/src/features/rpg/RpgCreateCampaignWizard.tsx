@@ -275,7 +275,7 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
           background: request.background,
           primary_capability: request.primary_capability,
           secondary_capabilities: request.secondary_capabilities,
-          power_source: request.power_source,
+          ...(typeof request.path === 'string' && request.path ? { path: request.path } : {}),
           generated_class_name: request.generated_class_name,
           generated_class_summary: request.generated_class_summary,
           difficulty: request.difficulty,
@@ -388,6 +388,7 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
             genre: selectedWorld.genre.replace(/[_-]+/g, ' '),
             location: selectedLocationLabel,
             places: worldPlaceNames(detailQuery.data?.topics),
+            paths: detailQuery.data?.hero_paths,
             startingItems: startingItemChoices,
             creeds: creedChoicesFor(detailQuery.data?.revisions, selectedScenarioRevision?.world_revision,
               text(record(selectedScenarioRevision?.document).starting_location_id)

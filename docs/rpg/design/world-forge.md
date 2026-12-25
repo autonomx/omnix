@@ -129,6 +129,32 @@ A quick-depth Cyberpunk 2099 run on Haiku 5.5 at low effort, with steps 1 to 3 i
   and the draft fills the form unsaved; the author edits and saves it, or leaves it. A wizard run through the API
   still drafts and saves one, as before.
 
+## The systems built since, brought to the Forge (2026-12-24)
+
+Built on branch `rpg-forge-newgame`; not yet tried on a real model.
+
+- **The closed blocks reach the model.** A polity, a culture, a creed, illnesses and games were asked for in a part of
+  the request that the providers in use replace whole, and an answer that carried one was refused. They are now declared
+  fields of their topic, and the request carries each one's shape and rules (`world_forge_play_blocks.py`, one table for
+  both). A test reads the request a provider would send, not the contract it starts from
+  (`test_world_forge_play_fields.py`). The authoring prompt is `world-topic-authoring-prompt-v3`.
+- **People, places, regions, things and quests say how they play.** Optional flat fields the model picks from closed
+  lists or ids (`world_forge_play_choices.py`): a person's occupation, group they lead, creed and devotion, trade and
+  level, whether they heal, whom they are close to, at odds with, work beside or owe, whether they may join a hero,
+  their source of power and how they fight; a region's wild land; a place's being its region's capital, a site of some
+  kind, its land, whether it floods; a thing that hides a face, passes for a group's dress, or is food; a quest's place
+  in the story and whose it is. Publication makes play's own structures of them. A choice the world can't hold is left
+  out and told on the How It Plays page, never the entity.
+- **The play-section draft is part of publication (4c).** `forged_play_sections.py`: a generated world whose author has
+  saved no sections is published with what the lore gives for its sellers, routines, knowledge, pressures, brokers,
+  watch, news and trades. Creatures' and quests' drafted rows stay out: they would say less than the lore does. A
+  section the world could not be published with is left out, and the editor says so. Imported worlds are left alone.
+- **The readiness report has a row for each system built since (4a):** law, politics, belief, brokers, illnesses,
+  games, professions and travel.
+- **A new hero chooses one of the world's own paths** ([ability-trees.md](ability-trees.md)).
+
+Left: one full generation on a real model, which alone can say how well a model answers the new questions.
+
 ## Step 4: a forged world plays every system
 
 A world the library makes is lore: setting, places, groups, people, threats, quests, openings. Launch infers how it
@@ -146,7 +172,7 @@ A readiness report over a world's published revision, one row per system: **writ
 wrote it), **inferred** (launch derives it from the lore, as the play sections already say), or **missing** (the
 system has nothing to play). Rows: people and their profiles, companions who can join, sellers and prices, routines,
 knowledge, pressures, consequences (`fact_effects`), bestiary and habitats, quests and their steps, main story, ability
-tree, atlas, item descriptions; climates, laws and the watch, and looks once their branches merge. It extends the play
+tree, atlas; and since 2026-12-24 law, politics, belief, brokers, illnesses, games, professions and travel. It extends the play
 sections' `readiness` (`play_section_authoring.py`); the world editor's overview shows it, and the wizard shows it
 before launch. A world launches with rows missing: the report says what the player will not meet.
 
@@ -168,6 +194,9 @@ the Main story page's "Draft it from the lore" (2026-12-11, "What was left open"
 After publishing, `advance_wizard_world` runs, each as its own resumable step: the play-section draft (all nine
 sections, `fact_effects`, `group_members` and `budgets` included), so the author sees what launch would infer;
 companions (who can join, their personal stories, openness: party.md); then each merged branch's fields.
+
+Built 2026-12-24, inside publication and not as steps of the wizard, so a world made in the library has it too:
+"The systems built since" above. `fact_effects` and `budgets` are kept as written; nothing drafts them.
 
 ### 4d. The editor catches up
 

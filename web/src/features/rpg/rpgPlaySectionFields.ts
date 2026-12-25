@@ -1,5 +1,6 @@
 import type { RpgPlaySectionsDraft, RpgPlaySectionsReferences } from './api/rpgWorldPlaySectionsClient';
 import { BROKERS } from './rpgBrokerSectionFields';
+import { describeForgedNote } from './rpgForgedNotes';
 import { ILLNESS_ROWS, readIllnesses, writeIllnesses } from './rpgIllnessSectionFields';
 import { conductProblem } from './rpgConductSectionFields';
 import { describePlaceWorks } from './rpgPlaceWorksFields';
@@ -784,6 +785,8 @@ function describeWard(finding: string): string {
 
 /** What a release finding means, for the author: ``play_section_unknown_person:routines:npc:x`` and the like. */
 export function describeFinding(finding: string, name: NameOf): string {
+  const forged = describeForgedNote(finding, name);
+  if (forged) return forged;
   const profession = describeProfession(finding, name);
   if (profession) return profession;
   const leisure = describeLeisure(finding, name);

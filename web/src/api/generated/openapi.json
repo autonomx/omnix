@@ -34867,6 +34867,44 @@
         "title": "HelpBrought",
         "type": "object"
       },
+      "HelpGiven": {
+        "additionalProperties": false,
+        "description": "Food or a bed given to the hero by somebody close to them (improvements-after-vesper-9.md, 3): the day it was\ngiven, kept under who gave it; a bed's is the day its night began.",
+        "properties": {
+          "day": {
+            "minimum": -1,
+            "title": "Day",
+            "type": "integer"
+          },
+          "npc_id": {
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "help_given",
+            "default": "help_given",
+            "title": "Type",
+            "type": "string"
+          },
+          "what": {
+            "enum": [
+              "meal",
+              "bed"
+            ],
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "npc_id",
+          "what",
+          "day",
+          "type"
+        ],
+        "title": "HelpGiven",
+        "type": "object"
+      },
       "HelpSpent": {
         "additionalProperties": false,
         "description": "The help is used by a try, or gone without one.",
@@ -48972,6 +49010,16 @@
             "title": "Fatigue",
             "type": "integer"
           },
+          "food": {
+            "default": "",
+            "title": "Food",
+            "type": "string"
+          },
+          "food_id": {
+            "default": "",
+            "title": "Food Id",
+            "type": "string"
+          },
           "goods": {
             "default": "",
             "title": "Goods",
@@ -49000,7 +49048,9 @@
           "thirst",
           "fatigue",
           "by",
-          "goods"
+          "goods",
+          "food_id",
+          "food"
         ],
         "title": "NeedsChanged",
         "type": "object"
@@ -77007,6 +77057,43 @@
         "title": "RpgOverheardResponse",
         "type": "object"
       },
+      "RpgPathChoice": {
+        "description": "A path a new hero may start on (ability-trees.md): one of the tree's that the campaign will play.",
+        "properties": {
+          "capability": {
+            "title": "Capability",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "summary",
+          "capability",
+          "skills"
+        ],
+        "title": "RpgPathChoice",
+        "type": "object"
+      },
       "RpgPersonWhereabouts": {
         "properties": {
           "activity": {
@@ -81961,6 +82048,13 @@
             "title": "Generation Runs",
             "type": "array"
           },
+          "hero_paths": {
+            "items": {
+              "$ref": "#/components/schemas/RpgPathChoice"
+            },
+            "title": "Hero Paths",
+            "type": "array"
+          },
           "map_blueprints": {
             "items": {
               "$ref": "#/components/schemas/RpgMapBlueprintRevision"
@@ -85213,6 +85307,14 @@
               "knowledge",
               "pressures",
               "consequences",
+              "law",
+              "politics",
+              "belief",
+              "brokers",
+              "illnesses",
+              "games",
+              "professions",
+              "travel",
               "bestiary",
               "quests",
               "main_story",
@@ -96048,6 +96150,43 @@
         "title": "Suggestion",
         "type": "object"
       },
+      "SuppliesNoted": {
+        "additionalProperties": false,
+        "description": "The party was told how its food or its drink stands (party.md, 4): ``low``, ``gone``, or filled up past that\nagain, when the next word of it may come.",
+        "properties": {
+          "level": {
+            "default": "",
+            "enum": [
+              "",
+              "low",
+              "gone"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "need": {
+            "enum": [
+              "hunger",
+              "thirst"
+            ],
+            "title": "Need",
+            "type": "string"
+          },
+          "type": {
+            "const": "supplies_noted",
+            "default": "supplies_noted",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "need",
+          "type",
+          "level"
+        ],
+        "title": "SuppliesNoted",
+        "type": "object"
+      },
       "SupplyFact": {
         "additionalProperties": false,
         "properties": {
@@ -102466,6 +102605,7 @@
                   "held_returned": "#/components/schemas/HeldReturned",
                   "help_asked": "#/components/schemas/HelpAsked",
                   "help_brought": "#/components/schemas/HelpBrought",
+                  "help_given": "#/components/schemas/HelpGiven",
                   "help_spent": "#/components/schemas/HelpSpent",
                   "hero_found": "#/components/schemas/HeroFound",
                   "hero_hid": "#/components/schemas/HeroHid",
@@ -102707,6 +102847,7 @@
                   "strongbox_rolled": "#/components/schemas/StrongboxRolled",
                   "strongbox_taken": "#/components/schemas/StrongboxTaken",
                   "subject_closed": "#/components/schemas/SubjectClosed",
+                  "supplies_noted": "#/components/schemas/SuppliesNoted",
                   "taboo_broken": "#/components/schemas/TabooBroken",
                   "taken_for": "#/components/schemas/TakenFor",
                   "threat_answered": "#/components/schemas/ThreatAnswered",
@@ -102835,6 +102976,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/Foraged"
+                },
+                {
+                  "$ref": "#/components/schemas/SuppliesNoted"
                 },
                 {
                   "$ref": "#/components/schemas/WaterskinChanged"
@@ -103744,6 +103888,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/HomeLost"
+                },
+                {
+                  "$ref": "#/components/schemas/HelpGiven"
                 },
                 {
                   "$ref": "#/components/schemas/HouseholdOwed"

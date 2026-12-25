@@ -481,6 +481,16 @@ class RpgCreedChoice(TypedDict):
     held_at: list[str]  # the starts of this revision's openings that hold it, read as the launch reads them
 
 
+class RpgPathChoice(TypedDict):
+    """A path a new hero may start on (ability-trees.md): one of the tree's that the campaign will play."""
+
+    id: str
+    name: str
+    summary: str
+    capability: str
+    skills: list[str]  # its skills' names
+
+
 class RpgWorldRevision(TypedDict, total=False):
     revision: Required[float]
     document: Required[dict[str, Any]]
@@ -495,6 +505,7 @@ class RpgWorldSystemReadiness(TypedDict):
     """One game system in a published world: written by its author, inferred at launch, or missing."""
 
     system: Literal["people", "companions", "economy", "routines", "knowledge", "pressures", "consequences",
+                    "law", "politics", "belief", "brokers", "illnesses", "games", "professions", "travel",
                     "bestiary", "quests", "main_story", "ability_tree", "atlas"]
     source: Literal["written", "inferred", "missing"]
     written: NotRequired[int]
@@ -620,6 +631,7 @@ class RpgWorldDetailResponse(TypedDict, total=False):
     scenarios: Required[list[RpgScenarioSummary]]
     scenario_revisions: Required[dict[str, list[RpgScenarioRevision]]]
     generation_runs: Required[list[RpgWorldGenerationRun]]
+    hero_paths: NotRequired[list[RpgPathChoice]]  # the world's own tree's, or the generic tree's
 
 
 class RpgWorldCampaignSummary(TypedDict, total=False):

@@ -310,7 +310,8 @@ def generate_play_sections(revision: Any, *, start_location_id: str = "", genre:
                                                                                     or {}))}
     draft = {
         "economy": written["economy"] if "economy" in authored
-        else {"providers": [row.model_dump(mode="json", exclude_none=True) for row in _economy(canon, model)]},
+        else {**written["economy"],  # its own money, and what its settlements are to its trade
+              "providers": [row.model_dump(mode="json", exclude_none=True) for row in _economy(canon, model)]},
         "routines": written["routines"] if "routines" in authored
         else [row.model_dump(mode="json", exclude_none=True) for row in _routines(model)],
         "knowledge": written["knowledge"] if "knowledge" in authored
@@ -325,6 +326,7 @@ def generate_play_sections(revision: Any, *, start_location_id: str = "", genre:
     # the world's brokers of paid work as written; none written, World Forge drafts its genre's (Q-310)
     brokers, members = (written["brokers"], []) if written["brokers"] else _brokers(canon, model, genre)
     draft["brokers"] = brokers
+    draft["fact_effects"], draft["budgets"] = written["fact_effects"], written["budgets"]  # nothing drafts these
     draft["games"] = written["games"]  # as written, or as World Forge named them; none: dice (leisure.md, 2.1)
     draft["watch"] = written["watch"] if "watch" in authored else _watch(canon, model, revision, world or {"genre": genre})
     # who answers for which group as written (a broker's people among them), and the drafted broker's keeper

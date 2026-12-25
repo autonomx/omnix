@@ -130,6 +130,8 @@ def _character(entity: Mapping[str, Any]) -> dict[str, Any]:
         # And the debts between them (life-stories.md, 5).
         **{key: [dict(row) for row in entity[key] if isinstance(row, Mapping)] for key in ("ties", "trades", "owes")
            if isinstance(entity.get(key), list)},
+        # The creed they hold and how closely (belief-and-culture.md, 4).
+        **{key: held for key in ("creed", "devotion") if (held := clean_text(entity.get(key)))},
         **({"born": dict(entity["born"])} if isinstance(entity.get("born"), Mapping) else {}),
         # The powers they have or teach, how they stand to harm (powers.md, 4, 7 and 9), as the editor writes them, and
         # how they like to stand in a fight (fight-tactics.md, 6).
@@ -146,7 +148,9 @@ def _region(entity: Mapping[str, Any]) -> dict[str, Any]:
             # Its danger band, where World Forge wrote one (enemies.md, 7); region_play checks it.
             **({"danger": {"low": low, "high": high}} if isinstance(low, int) and isinstance(high, int) else {}),
             # The land round its places where no one lives (enemies.md, 1), for the outskirts an opening derives.
-            **({"wilds_terrain": wilds} if (wilds := clean_text(entity.get("wilds_terrain"))) else {})}
+            **({"wilds_terrain": wilds} if (wilds := clean_text(entity.get("wilds_terrain"))) else {}),
+            # The place it is ruled or traded from: the roads and the map set out from it.
+            **({"capital": capital} if (capital := clean_text(entity.get("capital"))) else {})}
 
 
 # What World Forge's threats choose from the game's closed lists (enemies.md, 14), as a creature row names them;
@@ -212,6 +216,8 @@ def _group(entity: Mapping[str, Any]) -> dict[str, Any]:
     # a group that is a polity keeps its block (politics.md, section 23)
     return {"id": clean_text(entity.get("id")), "name": clean_text(entity.get("name")),
             "summary": clean_text(entity.get("short_summary") or entity.get("description")),
+            # who leads it: the ruler of a polity whose block names none (rules/politics/polities.py)
+            **({"leader": leader} if (leader := clean_text(entity.get("leader"))) else {}),
             **({"polity": dict(entity["polity"])} if isinstance(entity.get("polity"), Mapping) else {})}
 
 

@@ -16,6 +16,9 @@ weapon's name, else swordsmanship. Nothing a world says reaches its hero's growt
 
 - At creation the hero chooses a **path** (a branch of the world's tree: a Vesper-9 netrunner, a fantasy world's
   hedge-witch, a pirate world's gunner). They start with that path's first abilities and a few skill ranks.
+  Both new-game forms list the paths of the chosen world's own tree, or of the generic tree a world without one
+  plays (since 2026-12-24; until then the wizard asked for a "Primary focus" and a "Power source", and launch guessed
+  a path from them). A launch that names a path the world lacks is refused (`hero_path_refused`).
 - Each level gives **points**. The player spends them when they like, on the tree screen or in words ("put a point
   in pistols", "learn Black Ice"). Unspent points wait; play is never blocked.
 - Points buy three things:
