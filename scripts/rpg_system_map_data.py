@@ -94,7 +94,8 @@ NODES = [
          "pictures, population, play sections, main story, growth tree), bundle transfer, community worlds and the "
          "player's own hero.",
          [W + "RpgWorld*", W + "rpgWorld*", W + "RpgCreateCampaignWizard.css", W + "publishedOpening*", W + "rpgCreateCampaignState*",
-          W + "rpgWizardDefaults*", W + "RpgCampaignCharacter*", W + "RpgCommunityWorlds*", W + "RpgSharedWorldAdoptDialog.tsx",
+          W + "rpgWizardDefaults*", W + "RpgCampaignCharacter*", W + "useRpgHeroForm.ts", W + "useRpgCampaignCreation.ts",
+          W + "RpgCommunityWorlds*", W + "RpgSharedWorldAdoptDialog.tsx",
           W + "rpgSharedWorld.ts", W + "RpgStarterBubblePromotionPanel*", W + "RpgAddWorldEntity*", W + "RpgEntityPlayFields*",
           W + "RpgPlaySectionForm.tsx", W + "rpgPlaySectionFields.ts"],
          key_files=[W + "RpgWorldAuthoringWorkspace.tsx", W + "RpgWorldGenerationPanel.tsx", W + "RpgCampaignCharacterStep.tsx",

@@ -243,6 +243,8 @@
         "web/src/features/rpg/rpgCreateCampaignState*",
         "web/src/features/rpg/rpgWizardDefaults*",
         "web/src/features/rpg/RpgCampaignCharacter*",
+        "web/src/features/rpg/useRpgHeroForm.ts",
+        "web/src/features/rpg/useRpgCampaignCreation.ts",
         "web/src/features/rpg/RpgCommunityWorlds*",
         "web/src/features/rpg/RpgSharedWorldAdoptDialog.tsx",
         "web/src/features/rpg/rpgSharedWorld.ts",
@@ -6706,8 +6708,10 @@
     "web/src/features/rpg/rpgWizardDefaults*": "web_forge",
     "web/src/features/rpg/rpgWorld*": "web_forge",
     "web/src/features/rpg/sceneArt/": "web_opening",
+    "web/src/features/rpg/useRpgCampaignCreation.ts": "web_forge",
     "web/src/features/rpg/useRpgChatter.ts": "web_chatter",
     "web/src/features/rpg/useRpgHermesAssist.ts": "web_gm",
+    "web/src/features/rpg/useRpgHeroForm.ts": "web_forge",
     "web/src/features/rpg/useRpgResumeAfterAway.ts": "web_turn",
     "web/src/features/rpg/useRpgTakes.ts": "web_turn"
   }
