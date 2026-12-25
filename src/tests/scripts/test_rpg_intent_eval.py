@@ -192,3 +192,11 @@ def test_a_scenes_people_are_stood_where_the_corpus_has_them() -> None:
     assert session["simulation_state"]["present_npc_state"] == {
         "location_id": "docks", "present_npc_ids": ["ent:actors:juno", "npc:kade"]}
     assert session["runtime_state"]["current_scene"]["present_npc_ids"] == ["ent:actors:juno", "npc:kade"]
+
+
+def test_each_correction_is_reported_by_the_lines_it_changed_and_those_read_right():
+    records = {"a": {"corrections": ["worth_asked", "words_to_ids"], "correct": {"family": True}},
+               "b": {"corrections": ["worth_asked"], "correct": {"family": False}},
+               "c": {"correct": {"family": True}}}
+    assert intent.corrections(records) == {"worth_asked": {"lines": 2, "family_right": 1},
+                                           "words_to_ids": {"lines": 1, "family_right": 1}}

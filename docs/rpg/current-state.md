@@ -1225,9 +1225,14 @@ a campaign's own map definitions, the spoken-audio cache).
   abilities per calling, and the level budget table. Fight-length targets are measured, not yet held.
 - **The model reads every typed line; cards are commands** (EV-9, built 2026-10-29). The command grammar is out of
   the engine (it is the scripted model's reader in tests); every typed line goes to the intent call, whose reading
-  carries typed slots; no rule reads the player's words; every offered choice is a card. Speech takes two calls, the
+  carries typed slots; no rule reads the player's words (the intent reader's own corrections do, beside the model's
+  reading, each by name); every offered choice is a card. Speech takes two calls, the
   reply written beside the intent call in a conversation under way. With no model, only the cards work. Its
   model-dependent gates (idiom set, slots, M2, F1) are not yet run.
+- **One narrator** (2026-12-25, branch `rpg-arch-cleanup`, Q-1100). A turn's prose has one implementation,
+  `narration/narrative_engine`; the older one is deleted, and a queued `rpg.narration` job completes as retired. World
+  Forge checks authorship with the signed check only (Q-1101). The proposals still open are in
+  `docs/architecture/RPG_ARCHITECTURE_REVIEW_2026-12-25.md`.
 - **Steps judged by what was meant** (EV-3, built with EV-9). The reading names the step a line answers; code accepts
   it when the speaker and the open step fit. Its held-out gate is not yet run.
 - **People who act on their goals** (EV-4, built 2026-10-30). Goals hold beats the daily tick advances, seeded

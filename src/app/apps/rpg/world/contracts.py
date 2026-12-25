@@ -14,20 +14,15 @@ from typing import Any
 ConversationLineWriter = Callable[
     [dict[str, Any], str, dict[str, Any], dict[str, Any], list[dict[str, Any]]], Any
 ]
-# (session_id, simulation_state, runtime_state) -> a result whose
-# ``runtime_state`` replaces the tick's runtime state when present.
-ConversationTickObserver = Callable[[str, dict[str, Any], dict[str, Any]], dict[str, Any]]
 
 
 @dataclass(frozen=True, slots=True)
 class ConversationHooks:
-    """The conversation tick's calls into narration and the session.
+    """The conversation tick's calls into narration.
 
     ``write_line`` writes an NPC conversation line with the language model when
     the settings ask for it (narration); without it the tick uses a template
-    line. ``after_tick`` queues the ambient narration of a session's latest
-    conversation (session); it is presentation only and never fails the tick.
+    line.
     """
 
     write_line: ConversationLineWriter | None = None
-    after_tick: ConversationTickObserver | None = None

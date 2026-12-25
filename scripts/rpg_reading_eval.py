@@ -20,6 +20,7 @@ waiting (``level``). The readings go to RPG's route (``--model``, ``--effort``).
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import copy
 from datetime import date
 import json
@@ -135,7 +136,7 @@ def run(set_name: str, model: str, effort: str, limit: int) -> dict[str, Any]:
                    "family": reading.family, "target_id": reading.target_id,
                    "second_target_id": reading.second_target_id, "reason": reading.reason,
                    "slots": reading.slots.model_dump(mode="json", exclude_defaults=True)},
-               "question": decided.question}
+               "question": decided.question, "corrections": list(decided.corrections)}
         if set_name == "slots":
             row.update(slot=item["slot"], expect=item["expect"], right=slot_right(item, reading))
         else:
@@ -184,6 +185,8 @@ def main() -> None:
     result = {"schema_version": 1, "measurement": f"RPG reading: the {args.set} set", "measured_on": date.today().isoformat(),
               "set": str(SETS[args.set].relative_to(ROOT)), "provider": played["provider"],
               "model_calls": played["model_calls"], "elapsed_s": round(time.perf_counter() - started, 1), **summary,
+              # The corrections that changed a line, by how many they changed (session/turn/intent_corrections.py).
+              "corrections": dict(Counter(name for row in played["rows"] for name in row["corrections"]).most_common()),
               "failed": [row for row in played["rows"] if (row.get("right") is False) or
                          (args.set == "steps" and row["read_step"] != row["step"])],
               "rows": played["rows"]}

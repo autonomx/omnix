@@ -213,10 +213,11 @@ NODES = [
          "a question, or two close readings; valid_readings drops what names nothing in the scene, save a home of the "
          "hero's own and a held passage gone on with, rejoined or given up. read_with_model then mends a reading that "
          "misses what the line plainly names (a quest of the log, several things taken at once, a question put to no "
-         "one that the world answers); the words are only ever read beside the model's reading, never instead of it. "
+         "one that the world answers); the words are only ever read beside the model's reading, never instead of it. Each "
+         "correction has a name (intent_corrections.py), and the log and the evals say which of them changed a line. "
          "With no model, only the cards run (storyteller unavailable).",
          [T + "intent.py", T + "intent_prompt.py", T + "intent_scene.py", T + "intent_quests.py", T + "intent_lists.py",
-          T + "intent_asked.py", T + "scene.py"],
+          T + "intent_asked.py", T + "intent_corrections.py", T + "scene.py"],
          key_files=[T + "intent.py", T + "intent_prompt.py", T + "intent_scene.py", T + "scene.py", A + "rules/intent/reading.py"],
          invariants=["Model output is a proposal; the planner decides what a reading means."],
          tests=["src/tests/unit/rpg/test_turn_intent.py", "src/tests/unit/rpg/test_turn_intent_lines.py",
@@ -262,13 +263,13 @@ NODES = [
          "Steps 8-10: after the commit, the narrative engine presents the committed outcome (replay hydrated, "
          "presented, delivery opened, production checks, shadow report); with the stream it runs on a daemon thread "
          "beside the request and never saves the campaign. Also the fixed narration of a question back or a refusal, "
-         "and rpg.narration jobs for deferred and ambient narration. Another take of the latest turn (narration_takes) is "
+         "and the retired rpg.narration job, which completes one still queued without narrating. Another take of the latest turn (narration_takes) is "
          "written from the first telling's kept request and evidence, checked as any narration, and shown if chosen "
          "until the next turn's commit fixes the choice; it makes no proposal and changes no canonical row. "
          "narration_facts.py gathers what the campaign knows that a telling is written from and checked against.",
          [A + "session/committed_narration.py", A + "session/narrative_engine_bridge.py", A + "session/turn_presenter.py",
-          A + "session/deferred_narration_guard.py", A + "session/narration_jobs.py", A + "session/narration_queue_runtime.py",
-          A + "session/narration_trace.py", A + "session/narration_worker.py", A + "session/jobs/narration_job.py",
+          A + "session/deferred_narration_guard.py", A + "session/narration_queue_runtime.py",
+          A + "session/narration_trace.py", A + "session/jobs/narration_job.py",
           A + "session/narration_takes.py", A + "session/first_telling.py", A + "session/narration_facts.py"],
          key_files=[A + "session/committed_narration.py", A + "session/narrative_engine_bridge.py", A + "session/turn_presenter.py",
                     A + "session/narration_takes.py"],
@@ -362,8 +363,8 @@ NODES = [
          docs=["docs/rpg/design/designed-voices.md"]),
     node("session_support", "Session support", "session",
          "The rest of the session context: read-only ability and item details with model-written prose, ability "
-         "coverage telemetry, the world conversation hooks (ConversationHooks, R-3), and older action and companion "
-         "runtimes the ambient narration still reaches.",
+         "coverage telemetry, the world conversation hook (ConversationHooks, R-3), and older action "
+         "runtimes.",
          [A + "session/"], key_files=[A + "session/ability_detail.py", A + "session/item_detail.py", A + "session/conversation_hooks.py",
                                       A + "session/ability_coverage.py"],
          docs=["docs/rpg/design/item-descriptions.md"]),
@@ -490,12 +491,11 @@ NODES = [
                     A + "narration/game_master/story_call.py", A + "narration/game_master/arc_call.py",
                     A + "narration/game_master/panel.py", A + "narration/game_master/chronicle_digest.py"],
          tests=["src/tests/unit/rpg/test_game_master.py"], docs=["docs/rpg/design/game-master-directions.md"]),
-    node("narrator_support", "Older narrator stack", "narration",
-         "The older narration stack: response generation, the AI world-scene narrator and grounding validators, the "
-         "runtime dialogue state, the campaign journal runtime, prompt profiles and runtime narration fallbacks. "
-         "Reached by ambient narration and world conversations, not by a turn's prose.",
-         [A + "narration/"], key_files=[A + "narration/response_generation/production_pipeline.py",
-                                        A + "narration/ai/world_scene_narrator.py", A + "narration/runtime/dialogue_runtime.py",
+    node("narrator_support", "Narration support", "narration",
+         "The rest of the narration context: the model's lines for world conversations (ai/conversation_gateway.py) and "
+         "the older mind of an NPC in the world tick (ai/llm_mind), the runtime dialogue state and the campaign journal "
+         "runtime. None of it writes a turn's prose: the older narrator that did was deleted (Q-1100).",
+         [A + "narration/"], key_files=[A + "narration/ai/conversation_gateway.py", A + "narration/runtime/dialogue_runtime.py",
                                         A + "narration/campaign_journal_runtime.py"]),
     # ---- world
     node("maps", "Maps & grids", "world",
@@ -530,9 +530,9 @@ NODES = [
                                     A + "world/world_graph.py", A + "world/travel_graph.py", A + "world/contracts.py"]),
     node("social", "People & conversations", "world",
          "The world's people among themselves: conversations between people (beats, pivots, scheduler, world "
-         "signals), rumours, reputation, alliances and betrayal, a person's biography and evolution, population units, "
-         "memory recall.",
-         [A + "world/social/", A + "world/conversation_settings.py", A + "world/memory/", A + "world/npc_biography_registry.py",
+         "signals), rumours, reputation, alliances and betrayal, a person's biography and evolution, population "
+         "units.",
+         [A + "world/social/", A + "world/conversation_settings.py", A + "world/npc_biography_registry.py",
           A + "world/npc_evolution_state.py", A + "world/population_unit.py"],
          key_files=[A + "world/social/conversation_engine.py", A + "world/population_unit.py"]),
     node("looks", "Looks", "world",
@@ -730,7 +730,6 @@ EDGE_ROWS = [
     ("campaign_store", "state", "uses", "typed sections; upcasters"),
     ("committed_narration", "narrative_engine", "calls", "present_authoritative_turn, delivery, replay"),
     ("committed_narration", "presentation", "calls", "build_visible_response"),
-    ("committed_narration", "narrator_support", "calls", "ambient narration (narration_jobs)"),
     ("campaign_creation", "world_library", "calls", "builtin_worlds: launch_starter, launch_preset"),
     ("off_turn_jobs", "postgres", "sql", "job rows (create_job_once)"),
     ("off_turn_jobs", "campaign_store", "calls", "load_session_from_postgres"),

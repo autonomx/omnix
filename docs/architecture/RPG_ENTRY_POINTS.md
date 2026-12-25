@@ -233,7 +233,7 @@ All of these write world tables or the world library and sharing state, never a 
 | Job kind | Module | Writes | Concurrency | Turn kind or exemption |
 |---|---|---|---|---|
 | `rpg.turn` | `edge/api/turn_job.py` | The turn, through the turn route's steps (`submit_rpg_turn`, keyed `job:<id>`); a job with no campaign fails | Submission policy (`_rpg_submission_policy`), `submission_id`; campaign revision at commit | `player_text` (the job form of the turn route) |
-| `rpg.narration` | `session/narration_jobs.py`, `session/jobs/narration_job.py` | Finished narration into `runtime_state.narration_artifacts` by `save_runtime_session`: an out-of-turn revision with no turn row (`narration_jobs.py:153`) | Loaded revision | Pipeline steps 8–10: finalize inserts the narrative response and marks the delivery final, with no campaign save (§4.1) |
+| `rpg.narration` | `session/jobs/narration_job.py` | Nothing. Every job retires: one still in the queue completes as `retired`, with no narration and no campaign save (Q-1100) | None | Exemption, retired. A turn's prose is written by pipeline steps 8–10 (§4.1) |
 | `rpg.scene_lore` | `genesis/forge/scene_lore_job.py`, `runtime_lore_store.enrich_scene_lore` | Model calls, then `omnix_rpg_campaign_bibles` (newcomers' dossiers, new canon revision) | Bible `expected_revision` under lock | Exemption, canon follow-up (§4.1 step 11); writes canon only |
 | `rpg.report.last10` | `session/jobs/last10_report.py` | The job's own output (a report over recent turns) | None | Exemption, read-only |
 | `rpg.campaign_genesis.generate` | `genesis/forge/async_coordinator.py` (background worker `rpg_campaign_genesis`) | Generated canon, then the campaign document by `sessions.save` (the session materialized from the World Forge), creation progress | Job id per campaign | Exemption, campaign creation (before the first turn) |
@@ -274,4 +274,4 @@ All of these write world tables or the world library and sharing state, never a 
   (the schema upcast has no route).
 - Out-of-turn campaign document saves reachable from routes or jobs today: loadout, map actions, lore (three routes,
   projection save), rename, delete (SQL), the compatibility multi-action route, the local dialogue fixture,
-  `rpg.narration`, `rpg.campaign_genesis.generate` and `rpg.campaign_world.expand`.
+  `rpg.campaign_genesis.generate` and `rpg.campaign_world.expand`.

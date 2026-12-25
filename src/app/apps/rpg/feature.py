@@ -109,7 +109,7 @@ FEATURE = FeatureModule(
             submission_policy=_rpg_submission_policy,
         ),
         JobHandlerSpec(
-            # Deferred narration (WP-5.6); the jobs system owns its claims and retries.
+            # Retired: nothing queues it; one left in the queue by an earlier release completes doing nothing.
             type="rpg.narration",
             run=recorded(narration_job.run_rpg_narration_job),
             failure_code="rpg_narration_failed",

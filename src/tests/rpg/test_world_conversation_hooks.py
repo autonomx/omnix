@@ -1,11 +1,10 @@
-"""The world conversation tick calls narration and the session only through its hooks (R-3)."""
+"""The world conversation tick calls narration only through its hook (R-3)."""
 from __future__ import annotations
 
 from typing import Any
 
 from app.apps.rpg.session.conversation_hooks import SESSION_CONVERSATION_HOOKS
-from app.apps.rpg.world.contracts import ConversationHooks
-from app.apps.rpg.world.social.conversation_engine import build_next_conversation_line, run_conversation_tick
+from app.apps.rpg.world.social.conversation_engine import build_next_conversation_line
 
 CONVERSATION = {"conversation_id": "conv-1", "participants": ["npc_a", "npc_b"], "turn_count": 0}
 
@@ -47,24 +46,5 @@ def test_without_a_writer_or_the_setting_the_line_comes_from_a_template() -> Non
         assert line["source"] == "template"
 
 
-def test_the_tick_reports_to_the_session_hook_and_survives_its_failure() -> None:
-    seen = []
-
-    def after_tick(session_id, simulation_state, runtime_state):
-        seen.append(session_id)
-        return {"runtime_state": {**runtime_state, "ambient_queued": True}}
-
-    runtime_state: dict[str, Any] = {"session_id": "session-1"}
-    run_conversation_tick({}, runtime_state, 3, ConversationHooks(after_tick=after_tick))
-    assert seen == ["session-1"]
-    assert runtime_state["ambient_queued"] is True
-
-    def failing(*args):
-        raise RuntimeError("narration queue down")
-
-    run_conversation_tick({}, {"session_id": "session-1"}, 4, ConversationHooks(after_tick=failing))
-
-
-def test_the_session_supplies_narration_and_ambient_queueing() -> None:
+def test_the_session_supplies_the_line_writer() -> None:
     assert SESSION_CONVERSATION_HOOKS.write_line is not None
-    assert SESSION_CONVERSATION_HOOKS.after_tick is not None

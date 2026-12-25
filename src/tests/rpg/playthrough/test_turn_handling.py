@@ -133,8 +133,8 @@ def test_an_earlier_narration_finishing_meanwhile_moves_no_revision(launch, worl
     play = launch(world)
     play.turn("look around")
     revision = play.revision()
-    # What a deferred narration job does when it finishes (session/narration_jobs.py): it stores the
-    # finished narration in the campaign's runtime state and saves the session.
+    # What a narration job of an earlier release did when it finished: it stored the
+    # finished narration in the campaign's runtime state and saved the session.
     session = load_session_from_postgres(play.session_id)
     artifact = {"turn_id": "turn:1", "narration": "Done.", "artifact_type": "turn_narration"}
     session["runtime_state"].setdefault("narration_artifacts", []).append(artifact)

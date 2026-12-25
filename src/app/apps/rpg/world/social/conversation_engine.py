@@ -438,22 +438,6 @@ def run_conversation_tick(
     trim_conversation_state(simulation_state)
     trim_beats_state(simulation_state)
 
-    session_id = _safe_str(runtime_state.get("session_id")).strip()
-    if session_id and hooks.after_tick is not None:
-        try:
-            ambient_result = hooks.after_tick(
-                session_id,
-                simulation_state,
-                runtime_state,
-            )
-            updated_runtime_state = _safe_dict(ambient_result.get("runtime_state"))
-            if updated_runtime_state:
-                runtime_state.clear()
-                runtime_state.update(updated_runtime_state)
-        except Exception:
-            # Ambient narration is presentation-only; never fail the authoritative tick.
-            logger.debug("suppressed error in %s", "run_conversation_tick", exc_info=True)
-
     return simulation_state
 
 

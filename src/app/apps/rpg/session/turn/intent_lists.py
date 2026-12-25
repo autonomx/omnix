@@ -12,6 +12,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.economy.wares import copper
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
+from app.apps.rpg.session.turn.intent_prompt import TRUSTED
 
 _LISTS = re.compile(r",|&|\b(?:and|both|as well|along with|together with)\b", re.IGNORECASE)
 _BY_PRICE = re.compile(r"\b(?:cheapest|least expensive|(?P<dear>dearest|priciest|most expensive))\b", re.IGNORECASE)
@@ -68,4 +69,24 @@ def weapon_first(readings: list[IntentCandidate], text: str, simulation: Mapping
     return [replace(first, family="equip", target_id=named[0], target_kind="item", second_target_id=None, slots=ReadingSlots())]
 
 
-__all__ = ["all_at_once", "by_price", "weapon_first"]
+_FED = frozenset({"buy", "provision"})  # the readings a line of eating and drinking comes back as
+
+
+def fed_first(readings: list[IntentCandidate], text: str) -> list[IntentCandidate]:
+    """"I eat a meal and drink some water" is two acts, not a choice of one: "Do you mean 'I buy a plain meal' or 'I
+    look for food or water'?" was asked of it. A turn does one thing, so the first is done."""
+    first = readings[0] if readings else None
+    if first is None or first.asks or len(readings) < 2 or not _EATS_AND_DRINKS.search(text) or first.confidence < TRUSTED:
+        return readings
+    if {row.family for row in readings if row.confidence >= TRUSTED} <= _FED:
+        return readings[:1]
+    return readings
+
+
+_EATS_AND_DRINKS = re.compile(
+    r"\b(?:eat|food|meal|bite|bread|breakfast|lunch|dinner|supper|hungry)\b.*\b(?:and|then|with)\b.*\b(?:drinks?|water|jug|beer|tea|ale)\b"
+    r"|\b(?:drinks?|water|jug|beer|tea|ale)\b.*\b(?:and|then|with)\b.*\b(?:eat|food|meal|bite|bread|breakfast|lunch|dinner|supper)\b",
+    re.IGNORECASE | re.DOTALL)
+
+
+__all__ = ["all_at_once", "by_price", "fed_first", "weapon_first"]

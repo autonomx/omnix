@@ -5,10 +5,7 @@ from copy import deepcopy
 import pytest
 
 from app.apps.rpg.genesis.worlds.generation_authorship import AuthorshipValidationError
-from app.apps.rpg.genesis.worlds.generation_authorship_runtime import (
-    attach_server_llm_authorship,
-    build_generation_artifact,
-)
+from app.apps.rpg.genesis.worlds.generation_authorship_runtime import build_generation_artifact
 from app.apps.rpg.genesis.worlds.generation_authorship_signing import (
     attach_signed_llm_authorship,
     harden_and_sign_generation_artifact,
@@ -147,24 +144,18 @@ def test_signed_round_trip_and_exact_hash_validation() -> None:
 
 
 def test_self_consistent_unsigned_candidate_is_rejected() -> None:
-    candidate = _candidate()
-    artifact = build_generation_artifact(
-        candidate,
-        run_id="run:forged",
-        job_id="job:forged",
-        topic_id="places",
-        provider=candidate["provenance"],
-    )
-    forged = attach_server_llm_authorship(candidate, artifact)
+    # Every hash and origin agrees; only the server's signatures are not there.
+    forged = _signed()
+    authorship = forged["provenance"]["authorship"]
+    del authorship["server_signature"]
+    for artifact in authorship["generation_artifacts"].values():
+        del artifact["server_signature"]
     report = validate_signed_authorship(forged)
     assert report["publishable"] is False
-    assert any(
-        row["code"] in {
-            "server_authorship_signature_invalid",
-            "generation_artifact_signature_invalid",
-        }
-        for row in report["blocked_paths"]
-    )
+    assert {row["code"] for row in report["blocked_paths"]} == {
+        "server_authorship_signature_invalid",
+        "generation_artifact_signature_invalid",
+    }
 
 
 def test_provider_or_client_authorship_is_stripped_before_attestation() -> None:

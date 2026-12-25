@@ -59,159 +59,6 @@
       "rule": "AL015"
     },
     {
-      "count": 9,
-      "fingerprint": "copper",
-      "lines": [
-        16,
-        16,
-        16,
-        56,
-        57,
-        60,
-        97,
-        101,
-        122
-      ],
-      "path": "src/app/apps/rpg/narration/ai/grounding_patterns.py",
-      "rule": "AL022"
-    },
-    {
-      "count": 10,
-      "fingerprint": "gold",
-      "lines": [
-        16,
-        16,
-        16,
-        56,
-        57,
-        60,
-        97,
-        101,
-        121,
-        122
-      ],
-      "path": "src/app/apps/rpg/narration/ai/grounding_patterns.py",
-      "rule": "AL022"
-    },
-    {
-      "count": 9,
-      "fingerprint": "silver",
-      "lines": [
-        16,
-        16,
-        16,
-        56,
-        57,
-        60,
-        97,
-        101,
-        122
-      ],
-      "path": "src/app/apps/rpg/narration/ai/grounding_patterns.py",
-      "rule": "AL022"
-    },
-    {
-      "count": 1,
-      "fingerprint": "gold",
-      "lines": [
-        14
-      ],
-      "path": "src/app/apps/rpg/narration/ai/grounding_soft_audit.py",
-      "rule": "AL022"
-    },
-    {
-      "count": 1,
-      "fingerprint": "copper",
-      "lines": [
-        572
-      ],
-      "path": "src/app/apps/rpg/narration/ai/world_scene_narrator_dialogue_grounding.py",
-      "rule": "AL022"
-    },
-    {
-      "count": 1,
-      "fingerprint": "gold",
-      "lines": [
-        568
-      ],
-      "path": "src/app/apps/rpg/narration/ai/world_scene_narrator_dialogue_grounding.py",
-      "rule": "AL022"
-    },
-    {
-      "count": 2,
-      "fingerprint": "silver",
-      "lines": [
-        236,
-        570
-      ],
-      "path": "src/app/apps/rpg/narration/ai/world_scene_narrator_dialogue_grounding.py",
-      "rule": "AL022"
-    },
-    {
-      "count": 2,
-      "fingerprint": "gold",
-      "lines": [
-        59,
-        59
-      ],
-      "path": "src/app/apps/rpg/narration/ai/world_scene_narrator_prompts.py",
-      "rule": "AL022"
-    },
-    {
-      "count": 1,
-      "fingerprint": "copper",
-      "lines": [
-        486
-      ],
-      "path": "src/app/apps/rpg/narration/ai/world_scene_narrator_service_grounding.py",
-      "rule": "AL022"
-    },
-    {
-      "count": 1,
-      "fingerprint": "gold",
-      "lines": [
-        486
-      ],
-      "path": "src/app/apps/rpg/narration/ai/world_scene_narrator_service_grounding.py",
-      "rule": "AL022"
-    },
-    {
-      "count": 1,
-      "fingerprint": "silver",
-      "lines": [
-        486
-      ],
-      "path": "src/app/apps/rpg/narration/ai/world_scene_narrator_service_grounding.py",
-      "rule": "AL022"
-    },
-    {
-      "count": 1,
-      "fingerprint": "copper",
-      "lines": [
-        101
-      ],
-      "path": "src/app/apps/rpg/narration/ai/world_scene_narrator_text.py",
-      "rule": "AL022"
-    },
-    {
-      "count": 1,
-      "fingerprint": "gold",
-      "lines": [
-        101
-      ],
-      "path": "src/app/apps/rpg/narration/ai/world_scene_narrator_text.py",
-      "rule": "AL022"
-    },
-    {
-      "count": 1,
-      "fingerprint": "silver",
-      "lines": [
-        101
-      ],
-      "path": "src/app/apps/rpg/narration/ai/world_scene_narrator_text.py",
-      "rule": "AL022"
-    },
-    {
       "count": 2,
       "fingerprint": "gold",
       "lines": [
@@ -246,7 +93,7 @@
       "fingerprint": "copper",
       "lines": [
         35,
-        110
+        111
       ],
       "path": "src/app/apps/rpg/narration/game_master/story_call.py",
       "rule": "AL022"
@@ -309,21 +156,10 @@
       "rule": "AL022"
     },
     {
-      "count": 3,
-      "fingerprint": "gold",
-      "lines": [
-        618,
-        618,
-        618
-      ],
-      "path": "src/app/apps/rpg/narration/runtime_narration_legacy.py",
-      "rule": "AL022"
-    },
-    {
       "count": 1,
       "fingerprint": "copper",
       "lines": [
-        687
+        692
       ],
       "path": "src/app/apps/rpg/rules/arc/acts.py",
       "rule": "AL022"
@@ -332,7 +168,7 @@
       "count": 1,
       "fingerprint": "silver",
       "lines": [
-        41
+        43
       ],
       "path": "src/app/apps/rpg/rules/interactions/gear_properties.py",
       "rule": "AL022"
@@ -341,8 +177,8 @@
       "count": 2,
       "fingerprint": "copper",
       "lines": [
-        148,
-        231
+        155,
+        240
       ],
       "path": "src/app/apps/rpg/rules/inventions.py",
       "rule": "AL022"
@@ -351,7 +187,7 @@
       "count": 1,
       "fingerprint": "copper",
       "lines": [
-        499
+        510
       ],
       "path": "src/app/apps/rpg/rules/player/tree.py",
       "rule": "AL022"
@@ -360,8 +196,8 @@
       "count": 2,
       "fingerprint": "copper",
       "lines": [
-        328,
-        795
+        329,
+        800
       ],
       "path": "src/app/apps/rpg/rules/quest/story_package.py",
       "rule": "AL022"

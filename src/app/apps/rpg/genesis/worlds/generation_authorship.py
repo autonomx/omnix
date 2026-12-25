@@ -1,11 +1,9 @@
-"""Trusted authorship and field-level origin checks for World Forge content."""
+"""Who wrote a World Forge string, and which strings are lore; the check itself is generation_authorship_signing.py."""
 from __future__ import annotations
 
 import hashlib
 import json
 import sys
-from collections import Counter
-from copy import deepcopy
 from enum import Enum
 from typing import Any, Iterable, Mapping, Sequence
 
@@ -30,11 +28,6 @@ class AuthorshipClass(StrEnum):
     DETERMINISTIC_FALLBACK = "deterministic_fallback"
 
 
-_ALLOWED_LORE_CLASSES = {
-    AuthorshipClass.LLM_AUTHORED.value,
-    AuthorshipClass.HUMAN_AUTHORED.value,
-    AuthorshipClass.HUMAN_EDITED_LLM.value,
-}
 _STRUCTURAL_KEYS = {
     "id",
     "entity_id",
@@ -124,11 +117,6 @@ _EXPLICIT_LORE_KEYS = {
     "behaviour",
     "behavior",
     "distinction",
-}
-_BLOCKED_MARKERS = {
-    "deterministic_fallback",
-    "deterministic_profile_fixture_v1",
-    "deterministic_world_forge_v1",
 }
 
 
@@ -236,244 +224,10 @@ def lore_string_leaves(value: Mapping[str, Any]) -> tuple[dict[str, str], ...]:
     return tuple(rows)
 
 
-def _payload_without_authorship(value: Mapping[str, Any]) -> dict[str, Any]:
-    payload = deepcopy(dict(value))
-    provenance = payload.get("provenance")
-    if isinstance(provenance, Mapping):
-        normalized = deepcopy(dict(provenance))
-        normalized.pop("authorship", None)
-        payload["provenance"] = normalized
-    return payload
-
-
-def _artifact_without_hash(value: Mapping[str, Any]) -> dict[str, Any]:
-    artifact = deepcopy(dict(value))
-    artifact.pop("artifact_hash", None)
-    return artifact
-
-
-def _origin_entry(
-    row: Mapping[str, str],
-    *,
-    authorship_class: str,
-    artifact_id: str = "",
-    event_id: str = "",
-    parent_origin: Mapping[str, Any] | None = None,
-) -> dict[str, Any]:
-    entry: dict[str, Any] = {
-        "path": str(row["path"]),
-        "authorship_class": authorship_class,
-        "generation_artifact_id": artifact_id,
-        "human_edit_event_id": event_id,
-        "source_json_pointer": str(row["path"]),
-        "content_hash": str(row["content_hash"]),
-    }
-    if parent_origin:
-        entry["parent_origin"] = {
-            "authorship_class": str(parent_origin.get("authorship_class") or ""),
-            "generation_artifact_id": str(parent_origin.get("generation_artifact_id") or ""),
-            "human_edit_event_id": str(parent_origin.get("human_edit_event_id") or ""),
-            "content_hash": str(parent_origin.get("content_hash") or ""),
-        }
-    return entry
-
-
-def attach_llm_authorship(
-    candidate: Mapping[str, Any],
-    artifact: Mapping[str, Any],
-) -> dict[str, Any]:
-    payload = _payload_without_authorship(candidate)
-    artifact_id = str(artifact.get("generation_artifact_id") or "")
-    ledger = [
-        _origin_entry(
-            row,
-            authorship_class=AuthorshipClass.LLM_AUTHORED.value,
-            artifact_id=artifact_id,
-        )
-        for row in lore_string_leaves(payload)
-    ]
-    provenance = dict(payload.get("provenance") or {})
-    provenance["authorship"] = {
-        "schema_version": "rpg_world_field_origin_ledger_v1",
-        "authorship_class": AuthorshipClass.LLM_AUTHORED.value,
-        "generation_artifact_id": artifact_id,
-        "origin_ledger": ledger,
-    }
-    payload["provenance"] = provenance
-    return payload
-
-
-def attach_human_authorship(
-    candidate: Mapping[str, Any],
-    *,
-    event_id: str,
-    prior_candidate: Mapping[str, Any] | None = None,
-    edited_llm: bool = False,
-) -> dict[str, Any]:
-    """Attach human origin while retaining unchanged trusted origins where possible."""
-
-    payload = _payload_without_authorship(candidate)
-    prior = dict(prior_candidate or {})
-    prior_authorship = dict(dict(prior.get("provenance") or {}).get("authorship") or {})
-    prior_ledger = {
-        str(row.get("path") or ""): dict(row)
-        for row in prior_authorship.get("origin_ledger") or ()
-        if isinstance(row, Mapping)
-    }
-    human_class = (
-        AuthorshipClass.HUMAN_EDITED_LLM.value
-        if edited_llm
-        else AuthorshipClass.HUMAN_AUTHORED.value
-    )
-    ledger: list[dict[str, Any]] = []
-    for row in lore_string_leaves(payload):
-        previous = prior_ledger.get(str(row["path"]))
-        if previous and str(previous.get("content_hash") or "") == str(row["content_hash"]):
-            ledger.append(previous)
-            continue
-        ledger.append(
-            _origin_entry(
-                row,
-                authorship_class=human_class,
-                event_id=event_id,
-                parent_origin=previous,
-            )
-        )
-    provenance = dict(payload.get("provenance") or {})
-    provenance["authorship"] = {
-        "schema_version": "rpg_world_field_origin_ledger_v1",
-        "authorship_class": human_class,
-        "human_edit_event_id": event_id,
-        "origin_ledger": ledger,
-    }
-    payload["provenance"] = provenance
-    return payload
-
-
-def _blocked_marker_rows(value: Any, path: str = "") -> list[dict[str, str]]:
-    blocked: list[dict[str, str]] = []
-    if isinstance(value, Mapping):
-        for key, item in value.items():
-            child = f"{path}/{_pointer_segment(key)}"
-            key_text = str(key)
-            if key_text in {"quality_enriched", "generated_from_legacy", "presentation_derived_from_structured_facts"} and item is True:
-                blocked.append({"path": child, "code": key_text})
-            elif key_text == "used_llm" and item is False:
-                blocked.append({"path": child, "code": "used_llm_false"})
-            elif key_text == "generator" and str(item) in _BLOCKED_MARKERS:
-                blocked.append({"path": child, "code": str(item)})
-            blocked.extend(_blocked_marker_rows(item, child))
-    elif isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray)):
-        for index, item in enumerate(value):
-            blocked.extend(_blocked_marker_rows(item, f"{path}/{index}"))
-    return blocked
-
-
-def validate_publishable_authorship(
-    candidate: Mapping[str, Any],
-    *,
-    server_artifact: Mapping[str, Any] | None = None,
-) -> dict[str, Any]:
-    """Validate every lore string against a server artifact or explicit human event."""
-
-    payload = dict(candidate)
-    provenance = dict(payload.get("provenance") or {})
-    authorship = dict(provenance.get("authorship") or {})
-    ledger = {
-        str(row.get("path") or ""): dict(row)
-        for row in authorship.get("origin_ledger") or ()
-        if isinstance(row, Mapping)
-    }
-    artifact = dict(server_artifact or {})
-    artifact_id = str(artifact.get("generation_artifact_id") or "")
-    blockers: list[dict[str, Any]] = list(_blocked_marker_rows(payload))
-
-    if artifact:
-        expected_artifact_hash = content_hash(_artifact_without_hash(artifact))
-        if str(artifact.get("artifact_hash") or "") != expected_artifact_hash:
-            blockers.append({"path": "/provenance/authorship", "code": "generation_artifact_hash_mismatch"})
-        expected_payload_hash = content_hash(_payload_without_authorship(payload))
-        if str(artifact.get("parsed_payload_hash") or "") != expected_payload_hash:
-            blockers.append({"path": "/", "code": "generation_artifact_payload_hash_mismatch"})
-        if not str(artifact.get("provider") or "") or not str(artifact.get("model") or ""):
-            blockers.append({"path": "/provenance/authorship", "code": "generation_artifact_provider_or_model_missing"})
-        if str(artifact.get("authorship_class") or "") != AuthorshipClass.LLM_AUTHORED.value:
-            blockers.append({"path": "/provenance/authorship", "code": "generation_artifact_not_llm_authored"})
-
-    leaves = lore_string_leaves(payload)
-    for row in leaves:
-        path = str(row["path"])
-        origin = ledger.get(path)
-        if origin is None:
-            blockers.append({"path": path, "code": "trusted_authorship_missing"})
-            continue
-        if str(origin.get("content_hash") or "") != str(row["content_hash"]):
-            blockers.append({"path": path, "code": "origin_content_hash_mismatch"})
-            continue
-        authorship_class = str(origin.get("authorship_class") or "")
-        if authorship_class not in _ALLOWED_LORE_CLASSES:
-            blockers.append({"path": path, "code": "authorship_class_not_publishable", "authorship_class": authorship_class})
-            continue
-        if authorship_class == AuthorshipClass.LLM_AUTHORED.value:
-            if not artifact_id:
-                blockers.append({"path": path, "code": "server_generation_artifact_missing"})
-            elif str(origin.get("generation_artifact_id") or "") != artifact_id:
-                blockers.append({"path": path, "code": "origin_artifact_mismatch"})
-        elif not str(origin.get("human_edit_event_id") or ""):
-            blockers.append({"path": path, "code": "human_authorship_event_missing"})
-
-    unique: dict[tuple[str, str], dict[str, Any]] = {}
-    for blocker in blockers:
-        unique[(str(blocker.get("path") or ""), str(blocker.get("code") or ""))] = blocker
-    ordered = [unique[key] for key in sorted(unique)]
-    return {
-        "schema_version": "rpg_world_publishable_authorship_report_v1",
-        "publishable": not ordered,
-        "lore_string_count": len(leaves),
-        "origin_count": len(ledger),
-        "generation_artifact_id": artifact_id,
-        "blocked_paths": ordered,
-    }
-
-
-def prove_structural_repair_non_authoring(
-    before: Mapping[str, Any],
-    after: Mapping[str, Any],
-) -> dict[str, Any]:
-    """Prove structural repair preserved the multiset of authored string values."""
-
-    before_values = Counter(row["value"] for row in lore_string_leaves(before))
-    after_values = Counter(row["value"] for row in lore_string_leaves(after))
-    added = list((after_values - before_values).elements())
-    removed = list((before_values - after_values).elements())
-    report = {
-        "schema_version": "rpg_world_structural_repair_proof_v1",
-        "non_authoring": not added and not removed,
-        "added_string_hashes": sorted(string_hash(value) for value in added),
-        "removed_string_hashes": sorted(string_hash(value) for value in removed),
-    }
-    if not report["non_authoring"]:
-        raise AuthorshipValidationError(
-            {
-                "schema_version": "rpg_world_publishable_authorship_report_v1",
-                "publishable": False,
-                "blocked_paths": [
-                    {"path": "/", "code": "structural_repair_changed_lore_strings"}
-                ],
-                "structural_repair": report,
-            }
-        )
-    return report
-
-
 __all__ = [
     "AuthorshipClass",
     "AuthorshipValidationError",
-    "attach_human_authorship",
-    "attach_llm_authorship",
     "content_hash",
     "lore_string_leaves",
-    "prove_structural_repair_non_authoring",
     "string_hash",
-    "validate_publishable_authorship",
 ]

@@ -89,7 +89,7 @@ The place and the people present go to the narrator as **source material**, and 
 scene in its own words. Claims are checked **by subject** (it may say the Undertone is a nightclub in a pump
 chamber, in any words) rather than by wording. Secrets stay out of the prompt, as now (owner decision Q-12).
 
-- Where: the narrative engine's writer and claim ledger (`narration/narrative_engine/`, `response_generation/`).
+- Where: the narrative engine's writer and claim ledger (`narration/narrative_engine/`).
 - Owner question: the claim check is part of a settled decision (narration is checked against what happened). This
   keeps the check and loosens only how a claim is matched. Confirm before building.
 - Proof: the look narration at the Undertone does not repeat the lore's sentences; an invented fact is still refused.

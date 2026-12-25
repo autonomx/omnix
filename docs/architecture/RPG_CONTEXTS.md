@@ -119,8 +119,8 @@ of change, each checked against a simulation of AL017 before it was made:
   runtime and the LLM orchestration state to `narration`).
 - **Ports**, in a context's `contracts` module, where a lower context has to
   call a higher one. `world.contracts.ConversationHooks`: the world
-  conversation tick asks for model-written lines and ambient narration, and
-  the session supplies them (`session/conversation_hooks.py`).
+  conversation tick asks for model-written lines, and the session supplies
+  them (`session/conversation_hooks.py`).
   `genesis.contracts.CampaignSessions`: the World Forge loads, saves, archives
   and creates campaign sessions through the store its callers pass
   (`SessionCampaignSessions` in `session/service.py`), as it already received its database and

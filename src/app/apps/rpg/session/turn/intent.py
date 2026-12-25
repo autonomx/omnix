@@ -1,6 +1,6 @@
 """Step 2 (evolution roadmap EV-9; RQ-3.2): the intent call reads every typed line.
 
-No code reads the player's words. One structured call returns ranked readings, each a family the pipeline runs and
+One structured call returns ranked readings, each a family the pipeline runs and
 what in the scene it is aimed at, with the typed slots the rules need (how many, how long, how to rest, the topics a
 line asks a person about, the quest step it answers, and the rest of ``rules/intent/reading.ReadingSlots``); or, when
 the line is unclear, the one question to ask. The planner keeps only what it can carry out: a family it runs, a target
@@ -9,6 +9,9 @@ slot is dropped, never guessed). The best reading is planned; when two stay clos
 none is left, the line is asked about and no time passes (``unplayed.not_read``); an attempt no rule covers is a reading of its
 own (``attempt``), and a second act in the line is marked beside them (``second_act.py``). With no model, or none in time,
 there is no reading, and only the cards the game offers run (RQ-8.8).
+
+Code looks at the player's words too, but only beside the model's reading: it mends one that misses what the line
+plainly says. Each such correction has a name (``intent_corrections.py``), and a line says which of them changed it.
 """
 from __future__ import annotations
 
@@ -16,7 +19,7 @@ import json
 import logging
 import re
 import textwrap
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any, Mapping
 
 from pydantic import ValidationError
@@ -38,9 +41,10 @@ from app.apps.rpg.session.turn.naming import (
 from app.apps.rpg.session.turn.intent_asked import (
     asked_of_no_one, care_asked, companion_health, fee_asked, named_care, no_such_place, on_the_way, own_care,
     remedy_held, said_to_them, slept_rough, standing)
+from app.apps.rpg.session.turn.intent_corrections import Corrections, named as with_names
 from app.apps.rpg.session.turn.intent_deals import as_named, of_seller, swap, wanted_unsold
 from app.apps.rpg.session.turn.intent_help import help_asked
-from app.apps.rpg.session.turn.intent_lists import all_at_once, by_price, weapon_first
+from app.apps.rpg.session.turn.intent_lists import all_at_once, by_price, fed_first, weapon_first
 from app.apps.rpg.session.turn.intent_prompt import (
     CHECK_KINDS, FAMILIES, TRUSTED, _CHECK_SAID, _HOLDS, _ORDERS_MEAN, _PLANS_PROMPT, _PROMPT, _SAID_TO,
 )
@@ -96,6 +100,7 @@ class ModelReading:
     missing: str = ""  # the family of a reading whose target isn't in the scene: what isn't there is named; "ask": a question
     then: IntentCandidate | None = None  # a second act the line has, which this turn doesn't do (second_act.py)
     then_said: str = ""  # and its words
+    corrections: tuple[str, ...] = field(default=(), compare=False)  # what made it other than the model read it (intent_corrections.py)
 
 
 def _broken(raw: str) -> bool:
@@ -430,26 +435,6 @@ def beside_already(readings: list[IntentCandidate], simulation: Mapping[str, Any
     return [replace(kept[0], confidence=sure), *kept[1:]]
 
 
-_FED = frozenset({"buy", "provision"})  # the readings a line of eating and drinking comes back as
-
-
-def fed_first(readings: list[IntentCandidate], text: str) -> list[IntentCandidate]:
-    """"I eat a meal and drink some water" is two acts, not a choice of one: "Do you mean 'I buy a plain meal' or 'I
-    look for food or water'?" was asked of it. A turn does one thing, so the first is done."""
-    first = readings[0] if readings else None
-    if first is None or first.asks or len(readings) < 2 or not _EATS_AND_DRINKS.search(text) or first.confidence < TRUSTED:
-        return readings
-    if {row.family for row in readings if row.confidence >= TRUSTED} <= _FED:
-        return readings[:1]
-    return readings
-
-
-_EATS_AND_DRINKS = re.compile(
-    r"\b(?:eat|food|meal|bite|bread|breakfast|lunch|dinner|supper|hungry)\b.*\b(?:and|then|with)\b.*\b(?:drinks?|water|jug|beer|tea|ale)\b"
-    r"|\b(?:drinks?|water|jug|beer|tea|ale)\b.*\b(?:and|then|with)\b.*\b(?:eat|food|meal|bite|bread|breakfast|lunch|dinner|supper)\b",
-    re.IGNORECASE | re.DOTALL)
-
-
 def decide(readings: list[IntentCandidate]) -> ModelReading:
     """The reading to plan; two close, different readings to ask between; or nothing (the line is asked about)."""
     trusted = [reading for reading in readings if reading.confidence >= TRUSTED]
@@ -516,12 +501,16 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
     from app.apps.rpg.session.turn.second_act import with_second
 
     answers: list[str] = []
-    return with_second(_read(document, scene, text, answers), "".join(answers), scene, text, places_to_hold(document),
-                       _d(_sections.simulation_state_of(document)))
+    fix = Corrections()
+    first = _read(document, scene, text, answers, fix)
+    decided = with_second(first, "".join(answers), scene, text, places_to_hold(document), _d(_sections.simulation_state_of(document)))
+    fix((decided.reading, decided.between), "second_act", was=(first.reading, first.between))
+    return with_names(decided, fix, document, scene, "".join(answers))
 
 
-def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: list[str]) -> ModelReading:
-    """The reading decided on; the model's answer itself is left in ``answers``."""
+def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: list[str], fix: Corrections) -> ModelReading:
+    """The reading decided on; the model's answer itself is left in ``answers``, and the name of each correction made
+    to it in ``fix``: a correction added here is named there."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
     from app.apps.rpg.rules.party.members import active_members
     from app.apps.rpg.rules.party.orders import ORDERS
@@ -547,7 +536,6 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
                **({"PLACES": places} if places else {}),
                **({"LEVEL_CHOICES": choices} if choices else {}),
                **({"CHOICE_NAMES": called} if (called := choice_names(document, choices)) else {}), **({"HERO": held} if held else {}),
-               **({"PLACES": places} if places else {}),
                **({"fighting": foes} if foes else {}),
                **({"UNDER_WAY": " ".join(met)} if (met := under_way(simulation)) else {}),
                **({"talking_with": scene.focus_id} if scene.focus_id else {}),
@@ -571,29 +559,31 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
             and any(_words(name) == _words(text).removeprefix("i ") for name in entity.names)}
     if len(used) == 1 and rows and _s(rows[0].get("family")) == "talk":
         # "I talk to the Moth", an ability of the hero's own, was said to the archivist standing by.
-        rows = [{"family": "ability", "target_id": used.pop(), "confidence": TRUSTED + CLOSE}]
+        rows = fix([{"family": "ability", "target_id": used.pop(), "confidence": TRUSTED + CLOSE}], "ability_not_talk", was=rows)
     if rows and _s(rows[0].get("family")) == "ability" and (own := named_by_itself(document, text)):  # a perk: no act
-        return ModelReading(reading=IntentCandidate(family="ability", target_id=own, target_kind="ability",
-                                                    confidence=TRUSTED + CLOSE, reason="model_reading"))
-    readings = valid_readings([_with_ids(row, scene, text) if _s(row.get("target_id")) not in (choices or []) else row
-                               for row in rows], scene, choices=choices, places=places)
+        return fix(ModelReading(reading=IntentCandidate(family="ability", target_id=own, target_kind="ability",
+                                                        confidence=TRUSTED + CLOSE, reason="model_reading")), "perk_by_name")
+    readings = valid_readings(fix([_with_ids(row, scene, text) if _s(row.get("target_id")) not in (choices or []) else row
+                                   for row in rows], "words_to_ids", was=rows), scene, choices=choices, places=places)
     if managed := quest_managed(simulation, text):
-        return ModelReading(reading=managed)
-    readings = [reported(with_matters(row, scene.entity(row.target_id or ""), text), scene, simulation)
-                for row in beside_already(own_care(scene, readings, text), simulation)]
+        return fix(ModelReading(reading=managed), "quest_managed")
+    readings = fix(own_care(scene, readings, text), "own_care", was=readings)
+    readings = fix(beside_already(readings, simulation), "beside_already", was=readings)
+    readings = fix([with_matters(row, scene.entity(row.target_id or ""), text) for row in readings], "their_matters", was=readings)
+    readings = fix([reported(row, scene, simulation) for row in readings], "job_reported", was=readings)
     if not readings and _RAISES.match(text.strip()) and _choice_named(document, choices, text):
         # "I raise my constitution" was read, unsure, as an ability of no name, and ten minutes went on nothing.
-        readings = [IntentCandidate(family="grow", confidence=TRUSTED, reason="model_reading")]
+        readings = fix([IntentCandidate(family="grow", confidence=TRUSTED, reason="model_reading")], "growth_raised")
     if not readings and _PAYS_THEM.match(text) and not _named_here(scene, text) and _toll_asked(simulation):
         # "I pay their 6 credits", said to the band that asks them, was asked back: whom did the hero mean, and for what?
-        readings = [IntentCandidate(family="wayside", confidence=TRUSTED + CLOSE, reason="model_reading",
-                                    slots=ReadingSlots(wayside="pay"))]
+        readings = fix([IntentCandidate(family="wayside", confidence=TRUSTED + CLOSE, reason="model_reading",
+                                        slots=ReadingSlots(wayside="pay"))], "toll_paid")
     if readings and readings[0].family == "grow" and not readings[0].asks and (
             several := _each_named(document, [*choices, *_all_growth(document)], text)):
         # Several named in one line were asked back about ("Do you mean 'learn black ice' or 'spend a point'?"): each in turn.
         each = readings[0].slots.quantity if re.search(r"\beach\b", text, re.I) else None
-        readings = [replace(readings[0], confidence=max(TRUSTED + CLOSE, readings[0].confidence),
-                            slots=readings[0].slots.model_copy(update={"choice": several, "quantity": each}))]
+        readings = fix([replace(readings[0], confidence=max(TRUSTED + CLOSE, readings[0].confidence),
+                                slots=readings[0].slots.model_copy(update={"choice": several, "quantity": each}))], "each_growth_named", was=readings)
     elif readings and readings[0].family == "grow" and not readings[0].asks and (
             named := _choice_named(document, choices, text) or _choice_named(document, _all_growth(document), text)):
         taught = f"learn:{named.partition(':')[2]}"
@@ -601,19 +591,20 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
             named = taught  # learned of the one here who teaches it, for coin: points are spent on it after
         # What the line names is what is meant, however sure the reading was of it: "learn Forensic Overlay" was read
         # as the Forensics skill, unsure, and told as an attempt that came to nothing.
-        readings[0] = replace(readings[0], confidence=max(TRUSTED + CLOSE, readings[0].confidence),
-                              slots=readings[0].slots.model_copy(update={"choice": named}))
+        readings[0] = fix(replace(readings[0], confidence=max(TRUSTED + CLOSE, readings[0].confidence),
+                                  slots=readings[0].slots.model_copy(update={"choice": named})), "growth_named", was=readings[0])
         readings = readings[:1] + [row for row in readings[1:] if row.family != "grow" or row.slots.choice]
     if readings and readings[0].family == "grow" and not (readings[0].asks or readings[0].slots.choice) and (
             "respec" in (choices or [])) and _UNLEARNS.search(text) and _AGREES.search(text):
         # "Do it, Oren. Retrain me, I'll pay" had the terms said over again: what is agreed to is done.
-        readings[0] = replace(readings[0], confidence=max(TRUSTED + CLOSE, readings[0].confidence),
-                              slots=readings[0].slots.model_copy(update={"choice": "respec"}))
+        readings[0] = fix(replace(readings[0], confidence=max(TRUSTED + CLOSE, readings[0].confidence),
+                                  slots=readings[0].slots.model_copy(update={"choice": "respec"})), "respec_agreed", was=readings[0])
     growing = bool(readings) and readings[0].family == "grow" and not readings[0].asks
     asked = next((who for who in (_s(rows[0].get("target_id")), scene.focus_id or "") if (one := scene.entity(who) if who else None)
                   is not None and one.kind == "person" and one.here), "") if growing else ""
     if growing and asked and readings[0].slots.choice and not readings[0].second_target_id:
-        readings[0] = replace(readings[0], second_target_id=asked)  # the one it is asked of does it, and names the price
+        # The one it is asked of does it, and names the price.
+        readings[0] = fix(replace(readings[0], second_target_id=asked), "growth_asked_of_them")
     teacher = _s(rows[0].get("target_id")) if growing and not readings[0].slots.choice else ""
     if teacher and teacher == asked and _LEARNS.search(text):
         # "I pay Tamsin Rho and learn it" named no power: said to her, she counted sixty credits nobody had paid.
@@ -623,21 +614,21 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
         lessons = [replace(readings[0], confidence=TRUSTED + CLOSE, slots=ReadingSlots(choice=choice)) for choice in choices or []
                    if choice.startswith("learn:") and choice.partition(":")[2] in theirs]
         if len(lessons) == 1:
-            return ModelReading(reading=lessons[0])
+            return fix(ModelReading(reading=lessons[0]), "lesson_here")
         if lessons:
-            return ModelReading(between=tuple(lessons[:3]))
+            return fix(ModelReading(between=tuple(lessons[:3])), "lesson_here")
     if teacher and teacher == asked:
         # "Oren, I want you to take my skills apart so I can learn them again" named no choice, and was told as an
         # attempt that came to nothing: what is asked of someone here is theirs to answer, with what they charge.
-        readings[0] = replace(readings[0], family="talk", target_id=teacher, target_kind="person", asks=True, slots=ReadingSlots(
-            topics=(SERVICE + "respec",) if _UNLEARNS.search(text) else ()))
+        readings[0] = fix(replace(readings[0], family="talk", target_id=teacher, target_kind="person", asks=True, slots=ReadingSlots(
+                topics=(SERVICE + "respec",) if _UNLEARNS.search(text) else ())), "teacher_asked")
     if readings and readings[0].family == "party" and readings[0].slots.kin == "home" and (whom := readings[0].target_id):
         from app.apps.rpg.foundation.state.kinship import HERO, current_partner
 
         if current_partner(simulation, HERO) != whom:
             # "I eat with my mother at home", read as making a home, was told the hero has none to make: only a
             # partner's home is made the hero's; with anyone else it is time spent with them.
-            readings[0] = replace(readings[0], family="talk", slots=ReadingSlots())
+            readings[0] = fix(replace(readings[0], family="talk", slots=ReadingSlots()), "home_not_a_partner")
     if rows and _s(rows[0].get("family")) == "pay" and not rows[0].get("asks") and not (
             readings and readings[0].confidence >= TRUSTED):
         # "I pay Static the three credits I still owe them" was read, unsure, as someone else's ask, and told as an
@@ -649,21 +640,21 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
                 and _named_in(entity, said) and owes(simulation, entity.entity_id)]
         if len(owed) == 1:
             money = _s(_d(rows[0].get("slots")).get("money"))
-            readings = [IntentCandidate(family="lend", target_id=owed[0], target_kind="person", confidence=TRUSTED,
-                                        reason="model_reading", slots=ReadingSlots(finance="repay", money=money[:60]))]
+            readings = fix([IntentCandidate(family="lend", target_id=owed[0], target_kind="person", confidence=TRUSTED,
+                                            reason="model_reading", slots=ReadingSlots(finance="repay", money=money[:60]))], "debt_repaid")
     if readings and readings[0].family == "status" and not readings[0].slots.status:
         # "What can I get to eat here for a few credits?" was read as a question about four dishes by their ids, and
         # told the hero's health and pack: goods on sale here, asked about, are told as what is sold.
         from app.apps.rpg.rules.economy.trade import sold_kinds
 
         if kinds := sold_kinds(simulation, (_s(topic) for topic in _l(_d(rows[0].get("slots")).get("topics")))):
-            readings[0] = replace(readings[0], slots=readings[0].slots.model_copy(update={"status": kinds}))
+            readings[0] = fix(replace(readings[0], slots=readings[0].slots.model_copy(update={"status": kinds})), "goods_on_sale")
     if readings and readings[0].family == "work":
         # "I work four hours for the medicine makers" was worked for the brewers: the reading has no word for whom.
         from app.apps.rpg.rules.economy.livelihood import workplace_said
 
         if group := workplace_said(text):
-            readings[0] = replace(readings[0], slots=readings[0].slots.model_copy(update={"choice": f"workplace:{group}"}))
+            readings[0] = fix(replace(readings[0], slots=readings[0].slots.model_copy(update={"choice": f"workplace:{group}"})), "workplace_said", was=readings[0])
     if readings or question:
         attach_outcome("accepted")
     else:
@@ -675,18 +666,18 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
     if len(readings) > 1 and all(reading.family == "status" for reading in readings):
         # "What do I owe and what do I own?" asks two things of the hero at once: both are told, not the surer one.
         topics = tuple(dict.fromkeys(topic for reading in readings for topic in reading.slots.status))
-        readings = [replace(readings[0], confidence=max(TRUSTED + CLOSE, readings[0].confidence),
-                            slots=readings[0].slots.model_copy(update={"status": topics}))]
+        readings = fix([replace(readings[0], confidence=max(TRUSTED + CLOSE, readings[0].confidence),
+                                slots=readings[0].slots.model_copy(update={"status": topics}))], "several_statuses")
     # The line asks when its best reading does: a lower one that would do the deed is not done either.
     line_asks = bool(readings) and readings[0].asks
     if line_asks and (first := readings[0]).family == "grow" and not first.slots.choice and first.target_id not in here:
         # "What could I learn now?" asks where the hero stands, of no one: a guide beside them answered it as talk.
         # Asked by name of someone elsewhere ("What can you teach me, Static?"), it is no question about the hero.
         if away := _called(scene, text, here=False) if not _called(scene, text) else "":
-            return ModelReading(reading=IntentCandidate(family="look", target_id=away, target_kind="person",
-                                                        confidence=TRUSTED, reason="model_reading"))
-        return ModelReading(reading=IntentCandidate(family="status", confidence=first.confidence, reason=first.reason,
-                                                    asks=True, slots=ReadingSlots(status=("skills", "progress"))))
+            return fix(ModelReading(reading=IntentCandidate(family="look", target_id=away, target_kind="person",
+                                                            confidence=TRUSTED, reason="model_reading")), "learning_from_someone_away")
+        return fix(ModelReading(reading=IntentCandidate(family="status", confidence=first.confidence, reason=first.reason,
+                                                        asks=True, slots=ReadingSlots(status=("skills", "progress")))), "what_can_be_learned")
     if line_asks and (kind := readings[0].slots.choice.partition(":")[0]) in {"install", "remove", "respec", "learn"}:
         # "Could I take back what I have learned?", asked of the one who does it, was answered that nobody does: they
         # are told what they charge and how long it takes (rules/player/services, rules/powers/learning).
@@ -697,46 +688,46 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
         hearer = next((who for who in (named, _called(scene, text), scene.focus_id, people[0] if len(people) == 1 else "")
                        if who and who in people), "")
         if hearer:
-            return ModelReading(reading=IntentCandidate(
-                family="talk", target_id=hearer, target_kind="person", confidence=max(TRUSTED, readings[0].confidence),
-                reason="model_reading", asks=True,
-                slots=ReadingSlots(topics=(TOPIC + choice.removeprefix("learn:") if kind == "learn" else SERVICE + choice,))))
+            return fix(ModelReading(reading=IntentCandidate(
+                    family="talk", target_id=hearer, target_kind="person", confidence=max(TRUSTED, readings[0].confidence),
+                    reason="model_reading", asks=True,
+                    slots=ReadingSlots(topics=(TOPIC + choice.removeprefix("learn:") if kind == "learn" else SERVICE + choice,)))), "service_asked")
     if line_asks and readings[0].family == "ride" and not _called(scene, text):
         # "How do I get my bike back?", of a bike left across the city, was played as a search of the pack: the status
         # says where each ride stands.
-        return ModelReading(reading=IntentCandidate(family="status", confidence=readings[0].confidence,
-                                                    reason=readings[0].reason, asks=True,
-                                                    slots=ReadingSlots(status=("inventory",))))
+        return fix(ModelReading(reading=IntentCandidate(family="status", confidence=readings[0].confidence,
+                                                        reason=readings[0].reason, asks=True,
+                                                        slots=ReadingSlots(status=("inventory",)))), "ride_asked")
     if line_asks and readings[0].family == "work" and not _called(scene, text):
         # "What work could I do here for pay?" was played as an attempt that came to nothing: the rule says who takes
         # on hands here today, for how long and at what wage; asking works no hours.
-        return ModelReading(reading=IntentCandidate(family="work", confidence=max(TRUSTED, readings[0].confidence),
-                                                    reason="work_asked", asks=True))
+        return fix(ModelReading(reading=IntentCandidate(family="work", confidence=max(TRUSTED, readings[0].confidence),
+                                                        reason="work_asked", asks=True)), "work_asked")
     if line_asks and readings[0].family == "craft" and not _called(scene, text):
         # "What can I make here?" is the rule's to answer, with the goods each takes; a refused craft makes nothing.
-        return ModelReading(reading=IntentCandidate(family="craft", confidence=readings[0].confidence,
-                                                    reason=readings[0].reason, asks=True))
+        return fix(ModelReading(reading=IntentCandidate(family="craft", confidence=readings[0].confidence,
+                                                        reason=readings[0].reason, asks=True)), "craft_asked")
     if readings and not line_asks and readings[0].slots.status == ("doings",) and _LISTENS.search(text):
         # "I listen in on what they are saying" was told what the hero had found out so far: it is a try at hearing.
-        readings[0] = replace(readings[0], family="check", reason="check:notice", confidence=max(TRUSTED, readings[0].confidence),
-                              slots=ReadingSlots())
+        readings[0] = fix(replace(readings[0], family="check", reason="check:notice", confidence=max(TRUSTED, readings[0].confidence),
+                                  slots=ReadingSlots()), "listens")
     if readings and readings[0].reason == "check:notice" and _LISTENS.search(text):
         # "I listen in on what Ilse and Teodor are talking about" was a try at noticing nothing in particular, though
         # the two had something under way: it is the same move as listening closer from the card (undertakings.md, 8).
         from app.apps.rpg.rules.undertakings.moves import listen_choice
 
         if heard := listen_choice(simulation, _named_here(scene, text)):
-            return ModelReading(reading=replace(readings[0], family="undertaking", target_id=heard, target_kind="",
-                                                confidence=max(TRUSTED, readings[0].confidence)))
+            return fix(ModelReading(reading=replace(readings[0], family="undertaking", target_id=heard, target_kind="",
+                                                    confidence=max(TRUSTED, readings[0].confidence))), "listens_to_plans")
     if any(row.family == "talk" and row.slots.manner == "flirting" for row in readings):
         # "Mother, it's good to see you. Sit with me a while?" was read as flirting: warmth to the hero's own blood or
         # guardian is never that, however it is worded.
         from app.apps.rpg.rules.family.kin import kin_of
 
         kin_by = {who: row["path"] for who, row in kin_of(simulation, "hero").items()}
-        readings = [replace(row, slots=row.slots.model_copy(update={"manner": ""}))
-                    if row.slots.manner == "flirting" and kin_by.get(row.target_id or "", ("partner",))[0] != "partner"
-                    else row for row in readings]
+        readings = fix([replace(row, slots=row.slots.model_copy(update={"manner": ""}))
+                        if row.slots.manner == "flirting" and kin_by.get(row.target_id or "", ("partner",))[0] != "partner"
+                        else row for row in readings], "kin_not_flirted_with", was=readings)
     asked_here = bool(readings) and readings[0].family == "talk" and (  # "Where does Thorin live?", to one beside them
         (them := scene.entity(readings[0].target_id or "")) is not None and them.kind == "person" and them.here)
     if (_ASKS_WHERE.search(text) and not _WHERE_TO_DO.search(text) and not asked_here and not _called(scene, text) and (sought := scene.entity(
@@ -745,142 +736,148 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
         # "Where can I find Sabine Roux?" and "where is my mother now?" were an attempt that came to nothing and a try
         # at recalling lore: where someone the hero knows of is at this hour is told, as when they set out for them. What
         # is asked of someone here is theirs to answer: they may mean another of that name (npc-chatter.md, 6).
-        return ModelReading(reading=IntentCandidate(family="look", target_id=sought.entity_id, target_kind="person",
-                                                    confidence=TRUSTED, reason="model_reading"))
+        return fix(ModelReading(reading=IntentCandidate(family="look", target_id=sought.entity_id, target_kind="person",
+                                                        confidence=TRUSTED, reason="model_reading")), "where_someone_is")
     if ((_ASKS_WHERE.search(text) and not _WHERE_TO_DO.search(text) or _ASKS_THE_WAY.search(text)) and not _called(scene, text)
             and readings and readings[0].family in {"look", "move", "check"}
             and (sought := scene.entity(readings[0].target_id or "")) is not None
             and sought.kind == "place" and sought.entity_id != scene.place_id):
         # "Where is the certificate booth?", of a place a quest had named, was an attempt that came to nothing: how far
         # it is and which way is told, and no time passes.
-        return ModelReading(reading=IntentCandidate(family="look", target_id=sought.entity_id, target_kind="place",
-                                                    confidence=TRUSTED, reason="asks_the_way"))
+        return fix(ModelReading(reading=IntentCandidate(family="look", target_id=sought.entity_id, target_kind="place",
+                                                        confidence=TRUSTED, reason="asks_the_way")), "the_way_asked")
     if readings and not foes and not _called(scene, text) and asks_who_mends(simulation, text):
         # "Who around here could mend my broken e-bike?" looked round the room and told who was in it.
-        return ModelReading(reading=IntentCandidate(family="look", confidence=TRUSTED, reason="asks_who_mends"))
+        return fix(ModelReading(reading=IntentCandidate(family="look", confidence=TRUSTED, reason="asks_who_mends")), "who_mends")
     if _SEEKS_A_BED.search(text) and not _called(scene, text) and not foes:
         # Said to no one by name: "where can I sleep around here?" was a try with what was at hand, and "I look for a
         # bed" had a barkeep who lets none list her drinks. It is told who here lets one, or who does by day.
-        return ModelReading(reading=IntentCandidate(family="status", confidence=TRUSTED, reason="model_reading", asks=True,
-                                                    slots=ReadingSlots(status=("beds",))))
+        return fix(ModelReading(reading=IntentCandidate(family="status", confidence=TRUSTED, reason="model_reading", asks=True,
+                                                        slots=ReadingSlots(status=("beds",)))), "bed_sought")
     from app.apps.rpg.rules.economy.property_words import asked_of, asked_of_mine, deal_said, stake_said
 
     if not _called(scene, text) and not foes and (deal := deal_said(text)):
         # "I buy a house here on Lantern Street" came back unsure, with a holding there is none of, and was only told.
-        return ModelReading(reading=IntentCandidate(family="own", confidence=TRUSTED, reason="model_reading",
-                                                    slots=ReadingSlots(holding=deal)))
+        return fix(ModelReading(reading=IntentCandidate(family="own", confidence=TRUSTED, reason="model_reading",
+                                                        slots=ReadingSlots(holding=deal))), "deal_said")
     staked, seller, coin = stake_said(simulation, text) if not _called(scene, text) and not foes else ("", "", "")
     if staked:
-        return ModelReading(reading=IntentCandidate(family="own", target_id=seller, confidence=TRUSTED, reason="model_reading",
-                                                    slots=ReadingSlots(holding=staked, money=coin)))
+        return fix(ModelReading(reading=IntentCandidate(family="own", target_id=seller, confidence=TRUSTED, reason="model_reading",
+                                                        slots=ReadingSlots(holding=staked, money=coin))), "stake_said")
     if not _called(scene, text) and not foes and asked_of_mine(text):  # it told their whole pack and their standing
-        return ModelReading(reading=IntentCandidate(family="status", confidence=TRUSTED, reason="model_reading", asks=True,
-                                                    slots=ReadingSlots(status=("holdings",))))
+        return fix(ModelReading(reading=IntentCandidate(family="status", confidence=TRUSTED, reason="model_reading", asks=True,
+                                                        slots=ReadingSlots(status=("holdings",)))), "holdings_asked")
     from app.apps.rpg.rules.family.acts import carer_sought
 
     if not foes and (child := carer_sought(simulation, text)) and _called(scene, text) in ("", child):
         # "I want to hire someone to look after Marrow" was put to their other parent, who knew of nobody: a hand of the
         # town minds a child for a wage (family.md, 7).
-        return ModelReading(reading=IntentCandidate(family="party", target_id=child, target_kind="person",
-                                                    confidence=TRUSTED, reason="model_reading",
-                                                    slots=ReadingSlots(kin="hire_carer")))
+        return fix(ModelReading(reading=IntentCandidate(family="party", target_id=child, target_kind="person",
+                                                        confidence=TRUSTED, reason="model_reading",
+                                                        slots=ReadingSlots(kin="hire_carer"))), "carer_sought")
     if not _called(scene, text) and not foes and asked_of(text):
         # "How much would a workshop cost me here?" was put to a barkeep who sells none, and "what property could I buy"
         # listed the shops' wares: what a place of the hero's own costs is the settlement's to say.
-        return ModelReading(reading=IntentCandidate(family="status", confidence=TRUSTED, reason="model_reading", asks=True,
-                                                    slots=ReadingSlots(status=("property",))))
+        return fix(ModelReading(reading=IntentCandidate(family="status", confidence=TRUSTED, reason="model_reading", asks=True,
+                                                        slots=ReadingSlots(status=("property",)))), "property_asked")
     from app.apps.rpg.rules.economy.story import asked_of_caravans, asked_of_trade, goods_priced
     from app.apps.rpg.rules.economy.trade import where_sold
     from app.apps.rpg.rules.economy.wares import stall_asked
 
     if not _called(scene, text) and not foes and (sold := where_sold(simulation, text) or stall_asked(simulation, text)):
         # "Where can I hire a cargo drone?" was put to a barkeep who didn't know, though a dealer on the street hires one.
-        return ModelReading(reading=IntentCandidate(family="status", confidence=TRUSTED, reason="model_reading", asks=True,
-                                                    slots=ReadingSlots(status=("offers",), topics=sold)))
+        return fix(ModelReading(reading=IntentCandidate(family="status", confidence=TRUSTED, reason="model_reading", asks=True,
+                                                        slots=ReadingSlots(status=("offers",), topics=sold))), "where_sold")
     if not _called(scene, text) and not foes and (goods := goods_priced(simulation, text)):
         # "What does cloth sell for here?" listed a provisions stall's meals, and not a word of cloth.
-        return ModelReading(reading=IntentCandidate(family="status", confidence=TRUSTED, reason="model_reading", asks=True,
-                                                    slots=ReadingSlots(status=("goods",), topics=goods)))
+        return fix(ModelReading(reading=IntentCandidate(family="status", confidence=TRUSTED, reason="model_reading", asks=True,
+                                                        slots=ReadingSlots(status=("goods",), topics=goods))), "goods_priced")
     if not _called(scene, text) and not foes and asked_of_trade(text):
         # "What goods here could I sell for a profit in another district?" too: what any trader here could say is told.
-        return ModelReading(reading=IntentCandidate(family="status", confidence=TRUSTED, reason="model_reading", asks=True,
-                                                    slots=ReadingSlots(status=("caravans" if asked_of_caravans(text) else "trade",))))
+        return fix(ModelReading(reading=IntentCandidate(family="status", confidence=TRUSTED, reason="model_reading", asks=True,
+                                                        slots=ReadingSlots(status=("caravans" if asked_of_caravans(text) else "trade",)))), "trade_asked")
     if not foes and (told := help_asked(simulation, scene, text, sure=TRUSTED, readings=readings)):
-        return ModelReading(reading=told)
+        return fix(ModelReading(reading=told), "help_asked")
     if told := fee_asked(simulation, scene, readings, text, sure=TRUSTED):
-        return ModelReading(reading=told)
+        return fix(ModelReading(reading=told), "fee_asked")
     if not foes and (told := companion_health(simulation, scene, readings, text, sure=TRUSTED)):
-        return ModelReading(reading=told)
+        return fix(ModelReading(reading=told), "companion_health")
     if not foes and (dose := remedy_held(simulation, scene, readings, text, sure=TRUSTED)):
-        return ModelReading(reading=dose)
-    readings = named_care(simulation, scene, care_asked(simulation, scene, readings, text, sure=TRUSTED), text, sure=TRUSTED)
+        return fix(ModelReading(reading=dose), "remedy_held")
+    readings = fix(care_asked(simulation, scene, readings, text, sure=TRUSTED), "care_asked", was=readings)
+    readings = fix(named_care(simulation, scene, readings, text, sure=TRUSTED), "named_care", was=readings)
     if not foes and (told := asked_of_no_one(readings, text, sure=TRUSTED, called=_called(scene, text))):
-        return ModelReading(reading=told)
+        return fix(ModelReading(reading=told), "asked_of_no_one")
     from app.apps.rpg.rules.politics.acts import office_asked_for, petition_meant
     from app.apps.rpg.rules.politics import corporate
     from app.apps.rpg.rules.politics.told import asked_of_rule, asked_of_shares, polity_named, topic_of
 
     if readings and readings[0].family == "politics" and readings[0].asks and office_asked_for(readings[0].target_id, text):
         # "Would you give me the post?" was talk, and the one who would give it said no, and gave it a line later.
-        return ModelReading(reading=replace(readings[0], asks=False, confidence=max(TRUSTED, readings[0].confidence)))
+        return fix(ModelReading(reading=replace(readings[0], asks=False, confidence=max(TRUSTED, readings[0].confidence))), "office_asked_for")
     if readings and readings[0].family == "politics" and (meant := petition_meant(readings[0].target_id, text)) != readings[0].target_id:
-        return ModelReading(reading=replace(readings[0], target_id=meant, confidence=max(TRUSTED, readings[0].confidence)))
+        return fix(ModelReading(reading=replace(readings[0], target_id=meant, confidence=max(TRUSTED, readings[0].confidence))), "petition_meant")
 
     hearer = _called(scene, text)  # a holder asked by name is asked their price, which the rule sets
     if not foes and asked_of_rule(text) and (not hearer or asked_of_shares(text) and corporate.holds(simulation, hearer)):
         # "Which councils hold power here?" told the hero their own standing, and "How could I get an office?" was not
         # understood: who governs and which offices are open is for anyone here to say (politics.md, 21).
-        return ModelReading(reading=IntentCandidate(family="status", confidence=TRUSTED, reason="model_reading", asks=True,
-                                                    slots=ReadingSlots(
-                                                        status=(topic := topic_of(text),),
-                                                        topics=tuple(filter(None, [polity_named(simulation, text)]))
-                                                        if topic == "sittings" else ())))
+        return fix(ModelReading(reading=IntentCandidate(family="status", confidence=TRUSTED, reason="model_reading", asks=True,
+                                                        slots=ReadingSlots(
+                                                            status=(topic := topic_of(text),),
+                                                            topics=tuple(filter(None, [polity_named(simulation, text)]))
+                                                            if topic == "sittings" else ()))), "who_rules_asked")
     if readings and readings[0].family == "move" and (town := _town_meant(simulation, scene, text)):
         # "I walk back to my room at the Sump Levels" went half an hour the other way, to a slip next door: a district
         # is no place of the scene, and the reading took one that was.
-        return ModelReading(reading=replace(readings[0], target_id=town, target_kind="place",
-                                            confidence=max(TRUSTED, readings[0].confidence)))
+        return fix(ModelReading(reading=replace(readings[0], target_id=town, target_kind="place",
+                                                confidence=max(TRUSTED, readings[0].confidence))), "town_on_the_move")
     if kin := _kin_spoken_to(simulation, readings, text):
         # "Mother, what do you remember of my father?" was put to the last one spoken with ("I'm not your mother"),
         # and with nobody near came to nothing: it is said to them, or, when they are elsewhere, it is told where.
         if kin not in here:
-            return ModelReading(reading=IntentCandidate(family="look", target_id=kin, target_kind="person",
-                                                        confidence=TRUSTED, reason="model_reading"))
-        readings = [replace(readings[0], target_id=kin, target_kind="person"), *readings[1:]]
+            return fix(ModelReading(reading=IntentCandidate(family="look", target_id=kin, target_kind="person",
+                                                            confidence=TRUSTED, reason="model_reading")), "kin_elsewhere")
+        readings = fix([replace(readings[0], target_id=kin, target_kind="person"), *readings[1:]], "kin_spoken_to", was=readings)
     said = f" {_words(text)} "
     if readings and readings[0].reason == "check:recall_lore" and not foes and any(
             quest.here and _named_in(quest, said) for quest in scene.of("quest")):
         # "Remind me what First Night in Aurelia is about", of a quest in the log, was rolled as lore and practised.
-        return ModelReading(reading=IntentCandidate(family="status", confidence=TRUSTED, reason="model_reading", asks=True,
-                                                    slots=ReadingSlots(status=("quests",))))
+        return fix(ModelReading(reading=IntentCandidate(family="status", confidence=TRUSTED, reason="model_reading", asks=True,
+                                                        slots=ReadingSlots(status=("quests",)))), "quest_not_lore")
     if readings and readings[0].family == "give" and not readings[0].second_target_id and (to := given_to_away(scene, text)):
         # "I give my cloak to Dr. Kade", with her across the city, handed it to the one person there: it is theirs to
         # be given only where they are, and the rule says they are not here.
-        readings[0] = replace(readings[0], second_target_id=to)
+        readings[0] = fix(replace(readings[0], second_target_id=to), "given_to_someone_away")
     if (to := _put_to_away(scene, text)) and (not readings or readings[0].family in {"talk", "status", "look", "check"}):
         # "I ask Zada Nwosu what Ysolt wanted from her", with Zada gone home, was an attempt that came to nothing, told
         # as if she stood there: said to someone elsewhere, it is told where they are.
-        return ModelReading(reading=IntentCandidate(family="look", target_id=to, target_kind="person",
-                                                    confidence=TRUSTED, reason="model_reading"))
+        return fix(ModelReading(reading=IntentCandidate(family="look", target_id=to, target_kind="person",
+                                                        confidence=TRUSTED, reason="model_reading")), "put_to_someone_away")
     asked = [reading for reading in readings if reading.asks or line_asks]
     if line_asks and readings[0].family == "sell" and readings[0].target_id:
         # "What's that old gaff worth to you?" was answered with the seller's own wares: they say what they would pay.
         named = readings[0].second_target_id or ""
         hearer = next((who for who in (named, _called(scene, text), scene.focus_id) if who and who in here), "")
         if hearer:
-            return ModelReading(reading=IntentCandidate(
-                family="talk", target_id=hearer, target_kind="person", confidence=max(TRUSTED, readings[0].confidence),
-                reason="model_reading", asks=True, slots=ReadingSlots(topics=(WORTH + readings[0].target_id,))))
+            return fix(ModelReading(reading=IntentCandidate(
+                    family="talk", target_id=hearer, target_kind="person", confidence=max(TRUSTED, readings[0].confidence),
+                    reason="model_reading", asks=True, slots=ReadingSlots(topics=(WORTH + readings[0].target_id,)))), "worth_asked")
     if readings:
-        theirs = of_seller(simulation, scene, readings[0], text)
-        readings = [theirs if theirs is not readings[0] else as_named(scene, theirs, text), *readings[1:]]
+        theirs = fix(of_seller(simulation, scene, readings[0], text), "of_seller", was=readings[0])
+        readings = [theirs if theirs is not readings[0] else fix(as_named(scene, theirs, text), "ware_by_name", was=theirs), *readings[1:]]
     if offered := wanted_unsold(simulation, readings, text, here):
-        return ModelReading(reading=offered)
-    readings = standing(said_to_them(readings, scene, text, sure=TRUSTED), here, line_asks=line_asks)
-    decided = ModelReading(reading=exchange) if (exchange := swap(simulation, readings, text, scene)) else decide(
-        all_at_once(fed_first(by_price(weapon_first(on_the_way(
-            slept_rough(readings, text), text, sure=TRUSTED), text, simulation), text, simulation),
-                              text), text, sure=TRUSTED))
+        return fix(ModelReading(reading=offered), "wanted_unsold")
+    readings = standing(fix(said_to_them(readings, scene, text, sure=TRUSTED), "said_to_them", was=readings), here, line_asks=line_asks)
+    if exchange := swap(simulation, readings, text, scene):
+        decided = fix(ModelReading(reading=exchange), "swap")
+    else:
+        kept = fix(slept_rough(readings, text), "slept_rough", was=readings)
+        kept = fix(on_the_way(kept, text, sure=TRUSTED), "on_the_way", was=kept)
+        kept = fix(weapon_first(kept, text, simulation), "weapon_first", was=kept)
+        kept = fix(by_price(kept, text, simulation), "by_price", was=kept)
+        kept = fix(fed_first(kept, text), "fed_first", was=kept)
+        decided = decide(fix(all_at_once(kept, text, sure=TRUSTED), "all_at_once", was=kept))
     if decided.between and all(row.family == "talk" and row.target_id in here for row in decided.between):
         # Two people spoken to in one line ("I ask Tamsin and Ines what they think") is no doubt about which: it is
         # put to the one named first, and the other hears it.
@@ -889,77 +886,77 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
         if len(called) == 2:
             first = min(called, key=lambda pair: min(said.find(f" {word} ") for name in pair[0].names
                                                      for word in (_words(name), *_words(name).split()) if f" {word} " in said))
-            decided = ModelReading(reading=first[1])
+            decided = fix(ModelReading(reading=first[1]), "two_spoken_to")
     if decided.reading is not None and decided.reading.slots.provision in {"gather", "forage_food"} and _EATS.search(text):
         # "I eat a meal", with no stall open yet and an empty pack, was told what is dug at a mine.
-        return ModelReading(reading=replace(decided.reading, slots=decided.reading.slots.model_copy(update={"provision": "eat"})))
+        return fix(ModelReading(reading=replace(decided.reading, slots=decided.reading.slots.model_copy(update={"provision": "eat"}))), "eats_not_gathers")
     if (decided.reading is not None and decided.reading.slots.provision in {"fill", "forage_water"} and _DRINKS.search(text)
             and (skin := scene.entity("item:waterskin")) is not None):
         # "I drink some water with Tamsin", thirsty and with a full skin, was told only that the skin is full already.
-        return ModelReading(reading=replace(decided.reading, family="use_item", target_id=skin.entity_id, target_kind=skin.kind,
-                                            slots=ReadingSlots()))
+        return fix(ModelReading(reading=replace(decided.reading, family="use_item", target_id=skin.entity_id, target_kind=skin.kind,
+                                                slots=ReadingSlots())), "drinks_from_the_skin")
     if (decided.reading is not None and decided.reading.family == "buy" and _REFILLS.search(text)
             and any(row.family == "provision" and row.slots.provision == "fill" for row in readings)):
         # "I buy a waterskin refill" bought a second waterskin, for the price of ten meals.
-        return ModelReading(reading=next(row for row in readings if row.slots.provision == "fill"))
+        return fix(ModelReading(reading=next(row for row in readings if row.slots.provision == "fill")), "refill_not_bought")
     eats = not readings and not question and _EATS.search(text)
     if decided.reading is None and decided.between is None and (eats or _DRINKS_HERE.search(text)):
         # "I drink my fill of water here.", read as no clear thing, was an attempt the narrator told as drinking while
         # the thirst stayed: whether there is water here to drink, the rule says. And so with "I eat something from my
         # pack", which held no food, and was told as a meal that steadied the stomach.
-        return ModelReading(reading=IntentCandidate(family="provision", confidence=TRUSTED, reason="model_reading",
-                                                    slots=ReadingSlots(provision="eat" if eats else "fill")))
+        return fix(ModelReading(reading=IntentCandidate(family="provision", confidence=TRUSTED, reason="model_reading",
+                                                        slots=ReadingSlots(provision="eat" if eats else "fill"))), "eats_or_drinks_here")
     if decided.reading is None and decided.between is None:
         # "What can I sell you, Oren?", with Oren across the city, was played as an attempt that came to nothing: called
         # by name, someone elsewhere is not here, and no one else is asked in their place.
         called_here = _called(scene, text) or put_to_here(scene, text)
         if away := _called(scene, text, here=False) if asked and not called_here else "":
-            return ModelReading(reading=IntentCandidate(family="look", target_id=away, target_kind="person",
-                                                        confidence=TRUSTED, reason="model_reading"))
+            return fix(ModelReading(reading=IntentCandidate(family="look", target_id=away, target_kind="person",
+                                                            confidence=TRUSTED, reason="model_reading")), "called_someone_away")
         answer = answered(asked, scene, choices=choices, called=called_here) if asked else None
         if answer is not None:
-            return ModelReading(reading=answer)
+            return fix(ModelReading(reading=answer), "question_put_to_someone")
         if called_here:
             # "Pell, what is a certified day worth?" was read, unsure, as the hero's own standing and played as an
             # attempt that came to nothing: what is said to someone here by name is said to them.
-            return ModelReading(reading=IntentCandidate(family="talk", target_id=called_here, target_kind="person",
-                                                        confidence=TRUSTED, reason="model_reading",
-                                                        asks=bool(re.search(r"^\W*(?:i|we) ask\b|\?[\W]*$", text, re.I))))
+            return fix(ModelReading(reading=IntentCandidate(family="talk", target_id=called_here, target_kind="person",
+                                                            confidence=TRUSTED, reason="model_reading",
+                                                            asks=bool(re.search(r"^\W*(?:i|we) ask\b|\?[\W]*$", text, re.I)))), "said_to_them_by_name")
         deal = next((row for row in readings[:1] if row.family in _DEALS and row.target_id and not row.asks), None)
         if deal is not None and scene.entity(deal.target_id or "") is not None and not text.rstrip().endswith("?"):
             # "I eat a bowl of noodles at Ren's", read as that very purchase but unsure, was told as ten minutes in
             # which nothing happened: a deal known by name is asked about before coin changes hands.
-            return ModelReading(between=(deal,))
+            return fix(ModelReading(between=(deal,)), "unsure_deal")
         if not foes and readings and readings[0].family == "move" and (nowhere := no_such_place(scene, text)):
-            return ModelReading(question=nowhere, question_about="move")
+            return fix(ModelReading(question=nowhere, question_about="move"), "no_such_place")
     if decided.reading is None and decided.between is None and question:
         # "I buy three plain meals from the Provisions stall" was asked back whose meals, among those of five sellers.
         ware, count = bought_by_name(scene, text) if about in {"", "buy", "provision"} else ("", None)
         if ware:
-            return ModelReading(reading=IntentCandidate(
-                family="buy", target_id=ware, target_kind="offer", confidence=TRUSTED, reason="model_reading",
-                slots=ReadingSlots(quantity=count if count and count < 100 else None)))
+            return fix(ModelReading(reading=IntentCandidate(
+                    family="buy", target_id=ware, target_kind="offer", confidence=TRUSTED, reason="model_reading",
+                    slots=ReadingSlots(quantity=count if count and count < 100 else None))), "bought_by_name")
         # "I go back to the Undertone, by the quickest way" was asked where in the Undertone: the line said where.
         # "I drink from the public tap" was asked back, no tap being listed: whether there is free water, the rule says.
         if about == "provision" and _FREE_WATER.search(text) and not text.rstrip().endswith("?"):
-            return ModelReading(reading=IntentCandidate(family="provision", confidence=TRUSTED, reason="model_reading",
-                                                        slots=ReadingSlots(provision="forage_water")))
+            return fix(ModelReading(reading=IntentCandidate(family="provision", confidence=TRUSTED, reason="model_reading",
+                                                            slots=ReadingSlots(provision="forage_water"))), "free_water")
         if about == "move" and not text.rstrip().endswith("?") and (place := _place_named(scene, text)):
-            return ModelReading(reading=IntentCandidate(family="move", target_id=place, target_kind="place",
-                                                        confidence=TRUSTED, reason="model_reading"))
+            return fix(ModelReading(reading=IntentCandidate(family="move", target_id=place, target_kind="place",
+                                                            confidence=TRUSTED, reason="model_reading")), "place_by_name")
         # "I go to Inspector Vale" was asked where to find them, which the game knows: looking for someone who isn't
         # here says where they are at this hour (``resolution._not_here``).
         if (about == "move" or not about and _SETS_OUT.search(text)) and (town := _town_meant(simulation, scene, text)):
-            return ModelReading(reading=IntentCandidate(family="move", target_id=town, target_kind="place",
-                                                        confidence=TRUSTED, reason="model_reading"))
+            return fix(ModelReading(reading=IntentCandidate(family="move", target_id=town, target_kind="place",
+                                                            confidence=TRUSTED, reason="model_reading")), "town_by_name")
         if about in {"", "move", "talk", "look"} and not text.rstrip().endswith("?") and (away := _away_named(scene, text)):
-            return ModelReading(reading=IntentCandidate(family="look", target_id=away, target_kind="person",
-                                                        confidence=TRUSTED, reason="model_reading"))
+            return fix(ModelReading(reading=IntentCandidate(family="look", target_id=away, target_kind="person",
+                                                            confidence=TRUSTED, reason="model_reading")), "away_by_name")
         # "I learn Forensic Overlay" with no point left was asked back as something unknown: what the hero's tree has by
         # that name is the growth meant, and the rule says what it still needs.
         if about == "grow" and (named := _choice_named(document, _all_growth(document), text)):
-            return ModelReading(reading=IntentCandidate(family="grow", confidence=TRUSTED, reason="model_reading",
-                                                        slots=ReadingSlots(choice=named)))
+            return fix(ModelReading(reading=IntentCandidate(family="grow", confidence=TRUSTED, reason="model_reading",
+                                                            slots=ReadingSlots(choice=named))), "growth_by_its_name")
         # "What will you do with it now?" was asked back which "it": a question read as nothing at all, put while the
         # hero talks with someone, is put to them.
         # And so is a line wholly in quotation marks, or to a companion beside the hero when they talk with no one:
@@ -968,23 +965,23 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
         hearer = scene.focus_id if scene.focus_id in here else next(
             (_s(row.get("npc_id")) for row in active_members(simulation) if spoken and _s(row.get("npc_id")) in here), "")
         if not rows and hearer and (spoken or text.rstrip().endswith("?")):
-            return ModelReading(reading=IntentCandidate(family="talk", target_id=hearer, target_kind="person",
-                                                        confidence=TRUSTED, reason="model_reading"))
+            return fix(ModelReading(reading=IntentCandidate(family="talk", target_id=hearer, target_kind="person",
+                                                            confidence=TRUSTED, reason="model_reading")), "said_to_the_hearer")
         from app.apps.rpg.rules.economy.market_trade import market_here, market_name
 
         if about == "move" and (town := market_here(simulation)) and _towns_named(simulation, text) == [town]:
             # "I go on to the Forge Quarter", said on its docks, was "a place I can't reach from here".
             place = scene.entity(scene.place_id)
-            question = (f"You are in {market_name(simulation, town)} now" + (f", at {place.names[0]}" if place and place.names else "")
-                        + ". Where in it do you mean to go?")
+            question = fix(f"You are in {market_name(simulation, town)} now" + (f", at {place.names[0]}" if place and place.names else "")
+                            + ". Where in it do you mean to go?", "already_in_town")
         return ModelReading(question=question, question_about=about)
     if rows and not readings and all(row.reason == "check:recall_lore" for row in asked) and text.rstrip().endswith("?") and (
             hearer := next((npc for npc in strangers_here(simulation) if npc in here), "")
             or (scene.focus_id if scene.focus_id in here else "")):
         # "What are the two crews fighting over?" was read as lore to recall, which holds nothing of it, and told as a
         # question that went unanswered: it is put to one of those it is about, or whoever the hero talks with.
-        return ModelReading(reading=IntentCandidate(family="talk", target_id=hearer, target_kind="person",
-                                                    confidence=TRUSTED, reason="model_reading", asks=True))
+        return fix(ModelReading(reading=IntentCandidate(family="talk", target_id=hearer, target_kind="person",
+                                                        confidence=TRUSTED, reason="model_reading", asks=True)), "lore_put_to_them")
     if not readings and any(_s(row.get("family")) == "give" and not _s(row.get("target_id")) for row in rows[:1]):
         return ModelReading(nothing_to_give=True)  # told as a free action, food no one had was laid out and offered
     if decided.reading is None and decided.between is None:

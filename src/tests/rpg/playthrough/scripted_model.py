@@ -28,7 +28,6 @@ class Role(str, Enum):
     NARRATION = "narration"  # the turn's prose (narrator drafts, candidates, the narrative writer)
     LORE = "lore"  # dossiers, lore pages, item and ability descriptions, materialized canon
     WORLD = "world"  # NPC reactions, NPC decisions, state-change proposals, story resolution
-    CHOICES = "choices"  # suggested next actions and their flavour
     AUDIT = "audit"  # a check of displayed text against the turn
     GAME_MASTER = "game_master"  # the game master's direction and its panel's answers (EV-0)
     UNCLASSIFIED = "unclassified"
@@ -41,20 +40,15 @@ _TEMPLATE_ROLES: tuple[tuple[str, Role], ...] = (
     ("rpg.lore_review.", Role.AUDIT),  # the author's consistency check of a draft (EV-0, part 2)
     ("rpg.ai_compact_dialogue.", Role.DIALOGUE),
     ("rpg.ai_conversation_prompt_builder.", Role.DIALOGUE),
-    ("rpg.npc_dialogue_intelligence.", Role.DIALOGUE),
     ("rpg.talk_lines", Role.DIALOGUE),  # the lines of a conversation overheard (ambient-talk.md, 8), after the turn
     ("rpg.lives_name", Role.WORLD),  # the name of a child born in the world (living-world.md), off the turn
     ("rpg.chatter", Role.DIALOGUE),  # small talk overheard in real time (npc-chatter.md), outside the turns
-    ("rpg.ai_world_scene_narrator_prompts.prompt_2", Role.WORLD),
-    ("rpg.ai_world_scene_narrator_prompts.prompt_3", Role.CHOICES),
-    ("rpg.ai_world_scene_narrator_prompts.", Role.NARRATION),
     ("rpg.narration_odd_check", Role.AUDIT),  # a deep quest's scene read before it is shown (deep-quests.md, 6)
     ("rpg.narration_", Role.NARRATION),
     ("rpg.narrative_", Role.NARRATION),
     ("rpg.session_genesis_", Role.LORE),
     ("rpg.session_item_detail.", Role.LORE),
     ("rpg.session_ability_detail.", Role.LORE),
-    ("rpg.ai_grounding_soft_audit.", Role.AUDIT),
 )
 # Templates that are fragments inside another call's prompt (grounding rules, schemas): they never name a call.
 _FRAGMENT_TEMPLATES = re.compile(
@@ -244,7 +238,6 @@ class ScriptedRoleModel:
             npc = _addressee(call, str(speaker or ""))
             if call.template_id.startswith("rpg.ai_conversation_prompt_builder."):
                 return json.dumps({"speaker": str(npc.get("name") or speaker or ""), "text": line, "kind": "statement"})
-            if call.template_id.startswith("rpg.npc_dialogue_intelligence."):
                 return json.dumps({"line": line})
             if line == DEFAULT_LINE and call.template_id.startswith("rpg.ai_compact_dialogue."):
                 return _what_they_have_to_tell(call.text) or line  # a storyteller tells what the plan has them tell

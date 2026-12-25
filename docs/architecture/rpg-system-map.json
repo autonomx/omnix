@@ -100,7 +100,7 @@
     ],
     "counts": {
       "nodes": 88,
-      "edges": 269,
+      "edges": 268,
       "flows": 11
     }
   },
@@ -567,7 +567,7 @@
       "id": "intent",
       "label": "Intent reading",
       "layer": "session",
-      "summary": "Step 2: one structured model call reads every typed line against the scene (people present, known people, exits, items, offers, abilities) and what the hero already holds though the scene may not list it (HERO: a passage held on a line, their rides and where each stands, close kin by tie) and returns ranked readings, a question, or two close readings; valid_readings drops what names nothing in the scene, save a home of the hero's own and a held passage gone on with, rejoined or given up. read_with_model then mends a reading that misses what the line plainly names (a quest of the log, several things taken at once, a question put to no one that the world answers); the words are only ever read beside the model's reading, never instead of it. With no model, only the cards run (storyteller unavailable).",
+      "summary": "Step 2: one structured model call reads every typed line against the scene (people present, known people, exits, items, offers, abilities) and what the hero already holds though the scene may not list it (HERO: a passage held on a line, their rides and where each stands, close kin by tie) and returns ranked readings, a question, or two close readings; valid_readings drops what names nothing in the scene, save a home of the hero's own and a held passage gone on with, rejoined or given up. read_with_model then mends a reading that misses what the line plainly names (a quest of the log, several things taken at once, a question put to no one that the world answers); the words are only ever read beside the model's reading, never instead of it. Each correction has a name (intent_corrections.py), and the log and the evals say which of them changed a line. With no model, only the cards run (storyteller unavailable).",
       "paths": [
         "src/app/apps/rpg/session/turn/intent.py",
         "src/app/apps/rpg/session/turn/intent_prompt.py",
@@ -575,6 +575,7 @@
         "src/app/apps/rpg/session/turn/intent_quests.py",
         "src/app/apps/rpg/session/turn/intent_lists.py",
         "src/app/apps/rpg/session/turn/intent_asked.py",
+        "src/app/apps/rpg/session/turn/intent_corrections.py",
         "src/app/apps/rpg/session/turn/scene.py"
       ],
       "key_files": [
@@ -691,16 +692,14 @@
       "id": "committed_narration",
       "label": "Committed narration",
       "layer": "session",
-      "summary": "Steps 8-10: after the commit, the narrative engine presents the committed outcome (replay hydrated, presented, delivery opened, production checks, shadow report); with the stream it runs on a daemon thread beside the request and never saves the campaign. Also the fixed narration of a question back or a refusal, and rpg.narration jobs for deferred and ambient narration. Another take of the latest turn (narration_takes) is written from the first telling's kept request and evidence, checked as any narration, and shown if chosen until the next turn's commit fixes the choice; it makes no proposal and changes no canonical row. narration_facts.py gathers what the campaign knows that a telling is written from and checked against.",
+      "summary": "Steps 8-10: after the commit, the narrative engine presents the committed outcome (replay hydrated, presented, delivery opened, production checks, shadow report); with the stream it runs on a daemon thread beside the request and never saves the campaign. Also the fixed narration of a question back or a refusal, and the retired rpg.narration job, which completes one still queued without narrating. Another take of the latest turn (narration_takes) is written from the first telling's kept request and evidence, checked as any narration, and shown if chosen until the next turn's commit fixes the choice; it makes no proposal and changes no canonical row. narration_facts.py gathers what the campaign knows that a telling is written from and checked against.",
       "paths": [
         "src/app/apps/rpg/session/committed_narration.py",
         "src/app/apps/rpg/session/narrative_engine_bridge.py",
         "src/app/apps/rpg/session/turn_presenter.py",
         "src/app/apps/rpg/session/deferred_narration_guard.py",
-        "src/app/apps/rpg/session/narration_jobs.py",
         "src/app/apps/rpg/session/narration_queue_runtime.py",
         "src/app/apps/rpg/session/narration_trace.py",
-        "src/app/apps/rpg/session/narration_worker.py",
         "src/app/apps/rpg/session/jobs/narration_job.py",
         "src/app/apps/rpg/session/narration_takes.py",
         "src/app/apps/rpg/session/first_telling.py",
@@ -879,7 +878,7 @@
       "id": "session_support",
       "label": "Session support",
       "layer": "session",
-      "summary": "The rest of the session context: read-only ability and item details with model-written prose, ability coverage telemetry, the world conversation hooks (ConversationHooks, R-3), and older action and companion runtimes the ambient narration still reaches.",
+      "summary": "The rest of the session context: read-only ability and item details with model-written prose, ability coverage telemetry, the world conversation hook (ConversationHooks, R-3), and older action runtimes.",
       "paths": [
         "src/app/apps/rpg/session/"
       ],
@@ -1172,15 +1171,14 @@
     },
     {
       "id": "narrator_support",
-      "label": "Older narrator stack",
+      "label": "Narration support",
       "layer": "narration",
-      "summary": "The older narration stack: response generation, the AI world-scene narrator and grounding validators, the runtime dialogue state, the campaign journal runtime, prompt profiles and runtime narration fallbacks. Reached by ambient narration and world conversations, not by a turn's prose.",
+      "summary": "The rest of the narration context: the model's lines for world conversations (ai/conversation_gateway.py) and the older mind of an NPC in the world tick (ai/llm_mind), the runtime dialogue state and the campaign journal runtime. None of it writes a turn's prose: the older narrator that did was deleted (Q-1100).",
       "paths": [
         "src/app/apps/rpg/narration/"
       ],
       "key_files": [
-        "src/app/apps/rpg/narration/response_generation/production_pipeline.py",
-        "src/app/apps/rpg/narration/ai/world_scene_narrator.py",
+        "src/app/apps/rpg/narration/ai/conversation_gateway.py",
         "src/app/apps/rpg/narration/runtime/dialogue_runtime.py",
         "src/app/apps/rpg/narration/campaign_journal_runtime.py"
       ]
@@ -1264,11 +1262,10 @@
       "id": "social",
       "label": "People & conversations",
       "layer": "world",
-      "summary": "The world's people among themselves: conversations between people (beats, pivots, scheduler, world signals), rumours, reputation, alliances and betrayal, a person's biography and evolution, population units, memory recall.",
+      "summary": "The world's people among themselves: conversations between people (beats, pivots, scheduler, world signals), rumours, reputation, alliances and betrayal, a person's biography and evolution, population units.",
       "paths": [
         "src/app/apps/rpg/world/social/",
         "src/app/apps/rpg/world/conversation_settings.py",
-        "src/app/apps/rpg/world/memory/",
         "src/app/apps/rpg/world/npc_biography_registry.py",
         "src/app/apps/rpg/world/npc_evolution_state.py",
         "src/app/apps/rpg/world/population_unit.py"
@@ -3341,13 +3338,6 @@
       "to": "presentation",
       "kind": "calls",
       "label": "build_visible_response"
-    },
-    {
-      "id": "committed_narration->narrator_support:calls",
-      "from": "committed_narration",
-      "to": "narrator_support",
-      "kind": "calls",
-      "label": "ambient narration (narration_jobs)"
     },
     {
       "id": "campaign_creation->world_library:calls",
@@ -6556,11 +6546,9 @@
     "src/app/apps/rpg/session/lore_review.py": "off_turn_jobs",
     "src/app/apps/rpg/session/migrations.py": "campaign_store",
     "src/app/apps/rpg/session/narration_facts.py": "committed_narration",
-    "src/app/apps/rpg/session/narration_jobs.py": "committed_narration",
     "src/app/apps/rpg/session/narration_queue_runtime.py": "committed_narration",
     "src/app/apps/rpg/session/narration_takes.py": "committed_narration",
     "src/app/apps/rpg/session/narration_trace.py": "committed_narration",
-    "src/app/apps/rpg/session/narration_worker.py": "committed_narration",
     "src/app/apps/rpg/session/narrative_engine_bridge.py": "committed_narration",
     "src/app/apps/rpg/session/new_game.py": "campaign_creation",
     "src/app/apps/rpg/session/new_game_settings.py": "campaign_creation",
@@ -6587,6 +6575,7 @@
     "src/app/apps/rpg/session/turn/health_told.py": "health",
     "src/app/apps/rpg/session/turn/intent.py": "intent",
     "src/app/apps/rpg/session/turn/intent_asked.py": "intent",
+    "src/app/apps/rpg/session/turn/intent_corrections.py": "intent",
     "src/app/apps/rpg/session/turn/intent_lists.py": "intent",
     "src/app/apps/rpg/session/turn/intent_prompt.py": "intent",
     "src/app/apps/rpg/session/turn/intent_quests.py": "intent",
@@ -6617,7 +6606,6 @@
     "src/app/apps/rpg/world/map_*": "maps",
     "src/app/apps/rpg/world/map_condition.py": "places",
     "src/app/apps/rpg/world/map_raised.py": "places",
-    "src/app/apps/rpg/world/memory/": "social",
     "src/app/apps/rpg/world/npc_biography_registry.py": "social",
     "src/app/apps/rpg/world/npc_evolution_state.py": "social",
     "src/app/apps/rpg/world/persistence/": "maps",

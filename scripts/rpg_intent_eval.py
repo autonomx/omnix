@@ -337,7 +337,7 @@ class Worlds:
 
     def __init__(self, catalog: dict[str, Any], *, play: bool, provider: str = "scripted", model: str = "",
                  effort: str = "") -> None:
-        from app.apps.rpg.session.turn import run
+        from app.apps.rpg.session.turn import intent, run
         from tests.rehearsal.rpg import worlds as harness
 
         self.harness = harness
@@ -347,7 +347,15 @@ class Worlds:
         else:
             self.model = harness.install_scripted_model()
         self.ran: list[dict[str, Any]] = []
+        self.corrected: list[str] = []
         planned_turn = run.run_planned_turn
+        read_with_model = intent.read_with_model
+
+        def named(*args: Any) -> Any:
+            # Which corrections changed what the model read (session/turn/intent_corrections.py).
+            decided = read_with_model(*args)
+            self.corrected = list(decided.corrections)
+            return decided
 
         def recorded(session: Any, *, request: Any, planned: Any, reading: Any, resolution: Any, **more: Any) -> Any:
             # The reading the turn ran on: the grammar's, or the intent call's when the grammar left it to the model.
@@ -358,6 +366,7 @@ class Worlds:
             return planned_turn(session, request=request, planned=planned, reading=reading, resolution=resolution, **more)
 
         setattr(run, "run_planned_turn", recorded)
+        setattr(intent, "read_with_model", named)
         self.client = harness.turn_client()
         self.sessions: dict[str, str] = {}
         self.snapshots: dict[tuple[str, str], dict[str, Any]] = {}
@@ -405,6 +414,7 @@ class Worlds:
             self.restore(session_id, snapshot)
             calls_before = len(self.model.calls)
             self.ran.clear()
+            self.corrected = []
             status, elapsed = self.turn(session_id, item["input"])
             after = self.harness.load(session_id)
             found = changes(material_state(snapshot), material_state(after))
@@ -414,6 +424,7 @@ class Worlds:
             prediction = {"family": (observed or ran)["family"], "target_ref": (observed or ran)["target_ref"],
                           "stateful": observed is not None, "topics": (observed or ran).get("topics") or []}
             record.update({"http": status, "turn_ms": round(elapsed, 1), "changes": found, "ran": self.ran[-1:],
+                           "corrections": self.corrected,
                            "model_calls": self.model.calls[calls_before:]})
         prediction["target_entity"] = self.catalog[world].resolve(prediction["target_ref"])
         record["prediction"] = prediction
@@ -454,6 +465,14 @@ def metrics(items: list[dict[str, Any]], records: dict[str, dict[str, Any]]) -> 
         "taught_by_a_lore_check": sum(only_lore_learnt(record["changes"], record["ran"][-1]) for record in (
             records[item["id"]] for item in items) if record.get("changes") and record.get("ran")),
     }
+
+
+def corrections(records: dict[str, dict[str, Any]]) -> dict[str, dict[str, int]]:
+    """Each correction that changed a line's reading: how many lines, and in how many the family came out right."""
+    changed = Counter(name for record in records.values() for name in record.get("corrections") or ())
+    right = Counter(name for record in records.values() if record["correct"]["family"]
+                    for name in record.get("corrections") or ())
+    return {name: {"lines": count, "family_right": right[name]} for name, count in changed.most_common()}
 
 
 def breakdown(items: list[dict[str, Any]], records: dict[str, dict[str, Any]], key: str) -> dict[str, Any]:
@@ -584,6 +603,9 @@ def main(argv: list[str] | None = None) -> int:
         "by_family": breakdown(items, records, "action_family"),
         "family_confusion": confusion(items, records),
         "static_sources": dict(Counter(record["static"]["source"].split(":")[0] for record in records.values()).most_common()),
+        # The corrections that changed a line, by how many they changed and how many of those came out right: one that
+        # changes none in any run is a candidate to go (Q-1102).
+        "corrections": corrections(records),
         "turn_ms_p50": sorted(stateful_turn_ms)[len(stateful_turn_ms) // 2] if stateful_turn_ms else None,
         "elapsed_s": round(time.perf_counter() - started, 1),
         "gates": {"M2 (from RQ-3)": "action family lower >= 0.95, target entity lower >= 0.95, false stateful upper <= 0.010"},

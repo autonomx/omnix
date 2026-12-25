@@ -14,19 +14,29 @@ from app.apps.rpg.genesis.forge.world_forge_authorship_policy import (
 from app.apps.rpg.genesis.forge.world_forge_profiles import FieldDefinition
 from app.apps.rpg.genesis.worlds.contracts import WorldRevisionDocument
 from app.apps.rpg.genesis.worlds.generation_authorship import AuthorshipValidationError
-from app.apps.rpg.genesis.worlds.generation_authorship_runtime import (
-    attach_human_authorship,
-    attach_partial_llm_authorship,
-    attach_server_llm_authorship,
-    build_generation_artifact,
-    generation_artifacts,
-    prove_structural_repair_non_authoring,
-    validate_publishable_authorship,
+from app.apps.rpg.genesis.worlds.generation_authorship_runtime import build_generation_artifact, generation_artifacts
+from app.apps.rpg.genesis.worlds.generation_authorship_signing import (
+    attach_signed_human_authorship,
+    attach_signed_llm_authorship,
+    attach_signed_partial_llm_authorship,
+    harden_and_sign_generation_artifact,
+    prove_path_aware_structural_repair,
+    validate_signed_authorship,
 )
+from app.apps.rpg.genesis.worlds.generation_authorship_targeted_signing import harden_and_sign_targeted_artifact
 from app.apps.rpg.genesis.worlds.revision_authorship import (
     prepare_direct_world_revision,
     require_revision_authorship,
 )
+
+
+@pytest.fixture(autouse=True)
+def signing_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(
+        "OMNIX_RPG_AUTHORSHIP_SIGNING_KEY",
+        "test-only-world-authorship-signing-key-with-more-than-thirty-two-bytes",
+    )
+    monkeypatch.delenv("RPG_TEST_MODE", raising=False)
 
 
 def _candidate() -> dict:
@@ -109,19 +119,19 @@ def _authored() -> tuple[dict, dict]:
         provider=candidate["provenance"],
         settings={"generator_version": "v1", "prompt_version": "v1"},
     )
-    return attach_server_llm_authorship(candidate, artifact), artifact
+    artifact = harden_and_sign_generation_artifact(candidate, artifact)
+    return attach_signed_llm_authorship(candidate, artifact), artifact
 
 
 def test_round_trip_requires_exact_string_hashes_and_server_artifact() -> None:
     authored, artifact = _authored()
-    report = validate_publishable_authorship(authored, server_artifact=artifact)
+    report = validate_signed_authorship(authored)
     assert report["publishable"] is True
-    assert report["generation_artifact_id"] == artifact["generation_artifact_id"]
-    assert report["machine_structured_string_count"] >= 1
+    assert set(generation_artifacts(authored)) == {artifact["generation_artifact_id"]}
 
     mutated = deepcopy(authored)
     mutated["entities"][0]["dossier"]["sections"][0]["paragraphs"][0] += " Changed."
-    invalid = validate_publishable_authorship(mutated, server_artifact=artifact)
+    invalid = validate_signed_authorship(mutated)
     assert invalid["publishable"] is False
     assert {row["path"] for row in invalid["blocked_paths"]} >= {
         "/entities/0/dossier/sections/0/paragraphs/0"
@@ -133,7 +143,7 @@ def test_forged_topic_level_provenance_is_not_authorship_proof() -> None:
     candidate["provenance"].update(
         {"used_llm": True, "provider_authored_presentation": True}
     )
-    report = validate_publishable_authorship(candidate)
+    report = validate_signed_authorship(candidate)
     assert report["publishable"] is False
     assert any(
         row["code"] in {"trusted_authorship_missing", "server_generation_artifact_missing"}
@@ -142,19 +152,19 @@ def test_forged_topic_level_provenance_is_not_authorship_proof() -> None:
 
 
 def test_human_edit_preserves_llm_parent_lineage_without_ai_relabelling() -> None:
-    authored, artifact = _authored()
+    authored, _ = _authored()
     edited = deepcopy(authored)
     edited["entities"][0]["short_summary"] = (
         "A rain-darkened refuge where couriers trade sealed rumours while its owner "
         "struggles beneath syndicate debt."
     )
-    mixed = attach_human_authorship(
+    mixed = attach_signed_human_authorship(
         edited,
         event_id="humanedit:test",
         prior_candidate=authored,
         edited_llm=True,
     )
-    report = validate_publishable_authorship(mixed, server_artifact=artifact)
+    report = validate_signed_authorship(mixed)
     origins = {
         row["path"]: row
         for row in mixed["provenance"]["authorship"]["origin_ledger"]
@@ -189,13 +199,14 @@ def test_targeted_regeneration_uses_a_second_artifact_only_for_changed_paths() -
         authored_paths=(path,),
         parent_artifact_ids=(old_artifact["generation_artifact_id"],),
     )
-    merged = attach_partial_llm_authorship(
+    new_artifact = harden_and_sign_targeted_artifact(regenerated, new_artifact, authored_paths=(path,))
+    merged = attach_signed_partial_llm_authorship(
         regenerated,
         new_artifact,
         llm_paths=(path,),
         prior_candidate=authored,
     )
-    report = validate_publishable_authorship(merged)
+    report = validate_signed_authorship(merged)
     origins = {
         row["path"]: row
         for row in merged["provenance"]["authorship"]["origin_ledger"]
@@ -230,30 +241,33 @@ def test_partial_regeneration_rejects_uncovered_application_text() -> None:
         authored_paths=(path,),
         parent_artifact_ids=(old_artifact["generation_artifact_id"],),
     )
-    with pytest.raises(AuthorshipValidationError):
-        attach_partial_llm_authorship(
+    artifact = harden_and_sign_targeted_artifact(changed, artifact, authored_paths=(path,))
+    with pytest.raises(AuthorshipValidationError) as raised:
+        attach_signed_partial_llm_authorship(
             changed,
             artifact,
             llm_paths=(path,),
             prior_candidate=authored,
         )
+    assert raised.value.report["blocked_paths"] == [
+        {"path": "/entities/0/dossier/subtitle", "code": "partial_authorship_uncovered_change"}
+    ]
 
 
 def test_structured_fact_value_is_machine_structured_not_lore_prose() -> None:
-    authored, artifact = _authored()
+    authored, _ = _authored()
     origins = {
         row["path"]: row
         for row in authored["provenance"]["authorship"]["origin_ledger"]
     }
-    assert origins["/facts/0/object"]["authorship_class"] == "machine_structured"
-    assert origins["/facts/0/object"]["generation_artifact_id"] == ""
-    assert validate_publishable_authorship(authored, server_artifact=artifact)["publishable"]
+    assert "/facts/0/object" not in origins  # no lore, so no author is asked for
+    assert validate_signed_authorship(authored)["publishable"]
 
 
 def test_deterministic_marker_blocks_otherwise_valid_candidate() -> None:
-    authored, artifact = _authored()
+    authored, _ = _authored()
     authored["provenance"]["generator"] = "deterministic_world_forge_v1"
-    report = validate_publishable_authorship(authored, server_artifact=artifact)
+    report = validate_signed_authorship(authored)
     assert report["publishable"] is False
     assert any(
         row["code"] == "deterministic_world_forge_v1"
@@ -263,14 +277,14 @@ def test_deterministic_marker_blocks_otherwise_valid_candidate() -> None:
 
 def test_structural_repair_proves_no_lore_strings_changed() -> None:
     candidate = _candidate()
-    proof = prove_structural_repair_non_authoring({"response": candidate}, candidate)
+    proof = prove_path_aware_structural_repair({"response": candidate}, candidate)
     assert proof["non_authoring"] is True
     changed = deepcopy(candidate)
     changed["entities"][0]["dossier"]["sections"][0]["paragraphs"].append(
         "Application-authored filler is forbidden."
     )
     with pytest.raises(AuthorshipValidationError):
-        prove_structural_repair_non_authoring(candidate, changed)
+        prove_path_aware_structural_repair(candidate, changed)
 
 
 def test_profile_fields_publish_explicit_authorship_policy() -> None:
