@@ -145,12 +145,9 @@ def _edges(simulation: Mapping[str, Any], minute: int | None, *, ways: frozenset
 
 
 def _besieged(simulation: Mapping[str, Any]) -> set[str]:
-    try:
-        from app.apps.rpg.rules.politics.war import blockaded
+    from app.apps.rpg.rules.politics.war import blockaded
 
-        return blockaded(simulation)
-    except Exception:  # noqa: BLE001 - a campaign without politics has no sieges
-        return set()
+    return blockaded(simulation)
 
 
 def _minutes_from(simulation: Mapping[str, Any], sources: set[str], minute: int | None, *,

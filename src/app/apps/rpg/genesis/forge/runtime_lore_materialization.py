@@ -558,7 +558,7 @@ def _generate_bundle(
         ):
             return parsed
     except Exception:
-        logger.debug("suppressed error in %s", "_generate_bundle", exc_info=True)
+        logger.warning("rpg_scene_lore_bundle_not_written", exc_info=True)
     return fallback
 
 

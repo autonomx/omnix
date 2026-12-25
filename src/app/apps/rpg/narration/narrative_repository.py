@@ -90,14 +90,6 @@ class PostgresNarrativeResponseRepositoryAdapter:
             return values
 
 
-def _runtime_postgresql_active() -> bool:
-    from app.persistence.runtime import uses_postgresql_runtime
-    try:
-        return uses_postgresql_runtime()
-    except Exception:
-        return False
-
-
 def _repository_mode(environ: dict[str, str] | None = None) -> str:
     env = environment() if environ is None else environ
     explicit = str(
@@ -107,8 +99,11 @@ def _repository_mode(environ: dict[str, str] | None = None) -> str:
     ).strip().casefold()
     if explicit:
         return explicit
-    if environ is None and _runtime_postgresql_active():
-        return "postgresql"
+    if environ is None:
+        from app.persistence.runtime import uses_postgresql_runtime
+
+        if uses_postgresql_runtime():
+            return "postgresql"
     return "in_memory"
 
 

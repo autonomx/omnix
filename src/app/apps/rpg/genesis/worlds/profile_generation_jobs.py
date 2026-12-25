@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 from dataclasses import dataclass
 from typing import Any, Mapping, NoReturn
@@ -26,6 +27,8 @@ from app.apps.rpg.genesis.forge.world_forge_profiles import genre_profile_from_d
 
 from .generation_jobs import canonical_hash
 from .generation_routing import ResolvedWorldForgeRoute, resolve_world_forge_route
+
+logger = logging.getLogger(__name__)
 
 WORLD_PROFILE_JOB_TYPE = "rpg.world.profile.generate"
 WORLD_PROFILE_RESOURCE_CLASS = ResourceClass.RPG_WORLD_GENERATION.value
@@ -467,6 +470,7 @@ def execute_claimed_world_profile_job(
     except DatabaseUnavailableError:
         raise
     except Exception as exc:
+        logger.exception("rpg_world_profile_generation_failed world=%s job=%s", world_id, job["id"])
         with unit_of_work(database) as work:
             failed = work.jobs.fail(
                 context,

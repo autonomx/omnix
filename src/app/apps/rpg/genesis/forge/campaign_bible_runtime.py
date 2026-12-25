@@ -83,7 +83,7 @@ def _postgres_snapshot(campaign_id: str) -> CampaignBibleSnapshot | None:
         if record is not None:
             return postgres_snapshot_of(record)
     except Exception:
-        logger.debug("suppressed error in %s", "_postgres_snapshot", exc_info=True)
+        logger.warning("rpg_campaign_bible_not_read campaign=%s", campaign_id, exc_info=True)
         return None
     return None
 
@@ -108,6 +108,7 @@ def load_campaign_bible_snapshot(
         try:
             session = sessions.load(campaign_id)
         except Exception:
+            logger.warning("rpg_campaign_bible_session_not_loaded campaign=%s", campaign_id, exc_info=True)
             session = None
     portable = _portable_snapshot(session or {}, campaign_id)
     if portable is not None:

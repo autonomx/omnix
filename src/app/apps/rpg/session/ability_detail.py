@@ -1,6 +1,7 @@
 """Read-only RPG ability details with presentation-only LLM prose."""
 from __future__ import annotations
 
+import logging
 from copy import deepcopy
 from typing import Any, cast
 
@@ -11,6 +12,8 @@ from app.prompts import prompt_template
 from app.apps.rpg.foundation.safe_values import clean_text
 from app.apps.rpg.foundation.safe_values import safe_dict as _dict
 from app.apps.rpg.foundation.safe_values import safe_list as _list
+
+logger = logging.getLogger(__name__)
 
 _PROMPT_1 = prompt_template('rpg.session_ability_detail.prompt', "1", (
     "Write a lore-grounded tooltip description for this RPG ability in exactly two sentences, roughly 30 to 55 words. "
@@ -133,6 +136,7 @@ def generate_ability_detail(
     try:
         summary = clean_text(gateway.generate(prompt, context={"ability": facts, "setting": setting}, timeout_s=20.0))
     except Exception:
+        logger.warning("rpg_ability_detail_not_written ability=%s", ability_name, exc_info=True)
         summary = ""
     if not summary:
         fallback = facts["existing_description"] or "The configured LLM did not return an ability description."

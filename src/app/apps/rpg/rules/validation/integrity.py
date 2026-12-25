@@ -21,14 +21,14 @@ def _err(code: str, detail: str = "") -> Dict[str, Any]:
 def _coerce_float(value: Any) -> Tuple[float, bool]:
     try:
         return float(value or 0.0), True
-    except Exception:
+    except (TypeError, ValueError, OverflowError):
         return 0.0, False
 
 
 def _coerce_int(value: Any) -> Tuple[int, bool]:
     try:
         return int(value or 0), True
-    except Exception:
+    except (TypeError, ValueError, OverflowError):
         return 0, False
 
 

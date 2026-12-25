@@ -1,6 +1,7 @@
 """Build one evidence packet from simulation, Campaign Bible, and Hermes research."""
 from __future__ import annotations
 
+import logging
 import re
 import threading
 from collections import OrderedDict
@@ -19,6 +20,8 @@ from .npc_lore_sync import sync_encountered_npc_lore
 from .runtime_lore_store import ensure_turn_scene_lore
 from .turn_canon_snapshot import select_complete_turn_snapshot
 from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from app.apps.rpg.genesis.contracts import CampaignSessions
@@ -102,6 +105,7 @@ def _session(result: Mapping[str, Any], campaign_id: str, *, sessions: CampaignS
         loaded = sessions.load(campaign_id)
         return loaded if isinstance(loaded, Mapping) else {}
     except Exception:
+        logger.warning("rpg_turn_grounding_session_not_loaded campaign=%s", campaign_id, exc_info=True)
         return {}
 
 
@@ -261,6 +265,7 @@ def build_turn_grounding_packet(
             sessions=sessions,
         )
     except Exception as exc:
+        logger.warning("rpg_npc_lore_sync_failed campaign=%s", campaign_id, exc_info=True)
         npc_lore_sync = {
             "mode": "sync_error",
             "persisted": False,

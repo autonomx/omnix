@@ -7,6 +7,7 @@ specific payload shapes, and player-facing session lore remains a separate API.
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any, Mapping, Sequence
 
 from app.security.tenant_context import current_tenant
@@ -31,6 +32,8 @@ from .world_image_bindings import WORLD_OWN_TARGETS
 from .world_bundle import RESERVED_WORLD_METADATA_KEYS
 from app.apps.rpg.foundation.safe_values import mapping_copy as _record
 from app.apps.rpg.foundation.safe_values import whole_from_zero as _token_count
+
+logger = logging.getLogger(__name__)
 
 
 
@@ -187,6 +190,7 @@ def _active_world_topic_progresses(
     except Exception:
         # Live usage is an enhancement of the durable topic projection.  A
         # temporary jobs-store read problem must not make authoring unavailable.
+        logger.warning("rpg_world_topic_progress_not_read run=%s", run_id, exc_info=True)
         return []
 
 

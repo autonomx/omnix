@@ -211,13 +211,8 @@ def apply_missing_field_patches(
 def _dossier_section_titles(topic_id: str) -> dict[str, str]:
     """Return canonical display titles for the topic's fixed dossier sections."""
 
-    try:
-        dossier = dict(dossier_prompt_contract(topic_id).get("entity_fields") or {}).get(
-            "dossier"
-        )
-        sections = dict(dossier or {}).get("sections") or ()
-    except Exception:
-        return {}
+    dossier = dict(dossier_prompt_contract(topic_id).get("entity_fields") or {}).get("dossier")
+    sections = dict(dossier or {}).get("sections") or ()
     return {
         str(section.get("id") or ""): str(section.get("title") or "").strip()
         for section in sections

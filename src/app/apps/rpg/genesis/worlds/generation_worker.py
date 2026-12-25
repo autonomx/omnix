@@ -140,6 +140,7 @@ def _configured_world_forge_provider(
         )
         return provider_id_of(provider_id)
     except Exception:
+        _LOGGER.warning("rpg_world_worker_provider_not_read", exc_info=True)
         return ""
 
 

@@ -78,6 +78,12 @@ Imports within a context are not checked by the order above. Within `rules`, two
 packages that import each other (108 on 2026-12-25), and AL025, the uses of a package's private names (`_name`) outside
 it (182). Both only shrink.
 
+## Errors nobody hears of (AL026)
+
+A handler that catches everything (`except Exception`) and neither raises nor logs at warning or above turns a failure
+into an answer. AL026 counts them by function: 24 are left (84 on 2026-12-25), each a deliberate fallback that says so
+or passes the error on. It only shrinks: name the exceptions that are expected, or log the one that wasn't.
+
 ## The original baseline: 60 upward imports (now 0)
 
 | From → to | Imports |

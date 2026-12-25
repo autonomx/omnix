@@ -55,6 +55,7 @@ def _settings_route() -> tuple[str, str]:
         route = effective_model_route(load_effective_profile(), "rpg", "rpg.world_forge.generate")
         return route.provider, route.model
     except Exception:
+        logger.warning("rpg_world_forge_route_not_read", exc_info=True)
         return "", ""
 
 
@@ -228,6 +229,7 @@ def build_world_forge_generator_from_settings(
     try:
         provider = provider_for(provider_id, counted=False)
     except Exception:
+        logger.warning("rpg_world_forge_provider_not_ready provider=%s", provider_id, exc_info=True)
         provider = None
     if provider is None:
         try:
@@ -243,6 +245,7 @@ def build_world_forge_generator_from_settings(
                 },
             )
         except Exception as exc:
+            logger.warning("rpg_world_forge_provider_unavailable provider=%s", provider_id, exc_info=True)
             return UnavailableWorldForgeTopicGenerator(
                 f"durable World Forge provider {provider_id} could not initialize: {exc}"
             )

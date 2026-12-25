@@ -4,6 +4,7 @@ from app.config.env import env_str as _env_str
 
 import hashlib
 import json
+import logging
 import re
 from time import perf_counter
 from typing import Any, Mapping
@@ -16,6 +17,8 @@ from .service import NarrativeEngineService
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 from app.apps.rpg.foundation.safe_values import first_text as _first_text
+
+logger = logging.getLogger(__name__)
 
 
 def _sample_rate() -> float:
@@ -310,6 +313,7 @@ def build_shadow_report(
             "authoritative_state_unchanged": True,
         }
     except Exception as exc:
+        logger.warning("rpg_narrative_shadow_failed turn=%s", turn_id, exc_info=True)
         return {
             "selected": True,
             "ok": False,

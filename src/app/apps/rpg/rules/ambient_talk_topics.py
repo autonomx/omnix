@@ -489,10 +489,7 @@ def _small_talk(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]
              "creatures": "the creatures on the move"}
     found = []
     for subject in _SMALL_SUBJECTS:
-        try:
-            said = small_statement(simulation, subject, here.place, here.minute)
-        except Exception:  # noqa: BLE001 - a world without a calendar or a sky has nothing to say of it
-            said = ""
+        said = small_statement(simulation, subject, here.place, here.minute)
         if said:
             found.append(_Topic(kind="small_talk", key=f"small:{subject}", about=subject, must_say=said,
                                 gist=names[subject]))

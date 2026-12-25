@@ -29,6 +29,8 @@ from .published_opening_state import (
     _apply_published_opening_state, _politics as _politics, _record, opening_climate as opening_climate, opening_creeds,
 )
 
+logger = logging.getLogger(__name__)
+
 if TYPE_CHECKING:
     from app.apps.rpg.genesis.contracts import CampaignSessions
 _BIBLE_PROJECTION_KEYS = (
@@ -145,7 +147,7 @@ def _main_story(world: Mapping[str, Any], canon: Mapping[str, Any], new_game: Ma
         segment = safe_bundle_segment(world_id) if world_id else ""
         return premise, for_opening(checked_main_story(raw, story_canon(canon, revision)), scenario_id, segment)
     except ArcRefused as exc:
-        logging.getLogger(__name__).info("rpg_main_story_left_out world=%s reason=%s", world.get("id"), exc)
+        logger.info("rpg_main_story_left_out world=%s reason=%s", world.get("id"), exc)
         return premise, None
 
 
@@ -548,6 +550,7 @@ def launch_published_scenario(
             allow_missing_plan=True,
         )
     except Exception as exc:
+        logger.warning("rpg_materialization_not_scheduled campaign=%s", session_id, exc_info=True)
         materialization_schedule = {
             "ok": False,
             "status": "deferred",

@@ -178,7 +178,7 @@ def _walk_strings(
 def _json_object_string(value: str) -> bool:
     try:
         return isinstance(json.loads(value), Mapping)
-    except Exception:
+    except ValueError:
         return False
 
 

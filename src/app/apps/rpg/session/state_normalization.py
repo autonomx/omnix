@@ -40,10 +40,7 @@ def _safe_bool(value: Any, default: bool = False) -> bool:
         return value
     if isinstance(value, str):
         return value.strip().lower() in ("true", "1", "yes", "on")
-    try:
-        return bool(value)
-    except Exception:
-        return default
+    return bool(value)
 
 
 def npc_profile_settings(settings: dict[str, Any]) -> dict[str, Any]:

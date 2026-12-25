@@ -137,6 +137,21 @@ def test_a_failed_job_stores_why_and_is_not_tried_again(run: Any) -> None:
     assert store.names()[-3:] == ["set_max_attempts_to_current", "fail", "commit"]
 
 
+def test_a_stored_topic_does_not_fail_because_the_run_could_not_be_brought_up_to_date(
+        run: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(self: Any, **_kwargs: Any) -> Any:
+        raise RuntimeError("run not reconciled")
+
+    monkeypatch.setattr(topic_job.TopicJob, "outcome", broken)
+    stored: list[str] = []
+    monkeypatch.setattr(topic_job, "_fail", lambda *_args: stored.append("failed"))
+    with pytest.raises(RuntimeError, match="run not reconciled"):
+        run(_job(), Generator(_topic()))
+    with pytest.raises(RuntimeError, match="run not reconciled"):
+        run(_job(), Generator(_topic()), get_topic_result={"candidate_hash": "h", "status": "accepted"})
+    assert stored == []
+
+
 @pytest.mark.parametrize("source", ["retry_directive", "durable_authoring"])
 def test_a_failed_retry_keeps_the_candidate_it_was_to_replace(run: Any, source: str) -> None:
     prior = _topic().as_dict()

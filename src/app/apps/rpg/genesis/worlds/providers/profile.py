@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import replace
 from typing import Any, Literal, Mapping
 
@@ -31,6 +32,8 @@ from app.apps.rpg.genesis.forge.world_forge_profiles import (
 from app.apps.rpg.genesis.worlds.providers.world_forge import WorldForgeProviderConfig
 from app.providers.catalog import provider_id_of
 from app.providers.llm_admission import llm_admission
+
+logger = logging.getLogger(__name__)
 
 _CORE_DOMAINS = _core_domains()
 _ALLOWED_CORE_IDS = tuple(domain.domain_id for domain in _CORE_DOMAINS)
@@ -405,6 +408,7 @@ def build_genre_profile_generator_from_settings(
     try:
         provider = provider_for(provider_id, counted=False)
     except Exception:
+        logger.warning("rpg_world_profile_provider_not_ready provider=%s", provider_id, exc_info=True)
         provider = None
     if provider is None:
         provider = provider_for(

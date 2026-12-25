@@ -14,6 +14,7 @@ reward, first stage and their own points, and a refusal only as a category (Q-31
 """
 from __future__ import annotations
 
+import logging
 import math
 import secrets as _random
 from collections.abc import Mapping
@@ -22,6 +23,8 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.quest import director as _director
+
+logger = logging.getLogger(__name__)
 
 SCOPES = ("campaign", "world")
 IN_PROGRESS = ("writing", "ready", "failed")
@@ -323,6 +326,7 @@ def write(draft_id: str, claim: str, *, generate: Any = None, database: Any | No
     except DraftError as exc:
         written = {"ready": False, "package": {}, "report": {"category": "story", "reason": str(exc)}}
     except Exception as exc:  # the job's failure is the draft's: it may be regenerated
+        logger.exception("rpg_director_draft_failed draft=%s", draft_id)
         written = {"ready": False, "package": {}, "report": {"category": "story",
                                                              "reason": f"writing failed: {type(exc).__name__}"}}
     report = {**_d(written.get("report")), "points": _l(written.get("points"))}

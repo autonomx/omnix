@@ -7,6 +7,7 @@ to that code changes cards too: ``CARD_VERSION`` goes up when the test of fixed 
 """
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping
 from typing import Any
 
@@ -19,6 +20,8 @@ from app.apps.rpg.rules.party.members import active_members
 from app.apps.rpg.rules.places.condition import place_name
 from app.apps.rpg.rules.places.scenery import plain_scene, scene_of
 from app.apps.rpg.world.looks import campaign_style, hero_look, person_look, style_of
+
+logger = logging.getLogger(__name__)
 
 CARD_VERSION = 1
 COMPANIONS_SHOWN = 3
@@ -52,6 +55,7 @@ def plain_card(document: Mapping[str, Any] | None = None) -> dict[str, Any]:
     try:
         style = campaign_style(document or {})
     except Exception:  # whatever is wrong with the document, the campaign still has its card
+        logger.warning("rpg_campaign_style_not_read", exc_info=True)
         style = style_of("")
     return {"readable": False, "style": style, "hero": None, "companions": [], "place_id": "", "place": "", "day": None,
             "part_of_day": "", "scene": plain_scene(style).as_row()}

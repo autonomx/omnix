@@ -218,26 +218,31 @@ def execute_claimed_world_topic_job(
 ) -> dict[str, Any]:
     topic = TopicJob.read(job, worker_id=worker_id, database=_database(database))
     try:
-        finished, dependencies = _claim(topic)
-        if finished is not None:
-            return finished
-        node = topic.node()
-        generate = generator or _configured_generator(topic)
-        _require_planned_contract(topic, node, dependencies)
-        candidate = _spooled(topic) or _generate(topic, node, generate, dependencies)
-        return _store(topic, candidate)
+        kept, dependencies = _claim(topic)
+        if kept is None:
+            node = topic.node()
+            generate = generator or _configured_generator(topic)
+            _require_planned_contract(topic, node, dependencies)
+            candidate = _spooled(topic) or _generate(topic, node, generate, dependencies)
+            kept = _store(topic, candidate)
     except DatabaseUnavailableError:
         # A second lease may resume this exact spool, but no provider call is repeated.
         raise
     except Exception as exc:
+        _LOGGER.exception("rpg_world_topic_generation_failed world=%s topic=%s job=%s",
+                          topic.world_id, topic.topic_id, topic.job_id)
         return _fail(topic, exc)
+    # The result is stored and the job is complete: nothing that goes wrong from here on is the topic's failure.
+    outcome = topic.outcome(**kept)
+    delete_candidate_spool(topic.job_id)
+    return outcome
 
 
 # -- claim -----------------------------------------------------------------------------------------------------------
 
 
 def _claim(topic: TopicJob) -> tuple[dict[str, Any] | None, dict[str, GeneratedTopic]]:
-    """The finished job's answer when its result is already stored, else the topics this one builds on.
+    """What ``TopicJob.outcome`` is told when the result is already stored, else the topics this one builds on.
 
     A process may die after storing the topic result but before completing its leased job. The result is then the
     idempotency receipt: the job is completed without a second model call.
@@ -257,8 +262,8 @@ def _claim(topic: TopicJob) -> tuple[dict[str, Any] | None, dict[str, GeneratedT
         completed = topic.complete(work, candidate_hash=candidate_hash, status=status,
                                    message="existing world topic result finalized", replayed_existing_result=True)
         work.commit()
-    return topic.outcome(completed=completed, stored=dict(stored), candidate_hash=candidate_hash, status=status,
-                         replayed_existing_result=True), {}
+    return {"completed": completed, "stored": dict(stored), "candidate_hash": candidate_hash, "status": status,
+            "replayed_existing_result": True}, {}
 
 
 def _load_dependency_candidate(work: Any, topic: TopicJob, dependency_id: str, expected_hash: str) -> GeneratedTopic:
@@ -381,7 +386,8 @@ def _provider_metadata(topic: GeneratedTopic) -> dict[str, Any]:
 
 
 def _store(topic: TopicJob, candidate: _Candidate) -> dict[str, Any]:
-    """Keep the candidate as the run's result, and as the world's topic too when its review accepted it."""
+    """Keep the candidate as the run's result, and as the world's topic too when its review accepted it. What
+    ``TopicJob.outcome`` is told of it."""
     status = candidate.status
     provenance = {
         **dict(candidate.generated.provenance),
@@ -417,8 +423,7 @@ def _store(topic: TopicJob, candidate: _Candidate) -> dict[str, Any]:
             work, candidate_hash=content_hash, status=status,
             message="world topic accepted" if status == "accepted" else "world topic retained for review")
         work.commit()
-    delete_candidate_spool(topic.job_id)
-    return topic.outcome(completed=completed, stored=stored, candidate_hash=content_hash, status=status)
+    return {"completed": completed, "stored": stored, "candidate_hash": content_hash, "status": status}
 
 
 # -- fail ------------------------------------------------------------------------------------------------------------

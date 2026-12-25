@@ -26,7 +26,8 @@
     "AL022",
     "AL023",
     "AL024",
-    "AL025"
+    "AL025",
+    "AL026"
   ],
   "schema_version": 1,
   "scope": "tracked_nonvendor_production_python_and_migrations",
@@ -2422,6 +2423,206 @@
       ],
       "path": "src/app/apps/rpg/session/turn/passage_ride.py",
       "rule": "AL025"
+    },
+    {
+      "count": 1,
+      "fingerprint": "_design_added_rooms",
+      "lines": [
+        771
+      ],
+      "path": "src/app/apps/rpg/edge/api/feature_routes/rpg_map_routes.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 1,
+      "fingerprint": "main",
+      "lines": [
+        278
+      ],
+      "path": "src/app/apps/rpg/edge/local_live_smoke.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 1,
+      "fingerprint": "_sanitize",
+      "lines": [
+        428
+      ],
+      "path": "src/app/apps/rpg/foundation/debug_logging.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 1,
+      "fingerprint": "emit",
+      "lines": [
+        503
+      ],
+      "path": "src/app/apps/rpg/foundation/debug_logging.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 1,
+      "fingerprint": "build_app_llm_gateway",
+      "lines": [
+        359
+      ],
+      "path": "src/app/apps/rpg/foundation/llm_app_gateway.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 1,
+      "fingerprint": "_plain",
+      "lines": [
+        599
+      ],
+      "path": "src/app/apps/rpg/foundation/model_records.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 1,
+      "fingerprint": "begin",
+      "lines": [
+        350
+      ],
+      "path": "src/app/apps/rpg/foundation/model_records.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 1,
+      "fingerprint": "finish",
+      "lines": [
+        404
+      ],
+      "path": "src/app/apps/rpg/foundation/model_records.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 2,
+      "fingerprint": "_rss_bytes",
+      "lines": [
+        351,
+        377
+      ],
+      "path": "src/app/apps/rpg/foundation/performance_trace.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 2,
+      "fingerprint": "_read",
+      "lines": [
+        50,
+        57
+      ],
+      "path": "src/app/apps/rpg/foundation/stoppable_call.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 1,
+      "fingerprint": "_process_topic",
+      "lines": [
+        253
+      ],
+      "path": "src/app/apps/rpg/genesis/forge/world_forge_default.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 1,
+      "fingerprint": "_issues",
+      "lines": [
+        94
+      ],
+      "path": "src/app/apps/rpg/genesis/worlds/generation_failure_artifact.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 1,
+      "fingerprint": "_auto_detect_lmstudio_route",
+      "lines": [
+        87
+      ],
+      "path": "src/app/apps/rpg/genesis/worlds/generation_routing.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 1,
+      "fingerprint": "decode_candidate",
+      "lines": [
+        230
+      ],
+      "path": "src/app/apps/rpg/genesis/worlds/generation_structured_recovery.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 1,
+      "fingerprint": "raw_text",
+      "lines": [
+        67
+      ],
+      "path": "src/app/apps/rpg/genesis/worlds/generation_structured_recovery.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 1,
+      "fingerprint": "validate_payload",
+      "lines": [
+        409
+      ],
+      "path": "src/app/apps/rpg/genesis/worlds/generation_structured_recovery.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 1,
+      "fingerprint": "_cleanup_assets",
+      "lines": [
+        165
+      ],
+      "path": "src/app/apps/rpg/genesis/worlds/world_bundle_import.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 1,
+      "fingerprint": "unload_image_provider_cache",
+      "lines": [
+        72
+      ],
+      "path": "src/app/apps/rpg/narration/visual/providers/__init__.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 1,
+      "fingerprint": "watch",
+      "lines": [
+        282
+      ],
+      "path": "src/app/apps/rpg/session/chatter.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 1,
+      "fingerprint": "_replace_with_retry",
+      "lines": [
+        111
+      ],
+      "path": "src/app/apps/rpg/session/durable_store.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 1,
+      "fingerprint": "_worked_out",
+      "lines": [
+        163
+      ],
+      "path": "src/app/apps/rpg/session/title/service.py",
+      "rule": "AL026"
+    },
+    {
+      "count": 1,
+      "fingerprint": "validate_mutable_world_state",
+      "lines": [
+        152
+      ],
+      "path": "src/app/apps/rpg/world/causal_state.py",
+      "rule": "AL026"
     }
   ]
 }

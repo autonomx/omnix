@@ -3,6 +3,7 @@ from __future__ import annotations
 from app.config.env import environment as _environment
 
 import json
+import logging
 import re
 from dataclasses import dataclass, replace
 from time import monotonic, perf_counter
@@ -35,6 +36,8 @@ from app.apps.rpg.narration.narrative_engine.writer import (
 )
 from app.prompts import prompt_template
 from app.apps.rpg.narration.narrative_engine.contracts import NarrativeBlock
+
+logger = logging.getLogger(__name__)
 
 _PROMPT_1 = prompt_template('rpg.narrative_provider.system_prompt', "15", (
     "You are the Omnix RPG Narrative Writer. Return strict JSON only. "
@@ -571,6 +574,7 @@ def build_production_narrative_writer(config: NarrativeProviderConfig | None = N
             },
         )
     except Exception as exc:
+        logger.warning("rpg_narrative_provider_unavailable provider=%s", resolved.provider, exc_info=True)
         return UnavailableNarrativeWriter(
             f"configured RPG narrative provider could not initialize: {exc}"
         )

@@ -33,7 +33,7 @@ def rpg_llm_route(task: str = "turn") -> tuple[str, str] | None:
         route = ModelRoute.parse(*effective_llm_route(load_settings_profile(load_settings()), "rpg", task))
     except Exception:
         # Unreadable settings leave RPG on the provider's own default route.
-        logger.debug("rpg_llm_route_unavailable", exc_info=True)
+        logger.warning("rpg_llm_route_unavailable task=%s", task, exc_info=True)
         return None
     return (route.provider, route.own_model) if route.provider else None
 

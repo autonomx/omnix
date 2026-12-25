@@ -30,7 +30,7 @@ def _safe_int(value: Any, default: int | None = None) -> int | None:
         return value
     try:
         return int(value)
-    except Exception:
+    except (TypeError, ValueError, OverflowError):
         return default
 
 

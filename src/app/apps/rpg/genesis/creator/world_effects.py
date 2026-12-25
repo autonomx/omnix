@@ -15,7 +15,7 @@ MAX_ACTIVE_EFFECTS = 50
 def _cap(value: int, lo: int = 0, hi: int = 5) -> int:
     try:
         value = int(value)
-    except Exception:
+    except (TypeError, ValueError, OverflowError):
         value = lo
     return max(lo, min(hi, value))
 
