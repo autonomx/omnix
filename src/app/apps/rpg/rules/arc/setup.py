@@ -129,11 +129,13 @@ def withheld_offers(simulation: Mapping[str, Any]) -> tuple[list[StateChange], l
     """A seed held back with no giver (Q-118), offered once: from the turn after the main thread's act 1 ended (or
     the thread itself did, as when the player lets it go), the first turn the hero is at one of its places."""
     from app.apps.rpg.rules.arc.threads import threads
+    from app.apps.rpg.rules.finds import quests_waiting
     from app.apps.rpg.rules.routines import hero_location
 
     here = hero_location(simulation)
     world = _d(_sections.world_model_of(simulation))
     logged = {_s(_d(row).get("quest_id") or _d(row).get("id")) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))}
+    logged |= quests_waiting(simulation)  # an old story opens these, whatever becomes of the main one
     changes: list[StateChange] = []
     lines: list[str] = []
     for row in threads(simulation):

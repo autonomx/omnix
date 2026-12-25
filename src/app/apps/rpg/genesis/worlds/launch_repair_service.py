@@ -29,7 +29,7 @@ from .play_section_publication import (
     authored_play_sections,
     merge_authored_play_sections,
     names_prices,
-    play_sections_hash,
+    publication_hash,
 )
 from .library_service import read_world_detail
 from .library_service import start_world_library_generation
@@ -497,7 +497,7 @@ def repair_world_for_launch(
     promotion = _existing_ready_promotion(
         world_id,
         starting_location_id=starting_location_id,
-        play_sections=play_sections_hash(authored_play_sections(world)),
+        play_sections=publication_hash(authored_play_sections(world), world),
         database=database,
         topic_rows=topic_rows,
     )

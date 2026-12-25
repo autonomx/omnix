@@ -20,7 +20,9 @@ from app.security.tenant_context import current_tenant
 
 from .contracts import ScenarioRevisionDocument, WorldRevisionDocument
 from .fight_checks import fight_notes
+from .find_choices import NONE as NOTHING_TO_FIND, find_choices
 from .generation_jobs import canonical_hash
+from .hidden_checks import starts_hidden
 from .intrigue_checks import intrigue_notes, trades, watch_notes
 from .lifecycle_service import require_world_writable
 from .lore_sections import lore_rows, polity_rows
@@ -32,7 +34,7 @@ from .profession_notes import UNREAD, dropped_notes, professions_notes
 from .play_section_generation import generate_play_sections
 from .play_section_publication import PLAY_SECTIONS_KEY
 from .published_world_setup import published_locations
-from .semantic_validation import belief_release_notes, place_works_release_notes, play_section_release_findings
+from .semantic_validation import belief_release_notes, find_release_notes, place_works_release_notes, play_section_release_findings
 from .ward_checks import ward_notes
 from .world_readiness import world_readiness
 from .world_play_sections import (
@@ -111,10 +113,10 @@ def _shots(canon: Mapping[str, Any]) -> list[dict[str, str]]:
 def _references(revision: WorldRevisionDocument | None, world: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:
     """What a section may name, for the editor's choices: the world's people, places, items, creatures, regions and
     quests as launch reads them, its groups, its governments' offices, the trades there are, and its settlements with what may
-    be built in each (building-and-places.md, 12)."""
+    be built in each (building-and-places.md, 12), and what an old story can be found by."""
     if revision is None:
         return {**{key: [] for key in ("people", "places", "items", "creatures", "regions", "quests", "shots", "groups",
-                                       "trades", "offices", "settlements")}, **NO_CHOICES}
+                                       "trades", "offices", "settlements")}, **NO_CHOICES, **NOTHING_TO_FIND}
     canon = dict(revision.canon)
 
     def named(rows: Any) -> list[dict[str, str]]:
@@ -140,6 +142,7 @@ def _references(revision: WorldRevisionDocument | None, world: Mapping[str, Any]
                          for polity in from_factions(polity_rows(canon)).values()
                          for office, row in dict(polity.get("offices") or {}).items()),
         **profession_choices(canon),
+        **find_choices(canon, _places(revision)),
     }
 
 
@@ -178,14 +181,23 @@ def _openings(work: Any, context: Any, world_id: str) -> list[ScenarioRevisionDo
     return [ScenarioRevisionDocument.model_validate(revisions[0]["document"]) for revisions in rows if revisions]
 
 
+def _current(world: Mapping[str, Any], revision: WorldRevisionDocument | None) -> dict[str, Any]:
+    """The document an author reads and saves over: their draft, or the published one while there is none. A section the
+    draft doesn't have, saved before there was one or drafted from the lore without it, is the published one, so that
+    it isn't lost."""
+    stored, published = _stored(world), _published(revision)
+    if stored is None:
+        return published
+    return {**stored, **{section: published[section] for section in ("quests", "professions", "games", "texts",
+                                                                          "old_stories", "place_finds")
+                         if section not in stored and published.get(section)}}
+
+
 def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None,
           openings: Sequence[ScenarioRevisionDocument] = ()) -> dict[str, Any]:
     published = _published(revision)
     stored = _stored(world)
-    for section in ("quests", "professions", "games"):  # saved before this was a section: the published one, so it isn't lost
-        if stored is not None and section not in stored and published.get(section):
-            stored = {**stored, section: published[section]}
-    document = stored if stored is not None else published
+    document = _current(world, revision)
     draft = PlaySectionsDraft.model_validate(document)
     as_published = authorship(parse_play_sections(revision.canon)[0]) if revision is not None else None
     drafted_canon = with_play_sections(revision.canon if revision is not None else {}, draft)
@@ -194,10 +206,14 @@ def _view(world: Mapping[str, Any], revision: WorldRevisionDocument | None,
          *play_section_release_findings(revision.model_copy(update={"canon": drafted_canon}), world)]
         if revision is not None else []
     )
+    if revision is not None:
+        findings += [f"play_section_bad_hidden_place:locations:{opening.starting_location_id}: an opening starts there"
+                     for opening in openings if starts_hidden(revision.topology, drafted_canon, opening.starting_location_id)]
     notes = (  # what a release reports without refusing
         [# a creed with no observance place (belief-and-culture.md, 13)
          *belief_release_notes(revision.model_copy(update={"canon": drafted_canon})),
          *place_works_release_notes(revision.model_copy(update={"canon": drafted_canon}), world),
+         *find_release_notes(revision.model_copy(update={"canon": drafted_canon}), world),
          *ammunition_notes(drafted_canon, parse_play_sections(drafted_canon)[0], _abilities(world)),
          *power_notes(parse_play_sections(drafted_canon)[0], _tree(world)),
          *fight_notes(drafted_canon, parse_play_sections(drafted_canon)[0]),
@@ -266,8 +282,7 @@ def save_play_sections(
     with unit_of_work(database) as work:
         world = require_world_writable(work, context, world_id)
         latest = work.world_scenarios.latest_world_revision(context, world_id)
-        stored = _stored(world)
-        current = stored if stored is not None else _published(_revision(latest))
+        current = _current(world, _revision(latest))
         if canonical_hash(current) != expected_content_hash:
             raise ValueError(f"world_play_sections_conflict:expected={expected_content_hash}:current={canonical_hash(current)}")
         metadata = {**dict(world.get("metadata") or {}), PLAY_SECTIONS_KEY: {"document": written}}

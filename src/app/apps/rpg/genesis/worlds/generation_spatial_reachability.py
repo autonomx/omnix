@@ -11,6 +11,7 @@ from app.apps.rpg.genesis.forge.world_forge_spatial_routes import (
     spatial_route_components,
 )
 from .graph_audit import GraphAuditError
+from .published_finds import is_hidden, own_roads
 from .topic_graph import candidate as _candidate, mapping as _mapping, rows as _rows
 
 _CATEGORY = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
@@ -198,13 +199,17 @@ def spatial_reachability_issues(
         for _topic_id, _index, place in rows
         if str(place.get("id") or "")
     }
+    hidden = {str(place.get("id") or "") for _topic_id, _index, place in rows if is_hidden(place)}
     issues: list[SpatialReachabilityIssue] = []
     edges: set[tuple[str, str]] = set()
     signatures: dict[str, dict[str, str]] = {}
     for topic_id, index, place in rows:
         place_id = str(place.get("id") or f"{topic_id}:place:{index + 1}")
         path = f"/{topic_id}/entities/{index}"
-        connected_ids = _id_list(place.get("connected_place_ids"))
+        # A place nobody knows of is joined by its own roads, and only the first counts: until it is found it can't
+        # be what joins two others (finds-and-old-stories.md, 4.4).
+        connected_ids = (tuple(road["to"] for road in own_roads(place))[:1] if place_id in hidden
+                         else _id_list(place.get("connected_place_ids")))
         valid_targets: list[str] = []
         if not connected_ids:
             issues.append(
@@ -243,8 +248,12 @@ def spatial_reachability_issues(
                 )
                 continue
             valid_targets.append(target_id)
+            if target_id in hidden and place_id not in hidden:
+                continue  # no road of the world leads there
             edges.add(cast(tuple[str, str], tuple(sorted((place_id, target_id)))))
         signature = place.get("travel_route_signature")
+        if signature is None and place_id in hidden:
+            continue
         if signature is None:
             issues.append(
                 SpatialReachabilityIssue(

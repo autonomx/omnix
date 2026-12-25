@@ -9,6 +9,7 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
 
 from .craft_examples import craft_examples
+from .find_examples import find_examples
 from .leisure_examples import leisure_examples
 from .intrigue_examples import intrigue_examples
 from .nature_examples import nature_examples
@@ -367,6 +368,7 @@ def _examples(doc: dict) -> list:
             npc_id=npc, row={"what": "stall", "where": here, "hours": [8, 18], "since": 3})])[0]),
         *_undertakings_examples(doc, "npc:liora-fen"),  # one who sells nothing yet
         *craft_examples(doc, here, npc),
+        *find_examples(doc, here, npc),
         *leisure_examples(doc, here, npc),
         *intrigue_examples(doc, npc),
         *nature_examples(doc),

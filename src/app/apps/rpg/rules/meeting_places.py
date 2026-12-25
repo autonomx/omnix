@@ -17,6 +17,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.rules.unfound import came_in_play, open_places
 
 SERVING = frozenset({"lodging", "meals", "drink", "inn", "tavern", "food", "rooms"})
 _BAD_SKIES = frozenset({"rain", "storm", "snow", "blizzard", "dust"})  # of ``weather.SKIES``
@@ -35,8 +36,8 @@ def anchor_of(simulation: Mapping[str, Any], settlement: str) -> str:
     anchor = _s(_d(_d(economy_of(world).get("settlements")).get(settlement)).get("anchor"))
     if anchor:
         return anchor
-    return next((place for place, row in sorted(_d(world.get("locations")).items())
-                 if settlement_of(world, place) == settlement and not _d(row).get("built")), "")
+    return next((place for place, row in sorted(open_places(world).items())
+                 if settlement_of(world, place) == settlement and not came_in_play(row)), "")
 
 
 def settlement_of(simulation: Mapping[str, Any], place: str) -> str:
@@ -128,7 +129,7 @@ def public_places(simulation: Mapping[str, Any], settlement: str) -> list[str]:
     from app.apps.rpg.rules.crime import places as P
 
     world = _world(simulation)
-    return [place for place in sorted(_d(world.get("locations")))
+    return [place for place in sorted(open_places(world))
             if settlement_of(simulation, place) == settlement and P.access(world, place) == "public"]
 
 

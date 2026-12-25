@@ -544,6 +544,7 @@
     "POST /api/rpg/worlds/{world_id}/map-paint/generate": "rpg",
     "GET /api/rpg/worlds/{world_id}/materialization-jobs": "rpg",
     "POST /api/rpg/worlds/{world_id}/materialization-jobs/schedule": "rpg",
+    "POST /api/rpg/worlds/{world_id}/old-stories/proposal": "rpg",
     "PUT /api/rpg/worlds/{world_id}/pictures": "rpg",
     "GET /api/rpg/worlds/{world_id}/play-sections": "rpg",
     "PUT /api/rpg/worlds/{world_id}/play-sections": "rpg",

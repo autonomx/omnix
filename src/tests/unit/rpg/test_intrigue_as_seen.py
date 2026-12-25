@@ -28,7 +28,7 @@ REASONS = {
                  "f'crime:{change.kind}'", "'crime:cheat'", "GAME", "RETURNED",
                  "'crime:warned_off'", "'crime:returned'", "'coin_given'", "'talked_down'",
                  "f'gift:{_id(item)}'",
-                 "'stood_aside'", "'helped'", "'found_hiding'", "'followed'", "RESCUED", "TOOK",
+                 "'stood_aside'", "'helped'", "'found_hiding'", "'followed'", "'told_story'", "RESCUED", "TOOK",
                  "f\"minds:{ids['quest_id']}\"", "f'minds:{L.quest_id_of(quest)}'"},
     A.HEROS_OWN: {"'fought_beside'", "'a debt seized'", "'a debt unpaid'", "'collectors sent'", "'marriage_left'",
                   "'funeral'", "'child_taken_in'", "f'kin_{event}'", "'kin_word'", "'in_law'", "SEEN_THROUGH",

@@ -92,6 +92,43 @@ def test_an_authors_personal_story_comes_first_even_with_stories_off_and_is_neve
     assert _opened(document) == ([], [])
 
 
+def test_an_authors_personal_story_that_waits_for_an_old_one_is_not_offered_nor_replaced() -> None:
+    """The third review of finds and old stories: its owner offered it at ``friend``, whatever it waited for."""
+    for waits in ({"requires": {"ferry.known": True}}, {}):
+        document = _party(_document())
+        world = _sim(document)["world_model"]
+        world.setdefault("quests", {})["quest:ferry-oath"] = {
+            "title": "The Ferry Oath", "objective": "Keep Liora's oath", "giver_id": LIORA, "status": "available", "steps": [], **waits}
+        world["old_stories"] = [{"id": "story:ferry", "pieces": [], "comes_of_it": [{"kind": "fact", "fact": "ferry.known"}]}]
+        world["fact_effects"] = [] if waits else [{"when": {"ferry.known": True}, "quest": {"opens": "quest:ferry-oath"}}]
+        world["npcs"][LIORA]["personal_story"] = "quest:ferry-oath"
+        assert _opened(document) == ([], []), waits  # and no other story is asked for: this one is still to come
+        _sim(document)["world_facts"] = {"ferry.known": {"value": True}}
+        made, lines = _opened(document)
+        assert [change.type for change in made] == ["quest_offered"] and "The Ferry Oath" in lines[0], waits
+
+
+def test_an_authors_personal_story_the_world_has_ruled_out_leaves_room_for_another() -> None:
+    """The fourth review: it was taken for one still to come, so its owner never had a story and could never be wed."""
+    from app.apps.rpg.rules.party.romance import _story_behind
+
+    for shut in ({"forbids": {"ferry.burnt": True}}, {}):
+        document = _party(_document())
+        world = _sim(document)["world_model"]
+        world.setdefault("quests", {})["quest:ferry-oath"] = {
+            "title": "The Ferry Oath", "objective": "Keep Liora's oath", "giver_id": LIORA, "status": "available", "steps": [], **shut}
+        world["fact_effects"] = [] if shut else [{"when": {"ferry.burnt": True}, "quest": {"closes": "quest:ferry-oath"}}]
+        world["npcs"][LIORA]["personal_story"] = "quest:ferry-oath"
+        assert stories.authored(_sim(document), LIORA) is not None
+        _sim(document)["world_facts"] = {"ferry.burnt": {"value": True}}
+        made, _ = _opened(document)
+        assert [(change.type, change.kind) for change in made] == [("lead_noted", "personal")], shut
+        assert _story_behind(_sim(document), LIORA) == "what they carry of their own is not behind them yet"
+        _sim(document)["campaign_rules"] = {**_sim(document).get("campaign_rules", {}), "story_quests": False}
+        # and where none is written either, only the thirty days are left to wait
+        assert "together" in _story_behind(_sim(document), LIORA), shut
+
+
 def test_a_failed_lead_is_tried_again_on_a_later_day() -> None:
     document = _apply(_party(_document()), _opened(_party(_document()))[0])
     document = _apply(document, [c.LeadUsed(lead_id=lead_id(REVISION, LIORA), outcome="failed")])

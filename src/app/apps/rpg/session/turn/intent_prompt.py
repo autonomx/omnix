@@ -177,7 +177,7 @@ _ORDERS_MEAN = {"stay": "wait at this place, left behind while the hero goes els
 # In a fight on the map with somebody to order, holding a place there is what "stay" means (fight-tactics.md, 8).
 _HOLDS = {"stay": "hold where they stand in this fight, or at one of PLACES (\"hold the door\", \"stay by the stairs\")"}
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "67",
+    "rpg.turn_intent.readings", "68",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
@@ -225,8 +225,8 @@ _PROMPT = prompt_template(
     "line names, or elsewhere when it names a place that is none of them; leave it out when it names none), "
     "parting (true: leaving the party), choice (of LEVEL_CHOICES; CHOICE_NAMES says what some are called), topics (the ids of what a line asks the person "
     "about: their topics in SCENE, or a place, group, person or thing in SCENE; asked to vouch for the hero or put in "
-    "a word with a broker, that broker's join choice), step (from the person's steps in "
-    "SCENE, when the line does what that step asks; a line that asks or tells the person about one of the subjects a "
+    "a word with a broker, that broker's join choice; a topic whose id begins with tell: only when "
+    "the line itself tells them of it, never when it asks about it), step (from the person's steps in SCENE, when the line does what that step asks; a line that asks or tells the person about one of the subjects a "
     "step names, in any words, does that step, and gives both the step and the topics), pledge (true only when the "
     "hero plainly promises "
     "to help the person with one of the topics read: \"I'll help you get your home back\"), and weakness (of the "

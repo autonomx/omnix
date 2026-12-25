@@ -503,7 +503,9 @@ the committed reason (never a canned line while the model is up, per the owner's
 
 Each member has one **personal story**: a short thread (2 to 4 steps) from their bio, wants and public goals.
 
-- **Authored:** a world can attach a quest to a person as `personal_story`.
+- **Authored:** a world can attach a quest to a person as `personal_story`. If a world fact rules that quest out for good
+  (an effect `closes` it, or its `forbids` hold) before it is offered, the person counts as having none, and the game
+  master may write one.
 - **Written:** otherwise the game master writes it the first time the member's bond reaches `friend`. It uses director
   quests' writer and checks (director-quests.md), with a **brief built by code** from the member's public profile, so
   no player or author brief is needed. Unlike a director quest, it **honours the author's switch** for game-master

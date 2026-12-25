@@ -60,16 +60,17 @@ def digest(row: Mapping[str, Any]) -> str:
 
 
 def secrets_of(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, ...]:
-    """What must be in no chapter: the world's secrets, the lines of quests the hero hasn't come to, and what the
-    person wants that the hero hasn't been told."""
+    """What must be in no chapter: the world's secrets, the lines of quests and old stories the hero hasn't come to,
+    and what the person wants that the hero hasn't been told."""
     from app.apps.rpg.rules.aspirations.view import hidden_texts, wants_hidden
     from app.apps.rpg.rules.dialogue.profiles import profile_of
-    from app.apps.rpg.rules.quest.layers import withheld_lines
     from app.apps.rpg.rules.contracts import secrets_held
+    from app.apps.rpg.rules.finds import withheld as finds_kept
+    from app.apps.rpg.rules.quest.layers import withheld_lines
 
     world = _d(_sections.world_model_of(simulation))
     wants = [profile_of(simulation, npc_id).wants] if wants_hidden(simulation, npc_id) else []
-    return tuple(text for text in [*secrets_held(world.get("npcs")), *withheld_lines(simulation),
+    return tuple(text for text in [*secrets_held(world.get("npcs")), *withheld_lines(simulation), *finds_kept(simulation),
                                    *sorted(hidden_texts(simulation, npc_id)), *wants] if text)
 
 

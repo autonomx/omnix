@@ -30,7 +30,7 @@ from app.apps.rpg.world.map_geography import (
     least_cost_path,
     terrain_rows,
 )
-from app.apps.rpg.world.map_raised import raised_nodes
+from app.apps.rpg.world.map_raised import laid_nodes
 from app.apps.rpg.world.map_serialization import with_definition_revision
 
 Point = tuple[int, int]
@@ -159,8 +159,10 @@ def _roads(geography: WorldGeography, rows: Sequence[str], cell: int, to_map, bo
     used = dict(extra)
     roads = []
     seen: set[tuple[str, str]] = set()
-    raised = {node.id for node in raised_nodes(geography.graph)}  # theirs come last, and bend none of the others
-    for route in sorted(geography.graph.routes, key=lambda item: (bool(raised & {item.from_id, item.to_id}), item.id)):
+    # What was raised or found comes last, in the order it came, and bends none of the roads before it.
+    came = {node.id: number for number, node in enumerate(laid_nodes(geography.graph), 1)}
+    for route in sorted(geography.graph.routes,
+                        key=lambda item: (max(came.get(item.from_id, 0), came.get(item.to_id, 0)), item.id)):
         left, right = endpoints.get(route.from_id, route.from_id), endpoints.get(route.to_id, route.to_id)
         pair = (min(left, right), max(left, right))
         if left == right or pair in seen or not keep(left, right):

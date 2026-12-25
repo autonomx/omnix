@@ -21,6 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Proposal
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
+from app.apps.rpg.rules.unfound import open_places
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -131,7 +132,7 @@ def cast(session_id: str, document: Mapping[str, Any], region_id: str, *, revisi
     from app.apps.rpg.rules.places.telling import place_read
 
     places = {place_id: place_read(simulation, place_id, row)
-              for place_id, row in _d(world.get("locations")).items() if _s(_d(row).get("region_id")) == region_id}
+              for place_id, row in open_places(world).items() if _s(row.get("region_id")) == region_id}
     from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
     from app.apps.rpg.rules.ecology import lives_in_region
 

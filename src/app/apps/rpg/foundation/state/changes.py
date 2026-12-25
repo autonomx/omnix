@@ -63,6 +63,7 @@ from .changes_crafts import (
     HandsUsed, OrderMarked, PatternLearned, PieceMade, PieceTakenApart, StandWorked, TradeChanged, TradeLeft,
     TradesTold,
 )
+from .changes_finds import PieceFound, StoryKnown, StoryTold, TextRead, ThingRecognized
 from .changes_leisure import ContestBout as ContestBout, ContestEntered, ContestResolved, GamePlayed, StakeReturned
 from .changes_lives import (
     AspirationLearned, AspirationMoved, ChangesSeen, CharacterChanged, CharacterKept, CharacterNoted,
@@ -221,6 +222,8 @@ StateChange = Annotated[
     # the hero's trades, grouped (professions.md, section 10)
     | (TradeChanged | HandsUsed | TradeLeft | PatternLearned | PieceMade | PieceTakenApart | StandWorked | OrderMarked
        | TradesTold)
+    # reading and old stories (finds-and-old-stories.md, section 7)
+    | (TextRead | PieceFound | StoryKnown | StoryTold | ThingRecognized)
     # the land: creatures on the move, floods and wildfires (living-nature.md, section 6)
     | NatureSignTold | NatureEventBegan | NatureEventKnown | NatureEventChanged | NatureEventForgotten | GroundBurnt
     # the hero's animal (living-nature.md, 5)

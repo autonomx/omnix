@@ -67,13 +67,14 @@ def forged_travel(canon: Mapping[str, Any], topology: Mapping[str, Any], world: 
     """The canon and topology with the world's travel written in: routes with their ways and permits, lines where
     no one can walk or the signature names public transit, and the era. A world whose places name no way or access
     is returned as it was."""
+    from app.apps.rpg.genesis.worlds.published_finds import without_hidden
     from app.apps.rpg.genesis.worlds.published_world_setup import published_locations, published_routes
     from app.apps.rpg.rules.eras import era_of
     from app.apps.rpg.rules.lines import BANDS, out_of_band, routes_of
     from app.apps.rpg.rules.rides import KITS
     from app.apps.rpg.rules.ways import WALKABLE
 
-    locations = published_locations(canon, dict(topology), ())
+    locations = without_hidden(published_locations(canon, dict(topology), ()))
     base = [dict(route) for route in published_routes(SimpleNamespace(topology=topology), canon, locations)
             if not _s(route.get("id")).startswith(JOINED)]
     signed: list[tuple[dict[str, Any], bool]] = []

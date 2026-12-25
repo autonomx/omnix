@@ -161,7 +161,9 @@ def player_session_view(session: Any) -> Any:
     lives = life_stories(simulation)  # whose story the hero follows, and whose they could (life-stories.md, 2)
     if lives:
         view["life_stories"] = lives
-    return _without_marks(with_places(session, simulation, view), simulation)
+    from app.apps.rpg.edge.api.payloads.finds_view import with_finds
+
+    return _without_marks(with_finds(session, simulation, with_places(session, simulation, view)), simulation)
 
 
 def _without_marks(view: dict[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -601,7 +603,9 @@ def _with_pack_actions(state: Mapping[str, Any], simulation: Mapping[str, Any],
     """The sheet, each carried thing with what the item rules let the hero do with it, whether it is worn, its card
     (gear-and-items.md section 9), its look (looks.md) and the cards of the acts of a trade it is good for
     (professions.md, 10.3): the play screen offers those actions and no others."""
+    from app.apps.rpg.edge.api.payloads.finds_view import read_card
     from app.apps.rpg.edge.api.payloads.trades_view import pack_cards
+    from app.apps.rpg.rules.finds import was_read
     from app.apps.rpg.rules.interactions.gear_cards import card
     from app.apps.rpg.rules.interactions.items import is_worn, pack_actions, use_of
     from app.apps.rpg.rules.survival import nourishment
@@ -618,7 +622,12 @@ def _with_pack_actions(state: Mapping[str, Any], simulation: Mapping[str, Any],
     def acts(item: Mapping[str, Any]) -> dict[str, Any]:
         offered = pack_actions(simulation, item)
         cards = pack_cards(item, offered, turn)
-        return {"actions": list(offered), **({"turn_cards": cards} if cards else {})}
+        if "read" in offered:
+            cards["read"] = read_card(str(item.get("item_id") or item.get("id") or ""),
+                                      str(item.get("name") or "writing"), turn)
+        unread = "read" in offered and not was_read(simulation, str(item.get("reads") or ""))
+        return {"actions": list(offered), **({"turn_cards": cards} if cards else {}),
+                **({"unread": True} if unread else {})}
 
     inventory = [
         {**item, **acts(item), "worn": is_worn(simulation, item), **fed(item),

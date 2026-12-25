@@ -336,7 +336,7 @@ def publish_scenario_revision(
             require_release_authorship(world_revision, release)
             definitions = _definitions_from_work(work, context, release)
             validate_release_bindings(world_revision, release, definitions)
-            validate_scenario_against_release(document, release, definitions)
+            validate_scenario_against_release(document, release, definitions, world_revision)
         stored = work.world_scenarios.publish_scenario_revision(
             context,
             scenario_id=document.scenario_id,

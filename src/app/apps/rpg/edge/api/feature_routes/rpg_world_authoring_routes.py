@@ -36,6 +36,7 @@ from app.apps.rpg.edge.api.web_contracts import (
     documented,
     RpgAuthoringEntityMutationResponse,
     RpgAuthoringManifestResponse,
+    RpgOldStoryProposalResponse,
     RpgPlaySectionsDraftResponse,
     RpgPlaySectionsResponse,
 )
@@ -236,6 +237,24 @@ def register_rpg_world_authoring_routes(router: APIRouter, state) -> None:
     def rpg_draft_world_play_sections(world_id: str) -> dict[str, Any]:
         try:
             return draft_play_sections_from_lore(world_id)
+        except Exception as exc:
+            _raise_domain_error(exc)
+            raise
+
+    @router.post(
+        "/api/rpg/worlds/{world_id}/old-stories/proposal",
+        tags=["rpg-world"],
+        responses=documented(RpgOldStoryProposalResponse),
+    )
+    def rpg_propose_world_old_story(world_id: str) -> dict[str, Any]:
+        """An old story for the author to read, change and save with the page (finds-and-old-stories.md, section 10)."""
+        from app.apps.rpg.genesis.worlds.old_story_authoring import propose_old_story
+        from app.apps.rpg.genesis.worlds.old_story_prompts import OldStoryUnavailable
+
+        try:
+            return propose_old_story(world_id)
+        except OldStoryUnavailable as exc:
+            raise HTTPException(status_code=503, detail={"ok": False, "error": f"old_story_unavailable:{exc}"}) from exc
         except Exception as exc:
             _raise_domain_error(exc)
             raise

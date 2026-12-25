@@ -79,7 +79,7 @@ def test_a_hidden_place_is_found_by_a_seeded_search_and_joins_the_roads() -> Non
     assert world["locations"][GROVE]["exits"]["rootfall hollow"] == site_id
     assert found["simulation_state"]["exploration"]["found"] == [site_id]
     elsewhere, _ = reduce(_document(), [c.LocationChanged(location_id=VILLAGE, location_name="Starfall Village")])
-    assert exploration.explore(elsewhere).lines == ["You search the area but find nothing this time."]
+    assert exploration.explore(elsewhere).lines == ["Nothing stands out."]
 
 
 def test_a_rooms_encounter_stands_until_it_is_beaten_and_its_loot_clears_it_too() -> None:

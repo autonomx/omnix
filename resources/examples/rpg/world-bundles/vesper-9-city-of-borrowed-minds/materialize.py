@@ -222,7 +222,7 @@ def build_bundle(source_dir: Path) -> bytes:
     world_bytes = _canonical(payload)
     manifest = {
         "format": "omnix_rpg_world_bundle",
-        "version": 7,  # its creatures move with the seasons: an older install refuses it rather than dropping them
+        "version": 8,  # it has old stories, texts and a hidden place: an older install refuses it rather than dropping the marks and showing the place
         "exported_at": EXPORTED_AT,
         "source_world_id": payload["world"]["id"],
         "data_path": "world.json",

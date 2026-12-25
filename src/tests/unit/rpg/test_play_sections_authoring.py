@@ -210,7 +210,9 @@ def test_a_publication_writes_the_authors_draft_into_the_new_revision() -> None:
 
 def test_a_publication_stops_at_a_draft_naming_what_the_world_lacks() -> None:
     revision, release = _starter()
-    world = {"metadata": {PLAY_SECTIONS_KEY: {"document": {"routines": [{"npc_id": "npc:nobody"}]}}}}
+    document = play_sections_document(revision.canon)
+    document["routines"].append({"npc_id": "npc:nobody"})
+    world = {"metadata": {PLAY_SECTIONS_KEY: {"document": document}}}
     with pytest.raises(ValueError, match="world_play_sections_invalid:play_section_unknown_person:routines:npc:nobody"):
         merge_authored_play_sections(revision, release, authored_play_sections(world))
 

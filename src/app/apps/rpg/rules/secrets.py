@@ -219,12 +219,12 @@ def secrets_held(value: Any) -> Iterable[str]:
             yield from secrets_held(item)
 
 
-def public_canon(canon: Mapping[str, Any]) -> dict[str, Any]:
+def public_canon(canon: Mapping[str, Any], more: Iterable[str] = ()) -> dict[str, Any]:
     """``canon`` with every sentence that tells one of its secrets taken out of everything else: descriptions, facts,
     pages, cards (the review: a world written as lore keeps each entity's hidden truth in its description, and the
     lore panel and the narrator's evidence showed it). The secrets stay in their own fields, for the rules that keep
-    them."""
-    told = _Told(secrets_held(canon))
+    them. ``more``: secrets of the same world written outside the canon (a place's own row in the topology)."""
+    told = _Told([*secrets_held(canon), *more])
     return _cleaned(canon, told, keep_fields=True) if told else dict(canon)
 
 
