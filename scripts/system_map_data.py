@@ -347,6 +347,14 @@ NODES = [
          ["src/services/portrait/"], port="5501",
          key_files=["src/services/portrait/portrait_server.py", "src/services/portrait/float_runtime.py", "src/services/portrait/flashhead_runtime.py", "src/services/portrait/liveportrait_idle.py"],
          invariants=["Cap VRAM and stream large arrays; heavy loads have frozen the PC."], docs=["docs/architecture/OMNIX_LIVE_PORTRAIT_ROADMAP.md"]),
+    node("music_svc", "Music service", "gpu",
+         "Makes the Music Studio's songs. No model in the service: the engine (ACE-Step 1.5, or a fake one for tests) is a "
+         "child process, started for a turn on the graphics card and ended to give the memory back. The turn holds the GPU "
+         "lock file alone (runtime/gpu_lock.py); others ask it to leave.",
+         ["src/services/music/", A + "runtime/gpu_lock.py", A + "runtime/gpu_memory.py"], port="5601",
+         key_files=["src/services/music/music_server.py", "src/services/music/host.py", "src/services/music/engine_process.py", "src/services/music/ace_step_engine.py", "src/services/music/needs.py", A + "runtime/gpu_lock.py"],
+         invariants=["An engine whose needs weren't measured on this computer is never loaded.", "Nothing is loaded without the lock held alone.", "The lock goes back only after the engine's process has ended."],
+         tests=["src/tests/music/"], docs=["docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md"]),
     node("omnivoice_svc", "OmniVoice service", "gpu", "OmniVoice TTS server.", ["src/services/omnivoice/"],
          key_files=["src/services/omnivoice/omnivoice_server.py", A + "providers/omnivoice_provider.py"]),
     # ---- external
@@ -438,6 +446,7 @@ EDGE_ROWS += [
     ("music", "jobs", "calls", "take, import and check jobs"),
     ("music", "assets", "calls", "store songs and takes"),
     ("music", "voice", "calls", "loudness normalising"),
+    ("music", "music_svc", "calls", "starts runs and fetches their sound"),
     ("image", "image_svc", "http", "generate, load/unload"),
     ("image", "jobs", "calls", "image jobs"),
     ("image", "assets", "calls", "store image"),

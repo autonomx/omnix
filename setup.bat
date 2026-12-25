@@ -398,6 +398,22 @@ if /I not "%OMNIX_SETUP_PORTRAIT%"=="1" (
 )
 
 echo.
+echo =============================================
+echo Music Studio ^(optional^)
+echo =============================================
+REM ACE-Step 1.5's environment (docs\architecture\OMNIX_MUSIC_STUDIO_ROADMAP.md). Its models are installed from
+REM Settings, Models; this only builds its environment, and only when asked.
+if /I not "%OMNIX_SETUP_MUSIC%"=="1" (
+    echo Skipping: set OMNIX_SETUP_MUSIC=1 to build the omnix-music environment.
+) else (
+    if not exist "%CONDA_ROOT%\envs\omnix-music\python.exe" "%CONDA_EXE%" create -n omnix-music python=3.11 -y
+    "%CONDA_ROOT%\envs\omnix-music\python.exe" -m pip install --no-cache-dir --require-hashes -r src\services\music\music.lock.txt
+    if errorlevel 1 goto :error
+    "%CONDA_ROOT%\envs\omnix-music\python.exe" -c "import sys; sys.path.insert(0, r'%OMNIX_REPO_ROOT%\src'); from services.music import music_server; print('music_server app OK')"
+    if errorlevel 1 goto :error
+)
+
+echo.
 echo [PostgreSQL] Local database ^(docker-compose.postgres.yml^)
 if not defined OMNIX_POSTGRES_PORT set "OMNIX_POSTGRES_PORT=5432"
 "%RPG_FLUX_PYTHON%" -c "import socket,sys; s=socket.socket(); s.settimeout(1); sys.exit(0 if s.connect_ex(('127.0.0.1', %OMNIX_POSTGRES_PORT%)) == 0 else 1)"

@@ -1,0 +1,235 @@
+"""ACE-Step 1.5 inside the engine's process: the only file that knows ACE-Step's own functions and settings.
+
+Its code and weights are catalogued files (``engine_files``); nothing is downloaded here. The turbo model makes a song in
+eight steps. Two settings are Omnix's choice on purpose: the planner doesn't rewrite the owner's style (its rewrites
+lose what was asked for), and an edit's loudness isn't normalised (the join with the kept part would be heard).
+"""
+from __future__ import annotations
+
+import gc
+import logging
+import os
+import re
+import sys
+import tempfile
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from app.platform.music.audio import write
+from app.platform.music.contracts import BLOCK_SAMPLES, SAMPLE_RATE, EngineRun, LineTime, RunResult
+
+from .engine_child import Progress, RunFailed
+
+logger = logging.getLogger(__name__)
+
+PLANNER = "acestep-5Hz-lm-1.7B"
+STEPS = 8
+SHIFT = 3.0
+_NO_MEMORY = re.compile(r"out of memory|insufficient free vram|outofmemory|paging file is too small", re.IGNORECASE)
+_TASKS = {"create": "text2music", "cover": "cover", "redo": "repaint", "continue": "repaint", "intro": "repaint"}
+# The planner reports up to a half; the music itself starts just after it.
+_PLANNING_SHARE = 0.5
+
+
+def failed(message: str, code: str = "engine_failed") -> RunFailed:
+    """The reason in ACE-Step's words stays in the log; the owner reads ours."""
+    logger.error("ACE-Step: %s", message)
+    if _NO_MEMORY.search(message):
+        return RunFailed("out_of_memory", "There wasn't enough memory for this song. Try a shorter one.")
+    return RunFailed(code, {
+        "load_failed": "ACE-Step couldn't be loaded. The music service's log says why.",
+        "analyze_failed": "ACE-Step couldn't make out this recording.",
+    }.get(code, "ACE-Step couldn't make this take."))
+
+
+def settings(run: EngineRun, source: Path | None) -> dict[str, Any]:
+    """A run as ACE-Step's ``GenerationParams``."""
+    if run.operation not in _TASKS:
+        raise RunFailed("not_supported", "ACE-Step can't do this.")
+    values: dict[str, Any] = {
+        "task_type": _TASKS[run.operation], "caption": run.style,
+        "lyrics": "[Instrumental]" if run.instrumental else run.lyrics, "instrumental": run.instrumental,
+        "vocal_language": run.language or "unknown", "bpm": round(run.tempo) if run.tempo else None,
+        "keyscale": run.musical_key, "timesignature": run.time_signature,
+        "duration": run.length_samples / SAMPLE_RATE, "inference_steps": STEPS, "shift": SHIFT, "seed": run.seed,
+        "thinking": run.operation == "create", "use_cot_metas": True, "use_cot_caption": False,
+        "use_cot_language": False,
+    }
+    if run.operation == "create":
+        return values
+    if source is None:
+        raise RunFailed("no_source", "The song to change is missing.")
+    values["src_audio"] = str(source)
+    if run.operation == "cover":
+        return {**values, "audio_cover_strength": run.cover_strength}
+    return {
+        **values, "repainting_start": run.working_start / SAMPLE_RATE, "repainting_end": run.working_end / SAMPLE_RATE,
+        "chunk_mask_mode": "explicit", "repaint_mode": "balanced", "enable_normalization": False,
+        # inference.py's comment says 1.0 keeps the most; the handler that uses it makes 1.0 the biggest change.
+        "repaint_strength": run.difference,
+    }
+
+
+def as_samples(tensor: Any, length: int | None) -> np.ndarray[Any, np.dtype[np.int32]]:
+    """ACE-Step's sound (channels, samples) as Omnix's 24-bit samples: whole blocks, or exactly ``length``."""
+    values = np.asarray(tensor.detach().cpu().float().numpy(), dtype=np.float64)
+    if values.ndim != 2 or values.shape[0] not in (1, 2) or not np.isfinite(values).all():
+        raise failed(f"the sound has the shape {values.shape} or holds values that aren't numbers")
+    values = np.repeat(values, 2, axis=0).T if values.shape[0] == 1 else values.T
+    wanted = len(values) // BLOCK_SAMPLES * BLOCK_SAMPLES if length is None else length
+    # An edit's sound may end a few samples early or late; the join reads it by position.
+    values = np.pad(values[:wanted], ((0, max(0, wanted - len(values))), (0, 0)))
+    whole = np.clip(np.rint(values * 2 ** 23), -(2 ** 23), 2 ** 23 - 1).astype(np.int32)
+    return np.asarray(whole << 8, dtype=np.int32)
+
+
+def line_times(lyrics: str, sentences: list[Any]) -> list[LineTime]:
+    """The engine's sentence times as lines of the text that was sent, in order; a line it didn't find is left out."""
+    lines = [line.strip() for line in lyrics.split("\n") if line.strip() and not line.lstrip().startswith("[")]
+    times: list[LineTime] = []
+    index = 0
+    for sentence in sentences:
+        text = str(sentence.text).strip()
+        found = next((at for at in range(index, len(lines)) if lines[at] == text), None)
+        if found is None:
+            continue
+        times.append(LineTime(
+            index=found, start_sample=round(sentence.start * SAMPLE_RATE), end_sample=round(sentence.end * SAMPLE_RATE),
+            confidence=float(sentence.confidence),
+        ))
+        index = found + 1
+    return times
+
+
+def _tempo(value: Any) -> float | None:
+    try:
+        return float(value) or None
+    except (TypeError, ValueError):
+        return None
+
+
+def _known(value: Any) -> str:
+    text = str(value or "").strip()
+    return "" if text.lower() in ("n/a", "none", "unknown") else text
+
+
+class AceStepEngine:
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.timing = False
+
+    def load(self, options: dict[str, Any]) -> dict[str, Any]:
+        os.environ.update({
+            "ACESTEP_CHECKPOINTS_DIR": options["core"], "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
+            # Where it keeps its own estimates; nothing of Omnix's is written there.
+            "ACESTEP_PROJECT_ROOT": tempfile.mkdtemp(prefix="omnix-music-"),
+        })
+        self.timing = bool(options.get("timing"))
+        sys.path.insert(0, options["code"])
+        try:
+            self._load(options)
+        except RunFailed:
+            raise
+        except Exception as exc:
+            raise failed(f"{type(exc).__name__}: {exc}", "load_failed") from exc
+        self.identity = {
+            "id": self.name, "weights": options.get("versions", {}), "steps": STEPS, "shift": SHIFT,
+        }
+        return self.identity
+
+    def _load(self, options: Mapping[str, Any]) -> None:
+        import torch
+        from acestep import inference
+        from acestep.handler import AceStepHandler
+        from acestep.llm_inference import LLMHandler
+
+        self.torch, self.inference = torch, inference
+        limit = float(options.get("gpu_limit_gb") or 0)
+        if limit:
+            total = torch.cuda.get_device_properties(0).total_memory / 1024 ** 3
+            torch.cuda.set_per_process_memory_fraction(min(1.0, limit / total))
+        self.dit, self.planner = AceStepHandler(), LLMHandler()
+        status, ok = self.dit.initialize_service(
+            os.environ["ACESTEP_PROJECT_ROOT"], options["dit"], device="cuda", use_flash_attention=False,
+            compile_model=False, offload_to_cpu=False, offload_dit_to_cpu=False)
+        if not ok:
+            raise failed(str(status), "load_failed")
+        status, ok = self.planner.initialize(options["core"], PLANNER, backend="pt", device="cuda")
+        if not ok or not self.planner.llm_initialized:
+            raise failed(str(status), "load_failed")
+
+    def make(self, run: EngineRun, source: Path | None, target: Path, progress: Progress) -> RunResult:
+        try:
+            return self._understand(source, progress) if run.operation == "analyze" else self._make(
+                run, source, target, progress)
+        except RunFailed:
+            raise
+        except Exception as exc:
+            raise failed(f"{type(exc).__name__}: {exc}") from exc
+        finally:
+            gc.collect()
+            self.torch.cuda.empty_cache()
+
+    def _make(self, run: EngineRun, source: Path | None, target: Path, progress: Progress) -> RunResult:
+        values = settings(run, source)
+        planned = values["thinking"]
+        progress("planning" if planned else "generating", 0.0)
+
+        def tell(share: float, desc: str = "", **_more: Any) -> None:
+            stage = "planning" if planned and share <= _PLANNING_SHARE else "decoding" if share >= 0.8 else "generating"
+            progress(stage, max(0.0, min(1.0, float(share))))
+
+        params = self.inference.GenerationParams(**values)
+        made = self.inference.generate_music(
+            self.dit, self.planner, params,
+            self.inference.GenerationConfig(batch_size=1, use_random_seed=False, seeds=[run.seed]),
+            save_dir=None, progress=tell)
+        if not made.success or not made.audios:
+            raise failed(str(made.error or made.status_message))
+        sound = made.audios[0]
+        if int(sound["sample_rate"]) != SAMPLE_RATE:
+            raise failed(f"the sound has {sound['sample_rate']} Hz")
+        edit = run.operation in ("redo", "continue", "intro")
+        samples = as_samples(sound["tensor"], run.length_samples if edit else None)
+        progress("decoding", 1.0)
+        write(target, samples)
+        extra = made.extra_outputs
+        plan = extra.get("lm_metadata") or {}
+        return RunResult(
+            length_samples=len(samples), style_used=run.style, lyrics=run.lyrics, language=run.language,
+            tempo=run.tempo or _tempo(plan.get("bpm")), musical_key=run.musical_key or _known(plan.get("keyscale")),
+            time_signature=run.time_signature or _known(plan.get("timesignature")),
+            line_times=self._line_times(run, extra, len(samples)) if self.timing else [], engine=dict(self.identity),
+        )
+
+    def _line_times(self, run: EngineRun, extra: Mapping[str, Any], length: int) -> list[LineTime]:
+        """When each line is sung. A take without times is still a take."""
+        if run.instrumental or not run.lyrics or extra.get("pred_latents") is None:
+            return []
+        found = self.dit.get_lyric_timestamp(
+            extra["pred_latents"], extra["encoder_hidden_states"], extra["encoder_attention_mask"],
+            extra["context_latents"], extra["lyric_token_idss"], total_duration_seconds=length / SAMPLE_RATE,
+            vocal_language=run.language or "unknown", inference_steps=STEPS, seed=run.seed)
+        if not found.get("success"):
+            logger.warning("ACE-Step gave no lyric times: %s", found.get("error"))
+            return []
+        return line_times(run.lyrics, found["sentence_timestamps"])
+
+    def _understand(self, source: Path | None, progress: Progress) -> RunResult:
+        if source is None:
+            raise RunFailed("no_source", "The recording is missing.")
+        progress("listening", 0.1)
+        codes = self.dit.convert_src_audio_to_codes(str(source))
+        if not codes or codes.startswith("❌"):
+            raise failed(str(codes), "analyze_failed")
+        progress("listening", 0.4)
+        heard = self.inference.understand_music(self.planner, codes)
+        if not heard.success:
+            raise failed(str(heard.error), "analyze_failed")
+        return RunResult(
+            style_used=heard.caption, lyrics=heard.lyrics, language=_known(heard.language), tempo=_tempo(heard.bpm),
+            musical_key=_known(heard.keyscale), time_signature=_known(heard.timesignature), engine=dict(self.identity),
+        )

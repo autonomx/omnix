@@ -1,0 +1,206 @@
+"""The music service's small parts: what an engine needs, its runs on disk, its files, and ACE-Step's settings."""
+from __future__ import annotations
+
+import os
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from app.platform.music.contracts import BLOCK_SAMPLES, SAMPLE_RATE, EngineRun, RunStatus
+from services.music import ace_step_engine, engine_files, needs, runs
+from services.music.engine_child import RunFailed
+from services.music.needs import Free, Needs, missing_to_load, missing_to_make, needs_of
+
+MEASURED = Needs(gpu_load=9.0, songs=((180, 11.0), (480, 14.0)), ram=3.0, commit=12.0, ram_take=1.0, commit_take=2.0)
+
+
+def test_a_song_needs_what_the_next_longer_measured_one_needed() -> None:
+    assert MEASURED.gpu_for(60) == 11.0 and MEASURED.gpu_for(181) == 14.0 and MEASURED.gpu_for(999) == 14.0
+    assert MEASURED.gpu_limit == 14.0
+
+
+@pytest.mark.parametrize(("free", "said"), [
+    (Free(13.0, 5.0, 20.0), ""),
+    (Free(12.9, 5.0, 20.0), "Music needs 13.0 GB of free graphics memory and 12.9 GB is free."),
+    (Free(13.0, 4.9, 20.0), "Music needs 5.0 GB of free memory and 4.9 GB is free."),
+    (Free(13.0, 5.0, 19.9), "Music needs 20.0 GB of free memory with the page file and 19.9 GB is free."),
+    (Free(None, 5.0, 20.0), "How much graphics memory is free can't be read."),
+])
+def test_the_margins_are_kept_free_when_the_engine_loads(free: Free, said: str) -> None:
+    assert missing_to_load(MEASURED, 180, free) == said
+
+
+def test_a_loaded_engine_needs_only_what_a_take_adds() -> None:
+    assert missing_to_make(MEASURED, 480, Free(7.0, 3.0, 10.0), held_gb=9.0) == ""
+    assert "graphics memory" in missing_to_make(MEASURED, 480, Free(6.9, 3.0, 10.0), held_gb=9.0)
+    assert missing_to_make(needs.NOTHING, 480, Free(None, None, None), held_gb=0) == ""
+
+
+def test_an_engine_nobody_measured_has_no_needs_until_they_are_given(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("OMNIX_MUSIC_NEEDS", raising=False)
+    assert needs_of("no-such-engine") is None and needs_of("fake") == needs.NOTHING
+    monkeypatch.setenv("OMNIX_MUSIC_NEEDS", '{"no-such-engine": {"gpu_load": 5, "songs": [[180, 7.5]], "ram": 2}}')
+    assert needs_of("no-such-engine") == Needs(gpu_load=5.0, songs=((180, 7.5),), ram=2.0)
+    monkeypatch.setenv("OMNIX_MUSIC_NEEDS", "not json")
+    assert needs_of("no-such-engine") is None
+
+
+def test_a_run_that_was_cut_off_is_ended_after_a_restart(tmp_path: Path) -> None:
+    store = runs.RunStore(tmp_path)
+    store.begin(EngineRun(key="request:1", operation="create", length_samples=SAMPLE_RATE))
+    store.save(RunStatus(key="request:2", state="done", progress=1.0))
+    again = runs.RunStore(tmp_path)
+    assert again.status("request:1").state == "ended" and again.status("request:2").state == "done"
+    assert again.status("request:3").state == "missing"
+
+
+def test_a_running_takes_source_is_never_replaced_or_dropped(tmp_path: Path) -> None:
+    store = runs.RunStore(tmp_path)
+    store.put_source("request:1", b"first")
+    store.begin(EngineRun(key="request:1", operation="redo", length_samples=SAMPLE_RATE))
+    store.put_source("request:1", b"second")
+    store.collected("request:1")
+    assert store.source("request:1").read_bytes() == b"first"
+    store.save(RunStatus(key="request:1", state="done"))
+    store.collected("request:1")
+    assert not store.source("request:1").exists() and store.status("request:1").state == "done"
+
+
+def test_old_runs_go_but_not_the_one_being_made(tmp_path: Path) -> None:
+    store = runs.RunStore(tmp_path)
+    store.save(RunStatus(key="old", state="done"))
+    store.begin(EngineRun(key="making", operation="create", length_samples=SAMPLE_RATE))
+    long_ago = time.time() - 2 * runs.KEEP_SECONDS
+    for folder in tmp_path.iterdir():
+        os.utime(folder, (long_ago, long_ago))
+    store.save(RunStatus(key="new", state="done"))
+    assert store.sweep() == 1
+    assert [store.status(key).state for key in ("old", "making", "new")] == ["missing", "running", "done"]
+
+
+def test_an_engine_is_installed_when_every_file_has_its_size(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    files = [SimpleNamespace(path="a.py", size=3), SimpleNamespace(path="sub/b.bin", size=2)]
+    monkeypatch.setattr(engine_files.catalog, "load", lambda: SimpleNamespace(
+        model=lambda _id: SimpleNamespace(files=files, revision="abc")))
+    monkeypatch.setattr(engine_files, "model_folder", lambda model_id: tmp_path / model_id)
+    assert len(engine_files.missing_files("ace-step-1.5-turbo")) == 4
+    for model_id in (engine_files.CODE, engine_files.CORE):
+        (tmp_path / model_id / "sub").mkdir(parents=True)
+        (tmp_path / model_id / "a.py").write_bytes(b"abc")
+        (tmp_path / model_id / "sub" / "b.bin").write_bytes(b"xy")
+    assert engine_files.what_is_missing("ace-step-1.5-turbo") == ""
+    (tmp_path / engine_files.CORE / "sub" / "b.bin").write_bytes(b"x")
+    assert engine_files.missing_files("ace-step-1.5-turbo") == [f"{engine_files.CORE}/sub/b.bin"]
+    assert "Install it in Models" in engine_files.what_is_missing("ace-step-1.5-turbo")
+    options = engine_files.load_options("ace-step-1.5-turbo")
+    assert Path(options["dit"]) == tmp_path / engine_files.CORE / "acestep-v15-turbo"
+    assert Path(engine_files.load_options("ace-step-1.5-xl-turbo")["dit"]) == tmp_path / engine_files.XL_TURBO
+
+
+def test_every_engines_parts_are_in_the_catalog() -> None:
+    from app.platform.music.engines import ENGINES
+
+    assert set(engine_files.PARTS) == set(ENGINES)
+    known = engine_files.catalog.load()
+    for parts in engine_files.PARTS.values():
+        for model_id in parts.models:
+            entry = known.model(model_id)
+            assert entry.kind == "music" and entry.files
+        if parts.dit:
+            assert any(file.path.startswith(parts.dit + "/") for file in known.model(parts.dit_model).files)
+
+
+def _run(**values: object) -> EngineRun:
+    return EngineRun.model_validate({
+        "key": "r:1", "operation": "create", "seed": 7, "style": "slow folk", "lyrics": "[Verse]\nOne line",
+        "length_samples": 10 * SAMPLE_RATE, **values})
+
+
+def test_a_new_song_is_planned_but_its_style_is_not_rewritten() -> None:
+    values = ace_step_engine.settings(_run(tempo=92.4, language="en"), None)
+    assert (values["task_type"], values["thinking"], values["use_cot_caption"]) == ("text2music", True, False)
+    assert (values["caption"], values["bpm"], values["duration"], values["shift"]) == ("slow folk", 92, 10.0, 3.0)
+    assert ace_step_engine.settings(_run(instrumental=True, lyrics=""), None)["lyrics"] == "[Instrumental]"
+
+
+def test_an_edit_names_its_working_part_and_keeps_its_loudness(tmp_path: Path) -> None:
+    redo = _run(operation="redo", working_start=2 * SAMPLE_RATE, working_end=4 * SAMPLE_RATE, difference=0.3)
+    values = ace_step_engine.settings(redo, tmp_path / "song.flac")
+    assert (values["repainting_start"], values["repainting_end"], values["repaint_strength"]) == (2.0, 4.0, 0.3)
+    assert values["enable_normalization"] is False and values["thinking"] is False
+    with pytest.raises(RunFailed, match="missing"):
+        ace_step_engine.settings(redo, None)
+    cover = ace_step_engine.settings(_run(operation="cover", cover_strength=0.4), tmp_path / "song.flac")
+    assert (cover["task_type"], cover["audio_cover_strength"]) == ("cover", 0.4)
+
+
+class _Tensor:
+    """What of a torch tensor is used."""
+
+    def __init__(self, values: np.ndarray) -> None:
+        self.values = values
+
+    def detach(self) -> _Tensor:
+        return self
+
+    cpu = float = detach
+
+    def numpy(self) -> np.ndarray:
+        return self.values
+
+
+def test_the_engines_sound_becomes_whole_blocks_or_exactly_what_the_edit_needs() -> None:
+    sound = np.stack([np.full(BLOCK_SAMPLES * 2 + 5, 0.5), np.full(BLOCK_SAMPLES * 2 + 5, 2.0)])
+    made = ace_step_engine.as_samples(_Tensor(sound), None)
+    assert made.shape == (BLOCK_SAMPLES * 2, 2) and made.dtype == np.int32
+    assert made[0, 0] == (1 << 22) << 8 and made[0, 1] == ((1 << 23) - 1) << 8
+    longer = ace_step_engine.as_samples(_Tensor(sound[:1]), BLOCK_SAMPLES * 3)
+    assert longer.shape == (BLOCK_SAMPLES * 3, 2) and not longer[-1].any() and (longer[:, 0] == longer[:, 1]).all()
+    sound[0, 3] = np.nan
+    with pytest.raises(RunFailed):
+        ace_step_engine.as_samples(_Tensor(sound), None)
+
+
+def test_line_times_follow_the_text_that_was_sent() -> None:
+    def said(text: str, start: float) -> SimpleNamespace:
+        return SimpleNamespace(text=text, start=start, end=start + 1, confidence=0.8)
+
+    times = ace_step_engine.line_times(
+        "[Chorus]\nSame line\nOther\nSame line", [said("[Chorus]", 0), said("Same line", 1), said("Same line", 5)])
+    assert [(time.index, time.start_sample) for time in times] == [(0, SAMPLE_RATE), (2, 5 * SAMPLE_RATE)]
+
+
+def test_memory_errors_are_told_apart() -> None:
+    assert ace_step_engine.failed("CUDA out of memory. Tried to allocate").code == "out_of_memory"
+    assert ace_step_engine.failed("Insufficient free VRAM (3 GB)").code == "out_of_memory"
+    assert ace_step_engine.failed("KeyError: 'x'").code == "engine_failed"
+
+
+def test_aces_answers_become_a_take_or_our_words(tmp_path: Path) -> None:
+    asked = {}
+
+    def generate(_dit: object, _planner: object, params: dict, config: dict, *, save_dir: object, progress: object):
+        asked.update(params, **config)
+        progress(0.3, desc="planning")
+        progress(0.6)
+        return answer
+
+    engine = ace_step_engine.AceStepEngine("ace-step-1.5-turbo")
+    engine.dit = engine.planner = object()
+    engine.identity = {"id": "ace-step-1.5-turbo"}
+    engine.torch = SimpleNamespace(cuda=SimpleNamespace(empty_cache=lambda: None))
+    engine.inference = SimpleNamespace(GenerationParams=dict, GenerationConfig=dict, generate_music=generate)
+    answer = SimpleNamespace(success=True, error=None, status_message="", extra_outputs={
+        "lm_metadata": {"bpm": "118", "keyscale": "N/A", "timesignature": "4"}},
+        audios=[{"sample_rate": SAMPLE_RATE, "tensor": _Tensor(np.zeros((2, SAMPLE_RATE)))}])
+    stages: list[str] = []
+    made = engine.make(_run(), None, tmp_path / "out.flac", lambda stage, _share: stages.append(stage))
+    assert made.length_samples == SAMPLE_RATE and made.tempo == 118.0 and made.musical_key == ""
+    assert stages == ["planning", "planning", "generating", "decoding"] and asked["seeds"] == [7]
+    answer = SimpleNamespace(success=False, error="CUDA out of memory", status_message="", audios=[], extra_outputs={})
+    with pytest.raises(RunFailed) as caught:
+        engine.make(_run(), None, tmp_path / "out.flac", lambda _stage, _share: None)
+    assert caught.value.code == "out_of_memory"

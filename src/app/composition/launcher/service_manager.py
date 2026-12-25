@@ -545,6 +545,10 @@ def build_default_service_specs(root: Path | None = None) -> list[ServiceSpec]:
     # a portrait asks for it; after an idle while it exits to release that memory and is started again (light).
     portrait_enabled = _env_flag("OMNIX_PORTRAIT_ENABLED", "1")
     portrait_auto_start = portrait_enabled and Path(portrait_python).is_file()
+    music_python = launcher.python("music")
+    # So is the music service: a small process that starts its engine only for a turn on the graphics card.
+    music_enabled = _env_flag("OMNIX_MUSIC_ENABLED", "1")
+    music_auto_start = music_enabled and Path(music_python).is_file()
     image_enabled = _env_flag("OMNIX_IMAGE_ENABLED")
     image_auto_start = image_enabled and _env_flag("OMNIX_START_IMAGE_SERVICE")
     hermes_enabled = _env_flag("HERMES_ENABLED")
@@ -562,6 +566,7 @@ def build_default_service_specs(root: Path | None = None) -> list[ServiceSpec]:
         "OMNIX_AUDIO_URL": environment().get("OMNIX_AUDIO_URL", "http://127.0.0.1:5401") if audio_enabled else "",
         "OMNIX_PORTRAIT_URL": (environment().get("OMNIX_PORTRAIT_URL", "http://127.0.0.1:5501")
                                if portrait_enabled else ""),
+        "OMNIX_MUSIC_URL": environment().get("OMNIX_MUSIC_URL", "http://127.0.0.1:5601") if music_enabled else "",
         "OMNIX_IMAGE_ENABLED": environment().get("OMNIX_IMAGE_ENABLED", "0"),
         "OMNIX_IMAGE_URL": "http://127.0.0.1:5301" if image_enabled else "",
         "OMNIX_CHARACTER_MODE_ENABLED": environment().get("OMNIX_CHARACTER_MODE_ENABLED", "1"),
@@ -693,6 +698,19 @@ def build_default_service_specs(root: Path | None = None) -> list[ServiceSpec]:
             auto_start=portrait_auto_start,
             startup_critical=False,
             description="Live call talking portraits (FLOAT) on 127.0.0.1:5501.",
+        ),
+        ServiceSpec(
+            service_id="music",
+            label="Music",
+            command=[music_python, "-m", "services.music.music_server"],
+            cwd=root,
+            env=common,
+            ports=(5601,),
+            optional=True,
+            enabled=music_enabled,
+            auto_start=music_auto_start,
+            startup_critical=False,
+            description="Music Studio's engine (ACE-Step 1.5) on 127.0.0.1:5601.",
         ),
         ServiceSpec(
             service_id="image",

@@ -44,9 +44,9 @@ class ModelServiceMiddleware:
     Error response bodies are replaced without buffering provider output.
     """
 
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, limit: int | None = None) -> None:
         self.app = app
-        self.limit = max_upload_bytes()
+        self.limit = max_upload_bytes() if limit is None else limit
         self.guard = RequestGuardMiddleware(self._authenticated)
 
     async def _authenticated(self, scope: Scope, receive: Receive, send: Send) -> None:

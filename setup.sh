@@ -426,6 +426,22 @@ else
 fi
 
 echo ""
+echo "============================================="
+echo "Music Studio (optional)"
+echo "============================================="
+# ACE-Step 1.5's environment (docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md). Its models are installed from
+# Settings, Models; this only builds its environment, and only when asked.
+if [ "${OMNIX_SETUP_MUSIC:-0}" != "1" ]; then
+    echo "Skipping: set OMNIX_SETUP_MUSIC=1 to build the omnix-music environment."
+else
+    OMNIX_MUSIC_PYTHON="$CONDA_ROOT/envs/omnix-music/bin/python"
+    [ -x "$OMNIX_MUSIC_PYTHON" ] || "$CONDA_EXE" create -n omnix-music python=3.11 -y || error
+    "$OMNIX_MUSIC_PYTHON" -m pip install --no-cache-dir --require-hashes \
+        -r src/services/music/music.linux.lock.txt || error
+    "$OMNIX_MUSIC_PYTHON" -c "import sys; sys.path.insert(0, '$OMNIX_REPO_ROOT/src'); from services.music import music_server; print('music_server app OK')" || error
+fi
+
+echo ""
 echo "[PostgreSQL] Local database (docker-compose.postgres.yml)"
 OMNIX_POSTGRES_PORT="${OMNIX_POSTGRES_PORT:-5432}"
 if "$RPG_FLUX_PYTHON" -c "import socket,sys; s=socket.socket(); s.settimeout(1); sys.exit(0 if s.connect_ex(('127.0.0.1', int('$OMNIX_POSTGRES_PORT'))) == 0 else 1)"; then

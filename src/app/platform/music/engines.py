@@ -1,7 +1,7 @@
 """The engines Omnix knows, so that the limits are known while the music service is off."""
 from __future__ import annotations
 
-import os
+from app.config.env import env_str
 
 from .contracts import EngineInfo, EngineOperation
 
@@ -43,7 +43,7 @@ ENGINES: dict[str, EngineInfo] = {
 
 def longest_seconds(info: EngineInfo) -> int:
     """The longest song. ``OMNIX_MUSIC_LONGEST_SECONDS`` holds what was measured on this machine."""
-    raw = os.environ.get("OMNIX_MUSIC_LONGEST_SECONDS", "").strip()
+    raw = env_str("OMNIX_MUSIC_LONGEST_SECONDS", "").strip()
     if not raw.isdigit() or int(raw) < 30:
         return info.longest_seconds
     return int(raw)
@@ -51,6 +51,6 @@ def longest_seconds(info: EngineInfo) -> int:
 
 def selected_engine() -> EngineInfo:
     """The engine of this installation (``OMNIX_MUSIC_ENGINE``), with its measured longest song."""
-    wanted = os.environ.get("OMNIX_MUSIC_ENGINE", "").strip() or DEFAULT_ENGINE
+    wanted = env_str("OMNIX_MUSIC_ENGINE", "").strip() or DEFAULT_ENGINE
     info = ENGINES.get(wanted, ENGINES[DEFAULT_ENGINE])
     return info.model_copy(update={"longest_seconds": longest_seconds(info)})

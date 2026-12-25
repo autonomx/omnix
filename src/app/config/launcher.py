@@ -28,6 +28,8 @@ _INTERPRETERS = {
     "audio": ("OMNIX_AUDIO_PYTHON", "omnix-audio"),
     # The live portrait service (src/services/portrait/portrait.lock.txt).
     "portrait": ("OMNIX_PORTRAIT_PYTHON", "omnix-portrait"),
+    # The music service (src/services/music/music.lock.txt).
+    "music": ("OMNIX_MUSIC_PYTHON", "omnix-music"),
     # OmniVoice's child server, started by the omnivoice TTS provider (src/services/omnivoice).
     "omnivoice": ("OMNIX_OMNIVOICE_PYTHON", "omnix-omnivoice"),
     # Fish Audio S2 Pro's API server, started by the fish-s2-pro TTS provider.

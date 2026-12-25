@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Literal
 
-ModelKind = Literal["tts", "stt", "audio", "portrait"]
+ModelKind = Literal["tts", "stt", "audio", "portrait", "music"]
 # How a model sits on the GPU (Phase 1 §6): resident engines and swapped-in
 # heavy models take the TTS engine's place; small helpers may load beside it.
 Residency = Literal["engine", "swap", "helper"]

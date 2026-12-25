@@ -93,8 +93,8 @@
       "docs/rpg/current-state.md"
     ],
     "counts": {
-      "nodes": 59,
-      "edges": 177,
+      "nodes": 60,
+      "edges": 178,
       "flows": 13
     }
   },
@@ -1082,6 +1082,37 @@
       ]
     },
     {
+      "id": "music_svc",
+      "label": "Music service",
+      "layer": "gpu",
+      "summary": "Makes the Music Studio's songs. No model in the service: the engine (ACE-Step 1.5, or a fake one for tests) is a child process, started for a turn on the graphics card and ended to give the memory back. The turn holds the GPU lock file alone (runtime/gpu_lock.py); others ask it to leave.",
+      "paths": [
+        "src/services/music/",
+        "src/app/runtime/gpu_lock.py",
+        "src/app/runtime/gpu_memory.py"
+      ],
+      "port": "5601",
+      "key_files": [
+        "src/services/music/music_server.py",
+        "src/services/music/host.py",
+        "src/services/music/engine_process.py",
+        "src/services/music/ace_step_engine.py",
+        "src/services/music/needs.py",
+        "src/app/runtime/gpu_lock.py"
+      ],
+      "invariants": [
+        "An engine whose needs weren't measured on this computer is never loaded.",
+        "Nothing is loaded without the lock held alone.",
+        "The lock goes back only after the engine's process has ended."
+      ],
+      "tests": [
+        "src/tests/music/"
+      ],
+      "docs": [
+        "docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md"
+      ]
+    },
+    {
       "id": "omnivoice_svc",
       "label": "OmniVoice service",
       "layer": "gpu",
@@ -1640,6 +1671,13 @@
       "to": "voice",
       "kind": "calls",
       "label": "loudness normalising"
+    },
+    {
+      "id": "music->music_svc:calls",
+      "from": "music",
+      "to": "music_svc",
+      "kind": "calls",
+      "label": "starts runs and fetches their sound"
     },
     {
       "id": "image->image_svc:http",
@@ -4096,10 +4134,13 @@
     "src/app/providers/lmstudio_provider.py": "llm_local",
     "src/app/providers/openrouter_provider.py": "llm_cloud",
     "src/app/runtime/": "runtime",
+    "src/app/runtime/gpu_lock.py": "music_svc",
+    "src/app/runtime/gpu_memory.py": "music_svc",
     "src/app/security/": "security",
     "src/app/settings/": "settings",
     "src/services/audio/": "audio_svc",
     "src/services/image/": "image_svc",
+    "src/services/music/": "music_svc",
     "src/services/omnivoice/": "omnivoice_svc",
     "src/services/portrait/": "portrait_svc",
     "src/services/stt/": "stt_svc",

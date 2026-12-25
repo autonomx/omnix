@@ -656,3 +656,11 @@ What was built, measured and left open, newest last.
 - Two tables more than §8 lists: `exports` and `discards`, the latter so that audio of thrown-away takes is removed even if the program stops in between.
 - After a redo, sections that touch the remade part become "suggested" again instead of being cut (§6).
 - The words of a run travel with their source: the service has `PUT /runs/{key}/source`, `GET` and `DELETE /runs/{key}/audio` besides the routes in §5, so that it can run on another machine.
+
+**Step 1.2, the music service (2026-12-25).** `src/services/music` on port 5601 with the fake engine and the ACE-Step adapter, the GPU lock (`src/app/runtime/gpu_lock.py`), the launcher role and `omnix-music` environment (`OMNIX_SETUP_MUSIC=1`; hashed locks for Windows and Linux), and three catalogue entries that the Models tool installs. Checked with the fake engine: turns, waiting and stepping back, both kinds of leaving, a kept lock for a parked voice, a crashed, cancelled and overlong take, and the workers' client over the service's own routes. **The ACE-Step adapter has only been tested with a stand-in for its functions**; that its code imports was checked in the trial's environment. Different from the plan, or added to it:
+
+- `POST /turn` is also the controller's sign of life: after two silent minutes music leaves by itself. The turn's number goes up, and an older controller is refused.
+- Refusals that the caller acts on are answers with `ok: false` and a code (`away`, `leaving`, `not_installed`, `old_turn`, `no_turn`, `unmeasured`, `memory`), because the services' middleware replaces the body of errors.
+- After a failed, crashed or overlong take the engine's process is ended and loaded anew for the next one.
+- An engine without measured needs is refused (`unmeasured`). ACE-Step stays refused until the trial's numbers are in `needs.py`.
+- ACE-Step's code is installed file by file (132 files, each with its digest) at the pinned commit, not as an archive.

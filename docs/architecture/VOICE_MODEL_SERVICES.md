@@ -52,6 +52,20 @@ The Models tool installs its models as the `live-portrait` bundle (FLOAT's weigh
 source, its code at a pinned commit, wav2vec2 and the S3FD detector); on the desktop the `portrait-windows-x64`
 runtime pack holds its environment. Elsewhere `OMNIX_SETUP_PORTRAIT=1` makes the setup scripts build it.
 
+## The music service
+
+The music service (`src/services/music/`, port 5601, environment `omnix-music`, launcher role `music`) makes the songs
+of the Music Studio (`docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md`, sections 5 and 7). It differs from the pattern
+above:
+- **No model in the service:** the engine is a child process, started for a turn on the graphics card and ended to give
+  the memory back. The service itself holds no GPU memory.
+- **The card alone:** it loads only while it holds the GPU lock file alone (`src/app/runtime/gpu_lock.py`), and only when
+  the engine's measured needs fit beside what is in use. An engine nobody measured on this computer is never loaded.
+- **Leaving:** anybody who needs the card asks `POST /leave`; the answer comes when the memory is back.
+
+The Models tool installs its code and weights (kind `music` in `src/app/models/catalog.json`).
+`OMNIX_SETUP_MUSIC=1` makes the setup scripts build its environment.
+
 ## Engines in their own environment
 
 An engine whose dependencies cannot share the TTS environment runs as a child server of the process that owns TTS:

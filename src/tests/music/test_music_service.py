@@ -1,0 +1,311 @@
+"""The music service on the fake engine: turns, loading, runs, and leaving when others need the card (sections 5, 7)."""
+from __future__ import annotations
+
+import secrets
+import time
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.platform.music.contracts import SAMPLE_RATE, EngineNotReady, EngineRun, EngineUnavailable
+from app.platform.music.engine_client import MusicServiceEngine
+from app.runtime.gpu_lock import FileLock, lock_path, music_has_gpu, music_is_next
+from app.security.service_token import service_headers
+from services.music.host import Engine, MusicHost, NotReady, Timing
+from services.music.music_server import create_app
+from services.music.needs import NOTHING, Free, Needs
+from services.music.runs import RunStore
+
+FAST = Timing(sign=0.6, retries=(0.4, 0.8), away=0.4, kept=0.5, controller=60.0, load=20.0, make_base=20.0, begin=0.4,
+              memory_back=0.2, tick=0.02)
+
+
+class Child:
+    """The engine's process, played by the test: it says what it is told to."""
+
+    made: list[Child] = []
+
+    def __init__(self, _engine: str, on_event: Callable[..., None]) -> None:
+        self.on_event, self.commands, self.ended, self.pid = on_event, [], False, 1
+        Child.made.append(self)
+
+    def send(self, command: dict[str, Any]) -> None:
+        self.commands.append(command)
+
+    def say(self, event: str, **values: Any) -> None:
+        self.on_event(self, {"event": event, **values})
+
+    def end(self) -> bool:
+        self.ended = True
+        return True
+
+
+def until(check: Callable[[], Any], seconds: float = 15.0) -> None:
+    deadline = time.monotonic() + seconds
+    while not check():
+        assert time.monotonic() < deadline, "it didn't happen"
+        time.sleep(0.01)
+
+
+@pytest.fixture
+def new_host(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[..., MusicHost]]:
+    monkeypatch.setenv("OMNIX_GPU_LOCK_DIR", str(tmp_path / "gpu"))
+    Child.made = []
+    hosts: list[MusicHost] = []
+
+    def build(**values: Any) -> MusicHost:
+        engine = values.pop("engine", Engine("fake", NOTHING))
+        values.setdefault("timing", FAST)
+        values.setdefault("free", lambda: Free(20.0, 20.0, 40.0))
+        hosts.append(MusicHost(engine, RunStore(tmp_path / "runs"), **values))
+        return hosts[-1]
+
+    yield build
+    for host in hosts:
+        host.close()
+    assert not music_has_gpu()
+
+
+def song(key: str = "request:1", **values: Any) -> EngineRun:
+    return EngineRun.model_validate({
+        "key": key, "operation": "create", "seed": 5, "style": "slow folk", "length_samples": SAMPLE_RATE, **values})
+
+
+def ready(host: MusicHost, turn: int = 1, *, voice_parked: bool | None = None) -> Child:
+    assert host.take(turn, voice_parked)["ok"]
+    until(lambda: host.state == "holding")
+    assert host.load(turn, 1.0)["ok"]
+    Child.made[-1].say("loaded", engine={"id": "fake"})
+    assert host.state == "ready"
+    return Child.made[-1]
+
+
+def test_a_turn_takes_the_card_alone_and_gives_it_back(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(process=Child)
+    child = ready(host)
+    assert music_has_gpu() and not music_is_next()
+    status = host.start(1, song())
+    assert status.state == "running" and host.state == "making"
+    child.say("progress", stage="generating", progress=0.5)
+    assert host.status("request:1").progress == 0.5
+    child.say("done", result={"length_samples": SAMPLE_RATE})
+    assert host.status("request:1").state == "done" and host.state == "ready"
+    assert host.start(1, song()).state == "done", "the same key is never made twice"
+    assert host.give_back(1)["state"] == "empty"
+    assert child.ended and not music_has_gpu()
+
+
+def test_music_waits_for_the_others_then_tries_later(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(process=Child)
+    other = FileLock(lock_path())
+    assert other.acquire(alone=False)
+    assert host.take(1)["state"] == "waiting"
+    until(music_is_next)
+    until(lambda: host.state == "empty")
+    assert not music_is_next() and host.report()["next_try_seconds"] > 0
+    refused = host.take(2)
+    assert not refused["ok"] and refused["code"] == "away"
+    other.release()
+    until(lambda: host.take(2)["ok"])
+    until(lambda: host.state == "holding")
+
+
+def test_it_steps_in_as_soon_as_the_others_are_done(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(process=Child)
+    other = FileLock(lock_path())
+    assert other.acquire(alone=False)
+    host.take(1)
+    until(music_is_next)
+    other.release()
+    until(lambda: host.state == "holding")
+    assert not music_is_next()
+
+
+def test_a_newer_turn_wins_and_an_older_controller_is_refused(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(process=Child)
+    ready(host, 4)
+    assert host.take(5)["ok"] and host.state == "ready"
+    assert host.take(4)["code"] == "old_turn" and host.give_back(4)["code"] == "old_turn"
+    assert host.load(4, 1.0)["code"] == "no_turn"
+    with pytest.raises(NotReady):
+        host.start(4, song())
+
+
+@pytest.mark.parametrize(("engine", "code"), [
+    (Engine("ace-step-1.5-turbo", None), "unmeasured"),
+    (Engine("ace-step-1.5-turbo", Needs(gpu_load=19.0)), "memory"),
+])
+def test_nothing_is_loaded_without_known_and_free_memory(
+        new_host: Callable[..., MusicHost], engine: Engine, code: str) -> None:
+    host = new_host(engine=engine, process=Child)
+    host.take(1)
+    until(lambda: host.state == "holding")
+    assert host.load(1, 60.0)["code"] == code
+    assert not Child.made and host.state == "holding"
+
+
+def test_an_engine_that_is_not_installed_never_takes_the_card(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(engine=Engine("ace-step-1.5-turbo", NOTHING, missing="Install it in Models."), process=Child)
+    assert host.take(1)["code"] == "not_installed" and host.state == "empty"
+
+
+def test_music_leaves_when_the_memory_is_gone_before_a_take(new_host: Callable[..., MusicHost]) -> None:
+    free = [Free(20.0, 20.0, 40.0)]
+    host = new_host(engine=Engine("x", Needs(ram_take=1.0)), process=Child, free=lambda: free[0])
+    child = ready(host)
+    free[0] = Free(20.0, 2.5, 40.0)
+    with pytest.raises(NotReady, match="free memory"):
+        host.start(1, song())
+    until(lambda: host.state == "empty")
+    assert child.ended and host.status("request:1").state == "missing"
+
+
+def test_leaving_now_stops_the_take_and_stays_away_for_a_moment(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(process=Child)
+    child = ready(host)
+    host.start(1, song())
+    answer = host.leave("now", "call")
+    assert answer["gone"] and answer["state"] == "empty" and child.ended and not music_has_gpu()
+    ended = host.status("request:1")
+    assert ended.state == "ended" and "call" in ended.message
+    assert host.take(2)["code"] == "away"
+    until(lambda: host.take(2)["ok"])
+
+
+def test_leaving_after_the_take_lets_it_finish_and_starts_no_other(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(process=Child)
+    child = ready(host)
+    host.start(1, song())
+    answer = host.leave("after_take", "image")
+    assert answer["after_take"] and not answer["gone"] and not child.ended
+    child.say("done", result={"length_samples": SAMPLE_RATE})
+    until(lambda: host.state == "empty")
+    assert child.ended and host.status("request:1").state == "done"
+
+
+def test_a_turn_that_never_starts_its_take_leaves_when_asked(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(process=Child)
+    host.take(1)
+    until(lambda: host.state == "holding")
+    assert not host.leave("after_take", "image")["gone"]
+    until(lambda: host.state == "empty")
+
+
+def test_the_lock_is_kept_for_a_parked_voice(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(process=Child)
+    ready(host, voice_parked=True)
+    answer = host.leave("now", "call")
+    assert answer["gone"] and answer["kept"] and host.state == "restoring" and music_has_gpu()
+    assert host.take(2)["code"] == "leaving"
+    assert host.give_back(1)["state"] == "empty" and not music_has_gpu()
+
+
+def test_a_voice_that_never_comes_back_frees_the_card_in_the_end(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(process=Child)
+    ready(host, voice_parked=True)
+    host.leave("now", "call")
+    until(lambda: host.state == "empty")
+    assert host.reason == "voice_missing"
+
+
+def test_a_controller_that_went_silent_ends_the_turn(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(process=Child, timing=Timing(controller=0.3, tick=0.02, memory_back=0.1))
+    child = ready(host)
+    until(lambda: host.state == "empty")
+    assert child.ended
+
+
+def test_a_take_that_takes_far_too_long_fails_and_the_card_is_kept(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(process=Child, timing=Timing(make_base=0.2, make_per_second=0.0, tick=0.02, memory_back=0.1))
+    child = ready(host)
+    host.start(1, song())
+    until(lambda: host.state == "holding")
+    assert child.ended and host.status("request:1").code == "took_too_long"
+
+
+# With the real process ------------------------------------------------------------------------------------------
+
+
+def test_the_real_process_makes_a_take_and_nothing_of_it_stays(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host()
+    host.take(1)
+    until(lambda: host.state == "holding")
+    host.load(1, 1.0)
+    until(lambda: host.state == "ready", 60)
+    host.start(1, song())
+    until(lambda: host.state == "ready", 60)
+    assert host.status("request:1").state == "done" and host.runs.sound("request:1").stat().st_size > 1000
+    host.start(1, song("request:2", style="[test:memory]"))
+    until(lambda: host.status("request:2").state == "failed")
+    assert host.status("request:2").code == "out_of_memory"
+    until(lambda: host.state == "holding")
+    host.load(1, 1.0)
+    until(lambda: host.state == "ready", 60)
+    host.start(1, song("request:3", style="[test:crash]"))
+    until(lambda: host.status("request:3").state == "failed")
+    assert host.status("request:3").code == "engine_stopped"
+    assert host.leave("now", "voice")["gone"]
+
+
+def test_a_cancelled_take_ends_its_process_and_keeps_the_turn(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(engine=Engine("fake", NOTHING, {"make_seconds": 60}))
+    host.take(1)
+    until(lambda: host.state == "holding")
+    host.load(1, 1.0)
+    until(lambda: host.state == "ready", 60)
+    host.start(1, song())
+    host.cancel("request:1")
+    assert host.status("request:1").state == "ended" and host.state == "holding"
+
+
+class Wire:
+    """The app's shared HTTP client, spoken to the service in this process."""
+
+    def __init__(self, client: TestClient) -> None:
+        self.client = client
+
+    def request(self, method: str, url: str, *, retry: bool, timeout: float, **options: Any) -> Any:
+        return self.client.request(method, url, **options)
+
+
+def test_the_workers_engine_speaks_to_the_service(
+        new_host: Callable[..., MusicHost], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OMNIX_SERVICE_TOKEN", secrets.token_urlsafe(32))
+    host = new_host()
+    client = TestClient(create_app(host), base_url="http://127.0.0.1")
+    engine = MusicServiceEngine("http://127.0.0.1", Wire(client))
+    without = {"X-Omnix-Client": "gateway"}
+    assert client.post("/turn", json={"turn": 1, "take": True}, headers=without).status_code == 401
+    health = client.get("/health").json()
+    assert health["lock"]["path"] and health["state"] == "empty" and health["memory"]["ram_free"] >= 0
+    with pytest.raises(EngineNotReady):
+        engine.start(song(), None, turn=1)
+
+    def post(path: str, **body: Any) -> dict[str, Any]:
+        return client.post(path, json=body, headers=service_headers()).json()
+
+    assert post("/turn", turn=1, take=True)["ok"]
+    until(lambda: engine.health().state == "holding")
+    assert post("/load", turn=1, seconds=2)["ok"]
+    until(lambda: engine.health().state == "ready", 60)
+    engine.start(song("0193:1"), None, turn=1)
+    until(lambda: engine.run("0193:1").state == "done")
+    made = tmp_path / "made.flac"
+    engine.fetch("0193:1", made)
+    engine.start(song("0194:1", operation="redo", working_end=SAMPLE_RATE // 2), made, turn=1)
+    until(lambda: engine.run("0194:1").state == "done")
+    engine.fetch("0194:1", tmp_path / "again.flac")
+    engine.start(song("0195:1", operation="analyze", length_samples=0), made, turn=1)
+    until(lambda: engine.run("0195:1").state == "done")
+    heard = engine.run("0195:1").result
+    assert heard is not None and heard.tempo == 120.0
+    engine.collected("0193:1")
+    with pytest.raises(EngineUnavailable):
+        engine.fetch("0193:1", made)
+    engine.cancel("0194:1")
+    assert engine.run("0194:1").state == "done"
+    left = post("/leave", when="now", by="call")
+    assert left["ok"] and left["gone"] and engine.health().state == "empty"
