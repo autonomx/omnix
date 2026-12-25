@@ -186,6 +186,37 @@
     .rpg-opening .rpg-opening-gold-large { min-height: 68px; font-size: 24px; }
   }
 
+  /* "Who are you?": three people over the road. */
+  .rpg-opening-shade.is-even { background: linear-gradient(0deg, rgb(5 8 20 / .92) 0%, rgb(5 8 20 / .58) 46%, rgb(5 8 20 / .5) 100%); }
+  .rpg-opening-content.is-centred { justify-content: flex-start; }
+  .rpg-opening-who { width: min(1180px, 100%); margin: auto; text-align: center; }
+  .rpg-opening-who .rpg-opening-curve { margin-inline: auto; }
+  .rpg-opening-who .rpg-opening-lead { color: #f1cd7c; text-shadow: 0 1px 4px #000; }
+  .rpg-opening-who .rpg-opening-actions { justify-items: center; }
+  .rpg-opening-who .rpg-opening-problem { width: fit-content; margin-inline: auto; text-align: left; }
+  .rpg-opening-people { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 2cqw, 30px); margin-top: 22px; }
+  .rpg-opening .rpg-opening-campaign.rpg-opening-person { display: flex; flex-direction: column; align-items: center; height: auto; min-height: 0; padding: 22px 22px 26px; text-align: center; }
+  .rpg-opening-person .rpg-opening-bust { position: static; height: clamp(120px, 23cqh, 210px); }
+  .rpg-opening-person-words { display: grid; gap: 5px; }
+  .rpg-opening-person-words strong { font-size: 23px; font-weight: 600; }
+  .rpg-opening-person-words em { font-style: normal; font-weight: 600; color: #f1cd7c; }
+  .rpg-opening-others { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; }
+  .rpg-opening-others .rpg-opening-link { text-decoration: underline; text-decoration-color: rgb(233 200 120 / .6); text-underline-offset: 5px; }
+
+  @container rpg-opening (max-width: 760px) {
+    .rpg-opening-who { margin-block: 0; }
+    .rpg-opening-people { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 12px; }
+    .rpg-opening .rpg-opening-campaign.rpg-opening-person { flex-direction: row; gap: 12px; padding: 10px 18px 10px 12px; text-align: left; }
+    .rpg-opening-person .rpg-opening-bust { flex: none; height: 84px; }
+    .rpg-opening-person-words { gap: 1px; min-width: 0; }
+    .rpg-opening-person-words strong { font-size: 19px; }
+    .rpg-opening-person-words > span { font-size: 16px; line-height: 1.3; }
+    /* Only the chosen one's sentence is seen, so Begin stays on the screen; the others' are still read out. */
+    .rpg-opening-person[aria-pressed='false'] .rpg-opening-bust { height: 52px; width: 81px; display: grid; justify-items: center; }
+    .rpg-opening .rpg-opening-person[aria-pressed='false'] { padding-block: 5px 3px; }
+    .rpg-opening-person[aria-pressed='false'] .rpg-opening-person-words > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+
   .rpg-opening-stage .rpg-opening { transition: opacity .3s ease-out; }
 
   @media (prefers-reduced-motion: no-preference) {

@@ -112,13 +112,24 @@ const DEMO_CARD: RpgTitleCard = {
   part_of_day: 'evening', scene: { ground: 'road', light: 'dusk', sky: 'clear', season: 'summer' }, days_left: null,
 };
 
+const hero = (id: string, name: string, what: string, outfit: string, sentence: string) => (
+  { id, name, what, sentence, look: { style: 'medieval', skin: 'tan', hair: 'short', hair_colour: 'brown', outfit, colour: 'moss' } });
+const QUICK_START = {
+  world: 'The Market Road', style: 'medieval', scene: { ground: 'road', light: 'dusk', sky: 'none', season: 'early_autumn' },
+  heroes: [
+    hero('hero:wren', 'Wren Ashby', 'Hunter', 'ranger', 'Wren came down from the hills to sell hides and ask after a brother who took the north road.'),
+    hero('hero:corin', 'Corin Hale', 'Caravan guard', 'guard', 'Corin walked beside other people\'s wagons for nine years, and the last of them left without paying.'),
+    hero('hero:isolde', 'Isolde Marrow', 'Hedge mage', 'mage', 'Isolde has one primer, three spells and a letter that says to wait at the inn.'),
+  ],
+};
+
 /** The title screen's own routes over the mocked campaigns, or undefined. */
 function titleAnswer(url: URL, cards: RpgTitleCard[]): object | undefined {
   if (url.pathname === '/api/rpg/title') {
     const asked = url.searchParams.get('campaign_id');
     return {
       ok: true, state: cards.length ? 'returning' : 'first_visit', cards: cards.slice(0, 5),
-      remembered: cards.find((card) => card.id === asked) ?? null,
+      remembered: cards.find((card) => card.id === asked) ?? null, quick_start: QUICK_START,
     };
   }
   const [, id] = /^\/api\/rpg\/title\/([^/]+)\/recap$/.exec(url.pathname) ?? [];
@@ -172,6 +183,9 @@ export async function mockRpg(page: Page, options: RpgMockOptions = {}): Promise
     options.onRequest?.(method, path);
     const title = method === 'GET' ? titleAnswer(url, cards) : undefined;
     if (title) return route.fulfill({ json: title });
+    if (method === 'POST' && path === '/api/rpg/quick-start') {
+      return route.fulfill({ json: { ok: true, card: { ...DEMO_CARD, last_played: new Date().toISOString() } } });
+    }
     if (method === 'POST' && options.turn && path === `/api/rpg/sessions/${SESSION_ID}/turn`) {
       const command = String((request.postDataJSON() as { command?: string }).command ?? '');
       const answer = await options.turn(command);

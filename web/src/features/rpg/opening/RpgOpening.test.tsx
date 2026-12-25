@@ -168,16 +168,17 @@ describe('what the RPG opens with', () => {
     expect(playScreen()).toBeNull();
   });
 
-  it.each([
-    ['first_visit' as const, 'No campaign yet. The road is waiting.'],
-    ['only_deleted' as const, 'You have no campaign open.'],
-  ])('leads a player with no campaign (%s) to a new one', async (state, words) => {
-    stubCampaigns([], { '/api/rpg/title': () => ({ ...titleAnswer([]), state }) });
+  it('does not take a player who deleted every campaign for a new one', async () => {
+    stubCampaigns([], { '/api/rpg/title': () => ({ ...titleAnswer([]), state: 'only_deleted' }) });
     open();
 
-    expect(await screen.findByText(words)).toBeInTheDocument();
+    expect(await screen.findByText('You have no campaign open.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Enter the world' })).toBeNull();
     expect(screen.getByRole('button', { name: 'New campaign' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Quick start' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Who are you?' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Title screen' }));
+    expect(await screen.findByText('You have no campaign open.')).toBeInTheDocument();
   });
 
   it('opens the worlds with no campaign, and a world being edited after a reload', async () => {

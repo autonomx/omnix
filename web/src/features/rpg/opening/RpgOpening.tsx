@@ -10,13 +10,15 @@ import {
   openingPlace, readFrontCard, readOpeningMemory, writeFrontCard, writeOpeningMemory,
 } from './openingMemory';
 import { entryOf } from './openingWords';
+import { RpgFirstVisit } from './RpgFirstVisit';
 import { RpgTitlePage } from './RpgTitlePage';
 import './RpgOpening.css';
 
 const RpgWorldsPage = lazy(() => import('./RpgWorldsPage').then((module) => ({ default: module.RpgWorldsPage })));
 const RpgNewCampaign = lazy(() => import('./RpgNewCampaign').then((module) => ({ default: module.RpgNewCampaign })));
 
-type OpeningPage = 'title' | 'worlds' | 'new';
+/** `title` and `quick` have the scene, which stays in front of a campaign while it loads. */
+type OpeningPage = 'title' | 'quick' | 'worlds' | 'new';
 
 /** How often a tab renews that its campaign is in front of the player: a long read isn't an absence. */
 const SEEN_EVERY_MS = 30_000;
@@ -44,6 +46,7 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
   const [isLookingUp, setIsLookingUp] = useState(false);
   const [sceneInFront, setSceneInFront] = useState(false);
   const [failure, setFailure] = useState('');
+  const hasScene = page === 'title' || page === 'quick';
   const [Workspace, setWorkspace] = useState<ComponentType<RpgWorkspaceProps> | null>(null);
   // Each way into or out of a campaign ends the one before it, whose answer may still be on the way.
   const attempt = useRef(0);
@@ -51,7 +54,7 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
   const title = useQuery({
     queryKey: ['feature', 'rpg', 'title', visit.number, visit.campaignId],
     queryFn: () => rpgTitleClient.title(visit.campaignId),
-    enabled: page === 'title' && !entered,
+    enabled: hasScene && !entered,
     retry: false,
   });
 
@@ -89,7 +92,7 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
     setIsPlaying(false);
     setIsLookingUp(false);
     setSceneInFront(behindScene);
-    setPage('title');
+    setPage((from) => (behindScene ? from : 'title'));
     setEntered(entry);
     try {
       const loaded = await import('../RpgWorkspace');
@@ -159,7 +162,7 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
   };
   const enterFromElsewhere = (campaign: RpgCampaignEntry) => void enter(campaign, { behindScene: false });
 
-  if (page !== 'title') {
+  if (page === 'worlds' || page === 'new') {
     const Page = page === 'worlds' ? RpgWorldsPage : RpgNewCampaign;
     return (
       <Suspense fallback={<OpeningWait>Opening…</OpeningWait>}>
@@ -169,7 +172,11 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
   }
 
   const isWaiting = Boolean(wanted) || (isLookingUp && !titleData);
-  const showsTitle = !entered || sceneInFront;
+  const showsTitle = (!entered || sceneInFront) && !isWaiting;
+  const stage = isPlaying ? 'fading' : entered || isLookingUp ? 'entering' : 'front';
+  const isFirstVisit = titleData?.state === 'first_visit';
+  const quickStart = isFirstVisit || page === 'quick' ? titleData?.quick_start : undefined;
+  const enterBehindScene = (card: RpgTitleCard) => void enter(entryOf(card), { behindScene: true });
   return (
     <div className={`rpg-opening-stage${entered ? ' is-entered' : ''}`}>
       {entered && Workspace ? (
@@ -190,16 +197,28 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
       ) : null}
       {entered && !isPlaying && !sceneInFront ? <OpeningWait>Going back to your campaign…</OpeningWait> : null}
       {isWaiting ? <OpeningWait>Going back to your campaign…</OpeningWait> : null}
-      {showsTitle && !isWaiting ? (
+      {showsTitle && quickStart ? (
+        <RpgFirstVisit
+          page={quickStart}
+          failure={failure}
+          stage={stage}
+          onBack={isFirstVisit ? undefined : () => goToTitle(frontId)}
+          onStarted={enterBehindScene}
+          onNewCampaign={() => leaveFor('new')}
+          onWorlds={() => leaveFor('worlds')}
+        />
+      ) : null}
+      {showsTitle && !quickStart ? (
         <RpgTitlePage
           answer={titleData}
           error={titleFailed ? rpgPlayerMessage(title.error, 'The gateway did not answer.') : ''}
           failure={failure}
           frontId={frontId}
-          stage={isPlaying ? 'fading' : entered || isLookingUp ? 'entering' : 'front'}
+          stage={stage}
           onChooseFront={chooseFront}
-          onEnter={(card) => void enter(entryOf(card), { behindScene: true })}
+          onEnter={enterBehindScene}
           onNewCampaign={() => leaveFor('new')}
+          onQuickStart={() => setPage('quick')}
           onRetry={() => void title.refetch()}
           onWorlds={() => leaveFor('worlds')}
         />

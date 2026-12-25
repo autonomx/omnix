@@ -63,6 +63,10 @@ What its people play (leisure.md, section 6; `games` in `world.source.json`, eac
 - 6 openings: one per starting place the new-game screen offers (`metadata.starting_place_key`), and the demo
   (`metadata.preset_id`), a campaign already under way: a level 14 ranger with her party, kit, quests, standing
   and journal at Glimmerdeep Pass (`starting_resources`).
+- three ready-made heroes for the opening at the Rusty Flagon (`protagonist_options`, `docs/rpg/design/opening-screen.md`,
+  1.2): Wren Ashby the hunter, Corin Hale the caravan guard and Isolde Marrow the hedge mage, each with a path of the
+  growth tree, stats, gear and one sentence that holds on their first day. They are Claude's, and wait for the owner's
+  review. The world's `cover` names the scene its title page and its cover are drawn from;
 - a main story (`metadata.main_story`, `docs/rpg/design/main-story-sample-market-road.md`): *Rats in the Cellar* is
   its prologue at the Rusty Flagon, and each other new-game opening begins it on its own first quest
   (`openings`, Q-144): *A Spilled Load* in the Market Square, *The Broken Milestone* on the Northern Road, *Dusk at

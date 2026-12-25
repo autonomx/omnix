@@ -55,7 +55,9 @@ def _screen(campaign_id: str = "") -> dict:
 def test_a_new_player_a_returning_one_and_one_whose_campaigns_are_all_deleted(workspace) -> None:
     from app.apps.rpg.session.persistence.session_records import archive_session_in_postgres
 
-    assert _screen() == {"ok": True, "state": "first_visit", "cards": [], "remembered": None}
+    first = _screen()
+    assert (first["state"], first["cards"], first["remembered"]) == ("first_visit", [], None)
+    assert first["quick_start"]["world"] and len(first["quick_start"]["heroes"]) == 3
     session_id = new_starter_game()
     screen = _screen(session_id)
     assert screen["state"] == "returning" and [card["id"] for card in screen["cards"]] == [session_id]

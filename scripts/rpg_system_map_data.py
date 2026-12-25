@@ -54,7 +54,8 @@ NODES = [
          docs=["docs/rpg/design/play-screen-look.md"]),
     node("web_opening", "Title screen", "client",
          "What /rpg opens with (opening/RpgOpening): the campaign in front, its recap, the other campaigns' cards, "
-         "New campaign and Worlds. It mounts the play screen when the player enters, keeps its scene in front until the "
+         "New campaign and Worlds; for a new player, and behind Quick start, \"Who are you?\" with three ready-made "
+         "heroes (RpgFirstVisit), whose request keeps its id until the server has answered. It mounts the play screen when the player enters, keeps its scene in front until the "
          "campaign is loaded, and remembers for ten minutes, per tab, that the player was in play. sceneArt/ draws the "
          "scene behind it as SVG layers from a card's closed words (ground, light, sky, season, art style).",
          [W + "opening/", W + "sceneArt/", W + "api/rpgTitleClient.ts", W + "rpgStyles.ts"],
@@ -316,16 +317,20 @@ NODES = [
          "player is coming back, has only deleted campaigns or is new; a card for each campaign last played (hero, "
          "companions, place, day and hour, the four words its scene is drawn from), kept beside the campaign list and "
          "worked out again when the campaign's revision or the code's CARD_VERSION changed; and the end of the last "
-         "telling the play screen would show, read at each asking.",
+         "telling the play screen would show, read at each asking. Quick start: the starter world's ready-made heroes, "
+         "and a campaign for one of them, made once for each request.",
          [A + "session/title/", A + "rules/places/scenery.py", A + "foundation/persistence/rpg_campaign_card_repository.py",
           A + "edge/api/feature_routes/rpg_title_routes.py"],
-         key_files=[A + "session/title/service.py", A + "session/title/card.py", A + "rules/places/scenery.py"],
+         key_files=[A + "session/title/service.py", A + "session/title/card.py", A + "session/title/quick_start.py", A + "rules/places/scenery.py"],
          invariants=["It plays no turn and changes no campaign: an older document is brought to the current version in "
                      "memory only.",
                      "Whatever is on a card raises the campaign's revision when it changes, or isn't on the card.",
-                     "A campaign that can't be read has a plain card and never hides the others."],
+                     "A campaign that can't be read has a plain card and never hides the others.",
+                     "One quick-start request makes one campaign. One that never got its world binding was never opened: no "
+                     "list shows it, and the daily sweep takes it after a day (foundation/persistence/quick_start_rows.py)."],
          tests=["src/tests/unit/rpg/test_scenery.py", "src/tests/unit/rpg/test_title_card.py",
-                "src/tests/unit/rpg/test_title_recap.py", "src/tests/rpg/playthrough/test_title_screen.py"],
+                "src/tests/unit/rpg/test_title_recap.py", "src/tests/rpg/playthrough/test_title_screen.py",
+                "src/tests/unit/rpg/test_ready_heroes.py", "src/tests/rpg/playthrough/test_quick_start.py"],
          docs=["docs/rpg/design/opening-screen.md"]),
     node("voice_cast", "Voice cast", "session",
          "A campaign's cast: the narrator and every speaker heard in a castable voice (matched by description words, "
@@ -589,7 +594,8 @@ EDGE_KINDS = {
 EDGE_ROWS = [
     # client
     ("web_opening", "web_play", "calls", "mounts the play screen for the campaign the player enters"),
-    ("web_opening", "title_screen", "calls", "the cards and the recap"),
+    ("web_opening", "title_screen", "calls", "the cards, the recap and the quick start"),
+    ("title_screen", "world_library", "calls", "the starter world's ready-made heroes, and the launch of one"),
     ("web_play", "web_turn", "calls", "the composer, cards and replies submit through the turn store"),
     ("web_play", "web_maps", "calls", "map dialog, tactical grid"),
     ("web_play", "web_voices", "calls", "speak buttons"),

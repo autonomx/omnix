@@ -6,6 +6,7 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.persistence.quick_start_rows import never_opened
 from app.persistence.retention import retention_days
 from app.persistence.tenant import TenantContext
 from app.runtime.pagination import page_limit
@@ -18,9 +19,10 @@ class PostgresRpgCampaignCardRepository:
     def page(self, context: TenantContext, *, status: str, card_version: int, limit: int = 12,
              before: tuple[str, str] | None = None, campaign_id: str = "") -> list[dict[str, Any]]:
         """Campaigns with ``status``, last played first, each with its list columns and its stored card; the card is
-        None when it was made from another revision or by another version of the code. ``campaign_id``: that one only."""
+        None when it was made from another revision or by another version of the code. ``campaign_id``: that one only.
+        One a quick start never opened is in no list."""
         rows = self.connection.execute(
-            """
+            f"""
             SELECT campaign.id, campaign.title, campaign.updated_at, campaign.revision, campaign.turn_count,
                    campaign.player_level, campaign.location_name, card.card_jsonb,
                    EXTRACT(EPOCH FROM CURRENT_TIMESTAMP - campaign.updated_at)
@@ -29,6 +31,7 @@ class PostgresRpgCampaignCardRepository:
                 ON card.workspace_id = campaign.workspace_id AND card.campaign_id = campaign.id
                AND card.revision = campaign.revision AND card.card_version = %s
              WHERE campaign.workspace_id = %s AND campaign.status = %s
+               AND NOT {never_opened("campaign")}
                AND (%s = '' OR campaign.id = %s)
                AND (%s::timestamptz IS NULL OR (campaign.updated_at, campaign.id) < (%s::timestamptz, %s::text))
              ORDER BY campaign.updated_at DESC, campaign.id DESC LIMIT %s
@@ -39,6 +42,13 @@ class PostgresRpgCampaignCardRepository:
         return [{"id": str(row[0]), "title": str(row[1]), "updated_at": row[2].isoformat(), "revision": int(row[3]),
                  "turns": int(row[4] or 0), "level": int(row[5] or 0), "location_name": str(row[6] or ""),
                  "card": None if row[7] is None else dict(row[7]), "days_ago": float(row[8] or 0) / 86_400} for row in rows]
+
+    def opened(self, context: TenantContext, campaign_id: str) -> tuple[str, bool] | None:
+        """A campaign's status, and whether it was opened (False only for one a quick start left); None without one."""
+        row = self.connection.execute(
+            f"SELECT status, NOT {never_opened()} FROM omnix_rpg_campaigns WHERE workspace_id = %s AND id = %s",
+            (context.workspace_id, campaign_id)).fetchone()
+        return None if row is None else (str(row[0]), bool(row[1]))
 
     def put(self, context: TenantContext, campaign_id: str, *, revision: int, card_version: int,
             card: Mapping[str, Any]) -> bool:

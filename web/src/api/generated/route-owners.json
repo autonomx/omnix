@@ -401,6 +401,7 @@
     "POST /api/rpg/presets/{preset_id}/start": "rpg",
     "GET /api/rpg/prompt-inspector": "rpg",
     "PUT /api/rpg/prompt-inspector": "rpg",
+    "POST /api/rpg/quick-start": "rpg",
     "POST /api/rpg/scenarios": "rpg",
     "POST /api/rpg/scenarios/{scenario_id}/archive": "rpg",
     "POST /api/rpg/scenarios/{scenario_id}/restore": "rpg",

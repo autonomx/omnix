@@ -67,19 +67,22 @@ COMPACTION_KEEPS_REVISIONS = 1_000
 
 
 def _delete_archived_campaigns(connection: Any, retention_days: int, batch_size: int) -> int:
-    """Campaigns deleted (archived) longer ago than the grace period go, with everything of theirs (RQ-8.10).
+    """Campaigns deleted (archived) longer ago than the grace period go, with everything of theirs (RQ-8.10), and so
+    do those a quick start never opened, archived or not, after a day: no launch still runs at that age.
 
     Every RPG table holding a campaign's rows cascades from the campaign row: its turns,
     interactions, snapshots, narration, maps and NPC runtime, so the player's text goes too.
     """
+    from app.apps.rpg.foundation.persistence.quick_start_rows import never_opened
+
     return int(connection.execute(
-        """
+        f"""
         DELETE FROM omnix_rpg_campaigns
          WHERE id IN (
              SELECT id
                FROM omnix_rpg_campaigns
-              WHERE status = 'archived'
-                AND updated_at < CURRENT_TIMESTAMP - (%s * INTERVAL '1 day')
+              WHERE (status = 'archived' AND updated_at < CURRENT_TIMESTAMP - (%s * INTERVAL '1 day'))
+                 OR (updated_at < CURRENT_TIMESTAMP - INTERVAL '1 day' AND {never_opened()})
               ORDER BY updated_at, id
               LIMIT %s
          )

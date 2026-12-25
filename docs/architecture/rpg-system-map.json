@@ -100,7 +100,7 @@
     ],
     "counts": {
       "nodes": 85,
-      "edges": 197,
+      "edges": 198,
       "flows": 10
     }
   },
@@ -146,7 +146,7 @@
       "id": "web_opening",
       "label": "Title screen",
       "layer": "client",
-      "summary": "What /rpg opens with (opening/RpgOpening): the campaign in front, its recap, the other campaigns' cards, New campaign and Worlds. It mounts the play screen when the player enters, keeps its scene in front until the campaign is loaded, and remembers for ten minutes, per tab, that the player was in play. sceneArt/ draws the scene behind it as SVG layers from a card's closed words (ground, light, sky, season, art style).",
+      "summary": "What /rpg opens with (opening/RpgOpening): the campaign in front, its recap, the other campaigns' cards, New campaign and Worlds; for a new player, and behind Quick start, \"Who are you?\" with three ready-made heroes (RpgFirstVisit), whose request keeps its id until the server has answered. It mounts the play screen when the player enters, keeps its scene in front until the campaign is loaded, and remembers for ten minutes, per tab, that the player was in play. sceneArt/ draws the scene behind it as SVG layers from a card's closed words (ground, light, sky, season, art style).",
       "paths": [
         "web/src/features/rpg/opening/",
         "web/src/features/rpg/sceneArt/",
@@ -808,7 +808,7 @@
       "id": "title_screen",
       "label": "Title screen",
       "layer": "session",
-      "summary": "What the opening screen shows before a campaign is entered (docs/rpg/design/opening-screen.md): whether the player is coming back, has only deleted campaigns or is new; a card for each campaign last played (hero, companions, place, day and hour, the four words its scene is drawn from), kept beside the campaign list and worked out again when the campaign's revision or the code's CARD_VERSION changed; and the end of the last telling the play screen would show, read at each asking.",
+      "summary": "What the opening screen shows before a campaign is entered (docs/rpg/design/opening-screen.md): whether the player is coming back, has only deleted campaigns or is new; a card for each campaign last played (hero, companions, place, day and hour, the four words its scene is drawn from), kept beside the campaign list and worked out again when the campaign's revision or the code's CARD_VERSION changed; and the end of the last telling the play screen would show, read at each asking. Quick start: the starter world's ready-made heroes, and a campaign for one of them, made once for each request.",
       "paths": [
         "src/app/apps/rpg/session/title/",
         "src/app/apps/rpg/rules/places/scenery.py",
@@ -818,18 +818,22 @@
       "key_files": [
         "src/app/apps/rpg/session/title/service.py",
         "src/app/apps/rpg/session/title/card.py",
+        "src/app/apps/rpg/session/title/quick_start.py",
         "src/app/apps/rpg/rules/places/scenery.py"
       ],
       "invariants": [
         "It plays no turn and changes no campaign: an older document is brought to the current version in memory only.",
         "Whatever is on a card raises the campaign's revision when it changes, or isn't on the card.",
-        "A campaign that can't be read has a plain card and never hides the others."
+        "A campaign that can't be read has a plain card and never hides the others.",
+        "One quick-start request makes one campaign. One that never got its world binding was never opened: no list shows it, and the daily sweep takes it after a day (foundation/persistence/quick_start_rows.py)."
       ],
       "tests": [
         "src/tests/unit/rpg/test_scenery.py",
         "src/tests/unit/rpg/test_title_card.py",
         "src/tests/unit/rpg/test_title_recap.py",
-        "src/tests/rpg/playthrough/test_title_screen.py"
+        "src/tests/rpg/playthrough/test_title_screen.py",
+        "src/tests/unit/rpg/test_ready_heroes.py",
+        "src/tests/rpg/playthrough/test_quick_start.py"
       ],
       "docs": [
         "docs/rpg/design/opening-screen.md"
@@ -2572,7 +2576,14 @@
       "from": "web_opening",
       "to": "title_screen",
       "kind": "calls",
-      "label": "the cards and the recap"
+      "label": "the cards, the recap and the quick start"
+    },
+    {
+      "id": "title_screen->world_library:calls",
+      "from": "title_screen",
+      "to": "world_library",
+      "kind": "calls",
+      "label": "the starter world's ready-made heroes, and the launch of one"
     },
     {
       "id": "web_play->web_turn:calls",

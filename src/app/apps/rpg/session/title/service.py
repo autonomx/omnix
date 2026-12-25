@@ -25,8 +25,10 @@ CARDS_SHOWN = 5  # the one in front and up to four others
 
 def title_screen(campaign_id: str = "", *, database: PostgresDatabase | None = None) -> dict[str, Any]:
     """The player's state and cards. ``campaign_id`` is a campaign the browser remembers: ``remembered`` is its card, or
-    None unless it is this workspace's and active."""
-    database, context = _reach(database)
+    None unless it is this workspace's and active. ``quick_start`` is what the page of ready-made heroes shows."""
+    from app.apps.rpg.genesis.worlds.builtin_worlds import quick_start_page
+
+    database, context = reach(database)
     rows, days_kept = _rows(database, context, status="active", limit=CARDS_SHOWN)
     remembered = next((row for row in rows if row["id"] == campaign_id), None)
     if campaign_id and rows and remembered is None:
@@ -37,13 +39,22 @@ def title_screen(campaign_id: str = "", *, database: PostgresDatabase | None = N
         state = ONLY_DELETED if rows else FIRST_VISIT
     cards = {row["id"]: _shown(database, context, row, days_kept if state == ONLY_DELETED else None)
              for row in (*rows, *((remembered,) if remembered else ()))}
-    return {"ok": True, "state": state, "cards": [cards[row["id"]] for row in rows],
+    return {"ok": True, "state": state, "quick_start": quick_start_page(), "cards": [cards[row["id"]] for row in rows],
             "remembered": cards[remembered["id"]] if remembered else None}
+
+
+def campaign_card(campaign_id: str, *, database: PostgresDatabase | None = None) -> dict[str, Any]:
+    """An active campaign's card; KeyError when there is none."""
+    database, context = reach(database)
+    rows, _ = _rows(database, context, status="active", limit=1, campaign_id=campaign_id)
+    if not rows:
+        raise KeyError(campaign_id)
+    return _shown(database, context, rows[0], None)
 
 
 def recap(campaign_id: str, *, database: PostgresDatabase | None = None) -> str:
     """The campaign's "When last we left", "" when nothing was told or it can't be read; KeyError when there is none."""
-    database, context = _reach(database)
+    database, context = reach(database)
     stored = _stored(database, context, campaign_id)
     if stored is None:
         raise KeyError(campaign_id)
@@ -55,7 +66,8 @@ def recap(campaign_id: str, *, database: PostgresDatabase | None = None) -> str:
         return ""
 
 
-def _reach(database: PostgresDatabase | None) -> tuple[PostgresDatabase, TenantContext]:
+def reach(database: PostgresDatabase | None) -> tuple[PostgresDatabase, TenantContext]:
+    """The database with the RPG's repositories, and whose campaigns are meant."""
     from app.apps.rpg.session.persistence.feature_repositories import RPG_REPOSITORY_SPECS
 
     register_repository_specs(RPG_REPOSITORY_SPECS)
@@ -71,10 +83,12 @@ def _rows(database: PostgresDatabase, context: TenantContext, **page: Any) -> tu
 
 
 def _stored(database: PostgresDatabase, context: TenantContext, campaign_id: str) -> dict[str, Any] | None:
+    """The campaign's row; None when there is none, or a quick start never opened it."""
     with unit_of_work(database) as work:
         campaign = work.rpg.get_campaign(context, campaign_id, read_only=True)
+        found = work.rpg_campaign_cards.opened(context, campaign_id)
         work.rollback()
-    return campaign
+    return campaign if found and found[1] else None
 
 
 def _current(document: dict[str, Any]) -> dict[str, Any]:
@@ -126,4 +140,4 @@ def _worked_out(database: PostgresDatabase, context: TenantContext, campaign_id:
     return card
 
 
-__all__ = ["CARDS_SHOWN", "FIRST_VISIT", "ONLY_DELETED", "RETURNING", "recap", "title_screen"]
+__all__ = ["CARDS_SHOWN", "FIRST_VISIT", "ONLY_DELETED", "RETURNING", "campaign_card", "reach", "recap", "title_screen"]

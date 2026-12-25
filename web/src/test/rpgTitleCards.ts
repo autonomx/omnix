@@ -1,4 +1,4 @@
-import type { RpgTitleCard, RpgTitleResponse } from '../features/rpg/api/rpgTitleClient';
+import type { RpgQuickStartPage, RpgTitleCard, RpgTitleResponse } from '../features/rpg/api/rpgTitleClient';
 
 /** A campaign's card as the title route gives it, played yesterday. */
 export function titleCard(id: string, changes: Partial<RpgTitleCard> = {}): RpgTitleCard {
@@ -22,6 +22,17 @@ export function titleCard(id: string, changes: Partial<RpgTitleCard> = {}): RpgT
   };
 }
 
+/** The starter world's page of ready-made heroes. */
+export const QUICK_START: RpgQuickStartPage = {
+  world: 'The Market Road',
+  style: 'medieval',
+  scene: { ground: 'road', light: 'dusk', sky: 'none', season: 'early_autumn' },
+  heroes: [
+    { id: 'hero:wren', name: 'Wren', what: 'Hunter', sentence: 'Wren sells hides and asks after a brother.', look: { outfit: 'traveller' } },
+    { id: 'hero:corin', name: 'Corin', what: 'Caravan guard', sentence: 'Corin is owed a season of pay.', look: { outfit: 'guard' } },
+  ],
+};
+
 /** What the title route answers for these campaigns, one of them remembered. */
 export function titleAnswer(cards: RpgTitleCard[], rememberedId = ''): RpgTitleResponse {
   return {
@@ -29,5 +40,6 @@ export function titleAnswer(cards: RpgTitleCard[], rememberedId = ''): RpgTitleR
     state: cards.length ? 'returning' : 'first_visit',
     cards: cards.slice(0, 5),
     remembered: cards.find((card) => card.id === rememberedId) ?? null,
+    quick_start: QUICK_START,
   };
 }

@@ -1138,6 +1138,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/quick-start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Quick Start */
+        post: operations["rpg_quick_start_api_rpg_quick_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/scenarios": {
         parameters: {
             query?: never;
@@ -21440,6 +21457,92 @@ export interface components {
             /** World Forge Invoked */
             world_forge_invoked?: boolean;
         };
+        /**
+         * RpgQuickStartGameplay
+         * @description The player's saved defaults for pace and danger, as a new game takes them.
+         */
+        RpgQuickStartGameplay: {
+            /**
+             * Combat Lethality
+             * @default normal
+             * @enum {string}
+             */
+            combat_lethality?: "safe" | "normal" | "deadly";
+            /**
+             * Companions Enabled
+             * @default true
+             */
+            companions_enabled?: boolean;
+            /**
+             * Difficulty
+             * @default normal
+             * @enum {string}
+             */
+            difficulty?: "story" | "normal" | "harsh";
+            /**
+             * Economy Pressure
+             * @default normal
+             * @enum {string}
+             */
+            economy_pressure?: "relaxed" | "normal" | "strict";
+            /**
+             * Permadeath
+             * @default false
+             */
+            permadeath?: boolean;
+            /**
+             * World Activity
+             * @default standard
+             * @enum {string}
+             */
+            world_activity?: "quiet" | "standard" | "living_world";
+        };
+        /**
+         * RpgQuickStartPage
+         * @description The starter world's name and art style, the scene behind its heroes and the heroes.
+         */
+        RpgQuickStartPage: {
+            /** Heroes */
+            heroes: components["schemas"]["RpgReadyHero"][];
+            scene: components["schemas"]["RpgScene"];
+            /** Style */
+            style: string;
+            /** World */
+            world: string;
+        };
+        /** RpgQuickStartRequest */
+        RpgQuickStartRequest: {
+            /** Features */
+            features?: {
+                [key: string]: boolean;
+            };
+            gameplay?: components["schemas"]["RpgQuickStartGameplay"];
+            /** Hero Id */
+            hero_id: string;
+            /** Request Id */
+            request_id: string;
+        };
+        /** RpgQuickStartResponse */
+        RpgQuickStartResponse: {
+            card: components["schemas"]["RpgTitleCard"];
+            /** Ok */
+            ok: boolean;
+        };
+        /** RpgReadyHero */
+        RpgReadyHero: {
+            /** Id */
+            id: string;
+            /** Look */
+            look: {
+                [key: string]: unknown;
+            };
+            /** Name */
+            name: string;
+            /** Sentence */
+            sentence: string;
+            /** What */
+            what: string;
+        };
         /** RpgRegenerateWorldEntityDossierRequestBody */
         RpgRegenerateWorldEntityDossierRequestBody: {
             /** Directives */
@@ -22209,6 +22312,7 @@ export interface components {
             cards: components["schemas"]["RpgTitleCard"][];
             /** Ok */
             ok: boolean;
+            quick_start: components["schemas"]["RpgQuickStartPage"];
             remembered: components["schemas"]["RpgTitleCard"] | null;
             /**
              * State
@@ -29388,6 +29492,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgPromptInspectorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_quick_start_api_rpg_quick_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgQuickStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgQuickStartResponse"];
                 };
             };
             /** @description Validation Error */

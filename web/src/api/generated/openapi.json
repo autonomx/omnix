@@ -78105,6 +78105,182 @@
         "title": "RpgPublishedLaunchResponse",
         "type": "object"
       },
+      "RpgQuickStartGameplay": {
+        "additionalProperties": false,
+        "description": "The player's saved defaults for pace and danger, as a new game takes them.",
+        "properties": {
+          "combat_lethality": {
+            "default": "normal",
+            "enum": [
+              "safe",
+              "normal",
+              "deadly"
+            ],
+            "title": "Combat Lethality",
+            "type": "string"
+          },
+          "companions_enabled": {
+            "default": true,
+            "title": "Companions Enabled",
+            "type": "boolean"
+          },
+          "difficulty": {
+            "default": "normal",
+            "enum": [
+              "story",
+              "normal",
+              "harsh"
+            ],
+            "title": "Difficulty",
+            "type": "string"
+          },
+          "economy_pressure": {
+            "default": "normal",
+            "enum": [
+              "relaxed",
+              "normal",
+              "strict"
+            ],
+            "title": "Economy Pressure",
+            "type": "string"
+          },
+          "permadeath": {
+            "default": false,
+            "title": "Permadeath",
+            "type": "boolean"
+          },
+          "world_activity": {
+            "default": "standard",
+            "enum": [
+              "quiet",
+              "standard",
+              "living_world"
+            ],
+            "title": "World Activity",
+            "type": "string"
+          }
+        },
+        "title": "RpgQuickStartGameplay",
+        "type": "object"
+      },
+      "RpgQuickStartPage": {
+        "additionalProperties": false,
+        "description": "The starter world's name and art style, the scene behind its heroes and the heroes.",
+        "properties": {
+          "heroes": {
+            "items": {
+              "$ref": "#/components/schemas/RpgReadyHero"
+            },
+            "title": "Heroes",
+            "type": "array"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/RpgScene"
+          },
+          "style": {
+            "title": "Style",
+            "type": "string"
+          },
+          "world": {
+            "title": "World",
+            "type": "string"
+          }
+        },
+        "required": [
+          "world",
+          "style",
+          "scene",
+          "heroes"
+        ],
+        "title": "RpgQuickStartPage",
+        "type": "object"
+      },
+      "RpgQuickStartRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Features",
+            "type": "object"
+          },
+          "gameplay": {
+            "$ref": "#/components/schemas/RpgQuickStartGameplay"
+          },
+          "hero_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Hero Id",
+            "type": "string"
+          },
+          "request_id": {
+            "maxLength": 100,
+            "minLength": 8,
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hero_id",
+          "request_id"
+        ],
+        "title": "RpgQuickStartRequest",
+        "type": "object"
+      },
+      "RpgQuickStartResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/RpgTitleCard"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "card"
+        ],
+        "title": "RpgQuickStartResponse",
+        "type": "object"
+      },
+      "RpgReadyHero": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "look": {
+            "additionalProperties": true,
+            "title": "Look",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sentence": {
+            "title": "Sentence",
+            "type": "string"
+          },
+          "what": {
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "what",
+          "sentence",
+          "look"
+        ],
+        "title": "RpgReadyHero",
+        "type": "object"
+      },
       "RpgRegenerateWorldEntityDossierRequestBody": {
         "additionalProperties": true,
         "properties": {
@@ -79846,6 +80022,9 @@
             "title": "Ok",
             "type": "boolean"
           },
+          "quick_start": {
+            "$ref": "#/components/schemas/RpgQuickStartPage"
+          },
           "remembered": {
             "anyOf": [
               {
@@ -79869,6 +80048,7 @@
         "required": [
           "ok",
           "state",
+          "quick_start",
           "cards",
           "remembered"
         ],
@@ -129889,6 +130069,47 @@
         "summary": "Rpg Switch Prompt Inspector",
         "tags": [
           "rpg-debug"
+        ]
+      }
+    },
+    "/api/rpg/quick-start": {
+      "post": {
+        "operationId": "rpg_quick_start_api_rpg_quick_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgQuickStartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgQuickStartResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Quick Start",
+        "tags": [
+          "rpg"
         ]
       }
     },

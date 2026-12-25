@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { rpgTitleClient, type RpgTitleCard, type RpgTitleResponse } from '../api/rpgTitleClient';
 import { PersonFigure, personLookOf } from '../figures/PersonFigure';
@@ -7,6 +6,7 @@ import { DrawnScene } from '../sceneArt/DrawnScene';
 import { ROAD_AT_NIGHT, sceneViewOf } from '../sceneArt/sceneView';
 import { CampaignCard } from './CampaignCard';
 import { OpeningIcon } from './openingIcons';
+import { OpeningTop } from './OpeningTop';
 import { placeLine, playedLine } from './openingWords';
 import { RaisedButton } from './RaisedButton';
 
@@ -24,6 +24,7 @@ export interface RpgTitlePageProps {
   onChooseFront: (card: RpgTitleCard) => void;
   onEnter: (card: RpgTitleCard) => void;
   onNewCampaign: () => void;
+  onQuickStart: () => void;
   onRetry: () => void;
   onWorlds: () => void;
 }
@@ -37,9 +38,8 @@ function shownCards(answer: RpgTitleResponse | undefined): RpgTitleCard[] {
 }
 
 export function RpgTitlePage({
-  answer, error, failure, frontId, stage, onChooseFront, onEnter, onNewCampaign, onRetry, onWorlds,
+  answer, error, failure, frontId, stage, onChooseFront, onEnter, onNewCampaign, onQuickStart, onRetry, onWorlds,
 }: RpgTitlePageProps) {
-  const navigate = useNavigate();
   const [now] = useState(() => Date.now());
   const enterRef = useRef<HTMLButtonElement | null>(null);
   const cards = useMemo(() => shownCards(answer), [answer]);
@@ -66,18 +66,7 @@ export function RpgTitlePage({
       <DrawnScene view={view} isEntering={isBusy} />
       <div className="rpg-opening-shade" aria-hidden="true" />
       <div className="rpg-opening-content">
-        <header className="rpg-opening-top">
-          <span className="rpg-opening-brand">Omnix RPG</span>
-          <span className="rpg-opening-rule" aria-hidden="true" />
-          <nav aria-label="Beside the game">
-            <button type="button" className="rpg-opening-link" disabled={isBusy} onClick={() => void navigate({ to: '/settings', search: { category: 'rpg' } })}>
-              <OpeningIcon name="settings" /> Settings
-            </button>
-            <button type="button" className="rpg-opening-link" disabled={isBusy} onClick={onWorlds}>
-              <OpeningIcon name="worlds" /> Worlds
-            </button>
-          </nav>
-        </header>
+        <OpeningTop disabled={isBusy} onWorlds={onWorlds} />
         <section className="rpg-opening-front" aria-live="polite">
           <h1>{front?.title || 'Omnix RPG'}</h1>
           <span className="rpg-opening-curve" aria-hidden="true" />
@@ -97,11 +86,7 @@ export function RpgTitlePage({
               <p>{recap.data}</p>
             </div>
           ) : null}
-          {answer && !isReturning ? (
-            <p className="rpg-opening-lead">
-              {answer.state === 'only_deleted' ? 'You have no campaign open.' : 'No campaign yet. The road is waiting.'}
-            </p>
-          ) : null}
+          {answer && !isReturning ? <p className="rpg-opening-lead">You have no campaign open.</p> : null}
           {problem ? (
             <p className="rpg-opening-problem" role="alert">
               {failure ? 'You are still on the title screen. ' : 'Your campaigns could not be read. '}{problem}
@@ -113,7 +98,12 @@ export function RpgTitlePage({
                 {isBusy ? 'Entering…' : 'Enter the world'}
               </RaisedButton>
             ) : null}
-            {answer && !isReturning ? <RaisedButton large disabled={isBusy} onClick={onNewCampaign}>New campaign</RaisedButton> : null}
+            {answer && !isReturning ? (
+              <>
+                <RaisedButton large disabled={isBusy} onClick={onQuickStart}>Quick start</RaisedButton>
+                <RaisedButton disabled={isBusy} onClick={onNewCampaign}>New campaign</RaisedButton>
+              </>
+            ) : null}
             {error ? <RaisedButton large onClick={onRetry}>Try again</RaisedButton> : null}
             {front ? <p className="rpg-opening-still">{`${playedLine(front.last_played, now)} Nothing has moved since then.`.trim()}</p> : null}
           </div>
@@ -125,6 +115,9 @@ export function RpgTitlePage({
               {cards.map((card) => (
                 <CampaignCard key={card.id} card={card} isFront={card.id === front?.id} onChoose={() => { if (!isBusy) onChooseFront(card); }} />
               ))}
+              <button type="button" className="rpg-opening-tile" disabled={isBusy} onClick={onQuickStart}>
+                <OpeningIcon name="quick" size={34} /> Quick start
+              </button>
               <button type="button" className="rpg-opening-tile" disabled={isBusy} onClick={onNewCampaign}>
                 <OpeningIcon name="add" size={34} /> New campaign
               </button>

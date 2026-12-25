@@ -379,7 +379,10 @@ The playthrough suite has no expected failures left.
   `rpg-opening-screen`; no change to a campaign's document). `/rpg` opens with a title screen: the campaign last played, its
   scene drawn by code, what was told last, and one large button. Nothing is sent until the player enters. Step 1 is built:
   `session/title/` (cards kept in `omnix_rpg_campaign_cards`, migration 0237, valid for one revision), web `opening/` and
-  `sceneArt/`. The made-up preview campaign is gone from the play screen.
+  `sceneArt/`. The made-up preview campaign is gone from the play screen. Step 2 is built: quick start. A new player is asked
+  "Who are you?" and begins in the Market Road as one of three ready-made heroes (`protagonist_options` of the bundle's
+  opening, written by Claude: the owner's reading is owed). One request makes one campaign, however often it is sent
+  (`session/title/quick_start.py`); a campaign whose launch was cut off is shown nowhere and swept after a day.
 - **Living nature** (`design/living-nature.md`; every recommendation taken, owner 2026-12-24; all eight steps built on branch
   `rpg-living-nature`, on `main` since 2026-12-24; document version 80, 78 on its branch). Creatures live elsewhere for a season and are met on their way; floods and wildfires come with a sign, a
   height and an after, close roads for everyone who goes, cost those who stay, drive creatures out and damage a settlement's

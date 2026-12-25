@@ -17,6 +17,12 @@
    "recommended_level_range": "1-4",
    "default_scenario_id": "scenario:market-road:rusty-flagon",
    "builtin": "starter",
+   "cover": {
+    "ground": "road",
+    "light": "dusk",
+    "sky": "none",
+    "season": "early_autumn"
+   },
    "tags": [
     "starter",
     "classic fantasy",
@@ -5377,6 +5383,107 @@
     "seed:market-road:quarry-lights",
     "seed:market-road:bandit-trail",
     "seed:market-road:cellar-rats"
+   ],
+   "protagonist_options": [
+    {
+     "id": "protagonist:wren-ashby",
+     "name": "Wren Ashby",
+     "what": "Hunter",
+     "sentence": "Reads a week-old track in wet grass, and shoots straight at the end of it.",
+     "pronouns": "they/them",
+     "background": "Hunter of the Brushland",
+     "build": "ranger",
+     "path": "rogue",
+     "primary_capability": "recon",
+     "secondary_capabilities": [
+      "survival",
+      "combat"
+     ],
+     "power_source": "martial",
+     "initial_stats": {
+      "strength": 11,
+      "agility": 16,
+      "endurance": 13,
+      "intellect": 10,
+      "charisma": 10,
+      "perception": 17
+     },
+     "gear": [
+      "travel cloak",
+      "shortbow",
+      "arrow bundle",
+      "iron dagger",
+      "trail rations x3",
+      "torch",
+      "10 silver"
+     ]
+    },
+    {
+     "id": "protagonist:corin-hale",
+     "name": "Corin Hale",
+     "what": "Caravan guard",
+     "sentence": "Strong enough to lift a cart off its wheel, and still owed three weeks' pay for doing it.",
+     "pronouns": "he/him",
+     "background": "Caravan guard, lately unpaid",
+     "build": "warrior",
+     "path": "warrior",
+     "primary_capability": "combat",
+     "secondary_capabilities": [
+      "survival",
+      "influence"
+     ],
+     "power_source": "martial",
+     "initial_stats": {
+      "strength": 16,
+      "agility": 11,
+      "endurance": 16,
+      "intellect": 9,
+      "charisma": 12,
+      "perception": 13
+     },
+     "gear": [
+      "travel cloak",
+      "hand axe",
+      "rope coil",
+      "trail rations x3",
+      "torch x2",
+      "10 silver"
+     ]
+    },
+    {
+     "id": "protagonist:isolde-marrow",
+     "name": "Isolde Marrow",
+     "what": "Hedge mage",
+     "sentence": "Throws darts of raw magic, and carries an old schoolbook with frost and fire still to learn.",
+     "pronouns": "she/her",
+     "background": "Hedge mage without a teacher",
+     "build": "balanced_adventurer",
+     "path": "mage",
+     "primary_capability": "knowledge",
+     "secondary_capabilities": [
+      "magic",
+      "investigation"
+     ],
+     "power_source": "magic",
+     "initial_stats": {
+      "strength": 8,
+      "agility": 12,
+      "endurance": 11,
+      "intellect": 17,
+      "charisma": 12,
+      "perception": 17
+     },
+     "gear": [
+      "travel cloak",
+      "iron dagger",
+      "trail rations x3",
+      "torch x2",
+      "10 silver"
+     ],
+     "starting_items": [
+      "item:hedge-mages-primer"
+     ]
+    }
    ],
    "metadata": {
     "starting_place_key": "rusty_flagon_tavern",
