@@ -1235,10 +1235,10 @@ a campaign's own map definitions, the spoken-audio cache).
   reading, each by name); every offered choice is a card. Speech takes two calls, the
   reply written beside the intent call in a conversation under way. With no model, only the cards work. Its
   model-dependent gates (idiom set, slots, M2, F1) are not yet run.
-- **One narrator** (2026-12-25, branch `rpg-arch-cleanup`, Q-1100). A turn's prose has one implementation,
+- **One narrator** (2026-12-25, on `main`, Q-1100). A turn's prose has one implementation,
   `narration/narrative_engine`; the older one is deleted, and a queued `rpg.narration` job completes as retired. World
   Forge checks authorship with the signed check only (Q-1101).
-- **Each thing said once** (2026-12-25, branch `rpg-arch-steps`, Q-1103 to Q-1106). A mechanic is a row in
+- **Each thing said once** (2026-12-25, on `main`, Q-1103 to Q-1106). A mechanic is a row in
   `rules/mechanics.py` and a resolver in `session/turn/acts/`; a change is written by one function marked `@writes`; a
   turn is gathered in one `TurnWorld`; what it led to is `STEPS` in `session/turn/consequence_steps.py`; the intent
   reader's corrections are listed in order in `session/turn/corrections/order.py`; a fight is opened with an `Opening`

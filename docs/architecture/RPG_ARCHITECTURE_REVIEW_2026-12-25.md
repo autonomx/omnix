@@ -5,8 +5,8 @@ A review of `src/app/apps/rpg` (1,672 Python files, about 366,000 lines) and, mo
 patterns that will scale. Sections 4 to 6 look closely at the intent reader, the older narrator and the World Forge
 validators. Section 8 checks the proposals against the owner decisions in roadmap §7.
 
-**Status: every step of section 9 is built, 2026-12-25.** The first three (Q-1100 to Q-1102) are on `main`; the rest is
-on the branch `rpg-arch-steps`, with four small decisions (Q-1103 to Q-1106). Section 11 says what was built, where it
+**Status: every step of section 9 is built, 2026-12-25.** All of it is on `main`:
+the first three (Q-1100 to Q-1102), then the rest with four small decisions (Q-1103 to Q-1106). Section 11 says what was built, where it
 differs from the proposal and what is still open. Sections 1 to 7 and 10 describe the code as it was reviewed, before
 those changes. The counts come from static analysis (Python `ast`). Where a finding was only counted and not read, it
 says so. Section 10 lists what was not checked.
