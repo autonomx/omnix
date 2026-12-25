@@ -420,12 +420,26 @@ can only fall. They began at 108 and 182; "The follow-up" below says where they 
 - **The play screen and the hero's step.** `RpgWorkspace.tsx` is a frame of 87 lines over three columns. The hero's
   choices are one form (`useRpgHeroForm`), and each section of the step is a component.
 
-### Still open
+### The last open points
 
-- Imports inside functions (2): about 7,600.
-- 64 pairs of rule packages. The largest are rules of one subject split in two (crime and intrigue, economy and crime,
-  aspirations and undertakings, social life and undertakings). Moving functions won't part them; merging or an event
-  between them might.
-- The document upgrades, a module each (3).
-- `PostgresRpgWorldForgeRepository` and its table `omnix_rpg_world_forge_proposals`, which only a test uses.
-- Entering the RPG loads 749 KB of scripts and styles against a budget of 674 KB. It was over before this work.
+- **Imports inside functions (2).** 2,070 are left of 7,518; the rest stand at the top of their module. Each one left has
+  a reason: about 1,300 of the names are replaced by a test where they are defined, about 500 would close an import
+  cycle, about 350 keep a heavy library or another feature out of the start, and 50 have a comment saying why. Loading
+  the RPG feature takes 2.6 s against 2.1 s, because more of it is read at once. A start without the RPG still reads none
+  of it.
+- **Rule packages.** 64 pairs are now 57. Shared rules moved to where their readers are: `politics/matches`,
+  `economy/standing`, `quest/limits` (stories under way at once) and `crime/watch` (the watch on duty). What a captive's
+  death brings their family is folded by the day rule.
+- **The document upgrades (3).** Ten versions that only added an empty part are rows of one table,
+  `session/upgrades/empty_parts.py`. The rest keep a module each, since each does something of its own.
+- **`PostgresRpgWorldForgeRepository` and its table are deleted** (migration 0241). A build from before it will not start
+  on a database that has it.
+- **What entering the RPG loads** is 638 KB, from 749 KB: World Forge's editor is downloaded when World Lore is opened.
+  The budget came down with it, from 674 to 640 KB.
+
+### What stays as it is
+
+The 57 pairs left are not planned work. Most are a rule asking the rule that owns the answer: what a fine is, who is
+held, whether somebody is trusted. Moving single functions no longer parts a pair without putting a rule where it doesn't
+belong. Merging was counted too: dialogue with party, or crime with economy, would remove six pairs each and make one
+package of two subjects. AL024 keeps the count from growing.

@@ -750,7 +750,7 @@ The playthrough suite has no expected failures left.
   heir's row is marked by the handover, so neither an earlier hand nor the keeper's second move takes the counter; the
   heir is not hired away; hires keep spans the jobs book takes; two at odds each at home are not kept apart, and
   keeping apart walks active settlements only. Q-737 (owner, 2026-12-21, yes): the one told an
-  overheard private thing learns it too, bounded by their room, and isn't told again what they keep. The RPG bundle's budget is 674000 bytes (measured 672058).
+  overheard private thing learns it too, bounded by their room, and isn't told again what they keep. The RPG bundle's budget is 640000 bytes (measured 637800 on 2026-12-25).
 - **Disease and medicine** (`design/disease-and-medicine.md`, ninth draft, every question decided; built 2026-12-21 on branch
   `rpg-disease`, all six steps; document version 70). Illnesses as courses rolled once and read from the clock; lasting
   injuries and wounds that turn; the `treat` act (dress, set, nurse, dose, look over), supplies at the medicine stalls
@@ -1243,9 +1243,9 @@ a campaign's own map definitions, the spoken-audio cache).
   turn is gathered in one `TurnWorld`; what it led to is `STEPS` in `session/turn/consequence_steps.py`; the intent
   reader's corrections are listed in order in `session/turn/corrections/order.py`; a fight is opened with an `Opening`
   and played with a `Command`; World Forge's 26 audits share one registry. What two rule packages
-  share stands below both and has a public name: 64 pairs still import each other (AL024) and no private name is used
-  outside its package (AL025). A failure is raised or logged (AL026). What is still open is in section 11 of
-  `docs/architecture/RPG_ARCHITECTURE_REVIEW_2026-12-25.md`.
+  share stands below both and has a public name: 57 pairs still import each other (AL024) and no private name is used
+  outside its package (AL025). A failure is raised or logged (AL026). What was built, and what
+  stays as it is, is in section 11 of `docs/architecture/RPG_ARCHITECTURE_REVIEW_2026-12-25.md`.
 - **Steps judged by what was meant** (EV-3, built with EV-9). The reading names the step a line answers; code accepts
   it when the speaker and the open step fit. Its held-out gate is not yet run.
 - **People who act on their goals** (EV-4, built 2026-10-30). Goals hold beats the daily tick advances, seeded
