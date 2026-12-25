@@ -26,7 +26,7 @@ from app.apps.rpg.rules.economy.trade import purse, sellers_here
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
 from app.apps.rpg.rules.settings import BY_KEY, preset
 from app.apps.rpg.session.turn.planning import plan_action
-from app.apps.rpg.session.turn.resolution import journey
+from app.apps.rpg.session.turn.acts.road import journey
 from app.apps.rpg.session.turn.suggestions import suggestions
 from app.apps.rpg.session.turn.travel import resolve_travel
 from app.apps.rpg.session.turn.planning import PlannedAction

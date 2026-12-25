@@ -15,7 +15,8 @@ from app.apps.rpg.rules import checks, survival, wayside
 from app.apps.rpg.rules.crime import notice
 from app.apps.rpg.rules.powers import wards, workings
 from app.apps.rpg.rules.routines import hero_location
-from app.apps.rpg.session.turn import resolution as R
+from app.apps.rpg.session.turn import cut_short
+from app.apps.rpg.session.turn.acts.powers import seen_at_it
 from app.apps.rpg.session.turn.nature_stop import cut_to
 from app.apps.rpg.session.turn.resolved import done_in, MINUTES_PER_TICK, next_turn, refuse, Resolution, timed_changes
 from app.apps.rpg.world.environment_time import advance_environment_time
@@ -52,18 +53,20 @@ def worked(session: Mapping[str, Any], ability: Mapping[str, Any], target: str, 
     half = work.minutes // 2 // MINUTES_PER_TICK * MINUTES_PER_TICK
     flooded = cut_to(session, work.minutes)  # a flood or a fire comes here first (living-nature.md, 4.4)
     if wayside.in_the_wild(simulation) and (flooded is None or half < flooded.minutes):
-        lived = R._lived(session, half, "awake", stop_at="stage", segment="working")
+        lived = cut_short.live_through(session, half, "awake", stop_at="stage", segment="working")
         card = None if lived.stopped or lived.died else wayside.band_within(simulation, work.minutes // 60, turn_key=turn_key)
         if card is not None:
             return _come_upon(session, name, half, lived, card, turn_key)
-    lived = R._lived(session, flooded.minutes if flooded else work.minutes, "awake", stop_at="stage", segment="working")
+    lived = cut_short.live_through(session, flooded.minutes if flooded else work.minutes, "awake", stop_at="stage",
+                                   segment="working")
     if lived.died:
-        return R._fell(session, [next_turn(session), *lived.changes], [f"{name} is broken off."], lived.died, lived.minutes, told=True)
+        return cut_short.struck_down(session, [next_turn(session), *lived.changes], [f"{name} is broken off."], lived.died,
+                                     lived.minutes, told=True)
     if lived.stopped:
         before = survival.stages(simulation)
         after = survival.stages(_d(_sections.simulation_state_of(reduce(dict(session), lived.changes)[0])))
         return _broken_off(session, lived, f"You break {name} off after {_hours(lived.minutes)}: you are "
-                                           f"{R._stage_said(before, after) or 'weaker'}. Nothing it takes is used up.")
+                                           f"{cut_short.stage_said(before, after) or 'weaker'}. Nothing it takes is used up.")
     if flooded:
         lived = replace(lived, minutes=lived.minutes or flooded.minutes)  # nothing is stepped in a world without needs
         return _broken_off(session, lived, f"You break {name} off after {_hours(lived.minutes)}: {flooded.why}. "
@@ -73,7 +76,7 @@ def worked(session: Mapping[str, Any], ability: Mapping[str, Any], target: str, 
     if done.lacking:
         return _broken_off(session, lived, f"{name} breaks off as it ends: {done.lacking[:1].lower()}{done.lacking[1:]} "
                                            "Nothing it takes is used up.")
-    changes, lines, more = R.seen_at_it(ended, done, turn_key, who=who)
+    changes, lines, more = seen_at_it(ended, done, turn_key, who=who)
     minutes = work.minutes + more
     # The hours come before their end, as they were lived; the minutes an arrest takes come after.
     later = [_passed(more)] if more else []

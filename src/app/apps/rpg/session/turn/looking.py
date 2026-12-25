@@ -32,8 +32,8 @@ def _to_be_read(simulation: Mapping[str, Any], target_id: str | None) -> bool:
 
 def look_closer(planned: PlannedAction, session: Mapping[str, Any]) -> Resolution | None:
     """A look, a search or a use aimed at a spot here, at what is written on the place, or at a thing with a clue or a
-    text in it: a look at a spot is a search of it, with its roll; the others are looked at closely, with none. None
-    for every other look, check and use."""
+    text in it: looked at closely, with no roll. None for a spot, whose look is a search of it with its roll, and for
+    every other look, check and use."""
     from app.apps.rpg.rules.quest import searching, spots
 
     if planned.mechanic == "check" and planned.reason not in {"search", "notice"}:
@@ -43,11 +43,6 @@ def look_closer(planned: PlannedAction, session: Mapping[str, Any]) -> Resolutio
                                            or not _to_be_read(simulation, planned.target_id)):
         return None
     if spots.spot_here(simulation, planned.target_id):
-        if planned.mechanic == "look" or planned.reason == "notice":
-            from app.apps.rpg.session.turn.resolution import _resolve_turn
-
-            return _resolve_turn(planned.model_copy(update={"mechanic": "check", "reason": "search", "ticks": 1}),
-                                 session, "")
         return None
     written = finds.inscription_here(simulation, planned.target_id)
     if written:

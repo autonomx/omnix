@@ -15,6 +15,7 @@ from app.apps.rpg.rules.interactions.items import use_item
 from app.apps.rpg.rules.powers import contract, opening, trail, wards, workings
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.session.turn import resolution
+from app.apps.rpg.session.turn.acts.law import wards_saw
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.working import worked
 from tests.unit.rpg.test_crime_places import FLAGON, HILDE, ORIK, SMITHY, SQUARE, TOWN, _at
@@ -146,7 +147,7 @@ def _offence(document: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     """A lock of the place picked with nobody by, and what a ward there makes of it."""
     act = c.ActCommitted(act_id="act:1", kind="break_in", law_id=L.law_at(_sim(document)), place_id=SQUARE, victim_id=ORIK,
                          minute=clock(_sim(document)), band="success")
-    made = resolution._wards_saw(document, resolution.Resolution([act], ["Done."]))
+    made = wards_saw(document, resolution.Resolution([act], ["Done."]))
     assert made is not None
     return reduce(document, made.changes)[0], made.lines
 

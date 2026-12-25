@@ -518,12 +518,12 @@ def test_a_journey_that_ends_past_the_hour_s_grace_misses_the_hearing() -> None:
 
 
 def test_a_wait_stops_at_the_hearing_s_hour() -> None:
-    from app.apps.rpg.session.turn.resolution import _expected_within
+    from app.apps.rpg.session.turn.cut_short import expected_within
 
     doc = _bailed(_did(_at(), (MIRA, "report_later")))
     minute = int(court.hearing(_sim(doc))["minute"])
     _sim(doc)["environment"]["absolute_minutes"] = minute - 120
-    assert _expected_within(doc, 480) == 120 and _expected_within(doc, 60) == 0
+    assert expected_within(doc, 480) == 120 and expected_within(doc, 60) == 0
 
 
 @pytest.mark.parametrize(("free_at", "moved"), [(-DAY - 60, False), (-730, True), (170, True), (420, True), (2 * DAY, True)])

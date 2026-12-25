@@ -166,10 +166,10 @@ def test_the_chance_of_a_band_goes_by_the_hours(monkeypatch: pytest.MonkeyPatch,
 
 
 def test_hunger_that_grows_breaks_it_off_and_a_death_ends_it(monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.apps.rpg.session.turn import resolution
+    from app.apps.rpg.session.turn import cut_short
 
     document = _wild()
-    lived = resolution._lived
+    lived = cut_short.live_through
     rolled: list[int] = []
     monkeypatch.setattr(wayside, "band_within", lambda *a, **k: rolled.append(1))
 
@@ -178,7 +178,7 @@ def test_hunger_that_grows_breaks_it_off_and_a_death_ends_it(monkeypatch: pytest
 
         return replace(lived(session, min(minutes, 90), *rest_, **more), stopped="hunger", minutes=90)
 
-    monkeypatch.setattr(resolution, "_lived", stops)
+    monkeypatch.setattr(cut_short, "live_through", stops)
     done = worked(document, _working(), "", turn_key="2")
     after, _ = reduce(document, done.changes)
     assert not rolled and done.minutes == 90 and "You break Salt Circle off" in done.lines[0] and _salt(after) == 6
@@ -186,17 +186,17 @@ def test_hunger_that_grows_breaks_it_off_and_a_death_ends_it(monkeypatch: pytest
 
 def test_what_it_needs_is_looked_at_again_when_its_hours_are_over(monkeypatch: pytest.MonkeyPatch) -> None:
     document = _wild(supplies=3)
-    from app.apps.rpg.session.turn import resolution
+    from app.apps.rpg.session.turn import cut_short
     from dataclasses import replace
 
-    lived = resolution._lived
+    lived = cut_short.live_through
 
     def eats(session: Any, minutes: int, *args: Any, **more: Any) -> Any:  # one of them eaten in its hours
         spent = lived(session, minutes, *args, **more)
         held = next(row for row in inventory_items(session["simulation_state"]) if "salt" in str(row.get("item_id")))
         return replace(spent, changes=[*spent.changes, c.ItemRemoved(item_id=held["item_id"], quantity=1)])
 
-    monkeypatch.setattr(resolution, "_lived", eats)
+    monkeypatch.setattr(cut_short, "live_through", eats)
     done = worked(document, _working(), "", turn_key="2")
     after, _ = reduce(document, done.changes)
     assert "breaks off as it ends" in done.lines[0] and _salt(after) == 2 and done.minutes == 240

@@ -540,6 +540,7 @@
         "src/app/apps/rpg/rules/mechanics.py",
         "src/app/apps/rpg/session/turn/planning.py",
         "src/app/apps/rpg/session/turn/resolution.py",
+        "src/app/apps/rpg/session/turn/acts/play.py",
         "src/app/apps/rpg/session/turn/resolved.py",
         "src/app/apps/rpg/session/turn/structured.py",
         "src/app/apps/rpg/session/turn/resolvers.py",

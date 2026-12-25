@@ -17,7 +17,7 @@ from app.apps.rpg.rules.powers import card, contract
 from app.apps.rpg.session.turn import fight_cards
 from app.apps.rpg.session.turn.intent import _slots
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.resolution_acts import _ability as resolved
+from app.apps.rpg.session.turn.acts.powers import use_ability as resolved
 from app.apps.rpg.world.tactical_spatial import grid_turn_summary
 from tests.support.rpg_grid import HERO, GridFight
 from tests.unit.rpg.test_companions_on_the_grid import FRONT, ROOM, SHARP, T1, TOUGH, _fight

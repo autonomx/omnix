@@ -16,7 +16,7 @@ from app.apps.rpg.rules.combat.runtime_core import living_party_ids
 from app.apps.rpg.rules.party.orders import order
 from app.apps.rpg.rules.player.requests import RequestOutcome
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.resolution_acts import square_said
+from app.apps.rpg.session.turn.acts.powers import square_said
 from app.apps.rpg.world.tactical_field import TacticalField
 
 ELSEWHERE = "elsewhere"  # the words named a place that is none of the choices

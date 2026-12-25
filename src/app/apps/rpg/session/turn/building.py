@@ -4,19 +4,24 @@ the hero), its answers as cards, and what the scene offers of it."""
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, coin_book
+from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
-
+from app.apps.rpg.rules.crime.arson import burn
 from app.apps.rpg.rules.places import bought, dealings, orders, plots
+from app.apps.rpg.rules.places.aftermath import aftermath
 from app.apps.rpg.rules.routines import clock
+from app.apps.rpg.session.turn.acts.law import with_the_law
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.plots import lots_to_buy, plots_here
 from app.apps.rpg.session.turn.resolved import came_to, done_in, next_turn, refuse, Resolution
 
 MOST = 2  # of the scene's six
+DEALING_MINUTES = 10  # borrowing, renting, stocking a stall: a short while (world-economy.md)
 
 
 def building(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
@@ -37,23 +42,14 @@ def building(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
 def burning(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
     """The turn of a ``burn`` plan (section 4.2): the act, then what becomes at once of whoever is in a building that
     can't be used any more, the hero first, so that an arrest or a fight it brings on finds them outside."""
-    from app.apps.rpg.foundation.state.reducer import reduce
-    from app.apps.rpg.rules.crime.arson import burn
-    from app.apps.rpg.rules.places.aftermath import aftermath
-    from app.apps.rpg.session.turn.resolution_acts import _crime_reaction
-
     turn_key = str(next_turn(session).turn_count)
     done = burn(_d(_sections.simulation_state_of(session)), planned.target_id, turn_key=turn_key)
     if done.refused:
         return refuse(session, done.lines)
-    changes, lines, minutes = list(done.changes), list(done.lines), done.minutes
-    after, _ = reduce(dict(session), changes)
-    burnt = _d(_sections.simulation_state_of(after))
-    out, said = aftermath(burnt, changes, clock(burnt))
-    changes, lines = [*changes, *out], [*lines, *said]
-    reacted = _crime_reaction(session, changes, arrest=done.arrest, attacker=done.attacker, turn_key=turn_key)
-    if reacted is not None:
-        changes, lines, minutes = [*changes, *reacted[0]], [*lines, *reacted[1]], minutes + reacted[2]
+    burnt = _d(_sections.simulation_state_of(reduce(dict(session), list(done.changes))[0]))
+    out, said = aftermath(burnt, list(done.changes), clock(burnt))
+    done = replace(done, changes=[*done.changes, *out], lines=[*done.lines, *said])
+    changes, lines, minutes = with_the_law(session, done, turn_key=turn_key)
     return done_in(session, minutes, changes, lines, needs="standard_turn", action_result={"kind": "check", **done.record},
                 paced=True, rolls=done.rolls)
 
@@ -62,7 +58,6 @@ def owning(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
     """The turn of an ``own`` plan: a holding bought, sold or run (rules/economy/property.py). One that is bought may be
     a building with a place of its own, for which the town's free lots are handed in."""
     from app.apps.rpg.rules.economy import property as holdings
-    from app.apps.rpg.session.turn.resolution_acts import DEALING_MINUTES
 
     simulation, slots = _d(_sections.simulation_state_of(session)), planned.slots
     done = holdings.act(simulation, slots.holding, target_id=planned.target_id or "", money=slots.money,

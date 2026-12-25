@@ -10,7 +10,7 @@ from app.apps.rpg.rules.intent.reading import ReadingSlots
 from app.apps.rpg.rules.rest import rest
 from app.apps.rpg.rules.rest_hours import RestOffer, clock_time
 from app.apps.rpg.rules.waiting import said as said_length
-from app.apps.rpg.session.turn.cut_short import _camp_attacked, _night_cut_short
+from app.apps.rpg.session.turn.cut_short import camp_attacked, night_cut_short
 from app.apps.rpg.session.turn.nature_stop import cut_to
 from app.apps.rpg.session.turn.resolved import done_in, refuse, Resolution
 from app.apps.rpg.session.turn.suggestions import Suggestion, card
@@ -41,7 +41,7 @@ def rested(session: Mapping[str, Any], slots: ReadingSlots) -> Resolution:
     slept = done_in(session, taken.minutes, taken.changes, taken.lines, needs="rest" if taken.kind == "while" else "sleep")
     if taken.kind == "while":
         return slept
-    return _camp_attacked(session, taken, flooded) or _night_cut_short(session, slept, taken, flooded)
+    return camp_attacked(session, taken, flooded) or night_cut_short(session, slept, taken, flooded)
 
 
 __all__ = ["offered", "rested"]

@@ -198,7 +198,7 @@ NODES = [
          "can't be done from there (hidden.py). Structured actions (cards, loadout, rewind, grid, "
          "settings) skip the intent call: structured.py names the act that answers each.",
          [T, A + "rules/mechanics.py", A + "session/pipeline.py", A + "session/loadout.py", A + "session/causal_turn_runtime.py", A + "session/site_maps.py"],
-         key_files=[T + "run.py", A + "rules/mechanics.py", T + "planning.py", T + "resolution.py", T + "resolved.py", T + "structured.py", T + "resolvers.py", T + "proposals.py", T + "world_tick.py",
+         key_files=[T + "run.py", A + "rules/mechanics.py", T + "planning.py", T + "resolution.py", T + "acts/play.py", T + "resolved.py", T + "structured.py", T + "resolvers.py", T + "proposals.py", T + "world_tick.py",
                     T + "turn_world.py", T + "consequences.py", T + "consequence_steps.py", T + "told.py", T + "body.py", T + "local_map.py", A + "session/pipeline.py"],
          invariants=["Every state change is a turn through this pipeline.", "Rules are pure; only the reducer changes the document (AL019).",
                      "One owning rule per mechanic: a row in rules/mechanics.py and a resolver in resolution.RESOLVERS; a change's sections are in CHANGE_WRITES.",

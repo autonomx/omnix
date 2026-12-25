@@ -11,8 +11,8 @@ from app.apps.rpg.rules import settings, wayside
 from app.apps.rpg.rules.party import callings, scouting
 from app.apps.rpg.rules.rest import rest
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.cut_short import _camp_attacked
-from app.apps.rpg.session.turn.resolution import journey
+from app.apps.rpg.session.turn.cut_short import camp_attacked
+from app.apps.rpg.session.turn.acts.road import journey
 from app.apps.rpg.session.turn.suggestions import suggestions
 from app.apps.rpg.session.turn.travel import resolve_travel
 from tests.unit.rpg.test_wayside_encounters import BAND, PEDLAR, _campaign, _dealt, _sim
@@ -80,7 +80,7 @@ def _camp(monkeypatch, *, noticed: bool) -> tuple[dict, object]:
     monkeypatch.setattr(wayside, "CAMP_SHARE", 1)
     monkeypatch.setattr(callings, "WATCH_NOTICE", {"guard": 100 if noticed else 0})
     document = _with(_dealt(_campaign(), BAND), role="guard", stance="watch")
-    attacked = _camp_attacked(document, rest(_sim(document), "camp"))
+    attacked = camp_attacked(document, rest(_sim(document), "camp"))
     assert attacked is not None
     return reduce(document, attacked.changes)[0], attacked
 

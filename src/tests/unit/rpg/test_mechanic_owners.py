@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.sections import SECTION_PATHS
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 from app.apps.rpg.rules.mechanics import Fooled, MECHANICS, Pace, PipelineMechanic
+from app.apps.rpg.session.turn.resolution import RESOLVERS
 from tests.unit.rpg.change_examples import _examples
 
 FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "aurelia.json.gz"
@@ -219,7 +220,7 @@ def _written(change, base: dict) -> set[str]:
 def test_every_pipeline_mechanic_has_one_owner_and_the_pipeline_uses_it() -> None:
     assert set(MECHANIC_OWNERS) == set(get_args(PipelineMechanic))
     imported: set[str] = set()
-    for source in TURN_PACKAGE.glob("*.py"):
+    for source in TURN_PACKAGE.rglob("*.py"):
         for node in ast.walk(ast.parse(source.read_text(encoding="utf-8"))):
             if isinstance(node, ast.ImportFrom) and node.module:
                 imported.add(node.module)
@@ -228,6 +229,10 @@ def test_every_pipeline_mechanic_has_one_owner_and_the_pipeline_uses_it() -> Non
         importlib.import_module(module)
         local = module.removeprefix("app.apps.rpg.session.turn.")
         assert module in imported or (TURN_PACKAGE / f"{local}.py").exists(), f"the pipeline never uses {module}"
+
+
+def test_every_mechanic_has_a_resolver() -> None:
+    assert set(RESOLVERS) == set(MECHANICS)
 
 
 def test_every_row_of_the_table_answers_with_one_of_its_words() -> None:

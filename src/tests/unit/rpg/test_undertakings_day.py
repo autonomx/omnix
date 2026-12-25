@@ -220,12 +220,12 @@ def test_the_whole_bag_is_a_theft_from_them_and_each_holds_their_part_against_th
 # -- what the hero believes is on ------------------------------------------------------------------------------------
 
 def test_a_wait_stops_at_the_time_the_hero_believes_not_the_real_one() -> None:
-    from app.apps.rpg.session.turn.resolution import _expected_within
+    from app.apps.rpg.session.turn.cut_short import expected_within
 
     document = _at(_ready(), START - 600)
     assert played.expected_at(_sim(document), START - 600) == START
-    assert _expected_within(document, 24 * 60) == 600
-    assert _expected_within(document, 300) == 0  # it isn't reached in a short wait
+    assert expected_within(document, 24 * 60) == 600
+    assert expected_within(document, 300) == 0  # it isn't reached in a short wait
     false = _knows(document, ("when", str(START + DAY), "told", ORIK))  # a false day, told as true (scenario 14)
     assert played.expected_at(_sim(false), START - 600) == START + DAY
     ended = _apply(false, [c.UndertakingSettled(undertaking_id=U, result="dropped", cause={"hero_absent": True},

@@ -1,4 +1,5 @@
-"""A stretch of time that something stops: how the hours lived through are cut short by illness, somebody met, a camp attacked at night or the hero's fall. Used by the turn's resolution (``session/turn/resolution.py``)."""
+"""A stretch of time that something stops: how the hours lived through are cut short by illness, somebody met, a camp
+attacked at night or the hero's fall. Used by the waiting, sleeping and travelling acts."""
 from __future__ import annotations
 from dataclasses import replace
 from typing import Any, Mapping
@@ -7,10 +8,9 @@ from app.apps.rpg.foundation.state.changes import StateChange, TimeAdvanced
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.session.turn.resolved import done_in, MINUTES_PER_TICK, next_turn, Resolution, timed_changes
-from .resolution_acts import _expected_within, _wards_saw as _wards_saw, seen_at_it as seen_at_it
 
 
-def _lived(session: Mapping[str, Any], minutes: int, activity: str, *, stop_at: str, segment: str) -> Any:
+def live_through(session: Mapping[str, Any], minutes: int, activity: str, *, stop_at: str, segment: str) -> Any:
     """``minutes`` of the turn's time on the hero's body, from the turn's start, stopping as ``stop_at`` says; the
     members eat and drink from the pack first, as in any turn's time (a night's sleep left one parched beside a full
     waterskin, and trusting the hero less for it)."""
@@ -29,7 +29,7 @@ def _lived(session: Mapping[str, Any], minutes: int, activity: str, *, stop_at: 
 STAGE_WORDS = {1: "{state}", 2: "{state} and weakened", 3: "{state} and weakened", 4: "{state} and failing"}
 
 
-def _stage_said(before: Mapping[str, int], after: Mapping[str, int]) -> str:
+def stage_said(before: Mapping[str, int], after: Mapping[str, int]) -> str:
     """The new stage a need reached, in words: "starving", "parched and weakened", ..."""
     need = max((need for need in after if after[need] > before.get(need, 0)), key=lambda key: after[key], default="")
     if not need:
@@ -38,35 +38,53 @@ def _stage_said(before: Mapping[str, int], after: Mapping[str, int]) -> str:
     return STAGE_WORDS.get(after[need], "{state}").format(state=state)
 
 
-def _cut_short(session: Mapping[str, Any], turn: Resolution, lived: Any, said: str) -> Resolution:
+def expected_within(session: Mapping[str, Any], minutes: int) -> int:
+    """The minutes until what the hero believes is on, that they are in or mean to be at, their own hearing, or a
+    contest they are entered for, when it comes inside ``minutes`` from now, in whole ticks (at least one); else 0
+    (undertakings.md, 11: it ends a wait)."""
+    from app.apps.rpg.rules import contests
+    from app.apps.rpg.rules.crime import court
+    from app.apps.rpg.rules.undertakings.played import expected_at
+    from app.apps.rpg.session.turn.world_tick import clock_minute
+
+    now = clock_minute(session)
+    simulation = _d(_sections.simulation_state_of(session))
+    expected = min((at for at in (expected_at(simulation, now), court.expected_at(simulation, now),
+                                  contests.expected_at(simulation, now)) if at is not None), default=now + minutes)
+    if expected >= now + minutes:
+        return 0
+    return max(MINUTES_PER_TICK, (expected - now) // MINUTES_PER_TICK * MINUTES_PER_TICK)
+
+
+def cut_short_by(session: Mapping[str, Any], turn: Resolution, lived: Any, said: str) -> Resolution:
     """A wait the body stepped (``lived``): its changes with the turn's, stopped early with why, or a death's setback."""
     from app.apps.rpg.rules import survival
 
     if lived.died:
-        return _fell(session, [*turn.changes, *lived.changes], turn.lines, lived.died, turn.minutes, told=turn.told)
+        return struck_down(session, [*turn.changes, *lived.changes], turn.lines, lived.died, turn.minutes, told=turn.told)
     lines = list(turn.lines)
     if lived.stopped:
         before = survival.stages(_d(_sections.simulation_state_of(session)))
         after = survival.stages(_d(_sections.simulation_state_of(reduce(dict(session), lived.changes)[0])))
-        lines.append(f"{said}: you are {_stage_said(before, after) or 'weaker'}.")
+        lines.append(f"{said}: you are {stage_said(before, after) or 'weaker'}.")
     # the turn's ten-minute ticks may round the wait up: the body step lives the minutes past what was stepped
     return replace(turn, changes=[*turn.changes, *lived.changes], lines=lines, stepped=min(turn.minutes, lived.minutes))
 
 
-def _spotted(session: Mapping[str, Any]) -> bool:
+def spotted_ahead(session: Mapping[str, Any]) -> bool:
     from app.apps.rpg.rules.party.scouting import spotted
 
     return bool(spotted(_d(_sections.simulation_state_of(session))))
 
 
-def _turning_back(session: Mapping[str, Any], target: str) -> bool:
+def turning_back(session: Mapping[str, Any], target: str) -> bool:
     """Whether a journey from where something was spotted goes back where the hero set out from (party.md, 3)."""
     from app.apps.rpg.rules.party.scouting import spotted
 
     return bool(target) and target == _s(spotted(_d(_sections.simulation_state_of(session))).get("came_from"))
 
 
-def _meet_spotted(session: Mapping[str, Any], said: str) -> Resolution:
+def meet_spotted(session: Mapping[str, Any], said: str) -> Resolution:
     """What a scout spotted, met: it starts where the hero is (rules/party/scouting.meet)."""
     from app.apps.rpg.rules.party.scouting import meet
 
@@ -77,7 +95,7 @@ def _meet_spotted(session: Mapping[str, Any], said: str) -> Resolution:
 CAMP_NIGHT_SHARE = 50  # percent of the night slept before a camp is come upon (Q-184)
 
 
-def _camp_attacked(session: Mapping[str, Any], rested: Any, flooded: Any = None) -> Resolution | None:
+def camp_attacked(session: Mapping[str, Any], rested: Any, flooded: Any = None) -> Resolution | None:
     """A camp in the wild come upon in the night (Q-184, party.md, 3): after half the night, a hostile band of the
     region (``wayside.camp_due``) comes at it. A member keeping watch may see it coming (``callings.watch_notices``):
     then the party is up and ready, the hero choosing first; else it falls on them asleep and strikes first. The
@@ -95,7 +113,7 @@ def _camp_attacked(session: Mapping[str, Any], rested: Any, flooded: Any = None)
     half = max(MINUTES_PER_TICK, rested.minutes * CAMP_NIGHT_SHARE // 100)
     if flooded is not None and flooded.minutes <= half:
         return None
-    lived = _lived(session, half, "asleep", stop_at="drain", segment="camp")
+    lived = live_through(session, half, "asleep", stop_at="drain", segment="camp")
     if lived.stopped or lived.died:
         return None
     cut = night(simulation, kind="camp", share_of_night=CAMP_NIGHT_SHARE)
@@ -111,7 +129,7 @@ def _camp_attacked(session: Mapping[str, Any], rested: Any, flooded: Any = None)
                       stepped=half + fought)
 
 
-def _night_cut_short(session: Mapping[str, Any], slept: Resolution, rested: Any, flooded: Any = None) -> Resolution:
+def night_cut_short(session: Mapping[str, Any], slept: Resolution, rested: Any, flooded: Any = None) -> Resolution:
     """A night's sleep stops when health would start to drain from going without, or at death (needs.md): the hours
     slept give their share of the night's rest, without a full rest's effects. Slept through, the night's body
     changes are the ones this check worked out (the rest only reads the survival record), so no second step runs."""
@@ -119,18 +137,18 @@ def _night_cut_short(session: Mapping[str, Any], slept: Resolution, rested: Any,
     from app.apps.rpg.rules import survival
     from app.apps.rpg.rules.rest import night
 
-    woken = _expected_within(session, rested.minutes)  # up in time for what they mean to be at (undertakings, 11)
+    woken = expected_within(session, rested.minutes)  # up in time for what they mean to be at (undertakings, 11)
     if flooded is not None and (not woken or flooded.minutes <= woken):  # or a flood or a fire (living-nature.md, 4.4)
         woken = flooded.minutes
     else:
         flooded = None
-    lived = _lived(session, woken or rested.minutes, "asleep", stop_at="drain", segment="sleep")
+    lived = live_through(session, woken or rested.minutes, "asleep", stop_at="drain", segment="sleep")
     if woken and not lived.stopped and not lived.died:
         return _woken(session, slept, rested, lived, woken, flooded)
     if not lived.stopped and not lived.died:
         return replace(slept, changes=[*slept.changes, *lived.changes], stepped=rested.minutes)
     if lived.died:
-        return _fell(session, [next_turn(session), *lived.changes], [], lived.died, lived.minutes, told=True)
+        return struck_down(session, [next_turn(session), *lived.changes], [], lived.died, lived.minutes, told=True)
     share = max(1, lived.minutes * 100 // max(1, rested.minutes))
     kept = [change for change in rested.changes if isinstance(change, (ServiceUsed, RestTaken))]
     simulation = _d(_sections.simulation_state_of(session))
@@ -142,7 +160,7 @@ def _night_cut_short(session: Mapping[str, Any], slept: Resolution, rested: Any,
 
     up = (clock_minute(session) + lived.minutes) % 1440  # told "after 5 hours" alone, the telling had it be dawn at 23:10
     line = (f"You wake after {hours} hour{'s' if hours != 1 else ''}, at {up // 60:02d}:{up % 60:02d}"
-            f"{' and still dark' if up >= 21 * 60 or up < 5 * 60 else ''}: you are {_stage_said(before, after) or 'weaker'}.")
+            f"{' and still dark' if up >= 21 * 60 or up < 5 * 60 else ''}: you are {stage_said(before, after) or 'weaker'}.")
     return replace(slept, changes=timed_changes(session, [*kept, *cut.changes, *lived.changes], lived.minutes),
                    lines=[line], minutes=lived.minutes, stepped=lived.minutes)
 
@@ -166,7 +184,7 @@ def _woken(session: Mapping[str, Any], slept: Resolution, rested: Any, lived: An
                    lines=[line], minutes=minutes, stepped=minutes)
 
 
-def _fell(session: Mapping[str, Any], changes: list[StateChange], lines: list[str], died: str, minutes: int, *,
+def struck_down(session: Mapping[str, Any], changes: list[StateChange], lines: list[str], died: str, minutes: int, *,
           told: bool) -> Resolution:
     """A death of hunger or thirst in the turn's time (Q-78): the turn's changes so far, then the setback, its hours
     added to the turn's."""
@@ -182,4 +200,5 @@ def _fell(session: Mapping[str, Any], changes: list[StateChange], lines: list[st
                       needs=None, told=told, stepped=minutes + fell.minutes)
 
 
-__all__ = ["CAMP_NIGHT_SHARE", "STAGE_WORDS"]
+__all__ = ["CAMP_NIGHT_SHARE", "STAGE_WORDS", "camp_attacked", "cut_short_by", "expected_within", "live_through", "meet_spotted",
+           "night_cut_short", "spotted_ahead", "stage_said", "struck_down", "turning_back"]

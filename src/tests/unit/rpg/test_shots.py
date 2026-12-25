@@ -16,7 +16,8 @@ from app.apps.rpg.rules.interactions import ammunition, gear_items
 from app.apps.rpg.rules.interactions.items import best_of_its_name, bomb_of, equip_item, in_a_fight, pack_actions, use_item
 from app.apps.rpg.session.turn.fight_cards import fight_cards
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.resolution import resolve_turn, spent_in_a_fight, thrown_at
+from app.apps.rpg.session.turn.acts.powers import spent_in_a_fight, thrown_at
+from app.apps.rpg.session.turn.resolution import resolve_turn
 from tests.support.rpg_grid import GridFight
 from tests.unit.rpg.test_ammunition import _world
 from tests.unit.rpg.test_fight import OGRE, RAT, TROLL, _document

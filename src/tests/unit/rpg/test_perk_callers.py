@@ -32,7 +32,7 @@ BOTH, SECOND, QUICK, NEITHER = ("second_chance", "quick_work"), ("second_chance"
 # shows its own outcome takes no second chance (the die and the words would differ), and one whose time isn't the
 # check's takes no quick work.
 CALLERS: dict[str, tuple[str, ...]] = {
-    "session/turn/resolution.py:_resolve_turn": BOTH,
+    "session/turn/acts/trying.py:rolled": BOTH,
     "session/turn/claiming.py:claimed": BOTH,
     "rules/crime/locks.py:pick": BOTH,
     "rules/crime/cells_ways.py:break_in": BOTH,

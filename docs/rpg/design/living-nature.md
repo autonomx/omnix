@@ -36,7 +36,7 @@ Every number is a first value for the playthrough suite and the balance run to t
 | Outbreaks: a record that begins by a daily roll, runs its days, makes its own economy event and ends | `rules/health/outbreaks.py`, `events.outbreak_events` | The pattern this plan follows for part B |
 | One check of whether a road can be taken | `rules/ways.py`: `road_open` | It knows flags, permits, wards and seasons. Its docstring says "Weather never closes a road". Trade routes don't ask it (section 4.3) |
 | A wait or a journey that stops where a grave illness begins: resolved a second time, once the world's tick has found it | `session/turn/health_told.stops_at`, `session/turn/run.py` | Illness only. A journey cut this way stops in the middle of a road |
-| A wait that ends for something the hero means to be at, cut before it is resolved | `session/turn/resolution_acts._expected_within` | The pattern for an event's height (section 4.4) |
+| A wait that ends for something the hero means to be at, cut before it is resolved | `session/turn/cut_short.expected_within` | The pattern for an event's height (section 4.4) |
 | What war, sieges and fires do to buildings, a building hit at most once a day | `rules/places/causes.py`: `hits`, `damage` | Reads sieges, storms and the economy's `fire`; its `Cause` is a closed list without a flood |
 | Things met in the wild, cast ahead by the game master as cards | `rules/wayside.py`, kind `situation` | Nothing ties a card to the land: a flooded ford can be met in a drought |
 | Rides: mounts and pack animals with feed and stabling | `rules/rides.py`, `rules/ride_acts.py` | Bought or hired, never tamed; they carry and do nothing else |

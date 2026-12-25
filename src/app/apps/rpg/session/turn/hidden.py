@@ -16,8 +16,9 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.intrigue import following, free_ways, hiding
 from app.apps.rpg.rules.mechanics import MECHANICS
+from app.apps.rpg.session.turn.acts.law import crime_reaction, trespassed
+from app.apps.rpg.session.turn.acts.road import journey
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.resolution import _crime_reaction, journey, trespassed
 from app.apps.rpg.foundation.state.reads import simulation_of as _simulation
 from app.apps.rpg.session.turn.resolved import came_to, done_in, MINUTES_PER_TICK, next_turn, refuse, Resolution, timed_changes
 
@@ -108,7 +109,7 @@ def _free(session: Mapping[str, Any], target_id: str) -> Resolution:
     if tried.foes:
         came = _captors_fight(session, tried, turn_key=count)
     else:
-        came = _crime_reaction(session, tried.changes, arrest=tried.arrest, attacker="", turn_key=count) or ([], [], 0)
+        came = crime_reaction(session, tried.changes, arrest=tried.arrest, attacker="", turn_key=count) or ([], [], 0)
     if tried.frees:
         last = next((change for change in reversed(came[0]) if isinstance(change, CombatAdvanced)), None)
         came = ([change.model_copy(update={"combat_state": {**change.combat_state, "frees": tried.frees}})

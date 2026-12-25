@@ -19,7 +19,7 @@ from app.apps.rpg.rules.word import state as word_state
 from app.apps.rpg.session.turn import plan_action
 from app.apps.rpg.session.turn.run import TurnRequest, run_world_tick_turn
 from app.apps.rpg.session.turn.resolution import resolve_turn
-from app.apps.rpg.session.turn.resolution_acts import _expected_within
+from app.apps.rpg.session.turn.cut_short import expected_within
 from tests.unit.rpg.crafts_world import balanced
 from tests.unit.rpg.leisure_world import FAIR, HORN, MEDAL, MORNING, NOON, at, fair_city, moved
 
@@ -247,9 +247,9 @@ def test_without_coin_wagers_only_what_was_owed_is_paid(monkeypatch: pytest.Monk
 @pytest.mark.parametrize("minute,waits", [(11 * 60 + 43, 10), (11 * 60 + 55, 10), (10 * 60, 120)])
 def test_a_wait_stops_for_a_contest_entered(minute: int, waits: int) -> None:
     doc = _entered(minute)
-    assert _expected_within(doc, 240) == waits
+    assert expected_within(doc, 240) == waits
     assert K.stage_of(_sim(at(doc, minute + waits)), _contest(doc)) == "open"
-    assert _expected_within(at(fair_city(copper=RICH), minute), 240) == 0  # who hasn't entered waits as ever
+    assert expected_within(at(fair_city(copper=RICH), minute), 240) == 0  # who hasn't entered waits as ever
 
 
 def _away(doc: dict[str, Any], hours: int) -> int:

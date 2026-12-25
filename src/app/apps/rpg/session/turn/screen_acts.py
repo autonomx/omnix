@@ -12,7 +12,8 @@ from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.session.turn.asked import Act, Answer, Asked, button, noted, Refused, refused_by
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.resolution import let_go as _let_go, resolve_turn, spent_in_a_fight, thrown_at
+from app.apps.rpg.session.turn.acts.powers import let_go as _let_go, spent_in_a_fight, thrown_at
+from app.apps.rpg.session.turn.resolution import resolve_turn
 from app.apps.rpg.session.turn.resolved import done_in, next_turn, Resolution
 
 logger = logging.getLogger(__name__)

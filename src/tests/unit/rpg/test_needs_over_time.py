@@ -13,7 +13,8 @@ from app.apps.rpg.rules.intent.reading import ReadingSlots
 from app.apps.rpg.rules.settings import change as change_settings
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.resolution import journey, resolve_turn
+from app.apps.rpg.session.turn.acts.road import journey
+from app.apps.rpg.session.turn.resolution import resolve_turn
 from app.apps.rpg.session.turn.travel import resolve_travel, shortfall, stock_up
 
 RATION = {"item_id": "item:ration", "name": "Travel ration", "qty": 4, "category": "food", "kcal": 2500}
@@ -145,13 +146,13 @@ def test_a_road_that_would_kill_stops_the_hero_partway_alive() -> None:
 
 def test_a_fight_lost_on_arrival_is_left_to_the_body_step_with_its_hours_unconscious(monkeypatch) -> None:
     from app.apps.rpg.foundation.state.changes import DefeatRecorded
-    from app.apps.rpg.session.turn import resolution
+    from app.apps.rpg.session.turn.acts import road
     from app.apps.rpg.session.turn.body import spans
 
     campaign = _campaign()
     went = resolve_travel(PlannedAction(mechanic="travel", target_id="loc:wood"), campaign)
     lost = 5 + 8 * 60  # the fight's own minutes, then the hours unconscious
-    monkeypatch.setattr(resolution, "met_on_the_road",
+    monkeypatch.setattr(road, "met_on_the_road",
                         lambda session, travel: ([*travel.changes, DefeatRecorded(defeats=1)], [*travel.lines], lost, ()))
     turn = journey(campaign, went)
     assert turn.stepped == went.minutes and turn.minutes == went.minutes + lost

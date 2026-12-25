@@ -15,7 +15,7 @@ from app.apps.rpg.rules.intent.reading import ReadingSlots
 from app.apps.rpg.rules.intrigue import claims
 from app.apps.rpg.rules.intrigue.names import said_in, tidy
 from app.apps.rpg.rules.intrigue.talk import approach
-from app.apps.rpg.session.turn import resolution as R
+from app.apps.rpg.session.turn.acts.play import not_here
 from app.apps.rpg.session.turn.resolved import done_in, next_turn, refuse, Resolution
 
 MINUTES = 5  # a story nobody listens to
@@ -27,7 +27,7 @@ def claimed(session: Mapping[str, Any], simulation: Mapping[str, Any], target: s
 
     if not target:
         return None
-    if (away := R._not_here(session, simulation, target)) is not None:
+    if (away := not_here(session, simulation, target)) is not None:
         return away
     if conversation_ended(simulation, target):
         return refuse(session, ["They won't hear another word from you today."])

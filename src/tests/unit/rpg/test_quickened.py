@@ -17,7 +17,7 @@ from app.apps.rpg.rules.interactions.gear_items import derived, make
 from app.apps.rpg.rules.interactions.items import use_item
 from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.resolution import _ability
+from app.apps.rpg.session.turn.acts.powers import use_ability
 from tests.unit.rpg.test_ability_trees import _cyber_raw
 from tests.unit.rpg.test_action_points import SOFT, _combat, _do, _foe_document, _met
 from tests.unit.rpg.test_gear import _aurelia
@@ -117,7 +117,7 @@ def test_stamina_comes_back_in_a_fight_up_to_the_most_the_pool_holds(have: int, 
     document = _met(HARD)
     document["state"].update(ability_tree={"abilities": [CAMP]}, ability_state={"unlocked": ["camp"]})
     document["simulation_state"]["player_state"]["resources"]["stamina"] = {"current": have, "max": 100}
-    done = _ability(PlannedAction(mechanic="ability", target_id="camp", ticks=1), document, document["simulation_state"])
+    done = use_ability(PlannedAction(mechanic="ability", target_id="camp", ticks=1), document, document["simulation_state"])
     assert done is not None and done.refused is (given == 0)
     if given:
         after, _ = reduce(document, done.changes)

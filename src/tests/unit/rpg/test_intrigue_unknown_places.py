@@ -14,7 +14,7 @@ from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.dialogue import plan
 from app.apps.rpg.rules.intrigue import captives
 from app.apps.rpg.rules.undertakings.view import reported
-from app.apps.rpg.session.turn.resolution import _not_here
+from app.apps.rpg.session.turn.acts.play import not_here
 from app.apps.rpg.session.turn.suggestions import suggestions
 
 from tests.unit.rpg.test_crime_reach import _sim
@@ -25,7 +25,7 @@ RPG = Path(__file__).resolve().parents[3] / "app" / "apps" / "rpg"
 
 # Every file that reads where people are, and why somebody held somewhere unknown isn't given away by it.
 ASKS = {  # asks ``captives.unknown_place`` itself, or is handed it
-    "rules/routines.py", "rules/dialogue/plan.py", "rules/powers/workings.py", "session/turn/resolution.py",
+    "rules/routines.py", "rules/dialogue/plan.py", "rules/powers/workings.py", "session/turn/acts/play.py",
     "session/turn/suggestions.py", "rules/intrigue/captives.py", "rules/quest/record.py", "rules/player/requests.py",
     "rules/dialogue/quests_told.py", "rules/places/clearing.py",
     "rules/dialogue/reach.py", "rules/quest/held.py"}
@@ -66,7 +66,7 @@ def test_no_reader_tells_one_place_from_another(npc: str, why: str) -> None:
     def told(place: str) -> list[object]:
         doc = _asked(_taken(place, npc, why=why))
         sim = _sim(doc)
-        found = _not_here(doc, sim, npc)
+        found = not_here(doc, sim, npc)
         assert found is not None
         view = player_session_view(doc)
         return [view, found.lines, plan._step_places(sim, _sections.world_model_of(sim), sim["quest_state"]["quests"][0]),

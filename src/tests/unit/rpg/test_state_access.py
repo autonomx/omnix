@@ -38,7 +38,7 @@ def test_a_field_accessor_returns_its_own_key() -> None:
 def test_the_turn_count_has_one_reader_with_one_precedence() -> None:
     from app.apps.rpg.foundation.state.access import turn_count_of
     from app.apps.rpg.foundation.state.changes import TimeAdvanced, TurnCounted
-    from app.apps.rpg.session.turn.resolution import next_turn, timed_changes
+    from app.apps.rpg.session.turn.resolved import next_turn, timed_changes
 
     assert turn_count_of({"state": {"turn_count": 4}, "manifest": {"turn_count": 2}}) == 4  # the sheet's first
     assert turn_count_of({"state": {}, "manifest": {"turn_count": 2}}) == 2  # the manifest's for a sheet without one

@@ -40,8 +40,8 @@ def test_every_row_with_a_person_says_who_finds_them() -> None:
 
 def test_every_refusing_finder_s_module_asks_the_gate() -> None:
     """A mechanic that refuses asks right after its finder: in the finder's own module, or for a check in the turn's
-    resolution, and for a broker's person in the module of the act."""
-    beside = {"check": "session/turn/resolution.py", "broker": "rules/brokers/jobs.py"}
+    acts, and for a broker's person in the module of the act."""
+    beside = {"check": "session/turn/acts/trying.py", "broker": "rules/brokers/jobs.py"}
     for name, row in MECHANICS.items():
         if row.fooled not in ("no", "part"):
             continue

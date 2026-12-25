@@ -68,7 +68,7 @@ def test_a_member_told_to_wait_stays_there_out_of_the_active_count_and_comes_bac
 def test_a_member_drinks_from_the_waterskin_before_a_night_and_beside_the_hero_at_a_well() -> None:
     from app.apps.rpg.foundation.state.changes import MemberNeedsChanged
     from app.apps.rpg.rules import survival
-    from app.apps.rpg.session.turn.resolution import _lived
+    from app.apps.rpg.session.turn.cut_short import live_through
 
     simulation = _simulation(members=[_member(DACE)], profiles={}, trust={DACE: 20})
     simulation["survival"] = {"enabled": True, "waterskin": {"draughts": 5, "quality": "clean"}}
@@ -77,7 +77,7 @@ def test_a_member_drinks_from_the_waterskin_before_a_night_and_beside_the_hero_a
     simulation["world_model"]["locations"]["loc:square"]["land"] = {
         "kind": "town", "size": "town", "setting": "plain", "terrain": "temperate", "settlement": "loc:square"}
     document = reduce(_document(simulation), [MemberNeedsChanged(npc_id=DACE, thirst=70)])[0]
-    lived = _lived(document, 480, "asleep", stop_at="drain", segment="sleep")
+    lived = live_through(document, 480, "asleep", stop_at="drain", segment="sleep")
     assert not lived.stopped
     after = reduce(document, lived.changes)[0]["simulation_state"]
     assert survival.member_bodies(after)[0][2]["thirst"] < survival.NEED_WARNING_AT

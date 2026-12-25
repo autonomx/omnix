@@ -9,8 +9,9 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import contests, leisure
+from app.apps.rpg.session.turn.acts.law import with_the_law
+from app.apps.rpg.session.turn.acts.play import not_here
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.resolution_acts import _crime_reaction
 from app.apps.rpg.session.turn.resolved import done_in, next_turn, refuse, Resolution
 
 FAMILY = "game"
@@ -49,7 +50,6 @@ def _somebody(simulation: Mapping[str, Any]) -> tuple[dict[str, Any], ...]:
 
 def resolve(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
     from app.apps.rpg.session.turn.dialogue import under_way
-    from app.apps.rpg.session.turn.resolution import _not_here
 
     simulation = _d(_sections.simulation_state_of(session))
     act, slots = planned.reason, planned.slots
@@ -63,18 +63,15 @@ def resolve(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
             some = _somebody(simulation)
             done = leisure.refused(WITH_WHOM if some else "There is nobody here to play with.",
                                    tuple({**ask, "game": slots.game, "money": slots.money, "cheat": slots.cheat or None} for ask in some))
-        elif away := _not_here(session, simulation, who):
+        elif away := not_here(session, simulation, who):
             return away
         else:
             done = leisure.play(simulation, who, game_words=slots.game, money=slots.money, cheat=slots.cheat,
                                 turn_key=str(next_turn(session).turn_count))
     if done.refused:
         return refuse(session, done.lines, choices=cards(done.asks))
-    changes, lines, minutes = list(done.changes), list(done.lines), done.minutes
-    reacted = _crime_reaction(session, changes, arrest=done.arrest, attacker=done.attacker,
-                              turn_key=str(next_turn(session).turn_count))
-    if reacted is not None:  # a cheat somebody saw: the watch steps in, or the one cheated goes for the hero
-        changes, lines, minutes = [*changes, *reacted[0]], [*lines, *reacted[1]], minutes + reacted[2]
+    # A cheat somebody saw: the watch steps in, or the one cheated goes for the hero.
+    changes, lines, minutes = with_the_law(session, done, turn_key=str(next_turn(session).turn_count))
     return done_in(session, minutes, changes, lines, needs="standard_turn", rolls=done.rolls)
 
 

@@ -14,7 +14,7 @@ from app.apps.rpg.rules.intent.reading import ReadingSlots, SceneView
 from app.apps.rpg.session.turn.fighting import asks_first
 from app.apps.rpg.session.turn.intent import _slots
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.resolution_acts import _ability as resolved
+from app.apps.rpg.session.turn.acts.powers import use_ability as resolved
 from app.apps.rpg.session.turn.suggestions import card
 from tests.support.rpg_grid import GridFight
 from tests.unit.rpg.test_companion_powers import BURST

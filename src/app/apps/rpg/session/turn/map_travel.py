@@ -21,7 +21,8 @@ def map_travel(asked: Asked) -> Answer:
     """A journey chosen on the world map: the travel rule's, its lines the game's own."""
     from app.apps.rpg.rules.intrigue.doors import map_line
     from app.apps.rpg.session.turn.hidden import out_first
-    from app.apps.rpg.session.turn.resolution import journey, law_around, trespassed, went_to
+    from app.apps.rpg.session.turn.acts.law import law_around, trespassed, went_to
+    from app.apps.rpg.session.turn.acts.road import journey
     from app.apps.rpg.session.turn.travel import resolve_travel
 
     session, action = asked.session, asked.action
