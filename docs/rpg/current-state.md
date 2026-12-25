@@ -1237,7 +1237,13 @@ a campaign's own map definitions, the spoken-audio cache).
   model-dependent gates (idiom set, slots, M2, F1) are not yet run.
 - **One narrator** (2026-12-25, branch `rpg-arch-cleanup`, Q-1100). A turn's prose has one implementation,
   `narration/narrative_engine`; the older one is deleted, and a queued `rpg.narration` job completes as retired. World
-  Forge checks authorship with the signed check only (Q-1101). The proposals still open are in
+  Forge checks authorship with the signed check only (Q-1101).
+- **Each thing said once** (2026-12-25, branch `rpg-arch-steps`, Q-1103 to Q-1106). A mechanic is a row in
+  `rules/mechanics.py` and a resolver in `session/turn/acts/`; a change is written by one function marked `@writes`; a
+  turn is gathered in one `TurnWorld`; what it led to is `STEPS` in `session/turn/consequence_steps.py`; the intent
+  reader's corrections are listed in order in `session/turn/corrections/order.py`; a fight is opened with an `Opening`
+  and played with a `Command`; World Forge's 26 audits share one registry. AL024 and AL025 freeze how far the rule
+  packages reach into each other. What is still open is in section 11 of
   `docs/architecture/RPG_ARCHITECTURE_REVIEW_2026-12-25.md`.
 - **Steps judged by what was meant** (EV-3, built with EV-9). The reading names the step a line answers; code accepts
   it when the speaker and the open step fit. Its held-out gate is not yet run.

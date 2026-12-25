@@ -5,10 +5,11 @@ A review of `src/app/apps/rpg` (1,672 Python files, about 366,000 lines) and, mo
 patterns that will scale. Sections 4 to 6 look closely at the intent reader, the older narrator and the World Forge
 validators. Section 8 checks the proposals against the owner decisions in roadmap §7.
 
-**Status: the owner accepted all three recommendations of section 8 on 2026-12-25, and those parts are built on the
-branch `rpg-arch-cleanup`. Section 11 says what was built and what was left.** The rest is still a proposal. Sections 1
-to 7 and 10 describe the code as it was reviewed, before those changes. The counts come from static analysis (Python
-`ast`). Where a finding was only counted and not read, it says so. Section 10 lists what was not checked.
+**Status: every step of section 9 is built, 2026-12-25.** The first three (Q-1100 to Q-1102) are on `main`; the rest is
+on the branch `rpg-arch-steps`, with four small decisions (Q-1103 to Q-1106). Section 11 says what was built, where it
+differs from the proposal and what is still open. Sections 1 to 7 and 10 describe the code as it was reviewed, before
+those changes. The counts come from static analysis (Python `ast`). Where a finding was only counted and not read, it
+says so. Section 10 lists what was not checked.
 
 ## Summary
 
@@ -178,7 +179,7 @@ registry with one signature. Copy this shape elsewhere; do not replace it.
   a string could be signed under one and checked under another.
 - **To check:** `generation_publication_guard.py` takes the policy from the topic's metadata. If that is missing it passes
   an empty policy, where `validate_policy_bound_authorship` would fall back to the signed one. Whether a real run can get
-  there was not settled.
+  there was not settled. (Settled since: section 11, "The small decisions".)
 
 This is a trust boundary. Merge the helpers first, with the signed tests as the guard, and remove the unsigned check as a
 separate change.
@@ -277,15 +278,16 @@ Three questions for the owner, each **decided as recommended** on 2026-12-25 (Q-
 ## 9. Order of work
 
 1. **Record names for intent corrections** (the first half of G). **Built.** Small, and it starts collecting the evidence for question 3.
-2. **Share the helpers** (section 3 and 6.2). Low risk, but the `_int` versions behave differently, so go one group at a
+2. **Share the helpers** (section 3 and 6.2). **Built.** Low risk, but the `_int` versions behave differently, so go one group at a
    time.
 3. **Delete the older narrator.** **Built.** It removes the most code and one of the claim checkers.
-4. **Turn accumulator and result type** (C, B).
-5. **Mechanic registry** (A), a few mechanics per commit. This has the largest lasting benefit.
-6. **Reducer lookup and declared steps** (E, D). The published-world golden should not change.
-7. **Lint for rule packages** (F). Add the freeze early, since it only stops the counts from growing.
-8. **The rest of G, then H and the topic job.** Compare the intent set before and after G; the readings should be the same.
-9. **Typed views and the `fight` split**, as each area is touched, not as one rewrite.
+4. **Turn accumulator and result type** (C, B). **Built.**
+5. **Mechanic registry** (A). **Built.** A few mechanics per commit. This has the largest lasting benefit.
+6. **Reducer lookup and declared steps** (E, D). **Built.** The published-world golden should not change.
+7. **Lint for rule packages** (F). **Built,** but for the `api.py` of each package. Add the freeze early,
+   since it only stops the counts from growing.
+8. **The rest of G, then H and the topic job.** **Built.** Compare the intent set before and after G; the readings should be the same.
+9. **Typed views and the `fight` split.** **Built;** the views for the first readers only, the rest as each area is touched, not as one rewrite.
 
 ## 10. What was not checked
 
@@ -298,14 +300,85 @@ Three questions for the owner, each **decided as recommended** on 2026-12-25 (Q-
 
 ## 11. What was built, 2026-12-25
 
-### Names for intent corrections (4.2, step 1)
+No campaign's document changed shape, no change type was renamed, no prompt sent on a turn changed and no model call was
+added. Where a rewrite was compared with the code it replaced, its part below says how.
 
-`session/turn/intent_corrections.py` gives each correction a name when it changes a reading. The names go to the log and
-to the intent evaluation's report. Readings, prompts and `IntentCandidate.reason` are unchanged, and no rule reads the
-names. The duplicate `PLACES` (4.1) is gone, and the status note (4.3) now says that the corrections read the player's
-words. The rest of G, one ordered list of corrections, is not built.
+### Shared helpers (section 3, step 2)
 
-### The older narrator (section 5, Q-1100)
+- **Python:** about 480 private copies in some 350 files now come from `foundation/safe_values.py`,
+  `foundation/state/reads.py` (names, clocks and places of a campaign), `edge/api/route_helpers.py`,
+  `genesis/worlds/topic_graph.py` and `foundation/core/determinism.py`.
+- **Integers:** the versions that read a value differently kept their behaviour under names of their own. The docstring
+  of `safe_values.py` says which one accepts what.
+- **Economy:** `market_trade.last_offered` and `routes.region_measure` replace the two pairs.
+- **Web:** `rpgValues.ts` reads loosely typed values, and `api/rpgRequest.ts` holds the request and refusal handling of
+  the eight world clients. About 85 copies went. Readers that differ on purpose stayed, such as the ones that keep spaces.
+
+### One accumulator, one result, one table of asked-for acts (B, C, step 4)
+
+- `TurnWorld` (`session/turn/turn_world.py`) is the campaign as the turn has it so far. The runner, the world's tick and
+  the consequences each had their own copy of its loop.
+- Every rule answers with a `RuleOutcome` (`changes`, `lines`, `minutes`, `refused`, `rolls`, `record`). `refuse`,
+  `done_in` and `came_to` (`session/turn/resolved.py`) replace about 130 results built by hand.
+- What the play screen asks for by name (a card, a pack button, a click on the map) is one table
+  (`session/turn/structured.py`). `run.py` is 515 lines and no longer knows the acts one by one. An action type nothing
+  answers to is refused; it used to reach the grid.
+
+### Declared steps (D, step 6)
+
+`STEPS` in `session/turn/consequence_steps.py` lists what a turn led to, each step with what it reads and what it must
+come `after`. One loop runs them in the order they had. `test_consequence_steps.py` holds the order to the constraints.
+
+### One registration per mechanic (A, step 5)
+
+- `MECHANICS` (`rules/mechanics.py`) has a row per mechanic: owner, words, pace, guise and gates. It replaces ten tables.
+- `RESOLVERS` (`session/turn/resolution.py`, now 123 lines) names the function that plays each one. The functions are in
+  `session/turn/acts/`, by subject. A test holds both tables to every mechanic there is.
+- `PlannedAction` keeps one flat set of fields. A payload type per mechanic (1.2) was not built.
+
+### Reducer lookup (E, step 6)
+
+Each of the 504 changes has one function, marked `@writes(TheChange)`, in a `reduce_*.py`. The engine doesn't start with a
+change nobody writes or one written twice. Whom a change harms and whether it binds its actor stand on its class. Old and
+new reducers gave the same document, patch or refusal for an example of every change, for adults, children and an empty
+campaign.
+
+### Lint for rule packages (F, step 7)
+
+AL024 counts the pairs of rule packages that import each other (108), AL025 the private names used outside their package
+(182). Both can only fall. No package has an `api.py` yet: a package gets one when its pairs are untangled.
+
+### Intent corrections (4, G, steps 1 and 8)
+
+- The reader's 80 or so corrections are named functions in `session/turn/corrections/`, by subject, each with the
+  player's line it was written for. `corrections/order.py` states the order; `session/turn/intent_line.py` runs them.
+- The names go to the log and to the intent evaluation's report. `IntentCandidate.reason` is unchanged, and no rule reads
+  the names.
+- Compared with the old reader on the 215 answers the tests record and about 200,000 crosses of them, the readings are
+  the same but in one case, which the old reader crashed on: a growth named when the model returned no reading at all.
+- The model's intent gate was not run. Its prompt is unchanged.
+
+### World Forge audits and the topic job (6.2, 6.4, H, step 8)
+
+- All 26 audits state what they find as a `WorldIssue` and are registered once as a `GraphAudit`. One with an error type
+  is a gate, one without is advisory; the 14 of Q-308 stay advisory. A certified compile runs each audit once.
+- There is no `TopicWorld` class. The shared readers are functions in `topic_graph.py` and `signature_contract.py`. Nine
+  kinds of issue keep their own saved form.
+- Saved reports and issue codes are the same on about 21,400 recorded and altered worlds, with one exception. The
+  countervailing-power audit named different groups from run to run, following Python's hash order; now it always names
+  the same ones.
+- `generation_topic_job.py` runs a job in phases (claim, contract, spool, generate, store, fail) around one `TopicJob`.
+  33 scenarios gave the same calls and answers before and after.
+
+### The `fight` split and typed views (1.2, step 9)
+
+- `open_fight(Opening)` and `act(Command)` replace the function of 33 parameters (`rules/combat/opening.py`, `fight.py`,
+  `command.py`). 13,179 recorded calls gave the same result.
+- `world_view.py` gives typed views of a campaign's people and places. 45 reads of a single row go through it or
+  through a reader that already existed. The other direct reads change as their areas are touched.
+- `word_row` and `commit_turn` keep their parameters. A record type would only repeat the stored row's field list.
+
+### The older narrator (5, Q-1100, step 3)
 
 - **Deleted:** the stack and its entry, 57 files, and ten test files that tested only the stack.
 - **More than section 5 named:** seven helper files outside it, each used by only one file of the stack:
@@ -317,16 +390,28 @@ words. The rest of G, one ordered list of corrections, is not built.
 - **Queued jobs:** any `rpg.narration` job still in the queue completes as `retired`, without loading or saving a campaign.
 - **Kept:** the route, the old conversation engine and `write_conversation_line` (Q-443).
 
-Left in place, each a decision of its own:
-
-- `narrative_engine/legacy_retirement.py` runs on every live turn and stores its audit. Removing it changes what a turn
-  records.
-- `narrative_engine/world_forge.py` and `scene_change.py` are still unreached, but are not part of the older narrator.
-- The table `omnix_rpg_narration_events` and its retention. Nothing writes to it now, and what it holds ages out.
-
 ### The unsigned authorship check (6.3, Q-1101)
 
 - **Deleted:** the unsigned check. Its tests moved to the signed check first.
 - **More than Q-1101 named:** the unsigned functions that wrote authorship, and the older structural repair proof. No app
   code called either, and each has a signed or path-aware version in use.
-- **Still open:** the empty policy in `generation_publication_guard.py` (6.3, "To check").
+
+### The small decisions (Q-1103 to Q-1106)
+
+- **`legacy_retirement.py` is deleted** (Q-1103). A turn no longer records its scan of the source files. The column
+  `deletion_audit_jsonb` stays for the turns that have one.
+- **`narrative_engine/world_forge.py` and `scene_change.py` are deleted** (Q-1104).
+- **The table `omnix_rpg_narration_events` is dropped** (Q-1105; migrations 0239 and 0240). A build from before these
+  migrations will not start on a database that has them.
+- **The empty policy at publication** (Q-1106; 6.3, "To check"). An older run that kept no graph could reach it. A node
+  without a policy is now held to the one its own ledger was signed with.
+
+### Still open
+
+- Imports inside functions (2): about 7,600.
+- About 100 broad `except` handlers that neither re-raise nor visibly log (2). Each needs reading.
+- The 108 pairs of rule packages and the 182 private names, which are frozen but not untangled.
+- The document upgrades, a module each (3).
+- `RpgCampaignCharacterStep.tsx` and its 31 `useState` values (3).
+- `PostgresRpgWorldForgeRepository` and its table `omnix_rpg_world_forge_proposals`, which only a test uses.
+- A topic job whose bookkeeping fails after its result is stored can mark that result as failed. It did so before too.

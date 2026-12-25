@@ -72,6 +72,12 @@ and `narration` (docstrings aside) that name its people or places, or the ids th
 (`loc_tavern`, `npc:Bran`); the watchlist is `[rpg_world_content]` in `resources/architecture/layers.toml`. The
 baseline holds the count when the rule arrived (2026-10-24: 320 in 56 modules) and only shrinks, to 0.
 
+## Rule packages among themselves (AL024, AL025)
+
+Imports within a context are not checked by the order above. Within `rules`, two counts are frozen: AL024, the pairs of
+packages that import each other (108 on 2026-12-25), and AL025, the uses of a package's private names (`_name`) outside
+it (182). Both only shrink.
+
 ## The original baseline: 60 upward imports (now 0)
 
 | From → to | Imports |
