@@ -107,6 +107,22 @@ def test_a_healer_asked_to_see_to_the_hero_has_the_hero_for_patient() -> None:
     assert care_asked(simulation, HERE, other, "I examine Dace.", sure=SURE) is other
 
 
+@pytest.mark.parametrize(("target", "healer"), [(None, WEN), (WEN, WEN), (WEN, None)])
+def test_a_healer_who_is_examined_is_looked_at_and_paid_nothing(target: str | None, healer: str | None) -> None:
+    # The intent gate: "examine the doctor" had the doctor both heal and be healed, for 9 of the hero's coins; and "I look
+    # the doctor over", aimed at them alone, was taken for the hero's own examination, by the doctor.
+    simulation = sim(scene(here=(WEN, DACE), at=INFIRMARY))
+    for line in ("examine Wen", "I look over the nurse.", "I look the nurse over", "Take a good look at Wen.", "I examine Wen for wounds."):
+        [read] = care_asked(simulation, HERE, treated(target, healer), line, sure=SURE)
+        assert (read.family, read.target_id, read.second_target_id, read.slots.treatment) == ("look", WEN, None, ""), line
+    sick = sim(scene(here=(WEN, DACE), at=INFIRMARY, people={WEN: [ill()]}))
+    [own] = care_asked(sick, HERE, treated(target, healer), "I examine Wen.", sure=SURE)
+    assert (own.family, own.target_id, own.second_target_id, own.slots.treatment) == ("treat", WEN, None, "examine")
+    for line in ("I ask Wen to examine me.", "Wen, examine me.", "Examine me, Wen.", "Examine my arm, Wen.", "Look me over, Wen."):
+        [read] = care_asked(simulation, HERE, treated(None, WEN), line, sure=SURE)
+        assert (read.family, read.target_id, read.second_target_id) == ("treat", None, WEN), line
+
+
 def test_care_of_the_heros_own_body_is_the_heros() -> None:
     [alone] = own_care(HERE, treated(DACE), "I splint my broken leg.")
     assert (alone.target_id, alone.second_target_id) == (None, None)

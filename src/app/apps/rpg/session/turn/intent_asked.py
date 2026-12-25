@@ -62,6 +62,32 @@ _CARE_OF_ME = (  # what a healer is asked to do for the hero, by the words that 
     ("set", re.compile(r"\bto (?:set|splint) my\b", re.IGNORECASE)))
 
 
+_LOOKS_AT_THEM = re.compile(  # "examine the doctor", "take a look at the doctor", "look the doctor over"
+    r"^\W*(?:i\s+)?(?:(?:examine|inspect|study|observe|look (?:at|over)|check (?:out|over)|(?:take|have) a (?:\w+ )?look at)\s+[^,?]*"
+    r"|(?:look|check|size)\s+[^,?]+\s+(?:over|out|up|up and down)\W*)$", re.IGNORECASE)
+_ME = re.compile(r"\b(?:me|my|us|our|myself)\b", re.IGNORECASE)
+
+
+def healer_examined(simulation: Mapping[str, Any], readings: list[IntentCandidate], text: str, healers: Collection[str],
+                    *, sure: float) -> list[IntentCandidate]:
+    """A healer the hero examines ("examine the doctor") is not asked for anything: read as the healer, the one healed or
+    both, they took the hero's coin for it. It is a look at them, or the hero's own care of a healer who is ill."""
+    from app.apps.rpg.rules.health.treat import wanted
+
+    first = readings[0] if readings else None
+    if first is None or first.family != "treat" or first.slots.treatment != "examine" or not _LOOKS_AT_THEM.search(text) \
+            or _ME.search(text):
+        return readings
+    named = {who for who in (first.target_id, first.second_target_id) if who}
+    if len(named) != 1 or not named <= set(healers):
+        return readings
+    [healer] = named
+    seen = replace(first, target_id=healer, target_kind="person", second_target_id=None)
+    if not wanted(simulation, healer):
+        seen = replace(seen, family="look", slots=ReadingSlots(), confidence=max(sure, first.confidence))
+    return [seen, *readings[1:]]
+
+
 def care_asked(simulation: Mapping[str, Any], scene: SceneView, readings: list[IntentCandidate], text: str, *,
                sure: float) -> list[IntentCandidate]:
     """A healer here asked to care for the hero ("I ask Brother Static to examine me"): read so, unsure and with the
@@ -70,6 +96,8 @@ def care_asked(simulation: Mapping[str, Any], scene: SceneView, readings: list[I
     first = readings[0] if readings else None
     healers = {entity.entity_id for entity in scene.entities if entity.kind == "person" and entity.here
                and is_healer(simulation, entity.entity_id)}
+    if (seen := healer_examined(simulation, readings, text, healers, sure=sure)) is not readings:
+        return seen
     if (first is None or first.confidence < sure) and (asked := put_to_here(scene, text)) in healers:
         # Read as looking about the place, with no trust in it, "I ask Brother Static to examine me" told nothing.
         for treatment, words in _CARE_OF_ME:
