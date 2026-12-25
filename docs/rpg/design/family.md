@@ -181,7 +181,7 @@ on 2026-12-17. Built:
   - the wizard's family step (`RpgHeroFamilyField`), sent as `hero_family` and `hero_band`;
   - politics' requests: kin eligibility reads the line of a holder who died in office; a minor `heir` holds a `kin`
     office under a regent (`OfficeFilled.regent`, `state.acting`), the regency ending when they come of age; matches
-    through the `marriage` move (`MatchMade`, `MatchDeclined`, `rules/family/matches.py`), declining costing
+    through the `marriage` move (`MatchMade`, `MatchDeclined`, `rules/politics/matches.py`), declining costing
     standing by kit; relations keep their causes (`RelationCaused`, Q-431): a match's `ally`, a feud's `rival`, the
     state read from the strongest, politics' own standing kept apart, a match's end removing only its cause; a
     match's houses at war bring the spouse's request;

@@ -26,7 +26,7 @@ from app.apps.rpg.rules.crime import chest
 from app.apps.rpg.rules.economy import works
 from app.apps.rpg.rules.economy.ventures import stalls
 from app.apps.rpg.rules.meeting_places import anchor_of
-from app.apps.rpg.rules.places.standing import BRIDGE, WALL, name_of
+from app.apps.rpg.rules.economy.standing import BRIDGE, WALL, name_of
 from app.apps.rpg.rules.politics import government
 from app.apps.rpg.rules.politics.day import CHALLENGE_WORDS, WAR_WORDS, matter_words, proposal_words, put_off
 from app.apps.rpg.rules.politics.war import hero_at, tactic_of

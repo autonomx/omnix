@@ -35,7 +35,7 @@ from app.apps.rpg.rules.belief.cultures import family_custom
 from app.apps.rpg.rules.dialogue.profiles import PLAIN, TRAITS
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.property import HELD, day_wage
-from app.apps.rpg.rules.family.matches import ended
+from app.apps.rpg.rules.politics.matches import ended
 from app.apps.rpg.rules.family.scenes import children_at_home
 from app.apps.rpg.rules.party.romance import PAST, ending
 from app.apps.rpg.rules.wording import sentence
@@ -365,7 +365,7 @@ def strain_day(simulation: Mapping[str, Any], day: int) -> tuple[list[StateChang
     made: list[StateChange] = [StrainCounted(npc_id=npc, days=0) for npc in sorted(strain) if npc != spouse]
     if not spouse or _s(K.partner_tie(simulation, K.HERO, spouse).get("state")) != "wed":
         return made, []
-    from app.apps.rpg.rules.family.matches import war_since
+    from app.apps.rpg.rules.politics.matches import war_since
 
     since = war_since(simulation, K.partner_tie(simulation, K.HERO, spouse))
     talked = _d(_d(family.get("talked_round")).get(spouse))

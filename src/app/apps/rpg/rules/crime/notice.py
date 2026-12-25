@@ -18,7 +18,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.world_view import WorldView
 from app.apps.rpg.rules import routines, weather
 from app.apps.rpg.rules.crime import law as L
-from app.apps.rpg.rules.dialogue.disposition import trust_met
+from app.apps.rpg.rules.intrigue.esteem import trust_met
 
 # The notice table (section 7): the chance, in percent, of each kind of person noticing, by the action check's band.
 NOTICE = {"strong": {"victim": 0, "watch": 10, "other": 0},

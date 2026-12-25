@@ -44,7 +44,7 @@ from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 from app.apps.rpg.rules.intrigue.gate import fooled
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.foundation.state.settlements import settlement_of
-from app.apps.rpg.rules.places import standing
+from app.apps.rpg.rules.economy import standing
 
 DRESS, SET, NURSE, DOSE, EXAMINE = "dress", "set", "nurse", "dose", "examine"
 TREATMENTS = (DRESS, SET, NURSE, DOSE, EXAMINE)

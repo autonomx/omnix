@@ -52,7 +52,7 @@ def _settlement_at(locations: Mapping[str, Any], location_id: str) -> str:
 def derive(world_model: Mapping[str, Any], markets: Mapping[str, Mapping[str, Any]], *,
            eased: frozenset[str] = frozenset()) -> dict[str, dict[str, Any]]:
     """Every route between two of ``markets`` (settlement id -> its profile, with its region), by id. ``eased``: the
-    roads a bridge made faster (``places/standing``)."""
+    roads a bridge made faster (``economy/standing``)."""
     locations = _d(world_model.get("locations"))
     edges: dict[str, list[tuple[int, str, str]]] = {}
     for row in _l(world_model.get("routes")):
@@ -62,7 +62,7 @@ def derive(world_model: Mapping[str, Any], markets: Mapping[str, Mapping[str, An
             continue
         minutes, road = _minutes(row.get("travel_time")), route_id_of(row)
         if eased and road in eased:
-            from app.apps.rpg.rules.places.standing import eased as shorter
+            from app.apps.rpg.rules.economy.standing import eased as shorter
 
             minutes = shorter(minutes)
         edges.setdefault(one, []).append((minutes, other, road))

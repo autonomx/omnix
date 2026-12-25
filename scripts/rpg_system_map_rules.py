@@ -180,7 +180,7 @@ RULE_NODES = [
          "calling on the law's prisoners is visiting.py.",
          [A + "rules/crime/",
           A + "rules/whose_place.py", A + "foundation/state/others_book.py"],
-         key_files=[A + "rules/crime/steal.py", A + "rules/crime/record.py", A + "rules/crime/tick.py",
+         key_files=[A + "rules/crime/steal.py", A + "rules/crime/record.py", A + "rules/crime/watch.py", A + "rules/crime/tick.py",
                     A + "rules/crime/others.py", A + "rules/crime/scene.py", A + "rules/crime/court.py",
                     A + "rules/crime/cells_ways.py"],
          tests=["src/tests/unit/rpg/test_crime_law.py", "src/tests/unit/rpg/test_intrigue_cells.py",
@@ -294,7 +294,7 @@ RULE_NODES = [
                                              A + "rules/politics/allegiance.py", A + "rules/politics/acts.py",
                                              A + "rules/politics/relations.py", A + "rules/politics/corporate.py",
                                              A + "rules/politics/war.py", A + "rules/politics/resistance.py",
-                                             A + "rules/politics/government.py",
+                                             A + "rules/politics/government.py", A + "rules/politics/matches.py",
                                              A + "rules/politics/tellings.py", A + "rules/politics/anathema.py",
                                              A + "rules/politics/schism.py", A + "rules/politics/told.py",
                                              A + "genesis/forge/world_forge_polities.py",
@@ -331,7 +331,7 @@ RULE_NODES = [
          "Family scenes, closeness at home and gifts (rules/family/scenes.py), told to the narrator; carers, wages, "
          "strain and absence on the day; naming, apprenticeship, a blood price (a feud's private bounty is crime's). "
          "A match through politics' marriage move and the causes a marriage or a feud gives a relation "
-         "(rules/family/matches.py); the family card and its acts (rules/family/card.py). The world's people's own "
+         "(rules/politics/matches.py); the family card and its acts (rules/family/card.py). The world's people's own "
          "lives (rules/family/lives.py, living-world.md): a season's turn per settlement pairs, weds and starts "
          "terms and takes elders by age (PersonDied: the estate, then news from its own place and day, then the "
          "ties ended) under the World lives setting; world children born on the due day (PersonBorn) and named off "
@@ -349,7 +349,7 @@ RULE_NODES = [
                                            A + "rules/family/checks.py", A + "rules/family/news.py",
                                            A + "rules/family/acts.py", A + "rules/family/home.py",
                                            A + "rules/family/hero_kin.py", A + "rules/family/scenes.py",
-                                           A + "rules/family/matches.py", A + "rules/family/card.py",
+                                           A + "rules/family/card.py",
                                            A + "rules/family/lives.py", A + "rules/life_claims.py",
                                            A + "rules/family/funerals.py", A + "session/upgrades/family.py"],
          invariants=["A person has at most one current partner (couple or wed), and none wed while a separated tie "
@@ -765,7 +765,7 @@ RULE_NODES = [
          key_files=[A + "rules/places/condition.py", A + "rules/places/known.py", A + "rules/places/authored.py",
                     A + "rules/places/aftermath.py", A + "rules/places/works.py", A + "rules/places/causes.py",
                     A + "rules/places/dealings.py", A + "rules/places/orders.py", A + "rules/places/raising.py",
-                    A + "rules/places/standing.py", A + "rules/places/public_works.py", A + "rules/politics/works_matter.py",
+                    A + "rules/economy/standing.py", A + "rules/places/public_works.py", A + "rules/politics/works_matter.py",
                     A + "rules/economy/works.py", A + "rules/economy/works_day.py", A + "foundation/state/places_book.py",
                     A + "world/map_condition.py"],
          invariants=["A place with no row is sound; a settlement itself, a gate and a road's end never have one.",

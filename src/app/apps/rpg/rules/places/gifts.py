@@ -14,7 +14,8 @@ from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import BuildingOpened
 from app.apps.rpg.rules.economy import market_trade, works as W
-from app.apps.rpg.rules.places import plots, public_works, raising, standing
+from app.apps.rpg.rules.economy import standing
+from app.apps.rpg.rules.places import plots, public_works, raising
 from app.apps.rpg.rules.places.authored import BRIDGE, PUBLIC_WORKS
 from app.apps.rpg.rules.places.dealings import (
     FIRST_SHARE,

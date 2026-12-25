@@ -37,7 +37,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.belief.cultures import family_custom
 from app.apps.rpg.rules.crime.bounties import open_record, private_law, private_withdrawn
 from app.apps.rpg.rules.family.home import home_day
-from app.apps.rpg.rules.family.matches import ended, feud_rival
+from app.apps.rpg.rules.politics.matches import ended, feud_rival
 from app.apps.rpg.rules.family.told_of import (
     Told, heard_as, its_id, of_a_killing, of_a_quest_done, of_a_rescue, of_an_attack, turned_out,
 )

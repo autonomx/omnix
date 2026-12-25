@@ -26,7 +26,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.direction import allows
 from app.apps.rpg.rules.hero_knowledge import world_entries
-from app.apps.rpg.rules.quest.director import under_way as _under_way
+from app.apps.rpg.rules.quest.limits import MAX_ACTIVE_STORIES, under_way as _under_way
 from app.apps.rpg.rules.quest.story import STORIES_PER_DAY, generation_on, pending_lead, stories_today
 
 
@@ -56,7 +56,6 @@ def note_lead(simulation: Mapping[str, Any], npc_id: str, changes: Sequence[Stat
               topics: Sequence[str], revision: int) -> list[StateChange]:
     """The lead this conversation makes, if any (section 1)."""
     from app.apps.rpg.rules.direction import protected
-    from app.apps.rpg.rules.player.requests import MAX_ACTIVE_STORIES
     from app.apps.rpg.rules.routines import clock
 
     if not npc_id or not generation_on(simulation) or pending_lead(simulation) is not None:

@@ -31,7 +31,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules import held_abilities, perks, rolls, routines, spots, survival
 from app.apps.rpg.rules.callings import help_terms
 from app.apps.rpg.rules.crime.scene import awake_at
-from app.apps.rpg.rules.dialogue.disposition import trust_met
+from app.apps.rpg.rules.intrigue.esteem import trust_met
 from app.apps.rpg.rules.dice import check_label, die
 from app.apps.rpg.rules.health import effects, injuries
 from app.apps.rpg.rules.interactions.equipment_runtime import check_bonus, tool_help

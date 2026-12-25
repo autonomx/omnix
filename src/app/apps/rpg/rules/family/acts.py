@@ -39,7 +39,7 @@ from app.apps.rpg.rules.economy.property import day_wage
 from app.apps.rpg.rules.family import help as family_help
 from app.apps.rpg.rules.family.funerals import attend
 from app.apps.rpg.rules.family.home import able_carers, parted
-from app.apps.rpg.rules.family.matches import feud_rival
+from app.apps.rpg.rules.politics.matches import feud_rival
 from app.apps.rpg.rules.family.scenes import wedding_scene
 from app.apps.rpg.rules.health.effects import abed
 from app.apps.rpg.rules.party.romance import PAST, ending
@@ -177,7 +177,7 @@ def end_marriage(simulation: Mapping[str, Any], npc_id: str, *, with_romance: bo
                 made.append(RegardChanged(npc_id=kin, name=_name(simulation, kin), delta=KIN_LEAVER_COST,
                                           reason="marriage_left"))
     if not separated:  # a match's cause leaves its relation (Q-431)
-        from app.apps.rpg.rules.family.matches import ended
+        from app.apps.rpg.rules.politics.matches import ended
 
         made += ended(simulation, tie, by_hero=not asked)
     told = [f"You and {name} are separated: still married by their custom, and neither may marry again."

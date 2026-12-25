@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from app.apps.rpg.foundation.state.changes import QuestArchived, QuestStatusChanged, RegardChanged
 from app.apps.rpg.rules.direction import meaningful, protected
-from app.apps.rpg.rules.player.requests import MAX_ACTIVE_STORIES, accept_quest, manage_quest, status
+from app.apps.rpg.rules.player.requests import accept_quest, manage_quest, status
+from app.apps.rpg.rules.quest.limits import MAX_ACTIVE_STORIES
 
 GIVER = "npc:orren"
 

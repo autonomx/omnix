@@ -37,7 +37,7 @@ from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.rules.intrigue.arrests import who_stops
 from app.apps.rpg.rules.intrigue.tie import unknown_in
-from app.apps.rpg.rules.places import standing
+from app.apps.rpg.rules.economy import standing
 
 TICK = 10  # an alert's guards take one tick at least
 

@@ -32,7 +32,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.budgets import budget
 from app.apps.rpg.rules.currency import read, say
 from app.apps.rpg.rules.dialogue.asks import coin_asked, payable_asks
-from app.apps.rpg.rules.dialogue.disposition import trust_met
+from app.apps.rpg.rules.intrigue.esteem import trust_met
 from app.apps.rpg.rules.economy import market_trade, property as _property, quotes
 from app.apps.rpg.rules import economy_figures as F, routines
 from app.apps.rpg.rules.economy.asked_coin import pay_ask

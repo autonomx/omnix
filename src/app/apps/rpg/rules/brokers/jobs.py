@@ -44,7 +44,7 @@ from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.interactions.gear_items import copper_of
 from app.apps.rpg.rules.intrigue.quests import taken_in
 from app.apps.rpg.rules.intrigue.reading import whom_of
-from app.apps.rpg.rules.player.requests import MAX_ACTIVE_STORIES, STORY_LIMIT, active_stories
+from app.apps.rpg.rules.quest.limits import MAX_ACTIVE_STORIES, STORY_LIMIT, active_stories
 from app.apps.rpg.rules.pressures import plural
 from app.apps.rpg.rules.quest.progress import giver_failed
 

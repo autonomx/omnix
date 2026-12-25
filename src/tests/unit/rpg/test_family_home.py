@@ -321,7 +321,7 @@ def test_a_births_ties_are_only_its_parents_and_two_born_one_day_are_two_people(
 
 def test_a_spouse_talked_round_about_a_war_isnt_asked_again_while_it_lasts(monkeypatch) -> None:
     """Review 2026-12-17 (version 54): talking round a war's request held only until the next midnight."""
-    from app.apps.rpg.rules.family import matches
+    from app.apps.rpg.rules.politics import matches
     from app.apps.rpg.session.upgrades.empty_parts import EMPTY_PARTS
 
     monkeypatch.setattr(matches, "war_since", lambda simulation, tie: 5)  # the houses at war since day 5

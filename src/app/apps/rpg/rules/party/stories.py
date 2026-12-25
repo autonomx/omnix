@@ -7,7 +7,7 @@ profile (``narration/game_master/story_call``), folded by ``rules/quest/story.fo
 time the member's bond is at ``friend`` or above, one at a time across the party, and a written one only where the
 author left the game master's stories on (Q-37) and the day's limits allow (it waits for a later turn otherwise).
 
-A personal story counts toward no limit of the stories under way (``rules/quest/director.under_way``). Each of its
+A personal story counts toward no limit of the stories under way (``rules/quest/limits.under_way``). Each of its
 steps the hero sees through moves the member's bond +5 (``personal_step``, inside the turn's cap); its completion
 +10 (``personal_story``, outside it), and its ending says whether they stay (a hireling is offered to stay without
 pay) or stay behind (they leave with ``their_story``, on good terms). Nothing is read from anyone's wording.

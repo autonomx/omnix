@@ -7,7 +7,8 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import kinship as K
-from app.apps.rpg.rules.family import acts, home, matches, scenes
+from app.apps.rpg.rules.family import acts, home, scenes
+from app.apps.rpg.rules.politics import matches
 from tests.unit.rpg.test_family_home import COUPLE, DAY, _after, _simulation
 
 CHILD = "person:born:hero:5"

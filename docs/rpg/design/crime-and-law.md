@@ -288,7 +288,7 @@ plan left open, it chose this:
 
 ## 0. Why: what the engine has today
 
-- **The watch** (`rules/dialogue/threats.py`, real-people.md section 4, Q-137). A world may give a place or a
+- **The watch** (`rules/crime/watch.py`, real-people.md section 4, Q-137). A world may give a place or a
   settlement a `watch` row (`genesis/worlds/world_play_sections.Watch`: `location_id`, `npc_ids`, `group_id`).
   - `watch_row` finds the row for the hero's place, or for its settlement.
   - `watch_on_duty` lists the row's people whose routine has them at the hero's place or the row's own place now,

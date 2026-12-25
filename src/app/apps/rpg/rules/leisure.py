@@ -31,7 +31,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules import currency, economy_figures as F, meeting_places, routines, whose_place
 from app.apps.rpg.rules.combat.fighters import calling_numbers, skills_of
 from app.apps.rpg.rules.crime.cheat import attempt
-from app.apps.rpg.rules.dialogue.disposition import trust_met
+from app.apps.rpg.rules.intrigue.esteem import trust_met
 from app.apps.rpg.rules.dice import die
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.property import home_place

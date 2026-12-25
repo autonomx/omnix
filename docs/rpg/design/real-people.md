@@ -24,7 +24,7 @@ the person-first line prompt (v23) and the closed errand leaks; the disposition 
 asks (`rules/dialogue/asks.py`), the `pay` reading, aimed checks, the consequence step, the ask card, and the
 publication and fold checks on marks for authored worlds and the game master's packages (whose writers are told the
 marks); version 2's buying first and favours, the hero's manner (the reading's `manner` slot, soft and sore spots,
-`MannerLanded`), `state_of_mind`, and a threat that goes wrong (`rules/dialogue/threats.py`: attack, the watch and its
+`MannerLanded`), `state_of_mind`, and a threat that goes wrong (`rules/dialogue/threats.py`: attack, the watch (`rules/crime/watch.py`) and its
 fine, `ConversationEnded`, `ThreatAnswered`, remembered). Vesper-9's content is in its bundle (Pell's fact about the
 body, Oren's frame as an item at 6 silver with Brother Static's referral, Mara's and Tamsin's work in Borrowed Face),
 for owner review. Not built: World Forge's editor fields for profiles and marks, a watch for the bundled worlds

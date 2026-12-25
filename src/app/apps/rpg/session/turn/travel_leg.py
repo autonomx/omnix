@@ -18,7 +18,7 @@ from app.apps.rpg.rules.crime.trespass import entry
 from app.apps.rpg.rules.economy.carrying import ROAD
 from app.apps.rpg.rules.economy.laws import hero_customs
 from app.apps.rpg.rules.intrigue.doors import at_the_door
-from app.apps.rpg.rules.places.standing import road_minutes
+from app.apps.rpg.rules.economy.standing import road_minutes
 from app.apps.rpg.rules.player.progression import DISCOVERY_XP
 from app.apps.rpg.rules.nature.roads import GROUND_WAYS, SLOW, slow as slow_roads
 from app.apps.rpg.rules.politics.told import soldiers_here

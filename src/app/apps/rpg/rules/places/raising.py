@@ -16,7 +16,7 @@ from app.apps.rpg.foundation.state.changes import PlaceRaised, StateChange
 from app.apps.rpg.rules.meeting_places import anchor_of
 from app.apps.rpg.rules.places import condition as C
 from app.apps.rpg.foundation.state.place_condition import place_name
-from app.apps.rpg.rules.places.standing import WALL, name_of
+from app.apps.rpg.rules.economy.standing import WALL, name_of
 
 NAME_MOST, WORDS_MOST = 60, 200
 PLAYER = "player"  # ``owner_id`` of the hero's own places

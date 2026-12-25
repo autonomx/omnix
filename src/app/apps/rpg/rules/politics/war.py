@@ -55,7 +55,7 @@ from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import AuthorityChanged, DiplomacyMoved, StateChange, WarMoved
 from app.apps.rpg.rules.ecology import hero_level
 from app.apps.rpg.rules.economy.markets import economy_of
-from app.apps.rpg.rules.places import standing
+from app.apps.rpg.rules.economy import standing
 from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules import economy_figures as F, political_kits as K
 from app.apps.rpg.rules.politics import legitimacy as G

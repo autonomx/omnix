@@ -224,7 +224,7 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
         for kit in founding_kits(simulation):
             out.append((f"politics:found:{here}:{kit}", f"Found your own {kit} rule here",
                         {"kind": "found", "place": here, "kit": kit}))
-    from app.apps.rpg.rules.family import matches
+    from app.apps.rpg.rules.politics import matches
 
     out += resistance.acts(simulation, present)
     out += matches.offers(simulation, present)  # the ``marriage`` move: a match (family.md, section 6)
@@ -320,7 +320,7 @@ def act(simulation: Mapping[str, Any], need: Mapping[str, str], *, turn_key: str
     row = S.polity(simulation, pid) if pid else {}
     record = dict(hero_record(simulation))
     if kind in ("match", "decline_match"):
-        from app.apps.rpg.rules.family import matches
+        from app.apps.rpg.rules.politics import matches
 
         changes, said, refused = (matches.made(simulation, pid, need.get("person", ""), day) if kind == "match"
                                   else matches.declined(simulation, pid, day))

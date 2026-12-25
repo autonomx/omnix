@@ -466,7 +466,7 @@ def test_a_minor_heir_with_no_one_to_act_for_them_leaves_a_regency_never_a_child
 
 
 def test_a_feud_cause_leaves_its_relation_wherever_it_was_set():
-    from app.apps.rpg.rules.family.matches import feud_rival
+    from app.apps.rpg.rules.politics.matches import feud_rival
 
     sim = _simulation({})
     sim["politics"] = {"polities": {"a": {}, "b": {}}}

@@ -6,6 +6,7 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.crime import law as L, others
+from app.apps.rpg.rules.family.lives import after_deaths
 from app.apps.rpg.rules.intrigue import captives, captives_day, captives_taken, freeing
 from app.apps.rpg.rules.party import members
 from app.apps.rpg.session.turn.world_tick import world_tick
@@ -145,6 +146,15 @@ def test_an_author_s_last_day_moves_somebody_held_or_kills_them() -> None:
     dead, made, _ = _turned(_authored("dead"), 4)
     assert _sim(dead)["world_model"]["npcs"][KAEL]["dead"] is True and not captives.rows(_sim(dead))
     assert _turned(_authored(None), 30)[1] == []  # no clock of the engine's kills a captive
+
+
+def test_the_day_a_captive_dies_ends_their_ties_and_tells_their_family() -> None:
+    wed = {"id": "kin:wed", "a": TOMAS, "b": KAEL, "kind": "partner", "state": "wed", "since": 0}
+    doc = reduce(_authored("dead"), [c.KinTied(tie=wed)])[0]
+    made, _, _ = world_tick(doc, minutes=5 * DAY, turn_key="t")
+    at = next(index for index, change in enumerate(made) if isinstance(change, c.PersonDied))
+    brought = after_deaths(_sim(reduce(doc, made[:at + 2])[0]), [made[at]])
+    assert brought and made[at + 2:at + 2 + len(brought)] == brought
 
 
 def test_no_author_s_day_takes_a_child(monkeypatch) -> None:

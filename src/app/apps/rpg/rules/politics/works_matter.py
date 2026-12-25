@@ -23,7 +23,7 @@ from app.apps.rpg.foundation.state.authorities import market_authority_of
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.markets import economy_of
 from app.apps.rpg.rules.places import public_works as P
-from app.apps.rpg.rules.places.standing import name_of
+from app.apps.rpg.rules.economy.standing import name_of
 from app.apps.rpg.rules.politics.issues import ISSUES
 from app.apps.rpg.rules.politics.legitimacy import ground_settlements
 

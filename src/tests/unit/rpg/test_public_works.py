@@ -11,7 +11,8 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.aspirations import lessons
 from app.apps.rpg.rules.economy import market_trade as M, works as W
 from app.apps.rpg.rules.health import outbreaks, treat
-from app.apps.rpg.rules.places import gifts, grounds, orders as O, public_works as PW, standing as T, works_told
+from app.apps.rpg.rules.economy import standing as T
+from app.apps.rpg.rules.places import gifts, grounds, orders as O, public_works as PW, works_told
 from app.apps.rpg.rules.politics import works_matter as matters
 from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.rules.politics.day import close

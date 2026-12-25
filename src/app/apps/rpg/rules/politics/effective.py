@@ -29,7 +29,7 @@ from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.authorities import MARKET, market_authority_set, nearest_policy
 from app.apps.rpg.rules.economy import quotes
 from app.apps.rpg.rules.places.condition import closed_holders
-from app.apps.rpg.rules.places.standing import with_public_works
+from app.apps.rpg.rules.economy.standing import with_public_works
 from app.apps.rpg.rules.word.travel import unit
 
 TAX_STEPS = {"none": 0, "light": 500, "usual": 1000, "heavy": 1500, "crushing": 2000}  # thousandths of the derived

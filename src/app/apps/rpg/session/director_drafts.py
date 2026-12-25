@@ -28,7 +28,7 @@ from app.apps.rpg.genesis.worlds.author_stories import (
 )
 from app.apps.rpg.genesis.worlds.lifecycle_service import require_world_writable
 from app.apps.rpg.narration.game_master.director_call import write_draft
-from app.apps.rpg.rules.player.requests import MAX_ACTIVE_STORIES
+from app.apps.rpg.rules.quest.limits import MAX_ACTIVE_STORIES, under_way
 from app.apps.rpg.rules.quest import director as _director
 from app.apps.rpg.session.jobs.director_job import enqueue_director
 
@@ -162,7 +162,7 @@ def accept_campaign_draft(campaign_id: str, draft_id: str, *, database: Any | No
     quests = _quests(document)
     if any(_s(quest.get("draft_id")) == draft_id and quest.get("director") for quest in quests):
         raise DraftError("director_draft_accepted")
-    if sum(_director.under_way(quest) for quest in quests) >= MAX_ACTIVE_STORIES:
+    if sum(under_way(quest) for quest in quests) >= MAX_ACTIVE_STORIES:
         raise DraftError(f"director_stories_under_way:{MAX_ACTIVE_STORIES}")
     draft = _draft_for_check(row)
     try:
@@ -434,7 +434,7 @@ def campaign_drafts(campaign_id: str, *, database: Any | None = None) -> dict[st
     stories = {quest_id: story for quest_id, story in
                ((_s(quest.get("quest_id")), _director.whole_story(quest)) for quest in quests.values()) if story}
 
-    return {"drafts": drafts, "stories": stories, "under_way": sum(_director.under_way(quest) for quest in _quests(document)),
+    return {"drafts": drafts, "stories": stories, "under_way": sum(under_way(quest) for quest in _quests(document)),
             "limit": MAX_ACTIVE_STORIES,
             "sizes": {name: _director.size_view(size) for name, size in _director.SIZES.items()}}
 

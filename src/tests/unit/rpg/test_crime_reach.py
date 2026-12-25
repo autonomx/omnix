@@ -55,7 +55,7 @@ def _key(attempt, wanted) -> tuple[str, object]:
 
 
 def test_from_a_watch_house_they_are_there_in_seven_tenths_of_the_time(monkeypatch) -> None:
-    from app.apps.rpg.rules.places import standing
+    from app.apps.rpg.rules.economy import standing
 
     monkeypatch.setattr(standing, "stands_at", lambda _sim, place, kind, day=None: (place, kind) == (FLAGON, "watch_house"))
     assert reach.on_duty(_sim(_wanted(_at(FLAGON, present=(TOMAS,)))), TOWN, FLAGON) == [(4, ALDRIC)]

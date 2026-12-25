@@ -928,7 +928,7 @@ C. **Shared rules core**, before step 0 (owner, 2026-12-10). One module, `rules/
    re-authoring. **Q-182 built** (`rules/combat/yielded.py`): after a fight won, an attack naming someone who yielded
    finishes them (`PersonFinished`: dead, nowhere from then on, shown dead in the relationships list), seen as an
    attack by those present (`saw_killing` memories, bystanders' regard) and, where a watch is on duty, answered by it
-   as a threat gone wrong is (`threats.called_watch`); the next turn that does anything else lets the rest go
+   as a threat gone wrong is (`watch.called_watch`); the next turn that does anything else lets the rest go
    (`let_go`, before witnessing). Members judge `finished` (against `mercy`, `law`) and `spared` (for `mercy`), and
    finishing someone a member shields is a breaking deed. Each is settled once (`YieldedSettled`, on the fight's
    record). Step 2 is complete.
@@ -1074,7 +1074,7 @@ D. **Combat depth**, after step 4, once fights with a levelled party have been p
    `for_the_model`; never a leaning or a secret), with the ask in the data, so the story prompt's text and version are
    unchanged. `fold_story` makes it theirs (`personal_of`), one chapter, and keeps an ending's `member:
    "stays_behind"`. A lead whose job failed is tried again on a later day. Under way, it counts toward no limit
-   (`director.under_way`, and `accept_quest` takes one with two stories under way). Each step seen through is +5
+   (`limits.under_way`, and `accept_quest` takes one with two stories under way). Each step seen through is +5
    (`personal_step`, inside the turn's cap); completion is +10 (`personal_story`, outside it), then they stay, a
    hireling offers to stay without pay, or an ending's `stays_behind` sends them home with `their_story`. An author's
    quest may say `member: "stays_behind"` on itself. The arc writer's act call is told the open story's public row

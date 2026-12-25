@@ -22,7 +22,8 @@ from app.apps.rpg.foundation.state import coin_book as _book, politics_book as S
 from app.apps.rpg.foundation.state.changes import BuildingOpened, StateChange
 from app.apps.rpg.rules.economy import market_trade, works as W
 from app.apps.rpg.rules import economy_figures as F
-from app.apps.rpg.rules.places import condition as C, grounds, standing as T
+from app.apps.rpg.rules.economy import standing as T
+from app.apps.rpg.rules.places import condition as C, grounds
 from app.apps.rpg.rules.places.authored import BRIDGE, DISTRICT, PUBLIC_WORKS, big_enough, roads_out, size_of
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.authorities import sovereign_of

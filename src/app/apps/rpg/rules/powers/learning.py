@@ -31,7 +31,7 @@ from app.apps.rpg.rules.hero_knowledge import world_entries
 from app.apps.rpg.rules.homes import moved_to
 from app.apps.rpg.rules.interactions import gear_items
 from app.apps.rpg.rules.intrigue.gate import known_first
-from app.apps.rpg.rules.places import standing
+from app.apps.rpg.rules.economy import standing
 from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.rules.player.progression import growth_of
 from app.apps.rpg.rules.player.services import ServiceOutcome, purse_of

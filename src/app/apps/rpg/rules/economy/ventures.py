@@ -39,7 +39,7 @@ from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.undertakings_book import live, stake_of
 from app.apps.rpg.rules.economy.markets import MARKET_KIND, market_offer
 from app.apps.rpg.rules.occupation import guessed_step, jobs_of, marked
-from app.apps.rpg.rules.places import standing
+from app.apps.rpg.rules.economy import standing
 
 RETAIL = "retail"
 

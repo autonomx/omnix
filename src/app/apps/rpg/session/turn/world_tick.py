@@ -15,6 +15,7 @@ from typing import Any, Collection, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state.changes import (
     DayBegan,
+    PersonDied,
     PersonWhereabouts,
     PresenceChanged,
     StateChange,
@@ -30,6 +31,7 @@ from app.apps.rpg.rules.brokers.board import brokers_day
 from app.apps.rpg.rules.character.day import character_day
 from app.apps.rpg.rules.crime.curfew import out_after_curfew
 from app.apps.rpg.rules.economy.ventures import look
+from app.apps.rpg.rules.family.lives import after_deaths
 from app.apps.rpg.rules.family.news import family_day
 from app.apps.rpg.rules.health.day import segment as health_segment
 from app.apps.rpg.rules.health.outbreaks import daily as health_daily
@@ -186,7 +188,10 @@ def _turn_over(work: TurnWorld, day: int, *, ahead: Ahead, hero_at: str | None =
     work.fold(*arc_day(work.simulation, before=before, after=after, revision=revision))
     work.fold(*party_upkeep(work.simulation, before=before, after=after))
 
-    work.fold(*captives_day(work.simulation, day, hero_at=hero_at))  # who is held, and until when (stealth, 15)
+    made, said = captives_day(work.simulation, day, hero_at=hero_at)  # who is held, and until when (stealth, 15)
+    work.fold(made, said)
+    # their estates and their family's news
+    work.fold(after_deaths(work.simulation, [change for change in made if isinstance(change, PersonDied)]))
     market_days, told = economy_day(work.simulation, before=before, after=after)
     work.fold(market_days, told)
 

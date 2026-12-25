@@ -70,7 +70,7 @@ Each entry is assigned one of the roadmap categories: cache, coordination, or pe
 | `src/app/apps/rpg/rules/budgets.py:85` `derived.__cache__` | function_cache (functools.lru_cache maxsize=MAX_LEVEL + 1) | UNREVIEWED | — | — | — | None |
 | `src/app/apps/rpg/rules/currency.py:143` `_amount_pattern.__cache__` | function_cache (app.caching.bounded_cache.bounded_lru_cache maxsize=64) | cache | 64 | 3600.0 | _amount_pattern.cache_clear | The pattern that reads amounts in a world's coins, a pure function of its coins; it carries no state. Bounded, expiring, explicitly invalidatable. |
 | `src/app/apps/rpg/rules/environment/timeline.py:28` `_WALKS` | container | UNREVIEWED | — | — | — | None |
-| `src/app/apps/rpg/rules/places/standing.py:197` `_derived.__cache__` | function_cache (functools.lru_cache maxsize=16) | UNREVIEWED | — | — | — | None |
+| `src/app/apps/rpg/rules/economy/standing.py:197` `_derived.__cache__` | function_cache (functools.lru_cache maxsize=16) | UNREVIEWED | — | — | — | None |
 | `src/app/apps/rpg/rules/politics/day.py:56` `ISSUE_WORDS` | container | UNREVIEWED | — | — | — | None |
 | `src/app/apps/rpg/session/chatter_hold.py:16` `_LOCK` | lock | UNREVIEWED | — | — | — | None |
 | `src/app/apps/rpg/session/chatter_hold.py:15` `_WRITING` | container | UNREVIEWED | — | — | — | None |

@@ -44,7 +44,7 @@ from app.apps.rpg.foundation.state.settlements import region_holding as region_o
 from app.apps.rpg.foundation.state.undertakings_book import busy
 from app.apps.rpg.rules.interactions.equipment_runtime import worn_pieces
 from app.apps.rpg.rules.interactions.gear_properties import wards_of
-from app.apps.rpg.rules.places import standing
+from app.apps.rpg.rules.economy import standing
 from app.apps.rpg.rules.survival import attribute_modifier
 from app.apps.rpg.rules.word.travel import places_of, settlements
 

@@ -34,7 +34,7 @@ from app.apps.rpg.rules.aspirations.nature import aspiration_of, paused
 from app.apps.rpg.rules.aspirations.travel import hours_of, stretch
 from app.apps.rpg.rules.belief import days as _days
 from app.apps.rpg.rules.health.sick import laid_up
-from app.apps.rpg.rules.places import standing
+from app.apps.rpg.rules.economy import standing
 from app.apps.rpg.rules.places.condition import stand_in
 from app.apps.rpg.rules.politics.effective import shut_between
 from app.apps.rpg.rules.social import ties

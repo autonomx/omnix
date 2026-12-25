@@ -75,7 +75,7 @@ def _divided(days: int, divisor: int) -> int:
 
 def _edges(simulation: Mapping[str, Any], minute: int | None, *, ways: frozenset[str] = ALL_WAYS,
            seasons: bool = True) -> dict[str, list[tuple[int, str]]]:
-    from app.apps.rpg.rules.places.standing import eased, eased_roads
+    from app.apps.rpg.rules.economy.standing import eased, eased_roads
 
     world = world_of(simulation)
     status = {}

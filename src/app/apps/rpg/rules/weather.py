@@ -521,7 +521,7 @@ def road_out(simulation: Mapping[str, Any], route: Mapping[str, Any], destinatio
              protects: frozenset[str] = frozenset()) -> tuple[Weather, Effect]:
     """A road set out on toward ``destination`` at ``minute`` (2.3, Q-296): its sky (its own region's, else its
     destination's), and the going that lengthens it. Travel and the play screen's hover both read it here."""
-    from app.apps.rpg.rules.places.standing import eased_roads
+    from app.apps.rpg.rules.economy.standing import eased_roads
 
     reading = at(simulation, Under(place=destination, region=road_region(simulation, route, destination)), minute)
     return reading, road(simulation, reading, protects, eased=route_id_of(route) in eased_roads(simulation, minute // (24 * 60)))

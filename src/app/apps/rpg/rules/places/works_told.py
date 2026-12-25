@@ -8,7 +8,8 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.rules.economy import market_trade, works as W
-from app.apps.rpg.rules.places import condition as C, standing
+from app.apps.rpg.rules.economy import standing
+from app.apps.rpg.rules.places import condition as C
 from app.apps.rpg.foundation.state.settlements import settlement_at
 from app.apps.rpg.foundation.state.place_condition import building_of, place_name
 from app.apps.rpg.rules.routines import hero_location

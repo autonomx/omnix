@@ -19,7 +19,7 @@ from app.apps.rpg.foundation.state.changes import AspirationLearned, AspirationM
 from app.apps.rpg.rules import occupation
 from app.apps.rpg.rules.aspirations import kinds as A, lessons, view
 from app.apps.rpg.rules.aspirations import nature as N
-from app.apps.rpg.rules.dialogue.disposition import trust_met
+from app.apps.rpg.rules.intrigue import esteem
 from app.apps.rpg.rules.settings import ambitions
 from app.apps.rpg.rules.social import ties
 from app.apps.rpg.rules.undertakings.troubles import grudge, troubles
@@ -274,7 +274,7 @@ def word(simulation: Mapping[str, Any], npc_id: str, how: str, day: int) -> tupl
         return "they have heard what you think of it already", []
     if N.paused(simulation, npc_id):  # nothing in it changes, and it isn't counted as said
         return "their place in things leaves no room for it just now, and what you say changes nothing", []
-    if trust_met(simulation, npc_id) < view.TRUSTED:
+    if esteem.trust_met(simulation, npc_id) < view.TRUSTED:
         return "they don't see that it is any of your business", []
     noted = AspirationLearned(npc_id=npc_id, aspiration_id=_s(wish.get("id")), how=how, day=day)
     row = N.row_of(simulation, npc_id)
@@ -288,7 +288,7 @@ def word(simulation: Mapping[str, Any], npc_id: str, how: str, day: int) -> tupl
     if state != "pursued":
         return "it is already set aside, and they leave it there", [noted]
     near = lessons.has_teacher(simulation, npc_id) and _s(wish.get("wants")) == "learn_trade"
-    if near or not (_cautious(simulation, npc_id) or trust_met(simulation, npc_id) >= WORD_MOVES):
+    if near or not (_cautious(simulation, npc_id) or esteem.trust_met(simulation, npc_id) >= WORD_MOVES):
         return "they hear you out, but their mind is made up", [noted]
     if not row:  # an author's or their nature's: its row is written now, set aside
         of = N.of_for(simulation, npc_id, _s(wish.get("wants")), wish.get("of"), day)

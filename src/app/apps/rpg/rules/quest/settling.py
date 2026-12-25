@@ -34,7 +34,7 @@ from app.apps.rpg.rules.interactions.gear_cards import named as named_item
 from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 from app.apps.rpg.rules.people_memory import MAX_TEXT, today
 from app.apps.rpg.rules.player import progression
-from app.apps.rpg.rules.player.requests import no_room
+from app.apps.rpg.rules.quest.limits import no_room
 from app.apps.rpg.rules.quest import arrival, layers as L
 from app.apps.rpg.rules import routines, spots
 from app.apps.rpg.foundation.state.reads import people_of as _people

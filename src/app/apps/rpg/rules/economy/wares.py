@@ -5,7 +5,7 @@ from typing import Any, Iterable, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.belief.days import stall_shut
-from app.apps.rpg.rules.dialogue.disposition import trust_met
+from app.apps.rpg.rules.intrigue.esteem import trust_met
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules import currency
 from app.apps.rpg.rules.economy.access import choked

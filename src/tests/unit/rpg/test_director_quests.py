@@ -11,8 +11,9 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules.budgets import budget
 from app.apps.rpg.rules.direction import protected
-from app.apps.rpg.rules.player.requests import active_stories
+from app.apps.rpg.rules.quest.limits import active_stories
 from app.apps.rpg.rules.quest import director, story
+from app.apps.rpg.rules.quest import limits as _limits
 from tests.unit.rpg.test_story_quests import (
     DAY,
     GROVE,
@@ -342,7 +343,7 @@ def test_a_story_waiting_for_its_next_chapter_still_counts_as_under_way() -> Non
     # Its next chapter brings it back active: a third story taken meanwhile would make three (dynamic-quests.md, 6).
     waiting = {"id": "quest:a", "story": True, "status": "awaiting_chapter", "resumes_as": "active"}
     set_aside = {"id": "quest:b", "story": True, "status": "awaiting_chapter", "resumes_as": "inactive"}
-    assert director.under_way(waiting) and not director.under_way(set_aside)
+    assert _limits.under_way(waiting) and not _limits.under_way(set_aside)
     assert active_stories([waiting, set_aside, {"id": "quest:c", "story": True, "status": "active"}]) == 2
 
 

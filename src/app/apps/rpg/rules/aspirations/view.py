@@ -20,7 +20,7 @@ from app.apps.rpg.rules.aspirations import nature as N
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.world_view import world_view
 from app.apps.rpg.rules.aspirations.kinds import room
-from app.apps.rpg.rules.dialogue.disposition import trust_met
+from app.apps.rpg.rules.intrigue import esteem
 from app.apps.rpg.rules.occupation import jobs_of
 
 TRUSTED = 20
@@ -55,7 +55,7 @@ def tells(simulation: Mapping[str, Any], npc_id: str, aspiration: Mapping[str, A
     shares = _s(aspiration.get("shares"))
     if shares == "never":
         return False
-    trusted = trust_met(simulation, npc_id) >= TRUSTED
+    trusted = esteem.trust_met(simulation, npc_id) >= TRUSTED
     if shares == "freely":
         return True
     if shares == "when_trusted":

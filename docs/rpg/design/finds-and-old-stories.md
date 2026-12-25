@@ -415,7 +415,7 @@ fact (`KnowledgeFact`) is treated as a letter is, under the rules facts already 
 own person's, where those rules let it in, and the name is free elsewhere from the turn the hero is told. Being told
 doesn't find the room.
 
-`rules/places/standing.py` reads places too, but follows roads, and so does what the screen offers as a next step
+`rules/economy/standing.py` reads places too, but follows roads, and so does what the screen offers as a next step
 (`suggestions._exits`). Without a road neither comes to one. One function says whether a place is still hidden, and all
 of the table ask it. This list is from a search and isn't known to be whole, so step 2 starts by going through every
 reader of the world's `locations` **and every caller of `published_locations` and `lore_location_rows`**, which read

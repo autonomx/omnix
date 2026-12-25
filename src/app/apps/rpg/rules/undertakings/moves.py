@@ -41,7 +41,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.crime import law as L, places as P
 from app.apps.rpg.rules.crime.law import world_of
-from app.apps.rpg.rules.dialogue.disposition import trust_met
+from app.apps.rpg.rules.intrigue.esteem import trust_met
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.credit import money_of, whole_sum
 from app.apps.rpg.rules.economy.trade import coins

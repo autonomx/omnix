@@ -36,7 +36,6 @@ from app.apps.rpg.rules.combat.fighters import companions
 from app.apps.rpg.rules.combat.stakes import conditions, healing
 from app.apps.rpg.rules.crafts import improving, trades, writings
 from app.apps.rpg.rules.crime.record import given_back
-from app.apps.rpg.rules.dialogue.disposition import trust_met
 from app.apps.rpg.rules.economy import carrying
 from app.apps.rpg.rules.finds import readable
 from app.apps.rpg.rules.health.injuries import open_wound
@@ -374,6 +373,8 @@ def give_item(simulation: Mapping[str, Any], item_id: str, recipient_id: str, *,
         returned = given_back(simulation, {**item, "qty": quantity}, recipient_id)  # as many as were given
         if returned is not None:
             return ItemOutcome(returned, [f"You give {given} back to {person}."])
+
+    from app.apps.rpg.rules.dialogue.disposition import trust_met
 
     warmed = min(GIFT_REGARD, max(0, GIFT_TRUST_CEILING - trust_met(simulation, recipient_id)))
 

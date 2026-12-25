@@ -36,8 +36,8 @@ from app.apps.rpg.rules.player.progression import (
 )
 from app.apps.rpg.rules.player.tree import hero_rank
 from app.apps.rpg.rules.politics.told import rule_told, shares_told, sittings_told, war_told
-from app.apps.rpg.rules.quest.director import under_way
 from app.apps.rpg.rules.quest.layers import ever_finished, layered
+from app.apps.rpg.rules.quest.limits import no_room
 from app.apps.rpg.rules.health import words as health_words
 from app.apps.rpg.rules.quest.progress import giver_failed, hero_ways
 from app.apps.rpg.rules.quest.story import ending_changes
@@ -174,8 +174,6 @@ def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome
                           [f"You take on the quest {title}" + (f": {objective}." if objective else "."), *said])
 
 
-MAX_ACTIVE_STORIES = 2  # story quests under way at once (dynamic-quests.md, 6); inactive ones do not count
-STORY_LIMIT = (f"You already have {MAX_ACTIVE_STORIES} stories under way; set one aside or finish one first.")
 # What each of the log's actions applies to (dynamic-quests.md, 7).
 _LOG_ACTIONS: dict[str, frozenset[str]] = {
     "inactive": frozenset({"active"}),
@@ -185,27 +183,6 @@ _LOG_ACTIONS: dict[str, frozenset[str]] = {
     "restore": QUEST_ENDED,
     "decline": frozenset({"available"}),  # a story offered: an author's offer never lapses (director-quests.md)
 }
-
-
-def _limited(quest: Mapping[str, Any]) -> bool:
-    """A story the limit holds back: not a story thread's act (main-story.md, 3), not a member's own (party.md, 7)."""
-    return bool(quest.get("story")) and not isinstance(quest.get("arc"), Mapping) and not quest.get("personal_of")
-
-
-def active_stories(quests: list[dict[str, Any]]) -> int:
-    """Stories under way: active ones, and a player's own held quest, taken already (director-quests.md)."""
-    # A story thread's act counts toward no limit of the stories' (main-story.md, 3).
-    return sum(1 for row in quests if under_way(row) and not isinstance(row.get("arc"), Mapping))
-
-
-def no_room(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> str:
-    """Why a quest can't be under way now: too many stories are, each named (deep-quests.md, 2). "" when it can."""
-    quests = _quests(simulation)
-    if not _limited(quest) or active_stories(quests) < MAX_ACTIVE_STORIES:
-        return ""
-    names = [_s(row.get("title")) or _quest_id(row) for row in quests
-             if under_way(row) and not isinstance(row.get("arc"), Mapping)]
-    return f"{STORY_LIMIT} Under way: {', '.join(names)}."
 
 
 def _act_ending(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> list[StateChange]:
@@ -451,4 +428,4 @@ def _standings(simulation: Mapping[str, Any]) -> list[str]:
     return lines
 
 
-__all__ = ["MAX_ACTIVE_STORIES", "RequestOutcome", "accept_quest", "manage_quest", "no_room", "practise", "status"]
+__all__ = ["RequestOutcome", "accept_quest", "manage_quest", "practise", "status"]

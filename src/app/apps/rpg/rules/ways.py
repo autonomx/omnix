@@ -104,7 +104,7 @@ def edge_minutes(simulation: Mapping[str, Any], route: Mapping[str, Any], destin
     ``protects`` is the party's footing (section 5); ``own`` False for a line (the time pace not applied). A road a
     flood or a fire has left slow takes twice its time, as does ``crossing`` one that is closed (living-nature.md, 4.3
     and 4.4); ``events`` as in ``road_open``."""
-    from app.apps.rpg.rules.places.standing import eased, eased_roads
+    from app.apps.rpg.rules.economy.standing import eased, eased_roads
     from app.apps.rpg.rules.settings import amount
 
     way = way or walking_way(route) or ways_of(route)[0]

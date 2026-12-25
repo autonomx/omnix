@@ -46,6 +46,7 @@ from app.apps.rpg.rules.intrigue.quests import takes_for_another
 from app.apps.rpg.rules.quest import story as _story
 from app.apps.rpg.rules.quest import story_package as _package
 from app.apps.rpg.rules.secrets import meaning_overlap, meaning_words
+from app.apps.rpg.rules.quest.limits import MAX_ACTIVE_STORIES, under_way
 
 MAX_BRIEF, MAX_POINTS, MAX_NOTE = 4000, 24, 300
 BINDING_THRESHOLD = 0.6  # provisional: the eval sets it (director-quests.md, Binding)
@@ -519,22 +520,10 @@ def director_quests(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     return [row for row in _story.story_quests(simulation) if _s(row.get("director"))]
 
 
-def under_way(row: Mapping[str, Any]) -> bool:
-    """A story counted against the stories under way: active, waiting for a chapter it will resume active from (its
-    next chapter brings it back active), or a director's held one (it is taken already). A member's own story
-    counts toward none (party.md, 7)."""
-    status = _s(row.get("status"))
-    return row.get("story") is True and not _s(row.get("personal_of")) and (
-        status == "active"
-        or status == "awaiting_chapter" and _s(row.get("resumes_as")) != "inactive"
-        or status == "held" and _s(row.get("director")) == "player")
-
-
 def fold_director(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A player's accepted draft (``director_quest``), checked whole and folded in, held until its giver is with the
     hero; refused when it is folded already, or two stories are under way."""
     from app.apps.rpg.foundation.state.proposals import refused
-    from app.apps.rpg.rules.player.requests import MAX_ACTIVE_STORIES
 
     simulation = _d(_sections.simulation_state_of(document))
     quests = [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]

@@ -26,11 +26,9 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
-from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.crime import cells
 from app.apps.rpg.rules.ecology import region_of_place
 from app.apps.rpg.rules.economy.trade import coins
-from app.apps.rpg.rules.family.lives import after_deaths
 from app.apps.rpg.rules.intrigue import captives, freeing
 from app.apps.rpg.foundation.safe_values import whole_of_number as _int
 from app.apps.rpg.foundation.state.party_book import active_members, member
@@ -126,7 +124,7 @@ def _away(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], *,
 
 def _last_day(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], day: int, here: str) -> Made:
     """An author's day for somebody held (``captive.until_day``, counted from the campaign's first): they are moved,
-    or dead. A child is neither."""
+    or dead (what a death brings, the day rule adds: ``world_tick``). A child is neither."""
     from app.apps.rpg.foundation.state.kinship import minors
 
     person = _d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id))
@@ -136,10 +134,8 @@ def _last_day(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any]
         return [], []
     name = freeing.name_of(simulation, npc_id)
     if then == "dead":
-        deaths: list[StateChange] = [PersonDied(npc_id=npc_id, cause="captivity", place=place, day=day, name=name)]
-        made = [*deaths, CaptiveFreed(npc_id=npc_id, how="dead", place_id=place)]
-        document, _ = reduce({"simulation_state": dict(simulation)}, made)
-        made += after_deaths(_d(_sections.simulation_state_of(document)), deaths)
+        made: list[StateChange] = [PersonDied(npc_id=npc_id, cause="captivity", place=place, day=day, name=name),
+                                   CaptiveFreed(npc_id=npc_id, how="dead", place_id=place)]
         return made, [f"{name} is dead: those who held them waited no longer."] if here == place else []
     target = _s(_d(then).get("moved"))
     if not target or target == place:

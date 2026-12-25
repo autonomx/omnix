@@ -190,7 +190,7 @@ you accept the recommendations for Q-444 to Q-463?"). Q-444 to Q-448 revise Q-42
 - **The world's people age** where they have a birth record (`kinship.AGES`: youth 12, adult 18, elder 60). Made
   people's records are approximate (`family/ages.born_from_age`, `exact: False`), authored ones exact where the
   author gave an age. **No one dies of age,** and no one in the world pairs, weds or has a child: family's section
-  18 left it out, and politics' `marriage` move makes matches for the hero only (`rules/family/matches.py`).
+  18 left it out, and politics' `marriage` move makes matches for the hero only (`rules/politics/matches.py`).
 - **Population's profiles** carry a bio, temperament, values and the like (`population_authoring.py:46`), never
   `marriage` or `children`; `EXTENDED` profiles add leanings, romance and exclusive (`profiles.py:205`). The profile
   writer calls `willing` what "most people" are (`person_profile_authoring.py:52`). At most `MAX_COUNT` (120) people
