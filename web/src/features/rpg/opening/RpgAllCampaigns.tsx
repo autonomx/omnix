@@ -10,7 +10,6 @@ import type { SceneView } from '../sceneArt/sceneView';
 import { DeletedCampaigns } from './DeletedCampaigns';
 import { OpeningIcon } from './openingIcons';
 import { OpeningTop } from './OpeningTop';
-import { entryOf } from './openingWords';
 import { RaisedButton } from './RaisedButton';
 import { SavedCampaign } from './SavedCampaign';
 
@@ -27,6 +26,7 @@ export interface RpgAllCampaignsProps {
   /** Its painting, if it has one. */
   picture?: string;
   onBack: () => void;
+  /** Without when it was last played: this list may be older than that, so it is looked up. */
   onEnterCampaign: (campaign: RpgCampaignEntry) => void;
   onNewCampaign: () => void;
   onWorlds: () => void;
@@ -190,7 +190,7 @@ export function RpgAllCampaigns({ view, picture, onBack, onEnterCampaign, onNewC
             <ul className="rpg-opening-grid" aria-label="Your campaigns">
               {cards.map((card) => (
                 <SavedCampaign key={card.id} card={card} disabled={isBusy} now={now}
-                  onDelete={() => void remove(card)} onPlay={() => onEnterCampaign(entryOf(card))}
+                  onDelete={() => void remove(card)} onPlay={() => onEnterCampaign({ id: card.id, title: card.title })}
                   onRename={(name) => rename(card, name)} onSaveToFile={() => void saveToFile(card)} />
               ))}
             </ul>

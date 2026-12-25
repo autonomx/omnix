@@ -162,17 +162,17 @@ def test_a_model_that_isnt_downloaded_is_named_as_that(card, client, monkeypatch
 
 # The job: one attempt, and a reason the page has words for.
 
-def _run(result=None, error: Exception | None = None, *, marked: bool = True) -> None:
+def _run(result=None, error: Exception | None = None, *, marked: bool = True, attempt: int = 1, assets=None) -> None:
     def generate(payload):
         if error is not None:
             raise error
         return result
 
     run = SimpleNamespace(
-        store=SimpleNamespace(), job=SimpleNamespace(id="job:1"),
+        store=SimpleNamespace(), job=SimpleNamespace(id="job:1"), attempt=attempt,
         input=ImageGenerateInput(prompt="a harbour", provider_id="image:flux_klein", load_if_needed=marked),
     )
-    jobs.run_image_job(run, generate_fn=generate)
+    jobs.run_image_job(run, generate_fn=generate, asset_store=assets)
 
 
 @pytest.mark.parametrize(("result", "error", "code", "message"), [
@@ -180,6 +180,7 @@ def _run(result=None, error: Exception | None = None, *, marked: bool = True) ->
      "image_memory_short", "8 GB free"),
     (SimpleNamespace(ok=False, error="image_generation_disabled", metadata={}), None, "image_generation_disabled", ""),
     (None, RuntimeError("image_service_unreachable:refused"), "image_service_unreachable", ""),
+    (None, RuntimeError("image_service_not_configured"), "image_service_unreachable", ""),
     (None, RuntimeError("image_service_http_500:model_service_error"), "image_generation_failed",
      "The picture couldn't be painted"),
 ])
@@ -188,6 +189,27 @@ def test_a_marked_job_ends_at_its_first_failure(result, error, code, message) ->
         _run(result, error)
     assert caught.value.code == code
     assert str(caught.value) == (message or code)
+
+
+def test_a_marked_job_whose_worker_died_doesnt_load_the_model_again() -> None:
+    with pytest.raises(PermanentJobError) as caught:
+        _run(None, AssertionError("it painted"), attempt=2)
+    assert caught.value.code == "image_generation_failed"
+
+
+@pytest.mark.parametrize("error", [FileNotFoundError("gone"), OSError("disk full")])
+def test_a_marked_job_whose_picture_cant_be_kept_ends_too(monkeypatch, error) -> None:
+    def broken(*_args):
+        raise error
+
+    monkeypatch.setattr(jobs, "require_execution_authority", lambda *_args: None)
+    monkeypatch.setattr(jobs, "_store_image_asset", broken)
+    painted = SimpleNamespace(ok=True)
+    with pytest.raises(PermanentJobError) as caught:
+        _run(painted, assets=SimpleNamespace())
+    assert str(caught.value) == "The picture couldn't be painted"
+    with pytest.raises(RetryableJobError):
+        _run(painted, assets=SimpleNamespace(), marked=False)
 
 
 def test_other_image_jobs_are_still_tried_again() -> None:

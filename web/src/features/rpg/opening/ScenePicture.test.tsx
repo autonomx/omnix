@@ -256,4 +256,35 @@ describe('painting a scene', () => {
     expect(given.url.searchParams.get('waiting_only')).toBe('true');
     expect(calls(fetchMock, '/api/image-generation')).toEqual([]);
   });
+
+  /** *Paint*, then into the world, with the answer to `slow` coming only after that. */
+  async function enterWhilePainting(slow: 'guide' | 'job') {
+    let answer: (value: unknown) => void = () => undefined;
+    const later = new Promise((resolve) => { answer = resolve; });
+    if (slow === 'guide') vi.mocked(rasterize).mockImplementationOnce(() => later.then(() => new Blob(['drawn'])));
+    const fetchMock = openWith([PAINTABLE], {
+      [`POST ${PICTURE}`]: async () => { if (slow === 'job') await later; return pictureAnswer({ state: 'queued' }); },
+      [`DELETE ${PICTURE}`]: () => pictureAnswer(),
+    });
+    const drawnBefore = vi.mocked(rasterize).mock.calls.length;
+    const asked = (method: string) => calls(fetchMock, PICTURE).filter((call) => call.method === method);
+    const panel = await openPanel();
+    fireEvent.click(await panel.findByRole('button', { name: 'Load and paint' }));
+    await waitFor(() => expect(slow === 'guide' ? vi.mocked(rasterize).mock.calls.length - drawnBefore : asked('POST').length).toBe(1));
+    fireEvent.click(await enter());
+    await waitFor(() => expect(document.querySelector('.rpg-workstation')).not.toBeNull());
+    await act(async () => { answer(undefined); await new Promise((resolve) => setTimeout(resolve, 50)); });
+    return asked;
+  }
+
+  it('asks for no picture once a world is entered, though *Paint* was pressed before', async () => {
+    const asked = await enterWhilePainting('guide');
+    expect(asked('POST')).toEqual([]);
+  });
+
+  it('gives up a picture whose job answers only after a world is entered', async () => {
+    const asked = await enterWhilePainting('job');
+    await waitFor(() => expect(asked('DELETE')).toHaveLength(1));
+    expect(asked('DELETE')[0].url.searchParams.get('waiting_only')).toBe('true');
+  });
 });

@@ -182,6 +182,8 @@ export async function openRpg(page: Page, options: RpgMockOptions = {}): Promise
 export async function enterWorld(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Enter the world' }).click();
   await page.getByRole('log', { name: 'Conversation' }).waitFor({ timeout: 30_000 });
+  // The title's scene fades from in front of the play screen for a moment more.
+  await page.locator('.rpg-opening').waitFor({ state: 'detached' });
 }
 
 /** The mocked gateway alone, for a spec that starts on another module. */

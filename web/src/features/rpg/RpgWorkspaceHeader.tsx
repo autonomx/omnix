@@ -6,7 +6,6 @@ import { rpgCampaignLoreClient } from './api/rpgCampaignLoreClient';
 import { rpgWorldLibraryClient } from './api/rpgWorldLibraryClient';
 import { RpgHeaderMoreMenu } from './RpgHeaderMoreMenu';
 import { RpgLorePanel } from './RpgLorePanel';
-import { pushWorldEditorRoute } from './RpgWorldCompletionModels';
 import { RpgWorldEditorShell } from './RpgWorldEditorShell';
 import type { RpgSessionSummaryPreview } from './rpgUiTypes';
 import './RpgLoreOverlay.css';
@@ -113,10 +112,7 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
     };
   }, [isLoreOpen]);
 
-  const closeWorldLore = () => {
-    pushWorldEditorRoute(null, true);
-    setIsLoreOpen(false);
-  };
+  const closeWorldLore = () => setIsLoreOpen(false);
 
   return (
     <>
@@ -195,6 +191,7 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
                 </h2>
                 <RpgWorldEditorShell
                   backLabel="Back to Play"
+                  isInPlay
                   onBack={closeWorldLore}
                   onPlay={closeWorldLore}
                   runtimeLoreCards={runtimeLoreCards}

@@ -26,7 +26,15 @@ export function SavedCampaign({ card, disabled, now, onDelete, onPlay, onRename,
   const [isRenaming, setIsRenaming] = useState(false);
   const menuId = useId();
   const menuButton = useRef<HTMLButtonElement | null>(null);
+  // The page disables the button while it works, so the focus comes back to it when that is over.
+  const wantsFocus = useRef(false);
   const look = personLookOf(card.hero?.look);
+  useEffect(() => {
+    if (!wantsFocus.current || disabled || isRenaming) return;
+    wantsFocus.current = false;
+    // Somebody who has gone on to something else keeps their place.
+    if (!document.activeElement || document.activeElement === document.body) menuButton.current?.focus();
+  }, [disabled, isRenaming]);
 
   const closeMenu = () => {
     setIsMenuOpen(false);
@@ -43,8 +51,8 @@ export function SavedCampaign({ card, disabled, now, onDelete, onPlay, onRename,
     if (event.key === 'Escape' && isMenuOpen) closeMenu();
   };
   const endRenaming = () => {
+    wantsFocus.current = true;
     setIsRenaming(false);
-    menuButton.current?.focus();
   };
 
   return (
@@ -74,7 +82,7 @@ export function SavedCampaign({ card, disabled, now, onDelete, onPlay, onRename,
         </button>
         <div hidden={!isMenuOpen} id={menuId} role="group" aria-label={card.title} className="rpg-opening-choices">
           <button type="button" onClick={() => { setIsMenuOpen(false); setIsRenaming(true); }}>Rename</button>
-          <button type="button" onClick={() => pick(onSaveToFile)}>Save to a file</button>
+          <button type="button" onClick={() => { wantsFocus.current = true; pick(onSaveToFile); }}>Save to a file</button>
           <button type="button" onClick={() => pick(onDelete)}>Delete</button>
         </div>
       </div>

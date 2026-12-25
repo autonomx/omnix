@@ -408,8 +408,9 @@ The playthrough suite has no expected failures left.
   Step 7 is built, and with it the plan: a language model chooses each world's scenery from closed lists (skyline, trees,
   density, buildings, landmark, colour) when the world is made, or when its author presses *Choose scenery* in the World
   Forge (`rules/places/scenery_pieces.py`, `genesis/worlds/scenery_authoring.py`, web `sceneArt/scenery.ts`). Owed: a run
-  with a real model over the three shipped worlds, the owner's reading of the ready-made heroes, and the measurements
-  (title under a second with 50 campaigns, 60 frames a second, *Begin* to first line).
+  with a real model over the three shipped worlds, the owner's reading of the ready-made heroes, and two measurements
+  (60 frames a second, *Begin* to first line). The title's answer with 50 campaigns is well under its second: 0.16 s at
+  first and 0.01 s after, on the server and with campaigns just begun (2026-12-25; long ones not measured).
 - **Finds and old stories** (`design/finds-and-old-stories.md`, Q-1035 to Q-1041 and Q-1069 to Q-1072 taken on the
   recommended answers, owner 2026-12-24; all five steps built that day on branch `rpg-finds`, on `main` since
   2026-12-24; document version 82, 76 on its branch; world bundles version 8). Letters, diaries, notices, inscriptions and recordings that are read word

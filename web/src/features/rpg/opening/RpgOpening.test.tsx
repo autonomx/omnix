@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { omnixModules, type OmnixModuleDefinition } from '../../../app/modules';
@@ -105,6 +106,26 @@ describe('what the RPG opens with', () => {
     expect(screen.queryByRole('button', { name: 'Enter the world' })).toBeNull();
   });
 
+  it('counts an absence once, though Omnix still has the answer from before the play', async () => {
+    let played = one.last_played;
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const fetchMock = stubCampaigns([], {
+      '/api/rpg/title': ({ url }) => titleAnswer([{ ...one, last_played: played }], url.searchParams.get('campaign_id') ?? ''),
+      '/api/rpg/sessions/one': () => ({ ok: true, session: { session_id: 'one', title: 'Campaign one', state: {} } }),
+      'POST /api/rpg/sessions/one/resume': () => { played = new Date().toISOString(); return { ok: true }; },
+    });
+    const visit = () => renderWithProviders(<RpgOpening module={rpgModule} />, { route: '/rpg', queryClient });
+    const first = visit();
+    fireEvent.click(await front());
+    await waitFor(() => expect(requests(fetchMock, '/resume')).toHaveLength(1));
+    first.unmount();
+
+    visit();
+    await waitFor(() => expect(playScreen()).not.toBeNull());
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+    expect(requests(fetchMock, '/resume')).toHaveLength(1);
+  });
+
   it('enters no campaign that is not this player\'s to enter, whatever the tab remembers', async () => {
     const fetchMock = stubCampaigns([one]);
     writeOpeningMemory({ at: 'campaign', id: 'somebody-elses', seen: Date.now() });
@@ -196,8 +217,10 @@ describe('what the RPG opens with', () => {
   });
 
   it('opens all campaigns, and plays one from there', async () => {
-    stubCampaigns([one, two], {
-      '/api/rpg/title/campaigns': ({ url }) => ({ ok: true, total: 2, next: '', cards: url.searchParams.get('deleted') === 'true' ? [] : [one, two] }),
+    // The list says it was played long ago; it was played a moment ago, in another tab.
+    const listed = [one, titleCard('two', { last_played: new Date(Date.now() - 86_400_000).toISOString() })];
+    const fetchMock = stubCampaigns([one, titleCard('two', { last_played: new Date().toISOString() })], {
+      '/api/rpg/title/campaigns': ({ url }) => ({ ok: true, total: 2, next: '', cards: url.searchParams.get('deleted') === 'true' ? [] : listed }),
     });
     open();
     fireEvent.click(await screen.findByRole('button', { name: 'All campaigns' }));
@@ -207,6 +230,7 @@ describe('what the RPG opens with', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^Campaign two/ }));
     await waitFor(() => expect(playScreen()).not.toBeNull());
     expect(readFrontCard()).toBe('two');
+    expect(requests(fetchMock, '/resume')).toEqual([]);
   });
 
   it('opens the worlds with no campaign, and a world being edited after a reload', async () => {

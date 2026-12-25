@@ -29,6 +29,10 @@ const SEEN_EVERY_MS = 30_000;
 /** The scene in front of the play screen fades this long; RpgOpening.css has the same time. */
 const FADE_MS = 1_300;
 
+/** Visits to the title so far, over every mount: an answer kept from an earlier one has a last played of before the play. */
+let visits = 0;
+const nextVisit = () => { visits += 1; return visits; };
+
 /**
  * What the RPG opens with (opening-screen.md): the title screen, every campaign, the worlds and the way to a new one. The play
  * screen is mounted only when a campaign is entered, with that campaign; before that nothing of it runs, its resume
@@ -43,7 +47,7 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
   // The campaign this tab was in a moment ago: a wish the title route is asked about.
   const [wanted, setWanted] = useState(start.page === 'campaign' ? start.id : '');
   // The title is asked anew at each visit: what was on it before a campaign was played is out of date.
-  const [visit, setVisit] = useState(() => ({ number: 0, campaignId: wanted || readFrontCard() }));
+  const [visit, setVisit] = useState(() => ({ number: nextVisit(), campaignId: wanted || readFrontCard() }));
   const [frontId, setFrontId] = useState(visit.campaignId);
   const [entered, setEntered] = useState<RpgCampaignEntry | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -73,7 +77,7 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
     setFailure(reason);
     setPage('title');
     setFrontId(campaignId);
-    setVisit((last) => ({ number: last.number + 1, campaignId }));
+    setVisit({ number: nextVisit(), campaignId });
   }, []);
 
   const cardsShown = useRef<RpgTitleCard[]>([]);

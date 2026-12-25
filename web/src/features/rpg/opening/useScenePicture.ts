@@ -23,6 +23,9 @@ async function uploadGuide(view: SceneView): Promise<string> {
   return uploaded.asset.id;
 }
 
+/** How often a world was entered: a press of *Paint* from before that is given up wherever it has got to. */
+let entered = 0;
+
 const isSceneChanged = (error: unknown) => error instanceof ApiError && error.status === 409 && error.body.includes('scene_changed');
 
 /**
@@ -48,9 +51,14 @@ export function useScenePicture(card: RpgTitleCard | undefined, { isLookedAt, on
   const keep = (answer: RpgScenePicture, asked: { campaignId: string }) =>
     queryClient.setQueryData(pictureQueryKey(asked.campaignId, answer.key), answer);
   const paint = useMutation({
-    mutationFn: async (asked: { campaignId: string; view: SceneView }) =>
-      rpgTitleClient.paint(asked.campaignId, pictureKeyOf(asked.view), await uploadGuide(asked.view)),
-    onSuccess: keep,
+    mutationFn: async (asked: { campaignId: string; view: SceneView }) => {
+      const pressedAt = entered;
+      const guide = await uploadGuide(asked.view);
+      if (entered !== pressedAt) return null;
+      const answer = await rpgTitleClient.paint(asked.campaignId, pictureKeyOf(asked.view), guide);
+      return entered === pressedAt ? answer : rpgTitleClient.removePicture(asked.campaignId, answer.key, true);
+    },
+    onSuccess: (answer, asked) => { if (answer) keep(answer, asked); },
     onError: (error) => { if (isSceneChanged(error)) onSceneChanged(); },
   });
   const remove = useMutation({
@@ -76,6 +84,7 @@ export type ScenePictureState = ReturnType<typeof useScenePicture>;
 
 /** Entering a world: a picture that hasn't been begun is given up, so that no image model loads during play. */
 export function stopWaitingPictures(queryClient: QueryClient, cards: readonly RpgTitleCard[]) {
+  entered += 1;
   for (const card of cards) {
     const key = pictureKeyOf(sceneViewOf(card));
     const queryKey = pictureQueryKey(card.id, key);

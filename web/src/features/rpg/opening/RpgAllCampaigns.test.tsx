@@ -98,6 +98,7 @@ describe('All campaigns', () => {
     expect(await screen.findByRole('button', { name: 'More for The Long Road' })).toBeInTheDocument();
     expect(await screen.findByText('Renamed to The Long Road.')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'More for The Long Road' })).toHaveFocus());
   });
 
   it('says why a name was not kept', async () => {

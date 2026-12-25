@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OmnixModuleDefinition } from '../../app/modules';
 import { RpgWorkspaceHeader } from './RpgWorkspaceHeader';
 import { previewSessionSummary } from '../../test/rpgUiFixtures';
-import { renderWithProviders } from '../../test/renderWithProviders';
+import { renderWithProviders, stubGateway } from '../../test/renderWithProviders';
 
 const rpgModule: OmnixModuleDefinition = {
   id: 'rpg',
@@ -72,6 +72,25 @@ describe('RpgWorkspaceHeader', () => {
 
     fireEvent.click(within(loreDialog).getByRole('button', { name: 'Back to Play' }));
     expect(screen.queryByRole('dialog', { name: previewSessionSummary.title })).not.toBeInTheDocument();
+  });
+
+  it('shows a world\'s lore without taking the address, which a reload reads', async () => {
+    const section = { group: 'workspace', page_kind: 'document', topic_ids: [], dependencies: [], operational_status: 'complete', editorial_status: 'unreviewed', entity_count: 1 };
+    const world = { id: 'world:one', title: 'One', description: '', status: 'published', genre: '', tone: '', draft_revision: 1, metadata: {} };
+    stubGateway({
+      '/api/rpg/world-library': () => ({ ok: true, worlds: [world] }),
+      '/api/rpg/worlds/world%3Aone/authoring-manifest': () => ({
+        ok: true, world, generation: {}, sections: [{ ...section, id: 'overview', label: 'Overview' }, { ...section, id: 'history', label: 'History' }],
+      }),
+    });
+    renderWithProviders(<RpgWorkspaceHeader {...headerProps} selectedSessionSummary={{ ...previewSessionSummary, worldId: 'world:one' }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    fireEvent.click(screen.getByRole('button', { name: 'World Lore' }));
+    fireEvent.click((await screen.findAllByRole('button', { name: /History/ }))[0]);
+    expect(window.location.search).toBe('');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(window.location.search).toBe('');
   });
 
   it('leaves for the title screen', () => {

@@ -640,5 +640,10 @@ the ten minutes (Q-1086, now in section 2.1).
 
 ## 12. What was measured
 
-Nothing in the repository. The mockup, in a local browser: no sideways scrolling at 1,440 × 900 and 390 × 844, no page
+**The title's answer on the built server, 2026-12-25,** with 50 campaigns of the starter town just begun, in the test
+database: 0.157 s the first time and about 0.008 s after; 0.036 s when every card is worked out again. The first page of
+*All campaigns* with no card stored: 0.073 s. So the goal of one second is met on the server. Not measured: campaigns
+played for long, the browser's own time to a usable screen, and the rest of section 7's list.
+
+**The mockup,** before anything was built, in a local browser: no sideways scrolling at 1,440 × 900 and 390 × 844, no page
 errors, about 61 frames a second with four layers moving. It is not the game's code, and says nothing about loading.
