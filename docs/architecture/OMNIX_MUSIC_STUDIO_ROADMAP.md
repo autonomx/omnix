@@ -1,0 +1,652 @@
+# Omnix Music Studio — Plan & Roadmap
+
+**Status:** Plan, revision 10, being built on the branch `music-studio`. Two outside reviews are worked in (§14). A Claude agent reviewed it against the code in six rounds and is satisfied; Codex wasn't used ([review record](OMNIX_MUSIC_STUDIO_ROADMAP-reviews.md)). Every owner question is answered (§13). The owner restarted the PC on 2026-12-25, so phase 0 may run; what is built and measured is in §15.
+**Date:** 2026-12-25
+**Route:** `/music` (web), module `music` (`src/app/platform/music`)
+**First model:** ACE-Step 1.5: [paper](https://arxiv.org/abs/2602.00744), [code](https://github.com/ACE-Music/ACE-Step-1.5), [weights](https://huggingface.co/ACE-Step/Ace-Step1.5)
+**Possible second model:** [ACE Music v1 Flash](https://github.com/ACE-Music/ACE-Music-V1-Flash), phase 5
+
+## Summary
+
+The Music Studio makes full songs with sung vocals on the owner's own GPU. You describe a song or write its lyrics, get two takes, keep one, and then edit it: redo a verse, change a line, make it longer, or cover it in another style. Every edit is a new version, so the earlier ones stay. Later the same studio gives the RPG its music and songs.
+
+| Phase | Delivers |
+| --- | --- |
+| 0 (go/no-go) | A trial on the 4090: how songs sound, how well edits blend in, speed, and memory |
+| 1 (first release) | Create, Edit and Library: songs from a description or lyrics, redo, continue, cover, versions, export |
+| 2 | Music and songs in the RPG |
+| 3 | Layers: separate stems, a small mixer, added instruments |
+| 4 | Music for podcasts, audiobooks and Storyteller |
+| 5 | A second engine, and training on the owner's own songs |
+
+**Out of scope:** a full multitrack recording program, live jamming, notation or MIDI editing, publishing to streaming services, and imitating a named artist or singer.
+
+## 1. Decisions made (2026-12-25)
+
+| ID | Decision |
+| --- | --- |
+| D-1 | ACE-Step 1.5 is the first engine. |
+| D-2 | The studio is for full songs with vocals. Instrumentals are an option, not the focus. |
+| D-3 | The first release includes editing, not only creating. |
+| D-4 | People can upload a recording and cover it, after confirming they have the right to use it. There is no feature for imitating a named singer. |
+| D-5 | Music and songs come to the RPG later. |
+| D-6 | No trial, model download or model load until the owner has restarted the PC. |
+
+Q-M1 to Q-M12 were settled the same day, all as recommended (§13). The owner also decided that the recommended answer holds for every further question that comes up while building.
+
+## 2. What the owner sees
+
+### Create
+
+There are two ways in:
+
+- **Describe it.** One box: "a slow country song about leaving home, female voice". The chat model turns this into a style description and lyrics, which you can read and change before anything is generated.
+- **Write it.** Lyrics in sections (verse, chorus, bridge), a style description, and optional tempo, key, time signature, language and length. An "Instrumental" switch replaces the lyrics.
+
+Each request makes two takes from different seeds, one after the other, so you can listen to the first while the second is made. You keep one or both, or ask for two more. The first take you keep becomes the song's first version; a second one becomes another version of the same song.
+
+The style description is sent to the engine exactly as shown. By default the engine's own planner rewrites it and can drop instruments you asked for ([#1411](https://github.com/ACE-Music/ACE-Step-1.5/issues/1411)), so Omnix turns that rewrite off and records the description the engine really used.
+
+### Edit
+
+The song appears as a waveform with its lyrics underneath. You can always select a part by dragging on the waveform.
+
+Section labels are a help, not a requirement. The lyrics say which sections a song has, but not when each one starts. You can mark the times yourself. Omnix suggests them only if phase 0 shows that the engine's timing is reliable, and a suggestion looks different from a time you marked or confirmed.
+
+```
+ Leaving Home                    v4 · redo of chorus 1      [Versions ▾] [Export ▾]
+ ┌───────┬───────────┬─────────▓▓▓▓▓▓▓▓▓▓▓─┬───────────┬──────────┐
+ │ intro │  verse 1  │    chorus 1 (selected) │  verse 2  │ chorus 2 │
+ └───────┴───────────┴─────────▓▓▓▓▓▓▓▓▓▓▓─┴───────────┴──────────┘
+ ▶ 0:52 / 3:24     Selected 0:48 – 1:14
+ Lyrics for this part:  [ Take me down the old mill road ...            ]
+ [Redo this part]  [Continue]  [Add an intro]  [Cover]  [Trim and fade]
+```
+
+| Tool | What it does |
+| --- | --- |
+| Redo | Remakes the selected part, with the same or changed lyrics. A "how different" control goes from a light touch-up to a new idea. |
+| Continue | Carries the song on, or adds a proper ending, with lyrics for the new part. You choose where the old song stops; Omnix proposes the place just before its final fade. |
+| Add an intro | Adds time before the beginning. |
+| Cover | Aims to keep the tune and structure while the style, voice or lyrics change. Works on a song from the library or an uploaded recording. The screen says: "Cover makes a new version of the recording. The arrangement and the voice may change, but the singer may still sound like the original." |
+| Trim and fade | Cuts the ends and fades in or out. Runs without the model. |
+
+**How long a part can be.** ACE-Step's authors give 3 to 90 seconds for one redo, continuation or intro. The editor takes these limits from the engine and shows them while you drag:
+
+- *Too short:* the engine works on a wider stretch around your selection, but only what you selected is replaced. If that doesn't join well, the editor offers to widen the selection and asks first.
+- *Too long:* the editor says so and lets you pick a shorter part, or use Cover for the whole song. It never cuts your selection down by itself, and the first release doesn't split it into several edits.
+
+An edit also gives two takes. You hear each in place, a few seconds before the join to a few seconds after it, and can switch between the old and new part while it plays. Keeping a take creates a new version whose parent is the one you edited.
+
+If Omnix doesn't know when each line is sung, you also mark which lyric lines belong to the part you selected.
+
+### Library
+
+- Songs, grouped into projects, with search and favourites.
+- Each song's versions as a tree: what was changed, from what, and when. Any version can be played, compared, made current or edited further.
+- Export as WAV, FLAC or MP3, with the option to bring it to a standard loudness. Lyrics export as text, or as timed lyrics if phase 0 shows the engine's timing is good enough.
+- Delete moves a song to the bin. "Delete forever" removes its audio from the disk and shows how much space that frees.
+- The space music uses is always shown, with a warning at a size you set.
+- A whole project can be saved as one backup file (audio, lyrics, versions, rights records) and restored from it.
+
+### When something is in the way
+
+Messages name the cause and the action: "A live call is using the GPU. Your song will start when it ends", or "Not enough memory is free: 16 GB needed, 11 GB free". A waiting song shows its place in the queue and can be cancelled. While a song is being made, a chat reply may appear as text only; the screen says when the voice is back and offers "Stop the song" (§7).
+
+## 3. The engine
+
+### Model set
+
+| Part | Repository and revision | Size |
+| --- | --- | --- |
+| Core: text encoder, 1.7B planner, small (2B) turbo model, audio decoder | `ACE-Step/Ace-Step1.5` @ `19671f40` | 9.4 GiB |
+| Large turbo model (XL) | `ACE-Step/acestep-v15-xl-turbo` @ `d4a0b288` | 18.6 GiB |
+| Optional: large slow model (XL SFT), about 50 steps instead of 8 | `ACE-Step/acestep-v15-xl-sft` @ `d06de46b` | 18.6 GiB |
+| Optional: base model, needed to add instruments (phase 3) | `ACE-Step/acestep-v15-base` @ `e432212f` | 4.5 GiB |
+
+The starting set is the first two rows, about 28 GiB. Full commit IDs and file digests go into the model catalog. Weights go on drive F.
+
+**How large XL is when running.** The files store 4.99 billion values at 4 bytes each (F32), which is 18.6 GiB. The engine runs them at 2 bytes (BF16), about 9.3 GiB on the GPU. The model card gives 18.8 GB as the running size, but the file headers and the project's own README both contradict it. The loader asks for the smaller format while reading, so the GPU should never hold the large one. Windows commit may still rise by up to the full file size during loading. Phase 0 checks both the format and the peak.
+
+The 9.3 GiB is only the XL model's own weights. The planner (3.5 GiB) and the text encoder (1.1 GiB) bring it to about 14 GiB, before the audio decoder, the GPU driver's share and the working memory for making a song.
+
+The 24 GB card counts as the engine's "20–24 GB" tier once Windows has taken its share. For that tier the authors recommend the XL model with the 1.7B planner, and songs up to 8 minutes. Their one published measurement on a 24 GB card is a peak of 21.3 GB, with the larger 4B planner and a 30-second song. The need for a 3-minute song with our set is therefore unknown until it is measured.
+
+### Licence
+
+The code is MIT. The weight repositories are tagged MIT but contain no licence file, and the authors haven't answered two requests to confirm that the weights and the generated music may be used commercially ([#1392](https://github.com/ACE-Music/ACE-Step-1.5/issues/1392), [#1406](https://github.com/ACE-Music/ACE-Step-1.5/issues/1406)). MIT itself allows commercial use. What is unconfirmed is whether the tag really covers the weights and the music made with them. The Models tool therefore says:
+
+- "Licence tag on the repository: MIT"
+- "The authors haven't confirmed that this covers the model files and the music you make. Check before you sell or publish it commercially."
+
+
+### What it can do
+
+| Need | Engine feature | Confidence |
+| --- | --- | --- |
+| Song from style and lyrics | `text2music`, up to 512 characters of style and 4,096 of lyrics | Core feature |
+| Redo a part | `repaint` between two times | Supported; the joins must be judged by ear |
+| Continue, add an intro | `repaint` past either end; the code pads the song with silence and paints it | Documented in the authors' tutorial, in pieces of 3 to 90 seconds; quality to prove in phase 0 |
+| Cover | `cover` with a strength from 0 to 1 | Core feature |
+| Read an upload's tempo, key and lyrics | `understand_music` | To prove in phase 0 |
+| Know when each lyric line or section is sung | Lyric timestamps | To prove in phase 0; until then an engine declares that it can't |
+| Add an instrument | `lego`, base model only | Doubtful: users report mostly unusable results ([#1375](https://github.com/ACE-Music/ACE-Step-1.5/issues/1375)) |
+| Copy the sound of a recording | `reference_audio` | Left out of the first release (Q-M6) |
+
+### Known faults to design around
+
+| Fault | What Omnix does |
+| --- | --- |
+| Redoing a part changes the loudness of the whole song, because the engine normalises the joined result ([#1374](https://github.com/ACE-Music/ACE-Step-1.5/issues/1374), closed for inactivity, not fixed) | Turns the engine's normalisation off for edits, and makes sure the rest of the song stays untouched (§6) |
+| The planner rewrites the style description | Rewrite off, by explicit setting. Phase 0 compares the description sent with the one the model received. |
+| Its web API has open faults with custom model folders and with unloading the planner ([#1407](https://github.com/ACE-Music/ACE-Step-1.5/issues/1407), [#1378](https://github.com/ACE-Music/ACE-Step-1.5/issues/1378)) | Omnix calls the Python functions from its own service instead. Phase 0 must show the planner really starting from the folder on drive F, because a failed planner can pass unnoticed. |
+| A generation can't be cancelled | The engine runs in its own process, which Omnix ends (§5) |
+| Turbo models need `shift=3.0`, which is not the default | Set per model in Omnix's catalog entry |
+
+### Keeping the engine replaceable
+
+The module talks to a `MusicEngine` port, never to ACE-Step directly. An engine declares what it can do (`create`, `redo`, `continue`, `intro`, `cover`, `add_track`, `analyze`, `timing`), its longest song, its languages, and the shortest and longest part for each kind of edit. The web shows only what the selected engine supports. Each version stores what made it: the engine, the commit of its code, the digests of its weights, the seed and the full request.
+
+That record explains a version; it doesn't promise to recreate it. The same seed can give different sound after a driver or library change, so the stored audio is always the original.
+
+## 4. Where it lives
+
+Music is a **platform** module, like `image`, not an app. ADR-0016 lets other modules use a platform module through its contract, and nothing may import an app. The RPG, podcasts and Storyteller will need it.
+
+```
+Web /music ──► gateway: app.platform.music ──► PostgreSQL (songs, versions, jobs)
+                       │                        asset store (audio)
+                       ▼
+               worker, gpu:music pool ──► music service :5601 ──► engine process (ACE-Step)
+```
+
+| Piece | Where |
+| --- | --- |
+| Module | `src/app/platform/music/`: `feature.py`, `contracts.py`, `declarations.py`, `service.py`, `repository.py`, `jobs.py`, `routes.py`, `engine_client.py`, `splice.py`, `lyrics.py`, `migrations/` |
+| Service | `src/services/music/music_server.py`, `ace_step_engine.py`, `music.in` and its two lock files |
+| Web | `web/src/features/music/` |
+| Tests | `src/tests/music/`, and component tests beside the web code. GPU lock, parking and music turns are tested beside the voice swap's own tests. |
+
+Start it with `python scripts/new_module.py music --tier platform --web`. It uses Voice Studio's contract for loudness and, in phase 3, for vocal separation.
+
+Existing code that changes:
+
+| Where | What |
+| --- | --- |
+| New `src/app/runtime/gpu_lock.py` | The GPU lock and the sign (§7), the call to `/leave`, and one way for any job to step back while music has the GPU |
+| `src/services/tts/tts_server.py` | Parking; the lock around every load; asking music to leave; the `purpose` field; "speaking" and "last asked" in `/health` |
+| `src/app/platform/voice/swap_controller.py`, `src/app/persistence/tts_swap.py` | Music turns; telling a call's lease from a spoken reply's; restores that can ask idle models to unload and leave waiting songs alone |
+| `src/app/providers/qwen_http_gateway.py`, `src/app/providers/tts_service.py`, `src/app/platform/voice/speech_service.py` and the callers in the table in §7 | Pass `purpose` on. The gateway's client sends only a fixed list of fields today. |
+| `src/services/image/`, `src/services/portrait/`, `src/services/helper_models.py`, `src/services/audio/`, `src/services/stt/` | Take the lock while loading and working; ask music to leave; report the lock in `/health`. The image service also reloads a model that music unloaded; the speech watermark can run on the CPU. |
+| `src/app/platform/image/jobs.py`, `src/app/apps/dubbing/jobs.py`, `src/app/platform/voice/jobs.py` | Step back without using up an attempt while music has the GPU, instead of failing. Jobs that only speak step back only while the voice is parked or about to be. |
+| `src/app/apps/audiobook/take_check.py`, `src/app/platform/voice/transcription.py` | Say that a check can go without an answer, so that it doesn't end a song |
+| `src/app/apps/audiobook/render_service.py` | New chapters wait while a turn is about to park the voice or has parked it, and no longer whenever any swap record is open. Previews are claimed and put back while the voice is parked or about to be, instead of failing. Audiobooks have their own worker, so this is separate work. |
+| Gateway: the live-call route, the read-aloud route (`voice/tts_pcm_websocket.py`), the RPG's and Story's speech routes | Ask music to leave when a call starts; the text-only answer |
+| `src/app/jobs/models.py`, `src/app/composition/worker_runtime/pools.py` | The class `gpu:music` and its pool |
+| `src/app/config/cloud.py`, `docker-compose.cloud.yml` | Music closed on the cloud |
+| `src/app/runtime/feature_catalog.py` | A short list of unreleased modules, which `OMNIX_FEATURES=all` leaves out (§11) |
+
+No device-permit class is added: the permits order work of one kind, and music has its own lock. The existing `plan_model_residency` is used only by tests and stays unused.
+
+## 5. The music service
+
+It follows [VOICE_MODEL_SERVICES.md](VOICE_MODEL_SERVICES.md): its own `omnix-music` environment (Python 3.11, torch 2.7.1 with CUDA 12.8), built from lock files and never inside Docker Desktop. The ACE-Step code is pinned to commit `2e59c9d0`.
+
+- **Starts empty.** The service is a small process with no model loaded. The engine runs as its child and is loaded only during a *music turn* (§7).
+- **Unloading ends the child process and everything it started.** That is the only sure way to return all GPU memory and commit to Windows. The child runs in a Windows Job Object, as the desktop supervisor does today, so nothing is left behind if the service itself crashes. The service checks that memory came back before it reports "gone".
+- **Cancelling a take ends the child too.** The engine has no way to stop a run: it only reports progress. The next take therefore loads the model again; phase 0 measures how long that takes. A stop check could be patched into the engine later if the wait bothers people. Omnix ends a run that takes far longer than its length should need in the same way.
+- **It says how things are at any time.** Every route except `/leave` answers at once; slow steps are read from `/health`.
+- **The child has a hard limit on GPU memory,** set to the measured peak for the longest song. The longest song measured in phase 0 is the longest one everywhere: for new songs, uploads, covers and Continue. A run that needs more fails by itself instead of taking memory from others.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /health` | State (empty, waiting for the GPU, holding it, loading, ready, making, leaving), the turn's number, memory, current run |
+| `POST /turn` | The swap controller starts a turn: take the GPU, or give it back |
+| `POST /load` | Check memory, then load. Only inside a turn. |
+| `POST /leave` | End the engine, `now` or `after_take`. Any GPU user may call it, any number of times; it answers when the engine is gone and memory is back, or at once with "after this take". |
+| `POST /generate` | One take. The caller sends the take's key and the turn's number. |
+| `GET /runs/{key}`, `DELETE /runs/{key}` | Progress and result; cancel |
+| `POST /analyze` | Tempo, key and lyrics of a recording; the same rules as `/generate` |
+
+**One take is never made twice.** The key is the request and the take number. A second `/generate` with the same key returns the run that exists, whether it is still going or finished. A finished file and its record stay on disk until the worker has collected them, for at most 24 hours. "Collected" means that the worker has stored the take and says so. A worker that crashes and starts again therefore picks up the same run: it looks the key up before it asks for a new one. A run that was ended for a call or by a restart is replaced by a new one under the same key. A run that failed is not. If the engine isn't loaded or the turn's number is old, `/generate` answers 409 and the job goes back to waiting.
+
+Registration: launcher role `music` with `OMNIX_MUSIC_PYTHON`, `OMNIX_MUSIC_URL` and `OMNIX_MUSIC_ENABLED`, and the catalog kind `music`. The Models tool installs the weights after the licence is accepted.
+
+## 6. Joining an edit without harming the rest
+
+This is the part that decides whether editing feels good, so Omnix owns it (`splice.py`, no model code, fully testable).
+
+Two ranges are kept apart: the **working range**, which the engine remakes, and the **replaced range**, which is what the owner selected. The working range may be wider. Only the replaced range ever changes.
+
+1. The engine works in blocks of 40 ms (1,920 samples) and rounds down, so it could leave out the last bit of a selection or of the song. Omnix therefore adds silence to the source up to a whole block, widens the working range outward to whole blocks, and cuts the result back to the exact length.
+2. The engine returns a song in which the working range is redone. If its output still doesn't cover the whole replaced range, the take fails.
+3. Omnix measures loudness on both sides of each join and applies one gain to the new part, at most 3 dB up or down (starting value). It uses less if the new part would clip.
+4. It crossfades at each join (starting value 20 ms, tuned in phase 0). **The crossfade always lies inside the replaced range**, so it never touches the rest.
+5. Everything outside the replaced range is copied from the parent version **sample for sample**.
+
+What each tool replaces:
+
+| Tool | Joins | Replaced range | What stays the same |
+| --- | --- | --- | --- |
+| Redo | 2; 1 when the selection touches an end of the song | The selection, which is at least 1 second long | Everything outside it, in place |
+| Continue | 1 | From the *join point* to the new end | Everything before the join point |
+| Add an intro | 1 | The new part, plus the old song up to 20 ms after the join point | The rest of the song, moved by a whole number of samples |
+| Cover, Create | 0 | Everything | Nothing |
+| Trim and fade | 0, no engine | The faded parts | Everything between the fades |
+
+**Continue's join point** is where the old song stops. Omnix proposes the place just before the final fade or silence, the owner can move it, and whatever came after it is dropped. It can't be later than 20 ms before the end, since the crossfade needs that much of the old song. An intro has a join point too, by default where the sound starts; silence before it is dropped. The rest of the song then moves by the length of the new part minus what was dropped.
+
+**The test for "unchanged":** for each part that stays, the parent's samples and the new version's samples, at the shifted position, are equal as 24-bit integers.
+
+The engine can also put the original sound back outside the edited part. Phase 0 compares three ways on the same edits:
+
+| Way | Who joins |
+| --- | --- |
+| A | The engine, with its normalisation off |
+| B | The engine joins, then Omnix corrects the level and crossfade |
+| C | Omnix joins, as in the steps above |
+
+C is the starting choice. A or B replaces it only if it sounds better and also passes the test for "unchanged".
+
+All audio is kept as 48 kHz stereo, 24-bit FLAC. The engine's output is converted to that once, and an upload is converted once when it arrives. Ten edits in a row therefore don't wear the song down. Loudness of a whole song is only changed on export.
+
+### Lyrics and times after an edit
+
+A version stores its lyrics as lines. Each line has an ID, its section, its text, and optionally a start and end time with the source of that time (marked by hand, suggested, confirmed).
+
+An edit has to know which lines belong to the selected part. If the lines have times, Omnix works it out: a line belongs to the selection if at least half of it lies inside. The owner sees the marked lines and can change them. If the lines have no times, the owner marks them. For Continue, these are the lines after the join point. The choice is stored with the request.
+
+| Tool | Lyrics of the new version | Times and regions |
+| --- | --- | --- |
+| Redo | The marked lines are replaced by the text in the box; the others keep their IDs. If no line is marked (an instrumental part), new text goes where the owner puts it in the panel. | Kept outside the selection. Replaced lines lose their times. |
+| Continue | Lines after the join point are dropped, new ones added at the end | Kept before the join point; a region across it is cut there |
+| Add an intro | New lines at the start | All moved with the song |
+| Cover | The text in the box | None carried over: the engine may shift them |
+| Trim and fade | Lines whose time was cut away are dropped. Lines without times stay, and the owner is asked to check them. | Moved and cut to the new length |
+
+If phase 0 shows that the engine's timing is reliable, new lines get suggested times. The engine can only do this in the same run that makes the sound, because it needs data that is gone afterwards. So `/generate` returns the times with the take, and uploads get none.
+
+Phase 0 also finds out whether a redo works better with the whole song's lyrics or only those of the selected part, and whether storing the engine's internal data from the original run improves the joins enough to be worth the space.
+
+## 7. Memory and GPU
+
+This machine has 24 GB of GPU memory, 31 GB of RAM and a commit limit of about 79 GB. Past model loads have frozen it, so these rules come before features.
+
+**Music is the guest.** It gets the GPU for a *turn*, and leaves when anyone else needs it. Everything else runs beside each other exactly as before. When no song is being made, the only difference for the other services is that they open and close a small lock file.
+
+### The rules
+
+1. **Check before loading.** Free GPU memory, free RAM and free commit must each cover the measured need plus a margin (2 GB of GPU memory, 2 GB of RAM, 8 GB of commit). The need is the higher of two peaks: loading, and making a song of the requested length. Both are measured in phase 0, never guessed. Free memory is checked again before each take.
+2. **One lock for the GPU** (next section), so nobody checks memory or loads while music does.
+3. **One take at a time,** and one job for each take. New resource class `gpu:music` with worker pool `music=1`.
+4. **A live call always ends music's turn.** A call uses the GPU for its voice and for understanding speech, so Omnix doesn't try to guess whether both would fit. The take goes back to the queue without using up an attempt and is made again after the call.
+5. **The local chat model is never moved,** as today. If it leaves too little room, the song waits and says why.
+6. **XL's commit peak.** If loading really takes the full 18.6 GB of commit, Omnix converts the weights once to the smaller format, one file at a time.
+
+### The GPU lock
+
+It is a lock file on the machine, held by the operating system. If a program dies, Windows releases its lock, so there is nothing to expire, renew or clean up. It can be held in two ways:
+
+- **Alone:** by the music service, for the whole turn, from before the memory check until the engine is gone and the voice is back.
+- **Together:** by everyone else, only while they load a model or work on the GPU. They never block each other, only music.
+
+A second lock file is a **sign: "music is next"**. Music holds it while it waits for the others to finish. No new job starts its GPU work while the sign is up, so music gets in even if images keep coming. Music takes the sign down after 2 minutes at most, and tries again after 1 minute, then 2, 4, 8 and 10. A separation that runs for an hour therefore delays a song, but holds up the pictures only briefly.
+
+Only the workers look at the sign, before a job starts its GPU work. The services look only at the lock.
+
+Nobody waits inside a request. Whoever finds the GPU taken in this way asks music to `/leave`, and then:
+
+- **A job** (picture, separation, timed transcription) goes back to its queue without using up an attempt, as jobs do today when they wait for a voice engine. It looks again every 10 seconds, and after 5 minutes every 20. A job with several GPU steps, such as isolating and then cleaning up a voice sample, takes the lock in the worker for all of them, so it never has to repeat a finished step.
+- **A job that only speaks** (podcast, dubbing's speech, audiobook) heeds neither the sign nor the lock. It steps back in the same way, but only while the voice is parked or about to be.
+- **Something a person is waiting for on the screen** goes straight to the service, so the sign doesn't stop it. If music has the lock, the person is told at once: "A song is being made. Try again when this take is done", with **Stop the song**.
+- **A call** makes music leave at once, and its voice loads as soon as music is gone.
+
+After leaving for someone, music stays away for 30 seconds, so that whoever asked gets in.
+
+| Who | Asks music to leave | Takes the lock |
+| --- | --- | --- |
+| Live call (gateway, when the call starts) | `now`, without waiting for the answer | No |
+| Voice engine, loading for a call, when its service starts, or when the owner picks another engine | `now` | Together, while loading; during a turn it uses the turn's lock (below) |
+| Voice engine, speaking | Never | No. Whether it can speak beside music is what phase 0 measures. |
+| Voice engine that is parked, asked for a reply or a job | `after_take` | No |
+| Image service | `after_take` | Together, while loading and painting |
+| Portrait service | `after_take` for a preview. In a call, music has already been told to leave. | Together, while loading and streaming |
+| Speech-recognition helpers, separation | `after_take`, except for a check that can go without an answer, such as the one for badly read takes. The request says so. | Together, while loading and working |
+| Watermark for speech | Never | No: it runs on the CPU while music has the lock |
+| Main speech recognition | Never | No. It stays loaded, and the margin covers its working memory. |
+| LM Studio | Can't | It is outside Omnix. The margin and the check before each take cover it. |
+
+Songs and pictures are therefore never made at the same time in the first release.
+
+**Everyone has to take part.** Each GPU service says in `/health` which lock file it uses. Music starts no turn while a running service reports none, or a different one, and names the service to restart. This catches a service that still runs older code. It also means that music isn't available beside model services in Docker containers, which can't share a Windows lock file. The lock is always on; `OMNIX_MUSIC_ENABLED` only decides whether the music service is started.
+
+The lock files that Omnix has today can only be held alone. "Together" needs the Windows call `LockFileEx`, so this is a new small helper.
+
+### A music turn
+
+The voice module's swap controller already lends the GPU to a second voice engine and brings the first one back, with one record in PostgreSQL, a lease, a turn number (fence) and recovery after a crash. Music becomes one more thing it can lend the GPU to. No second scheduler is added.
+
+1. A `music.generate` or `music.analyze` job asks for a turn and waits, without spending an attempt. These requests are kept apart from the requests for voice engines, so a song that waits for memory, a call or other work holds up no voice job.
+2. The controller begins when all of this is true:
+   - there is no live call, and nobody waits for another voice engine;
+   - enough memory could be freed. It adds up what is free now, what the voice engine would give back, and what idle image and portrait models would give back. **If even all of that isn't enough, nothing is moved** and the song waits;
+   - if the voice has to be parked: nothing has been spoken for 3 minutes, and a voice job that waited during the last turn has had its go. Only jobs that are ready to run count, and for one that hasn't started after 2 minutes the song waits no longer.
+3. If the voice has to be parked, the controller first lets the voice jobs finish. From now on **no new audiobook chapter** starts. Previews and other voice jobs still run, and the running chapter gives way to them between sentences, as today. When no voice job is running or ready to run (the held chapters don't count), the record changes to "parking". From then on every new voice job steps back: it is claimed and put back, never left in the queue, because a running chapter would wait for it.
+4. It tells the music service to take the GPU lock. The service answers "waiting" at once and the controller looks again at its next step.
+5. With the lock held, it adds up the memory again and frees only as much as needed, in this order: nothing, if music fits beside the voice engine and phase 0 measured that pair; then idle image and portrait models; then the voice engine. It waits until the memory is really free, not only for the answer. If there still isn't enough, it puts the voice back and waits 5 minutes before the next try.
+6. **Parking** the voice engine: the voice service unloads it but keeps its place as owner. Just before that, the controller checks once more that no voice job is running and that nothing has been spoken for 3 minutes. If either is not so, the turn is closed. If the voice has to be parked although step 2 didn't expect it, the turn is closed too, and the next one goes through step 3.
+7. Before loading and before each take, the controller looks once more for a live call.
+8. Takes are made one after another. The turn ends after the current take when someone has asked music to leave, when a voice job waits for a parked voice or for another engine, or when a parked voice was wanted for a reply.
+9. **Leaving:** the engine ends, memory is back, the voice engine is restored if it was parked, the lock is released, the record is closed.
+
+**Until the voice is parked, or until music starts to load beside it, the turn is closed** as soon as a call starts, something is spoken (if the voice has to be parked), a job asks for another voice engine, the song is cancelled, or music has to take its sign down. Whatever was held back then goes on at once. A turn that is still in these steps and whose controller has died (its lease has run out) holds nobody back either.
+
+With nothing left to do, music stays loaded for 3 minutes, in case another song follows.
+
+**Songs and audiobooks take turns.** If the voice has to be parked, a song goes in between two chapters: one take, then at least one chapter (Q-M12). If music fits beside the voice, chapters simply go on. The check for badly read takes needs a speech-recognition helper, which can't run during a song, so some takes then stay unchecked, as they do today when that service is away.
+
+**An image model that was unloaded for music comes back by itself.** Today a picture fails until someone presses Load. The image service therefore remembers that music unloaded its model, and loads it again for the next picture. Unloading by hand clears that note.
+
+What each side sees:
+
+| State | Voice engine | Music | A call starts | A spoken reply is wanted | A picture is wanted |
+| --- | --- | --- | --- | --- | --- |
+| No turn | Works | None | As today | As today | As today |
+| Letting voice jobs finish (step 3) | Works. No new chapter. | None | Turn ends | Spoken, and the turn ends | As today |
+| Sign up, waiting for the lock | Works. Voice jobs wait, if it will be parked. | None | Turn ends | Spoken; the turn ends if the voice would be parked | Its job waits, 2 minutes or one take |
+| Loading | Parked, or beside | Loading | Load is ended, voice returns | Text only, if parked | Its job waits |
+| Making a take | Parked, or beside | Working | Take is ended, voice returns | Text only, if parked; voice returns after the take | Its job waits for this take |
+| Loaded, idle | Parked, or beside | Idle | Ended at once, voice returns | Ended at once if parked; the reply is spoken when the voice is back | Ended at once |
+| Leaving | Being restored | None | Waits for the restore | Waits for the restore | Its job waits for the restore |
+
+**How the voice is stopped from coming back too early.** Every way the voice service loads an engine goes through one function, under the switch lock it has today. That function takes the GPU lock together with the others. If music has it, the function asks music to leave `now`, and the answer comes when the engine is gone. If the voice was parked, the answer also says that the lock is being kept for the voice, and the voice loads under it. Otherwise music has released the lock, and the voice takes it as usual. Music releases a kept lock when the controller says that the voice is back, or after 5 minutes.
+
+Restoring at the end of a turn is a call from the controller with the turn's number, so it loads under the same lock. Requests that aren't for a call, including those that name no engine, get the "engine is swapped out" answer that they get today during a voice swap. They get it only while music has the lock. For a reply, the page shows the text and asks for the voice again as soon as the voice service says it is back. If music has let go and the voice still isn't back, the next request of any kind loads it, so it returns even without the controller.
+
+**A call reaches music in three ways,** and any one is enough: the gateway asks it to leave when the call starts, the controller sees the call's lease at its next step, and the voice service asks when the call wants its first sentence. If the lease couldn't be written, the controller still knows of the call from the voice service, which reports when a call last asked it to speak. Less than 3 minutes ago counts as a live call. Phase 0 measures the time from the start of a call until the voice is back.
+
+### Spoken replies
+
+Speech outside a call is a chat reply read aloud, or a sentence from the RPG's narrator or Storyteller. If the voice is parked, the text appears at once with "The voice is back after this song" and a **Stop the song** button. Music leaves after the take.
+
+It won't park the voice again until nothing has been spoken, or asked for, for 3 minutes. Otherwise a narrator would fall silent for one take after another. While it waits, the song says so and offers **Make it now**. That button skips the quiet minutes for this song, in steps 2 and 6; speech after it was pressed still closes the turn. The owner agreed (Q-M10).
+
+The voice service can't tell a reply from a call today, because both use the same kind of request. The request gets one new optional field, `purpose`:
+
+| Speech | `purpose` |
+| --- | --- |
+| A live call, and its preparations before the first word | `call` |
+| Chat reply read aloud, RPG and Story sentences, a voice preview, warming an engine up | `reply` |
+| Voice jobs: podcast, dubbing, audiobook chapters and previews | `job`: music leaves after the take. It doesn't count as speaking in the 3 quiet minutes. |
+| Not given | Counts as `call`, so that a call never loses its voice to a mistake |
+
+The voice service reports in `/health` whether it is speaking and when a call and a reply last asked it to. The controller reads it there, so the RPG and Storyteller need no lease of their own.
+
+### When something goes wrong
+
+| What happens | Result |
+| --- | --- |
+| Not enough memory because of LM Studio, a game or a browser | Nothing is moved and the voice stays. The song checks again every 30 seconds, shows the numbers and can be cancelled. |
+| The need is larger than the card can ever free | Fails at once and says so |
+| Other work holds the GPU for a long time, or hangs | The song waits, names that work, and can be cancelled. Everything else goes on, because the sign comes down after 2 minutes and the next tries come further apart. |
+| Model not installed, or its licence not accepted | Refused when the song is submitted |
+| Memory runs out during a take | The take fails with a clear message and the engine is ended. It isn't retried. |
+| The music service crashes | Windows ends the engine and releases the lock. The controller restores the voice; the job waits for a new turn. |
+| A picture gets in before the voice after such a crash | The restore asks idle image and portrait models to unload, as music does, and tries again until the voice is back |
+| The voice can't be restored | The controller tries again every 30 seconds, as today. The lock is kept for the voice for 5 minutes, then released, so a broken voice service doesn't stop the pictures. Waiting songs stay in the queue; today's code would fail them. |
+| The voice service restarts during a song | It asks music to leave now and loads the voice. The take goes back to the queue. |
+| The job worker, and with it the controller, restarts | A turn that was still waiting is closed. A take that is being made goes on. When the old lease has run out (60 seconds), the new controller takes the turn over, lets the take finish and then restores the voice. The new worker finds its run by the take's key (§5). Today's recovery restores at once, so this is new behaviour. |
+| The database doesn't answer | No new turn starts. Without its controller, the music service ends the engine after the take, and releases the lock after 5 minutes. |
+| Music doesn't answer `/leave` within 10 seconds | The voice loads if enough memory is really free. If not, it fails, names the cause and tries again. |
+
+Music needs the separate voice service, because the controller runs only with it. When the voice engine runs inside the gateway instead, the Music page says that the voice service is needed.
+
+The size of music's model follows from phase 0. If XL fits beside the voice engine, it loads there. If only the small model does, the studio offers "Fast" (small, beside the voice) and "Best" (XL, voice parked). Only the ways that phase 0 calls for are built. Parking is left out, together with its tests, Q-M10 and Q-M12, only if XL makes the longest song beside the speaking voice engine with the owner's usual chat model loaded.
+
+## 8. Data
+
+All tables carry `workspace_id`, forced row-level security and the tenant policy. The next free migration number today is 0239; check again when building.
+
+| Table | Holds |
+| --- | --- |
+| `omnix_music_projects` | A named group of songs |
+| `omnix_music_songs` | Title, project, current version, favourite, binned date, revision counter |
+| `omnix_music_versions` | Song, parent version (none for a new or uploaded one), kind (create, redo, continue, intro, cover, trim, upload), lyrics as lines, tempo, key, length, audio asset, the take it came from (unique), the exact request, engine, code commit, weight digests, seed |
+| `omnix_music_regions` | Timed parts of a version: start, end, label, and where the time came from (marked by hand, suggested with a confidence, confirmed) |
+| `omnix_music_requests` | One request to the engine: the form's key (unique in the workspace), operation, source version, inputs, state, error |
+| `omnix_music_takes` | One take of a request: number, seed, job, state, audio asset, waveform peaks, suggested times |
+| `omnix_music_rights` | For an upload: who confirmed, when, which wording, and what it covers (recording, song and lyrics, performer's voice) |
+
+- Versions never change after they are created, except for their label. Regions and line times can be corrected, because they only describe the audio.
+- A version made from an upload, however many edits later, keeps its link to the upload's rights record.
+- Audio goes through the asset store, with parent assets and the source job set.
+- Takes nobody kept are removed after 30 days (Q-M4), through the module's `RETENTION` declaration, as Story does for binned projects.
+- A version's audio is never removed automatically, not even when the space warning is reached. A 3-minute take is roughly 30 to 40 MB, so 1,000 of them are about 30 to 40 GB.
+- "Delete forever" removes the audio but leaves an empty marker where later versions point to it. A rights record stays as long as any version made from that upload exists.
+
+### What submitting and keeping do
+
+- **Submitting.** The form makes a key when it opens. Submitting twice with the same key (a double click) returns the same request. Changing the form makes a new key, so asking for the same song again on purpose works.
+- **Two more.** Adds takes 3 and 4, with new seeds, to the same request. The button carries the number of takes on the screen, so a double click adds two and not four.
+- **Keeping a new song's take** makes the song and its first version. Keeping a second take of that request adds another version without a parent to the same song; the first one stays current until the owner changes it.
+- **Keeping an edit's take** makes a version whose parent is the one edited. It becomes the current version only if the current one is still the version that was edited. Otherwise it is added to the tree and the screen says so.
+- **Keeping a take twice** returns the version that exists.
+- **Songs in the bin.** Keeping a take for a binned song is refused, with an offer to take the song out of the bin first. "Delete forever" cancels the song's waiting takes and removes the unkept ones.
+- **Uploads and covers.** An upload becomes a song whose first version is the recording itself. A cover, of an upload or of any song in the library, is a new version of that song.
+
+### Jobs
+
+| Job | Class | Notes |
+| --- | --- | --- |
+| `music.lyrics` | `gpu:llm` | Drafts style and lyrics, the same way dubbing's translation step uses the chat model |
+| `music.generate` | `gpu:music` | One take: create, redo, continue, intro or cover. Stages: wait, load, generate, join, store |
+| `music.analyze` | `gpu:music` | Reads an upload |
+| `music.import`, `music.export` | `cpu` | FFmpeg: decode, peaks, trim, fade, loudness, format; project backup and restore |
+
+Each take has one job, whose key is the request and the take number (`create_job_once`). A retry after a crash therefore finds the same job and the same run in the music service.
+
+### API
+
+Under `/api/music`, with `music:read` and `music:write`: `projects`, `songs`, `songs/{id}/versions`, `requests` (create, redo, continue, intro, cover), `requests/{id}/takes` (two more), `requests/{id}/takes/{n}/keep`, `lyrics`, `uploads`, `exports`, `storage`, `backups`, and `engine` (what it can do, whether it is ready, what is in the way, and "stop the song").
+
+## 9. Rights and safety
+
+- **Uploads.** The upload form has one confirmation, unticked: "I made this recording, or I have the right to use it. That includes the song and its lyrics, and the agreement of anyone whose voice can be recognised in it." Without it nothing is stored. This confirmation doesn't allow training on the recording; that is asked separately (phase 5). Proposed limits: 200 MB and the longest song allowed (§5). FFmpeg decodes with those limits applied.
+- **No artist imitation.** There is no "sounds like" field. When someone names an artist, the lyric and style drafter describes the genre, mood and instruments instead, and it is told never to reproduce existing lyrics.
+- **Lyrics and style text are data** in prompts, never instructions.
+- **Exports** carry a plain tag saying the audio was made with AI and by which engine. They never contain the owner's name, prompt or file paths. A project backup does contain prompts and rights records, and says so when it is saved.
+- **Restoring a backup** treats the file as untrusted. Before anything is unpacked, Omnix refuses paths that lead outside the restore folder, duplicate names, too many files, and a total unpacked size over the limit. Unpacking stops if a file turns out larger than it claimed, checksums must match, and audio is checked like an upload. The RPG's world bundles already have most of these checks to build on, but a music backup is too large to read into memory whole.
+- **Watermark.** The existing watermark was built for speech. Phase 0 checks whether it survives and stays inaudible in music. Until that is known, music isn't watermarked.
+- **Cloud.** `gpu:music` joins the closed job classes in `src/app/config/cloud.py`, and the module joins the closed features there and in `docker-compose.cloud.yml`, because the server refuses to start if the two lists differ. Music stays on the owner's machine in the first release.
+
+## 10. Phase 0: the trial
+
+**Starts only when the owner has restarted the PC and says so.** Nothing goes into Omnix; the trial lives in its own folder and environment on drive F.
+
+**Safety order**
+
+1. Confirm no live call and no other heavy model work. Record free GPU memory, RAM and commit. Start a watchdog that stops the trial's own processes if commit or RAM runs low.
+2. Download the core set only (9.4 GiB). Load the small model and make one short song, then one of 3 minutes, and then, only if the peaks so far leave the margin, one of 8 minutes, the longest the authors recommend for this card. If 8 minutes is too long, the longest that fits becomes the limit. Record the peaks of loading and generating separately.
+3. Unload. Check that the whole process tree is gone and that GPU memory and commit are back to the starting level. Load again to prove that a restart works.
+4. Download and load XL only if step 2's numbers and the file sizes show that it fits. Confirm that it runs in the 2-byte format, then repeat steps 2 and 3 with it. If it doesn't fit, stop and ask the owner. Don't squeeze it in by moving parts between GPU and RAM, because that adds commit.
+5. Then make one song next to each program that may stay loaded beside it: the voice engine speaking, and the local chat model answering. Measure each one alone first, while it works and not just while it is loaded. Run a pair together only if the two peaks and a 2 GB margin fit. If they don't, write down "can't run together" without trying it. Last, if the sums allow it, make a song of the longest length with the voice engine speaking and the owner's usual chat model loaded. This decides whether the voice has to be parked (§7). Images are never made during a song, so that pair isn't tried.
+6. Time each step of a turn: loading music, ending it in the middle of a take, and unloading and reloading the voice engine. Together they show how long a call waits for its voice.
+
+**Technical checks**
+
+- The planner starts from the folder on drive F and is really used.
+- The style description the model received is the one that was sent.
+- The three ways of joining (§6), on the same edits.
+- A one-second and a two-second redo: does working on a wider range and replacing only the selection join well?
+- A redo with the whole song's lyrics and with only those of the part; a redo with and without the engine's internal data from the original run.
+- Lyric and section times, compared with times marked by hand on three songs.
+- The speech watermark on two songs: is it still found after an MP3 export, and can the owner hear it?
+- The engine's plain and fast planner backends on Windows.
+
+**What is made**
+
+- Ten songs from the same ten briefs across styles (pop, rock, country, hip-hop, electronic, folk ballad, metal, jazz, orchestral with choir, and a tavern song for the RPG), two seeds each, with the small and the XL model.
+- On three of the best: redo a chorus, change one lyric line, continue the end by 30 seconds, add an intro, and cover in another style. These use the model the studio would use: XL if it passes, otherwise the small one.
+- One upload of the owner's choice, with a singer on it, analysed and then covered twice: once close to the original and once far from it. The owner notes whether the original singer can still be recognised. This has no pass mark; it decides how strongly the Cover screen warns.
+- Last, once the owner has accepted its licence (Q-M5): the same ten briefs with ACE Music v1 Flash 0.4.1, about 13 GB more. By its own authors' index Flash scores 83.3 and ACE-Step 1.5 scores 66.9, so it's worth hearing. That ACE-Step score is for the smaller model, not XL.
+
+**How it is judged.** The owner listens to files with random names in a random order, all played at the same loudness, because louder tends to sound better. Each take is marked "keep", "usable" or "no". The list of which model made what is opened only afterwards. The small model, XL and Flash are each scored on their own; a pass for one is not a pass for another.
+
+| Question | Goes ahead if |
+| --- | --- |
+| Are the songs good enough? | At least 7 of 10 briefs have one take the owner would keep |
+| Are the words sung as written? | No missing or wrong line in at least 7 of the 10 kept or best takes |
+| Do redos blend in? | The owner can't point to the join in at least 5 of the 6, and everything outside the joins is unchanged. For Continue and Add an intro, a join the owner can hear makes that try unusable (Q-M11). |
+| Does Continue work? | At least 2 of the 3 endings are usable; otherwise Continue is left out of the first release |
+| Does Add an intro work? | At least 2 of the 3 intros are usable; otherwise Add an intro is left out. Neither tool depends on the other. |
+| Can sections be timed automatically? | At least 8 of 10 section starts are within 2 seconds of the hand-marked time (one bar at 120 beats a minute), and none is missing or in the wrong order. Timed lyrics need 8 of 10 lines within half a second. Otherwise sections are marked by hand and nothing else changes. |
+| Is it fast enough? | Two takes of a 3-minute song, including loading, take no longer than the owner is happy to wait; the time is measured first, then judged |
+| Is it safe? | No load and no song, the longest included, leaves less than 8 GB of commit free, and unloading brings GPU memory and commit back to within 0.5 GB of the start |
+
+Three songs are enough to try automatic timing, not to trust it everywhere. Even if it passes, a suggested time is never shown as confirmed.
+
+The owner agreed to the original pass marks (Q-M1). The reviews added the checks on unchanged audio, on timing, and on memory while a song is made. They also replaced one mark: Continue and Add an intro shared "4 of 6", which could have removed a tool that passed all its tests because the other one failed. If songs fail with ACE-Step but pass with Flash, the module, its data and the way it shares the GPU stay. Flash's edits, memory use and licence would need their own trial first, because this one only listens to its new songs.
+
+## 11. The phases
+
+### Phase 1: first release
+
+Each step ends with its own tests and can be merged alone. Modules are on by default, so music is on a short list of unreleased modules until step 1.8: it runs only where `OMNIX_FEATURES` names it, not under `all`.
+
+| Step | Work |
+| --- | --- |
+| 1.1 | Module scaffold, tables, contract, `MusicEngine` port with a fake engine that returns generated tones, `gpu:music` in the job, pool and cloud lists, the list of unreleased modules |
+| 1.2 | Music service with a fake engine first: turn, load, leave, generate by key, progress, cancel, memory checks; launcher and catalog entries; install through the Models tool |
+| 1.3 | Sharing the GPU (§7): the lock and the sign, `/leave` from every GPU user, jobs that step back, audiobook chapters, music turns in the swap controller, parking the voice, calls and spoken replies, recovery. Tested with the fake engine before a real song is made in Omnix. |
+| 1.4 | Create: form, lyric drafting, two takes, keep |
+| 1.5 | Library: projects, versions, search, favourites, bin, delete forever, space used, export, project backup and restore |
+| 1.6 | Editor: waveform, selection, hand-marked sections, in-place comparison; Redo with `splice.py`; Trim and fade |
+| 1.7 | Continue and Add an intro, uploads with rights confirmation, Cover, suggested section times if phase 0 passed them |
+| 1.8 | Real-model checks, code review, documentation, switch on |
+
+The waveform is drawn by Omnix from peaks computed when audio is stored. The web app has no waveform library today, and region selection plus section labels is small enough not to need one.
+
+The desktop app needs its own runtime pack for this environment. It follows after 1.8 as a separate step; until then the desktop app shows Music as not installed.
+
+### Phase 2: music and songs in the RPG
+
+Needs its own design note (`docs/rpg/design/music.md`) and owner questions in the RPG roadmap before building. The shape it should take:
+
+- **Music follows the story:** places, weather, danger, fights and the title screen each have a theme. Rules choose the cue from the saved state of the game, never the model and never a dice roll outside the seeded ones.
+- **Worlds bring their own music.** Themes belong to the world bundle and are made ahead of time, for example in World Forge. No song is generated while a player waits for a turn, and a missing theme means silence, not an error.
+- **Songs people sing:** a bard's tavern song, a hymn, a work song. Later, a ballad about something the hero really did, written from the recorded facts and made in the background, so it is ready the next time the hero meets a singer.
+- **Voices first:** music lowers itself under the narrator and characters, and has its own volume and off switch.
+- **Size matters:** audio makes world bundles larger, so the catalog needs a limit per world.
+
+This comes before Layers because the owner asked for it, and because adding instruments is the engine's weakest feature.
+
+### Phase 3: layers
+
+- Split a song into vocals and backing with the separation Voice Studio already has. This also gives karaoke versions.
+- Split further into drums, bass and other instruments, with a small mixer: level, pan, mute and solo.
+- Add an instrument to a song, only if a short trial shows the engine can do it reliably.
+
+### Phase 4: the rest of Omnix
+
+Intro and outro music for podcasts, and background music for audiobook chapters and Storyteller scenes, all chosen from the library and lowered under speech. Assistant tools such as "make a birthday song for Sam" also belong here, under the normal tool approvals.
+
+### Phase 5: second engine and training
+
+- **ACE Music v1 Flash** as a second engine, pinned to version 0.4.1 (commit `abb4b7d1`) or a later one that is tested first. That version can also replace part of a song and continue an upload.
+  - *Licence.* The owner accepts it before installing. An application built mainly for making music needs a separate written licence, whatever its revenue. Music made inside a product with another main purpose, such as an assistant, doesn't.
+  - *Revenue.* Commercial use is free until total gross revenue passes USD 500,000 over the last twelve months. That counts all income of the user and their affiliated companies, not only income from music. After passing it they must tell the authors within 30 days, and may go on for 90 days before they need a separate licence.
+  - *Before anyone but the owner uses it,* Omnix needs three things: the authors' written answer on which kind of product it is, terms that bind the other users to the licence's restrictions, and the credit "ACE Music" linked to acemusic.ai. The credit goes on every screen where music is made or played, on the About or credits page, and on Omnix's download or project page. Until then it is for the owner only.
+  - *Outputs may not train other models,* so songs made with Flash are kept out of the training feature below.
+  - *Still to check:* vocal artefacts on Windows ([#111](https://github.com/ACE-Music/ACE-Music-V1-Flash/issues/111), open). Its cover feature needs weights that don't allow commercial use, so covers stay on ACE-Step.
+- **Training a style on the owner's own songs.** This has its own confirmation for each recording, off by default and stored separately. The right to cover a recording is not the right to train on it.
+
+## 12. Tests and risks
+
+**Tests**
+
+- *Without a model (every change):* the fake engine runs the whole path from request to version. It covers version trees, takes, delete forever, backup and restore, double submits, retries after a crash, cancelling, rights confirmation, workspace isolation, migration, and cloud refusal.
+- *Joins:* for each tool, including songs that aren't a whole number of 40 ms blocks and selections that touch the end, the samples that must stay are identical to the parent at the shifted position (§6), levels match at the joins, ten edits in a row don't change untouched parts, and lyrics and times follow the table in §6.
+- *Submitting and keeping:* each rule in §8, including a double click, "two more", keeping twice, and keeping an edit after the current version changed.
+- *GPU lock:* real processes, not threads. Music and another user never hold it together, others don't block each other, a killed holder frees it, music gets in although images keep coming, and an image gets in although songs keep coming. A job that steps back uses up no attempt. A long or hung holder doesn't stop the pictures. A service with no lock, or another one, stops music from starting.
+- *Music turns:* every cell of the state table and every row of the failure table in §7, with fake services. A call ends a turn in every state. After any crash the voice engine is back and no engine process is left. Too little memory never moves the voice. A song that waits for memory or for a call holds up no chapter; songs and chapters take turns; a preview asked for while a chapter runs and a song waits is made at once, and the chapter finishes; speech before the voice is parked leaves it where it is; a dead controller leaves no job held back; a voice job found running just before parking closes the turn; "Make it now" works right after speech; a chapter or preview that meets a parked voice uses up no attempt. An image model unloaded for music is back for the next picture. While no song is made, voice, image and portrait give the same results as before and call no new service.
+- *Backups:* paths outside the folder, duplicate names, files that unpack larger than they claim, too many files, and wrong checksums are all refused, and nothing is left half restored.
+- *Web:* creating, selecting a part, selections that are too short or too long, comparing, keeping, and each "in the way" message.
+- *Real model (before release, with no call running):* the phase 0 briefs again through the finished studio, plus a live call started in the middle of a song.
+
+Changes follow the repository rules: the system map gets a `music` node in the same change, and `scripts/check_module.py music` must pass.
+
+**Risks**
+
+| Risk | Response |
+| --- | --- |
+| Loading XL freezes the PC | Phase 0 safety order, checks before every load, the GPU lock, converted weights, small model as fallback |
+| Music and other models run out of GPU memory together | The GPU lock; a hard memory limit on the engine; never a song and an image at once |
+| The change to voice, image and portrait code breaks them | One small shared helper that only opens and closes a file while no song is made; step 1.3 is merged and tested by itself |
+| A call has to wait for its voice | Three ways to end music's turn; the wait is measured in phase 0 and shown to the owner before building |
+| Music fills the disk | Space shown, a warning at a set size, unkept takes removed after 30 days, delete forever |
+| Songs aren't good enough | Go/no-go before anything is built; the engine port keeps Flash possible |
+| Edits are audible | Omnix's own joins; two takes per edit; phase 0 gate |
+| Parking the voice engine makes Omnix feel slow | Prefer loading beside it; group music jobs; never during a call |
+| The planner's fast backend doesn't work on Windows | Use the engine's plain PyTorch backend, slower but simpler; phase 0 measures both |
+| The project moves fast and breaks things | Pinned code and weights; upgrades are deliberate and rerun the real-model checks |
+| Licence of the weights stays unclear | Shown to the owner in the Models tool; checked again before the first release |
+
+## 13. Owner questions
+
+The owner agreed with every recommended answer to Q-M1 to Q-M9 on 2026-12-25. Q-M10 to Q-M12 came out of the agent's review; the owner took the recommended answers the same day.
+
+| ID | Question | Decision |
+| --- | --- | --- |
+| Q-M1 | Are the phase 0 pass marks right (7 of 10 songs, 9 of 12 inaudible joins)? | Yes |
+| Q-M2 | May making a song move the voice engine out of the GPU when no call is running, and put it back after? | Yes, if they don't fit together |
+| Q-M3 | Should a live call stop a song that is being made, if the call needs the GPU? | Yes; the song starts again after the call. Every call needs the GPU, for its voice and for understanding speech, so every call stops a song (§7). |
+| Q-M4 | How long are takes you didn't keep stored? | 30 days |
+| Q-M5 | Should Flash be part of the phase 0 trial? | Yes, last. The owner still accepts its licence themselves before it is downloaded |
+| Q-M6 | Should you be able to copy the sound of a recording ("make it sound like this file")? | Not in the first release; it comes close to imitating a singer |
+| Q-M7 | Should exports be tagged as made with AI? | Yes, in the file's details, not in the sound |
+| Q-M8 | Does the RPG come before Layers? | Yes |
+| Q-M9 | Should the upload confirmation also cover the song and lyrics, and the agreement of anyone whose voice can be recognised? | Yes, as one tick box with the wording in §9. Uploads stay allowed as in D-4. |
+| Q-M10 | If something should be spoken outside a call (a chat reply, the RPG's narrator, Storyteller) while a song is being made and the voice engine is moved out, should the song go on? | Yes, for all three. The text shows at once, with a "Stop the song" button, and the voice is back after that take. After that, no song moves the voice again until 3 minutes have passed without speech, unless you press "Make it now". |
+| Q-M11 | Should inaudible joins be judged for each tool instead of 9 of 12 together? | Yes. 5 of 6 for Redo; for Continue and Add an intro, a join you can hear makes that try unusable in their own 2 of 3. Otherwise a weak tool can hide behind a good one. |
+| Q-M12 | If the voice engine has to move out for a song while an audiobook is being made, should the song wait for the whole book? | No. It goes in between two chapters: one take, then at least one chapter, and so on. The book takes longer, but neither waits for hours. |
+
+## 14. What the outside reviews changed
+
+Revisions 1 and 2 were each reviewed on 2026-12-25. Factual claims were checked against the model files, the pinned code, the documentation, the licences and Omnix's own code.
+
+### First review
+
+| Point | Result |
+| --- | --- |
+| XL needs 18.8 GB on the GPU, not 9 GB | **Not taken.** The model card says so, but the files hold 4-byte values that run as 2-byte ones, about 9.3 GiB (§3). The advice behind it was taken: check the format and both memory peaks first. |
+| Lengthening a song is undocumented | Corrected the other way: the authors' tutorial describes it. Its quality is still unproven, so its gate stays. |
+| Omnix already has one scheduler for the whole GPU | Not so; locks are per kind of model. The GPU lock in §7 is therefore new work. |
+| One take at a time, Python 3.11, full process clean-up | Taken (§5, §7, §10) |
+| Compare the engine's own joining with Omnix's | Taken (§6) |
+| Section times are separate from lyric sections | Taken (§2, §8) |
+| Rights cover more than the recording | Taken; the owner agreed (Q-M9) |
+| Seeds explain, stored audio decides | Taken (§3) |
+| Disk space, permanent delete, project backup | Taken (§2, §8) |
+| Blind listening at equal loudness, models scored apart | Taken (§10) |
+| Pin Flash and settle its licence in writing | Taken (phase 5) |
+
+### Second review
+
+The reviewer withdrew the first point above and agreed with the 9.3 GiB figure.
+
+| Point | Result |
+| --- | --- |
+| A loading lock doesn't control models that are already running | Taken. Revision 3 answered it with a shared memory budget. Since revision 4 it is solved more simply: music holds the GPU lock for as long as its model is loaded (§7). |
+| Limits of 3 to 90 seconds must reach the editor | Taken (§2, §3, §6), except splitting a long selection into several edits, which waits. |
+| Don't promise a different singer | Taken (§2, §10). The authors' tutorial says a cover keeps part of the original's sound. |
+| Judge Continue and Add an intro separately | Taken (§10) |
+| A measurable mark for section times | Taken, but stricter: 8 of 10 within 2 seconds, instead of a middle value of 2 seconds, which would let half of them be worse. |
+| MIT isn't a personal-use licence | Taken (§3), in simpler words. |
+| Flash's revenue and credit rules in full | Taken (phase 5) |
+| Separate consent for training | Taken (§9, phase 5) |
+| Attacks through backup files | Taken (§9, §12) |
+| Try music next to a real image job | Taken in revision 3. Dropped in revision 4, because songs and images are never made at the same time (§7). |
+
+## 15. Build log
+
+What was built, measured and left open, newest last.
