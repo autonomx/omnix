@@ -1,20 +1,17 @@
 """Canonical resource dependency and failure-propagation certification."""
 from __future__ import annotations
 
-import re
-from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.genesis.forge.world_forge_resource_dependencies import (
     resource_dependency_components,
 )
-from .graph_audit import GraphAuditError
-from .topic_graph import fingerprint as _fingerprint, mapping as _mapping, rows as _rows
+from .graph_audit import WorldIssue, ordered
+from .signature_contract import contract_domains, signature_payload
+from .topic_graph import fingerprint as _fingerprint
 from app.apps.rpg.foundation.safe_values import distinct_texts as _id_list
-from app.apps.rpg.foundation.safe_values import normalised_key as _normalise_category
 from app.apps.rpg.genesis.worlds.topic_graph import topic_entities as _all_entities
 
-_CATEGORY = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 _FORBIDDEN_VALUES = {
     "supply_mode": {
         "self_sufficient",
@@ -64,68 +61,8 @@ _CHOKEPOINT_TYPES = {
 _NO_SUBSTITUTE = {"no_substitute", "none", "unavailable"}
 
 
-@dataclass(frozen=True)
-class ResourceDependencyIssue:
-    code: str
-    topic_id: str
-    resource_entity_id: str
-    path: str
-    message: str
-    evidence: Mapping[str, Any]
-
-    def as_dict(self) -> dict[str, Any]:
-        return {
-            "code": self.code,
-            "topic_id": self.topic_id,
-            "resource_entity_id": self.resource_entity_id,
-            "path": self.path,
-            "message": self.message,
-            "evidence": dict(self.evidence),
-            "severity": "error",
-            "blocking": True,
-        }
-
-
-class ResourceDependencyCompilationError(GraphAuditError):
-    code = "resource_dependency_integrity_failed"
-    fields = ("code", "topic_id", "resource_entity_id", "path")
-
-
-def _resource_domains(topic_graph: Mapping[str, Any] | None) -> set[str]:
-    graph = _mapping(topic_graph)
-    domains: set[str] = set()
-    for node in _rows(graph.get("nodes")):
-        topic_id = str(node.get("topic_id") or "")
-        contract = _mapping(
-            _mapping(node.get("metadata")).get("resource_dependency_contract")
-        )
-        if topic_id and bool(contract.get("required")):
-            domains.add(topic_id)
-    contract = _mapping(
-        _mapping(graph.get("metadata")).get("resource_dependency_contract")
-    )
-    domains.update(
-        str(value) for value in contract.get("domain_ids") or () if str(value)
-    )
-    return domains
-
-
 def _signature_payload(value: Any) -> tuple[dict[str, str] | None, tuple[str, ...]]:
-    if not isinstance(value, Mapping):
-        return None, ("resource_dependency_signature_must_be_object",)
-    row = dict(value)
-    payload: dict[str, str] = {}
-    issues: list[str] = []
-    for component in resource_dependency_components():
-        normalised = _normalise_category(row.get(component))
-        if not normalised:
-            issues.append(f"resource_dependency_component_required:{component}")
-            continue
-        if not _CATEGORY.fullmatch(normalised):
-            issues.append(f"resource_dependency_component_invalid:{component}")
-            continue
-        payload[component] = normalised
-    return (payload if not issues else None), tuple(issues)
+    return signature_payload(value, "resource_dependency", resource_dependency_components())
 
 
 def _resource_rows(
@@ -143,8 +80,8 @@ def _resource_rows(
 def resource_dependency_issues(
     topic_rows: Sequence[Mapping[str, Any]],
     topic_graph: Mapping[str, Any] | None,
-) -> tuple[ResourceDependencyIssue, ...]:
-    required_domains = _resource_domains(topic_graph)
+) -> tuple[WorldIssue, ...]:
+    required_domains = contract_domains(topic_graph, "resource_dependency_contract")
     entities = _all_entities(topic_rows)
     rows = _resource_rows(entities, required_domains)
     registry = {
@@ -152,7 +89,7 @@ def resource_dependency_issues(
         for topic_id, _index, entity in entities
         if str(entity.get("id") or "")
     }
-    issues: list[ResourceDependencyIssue] = []
+    issues: list[WorldIssue] = []
     payloads: dict[str, dict[str, str]] = {}
     paths: dict[str, str] = {}
     topics: dict[str, str] = {}
@@ -169,10 +106,9 @@ def resource_dependency_issues(
         consumers_by_entity[entity_id] = consumers
         if not providers:
             issues.append(
-                ResourceDependencyIssue(
+                WorldIssue(
                     code="resource_provider_required",
-                    topic_id=topic_id,
-                    resource_entity_id=entity_id,
+                    subject={"topic_id": topic_id, "resource_entity_id": entity_id},
                     path=f"{path}/resource_provider_ids",
                     message="Resource-bearing entities require canonical input providers.",
                     evidence={"resource_provider_ids": []},
@@ -180,10 +116,9 @@ def resource_dependency_issues(
             )
         if not consumers:
             issues.append(
-                ResourceDependencyIssue(
+                WorldIssue(
                     code="resource_consumer_required",
-                    topic_id=topic_id,
-                    resource_entity_id=entity_id,
+                    subject={"topic_id": topic_id, "resource_entity_id": entity_id},
                     path=f"{path}/resource_consumer_ids",
                     message="Resource-bearing entities require canonical downstream consumers.",
                     evidence={"resource_consumer_ids": []},
@@ -193,10 +128,9 @@ def resource_dependency_issues(
         unknown_consumers = sorted(set(consumers) - set(registry))
         if unknown_providers:
             issues.append(
-                ResourceDependencyIssue(
+                WorldIssue(
                     code="resource_provider_unknown",
-                    topic_id=topic_id,
-                    resource_entity_id=entity_id,
+                    subject={"topic_id": topic_id, "resource_entity_id": entity_id},
                     path=f"{path}/resource_provider_ids",
                     message="Every resource provider must resolve to canonical world identity.",
                     evidence={"unknown_provider_ids": unknown_providers},
@@ -204,10 +138,9 @@ def resource_dependency_issues(
             )
         if unknown_consumers:
             issues.append(
-                ResourceDependencyIssue(
+                WorldIssue(
                     code="resource_consumer_unknown",
-                    topic_id=topic_id,
-                    resource_entity_id=entity_id,
+                    subject={"topic_id": topic_id, "resource_entity_id": entity_id},
                     path=f"{path}/resource_consumer_ids",
                     message="Every resource consumer must resolve to canonical world identity.",
                     evidence={"unknown_consumer_ids": unknown_consumers},
@@ -215,10 +148,9 @@ def resource_dependency_issues(
             )
         if providers and consumers and set(providers) == set(consumers):
             issues.append(
-                ResourceDependencyIssue(
+                WorldIssue(
                     code="resource_provider_consumer_sets_identical",
-                    topic_id=topic_id,
-                    resource_entity_id=entity_id,
+                    subject={"topic_id": topic_id, "resource_entity_id": entity_id},
                     path=path,
                     message="Provider and consumer sets must describe a real supply transition.",
                     evidence={
@@ -230,10 +162,9 @@ def resource_dependency_issues(
         signature = entity.get("resource_dependency_signature")
         if signature is None:
             issues.append(
-                ResourceDependencyIssue(
+                WorldIssue(
                     code="resource_dependency_signature_required",
-                    topic_id=topic_id,
-                    resource_entity_id=entity_id,
+                    subject={"topic_id": topic_id, "resource_entity_id": entity_id},
                     path=f"{path}/resource_dependency_signature",
                     message="Resource-bearing entities require bounded dependency semantics.",
                     evidence={},
@@ -243,10 +174,9 @@ def resource_dependency_issues(
         payload, signature_issues = _signature_payload(signature)
         for code in signature_issues:
             issues.append(
-                ResourceDependencyIssue(
+                WorldIssue(
                     code=code,
-                    topic_id=topic_id,
-                    resource_entity_id=entity_id,
+                    subject={"topic_id": topic_id, "resource_entity_id": entity_id},
                     path=f"{path}/resource_dependency_signature",
                     message="Resource dependency signature does not satisfy the categorical contract.",
                     evidence={
@@ -265,10 +195,9 @@ def resource_dependency_issues(
             value = payload.get(component, "")
             if value in forbidden_values:
                 issues.append(
-                    ResourceDependencyIssue(
+                    WorldIssue(
                         code="unbounded_resource_dependency",
-                        topic_id=topic_id,
-                        resource_entity_id=entity_id,
+                        subject={"topic_id": topic_id, "resource_entity_id": entity_id},
                         path=f"{path}/resource_dependency_signature/{component}",
                         message="Resource systems must depend on finite supply and concrete recovery.",
                         evidence={"component": component, "value": value},
@@ -284,10 +213,9 @@ def resource_dependency_issues(
                 continue
             first_id = sorted(entity_ids)[0]
             issues.append(
-                ResourceDependencyIssue(
+                WorldIssue(
                     code="duplicate_resource_dependency_signature",
-                    topic_id=topics.get(first_id, ""),
-                    resource_entity_id=first_id,
+                    subject={"topic_id": topics.get(first_id, ""), "resource_entity_id": first_id},
                     path=f"{paths[first_id]}/resource_dependency_signature",
                     message="Multiple resource systems share the same complete dependency shape.",
                     evidence={
@@ -306,10 +234,9 @@ def resource_dependency_issues(
             )
             if len(values) < 2:
                 issues.append(
-                    ResourceDependencyIssue(
+                    WorldIssue(
                         code="resource_dependency_portfolio_too_uniform",
-                        topic_id="",
-                        resource_entity_id="",
+                        subject={"topic_id": "", "resource_entity_id": ""},
                         path=f"/resource_dependency_portfolio/{component}",
                         message="Resource portfolios require varied classes, bottlenecks, and failure effects.",
                         evidence={"component": component, "values": values},
@@ -323,10 +250,9 @@ def resource_dependency_issues(
         )
         if not has_chokepoint:
             issues.append(
-                ResourceDependencyIssue(
+                WorldIssue(
                     code="resource_portfolio_missing_chokepoint",
-                    topic_id="",
-                    resource_entity_id="",
+                    subject={"topic_id": "", "resource_entity_id": ""},
                     path="/resource_dependency_portfolio/chokepoints",
                     message="At least one resource chain must expose a meaningful chokepoint.",
                     evidence={},
@@ -339,10 +265,9 @@ def resource_dependency_issues(
         )
         if not has_substitute:
             issues.append(
-                ResourceDependencyIssue(
+                WorldIssue(
                     code="resource_portfolio_missing_substitute",
-                    topic_id="",
-                    resource_entity_id="",
+                    subject={"topic_id": "", "resource_entity_id": ""},
                     path="/resource_dependency_portfolio/substitutes",
                     message="At least one resource chain must expose a viable substitute or fallback.",
                     evidence={},
@@ -362,10 +287,9 @@ def resource_dependency_issues(
         }
         if len(all_providers) < 2:
             issues.append(
-                ResourceDependencyIssue(
+                WorldIssue(
                     code="resource_provider_portfolio_too_narrow",
-                    topic_id="",
-                    resource_entity_id="",
+                    subject={"topic_id": "", "resource_entity_id": ""},
                     path="/resource_dependency_portfolio/providers",
                     message="The world must not route every resource through one provider identity.",
                     evidence={"resource_provider_ids": sorted(all_providers)},
@@ -373,27 +297,22 @@ def resource_dependency_issues(
             )
         if len(all_consumers) < 2:
             issues.append(
-                ResourceDependencyIssue(
+                WorldIssue(
                     code="resource_consumer_portfolio_too_narrow",
-                    topic_id="",
-                    resource_entity_id="",
+                    subject={"topic_id": "", "resource_entity_id": ""},
                     path="/resource_dependency_portfolio/consumers",
                     message="The world must expose more than one downstream resource consumer.",
                     evidence={"resource_consumer_ids": sorted(all_consumers)},
                 )
             )
-    unique = {
-        (issue.code, issue.topic_id, issue.resource_entity_id, issue.path): issue
-        for issue in issues
-    }
-    return tuple(unique[key] for key in sorted(unique))
+    return ordered(issues)
 
 
 def resource_dependency_report(
     topic_rows: Sequence[Mapping[str, Any]],
     topic_graph: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
-    required_domains = _resource_domains(topic_graph)
+    required_domains = contract_domains(topic_graph, "resource_dependency_contract")
     entities = _all_entities(topic_rows)
     rows = _resource_rows(entities, required_domains)
     registry = {
@@ -477,20 +396,7 @@ def resource_dependency_report(
     }
 
 
-def require_valid_resource_dependencies(
-    topic_rows: Sequence[Mapping[str, Any]],
-    topic_graph: Mapping[str, Any] | None,
-) -> dict[str, Any]:
-    issues = resource_dependency_issues(topic_rows, topic_graph)
-    if issues:
-        raise ResourceDependencyCompilationError(issues)
-    return resource_dependency_report(topic_rows, topic_graph)
-
-
 __all__ = [
-    "ResourceDependencyCompilationError",
-    "ResourceDependencyIssue",
-    "require_valid_resource_dependencies",
     "resource_dependency_issues",
     "resource_dependency_report",
 ]

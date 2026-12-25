@@ -133,7 +133,7 @@ class ObjectiveNamedClaimIssue:
 
 class ObjectiveNamedClaimCompilationError(GraphAuditError):
     code = "objective_named_claim_integrity_failed"
-    fields = ("code", "claim.subject_id", "claim.predicate", "claim.mentioned_name")
+    fields = ("code", "subject_id", "predicate", "mentioned_name")
 
 
 def _normalise_name(value: Any) -> str:
@@ -400,15 +400,6 @@ def objective_named_claim_report(
     }
 
 
-def require_resolved_objective_named_claims(
-    topic_rows: Sequence[Mapping[str, Any]],
-) -> dict[str, Any]:
-    issues = objective_named_claim_issues(topic_rows)
-    if issues:
-        raise ObjectiveNamedClaimCompilationError(issues)
-    return objective_named_claim_report(topic_rows)
-
-
 __all__ = [
     "ObjectiveNamedClaim",
     "ObjectiveNamedClaimCompilationError",
@@ -416,5 +407,4 @@ __all__ = [
     "objective_named_claim_issues",
     "objective_named_claim_report",
     "objective_named_claims",
-    "require_resolved_objective_named_claims",
 ]

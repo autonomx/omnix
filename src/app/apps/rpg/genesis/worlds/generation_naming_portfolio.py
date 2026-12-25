@@ -478,21 +478,10 @@ def naming_portfolio_report(
     }
 
 
-def require_valid_naming_portfolio(
-    topic_rows: Sequence[Mapping[str, Any]],
-    topic_graph: Mapping[str, Any] | None,
-) -> dict[str, Any]:
-    issues = naming_portfolio_issues(topic_rows, topic_graph)
-    if issues:
-        raise NamingPortfolioCompilationError(issues)
-    return naming_portfolio_report(topic_rows, topic_graph)
-
-
 __all__ = [
     "NamingOccurrence",
     "NamingPortfolioCompilationError",
     "NamingPortfolioIssue",
     "naming_portfolio_issues",
     "naming_portfolio_report",
-    "require_valid_naming_portfolio",
 ]

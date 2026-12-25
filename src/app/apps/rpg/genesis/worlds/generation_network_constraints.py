@@ -1,19 +1,16 @@
 """Capability-specific network and surveillance constraint certification."""
 from __future__ import annotations
 
-import re
-from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.genesis.forge.world_forge_network_constraints import (
     network_constraint_components,
 )
-from .graph_audit import GraphAuditError
+from .graph_audit import WorldIssue, ordered
+from .signature_contract import contract_domains, signature_payload
 from .topic_graph import candidate as _candidate, fingerprint as _fingerprint, mapping as _mapping, rows as _rows
 from app.apps.rpg.foundation.safe_values import distinct_texts as _id_list
-from app.apps.rpg.foundation.safe_values import normalised_key as _normalise_category
 
-_CATEGORY = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 _FORBIDDEN_ABSOLUTES = {
     "coverage_scope": {
         "global",
@@ -50,68 +47,8 @@ _FORBIDDEN_ABSOLUTES = {
 _DIVERSITY_COMPONENTS = ("blind_spot", "failure_mode")
 
 
-@dataclass(frozen=True)
-class NetworkConstraintIssue:
-    code: str
-    topic_id: str
-    network_id: str
-    path: str
-    message: str
-    evidence: Mapping[str, Any]
-
-    def as_dict(self) -> dict[str, Any]:
-        return {
-            "code": self.code,
-            "topic_id": self.topic_id,
-            "network_id": self.network_id,
-            "path": self.path,
-            "message": self.message,
-            "evidence": dict(self.evidence),
-            "severity": "error",
-            "blocking": True,
-        }
-
-
-class NetworkConstraintCompilationError(GraphAuditError):
-    code = "network_constraint_integrity_failed"
-    fields = ("code", "topic_id", "network_id", "path")
-
-
-def _network_domains(topic_graph: Mapping[str, Any] | None) -> set[str]:
-    graph = _mapping(topic_graph)
-    domains: set[str] = set()
-    for node in _rows(graph.get("nodes")):
-        topic_id = str(node.get("topic_id") or "")
-        contract = _mapping(
-            _mapping(node.get("metadata")).get("network_constraint_contract")
-        )
-        if topic_id and bool(contract.get("required")):
-            domains.add(topic_id)
-    contract = _mapping(
-        _mapping(graph.get("metadata")).get("network_constraint_contract")
-    )
-    domains.update(
-        str(value) for value in contract.get("domain_ids") or () if str(value)
-    )
-    return domains
-
-
 def _signature_payload(value: Any) -> tuple[dict[str, str] | None, tuple[str, ...]]:
-    if not isinstance(value, Mapping):
-        return None, ("network_constraint_signature_must_be_object",)
-    row = dict(value)
-    payload: dict[str, str] = {}
-    issues: list[str] = []
-    for component in network_constraint_components():
-        normalised = _normalise_category(row.get(component))
-        if not normalised:
-            issues.append(f"network_constraint_component_required:{component}")
-            continue
-        if not _CATEGORY.fullmatch(normalised):
-            issues.append(f"network_constraint_component_invalid:{component}")
-            continue
-        payload[component] = normalised
-    return (payload if not issues else None), tuple(issues)
+    return signature_payload(value, "network_constraint", network_constraint_components())
 
 
 def _network_id(topic_id: str, index: int, network: Mapping[str, Any]) -> str:
@@ -140,10 +77,10 @@ def _network_rows(
 def network_constraint_issues(
     topic_rows: Sequence[Mapping[str, Any]],
     topic_graph: Mapping[str, Any] | None,
-) -> tuple[NetworkConstraintIssue, ...]:
-    required_domains = _network_domains(topic_graph)
+) -> tuple[WorldIssue, ...]:
+    required_domains = contract_domains(topic_graph, "network_constraint_contract")
     rows = _network_rows(topic_rows, required_domains)
-    issues: list[NetworkConstraintIssue] = []
+    issues: list[WorldIssue] = []
     payloads: dict[str, dict[str, str]] = {}
     paths: dict[str, str] = {}
     topics: dict[str, str] = {}
@@ -158,10 +95,9 @@ def network_constraint_issues(
         covered_places[network_id] = _id_list(network.get("covered_place_ids"))
         if not controllers[network_id]:
             issues.append(
-                NetworkConstraintIssue(
+                WorldIssue(
                     code="network_controller_required",
-                    topic_id=topic_id,
-                    network_id=network_id,
+                    subject={"topic_id": topic_id, "network_id": network_id},
                     path=f"{path}/controller_group_ids",
                     message=(
                         "Capability-constrained networks require at least one "
@@ -172,10 +108,9 @@ def network_constraint_issues(
             )
         if not covered_places[network_id]:
             issues.append(
-                NetworkConstraintIssue(
+                WorldIssue(
                     code="network_coverage_required",
-                    topic_id=topic_id,
-                    network_id=network_id,
+                    subject={"topic_id": topic_id, "network_id": network_id},
                     path=f"{path}/covered_place_ids",
                     message=(
                         "Capability-constrained networks require explicit canonical "
@@ -187,10 +122,9 @@ def network_constraint_issues(
         signature = network.get("network_constraint_signature")
         if signature is None:
             issues.append(
-                NetworkConstraintIssue(
+                WorldIssue(
                     code="network_constraint_signature_required",
-                    topic_id=topic_id,
-                    network_id=network_id,
+                    subject={"topic_id": topic_id, "network_id": network_id},
                     path=f"{path}/network_constraint_signature",
                     message=(
                         "The active digital-spaces capability requires a bounded "
@@ -203,10 +137,9 @@ def network_constraint_issues(
         payload, signature_issues = _signature_payload(signature)
         for code in signature_issues:
             issues.append(
-                NetworkConstraintIssue(
+                WorldIssue(
                     code=code,
-                    topic_id=topic_id,
-                    network_id=network_id,
+                    subject={"topic_id": topic_id, "network_id": network_id},
                     path=f"{path}/network_constraint_signature",
                     message=(
                         "Network constraint signature does not satisfy the "
@@ -228,10 +161,9 @@ def network_constraint_issues(
             value = payload.get(component, "")
             if value in forbidden_values:
                 issues.append(
-                    NetworkConstraintIssue(
+                    WorldIssue(
                         code="unbounded_network_constraint",
-                        topic_id=topic_id,
-                        network_id=network_id,
+                        subject={"topic_id": topic_id, "network_id": network_id},
                         path=(
                             f"{path}/network_constraint_signature/{component}"
                         ),
@@ -252,10 +184,9 @@ def network_constraint_issues(
                 continue
             first_id = sorted(network_ids)[0]
             issues.append(
-                NetworkConstraintIssue(
+                WorldIssue(
                     code="duplicate_network_constraint_signature",
-                    topic_id=topics.get(first_id, ""),
-                    network_id=first_id,
+                    subject={"topic_id": topics.get(first_id, ""), "network_id": first_id},
                     path=f"{paths[first_id]}/network_constraint_signature",
                     message=(
                         "Multiple networks share the same complete operational "
@@ -277,10 +208,9 @@ def network_constraint_issues(
             )
             if len(values) < 2:
                 issues.append(
-                    NetworkConstraintIssue(
+                    WorldIssue(
                         code="network_constraint_portfolio_too_uniform",
-                        topic_id="",
-                        network_id="",
+                        subject={"topic_id": "", "network_id": ""},
                         path=f"/network_constraint_portfolio/{component}",
                         message=(
                             "Network portfolios require more than one blind spot "
@@ -298,10 +228,9 @@ def network_constraint_issues(
         )
         if len(distinct_places) < 2:
             issues.append(
-                NetworkConstraintIssue(
+                WorldIssue(
                     code="network_coverage_portfolio_too_narrow",
-                    topic_id="",
-                    network_id="",
+                    subject={"topic_id": "", "network_id": ""},
                     path="/network_constraint_portfolio/covered_place_ids",
                     message=(
                         "A multi-network world must identify coverage across at "
@@ -310,18 +239,14 @@ def network_constraint_issues(
                     evidence={"covered_place_ids": distinct_places},
                 )
             )
-    unique = {
-        (issue.code, issue.topic_id, issue.network_id, issue.path): issue
-        for issue in issues
-    }
-    return tuple(unique[key] for key in sorted(unique))
+    return ordered(issues)
 
 
 def network_constraint_report(
     topic_rows: Sequence[Mapping[str, Any]],
     topic_graph: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
-    required_domains = _network_domains(topic_graph)
+    required_domains = contract_domains(topic_graph, "network_constraint_contract")
     rows = _network_rows(topic_rows, required_domains)
     payloads = {
         network_id: payload
@@ -378,20 +303,7 @@ def network_constraint_report(
     }
 
 
-def require_valid_network_constraints(
-    topic_rows: Sequence[Mapping[str, Any]],
-    topic_graph: Mapping[str, Any] | None,
-) -> dict[str, Any]:
-    issues = network_constraint_issues(topic_rows, topic_graph)
-    if issues:
-        raise NetworkConstraintCompilationError(issues)
-    return network_constraint_report(topic_rows, topic_graph)
-
-
 __all__ = [
-    "NetworkConstraintCompilationError",
-    "NetworkConstraintIssue",
     "network_constraint_issues",
     "network_constraint_report",
-    "require_valid_network_constraints",
 ]

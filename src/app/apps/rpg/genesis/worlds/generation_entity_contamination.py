@@ -5,7 +5,6 @@ import re
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping, Sequence
 from app.apps.rpg.genesis.forge.world_forge_play_blocks import BLOCK_ROLE
-from .graph_audit import GraphAuditError
 from .topic_graph import candidate as _candidate, mapping as _mapping, rows as _rows
 from app.apps.rpg.genesis.worlds.topic_graph import entity_aliases as _entity_aliases
 
@@ -176,13 +175,6 @@ class EntityIdentityContaminationIssue:
             "severity": "error",
             "blocking": True,
         }
-
-
-class EntityIdentityContaminationCompilationError(GraphAuditError):
-    code = "entity_identity_contamination_failed"
-    @classmethod
-    def render(cls, issue: Any) -> str:
-        return f"{issue.code}:{issue.topic_id}:{issue.entity_id}:{issue.path}:{issue.foreign_entity_id or issue.observed_pronoun}"
 
 
 def _normalise_name(value: Any) -> str:
@@ -580,20 +572,8 @@ def entity_identity_contamination_report(
     }
 
 
-def require_no_entity_identity_contamination(
-    topic_rows: Sequence[Mapping[str, Any]],
-    topic_graph: Mapping[str, Any] | None,
-) -> dict[str, Any]:
-    issues = entity_identity_contamination_issues(topic_rows, topic_graph)
-    if issues:
-        raise EntityIdentityContaminationCompilationError(issues)
-    return entity_identity_contamination_report(topic_rows, topic_graph)
-
-
 __all__ = [
-    "EntityIdentityContaminationCompilationError",
     "EntityIdentityContaminationIssue",
     "entity_identity_contamination_issues",
     "entity_identity_contamination_report",
-    "require_no_entity_identity_contamination",
 ]

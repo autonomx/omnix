@@ -36,9 +36,10 @@ class ProfileDossierIssue:
 
 class ProfileDossierCompilationError(GraphAuditError):
     code = "profile_dossier_integrity_failed"
+
     @classmethod
-    def render(cls, issue: Any) -> str:
-        return f"{issue.code}:{issue.domain_id}:{issue.entity_id}:{','.join(issue.missing_fields)}"
+    def render(cls, issue: Mapping[str, Any]) -> str:
+        return f"{issue['code']}:{issue['domain_id']}:{issue['entity_id']}:{','.join(issue['missing_fields'])}"
 
 
 def _profile(topic_graph: Mapping[str, Any] | None) -> dict[str, Any]:
@@ -221,21 +222,10 @@ def profile_dossier_report(
     }
 
 
-def require_profile_dossier_quality(
-    topic_rows: Sequence[Mapping[str, Any]],
-    topic_graph: Mapping[str, Any] | None,
-) -> dict[str, Any]:
-    issues = profile_dossier_issues(topic_rows, topic_graph)
-    if issues:
-        raise ProfileDossierCompilationError(issues)
-    return profile_dossier_report(topic_rows, topic_graph)
-
-
 __all__ = [
     "ProfileDossierCompilationError",
     "ProfileDossierIssue",
     "dossier_policy",
     "profile_dossier_issues",
     "profile_dossier_report",
-    "require_profile_dossier_quality",
 ]

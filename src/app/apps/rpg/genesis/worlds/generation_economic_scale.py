@@ -1,20 +1,17 @@
 """Representative economic scale and internal consistency certification."""
 from __future__ import annotations
 
-import re
-from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.genesis.forge.world_forge_economic_scale import (
     economic_scale_components,
 )
-from .graph_audit import GraphAuditError
+from .graph_audit import WorldIssue, ordered
+from .signature_contract import signature_payload
 from .topic_graph import fingerprint as _fingerprint, mapping as _mapping, rows as _rows
 from app.apps.rpg.foundation.safe_values import distinct_texts as _id_list
-from app.apps.rpg.foundation.safe_values import normalised_key as _normalise_category
 from app.apps.rpg.genesis.worlds.topic_graph import topic_entities as _all_entities
 
-_CATEGORY = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 _POPULATION_RANKS = {
     "dozens": 0,
     "hundreds": 1,
@@ -130,33 +127,6 @@ _MIN_COVERAGE_BY_REACH = {
 }
 
 
-@dataclass(frozen=True)
-class EconomicScaleIssue:
-    code: str
-    topic_id: str
-    entity_id: str
-    path: str
-    message: str
-    evidence: Mapping[str, Any]
-
-    def as_dict(self) -> dict[str, Any]:
-        return {
-            "code": self.code,
-            "topic_id": self.topic_id,
-            "entity_id": self.entity_id,
-            "path": self.path,
-            "message": self.message,
-            "evidence": dict(self.evidence),
-            "severity": "error",
-            "blocking": True,
-        }
-
-
-class EconomicScaleCompilationError(GraphAuditError):
-    code = "economic_scale_integrity_failed"
-    fields = ("code", "topic_id", "entity_id", "path")
-
-
 def _scale_contracts(
     topic_graph: Mapping[str, Any] | None,
 ) -> dict[str, dict[str, Any]]:
@@ -181,21 +151,7 @@ def _scale_contracts(
 
 
 def _signature_payload(value: Any) -> tuple[dict[str, str] | None, tuple[str, ...]]:
-    if not isinstance(value, Mapping):
-        return None, ("economic_scale_signature_must_be_object",)
-    row = dict(value)
-    payload: dict[str, str] = {}
-    issues: list[str] = []
-    for component in economic_scale_components():
-        normalised = _normalise_category(row.get(component))
-        if not normalised:
-            issues.append(f"economic_scale_component_required:{component}")
-            continue
-        if not _CATEGORY.fullmatch(normalised):
-            issues.append(f"economic_scale_component_invalid:{component}")
-            continue
-        payload[component] = normalised
-    return (payload if not issues else None), tuple(issues)
+    return signature_payload(value, "economic_scale", economic_scale_components())
 
 
 def _scale_rows(
@@ -217,11 +173,10 @@ def _rank_issue(
     path: str,
     message: str,
     evidence: Mapping[str, Any],
-) -> EconomicScaleIssue:
-    return EconomicScaleIssue(
+) -> WorldIssue:
+    return WorldIssue(
         code=code,
-        topic_id=topic_id,
-        entity_id=entity_id,
+        subject={"topic_id": topic_id, "entity_id": entity_id},
         path=path,
         message=message,
         evidence=evidence,
@@ -231,7 +186,7 @@ def _rank_issue(
 def economic_scale_issues(
     topic_rows: Sequence[Mapping[str, Any]],
     topic_graph: Mapping[str, Any] | None,
-) -> tuple[EconomicScaleIssue, ...]:
+) -> tuple[WorldIssue, ...]:
     contracts = _scale_contracts(topic_graph)
     entities = _all_entities(topic_rows)
     rows = _scale_rows(entities, contracts)
@@ -241,17 +196,16 @@ def economic_scale_issues(
         if str(entity.get("id") or "")
     }
     topics_present = {topic_id for topic_id, _index, _entity in rows}
-    issues: list[EconomicScaleIssue] = []
+    issues: list[WorldIssue] = []
     payloads: dict[str, dict[str, str]] = {}
     paths: dict[str, str] = {}
     topics: dict[str, str] = {}
     coverage_by_entity: dict[str, tuple[str, ...]] = {}
     for required_topic in sorted(set(contracts) - topics_present):
         issues.append(
-            EconomicScaleIssue(
+            WorldIssue(
                 code="economic_scale_domain_missing",
-                topic_id=required_topic,
-                entity_id="",
+                subject={"topic_id": required_topic, "entity_id": ""},
                 path=f"/{required_topic}",
                 message="A graph-contracted economic scale domain has no generated entities.",
                 evidence={},
@@ -268,10 +222,9 @@ def economic_scale_issues(
         coverage_by_entity[entity_id] = coverage_ids
         if coverage_field and not coverage_ids:
             issues.append(
-                EconomicScaleIssue(
+                WorldIssue(
                     code="economic_service_coverage_required",
-                    topic_id=topic_id,
-                    entity_id=entity_id,
+                    subject={"topic_id": topic_id, "entity_id": entity_id},
                     path=f"{path}/{coverage_field}",
                     message="Service-system scale must be grounded in canonical affected places.",
                     evidence={"coverage_field": coverage_field},
@@ -280,10 +233,9 @@ def economic_scale_issues(
         unknown_coverage = sorted(set(coverage_ids) - registry)
         if unknown_coverage:
             issues.append(
-                EconomicScaleIssue(
+                WorldIssue(
                     code="economic_service_coverage_unknown",
-                    topic_id=topic_id,
-                    entity_id=entity_id,
+                    subject={"topic_id": topic_id, "entity_id": entity_id},
                     path=f"{path}/{coverage_field}",
                     message="Every service coverage endpoint must resolve to canonical world identity.",
                     evidence={"unknown_coverage_ids": unknown_coverage},
@@ -292,10 +244,9 @@ def economic_scale_issues(
         signature = entity.get("economic_scale_signature")
         if signature is None:
             issues.append(
-                EconomicScaleIssue(
+                WorldIssue(
                     code="economic_scale_signature_required",
-                    topic_id=topic_id,
-                    entity_id=entity_id,
+                    subject={"topic_id": topic_id, "entity_id": entity_id},
                     path=f"{path}/economic_scale_signature",
                     message="Places and economy systems require representative scale bands.",
                     evidence={},
@@ -305,10 +256,9 @@ def economic_scale_issues(
         payload, signature_issues = _signature_payload(signature)
         for code in signature_issues:
             issues.append(
-                EconomicScaleIssue(
+                WorldIssue(
                     code=code,
-                    topic_id=topic_id,
-                    entity_id=entity_id,
+                    subject={"topic_id": topic_id, "entity_id": entity_id},
                     path=f"{path}/economic_scale_signature",
                     message="Economic scale signature does not satisfy the categorical contract.",
                     evidence={
@@ -326,10 +276,9 @@ def economic_scale_issues(
         expected_scope = str(contract.get("expected_scope") or "")
         if expected_scope and payload.get("scale_scope") != expected_scope:
             issues.append(
-                EconomicScaleIssue(
+                WorldIssue(
                     code="economic_scale_scope_mismatch",
-                    topic_id=topic_id,
-                    entity_id=entity_id,
+                    subject={"topic_id": topic_id, "entity_id": entity_id},
                     path=f"{path}/economic_scale_signature/scale_scope",
                     message="Economic scale scope must match the graph-owned domain role.",
                     evidence={
@@ -342,10 +291,9 @@ def economic_scale_issues(
             value = payload.get(component, "")
             if value not in allowed:
                 issues.append(
-                    EconomicScaleIssue(
+                    WorldIssue(
                         code="economic_scale_band_unknown",
-                        topic_id=topic_id,
-                        entity_id=entity_id,
+                        subject={"topic_id": topic_id, "entity_id": entity_id},
                         path=f"{path}/economic_scale_signature/{component}",
                         message="Economic scale comparisons require one of the contract's exact bands.",
                         evidence={"component": component, "value": value},
@@ -355,10 +303,9 @@ def economic_scale_issues(
             value = payload.get(component, "")
             if value in forbidden:
                 issues.append(
-                    EconomicScaleIssue(
+                    WorldIssue(
                         code="unbounded_economic_scale",
-                        topic_id=topic_id,
-                        entity_id=entity_id,
+                        subject={"topic_id": topic_id, "entity_id": entity_id},
                         path=f"{path}/economic_scale_signature/{component}",
                         message="Population, service reach, throughput, price and reserves must be bounded.",
                         evidence={"component": component, "value": value},
@@ -466,10 +413,9 @@ def economic_scale_issues(
             )
             if len(coverage_ids) < minimum_coverage:
                 issues.append(
-                    EconomicScaleIssue(
+                    WorldIssue(
                         code="economic_service_coverage_below_reach_band",
-                        topic_id=topic_id,
-                        entity_id=entity_id,
+                        subject={"topic_id": topic_id, "entity_id": entity_id},
                         path=f"{path}/{coverage_field}",
                         message="Canonical service coverage is too narrow for the declared reach band.",
                         evidence={
@@ -489,10 +435,9 @@ def economic_scale_issues(
                 continue
             first_id = sorted(entity_ids)[0]
             issues.append(
-                EconomicScaleIssue(
+                WorldIssue(
                     code="duplicate_economic_scale_signature",
-                    topic_id=topics.get(first_id, ""),
-                    entity_id=first_id,
+                    subject={"topic_id": topics.get(first_id, ""), "entity_id": first_id},
                     path=f"{paths[first_id]}/economic_scale_signature",
                     message="Multiple entities share the same complete economic scale signature.",
                     evidence={
@@ -511,10 +456,9 @@ def economic_scale_issues(
             )
             if len(values) < 2:
                 issues.append(
-                    EconomicScaleIssue(
+                    WorldIssue(
                         code="economic_scale_portfolio_too_uniform",
-                        topic_id="",
-                        entity_id="",
+                        subject={"topic_id": "", "entity_id": ""},
                         path=f"/economic_scale_portfolio/{component}",
                         message="The world requires more than one population, throughput, price and scarcity band.",
                         evidence={"component": component, "values": values},
@@ -523,10 +467,9 @@ def economic_scale_issues(
         scopes = {payload.get("scale_scope", "") for payload in payloads.values()}
         if set(contracts) >= {"places", "economy_law"} and scopes != _ALLOWED_SCOPES:
             issues.append(
-                EconomicScaleIssue(
+                WorldIssue(
                     code="economic_scale_scope_portfolio_incomplete",
-                    topic_id="",
-                    entity_id="",
+                    subject={"topic_id": "", "entity_id": ""},
                     path="/economic_scale_portfolio/scopes",
                     message="Scale certification requires both place populations and service systems.",
                     evidence={"scale_scopes": sorted(scopes)},
@@ -546,20 +489,15 @@ def economic_scale_issues(
         )
         if service_count >= 2 and len(service_coverage) < 2:
             issues.append(
-                EconomicScaleIssue(
+                WorldIssue(
                     code="economic_service_coverage_portfolio_too_narrow",
-                    topic_id="",
-                    entity_id="",
+                    subject={"topic_id": "", "entity_id": ""},
                     path="/economic_scale_portfolio/service_coverage",
                     message="Multiple service systems must not all represent the same single place.",
                     evidence={"affected_place_ids": sorted(service_coverage)},
                 )
             )
-    unique = {
-        (issue.code, issue.topic_id, issue.entity_id, issue.path): issue
-        for issue in issues
-    }
-    return tuple(unique[key] for key in sorted(unique))
+    return ordered(issues)
 
 
 def economic_scale_report(
@@ -614,20 +552,7 @@ def economic_scale_report(
     }
 
 
-def require_valid_economic_scale(
-    topic_rows: Sequence[Mapping[str, Any]],
-    topic_graph: Mapping[str, Any] | None,
-) -> dict[str, Any]:
-    issues = economic_scale_issues(topic_rows, topic_graph)
-    if issues:
-        raise EconomicScaleCompilationError(issues)
-    return economic_scale_report(topic_rows, topic_graph)
-
-
 __all__ = [
-    "EconomicScaleCompilationError",
-    "EconomicScaleIssue",
     "economic_scale_issues",
     "economic_scale_report",
-    "require_valid_economic_scale",
 ]

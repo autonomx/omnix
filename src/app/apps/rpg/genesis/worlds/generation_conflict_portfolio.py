@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
-from .graph_audit import GraphAuditError
 from .topic_graph import candidate as _candidate, mapping as _mapping, rows as _rows
 
 _DEFAULT_POLICY = {
@@ -89,11 +88,6 @@ class ConflictPortfolioIssue:
             "severity": "error",
             "blocking": True,
         }
-
-
-class ConflictPortfolioCompilationError(GraphAuditError):
-    code = "conflict_portfolio_integrity_failed"
-    fields = ("code", "anchor", "count", "entity_ratio:.4f")
 
 
 def _policy(topic_graph: Mapping[str, Any] | None) -> dict[str, Any]:
@@ -356,21 +350,9 @@ def conflict_portfolio_report(
     }
 
 
-def require_valid_conflict_portfolio(
-    topic_rows: Sequence[Mapping[str, Any]],
-    topic_graph: Mapping[str, Any] | None,
-) -> dict[str, Any]:
-    issues = conflict_portfolio_issues(topic_rows, topic_graph)
-    if issues:
-        raise ConflictPortfolioCompilationError(issues)
-    return conflict_portfolio_report(topic_rows, topic_graph)
-
-
 __all__ = [
     "ConflictAnchorOccurrence",
-    "ConflictPortfolioCompilationError",
     "ConflictPortfolioIssue",
     "conflict_portfolio_issues",
     "conflict_portfolio_report",
-    "require_valid_conflict_portfolio",
 ]

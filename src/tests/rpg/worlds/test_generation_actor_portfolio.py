@@ -246,7 +246,7 @@ def test_malformed_actor_signature_reports_missing_components() -> None:
 
     assert any(
         issue.code == "actor_incentive_component_required:scarce_need"
-        and issue.actor_id == "ent:actor:1"
+        and issue.subject["actor_id"] == "ent:actor:1"
         for issue in issues
     )
 
@@ -289,7 +289,7 @@ def test_actor_without_non_spatial_relationship_is_blocking() -> None:
 
     assert any(
         issue.code == "actor_without_meaningful_relationship"
-        and issue.actor_id == "ent:actor:1"
+        and issue.subject["actor_id"] == "ent:actor:1"
         for issue in issues
     )
 

@@ -327,7 +327,7 @@ def test_missing_controller_and_coverage_are_blocking() -> None:
     codes = {
         issue.code
         for issue in issues
-        if issue.network_id == "ent:network:1"
+        if issue.subject["network_id"] == "ent:network:1"
     }
     assert "network_controller_required" in codes
     assert "network_coverage_required" in codes
@@ -341,7 +341,7 @@ def test_malformed_signature_reports_missing_components() -> None:
 
     assert any(
         issue.code == "network_constraint_component_required:blind_spot"
-        and issue.network_id == "ent:network:1"
+        and issue.subject["network_id"] == "ent:network:1"
         for issue in issues
     )
 
@@ -356,7 +356,7 @@ def test_unbounded_surveillance_claim_is_blocking() -> None:
         issue
         for issue in issues
         if issue.code == "unbounded_network_constraint"
-        and issue.network_id == "ent:network:1"
+        and issue.subject["network_id"] == "ent:network:1"
     )
     assert issue.evidence == {"component": "blind_spot", "value": "none"}
 

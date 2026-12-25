@@ -371,7 +371,7 @@ def test_instant_travel_claim_is_blocking() -> None:
         issue
         for issue in issues
         if issue.code == "unbounded_spatial_route"
-        and issue.place_id == "ent:place:1"
+        and issue.subject["place_id"] == "ent:place:1"
     )
     assert issue.evidence == {
         "component": "travel_time_band",

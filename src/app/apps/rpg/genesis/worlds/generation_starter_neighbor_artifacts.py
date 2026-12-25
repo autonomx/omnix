@@ -1,7 +1,6 @@
 """Artifact-level certification for the neighbour map and deferred frontier queue."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.world.map_grid_contracts import with_grid_definition_hashes
@@ -12,25 +11,7 @@ from .starter_bubble import (
     build_starter_map_definitions,
     predictive_materialization_queue,
 )
-from .graph_audit import GraphAuditError
-
-
-@dataclass(frozen=True)
-class StarterNeighborArtifactIssue:
-    code: str
-    path: str
-    message: str
-    evidence: Mapping[str, Any]
-
-    def as_dict(self) -> dict[str, Any]:
-        return {
-            "code": self.code,
-            "path": self.path,
-            "message": self.message,
-            "evidence": dict(self.evidence),
-            "severity": "error",
-            "blocking": True,
-        }
+from .graph_audit import GraphAuditError, WorldIssue, ordered
 
 
 class StarterNeighborArtifactCompilationError(GraphAuditError):
@@ -49,7 +30,7 @@ def _open_portal(source: Any, target_map_id: str) -> bool:
 def _audit(
     topic_rows: Sequence[Mapping[str, Any]],
     topic_graph: Mapping[str, Any] | None,
-) -> tuple[dict[str, Any], tuple[StarterNeighborArtifactIssue, ...]]:
+) -> tuple[dict[str, Any], tuple[WorldIssue, ...]]:
     derived = derive_starter_bubble(topic_rows, topic_graph)
     enabled = bool(derived["contract_enabled"])
     empty = {
@@ -62,17 +43,17 @@ def _audit(
         return empty, ()
     plan = derived["plan"]
     if not isinstance(plan, StarterBubblePlan):
-        issue = StarterNeighborArtifactIssue(
+        issue = WorldIssue(
             "starter_neighbor_artifact_plan_unavailable",
             "/starter_neighbor_artifacts",
             "Neighbour artifacts require a valid starter topology plan.",
             {},
         )
         return empty, (issue,)
-    issues: list[StarterNeighborArtifactIssue] = []
+    issues: list[WorldIssue] = []
 
     def add(code: str, path: str, message: str, evidence: Mapping[str, Any]) -> None:
-        issues.append(StarterNeighborArtifactIssue(code, path, message, evidence))
+        issues.append(WorldIssue(code, path, message, evidence))
 
     definitions = build_starter_map_definitions(
         plan,
@@ -208,14 +189,14 @@ def _audit(
                 "queue_count": len(queue),
             },
         )
-    ordered = sorted(
+    by_priority = sorted(
         queue,
         key=lambda row: (
             -float(row.get("priority") or 0),
             str(row.get("location_id") or ""),
         ),
     )
-    if queue != ordered:
+    if queue != by_priority:
         add(
             "starter_frontier_artifact_queue_order_invalid",
             "/starter_neighbor_artifacts/predictive_queue",
@@ -254,8 +235,7 @@ def _audit(
         "deferred_location_ids": sorted(deferred_ids),
         "predictive_queue": queue,
     }
-    unique = {(row.code, row.path): row for row in issues}
-    return materialization, tuple(unique[key] for key in sorted(unique))
+    return materialization, ordered(issues)
 
 
 def starter_neighbor_artifact_report(
@@ -271,18 +251,7 @@ def starter_neighbor_artifact_report(
     }
 
 
-def require_valid_starter_neighbor_artifacts(
-    topic_rows: Sequence[Mapping[str, Any]],
-    topic_graph: Mapping[str, Any] | None,
-) -> None:
-    _materialization, issues = _audit(topic_rows, topic_graph)
-    if issues:
-        raise StarterNeighborArtifactCompilationError(issues)
-
-
 __all__ = [
     "StarterNeighborArtifactCompilationError",
-    "StarterNeighborArtifactIssue",
-    "require_valid_starter_neighbor_artifacts",
     "starter_neighbor_artifact_report",
 ]

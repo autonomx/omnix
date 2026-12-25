@@ -1,8 +1,7 @@
 """Depth-scaled spatial reachability and bounded travel certification."""
 from __future__ import annotations
 
-import re
-from dataclasses import dataclass
+from dataclasses import replace
 from typing import Any, Mapping, Sequence, cast
 
 from app.apps.rpg.genesis.forge.world_forge_spatial_routes import (
@@ -10,13 +9,12 @@ from app.apps.rpg.genesis.forge.world_forge_spatial_routes import (
     route_way_findings,
     spatial_route_components,
 )
-from .graph_audit import GraphAuditError
+from .graph_audit import GraphAuditError, WorldIssue, ordered
+from .signature_contract import contract_domains, signature_payload
 from .published_finds import is_hidden, own_roads
 from .topic_graph import candidate as _candidate, mapping as _mapping, rows as _rows
 from app.apps.rpg.foundation.safe_values import distinct_texts as _id_list
-from app.apps.rpg.foundation.safe_values import normalised_key as _normalise_category
 
-_CATEGORY = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 _FORBIDDEN_VALUES = {
     "travel_time_band": {
         "instant",
@@ -60,54 +58,9 @@ _DIVERSITY_COMPONENTS = (
 )
 
 
-@dataclass(frozen=True)
-class SpatialReachabilityIssue:
-    code: str
-    topic_id: str
-    place_id: str
-    path: str
-    message: str
-    evidence: Mapping[str, Any]
-
-    @property
-    def blocking(self) -> bool:
-        return self.code in _BLOCKING_CODES
-
-    def as_dict(self) -> dict[str, Any]:
-        return {
-            "code": self.code,
-            "topic_id": self.topic_id,
-            "place_id": self.place_id,
-            "path": self.path,
-            "message": self.message,
-            "evidence": dict(self.evidence),
-            "severity": "error" if self.blocking else "warning",
-            "blocking": self.blocking,
-        }
-
-
 class SpatialReachabilityCompilationError(GraphAuditError):
     code = "spatial_reachability_failed"
     fields = ("code", "topic_id", "place_id", "path")
-
-
-def _spatial_domains(topic_graph: Mapping[str, Any] | None) -> set[str]:
-    graph = _mapping(topic_graph)
-    domains: set[str] = set()
-    for node in _rows(graph.get("nodes")):
-        topic_id = str(node.get("topic_id") or "")
-        contract = _mapping(
-            _mapping(node.get("metadata")).get("spatial_route_contract")
-        )
-        if topic_id and bool(contract.get("required")):
-            domains.add(topic_id)
-    contract = _mapping(
-        _mapping(graph.get("metadata")).get("spatial_route_contract")
-    )
-    domains.update(
-        str(value) for value in contract.get("domain_ids") or () if str(value)
-    )
-    return domains
 
 
 def _graph_contract(topic_graph: Mapping[str, Any] | None) -> dict[str, Any]:
@@ -117,21 +70,7 @@ def _graph_contract(topic_graph: Mapping[str, Any] | None) -> dict[str, Any]:
 
 
 def _signature_payload(value: Any) -> tuple[dict[str, str] | None, tuple[str, ...]]:
-    if not isinstance(value, Mapping):
-        return None, ("travel_route_signature_must_be_object",)
-    row = dict(value)
-    payload: dict[str, str] = {}
-    issues: list[str] = []
-    for component in spatial_route_components():
-        normalised = _normalise_category(row.get(component))
-        if not normalised:
-            issues.append(f"travel_route_component_required:{component}")
-            continue
-        if not _CATEGORY.fullmatch(normalised):
-            issues.append(f"travel_route_component_invalid:{component}")
-            continue
-        payload[component] = normalised
-    return (payload if not issues else None), tuple(issues)
+    return signature_payload(value, "travel_route", spatial_route_components())
 
 
 def _place_rows(
@@ -181,8 +120,8 @@ def _connected_components(
 def spatial_reachability_issues(
     topic_rows: Sequence[Mapping[str, Any]],
     topic_graph: Mapping[str, Any] | None,
-) -> tuple[SpatialReachabilityIssue, ...]:
-    required_domains = _spatial_domains(topic_graph)
+) -> tuple[WorldIssue, ...]:
+    required_domains = contract_domains(topic_graph, "spatial_route_contract")
     rows = _place_rows(topic_rows, required_domains)
     place_ids = {
         str(place.get("id") or "")
@@ -190,7 +129,7 @@ def spatial_reachability_issues(
         if str(place.get("id") or "")
     }
     hidden = {str(place.get("id") or "") for _topic_id, _index, place in rows if is_hidden(place)}
-    issues: list[SpatialReachabilityIssue] = []
+    issues: list[WorldIssue] = []
     edges: set[tuple[str, str]] = set()
     signatures: dict[str, dict[str, str]] = {}
     for topic_id, index, place in rows:
@@ -203,10 +142,9 @@ def spatial_reachability_issues(
         valid_targets: list[str] = []
         if not connected_ids:
             issues.append(
-                SpatialReachabilityIssue(
+                WorldIssue(
                     code="place_connection_required",
-                    topic_id=topic_id,
-                    place_id=place_id,
+                    subject={"topic_id": topic_id, "place_id": place_id},
                     path=f"{path}/connected_place_ids",
                     message="Every contracted place requires at least one canonical route endpoint.",
                     evidence={"connected_place_ids": []},
@@ -215,10 +153,9 @@ def spatial_reachability_issues(
         for target_id in connected_ids:
             if target_id == place_id:
                 issues.append(
-                    SpatialReachabilityIssue(
+                    WorldIssue(
                         code="spatial_route_self_reference",
-                        topic_id=topic_id,
-                        place_id=place_id,
+                        subject={"topic_id": topic_id, "place_id": place_id},
                         path=f"{path}/connected_place_ids",
                         message="A place cannot use itself as a travel route endpoint.",
                         evidence={"target_place_id": target_id},
@@ -227,10 +164,9 @@ def spatial_reachability_issues(
                 continue
             if target_id not in place_ids:
                 issues.append(
-                    SpatialReachabilityIssue(
+                    WorldIssue(
                         code="spatial_route_target_unknown",
-                        topic_id=topic_id,
-                        place_id=place_id,
+                        subject={"topic_id": topic_id, "place_id": place_id},
                         path=f"{path}/connected_place_ids",
                         message="Travel route endpoints must resolve to canonical places.",
                         evidence={"target_place_id": target_id},
@@ -246,10 +182,9 @@ def spatial_reachability_issues(
             continue
         if signature is None:
             issues.append(
-                SpatialReachabilityIssue(
+                WorldIssue(
                     code="travel_route_signature_required",
-                    topic_id=topic_id,
-                    place_id=place_id,
+                    subject={"topic_id": topic_id, "place_id": place_id},
                     path=f"{path}/travel_route_signature",
                     message="Every contracted place requires bounded travel constraints.",
                     evidence={"valid_target_ids": sorted(valid_targets)},
@@ -259,10 +194,9 @@ def spatial_reachability_issues(
         payload, signature_issues = _signature_payload(signature)
         for code in signature_issues:
             issues.append(
-                SpatialReachabilityIssue(
+                WorldIssue(
                     code=code,
-                    topic_id=topic_id,
-                    place_id=place_id,
+                    subject={"topic_id": topic_id, "place_id": place_id},
                     path=f"{path}/travel_route_signature",
                     message="Travel route signature does not satisfy the categorical contract.",
                     evidence={
@@ -278,10 +212,9 @@ def spatial_reachability_issues(
             continue
         for code in route_way_findings(signature):  # its way and access agree with its access mode (phase 3)
             issues.append(
-                SpatialReachabilityIssue(
+                WorldIssue(
                     code=code,
-                    topic_id=topic_id,
-                    place_id=place_id,
+                    subject={"topic_id": topic_id, "place_id": place_id},
                     path=f"{path}/travel_route_signature",
                     message="A route's way and required access must agree with its access mode.",
                     evidence={"signature": dict(signature)},
@@ -292,10 +225,9 @@ def spatial_reachability_issues(
             value = payload.get(component, "")
             if value in forbidden_values:
                 issues.append(
-                    SpatialReachabilityIssue(
+                    WorldIssue(
                         code="unbounded_spatial_route",
-                        topic_id=topic_id,
-                        place_id=place_id,
+                        subject={"topic_id": topic_id, "place_id": place_id},
                         path=f"{path}/travel_route_signature/{component}",
                         message=(
                             "Routes must expose non-zero travel, bounded access, "
@@ -309,10 +241,9 @@ def spatial_reachability_issues(
         components = _connected_components(place_ids, edges)
         if len(components) != 1:
             issues.append(
-                SpatialReachabilityIssue(
+                WorldIssue(
                     code="spatial_graph_disconnected",
-                    topic_id="",
-                    place_id="",
+                    subject={"topic_id": "", "place_id": ""},
                     path="/spatial_route_portfolio/components",
                     message="All campaign places must be reachable through explicit routes.",
                     evidence={"components": [list(value) for value in components]},
@@ -326,10 +257,9 @@ def spatial_reachability_issues(
         )
         if len(edges) < required_routes:
             issues.append(
-                SpatialReachabilityIssue(
+                WorldIssue(
                     code="spatial_route_count_below_depth_floor",
-                    topic_id="",
-                    place_id="",
+                    subject={"topic_id": "", "place_id": ""},
                     path="/spatial_route_portfolio/routes",
                     message="The route graph is too sparse for the selected campaign depth.",
                     evidence={
@@ -351,27 +281,22 @@ def spatial_reachability_issues(
             )
             if len(values) < 2:
                 issues.append(
-                    SpatialReachabilityIssue(
+                    WorldIssue(
                         code="spatial_route_portfolio_too_uniform",
-                        topic_id="",
-                        place_id="",
+                        subject={"topic_id": "", "place_id": ""},
                         path=f"/spatial_route_portfolio/{component}",
                         message="Larger worlds require varied travel times, modes, blockers, and failures.",
                         evidence={"component": component, "values": values},
                     )
                 )
-    unique = {
-        (issue.code, issue.topic_id, issue.place_id, issue.path): issue
-        for issue in issues
-    }
-    return tuple(unique[key] for key in sorted(unique))
+    return tuple(replace(issue, blocking=issue.code in _BLOCKING_CODES) for issue in ordered(issues))
 
 
 def spatial_reachability_report(
     topic_rows: Sequence[Mapping[str, Any]],
     topic_graph: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
-    required_domains = _spatial_domains(topic_graph)
+    required_domains = contract_domains(topic_graph, "spatial_route_contract")
     rows = _place_rows(topic_rows, required_domains)
     place_ids = {
         str(place.get("id") or "")
@@ -432,20 +357,8 @@ def spatial_reachability_report(
     }
 
 
-def require_spatial_reachability(
-    topic_rows: Sequence[Mapping[str, Any]],
-    topic_graph: Mapping[str, Any] | None,
-) -> dict[str, Any]:
-    issues = [issue for issue in spatial_reachability_issues(topic_rows, topic_graph) if issue.blocking]
-    if issues:
-        raise SpatialReachabilityCompilationError(issues)
-    return spatial_reachability_report(topic_rows, topic_graph)
-
-
 __all__ = [
     "SpatialReachabilityCompilationError",
-    "SpatialReachabilityIssue",
-    "require_spatial_reachability",
     "spatial_reachability_issues",
     "spatial_reachability_report",
 ]

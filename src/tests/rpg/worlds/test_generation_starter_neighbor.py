@@ -5,9 +5,9 @@ import pytest
 from app.apps.rpg.genesis.worlds import generation_compilation, generation_starter_neighbor
 from app.apps.rpg.genesis.worlds.generation_starter_neighbor import (
     StarterNeighborCompilationError,
-    require_valid_starter_neighbor,
     starter_neighbor_report,
 )
+from app.apps.rpg.genesis.worlds.graph_audit import GraphAudit
 
 
 def _topic(topic_id: str, entities: list[dict]) -> dict:
@@ -99,7 +99,7 @@ def test_legacy_graph_without_release6_contract_is_skipped() -> None:
     graph = {"metadata": {}, "nodes": [{"topic_id": "places", "metadata": {"field_definitions": []}}]}
 
     report = starter_neighbor_report([], graph)
-    require_valid_starter_neighbor([], graph)
+    StarterNeighborCompilationError.check(starter_neighbor_report([], graph))
 
     assert report["passed"] is True
     assert report["checks"]["contract_enabled"] is False
@@ -117,9 +117,8 @@ def test_certified_compilation_fails_before_legacy_compiler(monkeypatch: pytest.
 
     monkeypatch.setattr(generation_compilation, "compile_world_generation_publication", legacy)
     monkeypatch.setattr(generation_compilation, "_reports", lambda values, graph: {"starter_neighbor": starter_neighbor_report(values, graph)})
-    monkeypatch.setattr(generation_compilation, "_graph_audits", lambda: (("starter_neighbor", starter_neighbor_report, require_valid_starter_neighbor),))
+    monkeypatch.setattr(generation_compilation, "_graph_audits", lambda: (GraphAudit("starter_neighbor", starter_neighbor_report, StarterNeighborCompilationError),))
     monkeypatch.setattr(generation_compilation, "require_unique_canon_identifiers", lambda _rows: None)
-    monkeypatch.setattr(generation_compilation, "require_resolved_objective_named_claims", lambda _rows: None)
 
     with pytest.raises(StarterNeighborCompilationError):
         generation_compilation.compile_world_generation_artifact(

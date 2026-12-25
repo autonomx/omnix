@@ -7,7 +7,7 @@ import pytest
 
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneEntity, SceneView
 from app.apps.rpg.session.turn.intent_lists import by_price, weapon_first
-from app.apps.rpg.session.turn.intent_quests import quest_managed, reported, with_matters
+from app.apps.rpg.session.turn.intent_quests import as_reported, quest_managed, with_matters
 
 LOG = {"quest_state": {"quests": [{"quest_id": "q:shift", "title": "The Empty Shift", "status": "active"},
                                   {"quest_id": "q:done", "title": "Old Debts", "status": "completed"}]}}
@@ -48,11 +48,11 @@ def test_a_word_to_the_fixer_of_a_job_that_is_done_reports_it() -> None:
     scene = SceneView((SceneEntity("npc:nell", "person", ("Nell",), here=True),
                        SceneEntity("broker:report:book|job:1", "broker", ("Report on The Name",), here=True)))
     told = IntentCandidate(family="talk", target_id="npc:nell", slots=ReadingSlots(topics=("broker:job:1",)))
-    found = reported(told, scene, log)
+    found = as_reported(told, scene, log)
     assert (found.family, found.target_id) == ("broker", "broker:report:book|job:1")
     for other in (replace(told, asks=True), replace(told, target_id="npc:static"), replace(told, slots=ReadingSlots())):
-        assert reported(other, scene, log) is other
-    assert reported(told, SceneView(scene.entities[:1]), log) is told  # the work itself isn't done
+        assert as_reported(other, scene, log) is other
+    assert as_reported(told, SceneView(scene.entities[:1]), log) is told  # the work itself isn't done
 
 
 def test_the_cheapest_of_what_is_sold_is_bought_unasked() -> None:

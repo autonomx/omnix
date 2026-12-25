@@ -5,7 +5,6 @@ import pytest
 from app.apps.rpg.genesis.worlds import generation_starter_neighbor_artifacts
 from app.apps.rpg.genesis.worlds.generation_starter_neighbor_artifacts import (
     StarterNeighborArtifactCompilationError,
-    require_valid_starter_neighbor_artifacts,
     starter_neighbor_artifact_report,
 )
 
@@ -108,7 +107,7 @@ def test_corrupt_neighbor_definition_hash_and_binding_are_blocking(
     assert "starter_neighbor_artifact_binding_invalid" in codes
     assert "starter_neighbor_artifact_hash_invalid" in codes
     with pytest.raises(StarterNeighborArtifactCompilationError):
-        require_valid_starter_neighbor_artifacts(_rows(), _graph())
+        StarterNeighborArtifactCompilationError.check(starter_neighbor_artifact_report(_rows(), _graph()))
 
 
 def test_frontier_cannot_materialize_in_launch_definitions(
@@ -165,7 +164,7 @@ def test_legacy_graph_without_release6_contract_is_skipped() -> None:
     }
 
     report = starter_neighbor_artifact_report([], graph)
-    require_valid_starter_neighbor_artifacts([], graph)
+    StarterNeighborArtifactCompilationError.check(starter_neighbor_artifact_report([], graph))
 
     assert report["passed"] is True
     assert report["materialization"]["contract_enabled"] is False

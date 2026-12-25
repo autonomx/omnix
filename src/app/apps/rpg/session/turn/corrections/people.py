@@ -43,8 +43,8 @@ def their_matters(line: Line) -> Readings:
 
 @correction("Nell, I found the name under the paint")
 def job_reported(line: Line) -> Readings:
-    """A word to a fixer of a job that only waits to be reported is the report of it (``intent_quests.reported``)."""
-    return [quests.reported(row, line.scene, line.simulation) for row in line.readings]
+    """A word to a fixer of a job that only waits to be reported is the report of it (``intent_quests.as_reported``)."""
+    return [quests.as_reported(row, line.scene, line.simulation) for row in line.readings]
 
 
 @correction("I eat with my mother at home", "party")

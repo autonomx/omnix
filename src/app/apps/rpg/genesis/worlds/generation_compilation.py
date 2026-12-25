@@ -2,63 +2,57 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import partial
 from typing import Any, Literal, Mapping, Sequence
 
 from .contracts import WorldRevisionDocument
-from .generation_actor_portfolio import actor_portfolio_report, require_valid_actor_portfolio
+from .generation_actor_portfolio import actor_portfolio_report
 from .generation_audit_stages import two_stage_audit_report
-from .generation_conflict_portfolio import conflict_portfolio_report, require_valid_conflict_portfolio
-from .generation_cross_topic_duplicates import cross_topic_duplicate_field_report, require_no_cross_topic_duplicate_fields
-from .generation_countervailing_powers import countervailing_power_report, require_valid_countervailing_powers
-from .generation_economic_scale import economic_scale_report, require_valid_economic_scale
-from .generation_entity_contamination import entity_identity_contamination_report, require_no_entity_identity_contamination
+from .generation_conflict_portfolio import conflict_portfolio_report
+from .generation_countervailing_powers import countervailing_power_report
+from .generation_cross_topic_duplicates import (
+    CrossTopicDuplicateFieldCompilationError,
+    cross_topic_duplicate_field_report,
+)
+from .generation_economic_scale import economic_scale_report
+from .generation_entity_contamination import entity_identity_contamination_report
 from .generation_exact_artifact import (
     PreparedWorldGenerationAudit,
     exact_artifact_binding_report,
     prepare_world_generation_audit_rows,
     require_exact_artifact_binding,
 )
-from .generation_extension_audits import extension_audits
 from .generation_finding_policy import finding_waiver_policy_report
-from .generation_local_markets import local_market_report, require_valid_local_markets
-from .generation_manifest_references import manifest_reference_report, require_manifest_reference_closure
-from .generation_mission_portfolio import mission_portfolio_report, require_valid_mission_portfolio
-from .generation_named_claims import objective_named_claim_report, require_resolved_objective_named_claims
-from .generation_naming_portfolio import naming_portfolio_report, require_valid_naming_portfolio
-from .generation_network_constraints import network_constraint_report, require_valid_network_constraints
-from .generation_ordinary_life import ordinary_life_report, require_valid_ordinary_life
-from .generation_profile_dossiers import profile_dossier_report, require_profile_dossier_quality
-from .generation_profile_references import profile_reference_report, require_valid_profile_references
+from .generation_information_locality import information_locality_report
+from .generation_local_markets import local_market_report
+from .generation_local_narrative import local_narrative_report
+from .generation_manifest_references import ManifestReferenceCompilationError, manifest_reference_report
+from .generation_mission_portfolio import mission_portfolio_report
+from .generation_named_claims import ObjectiveNamedClaimCompilationError, objective_named_claim_report
+from .generation_naming_portfolio import NamingPortfolioCompilationError, naming_portfolio_report
+from .generation_network_constraints import network_constraint_report
+from .generation_ordinary_life import ordinary_life_report
+from .generation_profile_dossiers import ProfileDossierCompilationError, profile_dossier_report
+from .generation_profile_references import ProfileReferenceCompilationError, profile_reference_report
 from .generation_publication import WorldGenerationPublication, compile_world_generation_publication
-from .generation_resource_dependencies import require_valid_resource_dependencies, resource_dependency_report
-from .generation_spatial_reachability import require_spatial_reachability, spatial_reachability_report
+from .generation_resource_dependencies import resource_dependency_report
+from .generation_route_effects import route_effect_report
+from .generation_spatial_reachability import SpatialReachabilityCompilationError, spatial_reachability_report
+from .generation_starter_bubble_release import StarterBubbleReleaseCompilationError, starter_bubble_release_report
+from .generation_starter_core_locations import StarterCoreLocationCompilationError, starter_core_location_report
+from .generation_starter_neighbor import StarterNeighborCompilationError, starter_neighbor_report
+from .generation_starter_neighbor_artifacts import (
+    StarterNeighborArtifactCompilationError,
+    starter_neighbor_artifact_report,
+)
+from .generation_starter_region import StarterRegionCompilationError, starter_region_report
+from .generation_starter_topology import StarterTopologyCompilationError, starter_topology_report
+from .generation_starting_market import starting_market_report
 from .generation_strict_integrity import require_unique_canon_identifiers, strict_integrity_report
 from .graph_audit import GraphAudit
 
 WorldGenerationCompilationMode = Literal["diagnostic_draft", "certified_release"]
 Report = Mapping[str, Any]
-
-# Audits of how a world reads that no game system plays (Q-308, owner 2026-12-11): the signature vocabularies, the
-# portfolios' variety and prose heuristics. Each still runs and is kept in the certification's ``advisory_audits``;
-# a failure is listed there and blocks nothing. The starting market's canonical vendor too: no system reads
-# ``vendor_inventory_item_ids``; a town's sellers are its population's, stocked from the world's items. References,
-# duplicates, the profile dossier, places reaching each other, the starting area and named claims stay blocking.
-ADVISORY_AUDITS = frozenset({
-    "actor_portfolio",
-    "conflict_portfolio",
-    "countervailing_powers",
-    "economic_scale",
-    "entity_identity_contamination",
-    "information_locality",
-    "local_markets",
-    "local_narrative",
-    "mission_portfolio",
-    "network_constraints",
-    "ordinary_life",
-    "resource_dependencies",
-    "route_effects",
-    "starting_market",
-})
 
 
 @dataclass(frozen=True)
@@ -110,42 +104,63 @@ def _review_rows(run: Mapping[str, Any], explicit: Sequence[Mapping[str, Any]] |
 
 
 def _graph_audits() -> tuple[GraphAudit, ...]:
-    """Resolve functions per call so tests can monkeypatch module-owned gates."""
+    """Every audit of a world, in the order a release is held to them. One without an error is advisory.
 
+    Advisory audits (Q-308, owner 2026-12-11) are of how a world reads that no game system plays: the signature
+    vocabularies, the portfolios' variety and prose heuristics. Each still runs and is kept in the certification's
+    ``advisory_audits``; a failure is listed there and blocks nothing. The starting market's canonical vendor too: no
+    system reads ``vendor_inventory_item_ids``; a town's sellers are its population's, stocked from the world's items.
+    References, duplicates, the profile dossier, places reaching each other, the starting area and named claims stay
+    blocking.
+    """
     return (
-        GraphAudit("profile_reference_integrity", profile_reference_report, require_valid_profile_references),
-        GraphAudit("profile_dossier_quality", profile_dossier_report, require_profile_dossier_quality),
-        GraphAudit("manifest_reference_closure", manifest_reference_report, require_manifest_reference_closure),
-        GraphAudit("cross_topic_duplicate_fields", cross_topic_duplicate_field_report, require_no_cross_topic_duplicate_fields),
-        GraphAudit("mission_portfolio", mission_portfolio_report, require_valid_mission_portfolio),
-        GraphAudit("entity_identity_contamination", entity_identity_contamination_report, require_no_entity_identity_contamination),
-        GraphAudit("naming_portfolio", naming_portfolio_report, require_valid_naming_portfolio),
-        GraphAudit("conflict_portfolio", conflict_portfolio_report, require_valid_conflict_portfolio),
-        GraphAudit("actor_portfolio", actor_portfolio_report, require_valid_actor_portfolio),
-        GraphAudit("network_constraints", network_constraint_report, require_valid_network_constraints),
-        GraphAudit("spatial_reachability", spatial_reachability_report, require_spatial_reachability),
-        GraphAudit("resource_dependencies", resource_dependency_report, require_valid_resource_dependencies),
-        GraphAudit("economic_scale", economic_scale_report, require_valid_economic_scale),
-        GraphAudit("ordinary_life", ordinary_life_report, require_valid_ordinary_life),
-        GraphAudit("countervailing_powers", countervailing_power_report, require_valid_countervailing_powers),
-        GraphAudit("local_markets", local_market_report, require_valid_local_markets),
-        *extension_audits(),
+        GraphAudit("profile_reference_integrity", profile_reference_report, ProfileReferenceCompilationError),
+        GraphAudit("profile_dossier_quality", profile_dossier_report, ProfileDossierCompilationError),
+        GraphAudit("manifest_reference_closure", manifest_reference_report, ManifestReferenceCompilationError,
+                   certified_report=partial(manifest_reference_report, require_binding=True)),
+        GraphAudit("cross_topic_duplicate_fields", cross_topic_duplicate_field_report, CrossTopicDuplicateFieldCompilationError),
+        GraphAudit("mission_portfolio", mission_portfolio_report),
+        GraphAudit("entity_identity_contamination", entity_identity_contamination_report),
+        GraphAudit("naming_portfolio", naming_portfolio_report, NamingPortfolioCompilationError),
+        GraphAudit("conflict_portfolio", conflict_portfolio_report),
+        GraphAudit("actor_portfolio", actor_portfolio_report),
+        GraphAudit("network_constraints", network_constraint_report),
+        GraphAudit("spatial_reachability", spatial_reachability_report, SpatialReachabilityCompilationError),
+        GraphAudit("resource_dependencies", resource_dependency_report),
+        GraphAudit("economic_scale", economic_scale_report),
+        GraphAudit("ordinary_life", ordinary_life_report),
+        GraphAudit("countervailing_powers", countervailing_power_report),
+        GraphAudit("local_markets", local_market_report),
+        GraphAudit("route_effects", route_effect_report),
+        GraphAudit("information_locality", information_locality_report),
+        GraphAudit("local_narrative", local_narrative_report),
+        GraphAudit("starting_market", starting_market_report),
+        GraphAudit("starter_topology", starter_topology_report, StarterTopologyCompilationError),
+        GraphAudit("starter_region", starter_region_report, StarterRegionCompilationError),
+        GraphAudit("starter_core_locations", starter_core_location_report, StarterCoreLocationCompilationError),
+        GraphAudit("starter_neighbor", starter_neighbor_report, StarterNeighborCompilationError),
+        GraphAudit("starter_neighbor_artifacts", starter_neighbor_artifact_report, StarterNeighborArtifactCompilationError),
+        GraphAudit("starter_bubble_release", starter_bubble_release_report, StarterBubbleReleaseCompilationError),
     )
 
 
+ADVISORY_AUDITS = frozenset(audit.name for audit in _graph_audits() if audit.error is None)
+
+
 def _reports(topic_rows: list[Mapping[str, Any]], graph: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
-    values = {name: report(topic_rows, graph) for name, report, _require in _graph_audits()}
+    values = {audit.name: audit.report(topic_rows, graph) for audit in _graph_audits()}
     values["strict_integrity"] = strict_integrity_report(topic_rows)
     values["objective_named_claims"] = objective_named_claim_report(topic_rows)
     return values
 
 
-def _require_certified(topic_rows: list[Mapping[str, Any]], graph: Mapping[str, Any]) -> None:
+def _require_certified(topic_rows: list[Mapping[str, Any]], graph: Mapping[str, Any],
+                       reports: Mapping[str, Report]) -> None:
+    """Raise at the first thing a release may not have. ``reports`` are the ones already computed for these rows."""
     require_unique_canon_identifiers(topic_rows)
-    for name, _report, require in _graph_audits():
-        if name not in ADVISORY_AUDITS:
-            require(topic_rows, graph)
-    require_resolved_objective_named_claims(topic_rows)
+    for audit in _graph_audits():
+        audit.require(topic_rows, graph, reports.get(audit.name))
+    ObjectiveNamedClaimCompilationError.check(reports["objective_named_claims"])
 
 
 def _advisory_report(reports: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
@@ -251,7 +266,7 @@ def compile_world_generation_artifact(
     advisory = _split_advisory(reports)
     finding_policy = finding_waiver_policy_report(_review_rows(run, review_results))
     if mode == "certified_release":
-        _require_certified(topic_rows, graph)
+        _require_certified(topic_rows, graph, reports)
     prepared, publication_rows, publication_graph, preparation_error = _prepare_exact_input(
         mode=mode,
         run=run,
@@ -263,7 +278,7 @@ def compile_world_generation_artifact(
         post_reports = _reports(publication_rows, publication_graph)
         reports["post_normalisation_audits"] = _post_normalisation_report(post_reports)
         if mode == "certified_release":
-            _require_certified(publication_rows, publication_graph)
+            _require_certified(publication_rows, publication_graph, post_reports)
     publication = compile_world_generation_publication(
         run=run,
         world=world,

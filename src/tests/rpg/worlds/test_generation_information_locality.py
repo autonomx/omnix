@@ -19,6 +19,7 @@ from app.apps.rpg.genesis.worlds.generation_information_locality import (
 from app.apps.rpg.genesis.worlds.generation_publication_transaction import (
     publication_transaction_report,
 )
+from app.apps.rpg.genesis.worlds.graph_audit import GraphAudit
 
 
 def _graph() -> dict:
@@ -218,25 +219,16 @@ def test_certified_compilation_does_not_block_on_this_advisory_audit(
     monkeypatch.setattr(
         generation_compilation,
         "_graph_audits",
-        lambda: ((
-            "information_locality",
-            information_locality_report,
-            generation_compilation.extension_audits()[1][2],
-        ),),
+        lambda: (GraphAudit("information_locality", information_locality_report),),
     )
     monkeypatch.setattr(
         generation_compilation,
         "require_unique_canon_identifiers",
         lambda _rows: None,
     )
-    monkeypatch.setattr(
-        generation_compilation,
-        "require_resolved_objective_named_claims",
-        lambda _rows: None,
-    )
 
     # Q-308: advisory, so the certified gate passes it; its report is kept under advisory_audits.
-    generation_compilation._require_certified(rows, _graph())
+    generation_compilation._require_certified(rows, _graph(), {"objective_named_claims": {"passed": True}})
     assert called is False
 
 

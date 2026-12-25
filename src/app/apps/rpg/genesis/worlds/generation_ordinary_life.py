@@ -1,28 +1,19 @@
 """Ordinary-life cultural coverage certification for assembled worlds."""
 from __future__ import annotations
 
-import re
-from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.genesis.forge.world_forge_ordinary_life import ordinary_life_components
-from .graph_audit import GraphAuditError
+from .graph_audit import WorldIssue, ordered
+from .signature_contract import contract_domains, signature_payload
 from .topic_graph import (
     fingerprint as _fingerprint,
 )
 from .topic_graph import (
-    mapping as _mapping,
-)
-from .topic_graph import (
-    rows as _rows,
-)
-from .topic_graph import (
     topic_entities as _entities,
 )
-from app.apps.rpg.foundation.safe_values import normalised_key as _normalise
 
 _DIVERSITY_COMPONENTS = ("food_staple", "work_pattern", "leisure_practice", "care_practice")
-_CATEGORY = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 _ABSTRACT_ONLY = {
     "class_only", "corporate_only", "faction_only", "ideology_only", "military_only",
     "professional_only", "religion_only", "status_only", "universal", "unknown",
@@ -30,73 +21,20 @@ _ABSTRACT_ONLY = {
 }
 
 
-@dataclass(frozen=True)
-class OrdinaryLifeIssue:
-    code: str
-    culture_id: str
-    path: str
-    message: str
-    evidence: Mapping[str, Any]
-
-    def as_dict(self) -> dict[str, Any]:
-        return {
-            "code": self.code,
-            "culture_id": self.culture_id,
-            "path": self.path,
-            "message": self.message,
-            "evidence": dict(self.evidence),
-            "severity": "error",
-            "blocking": True,
-        }
-
-
-class OrdinaryLifeCompilationError(GraphAuditError):
-    code = "ordinary_life_integrity_failed"
-    fields = ("code", "culture_id", "path")
-
-
-def _domains(topic_graph: Mapping[str, Any] | None) -> set[str]:
-    graph = _mapping(topic_graph)
-    values = {
-        str(value)
-        for value in _mapping(_mapping(graph.get("metadata")).get("ordinary_life_contract")).get("domain_ids") or ()
-        if str(value)
-    }
-    for node in _rows(graph.get("nodes")):
-        if _mapping(_mapping(node.get("metadata")).get("ordinary_life_contract")).get("required"):
-            values.add(str(node.get("topic_id") or ""))
-    values.discard("")
-    return values
-
-
 def _payload(value: Any) -> tuple[dict[str, str] | None, tuple[str, ...]]:
-    if not isinstance(value, Mapping):
-        return None, ("ordinary_life_signature_must_be_object",)
-    payload: dict[str, str] = {}
-    issues: list[str] = []
-    for component in ordinary_life_components():
-        normalised = _normalise(value.get(component))
-        if not normalised:
-            issues.append(f"ordinary_life_component_required:{component}")
-        elif not _CATEGORY.fullmatch(normalised):
-            issues.append(f"ordinary_life_component_invalid:{component}")
-        elif normalised in _ABSTRACT_ONLY:
-            issues.append(f"ordinary_life_component_abstract_only:{component}")
-        else:
-            payload[component] = normalised
-    return (payload if not issues else None), tuple(issues)
+    return signature_payload(value, "ordinary_life", ordinary_life_components(), refused=_ABSTRACT_ONLY, refused_as="abstract_only")
 
 
 def ordinary_life_issues(
     topic_rows: Sequence[Mapping[str, Any]],
     topic_graph: Mapping[str, Any] | None,
-) -> tuple[OrdinaryLifeIssue, ...]:
-    domains = _domains(topic_graph)
+) -> tuple[WorldIssue, ...]:
+    domains = contract_domains(topic_graph, "ordinary_life_contract")
     entities = _entities(topic_rows)
     registry = {str(entity.get("id") or ""): topic_id for topic_id, _index, entity in entities if str(entity.get("id") or "")}
     place_ids = {entity_id for entity_id, topic_id in registry.items() if topic_id == "places"}
     cultures = [(topic_id, index, entity) for topic_id, index, entity in entities if topic_id in domains or "ordinary_life_signature" in entity]
-    issues: list[OrdinaryLifeIssue] = []
+    issues: list[WorldIssue] = []
     payloads: dict[str, dict[str, str]] = {}
     paths: dict[str, str] = {}
     for topic_id, index, culture in cultures:
@@ -106,17 +44,17 @@ def ordinary_life_issues(
         raw_places = culture.get("ordinary_life_place_ids")
         places = tuple(str(value).strip() for value in raw_places if str(value).strip()) if isinstance(raw_places, Sequence) and not isinstance(raw_places, (str, bytes)) else ()
         if not places:
-            issues.append(OrdinaryLifeIssue("ordinary_life_place_grounding_required", culture_id, f"/{topic_id}/entities/{index}/ordinary_life_place_ids", "Cultures require at least one canonical place where ordinary life is practised.", {"topic_id": topic_id}))
+            issues.append(WorldIssue("ordinary_life_place_grounding_required", f"/{topic_id}/entities/{index}/ordinary_life_place_ids", "Cultures require at least one canonical place where ordinary life is practised.", {"topic_id": topic_id}, {"culture_id": culture_id}))
         unknown = sorted(set(places) - place_ids)
         if unknown:
-            issues.append(OrdinaryLifeIssue("ordinary_life_place_reference_invalid", culture_id, f"/{topic_id}/entities/{index}/ordinary_life_place_ids", "Ordinary-life place references must resolve to canonical places.", {"unknown_place_ids": unknown}))
+            issues.append(WorldIssue("ordinary_life_place_reference_invalid", f"/{topic_id}/entities/{index}/ordinary_life_place_ids", "Ordinary-life place references must resolve to canonical places.", {"unknown_place_ids": unknown}, {"culture_id": culture_id}))
         signature = culture.get("ordinary_life_signature")
         if signature is None:
-            issues.append(OrdinaryLifeIssue("ordinary_life_signature_required", culture_id, signature_path, "Cultures require a structured ordinary-life signature.", {"topic_id": topic_id}))
+            issues.append(WorldIssue("ordinary_life_signature_required", signature_path, "Cultures require a structured ordinary-life signature.", {"topic_id": topic_id}, {"culture_id": culture_id}))
             continue
         payload, signature_issues = _payload(signature)
         for code in signature_issues:
-            issues.append(OrdinaryLifeIssue(code, culture_id, signature_path, "Ordinary-life signature does not satisfy the categorical contract.", {"signature": dict(signature) if isinstance(signature, Mapping) else signature}))
+            issues.append(WorldIssue(code, signature_path, "Ordinary-life signature does not satisfy the categorical contract.", {"signature": dict(signature) if isinstance(signature, Mapping) else signature}, {"culture_id": culture_id}))
         if payload is not None:
             payloads[culture_id] = payload
     if len(cultures) >= 3:
@@ -125,20 +63,19 @@ def ordinary_life_issues(
             by_signature.setdefault(_fingerprint(payload), []).append(culture_id)
         for fingerprint, repeated in sorted(by_signature.items()):
             if len(repeated) > 1:
-                issues.append(OrdinaryLifeIssue("duplicate_ordinary_life_signature", repeated[0], paths.get(repeated[0], ""), "Multiple cultures share the same complete ordinary-life template.", {"fingerprint": fingerprint, "culture_ids": sorted(repeated)}))
+                issues.append(WorldIssue("duplicate_ordinary_life_signature", paths.get(repeated[0], ""), "Multiple cultures share the same complete ordinary-life template.", {"fingerprint": fingerprint, "culture_ids": sorted(repeated)}, {"culture_id": repeated[0]}))
         for component in _DIVERSITY_COMPONENTS:
             values = sorted({payload.get(component, "") for payload in payloads.values() if payload.get(component)})
             if len(values) < 2:
-                issues.append(OrdinaryLifeIssue("ordinary_life_component_uniform", "", f"/ordinary_life/{component}", "Food, work, leisure, and care practices require portfolio diversity.", {"component": component, "values": values, "culture_count": len(cultures)}))
-    unique = {(row.code, row.culture_id, row.path): row for row in issues}
-    return tuple(unique[key] for key in sorted(unique))
+                issues.append(WorldIssue("ordinary_life_component_uniform", f"/ordinary_life/{component}", "Food, work, leisure, and care practices require portfolio diversity.", {"component": component, "values": values, "culture_count": len(cultures)}, {"culture_id": ""}))
+    return ordered(issues)
 
 
 def ordinary_life_report(
     topic_rows: Sequence[Mapping[str, Any]],
     topic_graph: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
-    domains = _domains(topic_graph)
+    domains = contract_domains(topic_graph, "ordinary_life_contract")
     cultures = [entity for topic_id, _index, entity in _entities(topic_rows) if topic_id in domains or "ordinary_life_signature" in entity]
     issues = ordinary_life_issues(topic_rows, topic_graph)
     signatures = [entity.get("ordinary_life_signature") for entity in cultures if isinstance(entity.get("ordinary_life_signature"), Mapping)]
@@ -155,19 +92,7 @@ def ordinary_life_report(
     }
 
 
-def require_valid_ordinary_life(
-    topic_rows: Sequence[Mapping[str, Any]],
-    topic_graph: Mapping[str, Any] | None,
-) -> None:
-    issues = ordinary_life_issues(topic_rows, topic_graph)
-    if issues:
-        raise OrdinaryLifeCompilationError(issues)
-
-
 __all__ = [
-    "OrdinaryLifeCompilationError",
-    "OrdinaryLifeIssue",
     "ordinary_life_issues",
     "ordinary_life_report",
-    "require_valid_ordinary_life",
 ]

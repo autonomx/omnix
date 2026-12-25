@@ -16,6 +16,7 @@ from app.apps.rpg.genesis.worlds.generation_ordinary_life import (
     ordinary_life_report,
 )
 from app.apps.rpg.genesis.worlds.generation_publication_transaction import publication_transaction_report
+from app.apps.rpg.genesis.worlds.graph_audit import GraphAudit
 
 
 def _graph() -> dict:
@@ -173,13 +174,12 @@ def test_certified_compilation_does_not_block_on_this_advisory_audit(monkeypatch
     monkeypatch.setattr(
         generation_compilation,
         "_graph_audits",
-        lambda: (("ordinary_life", ordinary_life_report, generation_compilation.require_valid_ordinary_life),),
+        lambda: (GraphAudit("ordinary_life", ordinary_life_report),),
     )
     monkeypatch.setattr(generation_compilation, "require_unique_canon_identifiers", lambda _rows: None)
-    monkeypatch.setattr(generation_compilation, "require_resolved_objective_named_claims", lambda _rows: None)
 
     # Q-308: advisory, so the certified gate passes it; its report is kept under advisory_audits.
-    generation_compilation._require_certified(rows, graph)
+    generation_compilation._require_certified(rows, graph, {"objective_named_claims": {"passed": True}})
     assert called is False
 
 

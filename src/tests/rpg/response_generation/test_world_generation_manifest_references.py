@@ -252,7 +252,7 @@ def test_certified_compilation_fails_before_legacy_compiler_on_open_reference(
 
     assert called is False
     assert any(
-        issue.code == "unresolved_canonical_entity_reference"
+        issue["code"] == "unresolved_canonical_entity_reference"
         for issue in exc_info.value.issues
     )
 

@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
-from .graph_audit import GraphAuditError
 from .topic_graph import candidate as _candidate, fingerprint as _fingerprint, mapping as _mapping, rows as _rows
 
 _SIGNATURE_COMPONENTS = (
@@ -61,11 +60,6 @@ class MissionPortfolioIssue:
             "severity": "error",
             "blocking": True,
         }
-
-
-class MissionPortfolioCompilationError(GraphAuditError):
-    code = "mission_portfolio_integrity_failed"
-    fields = ("code", "topic_id", "item_id", "fingerprint")
 
 
 def _mission_domains(topic_graph: Mapping[str, Any] | None) -> set[str]:
@@ -297,21 +291,9 @@ def mission_portfolio_report(
     }
 
 
-def require_valid_mission_portfolio(
-    topic_rows: Sequence[Mapping[str, Any]],
-    topic_graph: Mapping[str, Any] | None,
-) -> dict[str, Any]:
-    issues = mission_portfolio_issues(topic_rows, topic_graph)
-    if issues:
-        raise MissionPortfolioCompilationError(issues)
-    return mission_portfolio_report(topic_rows, topic_graph)
-
-
 __all__ = [
-    "MissionPortfolioCompilationError",
     "MissionPortfolioIssue",
     "MissionSignatureOccurrence",
     "mission_portfolio_issues",
     "mission_portfolio_report",
-    "require_valid_mission_portfolio",
 ]

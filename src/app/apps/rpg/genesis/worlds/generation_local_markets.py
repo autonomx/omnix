@@ -1,102 +1,55 @@
 """Place-local market certification for assembled worlds."""
 from __future__ import annotations
 
-import hashlib
-import json
-import re
-from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.genesis.forge.world_forge_local_markets import local_market_components
-from .graph_audit import GraphAuditError
-from .topic_graph import mapping as _map, rows as _rows, topic_entities as _entities
+from .graph_audit import WorldIssue, ordered
+from .signature_contract import field_domains, signature_payload
+from .topic_graph import fingerprint as _fingerprint, mapping as _map, topic_entities as _entities
 from app.apps.rpg.foundation.safe_values import normalised_key as _normalise
 
 _DIVERSITY = ("supply_reliability", "price_level", "shock_sensitivity")
-_CATEGORY = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 _ABSOLUTES = {"global", "universal", "unlimited", "instant", "static", "none", "unknown", "placeholder"}
 
 
-@dataclass(frozen=True)
-class LocalMarketIssue:
-    code: str
-    place_id: str
-    path: str
-    message: str
-    evidence: Mapping[str, Any]
-
-    def as_dict(self) -> dict[str, Any]:
-        return {"code": self.code, "place_id": self.place_id, "path": self.path, "message": self.message, "evidence": dict(self.evidence), "severity": "error", "blocking": True}
-
-
-class LocalMarketCompilationError(GraphAuditError):
-    code = "local_market_integrity_failed"
-    fields = ("code", "place_id", "path")
-
-
-def _domains(graph: Mapping[str, Any] | None) -> set[str]:
-    value = _map(graph); domains = set()
-    for node in _rows(value.get("nodes")):
-        metadata = _map(node.get("metadata")); fields = {str(row.get("field_id") or "") for row in _rows(metadata.get("field_definitions"))}
-        if "local_market_signature" in fields:
-            domains.add(str(node.get("topic_id") or ""))
-    domains.discard(""); return domains
-
-
 def _payload(value: Any) -> tuple[dict[str, str] | None, tuple[str, ...]]:
-    if not isinstance(value, Mapping): return None, ("local_market_signature_must_be_object",)
-    payload = {}; issues = []
-    for component in local_market_components():
-        rendered = _normalise(value.get(component))
-        if not rendered: issues.append(f"local_market_component_required:{component}")
-        elif not _CATEGORY.fullmatch(rendered): issues.append(f"local_market_component_invalid:{component}")
-        elif rendered in _ABSOLUTES: issues.append(f"local_market_component_unbounded:{component}")
-        else: payload[component] = rendered
-    return (payload if not issues else None), tuple(issues)
+    return signature_payload(value, "local_market", local_market_components(), refused=_ABSOLUTES)
 
 
-def _fingerprint(value: Mapping[str, Any]) -> str:
-    return "sha256:" + hashlib.sha256(json.dumps(dict(value), sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-
-
-def local_market_issues(topic_rows: Sequence[Mapping[str, Any]], topic_graph: Mapping[str, Any] | None) -> tuple[LocalMarketIssue, ...]:
-    domains = _domains(topic_graph); places = [(topic, index, row) for topic, index, row in _entities(topic_rows) if topic in domains or "local_market_signature" in row]
+def local_market_issues(topic_rows: Sequence[Mapping[str, Any]], topic_graph: Mapping[str, Any] | None) -> tuple[WorldIssue, ...]:
+    domains = field_domains(topic_graph, "local_market_signature"); places = [(topic, index, row) for topic, index, row in _entities(topic_rows) if topic in domains or "local_market_signature" in row]
     issues = []; payloads = {}; paths = {}
     for topic_id, index, place in places:
         place_id = str(place.get("id") or f"{topic_id}:place:{index + 1}"); path = f"/{topic_id}/entities/{index}/local_market_signature"; paths[place_id] = path
         signature = place.get("local_market_signature")
         if signature is None:
-            issues.append(LocalMarketIssue("local_market_signature_required", place_id, path, "Every generated place requires a bounded local market state.", {})); continue
+            issues.append(WorldIssue("local_market_signature_required", path, "Every generated place requires a bounded local market state.", {}, {"place_id": place_id})); continue
         payload, codes = _payload(signature)
         for code in codes:
-            issues.append(LocalMarketIssue(code, place_id, path, "Local market signature violates the categorical contract.", {"signature": dict(signature) if isinstance(signature, Mapping) else signature}))
+            issues.append(WorldIssue(code, path, "Local market signature violates the categorical contract.", {"signature": dict(signature) if isinstance(signature, Mapping) else signature}, {"place_id": place_id}))
         if payload is None: continue
         payloads[place_id] = payload
         scale = _map(place.get("economic_scale_signature")); scarcity = _normalise(scale.get("scarcity_level"))
         if scarcity in {"scarce", "critical"} and payload.get("supply_reliability") == "robust":
-            issues.append(LocalMarketIssue("local_market_supply_conflicts_with_scarcity", place_id, path, "Scarce places cannot claim robust local supply.", {"scarcity_level": scarcity, "supply_reliability": "robust"}))
+            issues.append(WorldIssue("local_market_supply_conflicts_with_scarcity", path, "Scarce places cannot claim robust local supply.", {"scarcity_level": scarcity, "supply_reliability": "robust"}, {"place_id": place_id}))
         if scarcity == "critical" and payload.get("price_level") in {"discounted", "stable"}:
-            issues.append(LocalMarketIssue("local_market_price_conflicts_with_scarcity", place_id, path, "Critical scarcity requires elevated, volatile, crisis, or barter pricing.", {"scarcity_level": scarcity, "price_level": payload.get("price_level")}))
+            issues.append(WorldIssue("local_market_price_conflicts_with_scarcity", path, "Critical scarcity requires elevated, volatile, crisis, or barter pricing.", {"scarcity_level": scarcity, "price_level": payload.get("price_level")}, {"place_id": place_id}))
     if len(places) >= 4:
         by_signature: dict[Any, Any] = {}
         for place_id, payload in payloads.items(): by_signature.setdefault(_fingerprint(payload), []).append(place_id)
         for fingerprint, repeated in sorted(by_signature.items()):
-            if len(repeated) > 1: issues.append(LocalMarketIssue("duplicate_local_market_signature", repeated[0], paths[repeated[0]], "Multiple places share the same complete local market state.", {"fingerprint": fingerprint, "place_ids": sorted(repeated)}))
+            if len(repeated) > 1: issues.append(WorldIssue("duplicate_local_market_signature", paths[repeated[0]], "Multiple places share the same complete local market state.", {"fingerprint": fingerprint, "place_ids": sorted(repeated)}, {"place_id": repeated[0]}))
         for component in _DIVERSITY:
             values = sorted({payload.get(component, "") for payload in payloads.values() if payload.get(component)})
-            if len(values) < 2: issues.append(LocalMarketIssue("local_market_component_uniform", "", f"/local_markets/{component}", "Place markets require distinct supply, price, and shock conditions.", {"component": component, "values": values}))
-    unique = {(row.code, row.place_id, row.path): row for row in issues}; return tuple(unique[key] for key in sorted(unique))
+            if len(values) < 2: issues.append(WorldIssue("local_market_component_uniform", f"/local_markets/{component}", "Place markets require distinct supply, price, and shock conditions.", {"component": component, "values": values}, {"place_id": ""}))
+    return ordered(issues)
 
 
 def local_market_report(topic_rows: Sequence[Mapping[str, Any]], topic_graph: Mapping[str, Any] | None) -> dict[str, Any]:
-    domains = _domains(topic_graph); places = [row for topic, _index, row in _entities(topic_rows) if topic in domains or "local_market_signature" in row]
+    domains = field_domains(topic_graph, "local_market_signature"); places = [row for topic, _index, row in _entities(topic_rows) if topic in domains or "local_market_signature" in row]
     issues = local_market_issues(topic_rows, topic_graph); valid = [payload for row in places if (payload := _payload(row.get("local_market_signature"))[0]) is not None]
     return {"schema_version": "rpg_world_local_market_report_v1", "passed": not issues, "issues": [row.as_dict() for row in issues], "checks": {"contract_domain_ids": sorted(domains), "place_count": len(places), "valid_signature_count": len(valid), "unique_signature_count": len({_fingerprint(row) for row in valid})}}
 
 
-def require_valid_local_markets(topic_rows: Sequence[Mapping[str, Any]], topic_graph: Mapping[str, Any] | None) -> None:
-    issues = local_market_issues(topic_rows, topic_graph)
-    if issues: raise LocalMarketCompilationError(issues)
-
-
-__all__ = ["LocalMarketCompilationError", "LocalMarketIssue", "local_market_issues", "local_market_report", "require_valid_local_markets"]
+__all__ = ["local_market_issues", "local_market_report"]

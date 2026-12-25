@@ -9,9 +9,9 @@ from app.apps.rpg.genesis.forge.world_forge_profile_graph import build_profile_l
 from app.apps.rpg.genesis.worlds import generation_compilation
 from app.apps.rpg.genesis.worlds.generation_publication_transaction import publication_transaction_report
 from app.apps.rpg.genesis.worlds.generation_starting_market import (
-    require_valid_starting_market,
     starting_market_report,
 )
+from app.apps.rpg.genesis.worlds.graph_audit import GraphAudit
 
 
 def _topic(topic_id: str, entities: list[dict]) -> dict:
@@ -184,12 +184,11 @@ def test_certified_compilation_does_not_block_on_this_advisory_audit(monkeypatch
 
     monkeypatch.setattr(generation_compilation, "compile_world_generation_publication", legacy)
     monkeypatch.setattr(generation_compilation, "_reports", lambda values, graph: {"starting_market": starting_market_report(values, graph)})
-    monkeypatch.setattr(generation_compilation, "_graph_audits", lambda: (("starting_market", starting_market_report, require_valid_starting_market),))
+    monkeypatch.setattr(generation_compilation, "_graph_audits", lambda: (GraphAudit("starting_market", starting_market_report),))
     monkeypatch.setattr(generation_compilation, "require_unique_canon_identifiers", lambda _rows: None)
-    monkeypatch.setattr(generation_compilation, "require_resolved_objective_named_claims", lambda _rows: None)
 
     # Q-308: advisory, so the certified gate passes it; its report is kept under advisory_audits.
-    generation_compilation._require_certified(rows, _graph())
+    generation_compilation._require_certified(rows, _graph(), {"objective_named_claims": {"passed": True}})
     assert called is False
 
 

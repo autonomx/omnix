@@ -419,7 +419,7 @@ def test_self_sufficient_supply_claim_is_blocking() -> None:
         issue
         for issue in issues
         if issue.code == "unbounded_resource_dependency"
-        and issue.resource_entity_id == "ent:group:1"
+        and issue.subject["resource_entity_id"] == "ent:group:1"
     )
     assert issue.evidence == {
         "component": "supply_mode",

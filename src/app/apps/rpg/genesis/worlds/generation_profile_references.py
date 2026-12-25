@@ -162,20 +162,9 @@ def profile_reference_report(
     }
 
 
-def require_valid_profile_references(
-    topic_rows: Sequence[Mapping[str, Any]],
-    topic_graph: Mapping[str, Any] | None,
-) -> dict[str, Any]:
-    issues = profile_reference_issues(topic_rows, topic_graph)
-    if issues:
-        raise ProfileReferenceCompilationError(issues)
-    return profile_reference_report(topic_rows, topic_graph)
-
-
 __all__ = [
     "ProfileReferenceCompilationError",
     "ProfileReferenceIssue",
     "profile_reference_issues",
     "profile_reference_report",
-    "require_valid_profile_references",
 ]

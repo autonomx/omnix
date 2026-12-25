@@ -5,9 +5,9 @@ import pytest
 from app.apps.rpg.genesis.worlds import generation_compilation, generation_starter_core_locations
 from app.apps.rpg.genesis.worlds.generation_starter_core_locations import (
     StarterCoreLocationCompilationError,
-    require_valid_starter_core_locations,
     starter_core_location_report,
 )
+from app.apps.rpg.genesis.worlds.graph_audit import GraphAudit
 
 
 def _topic(topic_id: str, entities: list[dict]) -> dict:
@@ -140,7 +140,7 @@ def test_legacy_graph_without_release6_contract_is_skipped() -> None:
     graph = {"metadata": {}, "nodes": [{"topic_id": "places", "metadata": {"field_definitions": []}}]}
 
     report = starter_core_location_report([], graph)
-    require_valid_starter_core_locations([], graph)
+    StarterCoreLocationCompilationError.check(starter_core_location_report([], graph))
 
     assert report["passed"] is True
     assert report["checks"]["contract_enabled"] is False
@@ -158,9 +158,8 @@ def test_certified_compilation_fails_before_legacy_compiler(monkeypatch: pytest.
 
     monkeypatch.setattr(generation_compilation, "compile_world_generation_publication", legacy)
     monkeypatch.setattr(generation_compilation, "_reports", lambda values, graph: {"starter_core_locations": starter_core_location_report(values, graph)})
-    monkeypatch.setattr(generation_compilation, "_graph_audits", lambda: (("starter_core_locations", starter_core_location_report, require_valid_starter_core_locations),))
+    monkeypatch.setattr(generation_compilation, "_graph_audits", lambda: (GraphAudit("starter_core_locations", starter_core_location_report, StarterCoreLocationCompilationError),))
     monkeypatch.setattr(generation_compilation, "require_unique_canon_identifiers", lambda _rows: None)
-    monkeypatch.setattr(generation_compilation, "require_resolved_objective_named_claims", lambda _rows: None)
 
     with pytest.raises(StarterCoreLocationCompilationError):
         generation_compilation.compile_world_generation_artifact(

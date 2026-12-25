@@ -17,16 +17,16 @@ from app.apps.rpg.genesis.worlds.generation_manifest_references import manifest_
 from app.apps.rpg.genesis.worlds.generation_profile_dossiers import profile_dossier_issues
 from app.apps.rpg.genesis.worlds.generation_spatial_reachability import (
     SpatialReachabilityCompilationError,
-    require_spatial_reachability,
     spatial_reachability_report,
 )
+from app.apps.rpg.genesis.worlds.graph_audit import GraphAudit, GraphAuditError
 from app.apps.rpg.genesis.worlds.lore_sections import lore_rows
 from app.apps.rpg.genesis.worlds.place_connections import completed_connections
 from app.apps.rpg.genesis.worlds.topic_overview_document import overview_document
 
 
 def test_every_advisory_audit_is_a_registered_audit() -> None:
-    names = {name for name, _report, _require in generation_compilation._graph_audits()}
+    names = {audit.name for audit in generation_compilation._graph_audits()}
     assert generation_compilation.ADVISORY_AUDITS <= names
     # What stays blocking (Q-308): references, duplicates, the dossier, reachability, the starting area.
     assert {"profile_dossier_quality", "manifest_reference_closure", "cross_topic_duplicate_fields",
@@ -35,22 +35,17 @@ def test_every_advisory_audit_is_a_registered_audit() -> None:
 
 
 def test_the_certified_gate_skips_an_advisory_audit_and_runs_a_blocking_one(monkeypatch: pytest.MonkeyPatch) -> None:
-    ran: list[str] = []
+    def failed(*_: Any) -> dict[str, Any]:
+        return {"passed": False, "issues": [{"code": "gap", "path": "a.b", "blocking": True}]}
 
-    def failing(name: str) -> Any:
-        def require(_rows: Any, _graph: Any) -> None:
-            ran.append(name)
-            raise ValueError(name)
-        return require
+    class Blocked(GraphAuditError):
+        code = "spatial_reachability_failed"
 
     monkeypatch.setattr(generation_compilation, "_graph_audits", lambda: (
-        ("actor_portfolio", lambda *_: {}, failing("actor_portfolio")),
-        ("spatial_reachability", lambda *_: {}, failing("spatial_reachability")),
-    ))
+        GraphAudit("actor_portfolio", failed), GraphAudit("spatial_reachability", failed, Blocked)))
     monkeypatch.setattr(generation_compilation, "require_unique_canon_identifiers", lambda _rows: None)
-    with pytest.raises(ValueError, match="spatial_reachability"):
-        generation_compilation._require_certified([], {})
-    assert ran == ["spatial_reachability"]
+    with pytest.raises(ValueError, match="spatial_reachability_failed:gap:a.b"):
+        generation_compilation._require_certified([], {}, {})
 
 
 def test_advisory_reports_are_nested_where_publication_reads_no_failure() -> None:
@@ -79,13 +74,12 @@ def test_a_route_signature_does_not_block_but_a_place_out_of_reach_does() -> Non
     report = spatial_reachability_report(joined, _GRAPH)
     assert report["passed"] is True
     assert report["issues"] and not any(issue["blocking"] for issue in report["issues"])
-    require_spatial_reachability(joined, _GRAPH)
+    SpatialReachabilityCompilationError.check(report)
 
     apart = _places({"id": "place:a", "connected_place_ids": [], "travel_route_signature": {}},
                     {"id": "place:b", "connected_place_ids": [], "travel_route_signature": {}})
-    assert spatial_reachability_report(apart, _GRAPH)["passed"] is False
     with pytest.raises(SpatialReachabilityCompilationError, match="spatial_graph_disconnected"):
-        require_spatial_reachability(apart, _GRAPH)
+        SpatialReachabilityCompilationError.check(spatial_reachability_report(apart, _GRAPH))
 
 
 def test_places_in_pieces_are_joined_within_their_region_first_then_to_the_floor() -> None:

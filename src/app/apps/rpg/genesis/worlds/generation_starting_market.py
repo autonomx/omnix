@@ -2,9 +2,8 @@
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
-from .graph_audit import GraphAuditError
+from .graph_audit import WorldIssue
 from .topic_graph import mapping as _map, rows as _rows, topic_entities as _entities
 from app.apps.rpg.foundation.safe_values import distinct_texts as _ids
 from app.apps.rpg.foundation.safe_values import normalised_identity as _normalise
@@ -56,31 +55,6 @@ _RESERVE_STOCK_DELTA = {
     "days": -1,
     "hours": -2,
 }
-
-
-@dataclass(frozen=True)
-class StartingMarketIssue:
-    code: str
-    entity_id: str
-    path: str
-    message: str
-    evidence: Mapping[str, Any]
-
-    def as_dict(self) -> dict[str, Any]:
-        return {
-            "code": self.code,
-            "entity_id": self.entity_id,
-            "path": self.path,
-            "message": self.message,
-            "evidence": dict(self.evidence),
-            "severity": "error",
-            "blocking": True,
-        }
-
-
-class StartingMarketCompilationError(GraphAuditError):
-    code = "starting_market_integrity_failed"
-    fields = ("code", "entity_id", "path")
 
 
 def _contract_enabled(topic_graph: Mapping[str, Any] | None) -> bool:
@@ -220,7 +194,7 @@ def _empty_materialization(*, enabled: bool) -> dict[str, Any]:
 def _materialize(
     topic_rows: Sequence[Mapping[str, Any]],
     topic_graph: Mapping[str, Any] | None,
-) -> tuple[dict[str, Any], tuple[StartingMarketIssue, ...]]:
+) -> tuple[dict[str, Any], tuple[WorldIssue, ...]]:
     if not _contract_enabled(topic_graph):
         return _empty_materialization(enabled=False), ()
     entities = _entities(topic_rows)
@@ -242,12 +216,13 @@ def _materialize(
     ]
     hub_id = _starting_place(places, topic_graph)
     context = _market_context(place_by_id.get(hub_id, {}))
-    issues: list[StartingMarketIssue] = []
+    issues: list[WorldIssue] = []
     if not hub_id:
-        issues.append(StartingMarketIssue(
-            "starting_market_place_unresolved", "", "/starting_market/place_id",
+        issues.append(WorldIssue(
+            "starting_market_place_unresolved", "/starting_market/place_id",
             "The playable starting market requires one unambiguous canonical starting place.",
             {"place_count": len(places)},
+            {"entity_id": ""},
         ))
     vendors: list[dict[str, Any]] = []
     for actor_id, actor_index, actor in actors:
@@ -258,11 +233,11 @@ def _materialize(
             continue
         invalid = sorted(value for value in item_ids if value not in equipment)
         if invalid:
-            issues.append(StartingMarketIssue(
-                "starting_vendor_inventory_reference_invalid", actor_id,
-                f"/actors/entities/{actor_index}/vendor_inventory_item_ids",
+            issues.append(WorldIssue(
+                "starting_vendor_inventory_reference_invalid", f"/actors/entities/{actor_index}/vendor_inventory_item_ids",
                 "Vendor inventory must reference canonical equipment or commodity definitions.",
                 {"invalid_item_ids": invalid},
+                {"entity_id": actor_id},
             ))
         valid_items = [value for value in item_ids if value in equipment][:5]
         if not valid_items:
@@ -288,18 +263,20 @@ def _materialize(
         if len(vendors) >= 2:
             break
     if hub_id and not vendors:
-        issues.append(StartingMarketIssue(
-            "starting_vendor_required", hub_id, "/starting_market/vendors",
+        issues.append(WorldIssue(
+            "starting_vendor_required", "/starting_market/vendors",
             "The first playable location requires at least one canonical actor with usable stock.",
             {"actor_count": len(actors)},
+            {"entity_id": hub_id},
         ))
     if vendors and not all(
         row["price"] > 0 and row["quantity"] > 0
         for vendor in vendors for row in vendor["inventory"]
     ):
-        issues.append(StartingMarketIssue(
-            "starting_vendor_stock_invalid", hub_id, "/starting_market/vendors",
+        issues.append(WorldIssue(
+            "starting_vendor_stock_invalid", "/starting_market/vendors",
             "Materialized prices and stock quantities must be positive.", {},
+            {"entity_id": hub_id},
         ))
     return {
         "schema_version": "rpg_world_starting_market_materialization_v1",
@@ -337,18 +314,6 @@ def starting_market_report(
     }
 
 
-def require_valid_starting_market(
-    topic_rows: Sequence[Mapping[str, Any]],
-    topic_graph: Mapping[str, Any] | None,
-) -> None:
-    _materialization, issues = _materialize(topic_rows, topic_graph)
-    if issues:
-        raise StartingMarketCompilationError(issues)
-
-
 __all__ = [
-    "StartingMarketCompilationError",
-    "StartingMarketIssue",
-    "require_valid_starting_market",
     "starting_market_report",
 ]

@@ -1,30 +1,11 @@
 """Certification of the canonical starting region in a generated starter bubble."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from .generation_starter_bubble_support import derive_starter_bubble
 from .starter_bubble import StarterBubblePlan
-from .graph_audit import GraphAuditError
-
-
-@dataclass(frozen=True)
-class StarterRegionIssue:
-    code: str
-    path: str
-    message: str
-    evidence: Mapping[str, Any]
-
-    def as_dict(self) -> dict[str, Any]:
-        return {
-            "code": self.code,
-            "path": self.path,
-            "message": self.message,
-            "evidence": dict(self.evidence),
-            "severity": "error",
-            "blocking": True,
-        }
+from .graph_audit import GraphAuditError, WorldIssue, ordered
 
 
 class StarterRegionCompilationError(GraphAuditError):
@@ -34,15 +15,15 @@ class StarterRegionCompilationError(GraphAuditError):
 def starter_region_issues(
     topic_rows: Sequence[Mapping[str, Any]],
     topic_graph: Mapping[str, Any] | None,
-) -> tuple[StarterRegionIssue, ...]:
+) -> tuple[WorldIssue, ...]:
     derived = derive_starter_bubble(topic_rows, topic_graph)
     if not derived["contract_enabled"]:
         return ()
-    issues: list[StarterRegionIssue] = []
+    issues: list[WorldIssue] = []
     region_id = str(derived["starting_region_id"] or "")
     canonical_regions = set(derived["region_ids"])
     if not region_id or region_id not in canonical_regions:
-        issues.append(StarterRegionIssue(
+        issues.append(WorldIssue(
             "starter_region_reference_unresolved", "/starter_region/region_id",
             "The starting place must reference one canonical generated region.",
             {"starting_region_id": region_id, "canonical_region_ids": sorted(canonical_regions)},
@@ -51,7 +32,7 @@ def starter_region_issues(
     if isinstance(plan, StarterBubblePlan):
         regions = [slot for slot in plan.slots if slot.role == "region"]
         if len(regions) != 1:
-            issues.append(StarterRegionIssue(
+            issues.append(WorldIssue(
                 "starter_region_slot_count_invalid", "/starter_region/slots",
                 "The starter bubble must materialize exactly one region slot.",
                 {"region_slot_count": len(regions)},
@@ -59,31 +40,30 @@ def starter_region_issues(
         else:
             slot = regions[0]
             if region_id and slot.location_id != region_id:
-                issues.append(StarterRegionIssue(
+                issues.append(WorldIssue(
                     "starter_region_identity_drift", "/starter_region/slots/0/location_id",
                     "The materialized region ID must equal the starting place's canonical region ID.",
                     {"canonical_region_id": region_id, "materialized_region_id": slot.location_id},
                 ))
             if not bool(slot.metadata.get("owns_world_graph")):
-                issues.append(StarterRegionIssue(
+                issues.append(WorldIssue(
                     "starter_region_topology_ownership_required", "/starter_region/slots/0/metadata",
                     "The starting region must own the starter world graph.",
                     {"metadata": dict(slot.metadata)},
                 ))
             if plan.starting_location_id not in slot.connected_location_ids:
-                issues.append(StarterRegionIssue(
+                issues.append(WorldIssue(
                     "starter_region_starting_settlement_not_connected", "/starter_region/slots/0/connected_location_ids",
                     "The canonical starting settlement must be connected to its region slot.",
                     {"starting_location_id": plan.starting_location_id, "connected_location_ids": list(slot.connected_location_ids)},
                 ))
         if region_id and str(plan.topology.get("region_id") or "") != region_id:
-            issues.append(StarterRegionIssue(
+            issues.append(WorldIssue(
                 "starter_region_topology_identity_drift", "/starter_region/topology/region_id",
                 "Topology region identity must match canonical region identity.",
                 {"canonical_region_id": region_id, "topology_region_id": plan.topology.get("region_id")},
             ))
-    unique = {(row.code, row.path): row for row in issues}
-    return tuple(unique[key] for key in sorted(unique))
+    return ordered(issues)
 
 
 def starter_region_report(
@@ -117,19 +97,8 @@ def starter_region_report(
     }
 
 
-def require_valid_starter_region(
-    topic_rows: Sequence[Mapping[str, Any]],
-    topic_graph: Mapping[str, Any] | None,
-) -> None:
-    issues = starter_region_issues(topic_rows, topic_graph)
-    if issues:
-        raise StarterRegionCompilationError(issues)
-
-
 __all__ = [
     "StarterRegionCompilationError",
-    "StarterRegionIssue",
-    "require_valid_starter_region",
     "starter_region_issues",
     "starter_region_report",
 ]

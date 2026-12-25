@@ -83,7 +83,7 @@ def with_matters(reading: IntentCandidate, them: SceneEntity | None, text: str) 
         update={"topics": tuple(dict.fromkeys([*(topic for _, topic in found), *reading.slots.topics]))}))
 
 
-def reported(reading: IntentCandidate, scene: SceneView, simulation: Mapping[str, Any]) -> IntentCandidate:
+def as_reported(reading: IntentCandidate, scene: SceneView, simulation: Mapping[str, Any]) -> IntentCandidate:
     """``reading``, a word to a fixer of a job of theirs that only waits to be reported, as the report of it: "Nell, I
     found the name under the paint" was talk, and she said "say it straight, then" and paid nothing."""
     if reading.family != "talk" or reading.asks:
@@ -97,4 +97,4 @@ def reported(reading: IntentCandidate, scene: SceneView, simulation: Mapping[str
     return reading
 
 
-__all__ = ["quest_managed", "reported", "with_matters"]
+__all__ = ["quest_managed", "as_reported", "with_matters"]

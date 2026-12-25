@@ -7,9 +7,9 @@ from app.apps.rpg.genesis.worlds.contracts import canonical_content_hash
 from app.apps.rpg.genesis.worlds.generation_publication_transaction import publication_transaction_report
 from app.apps.rpg.genesis.worlds.generation_starter_bubble_release import (
     StarterBubbleReleaseCompilationError,
-    require_valid_starter_bubble_release,
     starter_bubble_release_report,
 )
+from app.apps.rpg.genesis.worlds.graph_audit import GraphAudit
 
 
 def _topic(topic_id: str, entities: list[dict]) -> dict:
@@ -226,7 +226,7 @@ def test_legacy_graph_without_release6_contract_is_skipped() -> None:
     }
 
     report = starter_bubble_release_report([], graph)
-    require_valid_starter_bubble_release([], graph)
+    StarterBubbleReleaseCompilationError.check(starter_bubble_release_report([], graph))
 
     assert report["passed"] is True
     certificate = report["materialization"]
@@ -262,20 +262,11 @@ def test_certified_compilation_fails_before_legacy_compiler(
     monkeypatch.setattr(
         generation_compilation,
         "_graph_audits",
-        lambda: ((
-            "starter_bubble_release",
-            starter_bubble_release_report,
-            require_valid_starter_bubble_release,
-        ),),
+        lambda: (GraphAudit("starter_bubble_release", starter_bubble_release_report, StarterBubbleReleaseCompilationError),),
     )
     monkeypatch.setattr(
         generation_compilation,
         "require_unique_canon_identifiers",
-        lambda _rows: None,
-    )
-    monkeypatch.setattr(
-        generation_compilation,
-        "require_resolved_objective_named_claims",
         lambda _rows: None,
     )
 

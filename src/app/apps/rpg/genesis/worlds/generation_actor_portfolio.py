@@ -2,14 +2,13 @@
 from __future__ import annotations
 
 import math
-import re
-from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.genesis.forge.world_forge_actor_incentives import (
     actor_incentive_components,
 )
-from .graph_audit import GraphAuditError
+from .graph_audit import WorldIssue, ordered
+from .signature_contract import contract_domains, signature_payload
 from .topic_graph import candidate as _candidate, fingerprint as _fingerprint, mapping as _mapping, rows as _rows
 from app.apps.rpg.genesis.worlds.topic_graph import reference_values as _reference_values
 from app.apps.rpg.genesis.worlds.topic_graph import topic_entities as _entity_rows
@@ -46,46 +45,6 @@ _STRUCTURAL_RELATIONSHIP_KINDS = {
     "controlled_place",
     "affected_place",
 }
-_CATEGORY = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
-
-
-@dataclass(frozen=True)
-class ActorPortfolioIssue:
-    code: str
-    actor_id: str
-    path: str
-    message: str
-    evidence: Mapping[str, Any]
-
-    def as_dict(self) -> dict[str, Any]:
-        return {
-            "code": self.code,
-            "actor_id": self.actor_id,
-            "path": self.path,
-            "message": self.message,
-            "evidence": dict(self.evidence),
-            "severity": "error",
-            "blocking": True,
-        }
-
-
-class ActorPortfolioCompilationError(GraphAuditError):
-    code = "actor_portfolio_integrity_failed"
-    fields = ("code", "actor_id", "path")
-
-
-def _actor_domains(topic_graph: Mapping[str, Any] | None) -> set[str]:
-    graph = _mapping(topic_graph)
-    domains: set[str] = set()
-    for node in _rows(graph.get("nodes")):
-        topic_id = str(node.get("topic_id") or "")
-        metadata = _mapping(node.get("metadata"))
-        contract = _mapping(metadata.get("actor_incentive_contract"))
-        if topic_id and bool(contract.get("required")):
-            domains.add(topic_id)
-    contract = _mapping(_mapping(graph.get("metadata")).get("actor_incentive_contract"))
-    domains.update(str(value) for value in contract.get("domain_ids") or () if str(value))
-    return domains
 
 
 def _field_definitions(
@@ -101,27 +60,8 @@ def _field_definitions(
     return definitions
 
 
-def _normalise_category(value: Any) -> str:
-    rendered = "_".join(re.findall(r"[a-z0-9]+", str(value or "").casefold()))
-    return rendered
-
-
 def _signature_payload(value: Any) -> tuple[dict[str, str] | None, tuple[str, ...]]:
-    if not isinstance(value, Mapping):
-        return None, ("actor_incentive_signature_must_be_object",)
-    row = dict(value)
-    payload: dict[str, str] = {}
-    issues: list[str] = []
-    for component in actor_incentive_components():
-        normalised = _normalise_category(row.get(component))
-        if not normalised:
-            issues.append(f"actor_incentive_component_required:{component}")
-            continue
-        if not _CATEGORY.fullmatch(normalised):
-            issues.append(f"actor_incentive_component_invalid:{component}")
-            continue
-        payload[component] = normalised
-    return (payload if not issues else None), tuple(issues)
+    return signature_payload(value, "actor_incentive", actor_incentive_components())
 
 
 def _entity_registry(
@@ -224,15 +164,15 @@ def _relationship_profiles(
 def actor_portfolio_issues(
     topic_rows: Sequence[Mapping[str, Any]],
     topic_graph: Mapping[str, Any] | None,
-) -> tuple[ActorPortfolioIssue, ...]:
-    required_domains = _actor_domains(topic_graph)
+) -> tuple[WorldIssue, ...]:
+    required_domains = contract_domains(topic_graph, "actor_incentive_contract")
     entities = _entity_rows(topic_rows)
     actors = [
         (topic_id, index, entity)
         for topic_id, index, entity in entities
         if topic_id in required_domains or "incentive_signature" in entity
     ]
-    issues: list[ActorPortfolioIssue] = []
+    issues: list[WorldIssue] = []
     payloads: dict[str, dict[str, str]] = {}
     actor_paths: dict[str, str] = {}
     for topic_id, index, actor in actors:
@@ -242,9 +182,9 @@ def actor_portfolio_issues(
         signature = actor.get("incentive_signature")
         if signature is None:
             issues.append(
-                ActorPortfolioIssue(
+                WorldIssue(
                     code="actor_incentive_signature_required",
-                    actor_id=actor_id,
+                    subject={"actor_id": actor_id},
                     path=path,
                     message="Graph-owned actor domains require a structured incentive signature.",
                     evidence={"topic_id": topic_id},
@@ -254,9 +194,9 @@ def actor_portfolio_issues(
         payload, signature_issues = _signature_payload(signature)
         for code in signature_issues:
             issues.append(
-                ActorPortfolioIssue(
+                WorldIssue(
                     code=code,
-                    actor_id=actor_id,
+                    subject={"actor_id": actor_id},
                     path=path,
                     message="Actor incentive signature does not satisfy the categorical contract.",
                     evidence={"topic_id": topic_id, "signature": dict(signature) if isinstance(signature, Mapping) else signature},
@@ -277,9 +217,9 @@ def actor_portfolio_issues(
             if len(repeated) < 2:
                 continue
             issues.append(
-                ActorPortfolioIssue(
+                WorldIssue(
                     code="duplicate_actor_incentive_signature",
-                    actor_id=repeated[0],
+                    subject={"actor_id": repeated[0]},
                     path=actor_paths.get(repeated[0], ""),
                     message="Multiple actors share the same complete incentive signature.",
                     evidence={"fingerprint": fingerprint, "actor_ids": sorted(repeated)},
@@ -289,9 +229,9 @@ def actor_portfolio_issues(
             values = sorted({payload.get(component, "") for payload in payloads.values() if payload.get(component)})
             if len(values) < 2:
                 issues.append(
-                    ActorPortfolioIssue(
+                    WorldIssue(
                         code="actor_incentive_component_uniform",
-                        actor_id="",
+                        subject={"actor_id": ""},
                         path=f"/actor_portfolio/{component}",
                         message="Actor dependency, alliance, and conflict incentives require portfolio diversity.",
                         evidence={"component": component, "values": values, "actor_count": actor_count},
@@ -301,9 +241,9 @@ def actor_portfolio_issues(
             if profile:
                 continue
             issues.append(
-                ActorPortfolioIssue(
+                WorldIssue(
                     code="actor_without_meaningful_relationship",
-                    actor_id=actor_id,
+                    subject={"actor_id": actor_id},
                     path=f"/actor_portfolio/relationships/{actor_id}",
                     message="Each actor must participate in at least one non-spatial canonical relationship.",
                     evidence={"relationship_profile": []},
@@ -317,9 +257,9 @@ def actor_portfolio_issues(
         }
         if len(relationship_kinds) < 2:
             issues.append(
-                ActorPortfolioIssue(
+                WorldIssue(
                     code="actor_relationship_kind_diversity_low",
-                    actor_id="",
+                    subject={"actor_id": ""},
                     path="/actor_portfolio/relationship_kinds",
                     message="The actor portfolio requires at least two meaningful canonical relationship kinds.",
                     evidence={"relationship_kinds": sorted(relationship_kinds)},
@@ -329,9 +269,9 @@ def actor_portfolio_issues(
         minimum_profiles = max(2, math.ceil(actor_count / 3))
         if len(unique_profiles) < minimum_profiles:
             issues.append(
-                ActorPortfolioIssue(
+                WorldIssue(
                     code="actor_relationship_portfolio_too_uniform",
-                    actor_id="",
+                    subject={"actor_id": ""},
                     path="/actor_portfolio/relationship_profiles",
                     message="Canonical actor edge profiles are too uniform for the portfolio size.",
                     evidence={
@@ -342,18 +282,14 @@ def actor_portfolio_issues(
                     },
                 )
             )
-    unique = {
-        (issue.code, issue.actor_id, issue.path): issue
-        for issue in issues
-    }
-    return tuple(unique[key] for key in sorted(unique))
+    return ordered(issues)
 
 
 def actor_portfolio_report(
     topic_rows: Sequence[Mapping[str, Any]],
     topic_graph: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
-    required_domains = _actor_domains(topic_graph)
+    required_domains = contract_domains(topic_graph, "actor_incentive_contract")
     entities = _entity_rows(topic_rows)
     actors = [
         entity
@@ -406,20 +342,7 @@ def actor_portfolio_report(
     }
 
 
-def require_valid_actor_portfolio(
-    topic_rows: Sequence[Mapping[str, Any]],
-    topic_graph: Mapping[str, Any] | None,
-) -> dict[str, Any]:
-    issues = actor_portfolio_issues(topic_rows, topic_graph)
-    if issues:
-        raise ActorPortfolioCompilationError(issues)
-    return actor_portfolio_report(topic_rows, topic_graph)
-
-
 __all__ = [
-    "ActorPortfolioCompilationError",
-    "ActorPortfolioIssue",
     "actor_portfolio_issues",
     "actor_portfolio_report",
-    "require_valid_actor_portfolio",
 ]

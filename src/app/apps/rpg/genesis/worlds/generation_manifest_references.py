@@ -378,28 +378,9 @@ def manifest_reference_report(
     }
 
 
-def require_manifest_reference_closure(
-    topic_rows: Sequence[Mapping[str, Any]],
-    topic_graph: Mapping[str, Any] | None,
-) -> dict[str, Any]:
-    issues, _ = _manifest_reference_issues(
-        topic_rows,
-        topic_graph,
-        require_binding=True,
-    )
-    if issues:
-        raise ManifestReferenceCompilationError(issues)
-    return manifest_reference_report(
-        topic_rows,
-        topic_graph,
-        require_binding=True,
-    )
-
-
 __all__ = [
     "ManifestReferenceCompilationError",
     "ManifestReferenceIssue",
     "manifest_reference_issues",
     "manifest_reference_report",
-    "require_manifest_reference_closure",
 ]

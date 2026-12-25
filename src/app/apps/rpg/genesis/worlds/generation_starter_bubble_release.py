@@ -1,7 +1,6 @@
 """Integrated Release 6 certification for generated starter bubbles."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from .contracts import canonical_content_hash
@@ -17,25 +16,7 @@ from .starter_bubble import (
     build_starter_map_definitions,
     starter_bubble_certification,
 )
-from .graph_audit import GraphAuditError
-
-
-@dataclass(frozen=True)
-class StarterBubbleReleaseIssue:
-    code: str
-    path: str
-    message: str
-    evidence: Mapping[str, Any]
-
-    def as_dict(self) -> dict[str, Any]:
-        return {
-            "code": self.code,
-            "path": self.path,
-            "message": self.message,
-            "evidence": dict(self.evidence),
-            "severity": "error",
-            "blocking": True,
-        }
+from .graph_audit import GraphAuditError, WorldIssue, ordered
 
 
 class StarterBubbleReleaseCompilationError(GraphAuditError):
@@ -87,13 +68,13 @@ def _empty_certificate(*, enabled: bool) -> dict[str, Any]:
 def _compile_certificate(
     topic_rows: Sequence[Mapping[str, Any]],
     topic_graph: Mapping[str, Any] | None,
-) -> tuple[dict[str, Any], tuple[StarterBubbleReleaseIssue, ...]]:
+) -> tuple[dict[str, Any], tuple[WorldIssue, ...]]:
     derived = derive_starter_bubble(topic_rows, topic_graph)
     enabled = bool(derived["contract_enabled"])
     if not enabled:
         return _empty_certificate(enabled=False), ()
 
-    issues: list[StarterBubbleReleaseIssue] = []
+    issues: list[WorldIssue] = []
 
     def add(
         code: str,
@@ -101,7 +82,7 @@ def _compile_certificate(
         message: str,
         evidence: Mapping[str, Any],
     ) -> None:
-        issues.append(StarterBubbleReleaseIssue(code, path, message, evidence))
+        issues.append(WorldIssue(code, path, message, evidence))
 
     components = _component_reports(topic_rows, topic_graph)
     failed_components = sorted(
@@ -230,8 +211,7 @@ def _compile_certificate(
         "content_hash": "",
     }
     certificate["content_hash"] = canonical_content_hash(certificate)
-    unique = {(row.code, row.path): row for row in issues}
-    return certificate, tuple(unique[key] for key in sorted(unique))
+    return certificate, ordered(issues)
 
 
 def starter_bubble_release_report(
@@ -260,18 +240,7 @@ def starter_bubble_release_report(
     }
 
 
-def require_valid_starter_bubble_release(
-    topic_rows: Sequence[Mapping[str, Any]],
-    topic_graph: Mapping[str, Any] | None,
-) -> None:
-    _certificate, issues = _compile_certificate(topic_rows, topic_graph)
-    if issues:
-        raise StarterBubbleReleaseCompilationError(issues)
-
-
 __all__ = [
     "StarterBubbleReleaseCompilationError",
-    "StarterBubbleReleaseIssue",
-    "require_valid_starter_bubble_release",
     "starter_bubble_release_report",
 ]

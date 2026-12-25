@@ -82,10 +82,11 @@ class CrossTopicDuplicateFieldIssue:
 
 class CrossTopicDuplicateFieldCompilationError(GraphAuditError):
     code = "cross_topic_duplicate_fields_failed"
+
     @classmethod
-    def render(cls, issue: Any) -> str:
-        return f"{issue.field_id}:{issue.fingerprint}:" + ",".join(
-            f"{row.topic_id}/{row.entity_id}" for row in issue.occurrences
+    def render(cls, issue: Mapping[str, Any]) -> str:
+        return f"{issue['field_id']}:{issue['fingerprint']}:" + ",".join(
+            f"{row['topic_id']}/{row['entity_id']}" for row in issue["occurrences"]
         )
 
 
@@ -295,21 +296,10 @@ def cross_topic_duplicate_field_report(
     }
 
 
-def require_no_cross_topic_duplicate_fields(
-    topic_rows: Sequence[Mapping[str, Any]],
-    topic_graph: Mapping[str, Any] | None,
-) -> dict[str, Any]:
-    issues = cross_topic_duplicate_field_issues(topic_rows, topic_graph)
-    if issues:
-        raise CrossTopicDuplicateFieldCompilationError(issues)
-    return cross_topic_duplicate_field_report(topic_rows, topic_graph)
-
-
 __all__ = [
     "CrossTopicDuplicateFieldCompilationError",
     "CrossTopicDuplicateFieldIssue",
     "DuplicateFieldOccurrence",
     "cross_topic_duplicate_field_issues",
     "cross_topic_duplicate_field_report",
-    "require_no_cross_topic_duplicate_fields",
 ]
