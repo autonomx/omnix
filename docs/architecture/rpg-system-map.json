@@ -809,7 +809,7 @@
       "id": "world_library",
       "label": "World library & releases",
       "layer": "genesis",
-      "summary": "Reusable worlds as projects, drafts, immutable revisions and releases, with scenarios; authoring projections, topics and dossiers; bundles (export, import, transform); the built-in worlds installed on first use; the community catalog and sharing by pull request; adoption. What an author hid stays out of the projected lore until it is found (hidden_lore.py), and is checked with the old stories before a release (hidden_checks.py, story_checks.py). World Forge writes old stories for a world (old_story_drafting.py): the truth, then its pieces, held against the release's checks and read by somebody who isn't told the truth.",
+      "summary": "Reusable worlds as projects, drafts, immutable revisions and releases, with scenarios; authoring projections, topics and dossiers; bundles (export, import, transform); the built-in worlds installed on first use; the community catalog and sharing by pull request; adoption. What an author hid stays out of the projected lore until it is found (hidden_lore.py), and is checked with the old stories before a release (hidden_checks.py, story_checks.py). World Forge writes old stories for a world (old_story_drafting.py): the truth, then its pieces, held against the release's checks, against what each set of pieces shows by itself (story_grounds.py, old_story_reader.py), and read by somebody who isn't told the truth.",
       "paths": [
         "src/app/apps/rpg/genesis/worlds/",
         "src/app/apps/rpg/genesis/contracts.py"
@@ -823,6 +823,7 @@
         "src/app/apps/rpg/genesis/worlds/world_catalog.py",
         "src/app/apps/rpg/genesis/worlds/world_sharing.py",
         "src/app/apps/rpg/genesis/worlds/story_checks.py",
+        "src/app/apps/rpg/genesis/worlds/story_grounds.py",
         "src/app/apps/rpg/genesis/worlds/hidden_checks.py",
         "src/app/apps/rpg/genesis/worlds/old_story_drafting.py",
         "src/app/apps/rpg/genesis/worlds/hidden_lore.py",

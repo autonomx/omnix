@@ -781,15 +781,15 @@
    "texts": {
     "text:market-road:milestone": {
      "form": "inscription",
-     "text": "J. ARDEN, MILLER\nFOUND HERE AT THE THAW\nWE ATE\n\nUnder the letters somebody has cut eleven short strokes, and each is by a different hand."
+     "text": "JOSSE ARDEN, MILLER\nFOUND HERE AT THE THAW\nWE ATE\n\nUnder the letters somebody has cut eleven short strokes, and each is by a different hand."
     },
     "text:market-road:tally-book": {
      "form": "ledger",
-     "text": "Seed corn, the town's, forty sacks, held till sowing.\n\nThe quarry shut, first frost.\nDrawn: 2 sacks. No charge.\nDrawn: 3 sacks. No charge.\nDrawn: 3 sacks. The Hobb child is walking again. No charge.\nDrawn: 4 sacks. No charge.\n\nIt goes on like that for five pages. The last line is written larger than the rest.\n\nOwed to the town: 40. By me. Nobody else had any hand in it.  J.A."
+     "text": "Seed corn, the town's, forty sacks, held till sowing.\n\nThe quarry shut, first frost.\nDrawn, for Quarry Row: 2 sacks. No charge.\nDrawn: 3 sacks. No charge.\nDrawn: 3 sacks. The Hobb child is walking again. No charge.\nDrawn: 4 sacks. No charge.\n\nIt goes on like that for five pages. The last line is written larger than the rest.\n\nOwed to the town: 40. By me. Nobody else had any hand in it.  J.A."
     },
     "text:market-road:hoist-stone": {
      "form": "inscription",
-     "text": "FIRST FROST\nTHE HOIST CAME DOWN WITH FIVE MEN ON IT\n\nPARR\nJOSS TULLY\nDAN HOBB\nWILL ARKEN\nNED HALLAM, ROPE-MAN\n\nTHE OWNERS PAID TEN GOLD FOR EACH MAN KILLED\nTHROUGH NO FAULT OF HIS OWN, AND SHUT THE QUARRY"
+     "text": "FIRST FROST\nTHE HOIST CAME DOWN WITH FIVE MEN ON IT\n\nPARR\nJOSS TULLY\nDAN HOBB\nWILL ARKEN\nNED HALLAM, ROPE-MAN\n\nTHE OWNERS PAID TEN GOLD TO THE HOUSE OF EACH MAN KILLED\nTHROUGH NO FAULT OF HIS OWN, AND SHUT THE QUARRY"
     },
     "text:market-road:rope-book": {
      "form": "ledger",
@@ -801,7 +801,7 @@
     },
     "text:market-road:unsent-letter": {
      "form": "letter",
-     "text": "Captain,\n\nThe wool carts were two hours behind the others. Nobody had told me there were carts that night. They saw a light and came straight to it, the way anybody would, and the ice was already broken.\n\nSix. I got their names from the toll book. I've built for each of them, up under the pines, and hung the cart bells where I can hear them.\n\nI'm not writing to you about the others. I'd do that again.\n\nLeave my name the way it is.\n\nH.O."
+     "text": "Captain,\n\nThe wool carts were two hours behind the others. Nobody had told me there were carts that night. They saw a light and came straight to it, the way anybody would, and the ice was already broken.\n\nSix. I got their names from the toll book. I've built for each of them, up under the pines, and hung the cart bells where I can hear them.\n\nI'm not writing to you about the others. I'd do that again. But if I tell it they'll thank me for that night, and nobody is going to.\n\nLeave my name the way it is.\n\nH.O."
     },
     "text:market-road:first-cairn": {
      "form": "inscription",
@@ -812,7 +812,7 @@
     {
      "id": "story:market-road:the-last-miller",
      "name": "The last miller",
-     "truth": "Josse Arden, the last miller, was called a thief when the town's seed corn went missing. He had given it, sack by sack, to the families the closed quarry had put out of work, and fed eleven of them in the room under his meal floor through a hungry winter. He put all forty sacks down as his own debt and went north on foot, so that nobody would ask who had eaten it. He was found dead at the milestone at the thaw, and the ones he had fed cut his name there.",
+     "truth": "Josse Arden, the last miller, was called a thief when the town's seed corn went missing. He had given it, sack by sack, to the families the closed quarry had put out of work, and fed eleven of them in the room under his meal floor through a hungry winter. He put all forty sacks down as his own debt, and wrote that nobody else had any hand in it. He was found dead at the milestone at the thaw, and the ones he had fed cut his name there.",
      "about": [
       "location:market-road:old-mill",
       "location:market-road:old-quarry"
@@ -820,7 +820,7 @@
      "pieces": [
       {
        "id": "stone",
-       "log": "Low on the broken milestone: J. Arden, miller, found there at the thaw. \"We ate.\" Eleven strokes, by eleven hands.",
+       "log": "Low on the broken milestone: Josse Arden, miller, found there at the thaw. \"We ate.\" Eleven strokes, by eleven hands.",
        "sources": [
         {
          "kind": "inscription",
@@ -830,7 +830,7 @@
       },
       {
        "id": "tally",
-       "log": "The miller gave out forty sacks of the town's seed corn after the quarry shut, all at no charge, and wrote the whole of it down as his own debt.",
+       "log": "The miller gave out forty sacks of the town's seed corn after the quarry shut, all of it to Quarry Row at no charge, and wrote the whole of it down as his own debt.",
        "sources": [
         {
          "kind": "thing",
@@ -839,18 +839,18 @@
         {
          "kind": "spot",
          "id": "spot:market-road:tally-board",
-         "line": "Forty sacks are chalked in, under TOWN'S SEED. They go out in twos and threes, and beside every one, where the price should be, it says NO CHARGE. The last line reads: 40, owed by J. Arden."
+         "line": "Forty sacks are chalked in, under TOWN'S SEED. From the week the quarry shut they go out to Quarry Row, in twos and threes, and where the price should be it says NO CHARGE. The last line reads: 40, owed by J. Arden."
         }
        ]
       },
       {
        "id": "room",
-       "log": "Under the mill's meal floor there is a room with a hearth and two long benches. Eleven bowls hang there, small ones among them, each on its own peg.",
+       "log": "Under the mill's meal floor there is a hearth with two long benches. Eleven bowls hang there, small ones among them, for Quarry Row, \"till the quarry opens\". The blankets are sewn from sacks marked TOWN'S SEED.",
        "sources": [
         {
          "kind": "spot",
          "id": "spot:market-road:bowl-pegs",
-         "line": "Eleven bowls on eleven pegs, and four of them are a child's size. A name is scratched over each peg. Over the first, in a careful hand, it says QUARRY ROW. The bowls were washed before they were hung up."
+         "line": "Eleven bowls on eleven pegs, and four of them are a child's size. A name is scratched over each peg. Over the first, in a careful hand, it says QUARRY ROW, TILL THE QUARRY OPENS. The blankets on the benches are sewn from sacks, and every sack is marked TOWN'S SEED."
         }
        ]
       }
@@ -865,7 +865,7 @@
        "room"
       ]
      ],
-     "told": "Josse Arden never stole the town's seed corn. He gave it away, sack by sack, to the quarry families when the quarry shut, and fed them in the room under his meal floor. He put all forty sacks down as his own debt and went north on foot, so that nobody would come asking who had eaten it. He got as far as the milestone. The ones who ate cut his name there.",
+     "told": "The town's seed corn went to Quarry Row. When the quarry shut and there was no work, Josse Arden the miller gave it to the families there, and they lived on it through the winter. He didn't see them sow again. At the thaw he was found dead by the milestone on the north road. Eleven of the people he had fed cut his name there, with a stroke under it for each of them.",
      "comes_of_it": [
       {
        "kind": "tell",
@@ -891,7 +891,7 @@
      "pieces": [
       {
        "id": "stone",
-       "log": "Five men were killed when the quarry's hoist fell at first frost, and the owners paid ten gold for each man who wasn't to blame for it. The last name is Ned Hallam, the rope-man.",
+       "log": "Five men were killed when the quarry's hoist fell at first frost, and the owners paid ten gold to the house of each man who wasn't to blame. The last name is Ned Hallam, the rope-man.",
        "sources": [
         {
          "kind": "inscription",
@@ -906,7 +906,7 @@
       },
       {
        "id": "ropes",
-       "log": "The rope-man sold the hoist's new ropes to pay a debt. He tarred the old ones and hung them back up.",
+       "log": "The rope-man sold the hoist's new ropes to pay off a man who kept coming to his house. He tarred the old ones and hung them back up.",
        "sources": [
         {
          "kind": "thing",
@@ -915,7 +915,7 @@
         {
          "kind": "spot",
          "id": "spot:market-road:hoist-ropes",
-         "line": "The rope has parted in four places, and under the tar it's grey and soft right through. It was rotten when it was hung. The hooks for the new lengths are over the drum, with a paid bill for them on a nail and no wear on the iron at all. Somebody has written on the bill, small: SOLD ON, 9 GOLD, N.H."
+         "line": "The rope has parted in four places, and under the tar it's grey and soft right through. It was rotten when it was hung. The hooks for the new lengths are over the drum, with a paid bill for them on a nail and no wear on the iron at all. Somebody has written on the bill, small: SOLD ON, 9 GOLD, SO HE'LL KEEP AWAY FROM THE HOUSE. N.H."
         }
        ]
       },
@@ -938,7 +938,7 @@
        "cap"
       ]
      ],
-     "told": "Four men died when the hoist fell, and not five. Ned Hallam had sold the new ropes to pay off a man who kept coming to his house, and hung the old ones again under a coat of tar. When they broke he wasn't on the hoist. He put his cap and his tag under the stones and went up the old ladder. The owners paid ten gold for a dead man, and they'd have paid nothing for a guilty one. So his family had a grave to visit, and the money.",
+     "told": "Four men died when the hoist fell, and not five. Ned Hallam had sold the new ropes to pay off a man who kept coming to his house, and hung the old ones again under a coat of tar. When they broke he came away alive. He put his cap and his tag under the stones and went up the old ladder. The owners paid ten gold to the house of a dead man, and they'd have paid nothing to the house of a guilty one. So he let them cut his name with the other four.",
      "comes_of_it": [
       {
        "kind": "tell",
@@ -991,7 +991,7 @@
       },
       {
        "id": "carts",
-       "log": "Six carters who came late with the wool went through the ice of the tarn. Hanne Orr built a cairn for each of them.",
+       "log": "Six carters who came late with the wool went through the ice of the tarn, which was broken already. Hanne Orr built a cairn for each of them, and wanted nobody's thanks for that night.",
        "sources": [
         {
          "kind": "thing",
@@ -1000,7 +1000,7 @@
         {
          "kind": "spot",
          "id": "spot:market-road:bell-cairns",
-         "line": "THE WOOL CARTS, somebody has cut into the first stone. THEY CAME LATE. THROUGH THE ICE. There's a name on each of the six, and a cart bell, and no two of the bells are alike. A seventh cairn stands a little way off without one. HANNE ORR BUILT THESE, it says, and nothing else."
+         "line": "THE WOOL CARTS, somebody has cut into the first stone. THEY CAME LATE. THE ICE WAS BROKEN ALREADY. There's a name on each of the six, and a cart bell, and no two of the bells are alike. A seventh cairn stands a little way off without one. HANNE ORR BUILT THESE, it says. NOBODY IS TO THANK HER."
         }
        ]
       }
@@ -1012,7 +1012,7 @@
        "carts"
       ]
      ],
-     "told": "Hanne Orr never slept. The raiders were coming up the pass by the beacon's light, so she put it out, dragged the basket down to the Hollow and lit it again across the tarn. They walked to it over the ice. Two hours later the wool carts came down the same road and saw the same light. Nobody had told her there were carts. She let the Watch say she'd slept, because the other way they would have thanked her.",
+     "told": "Hanne Orr never slept. The night the raiders came she put the beacon out herself, dragged the basket down to the Hollow and lit it again across the tarn. They walked to it over the ice, and it broke. Then the wool carts came late down the same road, and saw the same light. She built six cairns, and let the Watch say she had slept, because the other way they would have thanked her.",
      "comes_of_it": [
       {
        "kind": "tell",
@@ -1936,6 +1936,18 @@
      "npc_id": "npc:bran",
      "facts": [
       {
+       "fact_id": "fact:bran:miller",
+       "text": "Bran lent Josse Arden, the last miller, money on the mill, and never saw it again. The town's seed corn went missing in the same winter. People called Arden a thief, and Bran did too.",
+       "topics": [
+        "miller",
+        "arden",
+        "josse",
+        "seed corn",
+        "debt",
+        "thief"
+       ]
+      },
+      {
        "fact_id": "fact:bran:rooms",
        "text": "A cot in the common room is five silver a night; the private room upstairs is a gold coin.",
        "topics": [
@@ -2105,7 +2117,7 @@
       },
       {
        "fact_id": "fact:tomas:hoist",
-       "text": "My father was Ned Hallam, the rope-man. He was on the quarry's hoist when it fell, at first frost, with four others. The owners paid ten gold to every house whose man wasn't to blame for it, and shut the place. That money raised me.",
+       "text": "My father was Ned Hallam, the rope-man. He was on the quarry's hoist when it fell, at first frost, with four others. The owners paid ten gold to every house whose man wasn't to blame for it, and shut the place. My mother raised me on that money.",
        "shares": "when_trusted",
        "trust_needed": 15,
        "topics": [

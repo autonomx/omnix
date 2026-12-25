@@ -18,6 +18,7 @@ from app.apps.rpg.rules.quest.layer_checks import _ID
 from app.apps.rpg.rules.secrets import meaning_overlap, without_secrets
 
 from .published_finds import readable, with_marks
+from .story_grounds import tell_problems, told_problems
 
 FEWEST_PIECES, MOST_PIECES = 2, 5
 MOST_PLACES = 3
@@ -34,7 +35,7 @@ class World:
     places: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     items: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     texts: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
-    knowledge: Mapping[str, Collection[str]] = field(default_factory=dict)  # a person's facts, by the person
+    knowledge: Mapping[str, Mapping[str, str]] = field(default_factory=dict)  # a person's facts in words, by the person
     entries: Collection[str] = frozenset()  # everything an entry of the lore can be about
     facts: Collection[str] = frozenset()  # the world's facts that something else in it reads or writes
     opens: Mapping[str, Collection[str]] = field(default_factory=dict)  # the quests a fact opens, by the fact
@@ -43,6 +44,7 @@ class World:
     barred: Collection[str] = frozenset()  # the places nobody may enter uninvited
     lost: Collection[str] = frozenset()  # the places that once destroyed are never built up again
     family: Mapping[str, Mapping[str, bool]] = field(default_factory=dict)  # who is dead, wed, a parent (claims.facts)
+    names: Collection[str] = frozenset()  # the words of the names anybody knows: its places, groups, regions and wars
 
 
 def spots(world: World) -> dict[str, tuple[str, dict[str, Any]]]:
@@ -126,6 +128,7 @@ def old_story_problems(story: Mapping[str, Any], world: World) -> list[str]:
     found += _answer_problems(story, pieces, world)
     found += _history_problems(story, pieces, world)
     found += _comes_problems(story, world)
+    found += told_problems(story, pieces, world, _text_of) + tell_problems(story, pieces, world)
     return list(dict.fromkeys(found))
 
 
@@ -222,6 +225,8 @@ def _enough_problems(story: Mapping[str, Any], pieces: list[dict[str, Any]], wor
         found += [f"{name} is enough of it, which is no piece" for name in one if name not in rows]
         if len(set(one)) == 1:
             found.append(f"{one[0]} alone would be enough: a story is put together from two pieces or more")
+        if any(set(other) < set(one) for other in sets if other):
+            found.append(f"{', '.join(one)} are more than enough: fewer of them are enough already")
     standing = {name for name, piece in rows.items() if any(stands(_d(row), world) for row in _l(piece.get("sources")))}
     if sets and not any(one and set(one) <= standing for one in sets):
         found.append("it could be lost for good: one set that is enough must lie in spots, places and inscriptions that "
@@ -256,8 +261,9 @@ def _answer_problems(story: Mapping[str, Any], pieces: list[dict[str, Any]], wor
 def _history_problems(story: Mapping[str, Any], pieces: list[dict[str, Any]], world: World) -> list[str]:
     """What it says happened to the world's people against the world's own records (section 10): somebody dead who
     lives, or alive who is dead, a wedding or a child nobody has on record. A letter may lie or not know; what the
-    story itself says, and what the journal keeps of a piece, may not."""
-    told = "\n".join([_s(story.get("truth")), _s(story.get("told")), *(_s(piece.get("log")) for piece in pieces)])
+    story itself says, what the journal keeps of a piece, and what somebody says and remembers who is told, may not."""
+    told = "\n".join([_s(story.get("truth")), _s(story.get("told")), *(_s(piece.get("log")) for piece in pieces),
+                      *(_s(_d(row).get(key)) for row in _l(story.get("comes_of_it")) for key in ("line", "memory"))])
     found = [f"it says {claim}, which the world's own records don't" for claim in claims.claimed(told, world.family)]
     return found + [f"it says {name} is alive, who is dead" for name, held in sorted(world.family.items())
                     if held.get("dead")

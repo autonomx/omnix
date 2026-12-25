@@ -198,7 +198,7 @@
     {"npc_id": "ent:actors:sefa-hask", "facts": [{"fact_id": "sefa-hask-came-down", "text": "She was a crane operator, and came down two winters ago. She sorts salvage now.", "shares": "freely", "topics": ["cranes", "salvage", "work"]}]},
     {"npc_id": "ent:actors:imre", "facts": [{"fact_id": "imre-prices", "text": "He pays for days on the spot, gives a receipt, and says every one is certified.", "shares": "freely", "topics": ["selling a day", "price", "certified", "receipt"]}]},
     {"npc_id": "ent:actors:oda-brandt", "facts": [{"fact_id": "oda-brandt-union", "text": "The union has nearly died four times in forty years, and each time it was from being in a hurry.", "shares": "freely", "topics": ["union", "old guard", "strike", "history"]},
-               {"fact_id": "oda-brandt-crane-two", "text": "In the strike of '88 every crane on the docks was down but one. Crane Two made one lift at eleven each night, one box over the water and back, for nineteen nights. She moved to throw out whoever was driving, and S. Anand, who had nights on Crane Two, seconded it. They never found out who it was.", "shares": "freely", "topics": ["strike", "crane two", "anand", "motion", "strike book"]}]},
+               {"fact_id": "oda-brandt-crane-two", "text": "In the strike of '88 every crane on the docks was down but one. Crane Two made one lift at eleven each night, one box over the water and back, for nineteen nights. She moved to throw out whoever was driving, and Suri Anand, who had nights on Crane Two, seconded it. They never found out who it was.", "shares": "freely", "topics": ["strike", "crane two", "anand", "motion", "strike book"]}]},
     {"npc_id": "ent:actors:mara-vey",
      "facts": [{"fact_id": "mara-vey-ways", "text": "She refuses any job involving children's memories, after one delivery she never explains.", "shares": "freely", "topics": ["jobs", "courier", "children", "memories"]},
                {"fact_id": "mara-vey-traced", "text": "Someone at Helix has been tracing her courier routes; two drops this month had watchers waiting.", "shares": "freely", "topics": ["helix", "routes", "deliveries", "watchers"], "hook": true}]},
@@ -239,8 +239,8 @@
                {"fact_id": "pell-sato-bench", "text": "The night the stranger died, the station cleaners kept everyone away from the third bench on the eastbound platform, and something was pushed under it before Kestrel Dynamics' security came.", "shares": "freely", "weight": 3, "topics": ["body", "stranger", "bench", "cleaners", "coldcase"]},
                {"fact_id": "bunkhouse-back-stair", "text": "When Kestrel locks the platforms down, one way out of Black Rain Station still opens: a back stair behind Pell's kiosk shutter. Dex has the only key.", "shares": "when_trusted", "trust_needed": 40, "topics": ["lockdown", "stair", "key", "platforms", "way out"]}]},
     {"npc_id": "ent:actors:dex-marlowe",
-     "facts": [{"fact_id": "dex-marlowe-sleepers", "text": "Dex never asks a sleeper's name and never forgets a face.", "shares": "freely", "topics": ["bunks", "sleepers", "faces"]},
-               {"fact_id": "dex-marlowe-platform", "text": "The board on the eastbound platform says that sixty-one people were lost at the evacuation on Black Friday, 2079. The warden, Ruth Amsel, was found alive, alone with their coats, and never made a statement. People have their own ideas about how she lived.", "shares": "freely", "topics": ["evacuation", "board", "black friday", "amsel", "coats", "dead mile"]},
+     "facts": [{"fact_id": "dex-marlowe-sleepers", "text": "Dex never asks a sleeper's name and never forgets a face. One woman takes a bunk on the same night every year, and leaves her coat folded on the stairs.", "shares": "freely", "topics": ["bunks", "sleepers", "faces"]},
+               {"fact_id": "dex-marlowe-platform", "text": "The board on the eastbound platform says that sixty-one people were lost at the evacuation on Black Friday, 2079. The warden, Ruth Amsel, was found alive on the third day, alone with their coats, and never made a statement. People have their own ideas about how she lived.", "shares": "freely", "topics": ["evacuation", "board", "black friday", "amsel", "coats", "dead mile"]},
                {"fact_id": "dex-marlowe-crews", "text": "Maintenance crews have started mapping the dead corridors where the bunkhouse hides.", "shares": "freely", "topics": ["maintenance", "corridors", "bunkhouse", "map"], "hook": true},
                {"fact_id": "bunkhouse-back-stair", "text": "When Kestrel locks the platforms down, one way out of Black Rain Station still opens: a back stair behind Pell's kiosk shutter. Dex has the only key.", "shares": "when_trusted", "trust_needed": 40, "topics": ["lockdown", "stair", "key", "platforms", "way out"]}]}
   ],
@@ -713,7 +713,7 @@
   "texts": {
     "text:evacuation-board": {
       "form": "inscription",
-      "text": "BLACK FRIDAY, 2079\nEASTBOUND EVACUATION PLATFORM\n61 LOST\n\nWARDEN R. AMSEL WAS FOUND ALIVE, ALONE WITH THE COATS.\nSHE MADE NO STATEMENT.\n\nThe sixty-one names are underneath in four columns. Beside the warden's, somebody has scratched two words with a key: HOW COME."
+      "text": "BLACK FRIDAY, 2079\nEASTBOUND EVACUATION PLATFORM\n61 LOST\n\nWARDEN RUTH AMSEL WAS FOUND ALIVE ON THE THIRD DAY, ALONE WITH THE COATS.\nSHE MADE NO STATEMENT.\n\nThe sixty-one names are underneath in four columns. Beside the line about the warden, somebody has scratched two words with a key: HOW COME."
     },
     "text:wardens-duty-card": {
       "form": "ledger",
@@ -721,26 +721,26 @@
     },
     "text:strike-book": {
       "form": "ledger",
-      "text": "STRIKE BOOK, '88. NOT TO LEAVE THE SHED.\n\nDay 9. All cranes down, but Crane Two made a lift at eleven tonight. One box. Up, over the water, and back down.\nDay 10. Same again. Cab empty by the time we got there.\nDay 14. Same every night. Motion, that whoever is driving Crane Two be put out of the union for good. Moved O. Brandt. Seconded S. Anand (nights, Crane Two). Carried, no hand against.\nDay 27. Eleven o'clock, as usual.\nDay 28. Nothing at eleven."
+      "text": "STRIKE BOOK, '88. NOT TO LEAVE THE SHED.\n\nDay 9. All cranes down, but Crane Two made a lift at eleven tonight. One box. Up, over the water, and back down.\nDay 10. Same again. Cab empty by the time we got there.\nDay 14. Same every night. Motion, that whoever is driving Crane Two be put out of the union for good. Moved O. Brandt. Seconded Suri Anand (nights, Crane Two). Carried, no hand against.\nDay 27. Eleven o'clock, as usual.\nDay 28. Nothing at eleven."
     },
     "text:mission-bed-card": {
       "form": "letter",
-      "text": "HARBOUR MISSION, WATER SIDE\nBed 9, by the window. M. DRAY. Crane driver (days).\nNothing by mouth. No curtain. Turn the bed at ten to eleven.\n\nOn the back, in another hand:\nHe was awake for it. He says to tell you that you still swing wide on the left.\nHe asked again last night, but it was gone eleven, and I turned him back.\n    Sr. Agathe"
+      "text": "HARBOUR MISSION, WATER SIDE\nBed 9, by the window. MIKAL DRAY. Crane driver (days).\nNothing by mouth. No curtain. Turn the bed at ten to eleven.\n\nOn the back, in another hand:\nHe was awake for it. He says to tell you that you still swing wide on the left.\nHe asked again last night, but it was gone eleven, and I turned him back.\n    Sr. Agathe"
     },
     "text:cobblers-plate": {
       "form": "inscription",
-      "text": "MARSH & DAUGHTERS, SHOES AND BOOTS\n\nUnder it, scratched into the enamel with an awl:\nAnsel. Corin. Ruta. Little Ruta. Dov. Hanne. Pim. Old Marsh. Isolde.\nTaken by the surge, 2046.\n\nThere is a hook over the plate for each of them. All nine hooks are bare, and somebody has oiled them against the rust."
+      "text": "MARSH & DAUGHTERS, SHOES AND BOOTS\n\nUnder it, scratched into the enamel with an awl:\nAnsel. Corin. Ruta. Little Ruta. Dov. Hanne. Pim. Old Marsh. Isolde.\nTaken by the surge, 2046. A lantern each, for as long as they're gone.\n\nThere is a hook over the plate for each of them. All nine hooks are bare, and somebody has oiled them against the rust."
     },
     "text:cobblers-ledger": {
       "form": "ledger",
-      "text": "Two soles, one heel. Paid in rice.\nPatch, left boot. Owing.\n\nFrom here the pages hold no shoes.\n\nFIRST DAY, doors open, no ledger anywhere. Everybody on the street to say who they are, and I write it down.\nSECOND DAY. 203 so far. Witnessed, O. Marsh.\nTHIRD DAY. Boat in from the east side. Nine on it, and nobody living who can speak for them. No name, no ration, no bed.\nPut down as mine. Known to me all their lives.  O. Marsh"
+      "text": "Two soles, one heel. Paid in rice.\nPatch, left boot. Owing.\n\nFrom here the pages hold no shoes.\n\nFIRST DAY, doors open, no ledger anywhere. Everybody on the street to say who they are, and I write it down.\nSECOND DAY. 203 so far. Witnessed, Odile Marsh.\nTHIRD DAY. Boat in from the east side. Nine on it, and nobody living who can speak for them. No name, no ration, no bed.\nPut down as mine: Ansel, Corin, Ruta, Little Ruta and the rest. Known to me all their lives.  O. Marsh"
     }
   },
   "old_stories": [
     {
       "id": "story:vesper-9:nine-lanterns",
       "name": "Nine lanterns",
-      "truth": "Odile Marsh mended shoes on Lantern Street, and nine of her family drowned there in the surge of 2046. In the three days of the Veil Collapse she wrote down everyone on the street, so that they could prove who they were. Nine strangers came in on the last boat with nobody to speak for them. She gave them the names of her own dead and swore she had known them all their lives. Then she took her family's lanterns down, because nobody hangs a lantern for the living, and let the street think she had forgotten them.",
+      "truth": "Odile Marsh mended shoes on Lantern Street, and nine of her family drowned there in the surge of 2046. In the three days of the Veil Collapse she wrote down everyone on the street, so that they could prove who they were. Nine strangers came in on the last boat with nobody to speak for them. She gave them the names of her own dead and swore she had known them all their lives. Then she took her family's lanterns down, because nobody hangs a lantern for the living.",
       "about": [
         "ent:places:lantern-street",
         "ent:places:null-chapel",
@@ -749,7 +749,7 @@
       "pieces": [
         {
           "id": "hooks",
-          "log": "Over the cobbler's door on Lantern Street there are nine names, lost to the surge of 2046, and nine bare hooks, kept oiled. Somebody took nine lanterns down.",
+          "log": "Over the cobbler's door on Lantern Street there are nine names, lost to the surge of 2046, with a lantern promised for each \"for as long as they're gone\", and nine bare hooks, kept oiled. Somebody took nine lanterns down.",
           "sources": [
             {
               "kind": "inscription",
@@ -759,7 +759,7 @@
         },
         {
           "id": "names",
-          "log": "Nine people off the last boat, whom nobody could speak for, were put down as Marshes in the week of the collapse. A cobbler, O. Marsh, swore to every one.",
+          "log": "When the ledgers failed, nine people came in on the last boat with nobody to speak for them. A cobbler, Odile Marsh, put them down as Marshes, an Ansel, a Corin and two Rutas among them, and swore she had known them all their lives.",
           "sources": [
             {
               "kind": "thing",
@@ -768,18 +768,18 @@
             {
               "kind": "spot",
               "id": "spot:null-chapel:lowest-names",
-              "line": "Ansel Marsh. Corin Marsh. Ruta Marsh, and another Ruta, smaller. There are nine in all, in nine hands, and some of them have practised the M. Beside them it says: off the last boat, the third day. Witness for all nine, O. Marsh, shoes."
+              "line": "Ansel Marsh. Corin Marsh. Ruta Marsh, and another Ruta, smaller. There are nine in all, in nine hands, and some of them have practised the M. Beside them it says: off the last boat, the third day, no ledger. Known to me all their lives. Witness for all nine, Odile Marsh, shoes."
             }
           ]
         },
         {
           "id": "lanterns",
-          "log": "In a loft over the cobbler's shop nine lanterns stand wrapped in a row. Each has a shoe tag with the name of a Marsh taken by the surge of 2046, and under it, in newer pencil: Lent.",
+          "log": "In the loft over the cobbler's shop on Lantern Street stand the nine lanterns that hung over its door, wrapped, in a row. Each has a shoe tag with the name of a Marsh taken by the surge of 2046, and under it, in newer pencil: Lent.",
           "sources": [
             {
               "kind": "spot",
               "id": "spot:cobblers-loft:wrapped-lanterns",
-              "line": "Nine lanterns, wiped clean and wrapped. A shoe tag hangs from each, the kind that says whose boots they are. Ansel, taken 2046. Corin, taken 2046. Ruta, taken 2046, and so on down the row. Under every name, in newer pencil, there is one more word. Lent."
+              "line": "Nine lanterns off the hooks over the door, wiped clean and wrapped. A shoe tag hangs from each, the kind that says whose boots they are. Ansel, taken 2046. Corin, taken 2046. Ruta, taken 2046, and so on down the row. Under every name, in newer pencil, there is one more word. Lent."
             }
           ]
         }
@@ -794,7 +794,7 @@
           "lanterns"
         ]
       ],
-      "told": "Odile Marsh lost nine of her family to the surge of 2046, and kept nine lanterns lit for them on Lantern Street. When the ledgers failed she wrote the whole street down by hand, so that nobody could say they weren't there. The last boat brought nine people whom no one could speak for. She gave them her family's names, and swore she had known them all their lives. Then she took the nine lanterns down, because you don't hang one for the living. The street thought she had forgotten her dead, and she let them think it.",
+      "told": "Odile Marsh lost nine of her family to the surge of 2046, and hung nine lanterns for them over her door on Lantern Street. When the ledgers failed, the last boat brought nine people whom no one could speak for. She gave them her family's names, and swore she had known them all their lives. The hooks over her door have been bare ever since, because you don't hang one for the living.",
       "comes_of_it": [
         {
           "kind": "tell",
@@ -816,7 +816,7 @@
       "pieces": [
         {
           "id": "board",
-          "log": "Sixty-one people were lost at the eastbound evacuation on Black Friday, 2079. Warden R. Amsel was found alive, alone with their coats, and made no statement.",
+          "log": "Sixty-one people were lost at the eastbound evacuation on Black Friday, 2079. Warden Ruth Amsel was found alive on the third day, alone with their coats, and made no statement.",
           "sources": [
             {
               "kind": "inscription",
@@ -831,12 +831,12 @@
         },
         {
           "id": "coats",
-          "log": "The warden had them empty their pockets, take off their coats and fold them, all sixty-one. The transit tags were left in the collars, and the drones gathered over the pile.",
+          "log": "On the warden's word all sixty-one emptied their pockets and folded their coats, with the transit tags left in the collars, and the drones gathered over the pile. Somebody stayed beside it, to be breathing there.",
           "sources": [
             {
               "kind": "spot",
               "id": "spot:dead-mile:folded-coats",
-              "line": "Sixty-one coats, and not a key or a picture in any of the pockets. A transit tag is sewn into every collar, and the small green lights still answer when a hand goes over them. The ceiling above the pile is scorched in rings, where something hung in the air for a long time."
+              "line": "Sixty-one coats, and every pocket empty. On the wall, in tall chalk letters: POCKETS FIRST. COATS OFF, AND FOLD THEM. LEAVE THE TAGS IN. WARDEN. The transit tags in the collars still show a small green light. The ceiling is scorched in rings, where drones hung for a long time. Somebody has sat against the pile until it took their shape, and scratched on the wall there: KEEP BREATHING."
             },
             {
               "kind": "thing",
@@ -863,13 +863,13 @@
           "hatch"
         ]
       ],
-      "told": "On Black Friday the drones hunted people by the tag in their collars. Ruth Amsel had her whole platform empty their pockets, take off their coats and fold them, and while the drones hung over the pile she counted sixty-one people down the service hatch. She stayed two nights with the coats, so that there would be something breathing beside them. The board says that all sixty-one were lost. She never corrected it, and she let people wonder how she came to be alive.",
+      "told": "On Black Friday the drones hunted people by the tag in their collars. Ruth Amsel had her whole platform empty their pockets, take off their coats and fold them, and while the drones hung over the pile all sixty-one went down the service hatch. She stayed with the coats, so that there would be something breathing beside them, and that's how they found her. The board says that all sixty-one were lost. She never corrected it.",
       "comes_of_it": [
         {
           "kind": "tell",
           "npc": "ent:actors:dex-marlowe",
           "regard": 8,
-          "line": "\"There's a woman takes a bunk one night a year,\" Dex says. \"Always the same night. She folds her coat and leaves it out on the stairs, and she won't have it in the room.\" He turns a bunk key over a few times. \"She asks me if it's cold on the platform. I always thought she'd lost somebody.\"",
+          "line": "\"There's that woman who takes a bunk one night a year,\" Dex says. \"Always the same night. She folds her coat and leaves it out on the stairs, and she won't have it in the room.\" He turns a bunk key over a few times. \"She asks me if it's cold on the platform. I always thought she'd lost somebody.\"",
           "memory": "The hero told me that the sixty-one on the platform got away, and how the warden did it."
         }
       ]
@@ -886,7 +886,7 @@
       "pieces": [
         {
           "id": "nights",
-          "log": "In the strike of '88 Crane Two made one lift at eleven every night for nineteen nights, one box over the water and back. O. Brandt moved to throw the driver out, and S. Anand, nights on Crane Two, seconded it.",
+          "log": "In the strike of '88 Crane Two made one lift at eleven every night for nineteen nights, one box over the water and back. Oda Brandt moved to throw the driver out, and Suri Anand, who had nights on Crane Two, seconded it.",
           "sources": [
             {
               "kind": "inscription",
@@ -901,12 +901,12 @@
         },
         {
           "id": "bed",
-          "log": "M. Dray, who drove Crane Two by day, lay dying in the Harbour Mission across the water, in the bed by the window. He had it turned at ten to eleven every night.",
+          "log": "Mikal Dray, who drove Crane Two by day, lay dying in the Harbour Mission across the water, in a bed by the window. They turned it at ten to eleven every night.",
           "sources": [
             {
               "kind": "spot",
               "id": "spot:tidebreak:crane-two-cab",
-              "line": "From the seat you look straight over the water at the Harbour Mission. Somebody has ringed one of its windows on the glass in grease pencil, and written beside it: Mikal, bed 9. They turn him at ten to eleven. Below that is a column of dates, each with a tick. There are nineteen."
+              "line": "From the seat you look straight over the water at the Harbour Mission. Somebody has ringed one of its windows on the glass in grease pencil, and written beside it: Mikal Dray (days), bed 9. He won't be getting up. They turn him at ten to eleven. Below that is a column of dates, each with a tick. There are nineteen."
             },
             {
               "kind": "thing",
@@ -930,14 +930,9 @@
         [
           "nights",
           "bed"
-        ],
-        [
-          "nights",
-          "box",
-          "bed"
         ]
       ],
-      "told": "Suri Anand drove Crane Two by night, and Mikal Dray drove it by day. When the strike of '88 stopped every crane on the docks, he was dying in the Harbour Mission across the water. For nineteen nights, at eleven o'clock, she took up one empty box and swung it past his window, and the sisters turned his bed so that he could see. Her union voted to throw out whoever it was. She seconded the motion, and went on until the night he wasn't there.",
+      "told": "Suri Anand drove Crane Two by night, and Mikal Dray drove it by day. When the strike of '88 stopped every crane on the docks, he was dying in the Harbour Mission across the water. For nineteen nights, at eleven o'clock, she took up one box and swung it past his window, and they turned his bed so that he could see. Her union voted to throw out whoever it was. She seconded the motion, and went on until the night he wasn't there.",
       "comes_of_it": [
         {
           "kind": "tell",

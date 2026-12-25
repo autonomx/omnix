@@ -1,9 +1,12 @@
-"""The reader's test of an old story World Forge wrote (docs/rpg/design/finds-and-old-stories.md, section 10): somebody
-who isn't told the truth is given one set of pieces that is said to be enough, and says what happened.
+"""The two tests of an old story World Forge wrote (docs/rpg/design/finds-and-old-stories.md, section 10).
+
+Its grounds: whether each set of pieces that is said to be enough shows by itself everything the hero is then told, and
+whether whoever can be told of it speaks only of what the world gives them. Then the reader's: somebody who isn't told
+the truth is given one such set, and says what happened.
 
 What the reader is sent is built here, from that set alone: where each piece lay, its words, and the journal's line of
 it. The story's name, its truth and what the hero is told once they know it are nowhere in it. Whether the account has
-the truth is judged in a call of its own. A reader can only refuse a story: they never make a bad one good.
+the truth is judged in a call of its own. Both can only refuse a story: they never make a bad one good.
 """
 from __future__ import annotations
 
@@ -52,6 +55,28 @@ def _lying(forged: Mapping[str, Any], places: Mapping[str, str]) -> dict[str, di
     return found
 
 
+def ungrounded(forged: Mapping[str, Any], places: Mapping[str, str], people: Mapping[str, Mapping[str, Any]], ask: Ask) -> str:
+    """What to tell the writer of what the story tells and doesn't show; "" when it is sound. ``people``: who somebody
+    is, as the world has them, by their id."""
+    story = _d(forged.get("story"))
+    order = [_s(_d(row).get("id")) for row in _l(story.get("pieces"))]
+    sets = [[name for name in order if name in _l(one)] for one in _l(story.get("enough"))]
+
+    def found(names: Iterable[str]) -> list[dict[str, Any]]:
+        return [{"piece": order.index(name) + 1, **row} for name in names for row in found_by_reader(forged, [name], places)]
+
+    tell = next((_d(row) for row in _l(story.get("comes_of_it")) if _d(row).get("kind") == "tell"), {})
+    shown = {"told": _s(story.get("told")), "finds": found(order),
+             "sets": [{"set": at, "all_found_together": found(names)} for at, names in enumerate(sets, start=1)],
+             "tell": {"who": _d(people.get(_s(tell.get("npc")))), **{key: _s(tell.get(key)) for key in ("line", "memory")}}
+             if tell else None}
+    answer = ask("grounds", opening("grounds", _json(shown)))
+    faults = [text for text in map(clean_text, _l(answer.get("faults"))) if text]
+    if answer.get("sound") is True and not faults:
+        return ""
+    return "somebody who held it against its pieces found: " + (" ".join(faults[:4]) or "that it doesn't hold together")
+
+
 def missed_by_reader(forged: Mapping[str, Any], places: Mapping[str, str], ask: Ask) -> str:
     """What to tell the writer of the first set that is said to be enough and isn't; "" when each explains the story."""
     story = _d(forged.get("story"))
@@ -74,4 +99,4 @@ def _json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True)
 
 
-__all__ = ["found_by_reader", "missed_by_reader"]
+__all__ = ["found_by_reader", "missed_by_reader", "ungrounded"]

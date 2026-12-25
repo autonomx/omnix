@@ -443,7 +443,8 @@ place.
 
 Among the three, `tell` and `knows` may each stand more than once, `fact` and `recognized` only once.
 
-`recognized` changes nothing but those two. It creates no thing, moves none, and leaves its owner, its price and its
+`recognized` changes nothing but those two. In particular it isn't a reward: nobody hands the thing over, and the
+hero gets nothing they didn't have. It creates no thing, moves none, and leaves its owner, its price and its
 powers as they were. The thing carries the mark of section 3.1, and is found by it as a quest's thing is
 (`spots.thing`): in the pack, held by the law, lent to a companion, or lying in any place. So one the hero can't reach
 at that moment is recognized all the same. If it is worn, the name on the hero's sheet, which is a copy
@@ -477,6 +478,9 @@ not left to the narrator.
 - **Not to everybody.** With a person no row names it is talk, and changes nothing (Q-1070).
 - Giving that person a thing that is one of the story's pieces is an ordinary gift. It isn't telling.
 - If the person has died, the row can't be used, and nothing says so.
+- **What they say of their own must be theirs already.** A relative, a debt or a memory that ties them to the story
+  stands in their own row, among their kin or among what they know, before their `line` may speak of it. A story
+  doesn't invent a brother for somebody so that they have a reason to care.
 
 ## 6. Whose it is
 
@@ -597,6 +601,15 @@ API contracts, component tests and CSS go with them.
   past, a family with a gap. Two calls: the truth and its people, then the pieces. Its drafts go through the checks
   below, and a reader who isn't told the truth reads an `enough` set and says what happened; a draft they can't explain
   is refused. This is the test [written-layers.md](written-layers.md) proposes for clues.
+- **What a draft must be**, from the outside review of the nine shipped stories (2026-12-24):
+
+  | It must | How it is held to that |
+  |---|---|
+  | Differ from the stories the world has | Code names the kind of story wanted, out of ten: a tie between two people, an invention, a trade, somebody who left, a quarrel, a journey, a custom, a kindness, a wrong, a comedy. None comes back before every other was asked for. The writer is told that not every silence hides a sacrifice |
+  | Show in **every** `enough` set by itself all that `told` says | The checks refuse a name a set never shows. A call of its own holds each statement of `told` against each set: a name, number, tie, deed or reason that comes only from a piece outside the set is a fault. The writer writes `told` again when the pieces are written, to fit them |
+  | Give nobody a past for the story's sake | The checks refuse a relative or a name the world has nowhere. The same call refuses a tie to the story, a part in it, or a past against who they are |
+  | Be possible | The same call looks for finds that contradict each other, or that couldn't have happened or lasted so |
+  | Be worth reading piece by piece, in more than a stone and a diary | The writer is told so. Nothing checks it but whoever reads the draft |
 - **Editor:** a page for old stories and one for texts, with the checks' findings.
 - **Bundles** carry all of it through export and import. The new parts of a bundle belong to the bundle's own version,
   and the campaign's new section to the document's version: the two are raised separately. An export names the oldest
@@ -614,7 +627,9 @@ API contracts, component tests and CSS go with them.
 |---|---|
 | Shape | An unknown id or kind of source; fewer than two or more than five pieces; a text over its length; a piece without words |
 | Reach | An `enough` set that can't be had; a story without a standing set (section 4.1); a `destroy` move that takes a piece's source; `no_repair` on a standing set's place; a `place` source where there is no spot; more than three places or one region; a hidden place without a description, or with none left once secrets are taken out, with a secret in its name, without `roads`, in a region with no open place, with a road of the author's from anywhere else, that is a town by its services, tags or map level, or where an opening starts; one behind another hidden place that names a second road, or stands in a `knows` row; a hidden place named in any of these: a home, a routine, an offer; a quest's step or clue; a condition of a broker's job or of a goal's hire; a fact's `whereabouts`; a goal beat's `move`, `visited` or `told_at`; `place_works` (a state, an outcome or a public work); a creed's observance place; a law's court or jail; the place of a group, a broker, a watch or a fair |
-| History | A person named as dead who lives, or the other way round; a birth, death or wedding against the family's records; an event against the world's own history or dates |
+| Showing what it tells | A name in `told` that one of the `enough` sets never shows, unless it is the name of a place, a group or a region everybody knows; an `enough` set that holds another one |
+| Who is told | A relative the person speaks of ("my brother") who is neither among their kin nor in what they know; a name they speak that neither the story nor the world has |
+| History | A person named as dead who lives, or the other way round, in what a person says as well; a birth, death or wedding against the family's records; an event against the world's own history or dates |
 | Places and owners | An owner who isn't in the world. Reported, not refused: a room with `left_by` and no owner |
 | Telling too much | One piece that says the whole truth; a name or description that holds its own text; public words that name a hidden place (section 4.4); anything that answers a quest's layer |
 | What comes of it | A `tell` to somebody dead; more than three rows, or a second `fact` or `recognized`; a `recognized` thing without the mark; more than one quest opened by all its facts together; a fact or an entry that doesn't exist |
@@ -791,34 +806,47 @@ Where the code differs from the text above, and why. The text is left as it was 
 - **What a drafted story puts into places is a section of the world's own, `place_finds`:** spots and inscriptions by
   the place's id, joined to it when the world is read, so a story can be added or taken away without touching a place's
   lore entry. The shipped stories, written by hand, have theirs in the places' own entries; both are read the same way.
-- **World Forge writes a story in two calls and tests it in two** (`genesis/worlds/old_story_*.py`): the truth and its
-  people, the pieces, the reader, the judge. The model writes words and names no ids. What the release's own checks or
-  the reader refuse goes back to the writer, twice a call at most; a story takes 14 calls at most, and one that never
-  holds is dropped and said to be. A new world gets up to two; an author drafts one at a time and saves it or doesn't.
+- **World Forge writes a story in two calls and tests it in three** (`genesis/worlds/old_story_*.py`): the truth and its
+  people, the pieces, then the grounds, the reader and the judge. It is asked for one of ten kinds of story, in turn. The
+  model writes words and names no ids. What the release's own checks, the grounds call or the reader refuse goes back to
+  the writer, twice a call at most; a story takes 16 calls at most, and one that never holds is dropped and said to be. A new world gets up to two; an author drafts one at a time and saves it or doesn't.
+- **The release finds a name by its capitals** (`story_grounds.py`). A name that only ever begins a sentence can't be
+  told from an ordinary word, so one that a set never shows is then left to the grounds call and the reader.
 - **What is kept back is watched** by the playthrough suite, not by one test: with `--canaries` every answer to the
   player and every prompt of a campaign is searched for the words of a text not read, a piece not found, a story's
   truth, and a place not found (`src/tests/rehearsal/rpg/kept_back.py`, written from section 8's table and not from the
   code it tests).
 
 **What the blind reader measured (2026-12-24, one run each).** A model reads the pieces without the truth, and a second
-call judges whether it worked out what happened. The nine shipped stories have 15 `enough` sets and 27 single pieces.
-Section 13 wants at least 8 of 10 from an `enough` set, and at most 2 of 10 from one piece.
+call judges whether it worked out what happened. A third check, the grounds call, holds every statement of `told` against
+each `enough` set by itself, and every reaction against what its speaker knows. The nine shipped stories have 13 `enough`
+sets and 27 single pieces. Section 13 wants at least 8 of 10 from an `enough` set, and at most 2 of 10 from one piece.
 
-| Reader | From an `enough` set | From one piece |
-|---|---|---|
-| Sonnet | 12 of 15 (80 %) | 6 of 27 (22 %) |
-| Sonnet, before two stories were edited | 13 of 15 | 5 of 27 |
-| Haiku, low effort | 1 of 15 | 1 of 27 |
+| The shipped stories, with Sonnet as the reader | Worked out from an `enough` set | Sets the grounds call finds sound | Worked out from one piece |
+|---|---|---|---|
+| As they were reviewed | 13 of 13 | 2 of 13 | 6 of 27 |
+| After the first mending | 13 of 13 | 9 of 13 | 5 of 27 |
+| After the second | 12 of 13 | 10 of 13 | 6 of 27 |
+| As they ship | 13 of 13 | 13 of 13 | 6 of 27 (22 %) |
 
-- **With Sonnet the first target is just met and the second is just missed.** One answer more or less either way is
-  within what two runs differ by, so the edits can't be said to have helped or harmed over all. Of the two stories
-  they were made for, "The fifth name" is now worked out, and "Nine lanterns" still isn't from one of its two sets.
-- **Sonnet still misses three sets:** the stone and the room in "The last miller", the tree and the notices in "Two
-  winters of letters", and the names and the lanterns in "Nine lanterns".
-- **Haiku doesn't work them out at all,** so its low number for one piece says nothing good about the stories.
-- **World Forge drafts seldom hold with Haiku:** 1 of 4 tried was kept, and 2 of 4 in a run with the first wording of
-  the prompts, at 8 to 11 calls and 66 to 82 seconds a story. The rest were refused and said to be. No other model has
-  been tried as the writer.
+| World Forge's drafts | Tried | Kept | Kept ones: worked out, sound on a second look | From one piece | Calls | Seconds |
+|---|---|---|---|---|---|---|
+| Haiku as the writer | 4 | 2 | 2 of 2, 1 of 2 | 1 of 7 | 5 to 10 | 61 to 80 |
+| Sonnet as the writer | 4 | 4 | 4 of 4, 4 of 4 | 0 of 18 | 5 to 7 | 45 to 59 |
 
-The reports are in `docs/measurements/` (`rpg-old-stories-sonnet-reader-2026-12-24.md`,
-`rpg-old-stories-haiku-2026-12-24.md`). No person has read the stories blind yet; that and the owner's reading are owed.
+- **The shipped stories meet the first target and just miss the second.** The same texts can differ by an answer or two
+  between runs, so 13 of 13 is no promise of every reader. The stories were mended until the grounds call was content, so
+  its last figure says that the mending is done and not how good the call is.
+- **Six pieces give their story away alone:** the tally, the room, the carts, the notices, the book and the poles.
+- **The grounds call isn't sure either:** it passed one of Haiku's drafts while it was written and refused it when the
+  finished story was looked at again.
+- **Sonnet is the better writer by far,** on four drafts each. Haiku loses half of what it begins, mostly to
+  inventions the grounds call refuses.
+- **The kinds work:** the six drafts kept are leavings, quarrels and a wrong done, and none is a hidden act of heroism.
+- **Haiku as the reader** worked out 1 of 15 sets of an earlier text of the stories. Its low number for one piece says
+  nothing good about them, so Sonnet is the reader to measure with.
+
+The reports are in `docs/measurements/`: `rpg-old-stories-sonnet-reader-2026-12-24.md` (as they ship),
+`rpg-old-stories-drafts-sonnet-2026-12-24.md`, `rpg-old-stories-drafts-haiku-2026-12-24.md` and
+`rpg-old-stories-haiku-2026-12-24.md` (the earlier text). The runs between were not kept. No person has read the stories
+blind yet; that and the owner's reading are owed.

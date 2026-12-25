@@ -387,3 +387,19 @@ The two findings about written worlds were mended after this round, with tests, 
 | Worlds 1, minor. The check for lore that tells a quest too early looked only for the whole objective, to the letter: its first sentence alone passed, and so did a line break or a curly apostrophe | Mended: each sentence of five words or more is looked for as well, whatever its line breaks, apostrophes and closing mark. A paraphrase still passes, and section 16 of the plan now says so |
 | Worlds 2, minor. The main story's writer was shown the quests that wait for an old story, and was refused if a draft began with one | Mended (`main_story_drafting.story_digest`): it isn't shown a quest that can't begin a story. The editor's form still lists them |
 | Play 1, minor, older than this branch. A companion whose own story has failed can never be wed, though `party.md` asks only for a story that has ended and wasn't abandoned | Left as it is: it belongs to the romance rules and is the owner's to decide |
+
+## The nine shipped stories, 2026-12-24
+
+**Outside review of the stories, handed over by the owner (2026-12-24).** Verdict: keep the nine. Fix the source model,
+what each sufficient set shows and the validation of consequences. The review was written from the stories as a reader
+sees them (their pieces, truth, `told` and reactions), and each point was checked against the build.
+
+| Review point | What was done |
+|---|---|
+| A piece should be able to have several sources, people included | Built already: one to six sources, a person's fact among them (section 4.2). Six of the nine have a piece that somebody can also tell |
+| Every `enough` set must show by itself all that `told` says | Taken. The release refuses a name a set never shows (`story_grounds.told_problems`), and World Forge holds every statement against every set with a call of its own. In its first full run on the nine, that call asked for something in 11 of their 13 sets; on the texts as they ship it asks for nothing. In some the pieces now show more, in others `told` claims less |
+| A person's reaction needs a tie the world already has | Taken (`story_grounds.tell_problems` and the same call). Orik's brother stands in what Orik knows. Three others were wrong and are mended: Bran's loan to the miller and Dex's yearly guest are now things they know, and Elyra, who grew from a tree, no longer speaks of having been a girl |
+| More variety: not every mystery should end in a hidden act of heroism | Taken for World Forge: ten kinds of story, asked for in turn (section 10). The nine are kept, as the review advised, and still lean that way |
+| Say what each kind of consequence does, `recognized` above all | It was defined (section 5); it now also says that it is no reward |
+| World Forge: physical plausibility, and pieces worth reading by themselves | The first is looked for by the call; the second is asked of the writer and left to whoever reads the draft |
+| Test every `enough` set separately, and keep the targets of 8 in 10 and 2 in 10 | Done so before and now (`scripts/rpg_old_story_eval.py`), with what each set doesn't show beside it |

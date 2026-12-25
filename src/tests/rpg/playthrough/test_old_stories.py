@@ -88,7 +88,7 @@ def unnamed(recorded_model_calls):
 def test_the_last_miller_of_the_market_road(launch, unnamed) -> None:
     play = launch("starter")
     road, mill = "location:market-road:northern-road", "location:market-road:old-mill"
-    hidden, told = "location:market-road:under-the-meal-floor", "never stole the town's seed corn"
+    hidden, told = "location:market-road:under-the-meal-floor", "gave it to the families there"
     go(play, "the Northern Road", road)
     assert not shown(play)
     unnamed(play, "WE ATE", "NO CHARGE", "under-the-meal-floor", "Under the Meal Floor", told)
@@ -130,7 +130,7 @@ def test_nine_lanterns_of_vesper_9(launch, unnamed) -> None:
 def test_two_winters_of_letters_in_aurelia(launch, unnamed) -> None:
     play = launch("aurelia")
     village, guild, room = (f"location:aurelia:{name}" for name in ("starfall-village", "wayfarer-guild", "sorting-room"))
-    told = "wrote to their families himself"
+    told = "nobody left to write them but himself"
     unnamed(play, "TWO WINTERS", "Mrs Dorrit", "sorting-room", "Sorting Room", told)
     read(play, "the names cut in the oldest trunk")
     assert pieces(play) == {"tree"}

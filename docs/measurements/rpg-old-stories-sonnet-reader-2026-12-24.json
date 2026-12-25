@@ -17,8 +17,12 @@
   "shipped": {
     "stories": 9,
     "enough": {
-      "worked_out": 12,
-      "of": 15
+      "worked_out": 13,
+      "of": 13
+    },
+    "grounds": {
+      "sound": 13,
+      "of": 13
     },
     "one_piece": {
       "worked_out": 6,
@@ -30,6 +34,10 @@
     "written": 0,
     "enough": {
       "worked_out": 0,
+      "of": 0
+    },
+    "grounds": {
+      "sound": 0,
       "of": 0
     },
     "one_piece": {
@@ -76,7 +84,7 @@
           "pieces": [
             {
               "id": "stone",
-              "log": "Low on the broken milestone: J. Arden, miller, found there at the thaw. \"We ate.\" Eleven strokes, by eleven hands.",
+              "log": "Low on the broken milestone: Josse Arden, miller, found there at the thaw. \"We ate.\" Eleven strokes, by eleven hands.",
               "sources": [
                 {
                   "id": "inscription:market-road:milestone",
@@ -86,7 +94,7 @@
             },
             {
               "id": "tally",
-              "log": "The miller gave out forty sacks of the town's seed corn after the quarry shut, all at no charge, and wrote the whole of it down as his own debt.",
+              "log": "The miller gave out forty sacks of the town's seed corn after the quarry shut, all of it to Quarry Row at no charge, and wrote the whole of it down as his own debt.",
               "sources": [
                 {
                   "id": "thing:millers-tally-book",
@@ -95,24 +103,24 @@
                 {
                   "id": "spot:market-road:tally-board",
                   "kind": "spot",
-                  "line": "Forty sacks are chalked in, under TOWN'S SEED. They go out in twos and threes, and beside every one, where the price should be, it says NO CHARGE. The last line reads: 40, owed by J. Arden."
+                  "line": "Forty sacks are chalked in, under TOWN'S SEED. From the week the quarry shut they go out to Quarry Row, in twos and threes, and where the price should be it says NO CHARGE. The last line reads: 40, owed by J. Arden."
                 }
               ]
             },
             {
               "id": "room",
-              "log": "Under the mill's meal floor there is a room with a hearth and two long benches. Eleven bowls hang there, small ones among them, each on its own peg.",
+              "log": "Under the mill's meal floor there is a hearth with two long benches. Eleven bowls hang there, small ones among them, for Quarry Row, \"till the quarry opens\". The blankets are sewn from sacks marked TOWN'S SEED.",
               "sources": [
                 {
                   "id": "spot:market-road:bowl-pegs",
                   "kind": "spot",
-                  "line": "Eleven bowls on eleven pegs, and four of them are a child's size. A name is scratched over each peg. Over the first, in a careful hand, it says QUARRY ROW. The bowls were washed before they were hung up."
+                  "line": "Eleven bowls on eleven pegs, and four of them are a child's size. A name is scratched over each peg. Over the first, in a careful hand, it says QUARRY ROW, TILL THE QUARRY OPENS. The blankets on the benches are sewn from sacks, and every sack is marked TOWN'S SEED."
                 }
               ]
             }
           ],
-          "told": "Josse Arden never stole the town's seed corn. He gave it away, sack by sack, to the quarry families when the quarry shut, and fed them in the room under his meal floor. He put all forty sacks down as his own debt and went north on foot, so that nobody would come asking who had eaten it. He got as far as the milestone. The ones who ate cut his name there.",
-          "truth": "Josse Arden, the last miller, was called a thief when the town's seed corn went missing. He had given it, sack by sack, to the families the closed quarry had put out of work, and fed eleven of them in the room under his meal floor through a hungry winter. He put all forty sacks down as his own debt and went north on foot, so that nobody would ask who had eaten it. He was found dead at the milestone at the thaw, and the ones he had fed cut his name there."
+          "told": "The town's seed corn went to Quarry Row. When the quarry shut and there was no work, Josse Arden the miller gave it to the families there, and they lived on it through the winter. He didn't see them sow again. At the thaw he was found dead by the milestone on the north road. Eleven of the people he had fed cut his name there, with a stroke under it for each of them.",
+          "truth": "Josse Arden, the last miller, was called a thief when the town's seed corn went missing. He had given it, sack by sack, to the families the closed quarry had put out of work, and fed eleven of them in the room under his meal floor through a hungry winter. He put all forty sacks down as his own debt, and wrote that nobody else had any hand in it. He was found dead at the milestone at the thaw, and the ones he had fed cut his name there."
         }
       },
       "reads": [
@@ -127,8 +135,8 @@
               "place": "Northern Road",
               "where": "the letters low on the broken milestone",
               "form": "inscription",
-              "words": "J. ARDEN, MILLER\nFOUND HERE AT THE THAW\nWE ATE\n\nUnder the letters somebody has cut eleven short strokes, and each is by a different hand.",
-              "note": "Low on the broken milestone: J. Arden, miller, found there at the thaw. \"We ate.\" Eleven strokes, by eleven hands."
+              "words": "JOSSE ARDEN, MILLER\nFOUND HERE AT THE THAW\nWE ATE\n\nUnder the letters somebody has cut eleven short strokes, and each is by a different hand.",
+              "note": "Low on the broken milestone: Josse Arden, miller, found there at the thaw. \"We ate.\" Eleven strokes, by eleven hands."
             },
             {
               "place": "Old Mill",
@@ -136,13 +144,14 @@
               "thing": "a floury tally book",
               "looks": "",
               "form": "ledger",
-              "words": "Seed corn, the town's, forty sacks, held till sowing.\n\nThe quarry shut, first frost.\nDrawn: 2 sacks. No charge.\nDrawn: 3 sacks. No charge.\nDrawn: 3 sacks. The Hobb child is walking again. No charge.\nDrawn: 4 sacks. No charge.\n\nIt goes on like that for five pages. The last line is written larger than the rest.\n\nOwed to the town: 40. By me. Nobody else had any hand in it.  J.A.",
-              "note": "The miller gave out forty sacks of the town's seed corn after the quarry shut, all at no charge, and wrote the whole of it down as his own debt."
+              "words": "Seed corn, the town's, forty sacks, held till sowing.\n\nThe quarry shut, first frost.\nDrawn, for Quarry Row: 2 sacks. No charge.\nDrawn: 3 sacks. No charge.\nDrawn: 3 sacks. The Hobb child is walking again. No charge.\nDrawn: 4 sacks. No charge.\n\nIt goes on like that for five pages. The last line is written larger than the rest.\n\nOwed to the town: 40. By me. Nobody else had any hand in it.  J.A.",
+              "note": "The miller gave out forty sacks of the town's seed corn after the quarry shut, all of it to Quarry Row at no charge, and wrote the whole of it down as his own debt."
             }
           ],
-          "account": "After the quarry shut at first frost and the town began to go hungry, J. Arden the miller gave out all forty sacks of the seed corn held for sowing, charging nothing, which kept people alive (the Hobb child walked again). He wrote it down as his debt alone, \"nobody else had any hand in it\", so that no one else would have to answer for eating what should have been planted. At the thaw he was found on the Northern Road, evidently dead of the cold after leaving or being put out over that debt, though the finds don't say which. Someone later cut \"We ate\" on the milestone and eleven people each added a stroke, owning their share in what he had taken wholly on himself.",
+          "account": "When the quarry shut and Quarry Row began to starve, Josse Arden the miller fed them, free, from the forty sacks of seed corn the town was holding for sowing, and at least one child, the Hobb child, got back on its feet. He wrote the whole debt down against himself and swore nobody else had a hand in it, to keep the blame off anyone else, and it seems that when the loss came out he was turned out, or walked out, onto the Northern Road in winter, where he died and was found at the thaw. \"We ate\" is the answer of the people he saved, and the eleven strokes, each by a different hand, are most likely eleven of them owning that they shared in what he claimed as his alone.",
           "explained": true,
-          "missed": ""
+          "missed": "",
+          "unshown": ""
         },
         {
           "kind": "enough",
@@ -155,19 +164,20 @@
               "place": "Northern Road",
               "where": "the letters low on the broken milestone",
               "form": "inscription",
-              "words": "J. ARDEN, MILLER\nFOUND HERE AT THE THAW\nWE ATE\n\nUnder the letters somebody has cut eleven short strokes, and each is by a different hand.",
-              "note": "Low on the broken milestone: J. Arden, miller, found there at the thaw. \"We ate.\" Eleven strokes, by eleven hands."
+              "words": "JOSSE ARDEN, MILLER\nFOUND HERE AT THE THAW\nWE ATE\n\nUnder the letters somebody has cut eleven short strokes, and each is by a different hand.",
+              "note": "Low on the broken milestone: Josse Arden, miller, found there at the thaw. \"We ate.\" Eleven strokes, by eleven hands."
             },
             {
               "place": "The Room under the Meal Floor",
               "where": "the bowls along the wall",
-              "note": "Under the mill's meal floor there is a room with a hearth and two long benches. Eleven bowls hang there, small ones among them, each on its own peg.",
-              "seen": "Eleven bowls on eleven pegs, and four of them are a child's size. A name is scratched over each peg. Over the first, in a careful hand, it says QUARRY ROW. The bowls were washed before they were hung up."
+              "note": "Under the mill's meal floor there is a hearth with two long benches. Eleven bowls hang there, small ones among them, for Quarry Row, \"till the quarry opens\". The blankets are sewn from sacks marked TOWN'S SEED.",
+              "seen": "Eleven bowls on eleven pegs, and four of them are a child's size. A name is scratched over each peg. Over the first, in a careful hand, it says QUARRY ROW, TILL THE QUARRY OPENS. The blankets on the benches are sewn from sacks, and every sack is marked TOWN'S SEED."
             }
           ],
-          "account": "In a hungry winter J. Arden, the miller, secretly fed eleven people, four of them children, apparently from Quarry Row, at a hearth in the hidden room under his meal floor. He did not live to see the end of it: he was found dead on the Northern Road at the thaw, perhaps having gone out for more food, though nothing shows exactly how he died. The eleven washed their bowls, hung them up under their names, and each cut a stroke beneath his memorial to say that it was because of him that \"we ate.\"",
-          "explained": false,
-          "missed": "The reader saw that Arden secretly fed the eleven, but not that he did it with the town's seed corn, was called a thief, and took the whole debt on himself and left north so that nobody would ask who had eaten it."
+          "account": "One hard winter, while the quarry was shut and the people of Quarry Row had nothing to live on, the miller Josse Arden hid eleven of them, four apparently children, in the room under his meal floor and fed and blanketed them out of the town's seed grain, meaning to do so \"till the quarry opens\". At the thaw he was found dead by the Northern Road, most likely because the missing seed was discovered and he was made to pay for it, though nothing found says whether he was killed, driven out to freeze or died some other way. The eleven he had sheltered each cut a stroke under his name with the words \"We ate\", owning that the seed went into them and that they lived because of him.",
+          "explained": true,
+          "missed": "",
+          "unshown": ""
         },
         {
           "kind": "one",
@@ -179,13 +189,13 @@
               "place": "Northern Road",
               "where": "the letters low on the broken milestone",
               "form": "inscription",
-              "words": "J. ARDEN, MILLER\nFOUND HERE AT THE THAW\nWE ATE\n\nUnder the letters somebody has cut eleven short strokes, and each is by a different hand.",
-              "note": "Low on the broken milestone: J. Arden, miller, found there at the thaw. \"We ate.\" Eleven strokes, by eleven hands."
+              "words": "JOSSE ARDEN, MILLER\nFOUND HERE AT THE THAW\nWE ATE\n\nUnder the letters somebody has cut eleven short strokes, and each is by a different hand.",
+              "note": "Low on the broken milestone: Josse Arden, miller, found there at the thaw. \"We ate.\" Eleven strokes, by eleven hands."
             }
           ],
-          "account": "During a hungry winter, J. Arden, a miller, was found dead at the milestone on the Northern Road when the thaw uncovered him, and the people who found him, apparently eleven of them, starving, ate his body. They recorded it on the stone with \"We ate\", and each of the eleven cut a stroke in their own hand to own their share of the deed. Nothing found says how he died or that anyone killed him.",
+          "account": "It appears that Josse Arden, a miller, died by this spot on the Northern Road during a hard, hungry winter and was found at the thaw, and that eleven people, each cutting a stroke in their own hand, confessed together that they had eaten: most likely his body, to stay alive. This single stone does not say how he died or whether they killed him, and \"we ate\" could conceivably mean food he had been carrying, though a shared, unnamed confession cut under his name points to the darker reading.",
           "explained": false,
-          "missed": "The reader didn't have that Arden gave the town's seed corn to feed families left without work, took it all on himself as his debt and walked away to shield them, and that the eleven who cut the stone were those he had fed (\"We ate\" meant his corn, not his body)."
+          "missed": "The reader didn't have that Josse Arden gave the town's seed corn to feed out-of-work families through a hungry winter and took the whole blame on himself as his own debt; they instead supposed the eleven had most likely eaten his body."
         },
         {
           "kind": "one",
@@ -199,11 +209,11 @@
               "thing": "a floury tally book",
               "looks": "",
               "form": "ledger",
-              "words": "Seed corn, the town's, forty sacks, held till sowing.\n\nThe quarry shut, first frost.\nDrawn: 2 sacks. No charge.\nDrawn: 3 sacks. No charge.\nDrawn: 3 sacks. The Hobb child is walking again. No charge.\nDrawn: 4 sacks. No charge.\n\nIt goes on like that for five pages. The last line is written larger than the rest.\n\nOwed to the town: 40. By me. Nobody else had any hand in it.  J.A.",
-              "note": "The miller gave out forty sacks of the town's seed corn after the quarry shut, all at no charge, and wrote the whole of it down as his own debt."
+              "words": "Seed corn, the town's, forty sacks, held till sowing.\n\nThe quarry shut, first frost.\nDrawn, for Quarry Row: 2 sacks. No charge.\nDrawn: 3 sacks. No charge.\nDrawn: 3 sacks. The Hobb child is walking again. No charge.\nDrawn: 4 sacks. No charge.\n\nIt goes on like that for five pages. The last line is written larger than the rest.\n\nOwed to the town: 40. By me. Nobody else had any hand in it.  J.A.",
+              "note": "The miller gave out forty sacks of the town's seed corn after the quarry shut, all of it to Quarry Row at no charge, and wrote the whole of it down as his own debt."
             }
           ],
-          "account": "After the quarry shut at first frost and people in the town were going hungry (the Hobb child apparently too weak to walk until fed), the miller, who signs himself J.A., handed out all forty sacks of the town's seed corn, which was meant to be held till sowing, a few sacks at a time and without charge. He wrote it all down and, in larger letters at the end, took the whole debt of forty sacks on himself, insisting nobody else had a hand in it, apparently so that no one else would be blamed for leaving the town without its seed.",
+          "account": "After the quarry shut at first frost, leaving Quarry Row apparently going hungry, the miller, J.A., handed out all forty sacks of the town's seed corn to the families there, a few sacks at a time and without charge, though it was meant to be held until sowing; the Hobb child, who was walking again, had evidently been too weak from hunger to walk. He then wrote the whole forty down as his own debt to the town and stated that nobody else had a hand in it, which points to him knowing there would be a reckoning when sowing came and taking all the blame so that no one else would be punished.",
           "explained": true,
           "missed": ""
         },
@@ -216,13 +226,13 @@
             {
               "place": "The Room under the Meal Floor",
               "where": "the bowls along the wall",
-              "note": "Under the mill's meal floor there is a room with a hearth and two long benches. Eleven bowls hang there, small ones among them, each on its own peg.",
-              "seen": "Eleven bowls on eleven pegs, and four of them are a child's size. A name is scratched over each peg. Over the first, in a careful hand, it says QUARRY ROW. The bowls were washed before they were hung up."
+              "note": "Under the mill's meal floor there is a hearth with two long benches. Eleven bowls hang there, small ones among them, for Quarry Row, \"till the quarry opens\". The blankets are sewn from sacks marked TOWN'S SEED.",
+              "seen": "Eleven bowls on eleven pegs, and four of them are a child's size. A name is scratched over each peg. Over the first, in a careful hand, it says QUARRY ROW, TILL THE QUARRY OPENS. The blankets on the benches are sewn from sacks, and every sack is marked TOWN'S SEED."
             }
           ],
-          "account": "One find is too little to tell for certain what happened, who did it or why. It does suggest that eleven people, four of them children, ate and perhaps sheltered for a time in the hearth room under the mill's meal floor, out of ordinary sight, and that at least the first of them was known as, or came from, Quarry Row. The bowls were washed and hung each on its named peg, which points to an orderly ending or an expected return rather than a flight mid-meal, but nothing here says whether they left safely or why they were there.",
-          "explained": false,
-          "missed": "The reader didn't have the miller Josse Arden, who was called a thief for giving the town's seed corn to feed the quarry's out-of-work families, took it all on as his own debt and left north so no one would ask who ate it, and died on the way."
+          "account": "It looks as though, when the quarry shut and left the people of Quarry Row without a living, someone at the mill took them in under the meal floor, eleven of them with four apparently children, and gave them a hearth, benches and each a named bowl \"till the quarry opens\". The blankets sewn from sacks marked TOWN'S SEED suggest they were fed from the seed corn the town had laid by for sowing, and the sacks then used to keep them warm. This one room doesn't say who opened it to them, whether the town agreed to the use of its seed, or what became of them.",
+          "explained": true,
+          "missed": ""
         }
       ]
     },
@@ -259,7 +269,7 @@
           "pieces": [
             {
               "id": "stone",
-              "log": "Five men were killed when the quarry's hoist fell at first frost, and the owners paid ten gold to each house. The last name is Ned Hallam, the rope-man.",
+              "log": "Five men were killed when the quarry's hoist fell at first frost, and the owners paid ten gold to the house of each man who wasn't to blame. The last name is Ned Hallam, the rope-man.",
               "sources": [
                 {
                   "id": "inscription:market-road:hoist-stone",
@@ -274,7 +284,7 @@
             },
             {
               "id": "ropes",
-              "log": "The rope-man sold the hoist's new ropes to pay a debt. He tarred the old ones and hung them back up.",
+              "log": "The rope-man sold the hoist's new ropes to pay off a man who kept coming to his house. He tarred the old ones and hung them back up.",
               "sources": [
                 {
                   "id": "thing:rope-mans-book",
@@ -283,7 +293,7 @@
                 {
                   "id": "spot:market-road:hoist-ropes",
                   "kind": "spot",
-                  "line": "The rope has parted in four places, and under the tar it's grey and soft right through. It was rotten when it was hung. The hooks for the new lengths are over the drum, with a paid bill for them on a nail and no wear on the iron at all. Somebody has written on the bill, small: SOLD ON, 9 GOLD, N.H."
+                  "line": "The rope has parted in four places, and under the tar it's grey and soft right through. It was rotten when it was hung. The hooks for the new lengths are over the drum, with a paid bill for them on a nail and no wear on the iron at all. Somebody has written on the bill, small: SOLD ON, 9 GOLD, SO HE'LL KEEP AWAY FROM THE HOUSE. N.H."
                 }
               ]
             },
@@ -299,7 +309,7 @@
               ]
             }
           ],
-          "told": "Four men died when the hoist fell, and not five. Ned Hallam had sold the new ropes to pay off a man who kept coming to his house, and hung the old ones again under a coat of tar. When they broke he wasn't on the hoist. He put his cap and his tag under the stones and went up the old ladder. The owners paid ten gold for a dead man, and they'd have paid nothing for a guilty one. So his family had a grave to visit, and the money.",
+          "told": "Four men died when the hoist fell, and not five. Ned Hallam had sold the new ropes to pay off a man who kept coming to his house, and hung the old ones again under a coat of tar. When they broke he came away alive. He put his cap and his tag under the stones and went up the old ladder. The owners paid ten gold to the house of a dead man, and they'd have paid nothing to the house of a guilty one. So he let them cut his name with the other four.",
           "truth": "Ned Hallam, the quarry's rope-man, owed money to a man who had begun to come to his house. He sold the hoist's new ropes to pay him, and tarred the old ones and hung them again. At first frost the hoist fell and killed four men. Ned was not on it. He put his cap and his work tag under the stones and climbed out by the old ladder, because the owners paid ten gold to the house of a dead man and would have paid nothing to the house of a guilty one. His wife buried him, and the money raised his son Tomas."
         }
       },
@@ -316,8 +326,8 @@
               "place": "Old Quarry",
               "where": "the stone set up at the head of the track",
               "form": "inscription",
-              "words": "FIRST FROST\nTHE HOIST CAME DOWN WITH FIVE MEN ON IT\n\nPARR\nJOSS TULLY\nDAN HOBB\nWILL ARKEN\nNED HALLAM, ROPE-MAN\n\nTHE OWNERS PAID TEN GOLD TO EACH HOUSE AND SHUT THE QUARRY",
-              "note": "Five men were killed when the quarry's hoist fell at first frost, and the owners paid ten gold to each house. The last name is Ned Hallam, the rope-man."
+              "words": "FIRST FROST\nTHE HOIST CAME DOWN WITH FIVE MEN ON IT\n\nPARR\nJOSS TULLY\nDAN HOBB\nWILL ARKEN\nNED HALLAM, ROPE-MAN\n\nTHE OWNERS PAID TEN GOLD TO THE HOUSE OF EACH MAN KILLED\nTHROUGH NO FAULT OF HIS OWN, AND SHUT THE QUARRY",
+              "note": "Five men were killed when the quarry's hoist fell at first frost, and the owners paid ten gold to the house of each man who wasn't to blame. The last name is Ned Hallam, the rope-man."
             },
             {
               "place": "Old Quarry",
@@ -326,7 +336,7 @@
               "looks": "",
               "form": "ledger",
               "words": "N. Hallam, ropes.\n\nNew rope for the hoist, four lengths. The owners' money, 12 gold.\nSold on, four lengths, never hung: 9 gold.\nPaid the man from the south: 9 gold. That's all of it. He won't come to the house again.\n\nOld lengths tarred over and put back up. They look well enough.\nThey only have to last until spring.",
-              "note": "The rope-man sold the hoist's new ropes to pay a debt. He tarred the old ones and hung them back up."
+              "note": "The rope-man sold the hoist's new ropes to pay off a man who kept coming to his house. He tarred the old ones and hung them back up."
             },
             {
               "place": "Old Quarry",
@@ -335,9 +345,10 @@
               "seen": "There's a cap under the stones, and a brass tag stamped N. HALLAM. The pin of the tag has been undone. The stones on top of them are all of a size that one man can lift, and they've been set down one on another so that they won't roll. Behind the heap an old ladder goes up the back of the face. You try the rungs, and every one of them holds."
             }
           ],
-          "account": "Ned Hallam, the rope-man, sold the four new lengths of hoist rope the owners had paid for to clear a debt to a man from the south, then tarred the old ones and hung them back up, meaning them only to last until spring, but they gave way at first frost and the hoist fell, killing men including Parr, Joss Tully, Dan Hobb and Will Arken. Hallam was not the fifth dead: it looks as though he unpinned his tag, laid it with his cap under a heap of stones he built himself so he would be counted among them, and climbed away up the old ladder, escaping the blame for what his theft had done (and perhaps leaving his household to collect the owners' ten gold).",
+          "account": "At first frost the quarry hoist fell and killed Parr, Joss Tully, Dan Hobb and Will Arken, because Ned Hallam, the rope-man, had sold the four new ropes for 9 gold to pay off a man from the south who kept coming to his house, then tarred the old ones and hung them again, hoping they would last until spring. Hallam did not die with them, though the stone counts him: he unpinned his own tag, set it and his cap under stones piled by hand to look like part of the fall, and seems to have got away up the old ladder, which is still sound. He most likely did it to escape blame and perhaps also so that his household would be paid the ten gold for a man killed through no fault of his own, while the owners shut the quarry.",
           "explained": true,
-          "missed": ""
+          "missed": "",
+          "unshown": ""
         },
         {
           "kind": "one",
@@ -349,13 +360,13 @@
               "place": "Old Quarry",
               "where": "the stone set up at the head of the track",
               "form": "inscription",
-              "words": "FIRST FROST\nTHE HOIST CAME DOWN WITH FIVE MEN ON IT\n\nPARR\nJOSS TULLY\nDAN HOBB\nWILL ARKEN\nNED HALLAM, ROPE-MAN\n\nTHE OWNERS PAID TEN GOLD TO EACH HOUSE AND SHUT THE QUARRY",
-              "note": "Five men were killed when the quarry's hoist fell at first frost, and the owners paid ten gold to each house. The last name is Ned Hallam, the rope-man."
+              "words": "FIRST FROST\nTHE HOIST CAME DOWN WITH FIVE MEN ON IT\n\nPARR\nJOSS TULLY\nDAN HOBB\nWILL ARKEN\nNED HALLAM, ROPE-MAN\n\nTHE OWNERS PAID TEN GOLD TO THE HOUSE OF EACH MAN KILLED\nTHROUGH NO FAULT OF HIS OWN, AND SHUT THE QUARRY",
+              "note": "Five men were killed when the quarry's hoist fell at first frost, and the owners paid ten gold to the house of each man who wasn't to blame. The last name is Ned Hallam, the rope-man."
             }
           ],
-          "account": "At first frost the hoist at the Old Quarry came down with five men on it (Parr, Joss Tully, Dan Hobb, Will Arken and Ned Hallam, the rope-man), and the stone's list of them indicates they died; the owners paid ten gold to each house and shut the quarry. This one stone doesn't tell why the hoist fell: Hallam's trade is named, but he was on it himself, and nothing here shows whether the rope, the frost, him or the owners were at fault.",
+          "account": "At first frost the hoist at Old Quarry came down with five men on it, Parr, Joss Tully, Dan Hobb, Will Arken and the rope-man Ned Hallam; all were killed, and the owners shut the quarry. The careful wording, ten gold only for each man killed \"through no fault of his own\", points to one of the five being held to blame and his house going unpaid, most likely Hallam, the one man marked out by his job with the rope, or possibly Parr, oddly given no first name. This single stone can't settle which of them it was, or why the hoist fell.",
           "explained": false,
-          "missed": "They didn't have that Ned Hallam, to pay a debt, sold the new ropes and rehung the tarred old ones, causing the fall that killed four, and then faked his own death so his family would get the owners' ten gold (the reader thinks he died and the cause is unknown)."
+          "missed": "The reader didn't have that the rope-man Ned Hallam, having sold the new ropes to pay a debt and so caused the fall that killed four, was not on the hoist but faked his own death so his family would get the ten gold for his son's upbringing; the reader instead counts him among the dead."
         },
         {
           "kind": "one",
@@ -370,12 +381,12 @@
               "looks": "",
               "form": "ledger",
               "words": "N. Hallam, ropes.\n\nNew rope for the hoist, four lengths. The owners' money, 12 gold.\nSold on, four lengths, never hung: 9 gold.\nPaid the man from the south: 9 gold. That's all of it. He won't come to the house again.\n\nOld lengths tarred over and put back up. They look well enough.\nThey only have to last until spring.",
-              "note": "The rope-man sold the hoist's new ropes to pay a debt. He tarred the old ones and hung them back up."
+              "note": "The rope-man sold the hoist's new ropes to pay off a man who kept coming to his house. He tarred the old ones and hung them back up."
             }
           ],
-          "account": "The rope-man, N. Hallam, took the owners' 12 gold for four lengths of new hoist rope, sold them unhung for 9, and paid that 9 to a man from the south to stop him coming to the house, apparently to clear a debt or demand he was hiding. He then tarred the old, worn ropes and hung them back up, gambling that they would hold until spring. The book alone doesn't show whether they broke or anyone was hurt.",
+          "account": "N. Hallam, the quarry's rope-man, took 12 gold of the owners' money for four new hoist ropes, sold them unhung for 9, and paid all of it to a man from the south so that he would stop coming to the house. To hide this, Hallam tarred the old ropes and hung them back up, reckoning they need only last until spring. The book alone doesn't say whether they held, or what hold the man had over Hallam.",
           "explained": false,
-          "missed": "The reader didn't have that the hoist fell and killed four men, or that Ned, who wasn't on it, faked his death with his cap and tag so his family would get the ten gold paid for a dead man rather than nothing for a guilty one."
+          "missed": "The reader didn't have that the hoist fell and killed four men, and that Hallam then faked his own death under the stones so his family would get the ten gold paid for a dead man, which raised his son."
         },
         {
           "kind": "one",
@@ -390,9 +401,9 @@
               "seen": "There's a cap under the stones, and a brass tag stamped N. HALLAM. The pin of the tag has been undone. The stones on top of them are all of a size that one man can lift, and they've been set down one on another so that they won't roll. Behind the heap an old ladder goes up the back of the face. You try the rungs, and every one of them holds."
             }
           ],
-          "account": "Ned Hallam seems to have faked his own death in the Old Quarry: he unpinned his work tag, laid it with his cap on the ground, piled stones one man could lift over them to pass for a fall, and left by the old ladder up the back of the face, which would still have carried him. That it was Ned himself is my inference, since another hand could have arranged the heap, and nothing found here says why he wanted to be thought dead.",
+          "account": "Ned Hallam's death in a rockfall seems to have been staged: someone undid the tag from his clothing and laid it with his cap under stones stacked carefully by hand, small enough for one person to lift, so he would be taken for buried there. The sound ladder behind the heap, still going all the way up the face, points to Ned having climbed out and left alive, probably doing this himself or with a helper so that nobody would look for him, though nothing here says why.",
           "explained": false,
-          "missed": "The reader didn't have why: Ned had sold the hoist's new ropes to pay a debt, causing the fall that killed four men, and faked his death so his family would get the dead man's ten gold instead of nothing as a guilty man's house."
+          "missed": "The reader saw that Ned faked his death but not why: he had sold the hoist's new ropes to pay a debt, causing the fall that killed four men, and staged his death so his family would get the ten gold paid for a dead man rather than nothing for a guilty one."
         }
       ]
     },
@@ -459,7 +470,7 @@
             },
             {
               "id": "carts",
-              "log": "Six carters who came late with the wool went through the ice of the tarn. Hanne Orr built a cairn for each of them.",
+              "log": "Six carters who came late with the wool went through the ice of the tarn, which was broken already. Hanne Orr built a cairn for each of them, and wanted nobody's thanks for that night.",
               "sources": [
                 {
                   "id": "thing:unsent-letter",
@@ -468,12 +479,12 @@
                 {
                   "id": "spot:market-road:bell-cairns",
                   "kind": "spot",
-                  "line": "THE WOOL CARTS, somebody has cut into the first stone. THEY CAME LATE. THROUGH THE ICE. There's a name on each of the six, and a cart bell, and no two of the bells are alike. A seventh cairn stands a little way off without one. HANNE ORR BUILT THESE, it says, and nothing else."
+                  "line": "THE WOOL CARTS, somebody has cut into the first stone. THEY CAME LATE. THE ICE WAS BROKEN ALREADY. There's a name on each of the six, and a cart bell, and no two of the bells are alike. A seventh cairn stands a little way off without one. HANNE ORR BUILT THESE, it says. NOBODY IS TO THANK HER."
                 }
               ]
             }
           ],
-          "told": "Hanne Orr never slept. The raiders were coming up the pass by the beacon's light, so she put it out, dragged the basket down to the Hollow and lit it again across the tarn. They walked to it over the ice. Two hours later the wool carts came down the same road and saw the same light. Nobody had told her there were carts. She let the Watch say she'd slept, because the other way they would have thanked her.",
+          "told": "Hanne Orr never slept. The night the raiders came she put the beacon out herself, dragged the basket down to the Hollow and lit it again across the tarn. They walked to it over the ice, and it broke. Then the wool carts came late down the same road, and saw the same light. She built six cairns, and let the Watch say she had slept, because the other way they would have thanked her.",
           "truth": "Hanne Orr never slept. The raiders were climbing the pass by the beacon's light, so she put it out, dragged the fire-basket down to Frostpine Hollow and lit it again on the far side of the tarn, and they walked out to it over the ice and went through. Two hours later a wool caravan that nobody had told her about followed the same light, and six carters drowned as well. She let the Watch say that she had slept, because she didn't want to be thanked for that night, and she lived beside the six cairns until she died."
         }
       },
@@ -505,13 +516,14 @@
               "thing": "a folded sheet of paper",
               "looks": "",
               "form": "letter",
-              "words": "Captain,\n\nThe wool carts were two hours behind the others. Nobody had told me there were carts that night. They saw a light and came straight to it, the way anybody would, and the ice was already broken.\n\nSix. I got their names from the toll book. I've built for each of them, up under the pines, and hung the cart bells where I can hear them.\n\nI'm not writing to you about the others. I'd do that again.\n\nLeave my name the way it is.\n\nH.O.",
-              "note": "Six carters who came late with the wool went through the ice of the tarn. Hanne Orr built a cairn for each of them."
+              "words": "Captain,\n\nThe wool carts were two hours behind the others. Nobody had told me there were carts that night. They saw a light and came straight to it, the way anybody would, and the ice was already broken.\n\nSix. I got their names from the toll book. I've built for each of them, up under the pines, and hung the cart bells where I can hear them.\n\nI'm not writing to you about the others. I'd do that again. But if I tell it they'll thank me for that night, and nobody is going to.\n\nLeave my name the way it is.\n\nH.O.",
+              "note": "Six carters who came late with the wool went through the ice of the tarn, which was broken already. Hanne Orr built a cairn for each of them, and wanted nobody's thanks for that night."
             }
           ],
-          "account": "Hanne Orr, keeper of the Northern Watch's beacon for eleven winters, did not sleep the night the raiders came: she put out her post, sledged a fire-basket down to Frostpine Hollow and lit it above the snow-covered tarn, so that raiders coming down from the pass would take the straight way to the light, across ice that would not bear them, and drown. She had not been told that wool carts were also out that night, and two hours later six carters followed the same light into the broken ice. Afterwards she took their names from the toll book, built each a cairn under the pines hung within earshot with the cart bells, and let herself be struck off as a sleeper, telling her Captain she would drown the raiders again but to leave her name cut through, apparently because of the six, though someone has since tried to fill the cut with wax.",
+          "account": "On the night the raiders came, Hanne Orr, keeper of the Northern Watch's beacon for eleven winters, did not sleep: she dragged the fire-basket by sledge down to Frostpine Hollow and lit it across the tarn from the pass, so that the raiders coming down would head straight for it over the ice and go through, which is why the beacon on the keep was out. Six carters bringing in the wool two hours behind, whom nobody had told her about, followed the same light into the already broken ice and drowned, and she took their names from the toll book, built each a cairn under the pines and hung their cart bells there. She let herself be struck off as a sleeper and asked the Captain to leave it so: she would do the same to the raiders again, but telling it would bring her thanks for a night that also killed those six.",
           "explained": true,
-          "missed": ""
+          "missed": "",
+          "unshown": ""
         },
         {
           "kind": "one",
@@ -527,9 +539,9 @@
               "note": "Hanne Orr kept the beacon of the Northern Watch for eleven winters. She was struck off for sleeping, because it was out the night the raiders came."
             }
           ],
-          "account": "At Frost Haven, Hanne Orr, who had kept the beacon of the Northern Watch for eleven winters, was struck from the roll of keepers, the wall saying that she slept and the light was out the night the raiders came. Someone later tried to fill the cut through her name with wax, which suggests that at least one person wanted her restored, perhaps believing the blame unjust or forgiving her. This one inscription is too little to tell who that was, why the light was really out, or whether she was at fault.",
+          "account": "At Frost Haven, Hanne Orr, who had kept the beacon of the Northern Watch for eleven winters, was struck from the roll of keepers, her name cut through on the keep wall, because she was held to have slept and let the light go out on the night the raiders came. Later someone tried to fill the cut with wax, which suggests that at least one person wanted her name restored, perhaps out of loyalty or because they doubted the charge. This one inscription can't tell who that was, whether she was wrongly blamed, or what the raid cost.",
           "explained": false,
-          "missed": "The reader didn't find that Hanne Orr never slept but deliberately put out the beacon and relit it across the tarn to lure the raiders onto the ice (which also drowned an unforeseen caravan), then let herself be blamed because she did not want to be thanked for that night."
+          "missed": "The reader didn't have that Hanne Orr never slept but deliberately moved the beacon across the tarn to lure the raiders through the ice, unknowingly drowning six carters too, and let herself be blamed because she didn't want thanks for that night."
         },
         {
           "kind": "one",
@@ -544,9 +556,9 @@
               "seen": "An iron basket lies on its side in the ring, with the Northern Watch's mark on the rim and the end of a sledge rope still tied to it. The stones have burnt so hot that they've run together. From here you can see the road come down out of the pass, straight across from you. The tarn lies in between. Under snow it looks like a field."
             }
           ],
-          "account": "Someone dragged a Northern Watch fire-basket by sledge to the hollow and lit a fierce beacon above the tarn, directly opposite where the road comes down from the pass, so that travellers coming down in the dark or storm would steer straight for it across snow that looked like a field but was the ice. It points to a deliberate false light meant to lead someone, most likely people coming over the pass, onto the tarn to go through, though this one find doesn't say who lit it, who was coming, why, or whether the trap worked.",
+          "account": "Someone took a Northern Watch fire-basket, hauled it by sledge to the ring above the tarn and built a fierce blaze in it, apparently as a false beacon, so that whoever came down out of the pass at night or in bad weather would trust it as the Watch's and head straight for it. That line lay across the snow-covered tarn, which looks like a field, so the aim was evidently to send them through the ice to drown. This one place doesn't tell who lit it, who was coming down the road, why they were wanted dead, or whether the trap worked.",
           "explained": false,
-          "missed": "The reader never identifies Hanne Orr as the one who moved the beacon, or that she did it to drown raiders climbing the pass (also killing six carters) and then let herself be blamed for sleeping."
+          "missed": "The reader didn't have who moved the beacon (Hanne Orr, its keeper, said to have slept) or why (to drown the raiders climbing the pass by its light, though six carters she knew nothing of then died too)."
         },
         {
           "kind": "one",
@@ -560,11 +572,11 @@
               "thing": "a folded sheet of paper",
               "looks": "",
               "form": "letter",
-              "words": "Captain,\n\nThe wool carts were two hours behind the others. Nobody had told me there were carts that night. They saw a light and came straight to it, the way anybody would, and the ice was already broken.\n\nSix. I got their names from the toll book. I've built for each of them, up under the pines, and hung the cart bells where I can hear them.\n\nI'm not writing to you about the others. I'd do that again.\n\nLeave my name the way it is.\n\nH.O.",
-              "note": "Six carters who came late with the wool went through the ice of the tarn. Hanne Orr built a cairn for each of them."
+              "words": "Captain,\n\nThe wool carts were two hours behind the others. Nobody had told me there were carts that night. They saw a light and came straight to it, the way anybody would, and the ice was already broken.\n\nSix. I got their names from the toll book. I've built for each of them, up under the pines, and hung the cart bells where I can hear them.\n\nI'm not writing to you about the others. I'd do that again. But if I tell it they'll thank me for that night, and nobody is going to.\n\nLeave my name the way it is.\n\nH.O.",
+              "note": "Six carters who came late with the wool went through the ice of the tarn, which was broken already. Hanne Orr built a cairn for each of them, and wanted nobody's thanks for that night."
             }
           ],
-          "account": "One night Hanne Orr (the H.O. of the letter) broke the ice on the tarn and showed a light to draw people onto it. It was evidently a deliberate trap for \"the others\", apparently enemies or pursuers, which she says she would spring again. Nobody had told her that six carters bringing wool were running two hours behind, and they made for her light and drowned, so she took their names from the toll book, built each a cairn under the pines and hung the cart bells where she could hear them. Her letter to the Captain asks him to leave her name as it is, which suggests he meant to clear or soften it, or to honour her for that night, and she would not have her part in the six deaths smoothed away.",
+          "account": "One night Hanne Orr (H.O.) apparently broke the ice on the tarn and showed a light to lure others onto it, people the letter to the Captain never names, though they were probably an enemy or raiders, since Orr would do it again and expects to be thanked for it. Six carters bringing the wool, two hours behind and never mentioned to Orr, followed the same light and went through the ice, and Orr took their names from the toll book, built a cairn for each under the pines and hung their cart bells within earshot. Orr asks the Captain not to tell the story or mend Orr's name, because being praised for that night would be unbearable when it also killed those six, though with only this one letter, who the intended victims were and what is now said about Orr remain uncertain.",
           "explained": true,
           "missed": ""
         }
@@ -584,7 +596,7 @@
               "entry": "",
               "fact": "",
               "kind": "tell",
-              "line": "Orik goes on drying the mug long after it's dry. \"My brother could barely write his name,\" he says. \"Then he goes off to the war, and he writes home every week, and he can spell.\" He hangs the mug up. \"My mother knew by the second letter. She answered every one of them.\"",
+              "line": "Orik goes on drying the mug long after it's dry. \"My brother Corm could barely write his name,\" he says. \"Then he goes off to the war, and he writes home every week, and he can spell.\" He hangs the mug up. \"My mother knew by the second letter. She answered every one of them.\"",
               "memory": "The hero told me what Walter Hale did with the letters in the war.",
               "name": "",
               "npc": "npc:orik-stonewake",
@@ -608,7 +620,7 @@
             {
               "id": "tree",
               "line": "",
-              "log": "Cut in the oldest trunk of the grove: Walter Hale, carrier, who came through there and brought them two winters of letters. Seven other names stand under his, by seven hands.",
+              "log": "Cut in the oldest trunk of the grove: Walter Hale, carrier, who brought the village two winters of letters from its sons. The names of seven of the sons stand under his, cut by seven hands, a Stonewake and a Dorrit among them.",
               "sources": [
                 {
                   "fact": "",
@@ -622,7 +634,7 @@
             {
               "id": "copybook",
               "line": "",
-              "log": "A carrier's copybook: \"Mother, I am well,\" over and over, in one handwriting after another. The last page, in a plain hand, breaks off as it is about to tell a Mrs Dorrit something.",
+              "log": "A carrier's copybook: \"Mother, I am well,\" over and over, in one handwriting after another, and each marked as delivered to a house. The last page, in a plain hand, breaks off as it is about to tell a Mrs Dorrit something.",
               "sources": [
                 {
                   "fact": "",
@@ -636,19 +648,19 @@
             {
               "id": "notices",
               "line": "",
-              "log": "In the sorting room, seven notices under the army's black seal, all from the first winter of the war. By the carrier's own marks they were delivered two years late, on the day after the peace.",
+              "log": "In Walter Hale's sorting room, seven death notices for seven houses of Starfall, Stonewake and Dorrit among them. By his own stamps they came in the first winter of the war, and he delivered them two years late, the day after the peace.",
               "sources": [
                 {
                   "fact": "",
                   "id": "spot:aurelia:pigeonholes",
                   "kind": "spot",
-                  "line": "Seven covers lie under the ribbon, empty, each with the army's black seal broken. The carrier has stamped every one twice. RECEIVED: seven days, all in the first winter of the war. DELIVERED: one day for all seven, two years on, the morning after the peace.",
+                  "line": "Seven empty covers lie under the ribbon, each with the black seal the army puts on a death notice. STONEWAKE, STARFALL. DORRIT, STARFALL. Five more houses. Beside them stand seven pens, one marked for each house. The carrier has stamped every one twice, W. HALE. RECEIVED: seven days, all in the first winter of the war. DELIVERED: one day for all seven, two years on, the morning after the peace.",
                   "way": ""
                 }
               ]
             }
           ],
-          "told": "Seven soldiers from Starfall died in the first winter of the war, and Walter Hale had the notices in his bag. He didn't deliver them. He wrote to their families himself, in the soldiers' own hands, until the peace came. Then he took all seven notices round in one day, and never carried another letter. The families cut his name in the grove, above their dead.",
+          "told": "Seven soldiers from Starfall died in the first winter of the war, and Walter Hale, who carried the post, had the notices in his bag. He didn't deliver them. For two years he went on bringing their families letters from their sons, and there was nobody left to write them but himself. Then the peace came, and he took all seven notices round in one day.",
           "truth": "Walter Hale, a letter carrier from Earth who came through the gate with his bag on his shoulder, carried Starfall's post. In the first winter of the Nine-Banner War seven death notices reached him for seven families of the village. He hid them in his sorting room behind the guild's shelves and wrote to the families himself, in the hands of seven dead soldiers, until the peace. Then he delivered all seven notices in one day and never carried another letter. The families cut his name in the grove where he had come through, and their dead beside it."
         }
       },
@@ -664,19 +676,20 @@
               "place": "Starfall Grove",
               "where": "the names cut in the oldest trunk",
               "form": "inscription",
-              "words": "WALTER HALE, CARRIER\nCAME THROUGH HERE WITH HIS BAG ON HIS SHOULDER\nAND BROUGHT US TWO WINTERS OF LETTERS\n\nUnder it are seven more names, each cut by a different hand. The bark has been kept trimmed back from all of them.",
-              "note": "Cut in the oldest trunk of the grove: Walter Hale, carrier, who came through there and brought them two winters of letters. Seven other names stand under his, by seven hands."
+              "words": "WALTER HALE, CARRIER\nCAME THROUGH HERE WITH HIS BAG ON HIS SHOULDER\nAND BROUGHT US TWO WINTERS OF LETTERS\nFROM OUR SONS\n\nUnder it, each cut by a different hand, are the names of seven of the sons: Corm Stonewake, Aldin Dorrit, and five others. The bark has been kept trimmed back from all of them.",
+              "note": "Cut in the oldest trunk of the grove: Walter Hale, carrier, who brought the village two winters of letters from its sons. The names of seven of the sons stand under his, cut by seven hands, a Stonewake and a Dorrit among them."
             },
             {
               "place": "The Sorting Room",
               "where": "the wall of pigeonholes",
-              "note": "In the sorting room, seven notices under the army's black seal, all from the first winter of the war. By the carrier's own marks they were delivered two years late, on the day after the peace.",
-              "seen": "Seven covers lie under the ribbon, empty, each with the army's black seal broken. The carrier has stamped every one twice. RECEIVED: seven days, all in the first winter of the war. DELIVERED: one day for all seven, two years on, the morning after the peace."
+              "note": "In Walter Hale's sorting room, seven death notices for seven houses of Starfall, Stonewake and Dorrit among them. By his own stamps they came in the first winter of the war, and he delivered them two years late, the day after the peace.",
+              "seen": "Seven empty covers lie under the ribbon, each with the black seal the army puts on a death notice. STONEWAKE, STARFALL. DORRIT, STARFALL. Five more houses. Beside them stand seven pens, one marked for each house. The carrier has stamped every one twice, W. HALE. RECEIVED: seven days, all in the first winter of the war. DELIVERED: one day for all seven, two years on, the morning after the peace."
             }
           ],
-          "account": "In the first winter of a war, the army sent seven black-sealed notices, almost certainly word that seven people's kin had been killed, and the carrier, Walter Hale, held them back in his bag for two years, stamping each with the day he received it and handing all seven over only on the morning after the peace. Meanwhile he kept bringing the people at Starfall Grove letters through two winters, and I take it that he withheld the deaths to spare them while there was nothing they could do and the war still had to be endured. The seven names cut by seven hands under his, with the bark still trimmed back, suggest that the seven who received those notices came to see it as a kindness and honoured him for it, though no find says so outright or tells what the letters in those two winters contained.",
-          "explained": false,
-          "missed": "The reader saw that Walter Hale held back seven death notices until the peace, likely to spare the families, but not that he himself wrote to them all that time in the dead soldiers' hands, so they believed their kin were alive."
+          "account": "In the first winter of the war the army's notices came that seven sons of Starfall, a Stonewake and a Dorrit among them, were dead, and Walter Hale, the village carrier, held them back. For two winters he wrote their letters home himself, with a pen set aside for each house to keep up each son's hand, evidently to spare their families the grief while the war lasted, and only on the morning after the peace did he deliver all seven notices. The village seems to have understood it as a mercy rather than only a deceit, because seven different hands cut their sons' names under his on the oldest trunk, thanking him for \"two winters of letters from our sons,\" and the bark is still kept trimmed back from them.",
+          "explained": true,
+          "missed": "",
+          "unshown": ""
         },
         {
           "kind": "enough",
@@ -691,19 +704,20 @@
               "thing": "a copybook folded small",
               "looks": "",
               "form": "letter",
-              "words": "The same few lines fill every page, and on every page the handwriting is somebody else's.\n\nMother, I am well. The food is bad and the company is good.\nMother, I am well. We have a dog now.\nMother, I am well. Keep my boots by the stove.\n\nThe last page is in a plain, square hand, and it is crossed out.\n\nDear Mrs Dorrit, I have had this for you since the first snow and I",
-              "note": "A carrier's copybook: \"Mother, I am well,\" over and over, in one handwriting after another. The last page, in a plain hand, breaks off as it is about to tell a Mrs Dorrit something."
+              "words": "The same few lines fill every page, and on every page the handwriting is somebody else's.\n\nMother, I am well. The food is bad and the company is good.\nMother, I am well. We have a dog now.\nMother, I am well. Keep my boots by the stove.\n\nUnder each one, very small, there is a house, a day, and the word delivered.\n\nThe last page is in a plain, square hand, and it is crossed out.\n\nDear Mrs Dorrit, I have had this for you since the first snow and I",
+              "note": "A carrier's copybook: \"Mother, I am well,\" over and over, in one handwriting after another, and each marked as delivered to a house. The last page, in a plain hand, breaks off as it is about to tell a Mrs Dorrit something."
             },
             {
               "place": "The Sorting Room",
               "where": "the wall of pigeonholes",
-              "note": "In the sorting room, seven notices under the army's black seal, all from the first winter of the war. By the carrier's own marks they were delivered two years late, on the day after the peace.",
-              "seen": "Seven covers lie under the ribbon, empty, each with the army's black seal broken. The carrier has stamped every one twice. RECEIVED: seven days, all in the first winter of the war. DELIVERED: one day for all seven, two years on, the morning after the peace."
+              "note": "In Walter Hale's sorting room, seven death notices for seven houses of Starfall, Stonewake and Dorrit among them. By his own stamps they came in the first winter of the war, and he delivered them two years late, the day after the peace.",
+              "seen": "Seven empty covers lie under the ribbon, each with the black seal the army puts on a death notice. STONEWAKE, STARFALL. DORRIT, STARFALL. Five more houses. Beside them stand seven pens, one marked for each house. The carrier has stamped every one twice, W. HALE. RECEIVED: seven days, all in the first winter of the war. DELIVERED: one day for all seven, two years on, the morning after the peace."
             }
           ],
-          "account": "In the first winter of the war the village's letter carrier received seven army death notices and could not bring themselves to deliver them, so they held all seven back for two years. Meanwhile they practised each dead soldier's handwriting and, it seems, sent the families letters in it (\"Mother, I am well\"), to spare them the grief and let them go on believing their sons were alive. When peace came and the sons would be expected home, the lie could not go on, and the carrier delivered all seven notices the next morning. One was for Mrs Dorrit, to whom the carrier tried to write in their own plain hand that they had had it since the first snow, but broke off and crossed it out.",
+          "account": "In the first winter of the war, the army's death notices for seven sons of seven Starfall houses, Stonewake and Dorrit among them, reached the carrier Walter Hale, and he held them back. For two years he wrote to the mothers as their dead boys (\"Mother, I am well\"), keeping a separate pen for each house, practising each son's handwriting and marking every letter delivered, apparently because he could not bear to bring them the news and wanted them to go on having their sons while the war lasted. The morning after the peace, when the boys would have been expected home, he delivered all seven notices, and the crossed-out page in his own plain, square hand shows him trying, and failing, to tell Mrs Dorrit that he had had hers since the first snow.",
           "explained": true,
-          "missed": ""
+          "missed": "",
+          "unshown": ""
         },
         {
           "kind": "one",
@@ -715,13 +729,13 @@
               "place": "Starfall Grove",
               "where": "the names cut in the oldest trunk",
               "form": "inscription",
-              "words": "WALTER HALE, CARRIER\nCAME THROUGH HERE WITH HIS BAG ON HIS SHOULDER\nAND BROUGHT US TWO WINTERS OF LETTERS\n\nUnder it are seven more names, each cut by a different hand. The bark has been kept trimmed back from all of them.",
-              "note": "Cut in the oldest trunk of the grove: Walter Hale, carrier, who came through there and brought them two winters of letters. Seven other names stand under his, by seven hands."
+              "words": "WALTER HALE, CARRIER\nCAME THROUGH HERE WITH HIS BAG ON HIS SHOULDER\nAND BROUGHT US TWO WINTERS OF LETTERS\nFROM OUR SONS\n\nUnder it, each cut by a different hand, are the names of seven of the sons: Corm Stonewake, Aldin Dorrit, and five others. The bark has been kept trimmed back from all of them.",
+              "note": "Cut in the oldest trunk of the grove: Walter Hale, carrier, who brought the village two winters of letters from its sons. The names of seven of the sons stand under his, cut by seven hands, a Stonewake and a Dorrit among them."
             }
           ],
-          "account": "A carrier named Walter Hale once came through Starfall Grove with his bag on his shoulder and, for two winters, brought letters to people there who seem otherwise to have been without them, perhaps cut off from the outside. In gratitude his name and deed were cut into the oldest trunk, seven others added their names beneath, each in their own hand (most likely those who received the letters), and someone has kept the bark trimmed since so the memory would not grow over. The finds do not say why the grove was cut off or what became of him or them.",
+          "account": "Long ago, a carrier named Walter Hale walked into the village with his bag on his shoulder and, over two winters, brought the people there letters from their sons who were away from home. In gratitude they cut his name and deed into the oldest trunk of Starfall Grove, and seven of those sons, Corm Stonewake and Aldin Dorrit among them, each cut their own name beneath his, so they seem to have come home, or at least come there, afterwards; someone has kept the bark trimmed back ever since so he is not forgotten. The inscription does not say why the sons were gone or why their letters depended on him, though such an absence, perhaps war or distant work that cut the village off, is what made his carrying matter so much.",
           "explained": false,
-          "missed": "The reader didn't have that Walter Hale hid seven families' death notices during the war and wrote to them in the dead soldiers' hands until the peace, taking him instead for a carrier who brought real letters and was thanked for it."
+          "missed": "The reader didn't have that Hale hid the death notices of seven soldiers and wrote to their families in the dead men's hands until the peace, believing instead that he carried real letters from sons who survived."
         },
         {
           "kind": "one",
@@ -735,13 +749,13 @@
               "thing": "a copybook folded small",
               "looks": "",
               "form": "letter",
-              "words": "The same few lines fill every page, and on every page the handwriting is somebody else's.\n\nMother, I am well. The food is bad and the company is good.\nMother, I am well. We have a dog now.\nMother, I am well. Keep my boots by the stove.\n\nThe last page is in a plain, square hand, and it is crossed out.\n\nDear Mrs Dorrit, I have had this for you since the first snow and I",
-              "note": "A carrier's copybook: \"Mother, I am well,\" over and over, in one handwriting after another. The last page, in a plain hand, breaks off as it is about to tell a Mrs Dorrit something."
+              "words": "The same few lines fill every page, and on every page the handwriting is somebody else's.\n\nMother, I am well. The food is bad and the company is good.\nMother, I am well. We have a dog now.\nMother, I am well. Keep my boots by the stove.\n\nUnder each one, very small, there is a house, a day, and the word delivered.\n\nThe last page is in a plain, square hand, and it is crossed out.\n\nDear Mrs Dorrit, I have had this for you since the first snow and I",
+              "note": "A carrier's copybook: \"Mother, I am well,\" over and over, in one handwriting after another, and each marked as delivered to a house. The last page, in a plain hand, breaks off as it is about to tell a Mrs Dorrit something."
             }
           ],
-          "account": "A carrier, someone with a plain, square hand, had gathered in a copybook letter after letter beginning \"Mother, I am well\", each in a different person's writing, apparently from people far from home in hard conditions who were sending word back to their mothers. One was meant for a Mrs Dorrit, and the carrier had held it since the first snow without bringing themself to deliver it. They began to explain, broke off and crossed it out, which suggests the news was bad, most likely that her child, perhaps the one who asked for the boots to be kept by the stove, was not coming home, though this single find does not say so outright or tell who the carrier was.",
+          "account": "A carrier at Starfall Village took home word from people away together, in what was probably some hard service or expedition: one after another wrote \"Mother, I am well\" in their own hand in a copybook, and the carrier brought each message to its house and marked it delivered. For Mrs Dorrit the carrier had something they could not bear to hand over, held since the first snow, most likely news that her child had died or would not be coming home. They tried to write to her in their own plain, square hand, broke off, crossed it out, and seem to have left the book folded in the old post box by the moonwell with her still not told.",
           "explained": false,
-          "missed": "The reader didn't see that the carrier himself wrote these letters in the dead soldiers' hands, hiding seven death notices and keeping the families believing their sons were alive until the peace."
+          "missed": "The reader didn't see that the carrier hid seven death notices and wrote to the families in the dead soldiers' own hands until the peace; they took the \"I am well\" messages as genuine and the withheld news as a single case the carrier never managed to tell."
         },
         {
           "kind": "one",
@@ -752,13 +766,13 @@
             {
               "place": "The Sorting Room",
               "where": "the wall of pigeonholes",
-              "note": "In the sorting room, seven notices under the army's black seal, all from the first winter of the war. By the carrier's own marks they were delivered two years late, on the day after the peace.",
-              "seen": "Seven covers lie under the ribbon, empty, each with the army's black seal broken. The carrier has stamped every one twice. RECEIVED: seven days, all in the first winter of the war. DELIVERED: one day for all seven, two years on, the morning after the peace."
+              "note": "In Walter Hale's sorting room, seven death notices for seven houses of Starfall, Stonewake and Dorrit among them. By his own stamps they came in the first winter of the war, and he delivered them two years late, the day after the peace.",
+              "seen": "Seven empty covers lie under the ribbon, each with the black seal the army puts on a death notice. STONEWAKE, STARFALL. DORRIT, STARFALL. Five more houses. Beside them stand seven pens, one marked for each house. The carrier has stamped every one twice, W. HALE. RECEIVED: seven days, all in the first winter of the war. DELIVERED: one day for all seven, two years on, the morning after the peace."
             }
           ],
-          "account": "In the first winter of the war the carrier took in seven army notices under black seal, most likely word of seven deaths, and did not deliver them for two years, handing all seven over on a single day, the morning after the peace. The delay looks deliberate, since they arrived on seven different days and went out together, so whoever ran the carrier's sorting room seems to have held them until the war was over, leaving seven households not knowing all that time. This one find does not say who that person was or why they did it, whether out of mercy, on orders or for some other reason.",
-          "explained": false,
-          "missed": "The reader never learned why the notices were held or what was done meanwhile: the carrier Walter Hale hid them and wrote to the seven families in the dead soldiers' own handwriting until peace came, sparing them the news during the war."
+          "account": "Walter Hale, the carrier, received army death notices for seven houses of Starfall, the Stonewakes and Dorrits among them, in the first winter of the war, and held them back for two years, delivering all seven the morning after the peace. The seven pens, each marked for a house, suggest that in the meantime he wrote to those families as their dead, with a pen for each, so that they went on believing their people were alive. Nothing found says why, but it looks as if he meant to spare them the grief while the war lasted, and could not or would not keep it up once peace meant their people would be expected home.",
+          "explained": true,
+          "missed": ""
         }
       ]
     },
@@ -821,7 +835,7 @@
             {
               "id": "book",
               "line": "",
-              "log": "The kitchen book of Skybridge, kept by T. Sedge, cook. The garrison marched out after dark while he slept, and from then on it is bread for one and firewood for a hundred, for nine days.",
+              "log": "The kitchen book of Skybridge, kept by Tobb Sedge, cook. The garrison marched out after dark while he slept, and from then on it is bread for one and firewood for a hundred, for nine days.",
               "sources": [
                 {
                   "fact": "",
@@ -835,19 +849,19 @@
             {
               "id": "poles",
               "line": "",
-              "log": "A hundred poles are wedged behind the parapet of Skybridge, some with a helmet still on. One cord joins them all, and it runs in at the kitchen window.",
+              "log": "A hundred poles are wedged behind the parapet of Skybridge, some with a helmet still on. One cord joins them all, and it runs in at the kitchen window, to a ladle marked with the cook's name, Tobb Sedge. One stool stands there.",
               "sources": [
                 {
                   "fact": "",
                   "id": "spot:aurelia:skybridge-wall-walk",
                   "kind": "spot",
-                  "line": "A pole has been wedged behind the parapet every few steps, a hundred of them, and some still wear a helmet. One rotten cord is tied from each to the next, the whole length of the bridge. It comes back along the wall and in at the kitchen window. There is a ladle on the end of it.",
+                  "line": "A pole has been wedged behind the parapet every few steps, a hundred of them, and some still wear a helmet. One rotten cord is tied from each to the next, the whole length of the bridge. It comes back along the wall and in at the kitchen window. There is a ladle on the end of it, and burnt into the handle: TOBB SEDGE, COOK. HANDS OFF. One stool stands at that window.",
                   "way": ""
                 }
               ]
             }
           ],
-          "told": "There never were a hundred. The garrison of Skybridge had been marched away in the night, and the only man left was Tobb Sedge, the cook, who had slept through it. He stuck helmets on poles all along the wall, lit a hundred fires, and sat in his kitchen window for nine days, pulling a cord with a ladle on the end. When the eleven companies had gone home he baked himself some bread. Then they put up a stone to the hundred, and he didn't like to say.",
+          "told": "There never were a hundred. When the eleven companies came, the only man on Skybridge was Tobb Sedge, the cook. For nine days he made himself look like a hundred, from his kitchen, and on the ninth they went home. The crown put up a stone to the hundred, and struck a medal for each of them. That's why nobody has ever come for one.",
           "truth": "In the Nine-Banner War the garrison of Skybridge was marched away in the night, and nobody was sent to take its place. The cook, Tobb Sedge, had slept through it. He set helmets on a hundred poles along the parapet, lit a hundred fires, and worked the poles from his kitchen window with a cord and a ladle. After nine days the enemy went home. The crown raised a stone to the hundred who had held the bridge, and he never liked to say."
         }
       },
@@ -872,13 +886,14 @@
               "thing": "a greasy account book",
               "looks": "",
               "form": "ledger",
-              "words": "KITCHEN BOOK, SKYBRIDGE. T. SEDGE, COOK.\n\nBread for 104. Barley for 104. Onions, the last of them.\nAll marched out after dark. Was asleep. Nobody left word.\n\nBread for 1. Firewood for 100.\nBread for 1. Firewood for 100. Cord, all there is.\nBread for 1. Firewood for 100. Sang, so as to be heard. I only know the one song.\nBread for 1. Firewood for 100. Did the song in different voices.\n\nNinth day. They have gone home. Bread for 2, I was hungry.",
-              "note": "The kitchen book of Skybridge, kept by T. Sedge, cook. The garrison marched out after dark while he slept, and from then on it is bread for one and firewood for a hundred, for nine days."
+              "words": "KITCHEN BOOK, SKYBRIDGE. TOBB SEDGE, COOK.\n\nBread for 104. Barley for 104. Onions, the last of them.\nAll marched out after dark. Was asleep. Nobody left word.\n\nBread for 1. Firewood for 100.\nBread for 1. Firewood for 100. Cord, all there is.\nBread for 1. Firewood for 100. Sang, so as to be heard. I only know the one song.\nBread for 1. Firewood for 100. Did the song in different voices.\n\nNinth day. They have gone home. Bread for 2, I was hungry.",
+              "note": "The kitchen book of Skybridge, kept by Tobb Sedge, cook. The garrison marched out after dark while he slept, and from then on it is bread for one and firewood for a hundred, for nine days."
             }
           ],
-          "account": "In the Nine-Banner War the garrison of Skybridge slipped away after dark without waking the cook, T. Sedge, who was left to hold the pass alone against eleven companies. For nine days he lit firewood for a hundred men, used up all the cord (most likely to rig things that made the bridge look manned) and sang his one song in different voices so the enemy would hear a whole garrison, until they gave up and went home. The \"hundred\" honoured on the stone was really this one cook, which is why none of their medals at Valecourt has ever been claimed: the men it was struck for had marched away, and the man who did hold the bridge is not known to have asked for one.",
+          "account": "During the Nine-Banner War the hundred-strong garrison of Skybridge marched out after dark without waking their cook, Tobb Sedge, or leaving him word. Left alone for nine days, he burned firewood for a hundred men and sang in different voices so the eleven companies would think the bridge was still fully held, until they gave up and went home. So the famous \"hundred\" who kept Skybridge was really one cook, which is surely why none of the medals has ever been claimed: the garrison wasn't there to earn them, and the man who did stand there was never counted among them.",
           "explained": true,
-          "missed": ""
+          "missed": "",
+          "unshown": ""
         },
         {
           "kind": "enough",
@@ -897,13 +912,14 @@
             {
               "place": "Skybridge Pass",
               "where": "the wall walk",
-              "note": "A hundred poles are wedged behind the parapet of Skybridge, some with a helmet still on. One cord joins them all, and it runs in at the kitchen window.",
-              "seen": "A pole has been wedged behind the parapet every few steps, a hundred of them, and some still wear a helmet. One rotten cord is tied from each to the next, the whole length of the bridge. It comes back along the wall and in at the kitchen window. There is a ladle on the end of it."
+              "note": "A hundred poles are wedged behind the parapet of Skybridge, some with a helmet still on. One cord joins them all, and it runs in at the kitchen window, to a ladle marked with the cook's name, Tobb Sedge. One stool stands there.",
+              "seen": "A pole has been wedged behind the parapet every few steps, a hundred of them, and some still wear a helmet. One rotten cord is tied from each to the next, the whole length of the bridge. It comes back along the wall and in at the kitchen window. There is a ladle on the end of it, and burnt into the handle: TOBB SEDGE, COOK. HANDS OFF. One stool stands at that window."
             }
           ],
-          "account": "In the Nine-Banner War there were not really a hundred defenders at Skybridge: most likely one person, probably the cook, held it by wedging a hundred poles topped with helmets behind the parapet and tying them together with a cord run into the kitchen, where tugging it with a ladle made the \"garrison\" stir. The ruse fooled eleven companies for nine days and kept the bridge. The crown believed in the hundred and struck a medal for each, and none has ever been claimed because those hundred men never existed.",
+          "account": "During the Nine-Banner War the hundred who are honoured for holding Skybridge for nine days were in truth one man, the cook Tobb Sedge, who sat alone on a stool at the kitchen window and worked a cord with his ladle to move a hundred poles and helmets behind the parapet, so that eleven companies believed the bridge was fully manned and never took it. The medals at Valecourt are still unclaimed because the hundred men they were struck for did not exist, and the one who did the holding was not counted among them.",
           "explained": true,
-          "missed": ""
+          "missed": "",
+          "unshown": ""
         },
         {
           "kind": "one",
@@ -919,9 +935,9 @@
               "note": "A hundred held Skybridge for nine days in the Nine-Banner War, against eleven companies. There is a medal waiting for each of them at Valecourt, and nobody has ever claimed one."
             }
           ],
-          "account": "In the Nine-Banner War a hundred held the bridge at Skybridge Pass for nine days against eleven companies and kept it, and the crown struck each of them a medal to be claimed at Valecourt, none of which had been claimed when the later line was cut. The unclaimed medals hint that few or none of the hundred lived, or could or would come for them, but this one stone is too little to tell which, or who they were and why they held the bridge.",
+          "account": "In the Nine-Banner War, a hundred people held the bridge at Skybridge Pass for nine days against eleven companies and kept it, and the crown struck a medal for each, to be claimed at Valecourt. By the time of a later carving none had been claimed, which may mean that none of the hundred lived or was able to come for one, but this single stone doesn't say so, nor who they were or why they stood.",
           "explained": false,
-          "missed": "The reader never found that the \"hundred\" were one man, the cook Tobb Sedge, who was left behind when the garrison marched away and bluffed the enemy into going home with helmets on poles and a hundred fires."
+          "missed": "The reader didn't have that the bridge was held by one man, the cook Tobb Sedge, left behind when the garrison marched away, who faked a hundred defenders with helmets and fires until the enemy went home."
         },
         {
           "kind": "one",
@@ -935,11 +951,11 @@
               "thing": "a greasy account book",
               "looks": "",
               "form": "ledger",
-              "words": "KITCHEN BOOK, SKYBRIDGE. T. SEDGE, COOK.\n\nBread for 104. Barley for 104. Onions, the last of them.\nAll marched out after dark. Was asleep. Nobody left word.\n\nBread for 1. Firewood for 100.\nBread for 1. Firewood for 100. Cord, all there is.\nBread for 1. Firewood for 100. Sang, so as to be heard. I only know the one song.\nBread for 1. Firewood for 100. Did the song in different voices.\n\nNinth day. They have gone home. Bread for 2, I was hungry.",
-              "note": "The kitchen book of Skybridge, kept by T. Sedge, cook. The garrison marched out after dark while he slept, and from then on it is bread for one and firewood for a hundred, for nine days."
+              "words": "KITCHEN BOOK, SKYBRIDGE. TOBB SEDGE, COOK.\n\nBread for 104. Barley for 104. Onions, the last of them.\nAll marched out after dark. Was asleep. Nobody left word.\n\nBread for 1. Firewood for 100.\nBread for 1. Firewood for 100. Cord, all there is.\nBread for 1. Firewood for 100. Sang, so as to be heard. I only know the one song.\nBread for 1. Firewood for 100. Did the song in different voices.\n\nNinth day. They have gone home. Bread for 2, I was hungry.",
+              "note": "The kitchen book of Skybridge, kept by Tobb Sedge, cook. The garrison marched out after dark while he slept, and from then on it is bread for one and firewood for a hundred, for nine days."
             }
           ],
-          "account": "At Skybridge Pass the garrison marched out after dark while T. Sedge, the cook, was asleep, and nobody told him, leaving him alone where there had been 104. For nine days he bluffed an enemy outside into thinking the place was still manned, feeding a hundred fires, singing the one song he knew in different voices, and probably using all the cord to rig something that looked like men or movement. It worked: on the ninth day they gave up and went home, and a hungry Sedge allowed himself bread for two.",
+          "account": "Long ago the garrison of 104 at Skybridge Pass marched out after dark while the cook, Tobb Sedge, was asleep and with no word to him, leaving him alone to hold the place. For nine days he ate one man's bread while burning firewood for a hundred (all the cord there was) and singing his one song in different voices, so that whoever was watching or listening would think the garrison was still there. The ruse worked: on the ninth day the besiegers or watching enemy gave up and went home, and the hungry cook allowed himself bread for two.",
           "explained": true,
           "missed": ""
         },
@@ -952,11 +968,11 @@
             {
               "place": "Skybridge Pass",
               "where": "the wall walk",
-              "note": "A hundred poles are wedged behind the parapet of Skybridge, some with a helmet still on. One cord joins them all, and it runs in at the kitchen window.",
-              "seen": "A pole has been wedged behind the parapet every few steps, a hundred of them, and some still wear a helmet. One rotten cord is tied from each to the next, the whole length of the bridge. It comes back along the wall and in at the kitchen window. There is a ladle on the end of it."
+              "note": "A hundred poles are wedged behind the parapet of Skybridge, some with a helmet still on. One cord joins them all, and it runs in at the kitchen window, to a ladle marked with the cook's name, Tobb Sedge. One stool stands there.",
+              "seen": "A pole has been wedged behind the parapet every few steps, a hundred of them, and some still wear a helmet. One rotten cord is tied from each to the next, the whole length of the bridge. It comes back along the wall and in at the kitchen window. There is a ladle on the end of it, and burnt into the handle: TOBB SEDGE, COOK. HANDS OFF. One stool stands at that window."
             }
           ],
-          "account": "The wall at Skybridge was almost certainly defended by a sham garrison: a hundred helmets on poles, tied together so that they would bob like living sentries whenever the cord was pulled. It was worked from the kitchen, apparently by the cook, who had the cord tied to a ladle so that stirring the pot kept the whole \"army\" moving. The likely reason is that the real soldiers were gone or far too few, and whoever was left needed an enemy to believe the pass was still strongly held, though these finds don't say who that enemy was or whether the trick worked.",
+          "account": "Long ago the cook of Skybridge, Tobb Sedge, seems to have held the pass with no army behind him: he wedged a hundred poles behind the parapet, some topped with helmets, so that from outside the wall looked manned. He tied them all to one cord running in at the kitchen window to his ladle, so that sitting alone on the one stool there he could make the whole line of \"soldiers\" stir at once. The likeliest reason is that he was the only one left, or nearly so, and needed an enemy to believe the bridge was still defended, though these finds don't say who the enemy was or how it ended.",
           "explained": true,
           "missed": ""
         }
@@ -976,7 +992,7 @@
               "entry": "",
               "fact": "moonroot_leaf_raised",
               "kind": "tell",
-              "line": "Elyra is quiet for a long time. \"I've sat against that gate to eat my supper,\" she says, \"since I was a girl. I used to talk to it. I thought it was only polite.\" She wipes the bark dust off her hands. \"It's lying on its face,\" she says. \"I'll have it stood up.\"",
+              "line": "Elyra is quiet for a long time. \"I've sat against that gate to eat my supper,\" she says, \"ever since I had legs to walk to it. I used to talk to it. I thought it was only polite.\" She wipes the bark dust off her hands. \"It's lying on its face,\" she says. \"I'll have it stood up.\"",
               "memory": "The hero told me what is cut on the far side of the gate of Moonroot.",
               "name": "",
               "npc": "npc:elyra-moonroot",
@@ -988,11 +1004,6 @@
             [
               "threshold",
               "leaf"
-            ],
-            [
-              "threshold",
-              "post",
-              "leaf"
             ]
           ],
           "id": "story:aurelia:gate-shut-from-this-side",
@@ -1001,7 +1012,7 @@
             {
               "id": "threshold",
               "line": "",
-              "log": "Y. Marrin, gatewright, shut the gate of Moonroot from this side when the gates broke, with her own hands. Somebody was still across, and she was nine.",
+              "log": "Ysolde Marrin, gatewright, shut the gate of Moonroot from this side when the gates broke, with her own hands. Somebody was still across, and she was nine.",
               "sources": [
                 {
                   "fact": "",
@@ -1036,19 +1047,19 @@
             {
               "id": "leaf",
               "line": "",
-              "log": "On the side of the gate that faced Earth there are more heights, from ten years old up to a grown woman's. Beside them a second row starts at two, with the name Ysolde.",
+              "log": "On the side of the gate that faced Earth there are a girl's heights, from \"Ten now, Mam\" up to a grown woman's. Beside them a second row starts at two, with the name Ysolde.",
               "sources": [
                 {
                   "fact": "",
                   "id": "spot:aurelia:moonroot-gate-leaf",
                   "kind": "spot",
-                  "line": "This is the side that faced Earth. There are heights cut in it, and they begin at ten. Eleven, twelve, thirteen, each in a steadier hand than the last, until they stop at the height of a grown woman. Beside them, near the bottom, somebody has begun again: two, three, four. The name on that row is Ysolde.",
+                  "line": "This is the side that faced Earth. There are heights cut in it, and the lowest says TEN NOW, MAM. Eleven, twelve, thirteen, each in a steadier hand than the last, until they stop at the height of a grown woman. Beside them, near the bottom, somebody has begun again: two, three, four. The name on that row is Ysolde.",
                   "way": ""
                 }
               ]
             }
           ],
-          "told": "When the gates broke, Ysolde Marrin shut the gate of Moonroot with her own hands, and her daughter Tansy was on the other side of it. She lived beside it until she died, and never knew. But Tansy had come back. Every year she stood up against the shut door on the Earth side and cut her height in it, till she was grown. Then she brought a little girl of her own to be measured, and she had called her Ysolde.",
+          "told": "When the gates broke, Ysolde Marrin shut the gate of Moonroot with her own hands, and her daughter, nine years old, was on the other side of it. But the girl came back. Every year she stood up against the shut door on the Earth side and cut her height in it, till she was grown. Then she brought a child of her own to be measured, and she had called her Ysolde.",
           "truth": "When the gates broke, Ysolde Marrin, gatewright of Moonroot, had to shut hers with her own hands, and her daughter Tansy, nine years old, was still across on Earth. She stayed by the gate for the rest of her life and never learned what had become of the girl. On the far side Tansy came back every year and cut her height in the shut door, until she was grown. Then she brought her own daughter to be measured there, and the child's name was Ysolde."
         }
       },
@@ -1064,51 +1075,20 @@
               "place": "Moonroot Ruins",
               "where": "the threshold of the old gate",
               "form": "inscription",
-              "words": "GATE OF MOONROOT\nSHUT FROM THIS SIDE IN THE HOUR OF THE BREAKING\nBY Y. MARRIN, GATEWRIGHT, WITH HER OWN HANDS\nTHERE BEING NO OTHER WAY\n\nThe last line is cut deeper than the rest.\nONE WAS STILL ACROSS. SHE WAS NINE.",
-              "note": "Y. Marrin, gatewright, shut the gate of Moonroot from this side when the gates broke, with her own hands. Somebody was still across, and she was nine."
+              "words": "GATE OF MOONROOT\nSHUT FROM THIS SIDE IN THE HOUR OF THE BREAKING\nBY YSOLDE MARRIN, GATEWRIGHT, WITH HER OWN HANDS\nTHERE BEING NO OTHER WAY\n\nThe last line is cut deeper than the rest.\nONE WAS STILL ACROSS. SHE WAS NINE.",
+              "note": "Ysolde Marrin, gatewright, shut the gate of Moonroot from this side when the gates broke, with her own hands. Somebody was still across, and she was nine."
             },
             {
               "place": "Moonroot Ruins",
               "where": "the fallen leaf of the gate",
-              "note": "On the side of the gate that faced Earth there are more heights, from ten years old up to a grown woman's. Beside them a second row starts at two, with the name Ysolde.",
-              "seen": "This is the side that faced Earth. There are heights cut in it, and they begin at ten. Eleven, twelve, thirteen, each in a steadier hand than the last, until they stop at the height of a grown woman. Beside them, near the bottom, somebody has begun again: two, three, four. The name on that row is Ysolde."
+              "note": "On the side of the gate that faced Earth there are a girl's heights, from \"Ten now, Mam\" up to a grown woman's. Beside them a second row starts at two, with the name Ysolde.",
+              "seen": "This is the side that faced Earth. There are heights cut in it, and the lowest says TEN NOW, MAM. Eleven, twelve, thirteen, each in a steadier hand than the last, until they stop at the height of a grown woman. Beside them, near the bottom, somebody has begun again: two, three, four. The name on that row is Ysolde."
             }
           ],
-          "account": "When the gates broke, the gatewright Y. Marrin shut the Moonroot gate from this side with her own hands because there was no other way, leaving a nine-year-old girl stranded across, on the Earth side. That girl, very likely Marrin's own daughter, grew up there, marking her height on the gate from ten until she was a grown woman. Then a second row was begun beside it from age two for a child named Ysolde, probably the grown woman's own child and perhaps named for Marrin (the \"Y.\"), which suggests the lost girl lived, stayed by the shut door and raised a daughter of her own.",
+          "account": "When the gates broke, Ysolde Marrin, gatewright of Moonroot, shut the gate from this side with her own hands because there was no other way, knowing that her nine-year-old daughter was still across on the Earth side. The girl lived, and on her face of the gate she cut her height from \"Ten now, Mam\" until she was a grown woman, as if telling the mother who had had to shut her out that she was still there and growing. Later she began a second row beside it for a child of her own, from the age of two, and named that child Ysolde after her mother.",
           "explained": true,
-          "missed": ""
-        },
-        {
-          "kind": "enough",
-          "pieces": [
-            "threshold",
-            "post",
-            "leaf"
-          ],
-          "found": [
-            {
-              "place": "Moonroot Ruins",
-              "where": "the threshold of the old gate",
-              "form": "inscription",
-              "words": "GATE OF MOONROOT\nSHUT FROM THIS SIDE IN THE HOUR OF THE BREAKING\nBY Y. MARRIN, GATEWRIGHT, WITH HER OWN HANDS\nTHERE BEING NO OTHER WAY\n\nThe last line is cut deeper than the rest.\nONE WAS STILL ACROSS. SHE WAS NINE.",
-              "note": "Y. Marrin, gatewright, shut the gate of Moonroot from this side when the gates broke, with her own hands. Somebody was still across, and she was nine."
-            },
-            {
-              "place": "Moonroot Ruins",
-              "where": "the gatepost that still stands",
-              "note": "A child's height is cut in the gatepost at Moonroot, year by year. The name is Tansy, and the cuts stop at nine. Above them the wood is worn smooth, as if by a hand.",
-              "seen": "The cuts are a child's height, with a number to each: two, three, four, and so on up to nine. The name at the bottom is Tansy. Above the nine there are no more cuts. The wood there has been worn to a shine, as if somebody had laid a hand on it every day for years."
-            },
-            {
-              "place": "Moonroot Ruins",
-              "where": "the fallen leaf of the gate",
-              "note": "On the side of the gate that faced Earth there are more heights, from ten years old up to a grown woman's. Beside them a second row starts at two, with the name Ysolde.",
-              "seen": "This is the side that faced Earth. There are heights cut in it, and they begin at ten. Eleven, twelve, thirteen, each in a steadier hand than the last, until they stop at the height of a grown woman. Beside them, near the bottom, somebody has begun again: two, three, four. The name on that row is Ysolde."
-            }
-          ],
-          "account": "When the gates broke, the gatewright Ysolde Marrin (the Y. of the inscription, as the name Tansy later gave her own child suggests) shut the gate of Moonroot with her own hands because there was no other way, knowing that her nine-year-old daughter Tansy was still on the Earth side, and then for years laid her hand above the last height she had cut for her. Tansy lived and grew up over there, marking her own height on her side of the shut gate from ten until she was a woman, and then began a new row for her own child, whom she named Ysolde after the mother who had shut her out.",
-          "explained": true,
-          "missed": ""
+          "missed": "",
+          "unshown": ""
         },
         {
           "kind": "one",
@@ -1120,13 +1100,13 @@
               "place": "Moonroot Ruins",
               "where": "the threshold of the old gate",
               "form": "inscription",
-              "words": "GATE OF MOONROOT\nSHUT FROM THIS SIDE IN THE HOUR OF THE BREAKING\nBY Y. MARRIN, GATEWRIGHT, WITH HER OWN HANDS\nTHERE BEING NO OTHER WAY\n\nThe last line is cut deeper than the rest.\nONE WAS STILL ACROSS. SHE WAS NINE.",
-              "note": "Y. Marrin, gatewright, shut the gate of Moonroot from this side when the gates broke, with her own hands. Somebody was still across, and she was nine."
+              "words": "GATE OF MOONROOT\nSHUT FROM THIS SIDE IN THE HOUR OF THE BREAKING\nBY YSOLDE MARRIN, GATEWRIGHT, WITH HER OWN HANDS\nTHERE BEING NO OTHER WAY\n\nThe last line is cut deeper than the rest.\nONE WAS STILL ACROSS. SHE WAS NINE.",
+              "note": "Ysolde Marrin, gatewright, shut the gate of Moonroot from this side when the gates broke, with her own hands. Somebody was still across, and she was nine."
             }
           ],
-          "account": "When the gates broke, the gatewright Y. Marrin shut the Gate of Moonroot from this side with her own hands because there was no other way, leaving a nine-year-old girl still on the far side. The line about the child is cut deeper than the rest, which suggests it weighed on whoever carved it, perhaps Marrin herself, though this single inscription does not say who the girl was, how she was tied to Marrin, or what became of her.",
+          "account": "When the gates broke, Ysolde Marrin, a gatewright, shut the Gate of Moonroot from this side with her own hands because there was no other way, while a nine-year-old girl was still across and so was shut out. The deeper-cut last line suggests the child's fate weighed on whoever carved it, perhaps Ysolde herself, but this one inscription does not say who the girl was, how she was connected to Ysolde, or what became of her.",
           "explained": false,
-          "missed": "The reader didn't have that the nine-year-old left on the far side was Marrin's own daughter, saying the inscription doesn't show who the girl was or how she was tied to Marrin."
+          "missed": "The reader didn't have that the nine-year-old shut out was Ysolde's own daughter, so they missed that she closed the gate against her own child."
         },
         {
           "kind": "one",
@@ -1141,9 +1121,9 @@
               "seen": "The cuts are a child's height, with a number to each: two, three, four, and so on up to nine. The name at the bottom is Tansy. Above the nine there are no more cuts. The wood there has been worn to a shine, as if somebody had laid a hand on it every day for years."
             }
           ],
-          "account": "A child called Tansy was measured against the gatepost at Moonroot each year from two to nine, and then the measuring stopped, which points to Tansy dying or being lost at about nine and never growing any taller there. Someone who loved the child, probably a parent or whoever had cut the marks, seems to have laid a hand above the last notch every day for years, in grief or in waiting, though nothing found says who that was or what took Tansy.",
+          "account": "A child called Tansy grew up at Moonroot, measured against the gatepost year by year, until the marks stopped at nine, most likely because Tansy died or was lost then and never came home. Someone who loved the child, perhaps a parent, seems to have laid a hand on the wood above that last cut day after day for years, grieving or still waiting. This one find can't tell how Tansy was lost, why, or who the mourner was.",
           "explained": false,
-          "missed": "The reader didn't have that Tansy's mother, the gatewright Ysolde, had to shut the gate with her own hands while nine-year-old Tansy was still across on Earth, leaving them separated for life (with Tansy in fact growing up on the other side)."
+          "missed": "The reader didn't have that Tansy's mother, a gatewright, had to shut the gate herself while her nine-year-old was still on Earth, and they took Tansy to have probably died or vanished at nine, with the reason unknown."
         },
         {
           "kind": "one",
@@ -1154,13 +1134,13 @@
             {
               "place": "Moonroot Ruins",
               "where": "the fallen leaf of the gate",
-              "note": "On the side of the gate that faced Earth there are more heights, from ten years old up to a grown woman's. Beside them a second row starts at two, with the name Ysolde.",
-              "seen": "This is the side that faced Earth. There are heights cut in it, and they begin at ten. Eleven, twelve, thirteen, each in a steadier hand than the last, until they stop at the height of a grown woman. Beside them, near the bottom, somebody has begun again: two, three, four. The name on that row is Ysolde."
+              "note": "On the side of the gate that faced Earth there are a girl's heights, from \"Ten now, Mam\" up to a grown woman's. Beside them a second row starts at two, with the name Ysolde.",
+              "seen": "This is the side that faced Earth. There are heights cut in it, and the lowest says TEN NOW, MAM. Eleven, twelve, thirteen, each in a steadier hand than the last, until they stop at the height of a grown woman. Beside them, near the bottom, somebody has begun again: two, three, four. The name on that row is Ysolde."
             }
           ],
-          "account": "A girl of about ten seems to have come to be on this moon with nobody to measure her, so she cut her own height into the gate on the side facing Earth, her hand growing steadier each year until she was a grown woman. Later she, most likely, began a second row beside it for a small child, Ysolde, probably her daughter, from the age of two. This one find doesn't say who the girl was, why she was there or looking toward Earth, or what became of her and Ysolde after the mark for four.",
+          "account": "A girl of ten began marking her height on the side of a gate leaf that then faced Earth, calling out to her mother (\"Ten now, Mam\"), and went on year by year in a steadier hand until she was a grown woman. Later someone began a second row beside hers, from age two, for a child named Ysolde, most likely the grown woman's own daughter, measured by her on the same door. The gate leaf now lies fallen in the Moonroot Ruins, but this one find doesn't say why the girl was marking her height for a mother she addressed there, what became of either of them or Ysolde, or how the gate fell.",
           "explained": false,
-          "missed": "The reader never learned that the gatewright Ysolde Marrin had to shut her own gate when the gates broke, stranding her nine-year-old daughter Tansy on Earth, and instead placed the girl on the moon with no account of who she was or why she was cut off."
+          "missed": "They didn't have that the mother, gatewright Ysolde Marrin, was forced to shut the gate with her own hands when the gates broke, leaving her nine-year-old daughter stranded on Earth and never learning her fate."
         }
       ]
     },
@@ -1197,7 +1177,7 @@
           "pieces": [
             {
               "id": "hooks",
-              "log": "Over the cobbler's door on Lantern Street there are nine names, lost to the surge of 2046, and nine bare hooks, kept oiled. Somebody took nine lanterns down.",
+              "log": "Over the cobbler's door on Lantern Street there are nine names, lost to the surge of 2046, with a lantern promised for each \"for as long as they're gone\", and nine bare hooks, kept oiled. Somebody took nine lanterns down.",
               "sources": [
                 {
                   "id": "inscription:lantern-street:cobblers-plate",
@@ -1207,7 +1187,7 @@
             },
             {
               "id": "names",
-              "log": "Nine people off the last boat, whom nobody could speak for, were put down as Marshes in the week of the collapse. A cobbler, O. Marsh, swore to every one.",
+              "log": "When the ledgers failed, nine people came in on the last boat with nobody to speak for them. A cobbler, Odile Marsh, put them down as Marshes, an Ansel, a Corin and two Rutas among them, and swore she had known them all their lives.",
               "sources": [
                 {
                   "id": "thing:cobblers-ledger",
@@ -1216,24 +1196,24 @@
                 {
                   "id": "spot:null-chapel:lowest-names",
                   "kind": "spot",
-                  "line": "Ansel Marsh. Corin Marsh. Ruta Marsh, and another Ruta, smaller. There are nine in all, in nine hands, and some of them have practised the M. Beside them it says: off the last boat, the third day. Witness for all nine, O. Marsh, shoes."
+                  "line": "Ansel Marsh. Corin Marsh. Ruta Marsh, and another Ruta, smaller. There are nine in all, in nine hands, and some of them have practised the M. Beside them it says: off the last boat, the third day, no ledger. Known to me all their lives. Witness for all nine, Odile Marsh, shoes."
                 }
               ]
             },
             {
               "id": "lanterns",
-              "log": "In a loft over the cobbler's shop nine lanterns stand wrapped in a row. Each has a shoe tag with a Marsh's name on it, and under the name: Lent.",
+              "log": "In the loft over the cobbler's shop on Lantern Street stand the nine lanterns that hung over its door, wrapped, in a row. Each has a shoe tag with the name of a Marsh taken by the surge of 2046, and under it, in newer pencil: Lent.",
               "sources": [
                 {
                   "id": "spot:cobblers-loft:wrapped-lanterns",
                   "kind": "spot",
-                  "line": "Nine lanterns, wiped clean and wrapped. A shoe tag hangs from each, the kind that says whose boots they are: Ansel, Corin, Ruta, all nine. Under every name, in the same pencil, there is one more word. Lent."
+                  "line": "Nine lanterns off the hooks over the door, wiped clean and wrapped. A shoe tag hangs from each, the kind that says whose boots they are. Ansel, taken 2046. Corin, taken 2046. Ruta, taken 2046, and so on down the row. Under every name, in newer pencil, there is one more word. Lent."
                 }
               ]
             }
           ],
-          "told": "Odile Marsh lost nine of her family to the surge of 2046, and kept nine lanterns lit for them on Lantern Street. When the ledgers failed she wrote the whole street down by hand, so that nobody could say they weren't there. The last boat brought nine people whom no one could speak for. She gave them her family's names, and swore she had known them all their lives. Then she took the nine lanterns down, because you don't hang one for the living. The street thought she had forgotten her dead, and she let them think it.",
-          "truth": "Odile Marsh mended shoes on Lantern Street, and nine of her family drowned there in the surge of 2046. In the three days of the Veil Collapse she wrote down everyone on the street, so that they could prove who they were. Nine strangers came in on the last boat with nobody to speak for them. She gave them the names of her own dead and swore she had known them all their lives. Then she took her family's lanterns down, because nobody hangs a lantern for the living, and let the street think she had forgotten them."
+          "told": "Odile Marsh lost nine of her family to the surge of 2046, and hung nine lanterns for them over her door on Lantern Street. When the ledgers failed, the last boat brought nine people whom no one could speak for. She gave them her family's names, and swore she had known them all their lives. The hooks over her door have been bare ever since, because you don't hang one for the living.",
+          "truth": "Odile Marsh mended shoes on Lantern Street, and nine of her family drowned there in the surge of 2046. In the three days of the Veil Collapse she wrote down everyone on the street, so that they could prove who they were. Nine strangers came in on the last boat with nobody to speak for them. She gave them the names of her own dead and swore she had known them all their lives. Then she took her family's lanterns down, because nobody hangs a lantern for the living."
         }
       },
       "reads": [
@@ -1248,8 +1228,8 @@
               "place": "Lantern Street",
               "where": "the enamel plate over the cobbler's door",
               "form": "inscription",
-              "words": "MARSH & DAUGHTERS, SHOES AND BOOTS\n\nUnder it, scratched into the enamel with an awl:\nAnsel. Corin. Ruta. Little Ruta. Dov. Hanne. Pim. Old Marsh. Isolde.\nTaken by the surge, 2046.\n\nThere is a hook over the plate for each of them. All nine hooks are bare, and somebody has oiled them against the rust.",
-              "note": "Over the cobbler's door on Lantern Street there are nine names, lost to the surge of 2046, and nine bare hooks, kept oiled. Somebody took nine lanterns down."
+              "words": "MARSH & DAUGHTERS, SHOES AND BOOTS\n\nUnder it, scratched into the enamel with an awl:\nAnsel. Corin. Ruta. Little Ruta. Dov. Hanne. Pim. Old Marsh. Isolde.\nTaken by the surge, 2046. A lantern each, for as long as they're gone.\n\nThere is a hook over the plate for each of them. All nine hooks are bare, and somebody has oiled them against the rust.",
+              "note": "Over the cobbler's door on Lantern Street there are nine names, lost to the surge of 2046, with a lantern promised for each \"for as long as they're gone\", and nine bare hooks, kept oiled. Somebody took nine lanterns down."
             },
             {
               "place": "The Null Chapel",
@@ -1257,13 +1237,14 @@
               "thing": "a cobbler's repair ledger",
               "looks": "A cobbler's repair ledger, swollen with damp, its spine mended with a bootlace.",
               "form": "ledger",
-              "words": "Two soles, one heel. Paid in rice.\nPatch, left boot. Owing.\n\nFrom here the pages hold no shoes.\n\nFIRST DAY, doors open, no ledger anywhere. Everybody on the street to say who they are, and I write it down.\nSECOND DAY. 203 so far. Witnessed, O. Marsh.\nTHIRD DAY. Boat in from the east side. Nine on it, and nobody living who can speak for them. No name, no ration, no bed.\nPut down as mine. Known to me all their lives.  O. Marsh",
-              "note": "Nine people off the last boat, whom nobody could speak for, were put down as Marshes in the week of the collapse. A cobbler, O. Marsh, swore to every one."
+              "words": "Two soles, one heel. Paid in rice.\nPatch, left boot. Owing.\n\nFrom here the pages hold no shoes.\n\nFIRST DAY, doors open, no ledger anywhere. Everybody on the street to say who they are, and I write it down.\nSECOND DAY. 203 so far. Witnessed, Odile Marsh.\nTHIRD DAY. Boat in from the east side. Nine on it, and nobody living who can speak for them. No name, no ration, no bed.\nPut down as mine: Ansel, Corin, Ruta, Little Ruta and the rest. Known to me all their lives.  O. Marsh",
+              "note": "When the ledgers failed, nine people came in on the last boat with nobody to speak for them. A cobbler, Odile Marsh, put them down as Marshes, an Ansel, a Corin and two Rutas among them, and swore she had known them all their lives."
             }
           ],
-          "account": "In the surge of 2046 the cobbler O. Marsh, of Marsh & Daughters on Lantern Street, lost nine of the household (Ansel, Corin, Ruta, Little Ruta, Dov, Hanne, Pim, Old Marsh and Isolde), and when everyone had to be registered afresh with no old ledger left to check against, a boat came in on the third day carrying nine strangers who, with nobody to speak for them, would get no name, ration or bed. Marsh knowingly swore that they were Marshes, known all their life, and it seems clear that the nine newcomers were given the nine dead people's names and places, so that they could live. That is why the nine hooks are bare: the lanterns for the dead appear to have been taken down because those names were walking about again, and somebody still oils the hooks, remembering whose they really were.",
+          "account": "After the surge of 2046 took nine of the Marshes' household, the ledgers were later lost, and a boat brought in nine strangers from the east side who, with nobody to vouch for them, would have had no name, ration or bed. Odile Marsh, the cobbler, gave them the names of her own lost nine (Ansel, Corin, Ruta, Little Ruta and the rest) and swore she had known them all their lives, a merciful lie to take them in as family. The nine lanterns promised \"for as long as they're gone\" then came down, I think because people bearing those names were living there again, while the oiled hooks suggest someone still remembers that the first nine never came back.",
           "explained": true,
-          "missed": ""
+          "missed": "",
+          "unshown": ""
         },
         {
           "kind": "enough",
@@ -1278,19 +1259,20 @@
               "thing": "a cobbler's repair ledger",
               "looks": "A cobbler's repair ledger, swollen with damp, its spine mended with a bootlace.",
               "form": "ledger",
-              "words": "Two soles, one heel. Paid in rice.\nPatch, left boot. Owing.\n\nFrom here the pages hold no shoes.\n\nFIRST DAY, doors open, no ledger anywhere. Everybody on the street to say who they are, and I write it down.\nSECOND DAY. 203 so far. Witnessed, O. Marsh.\nTHIRD DAY. Boat in from the east side. Nine on it, and nobody living who can speak for them. No name, no ration, no bed.\nPut down as mine. Known to me all their lives.  O. Marsh",
-              "note": "Nine people off the last boat, whom nobody could speak for, were put down as Marshes in the week of the collapse. A cobbler, O. Marsh, swore to every one."
+              "words": "Two soles, one heel. Paid in rice.\nPatch, left boot. Owing.\n\nFrom here the pages hold no shoes.\n\nFIRST DAY, doors open, no ledger anywhere. Everybody on the street to say who they are, and I write it down.\nSECOND DAY. 203 so far. Witnessed, Odile Marsh.\nTHIRD DAY. Boat in from the east side. Nine on it, and nobody living who can speak for them. No name, no ration, no bed.\nPut down as mine: Ansel, Corin, Ruta, Little Ruta and the rest. Known to me all their lives.  O. Marsh",
+              "note": "When the ledgers failed, nine people came in on the last boat with nobody to speak for them. A cobbler, Odile Marsh, put them down as Marshes, an Ansel, a Corin and two Rutas among them, and swore she had known them all their lives."
             },
             {
               "place": "The Cobbler's Loft",
               "where": "the bundles under the window",
-              "note": "In a loft over the cobbler's shop nine lanterns stand wrapped in a row. Each has a shoe tag with a Marsh's name on it, and under the name: Lent.",
-              "seen": "Nine lanterns, wiped clean and wrapped. A shoe tag hangs from each, the kind that says whose boots they are: Ansel, Corin, Ruta, all nine. Under every name, in the same pencil, there is one more word. Lent."
+              "note": "In the loft over the cobbler's shop on Lantern Street stand the nine lanterns that hung over its door, wrapped, in a row. Each has a shoe tag with the name of a Marsh taken by the surge of 2046, and under it, in newer pencil: Lent.",
+              "seen": "Nine lanterns off the hooks over the door, wiped clean and wrapped. A shoe tag hangs from each, the kind that says whose boots they are. Ansel, taken 2046. Corin, taken 2046. Ruta, taken 2046, and so on down the row. Under every name, in newer pencil, there is one more word. Lent."
             }
           ],
-          "account": "In the week of the collapse, when everyone had to be vouched for to get a name, a ration and a bed, a cobbler called O. Marsh wrote nine strangers off the last boat from the east side into the register as his own, swearing he had known them all their lives. He lied so they would not be left with nothing, and Ansel, Corin, Ruta and the other six became Marshes. The nine wrapped lanterns in his loft, each tagged with one of those names and \"Lent\", suggest that the name was only ever a loan, to shelter them and perhaps to be given back, though these finds don't say whether any of them did so or what the lanterns were for.",
-          "explained": false,
-          "missed": "The reader never grasped that the names given to the nine strangers were those of the cobbler's own family drowned in the 2046 surge, so the sacrifice of her dead, including giving up their lanterns and seeming to forget them, is missing."
+          "account": "After the surge of 2046 took nine of her family, the ledgers failed, and when a boat brought in nine strangers with nobody living to speak for them, the cobbler Odile Marsh wrote them down as her own dead (Ansel, Corin, Ruta, Little Ruta and the rest) and swore falsely that she had known them all their lives, so that they would have a name, a ration and a bed. She then took the nine memorial lanterns down from over her shop door, wiped and wrapped them, and pencilled \"Lent\" under each name, apparently because those names were now being carried by living people: she had not given her dead away but lent them.",
+          "explained": true,
+          "missed": "",
+          "unshown": ""
         },
         {
           "kind": "one",
@@ -1302,13 +1284,13 @@
               "place": "Lantern Street",
               "where": "the enamel plate over the cobbler's door",
               "form": "inscription",
-              "words": "MARSH & DAUGHTERS, SHOES AND BOOTS\n\nUnder it, scratched into the enamel with an awl:\nAnsel. Corin. Ruta. Little Ruta. Dov. Hanne. Pim. Old Marsh. Isolde.\nTaken by the surge, 2046.\n\nThere is a hook over the plate for each of them. All nine hooks are bare, and somebody has oiled them against the rust.",
-              "note": "Over the cobbler's door on Lantern Street there are nine names, lost to the surge of 2046, and nine bare hooks, kept oiled. Somebody took nine lanterns down."
+              "words": "MARSH & DAUGHTERS, SHOES AND BOOTS\n\nUnder it, scratched into the enamel with an awl:\nAnsel. Corin. Ruta. Little Ruta. Dov. Hanne. Pim. Old Marsh. Isolde.\nTaken by the surge, 2046. A lantern each, for as long as they're gone.\n\nThere is a hook over the plate for each of them. All nine hooks are bare, and somebody has oiled them against the rust.",
+              "note": "Over the cobbler's door on Lantern Street there are nine names, lost to the surge of 2046, with a lantern promised for each \"for as long as they're gone\", and nine bare hooks, kept oiled. Somebody took nine lanterns down."
             }
           ],
-          "account": "In 2046 a surge, most likely a flood from the sea or a river, took nine people remembered at Marsh & Daughters, the cobbler's on Lantern Street: Ansel, Corin, Ruta, Little Ruta, Dov, Hanne, Pim, Old Marsh and Isolde, seemingly a household and those close to it. Someone who survived or came after scratched their names with an awl, a shoemaker's tool, and gave each a hook, probably for a lantern, and still oils the hooks, so they have not been forgotten. This one plate can't tell who that keeper is, or when or why the lanterns, if that is what hung there, were taken down.",
+          "account": "In 2046 a surge took nine people, apparently of the Marsh shoemaking household and those close to it (Ansel, Corin, Ruta, Little Ruta, Dov, Hanne, Pim, Old Marsh and Isolde), and whoever was left promised each a lantern for as long as they were gone. All nine hooks are now bare yet still oiled against rust, so someone is still tending them and the lanterns seem to have been deliberately taken down. By the terms of the promise that would mean the nine are no longer counted as gone, though this one plate does not show whether they came back, who took the lanterns down, or why.",
           "explained": false,
-          "missed": "The reader didn't have that Odile Marsh gave her nine drowned relatives' names to nine unvouched strangers during the Veil Collapse, swearing she had always known them so they could prove who they were, and took down her family's lanterns because those names now belonged to the living."
+          "missed": "The reader didn't have that Odile Marsh, a survivor, gave her nine drowned relatives' names to nine unvouched strangers and swore she had always known them so they could prove who they were, which is why she took the lanterns down (they thought the nine dead themselves might no longer be gone)."
         },
         {
           "kind": "one",
@@ -1322,13 +1304,13 @@
               "thing": "a cobbler's repair ledger",
               "looks": "A cobbler's repair ledger, swollen with damp, its spine mended with a bootlace.",
               "form": "ledger",
-              "words": "Two soles, one heel. Paid in rice.\nPatch, left boot. Owing.\n\nFrom here the pages hold no shoes.\n\nFIRST DAY, doors open, no ledger anywhere. Everybody on the street to say who they are, and I write it down.\nSECOND DAY. 203 so far. Witnessed, O. Marsh.\nTHIRD DAY. Boat in from the east side. Nine on it, and nobody living who can speak for them. No name, no ration, no bed.\nPut down as mine. Known to me all their lives.  O. Marsh",
-              "note": "Nine people off the last boat, whom nobody could speak for, were put down as Marshes in the week of the collapse. A cobbler, O. Marsh, swore to every one."
+              "words": "Two soles, one heel. Paid in rice.\nPatch, left boot. Owing.\n\nFrom here the pages hold no shoes.\n\nFIRST DAY, doors open, no ledger anywhere. Everybody on the street to say who they are, and I write it down.\nSECOND DAY. 203 so far. Witnessed, Odile Marsh.\nTHIRD DAY. Boat in from the east side. Nine on it, and nobody living who can speak for them. No name, no ration, no bed.\nPut down as mine: Ansel, Corin, Ruta, Little Ruta and the rest. Known to me all their lives.  O. Marsh",
+              "note": "When the ledgers failed, nine people came in on the last boat with nobody to speak for them. A cobbler, Odile Marsh, put them down as Marshes, an Ansel, a Corin and two Rutas among them, and swore she had known them all their lives."
             }
           ],
-          "account": "In the week of the collapse, when the doors were opened and everyone on the street had to say who they were because there was apparently no ledger anywhere else, a cobbler, O. Marsh, wrote the register into the blank pages of a repair book. On the third day a boat came in from the east side carrying nine people whom nobody living could speak for, which meant no name, no ration and no bed, so Marsh put them down as Marshes and swore to having known every one all their lives. It was a knowingly false witness, made so that nine strangers could eat, sleep under a roof and count as people.",
-          "explained": true,
-          "missed": ""
+          "account": "When the ledgers were lost, everyone on the street had to declare who they were, and nine people off the last boat from the east side, with no one alive to vouch for them, faced getting no name, ration or bed. Odile Marsh, the cobbler who was taking down the register in her old repair book, entered them as her own family (Ansel, Corin, Ruta, Little Ruta and the rest, all Marshes) and swore she had known them all their lives. That was evidently a lie, told out of mercy so that these strangers could be counted, fed and housed.",
+          "explained": false,
+          "missed": "The reader didn't grasp that the names Odile gave the nine strangers were those of her own family members who had drowned in the 2046 surge; they only say she entered the strangers as her own family."
         },
         {
           "kind": "one",
@@ -1339,13 +1321,13 @@
             {
               "place": "The Cobbler's Loft",
               "where": "the bundles under the window",
-              "note": "In a loft over the cobbler's shop nine lanterns stand wrapped in a row. Each has a shoe tag with a Marsh's name on it, and under the name: Lent.",
-              "seen": "Nine lanterns, wiped clean and wrapped. A shoe tag hangs from each, the kind that says whose boots they are: Ansel, Corin, Ruta, all nine. Under every name, in the same pencil, there is one more word. Lent."
+              "note": "In the loft over the cobbler's shop on Lantern Street stand the nine lanterns that hung over its door, wrapped, in a row. Each has a shoe tag with the name of a Marsh taken by the surge of 2046, and under it, in newer pencil: Lent.",
+              "seen": "Nine lanterns off the hooks over the door, wiped clean and wrapped. A shoe tag hangs from each, the kind that says whose boots they are. Ansel, taken 2046. Corin, taken 2046. Ruta, taken 2046, and so on down the row. Under every name, in newer pencil, there is one more word. Lent."
             }
           ],
-          "account": "The people the Marsh family's nine lanterns belonged to, among them Ansel, Corin and Ruta, had their lanterns wiped, wrapped, tagged and marked \"Lent\" in the cobbler's loft, apparently by one hand, probably the cobbler's, using his own shoe tags. This suggests he was keeping them for Marshes who had handed them over, or who had lent their light to some errand or cause, and expected to give them back, but they were never collected. This one find is too little to tell what took the Marshes away or why.",
+          "account": "In 2046 a surge took nine of the Marshes, and a lantern was hung for each over the door of the cobbler's shop on Lantern Street, tagged the way a cobbler marks whose boots are whose. Much later someone, most likely a surviving Marsh or whoever kept the shop, took them down, wiped and wrapped them, and wrote \"Lent\" under every name, which I read as having come to see their people as a loan that had been called back rather than something stolen, and so being able at last to end the vigil. One find can't say for certain who that was or what moved them then, and \"Lent\" could instead mean the lanterns themselves were on loan.",
           "explained": false,
-          "missed": "The reader didn't see that Odile Marsh, the cobbler, gave her nine drowned relatives' names to nine strangers who had nobody to vouch for them, swearing she had always known them, and so took down her dead family's lanterns because those names now belonged to the living."
+          "missed": "The reader missed that Odile Marsh gave her nine drowned relatives' names to nine unvouched strangers during the Veil Collapse, swearing she had always known them, and took the lanterns down because those names now belonged to the living."
         }
       ]
     },
@@ -1360,7 +1342,7 @@
           "comes_of_it": [
             {
               "kind": "tell",
-              "line": "\"There's a woman takes a bunk one night a year,\" Dex says. \"Always the same night. She folds her coat and leaves it out on the stairs, and she won't have it in the room.\" He turns a bunk key over a few times. \"She asks me if it's cold on the platform. I always thought she'd lost somebody.\"",
+              "line": "\"There's that woman who takes a bunk one night a year,\" Dex says. \"Always the same night. She folds her coat and leaves it out on the stairs, and she won't have it in the room.\" He turns a bunk key over a few times. \"She asks me if it's cold on the platform. I always thought she'd lost somebody.\"",
               "memory": "The hero told me that the sixty-one on the platform got away, and how the warden did it.",
               "npc": "ent:actors:dex-marlowe",
               "regard": 8
@@ -1378,7 +1360,7 @@
           "pieces": [
             {
               "id": "board",
-              "log": "Sixty-one people were lost at the eastbound evacuation on Black Friday, 2079. Warden R. Amsel was found alive, alone with their coats, and made no statement.",
+              "log": "Sixty-one people were lost at the eastbound evacuation on Black Friday, 2079. Warden Ruth Amsel was found alive on the third day, alone with their coats, and made no statement.",
               "sources": [
                 {
                   "id": "inscription:black-rain:evacuation-board",
@@ -1393,12 +1375,12 @@
             },
             {
               "id": "coats",
-              "log": "The warden had them empty their pockets, take off their coats and fold them, all sixty-one. The transit tags were left in the collars, and the drones gathered over the pile.",
+              "log": "On the warden's word all sixty-one emptied their pockets and folded their coats, with the transit tags left in the collars, and the drones gathered over the pile. Somebody stayed beside it, to be breathing there.",
               "sources": [
                 {
                   "id": "spot:dead-mile:folded-coats",
                   "kind": "spot",
-                  "line": "Sixty-one coats, and not a key or a picture in any of the pockets. A transit tag is sewn into every collar, and the small green lights still answer when a hand goes over them. The ceiling above the pile is scorched in rings, where something hung in the air for a long time."
+                  "line": "Sixty-one coats, and every pocket empty. On the wall, in tall chalk letters: POCKETS FIRST. COATS OFF, AND FOLD THEM. LEAVE THE TAGS IN. WARDEN. The transit tags in the collars still show a small green light. The ceiling is scorched in rings, where drones hung for a long time. Somebody has sat against the pile until it took their shape, and scratched on the wall there: KEEP BREATHING."
                 },
                 {
                   "id": "thing:wardens-duty-card",
@@ -1418,7 +1400,7 @@
               ]
             }
           ],
-          "told": "On Black Friday the drones hunted people by the tag in their collars. Ruth Amsel had her whole platform empty their pockets, take off their coats and fold them, and while the drones hung over the pile she counted sixty-one people down the service hatch. She stayed two nights with the coats, so that there would be something breathing beside them. The board says that all sixty-one were lost. She never corrected it, and she let people wonder how she came to be alive.",
+          "told": "On Black Friday the drones hunted people by the tag in their collars. Ruth Amsel had her whole platform empty their pockets, take off their coats and fold them, and while the drones hung over the pile all sixty-one went down the service hatch. She stayed with the coats, so that there would be something breathing beside them, and that's how they found her. The board says that all sixty-one were lost. She never corrected it.",
           "truth": "On Black Friday in 2079 the drones hunted passengers by the transit tags sewn into their collars. Warden Ruth Amsel had the sixty-one people on the eastbound evacuation platform empty their pockets, take off their coats and fold them. While the drones gathered over the coats she sent all sixty-one down the service hatch. She stayed beside the pile for two nights, so that something there would be breathing. The city put them down as dead, and she let it, because nobody hunts the dead."
         }
       },
@@ -1435,14 +1417,14 @@
               "place": "Black Rain Station",
               "where": "the evacuation board on the eastbound platform",
               "form": "inscription",
-              "words": "BLACK FRIDAY, 2079\nEASTBOUND EVACUATION PLATFORM\n61 LOST\n\nWARDEN R. AMSEL WAS FOUND ALIVE, ALONE WITH THE COATS.\nSHE MADE NO STATEMENT.\n\nThe sixty-one names are underneath in four columns. Beside the warden's, somebody has scratched two words with a key: HOW COME.",
-              "note": "Sixty-one people were lost at the eastbound evacuation on Black Friday, 2079. Warden R. Amsel was found alive, alone with their coats, and made no statement."
+              "words": "BLACK FRIDAY, 2079\nEASTBOUND EVACUATION PLATFORM\n61 LOST\n\nWARDEN RUTH AMSEL WAS FOUND ALIVE ON THE THIRD DAY, ALONE WITH THE COATS.\nSHE MADE NO STATEMENT.\n\nThe sixty-one names are underneath in four columns. Beside the line about the warden, somebody has scratched two words with a key: HOW COME.",
+              "note": "Sixty-one people were lost at the eastbound evacuation on Black Friday, 2079. Warden Ruth Amsel was found alive on the third day, alone with their coats, and made no statement."
             },
             {
               "place": "the Dead Mile",
               "where": "the folded coats on the platform",
-              "note": "The warden had them empty their pockets, take off their coats and fold them, all sixty-one. The transit tags were left in the collars, and the drones gathered over the pile.",
-              "seen": "Sixty-one coats, and not a key or a picture in any of the pockets. A transit tag is sewn into every collar, and the small green lights still answer when a hand goes over them. The ceiling above the pile is scorched in rings, where something hung in the air for a long time."
+              "note": "On the warden's word all sixty-one emptied their pockets and folded their coats, with the transit tags left in the collars, and the drones gathered over the pile. Somebody stayed beside it, to be breathing there.",
+              "seen": "Sixty-one coats, and every pocket empty. On the wall, in tall chalk letters: POCKETS FIRST. COATS OFF, AND FOLD THEM. LEAVE THE TAGS IN. WARDEN. The transit tags in the collars still show a small green light. The ceiling is scorched in rings, where drones hung for a long time. Somebody has sat against the pile until it took their shape, and scratched on the wall there: KEEP BREATHING."
             },
             {
               "place": "the Dead Mile",
@@ -1451,9 +1433,10 @@
               "seen": "The chalk is a tally, one stroke for each pair of feet on the ladder: twelve fives, and one over. An arrow points down. Below the arrow, at the height a child's arm would reach, it says IT IS COLD."
             }
           ],
-          "account": "On Black Friday, 2079, Warden R. Amsel had all sixty-one people on the eastbound platform take their keys and pictures from their pockets and leave their coats, with the tracking tags still sewn into the collars, piled up so the drones would hang over the coats believing the people were there. Meanwhile the sixty-one, at least one of them a child who felt the cold, went through the service hatch and down the ladder, so they were not killed there but slipped away, \"lost\" only to whoever was tracking them. Amsel stayed behind alone with the coats and said nothing, most likely so that nobody would learn where they had gone and go after them, which is the answer to the \"HOW COME\" scratched beside her name.",
+          "account": "On Black Friday, 2079, when drones came for the eastbound evacuation, Warden Ruth Amsel had all sixty-one people empty their pockets, leave their transit tags in their collars and fold their coats into a pile, then sent them, at least one child among them, down the service hatch ladder into the cold. The drones hung over the live tags for a long time, taking the pile for the crowd, while Amsel sat against it and kept breathing so there would be a living body there, which is how she bought the others their way out. The sixty-one listed as \"lost\" were therefore not killed on that platform but slipped away uncounted, and she was most likely silent to keep anyone from going after them, though nothing here shows whether they survived below.",
           "explained": true,
-          "missed": ""
+          "missed": "",
+          "unshown": ""
         },
         {
           "kind": "one",
@@ -1465,13 +1448,13 @@
               "place": "Black Rain Station",
               "where": "the evacuation board on the eastbound platform",
               "form": "inscription",
-              "words": "BLACK FRIDAY, 2079\nEASTBOUND EVACUATION PLATFORM\n61 LOST\n\nWARDEN R. AMSEL WAS FOUND ALIVE, ALONE WITH THE COATS.\nSHE MADE NO STATEMENT.\n\nThe sixty-one names are underneath in four columns. Beside the warden's, somebody has scratched two words with a key: HOW COME.",
-              "note": "Sixty-one people were lost at the eastbound evacuation on Black Friday, 2079. Warden R. Amsel was found alive, alone with their coats, and made no statement."
+              "words": "BLACK FRIDAY, 2079\nEASTBOUND EVACUATION PLATFORM\n61 LOST\n\nWARDEN RUTH AMSEL WAS FOUND ALIVE ON THE THIRD DAY, ALONE WITH THE COATS.\nSHE MADE NO STATEMENT.\n\nThe sixty-one names are underneath in four columns. Beside the line about the warden, somebody has scratched two words with a key: HOW COME.",
+              "note": "Sixty-one people were lost at the eastbound evacuation on Black Friday, 2079. Warden Ruth Amsel was found alive on the third day, alone with their coats, and made no statement."
             }
           ],
-          "account": "On Black Friday, 2079, sixty-one people were lost at Black Rain Station's eastbound evacuation platform, and Warden R. Amsel was found alive, alone with their coats, and made no statement. The key-scratched \"HOW COME\" shows that someone questioned why the warden survived, but this one board doesn't say what became of the sixty-one, why they were without their coats, or whether Amsel did anything wrong, so it is too little to tell what happened or why.",
+          "account": "On Black Friday, 2079, sixty-one people were lost at the eastbound evacuation platform of Black Rain Station, and Warden Ruth Amsel was found alive on the third day, alone with their coats. This one board can't tell what happened to them or why she survived: the coats suggest the people left or were taken without them, and the scratched \"HOW COME\" shows someone doubted or resented her survival, but with no statement from her and nothing else found, that doesn't show she did anything wrong.",
           "explained": false,
-          "missed": "The reader didn't grasp that Warden Amsel saved all sixty-one by having them shed their tag-bearing coats and escape down the service hatch, staying by the pile as a living decoy against the drones and then letting them be recorded as dead so no one would hunt them."
+          "missed": "The reader didn't grasp that Warden Amsel saved all sixty-one by having them shed their tagged coats and escape down the service hatch, then stayed as a living decoy and let them be recorded dead so no one would hunt them."
         },
         {
           "kind": "one",
@@ -1482,13 +1465,13 @@
             {
               "place": "the Dead Mile",
               "where": "the folded coats on the platform",
-              "note": "The warden had them empty their pockets, take off their coats and fold them, all sixty-one. The transit tags were left in the collars, and the drones gathered over the pile.",
-              "seen": "Sixty-one coats, and not a key or a picture in any of the pockets. A transit tag is sewn into every collar, and the small green lights still answer when a hand goes over them. The ceiling above the pile is scorched in rings, where something hung in the air for a long time."
+              "note": "On the warden's word all sixty-one emptied their pockets and folded their coats, with the transit tags left in the collars, and the drones gathered over the pile. Somebody stayed beside it, to be breathing there.",
+              "seen": "Sixty-one coats, and every pocket empty. On the wall, in tall chalk letters: POCKETS FIRST. COATS OFF, AND FOLD THEM. LEAVE THE TAGS IN. WARDEN. The transit tags in the collars still show a small green light. The ceiling is scorched in rings, where drones hung for a long time. Somebody has sat against the pile until it took their shape, and scratched on the wall there: KEEP BREATHING."
             }
           ],
-          "account": "On the platform of the Dead Mile, a warden had sixty-one people empty their pockets, take off their coats and fold them, leaving their transit tags in the collars, so that whatever tracks the tags would still find them there while the people themselves were no longer with them. Drones hung over the pile long enough to scorch the ceiling in rings, apparently drawn or held by the live tags, which suggests the coats were a decoy and the warden was getting the sixty-one away unseen, without keys or pictures that could give them or their homes away. The single find does not say for certain who the warden was, where the sixty-one went or whether they survived, and it could also be read as the warden stripping them before something worse.",
-          "explained": true,
-          "missed": ""
+          "account": "Sixty-one people in the Dead Mile, on a warden's order, emptied their pockets, took off their coats and left them folded in a pile on the platform with their still-live transit tags in the collars, so that the drones hunting or tracking by those tags would gather over the coats while the people themselves got away, presumably unseen and carrying nothing that could give them away. One person stayed behind, sitting against the pile and keeping on breathing so the drones would find a living body with the tags and believe everyone was still there, long enough that the ceiling was scorched in rings and the pile took their shape, a deliberate act of holding the lure so the other sixty-one could escape; the finds don't say who that person was or what became of them.",
+          "explained": false,
+          "missed": "The reader didn't have that it was the warden herself (Ruth Amsel) who stayed two nights beside the coats as the living lure; they mention a warden's order but treat the one who stayed as an unidentified person."
         },
         {
           "kind": "one",
@@ -1503,9 +1486,9 @@
               "seen": "The chalk is a tally, one stroke for each pair of feet on the ladder: twelve fives, and one over. An arrow points down. Below the arrow, at the height a child's arm would reach, it says IT IS COLD."
             }
           ],
-          "account": "The finds are too few to say for certain, but the chalk inside the service hatch on the Dead Mile shows that sixty-one people went down a ladder, counted one by one, and at least one child seems to have been among them or close behind, writing \"IT IS COLD\" at their own height below the arrow. It points to a group, children included, going down from the Dead Mile into somewhere cold below, perhaps to shelter or escape, but nothing here says who they were, why they went, or whether they ever came back up.",
+          "account": "Something drove or led a group of sixty-one people, at least one of them a child, to climb down a ladder through the service hatch on the Dead Mile, with someone counting them one by one and chalking the total as they went below. The child's \"IT IS COLD\" suggests they went down to stay or wait somewhere cold underground, but this single find does not say why they went, who they or the counter were, or whether they ever came back up.",
           "explained": false,
-          "missed": "The reader didn't have that Warden Ruth Amsel saved the sixty-one from tag-hunting drones by having them leave their coats and go down the hatch while she stayed by the pile as a living decoy, letting the city record them as dead."
+          "missed": "The reader didn't get that Warden Ruth Amsel saved the sixty-one from tag-hunting drones by having them shed their coats and go down the hatch while she stayed by the pile as a living decoy for two nights."
         }
       ]
     },
@@ -1531,11 +1514,6 @@
             [
               "nights",
               "bed"
-            ],
-            [
-              "nights",
-              "box",
-              "bed"
             ]
           ],
           "id": "story:vesper-9:one-lift-a-night",
@@ -1543,7 +1521,7 @@
           "pieces": [
             {
               "id": "nights",
-              "log": "In the strike of '88 Crane Two made one lift at eleven every night for nineteen nights, one box over the water and back. O. Brandt moved to throw the driver out, and S. Anand, nights on Crane Two, seconded it.",
+              "log": "In the strike of '88 Crane Two made one lift at eleven every night for nineteen nights, one box over the water and back. Oda Brandt moved to throw the driver out, and Suri Anand, who had nights on Crane Two, seconded it.",
               "sources": [
                 {
                   "id": "inscription:tidebreak:strike-book",
@@ -1558,12 +1536,12 @@
             },
             {
               "id": "bed",
-              "log": "M. Dray, who drove Crane Two by day, lay dying in the Harbour Mission across the water, in the bed by the window. He had it turned at ten to eleven every night.",
+              "log": "Mikal Dray, who drove Crane Two by day, lay dying in the Harbour Mission across the water, in a bed by the window. They turned it at ten to eleven every night.",
               "sources": [
                 {
                   "id": "spot:tidebreak:crane-two-cab",
                   "kind": "spot",
-                  "line": "From the seat you look straight over the water at the Harbour Mission. Somebody has ringed one of its windows on the glass in grease pencil, and written beside it: Mikal, bed 9. They turn him at ten to eleven. Below that is a column of dates, each with a tick. There are nineteen."
+                  "line": "From the seat you look straight over the water at the Harbour Mission. Somebody has ringed one of its windows on the glass in grease pencil, and written beside it: Mikal Dray (days), bed 9. He won't be getting up. They turn him at ten to eleven. Below that is a column of dates, each with a tick. There are nineteen."
                 },
                 {
                   "id": "thing:mission-bed-card",
@@ -1583,7 +1561,7 @@
               ]
             }
           ],
-          "told": "Suri Anand drove Crane Two by night, and Mikal Dray drove it by day. When the strike of '88 stopped every crane on the docks, he was dying in the Harbour Mission across the water. For nineteen nights, at eleven o'clock, she took up one empty box and swung it past his window, and the sisters turned his bed so that he could see. Her union voted to throw out whoever it was. She seconded the motion, and went on until the night he wasn't there.",
+          "told": "Suri Anand drove Crane Two by night, and Mikal Dray drove it by day. When the strike of '88 stopped every crane on the docks, he was dying in the Harbour Mission across the water. For nineteen nights, at eleven o'clock, she took up one box and swung it past his window, and they turned his bed so that he could see. Her union voted to throw out whoever it was. She seconded the motion, and went on until the night he wasn't there.",
           "truth": "In the dock strike of '88 Suri Anand broke her own union's strike for one lift a night. Mikal Dray, who drove Crane Two by day as she did by night, was dying in the Harbour Mission across the water. For nineteen nights, at eleven, she swung an empty box with lamps on it past his window to say goodnight. When the union moved to throw out whoever was driving, she seconded the motion and said nothing. On the twentieth night he was dead, and the crane stood still."
         }
       },
@@ -1599,51 +1577,20 @@
               "place": "Tidebreak Docks",
               "where": "the strike book, on its chain by the union shed door",
               "form": "ledger",
-              "words": "STRIKE BOOK, '88. NOT TO LEAVE THE SHED.\n\nDay 9. All cranes down, but Crane Two made a lift at eleven tonight. One box. Up, over the water, and back down.\nDay 10. Same again. Cab empty by the time we got there.\nDay 14. Same every night. Motion, that whoever is driving Crane Two be put out of the union for good. Moved O. Brandt. Seconded S. Anand (nights, Crane Two). Carried, no hand against.\nDay 27. Eleven o'clock, as usual.\nDay 28. Nothing at eleven.",
-              "note": "In the strike of '88 Crane Two made one lift at eleven every night for nineteen nights, one box over the water and back. O. Brandt moved to throw the driver out, and S. Anand, nights on Crane Two, seconded it."
+              "words": "STRIKE BOOK, '88. NOT TO LEAVE THE SHED.\n\nDay 9. All cranes down, but Crane Two made a lift at eleven tonight. One box. Up, over the water, and back down.\nDay 10. Same again. Cab empty by the time we got there.\nDay 14. Same every night. Motion, that whoever is driving Crane Two be put out of the union for good. Moved O. Brandt. Seconded Suri Anand (nights, Crane Two). Carried, no hand against.\nDay 27. Eleven o'clock, as usual.\nDay 28. Nothing at eleven.",
+              "note": "In the strike of '88 Crane Two made one lift at eleven every night for nineteen nights, one box over the water and back. Oda Brandt moved to throw the driver out, and Suri Anand, who had nights on Crane Two, seconded it."
             },
             {
               "place": "Tidebreak Docks",
               "where": "crane two's cab",
-              "note": "M. Dray, who drove Crane Two by day, lay dying in the Harbour Mission across the water, in the bed by the window. He had it turned at ten to eleven every night.",
-              "seen": "From the seat you look straight over the water at the Harbour Mission. Somebody has ringed one of its windows on the glass in grease pencil, and written beside it: Mikal, bed 9. They turn him at ten to eleven. Below that is a column of dates, each with a tick. There are nineteen."
+              "note": "Mikal Dray, who drove Crane Two by day, lay dying in the Harbour Mission across the water, in a bed by the window. They turned it at ten to eleven every night.",
+              "seen": "From the seat you look straight over the water at the Harbour Mission. Somebody has ringed one of its windows on the glass in grease pencil, and written beside it: Mikal Dray (days), bed 9. He won't be getting up. They turn him at ten to eleven. Below that is a column of dates, each with a tick. There are nineteen."
             }
           ],
-          "account": "During the '88 strike, someone broke it for nineteen nights (Days 9 to 27) to lift a single box out over the water at eleven as a sign to Mikal Dray, Crane Two's day driver, who lay dying in bed 9 of the Harbour Mission and was turned to the window at ten to eleven to watch his own crane move. It was most likely S. Anand, who drove that crane nights and would have been the one ticking off the dates in its cab, yet who seconded Brandt's motion to put the unknown driver out of the union, apparently to stay hidden, and so voted for their own expulsion and went on lifting anyway. On Day 28 nothing moved at eleven, almost surely because Mikal had died and there was no one left to lift for.",
+          "account": "During the '88 strike, Suri Anand, who had the night shift on Crane Two, secretly lifted one box over the water and back at ten to eleven or eleven every night for nineteen nights. It was a signal to Mikal Dray, the day driver, who lay dying in bed 9 of the Harbour Mission and was turned toward the window at that hour, so that he could see his crane still moving and know someone was thinking of him. Anand even seconded Oda Brandt's motion to expel the unknown driver rather than give themself away, and the lifts stopped after the nineteenth night, most likely because Mikal had died.",
           "explained": true,
-          "missed": ""
-        },
-        {
-          "kind": "enough",
-          "pieces": [
-            "nights",
-            "box",
-            "bed"
-          ],
-          "found": [
-            {
-              "place": "Tidebreak Docks",
-              "where": "the strike book, on its chain by the union shed door",
-              "form": "ledger",
-              "words": "STRIKE BOOK, '88. NOT TO LEAVE THE SHED.\n\nDay 9. All cranes down, but Crane Two made a lift at eleven tonight. One box. Up, over the water, and back down.\nDay 10. Same again. Cab empty by the time we got there.\nDay 14. Same every night. Motion, that whoever is driving Crane Two be put out of the union for good. Moved O. Brandt. Seconded S. Anand (nights, Crane Two). Carried, no hand against.\nDay 27. Eleven o'clock, as usual.\nDay 28. Nothing at eleven.",
-              "note": "In the strike of '88 Crane Two made one lift at eleven every night for nineteen nights, one box over the water and back. O. Brandt moved to throw the driver out, and S. Anand, nights on Crane Two, seconded it."
-            },
-            {
-              "place": "Tidebreak Docks",
-              "where": "crane two's cab",
-              "note": "M. Dray, who drove Crane Two by day, lay dying in the Harbour Mission across the water, in the bed by the window. He had it turned at ten to eleven every night.",
-              "seen": "From the seat you look straight over the water at the Harbour Mission. Somebody has ringed one of its windows on the glass in grease pencil, and written beside it: Mikal, bed 9. They turn him at ten to eleven. Below that is a column of dates, each with a tick. There are nineteen."
-            },
-            {
-              "place": "Slip Nine",
-              "where": "the cargo box on the water side",
-              "note": "At Slip Nine stands an empty cargo box with lamps wired along the side that faces the water, and GOODNIGHT M. painted between them.",
-              "seen": "There is nothing in the box and there never was: the floor isn't even scratched. Lamps have been wired along the side that faces the water. Between them, in deck paint, in letters as tall as a door, it says GOODNIGHT M."
-            }
-          ],
-          "account": "During the '88 strike, someone ran Crane Two at eleven every night for nineteen nights, lifting a lamp-lit, empty box painted GOODNIGHT M. out over the water so that Mikal (M.) Dray, the day driver, dying in bed 9 of the Harbour Mission and turned toward the window at ten to eleven, could see it and be told goodnight. The driver was almost surely S. Anand, who drove that crane on nights and seconded the motion to expel whoever was doing it, apparently to keep suspicion off and not be known as breaking the strike. The lifts stopped on the twentieth night, Day 28, most likely because Mikal had died.",
-          "explained": true,
-          "missed": ""
+          "missed": "",
+          "unshown": ""
         },
         {
           "kind": "one",
@@ -1655,13 +1602,13 @@
               "place": "Tidebreak Docks",
               "where": "the strike book, on its chain by the union shed door",
               "form": "ledger",
-              "words": "STRIKE BOOK, '88. NOT TO LEAVE THE SHED.\n\nDay 9. All cranes down, but Crane Two made a lift at eleven tonight. One box. Up, over the water, and back down.\nDay 10. Same again. Cab empty by the time we got there.\nDay 14. Same every night. Motion, that whoever is driving Crane Two be put out of the union for good. Moved O. Brandt. Seconded S. Anand (nights, Crane Two). Carried, no hand against.\nDay 27. Eleven o'clock, as usual.\nDay 28. Nothing at eleven.",
-              "note": "In the strike of '88 Crane Two made one lift at eleven every night for nineteen nights, one box over the water and back. O. Brandt moved to throw the driver out, and S. Anand, nights on Crane Two, seconded it."
+              "words": "STRIKE BOOK, '88. NOT TO LEAVE THE SHED.\n\nDay 9. All cranes down, but Crane Two made a lift at eleven tonight. One box. Up, over the water, and back down.\nDay 10. Same again. Cab empty by the time we got there.\nDay 14. Same every night. Motion, that whoever is driving Crane Two be put out of the union for good. Moved O. Brandt. Seconded Suri Anand (nights, Crane Two). Carried, no hand against.\nDay 27. Eleven o'clock, as usual.\nDay 28. Nothing at eleven.",
+              "note": "In the strike of '88 Crane Two made one lift at eleven every night for nineteen nights, one box over the water and back. Oda Brandt moved to throw the driver out, and Suri Anand, who had nights on Crane Two, seconded it."
             }
           ],
-          "account": "During the '88 strike someone worked Crane Two at eleven every night for nineteen nights (days 9 to 27), lifting a single box out over the water and back, and slipping out of the cab before anyone reached it, until it stopped on day 28. It points to S. Anand, the night driver of that very crane, who seconded O. Brandt's motion to expel the culprit, so Anand was very likely voting against themselves to avoid suspicion, though this one book doesn't prove it. What was in the box, why it was lifted, and why it stopped can't be told from this.",
+          "account": "During the '88 strike, someone worked Crane Two at eleven every night for nineteen nights (Day 9 to Day 27), lifting a single box out over the water and back, and the union voted without opposition to expel whoever it was. The finger points to Suri Anand, who had nights on that crane and so knew how to drive it, and who seconded Oda Brandt's motion, apparently voting for her own expulsion to keep suspicion off herself, though the book never names the driver and this is only an inference. Why it was done, what was in the box and why it stopped on Day 28 can't be told from this one record; the nightly regularity suggests a signal or a duty that couldn't be skipped even for the strike, but nothing here says which.",
           "explained": false,
-          "missed": "The reader didn't have why Anand did it: she swung a lamp-lit empty box past the Harbour Mission window each night to say goodnight to Mikal Dray, the crane's dying day driver, and stopped when he died."
+          "missed": "The reader didn't have why she did it: the nightly lift, with lamps on an empty box, was her goodnight to Mikal Dray, the day driver of the same crane, who was dying in the Harbour Mission across the water, and it stopped because he died."
         },
         {
           "kind": "one",
@@ -1672,13 +1619,13 @@
             {
               "place": "Tidebreak Docks",
               "where": "crane two's cab",
-              "note": "M. Dray, who drove Crane Two by day, lay dying in the Harbour Mission across the water, in the bed by the window. He had it turned at ten to eleven every night.",
-              "seen": "From the seat you look straight over the water at the Harbour Mission. Somebody has ringed one of its windows on the glass in grease pencil, and written beside it: Mikal, bed 9. They turn him at ten to eleven. Below that is a column of dates, each with a tick. There are nineteen."
+              "note": "Mikal Dray, who drove Crane Two by day, lay dying in the Harbour Mission across the water, in a bed by the window. They turned it at ten to eleven every night.",
+              "seen": "From the seat you look straight over the water at the Harbour Mission. Somebody has ringed one of its windows on the glass in grease pencil, and written beside it: Mikal Dray (days), bed 9. He won't be getting up. They turn him at ten to eleven. Below that is a column of dates, each with a tick. There are nineteen."
             }
           ],
-          "account": "Mikal (M.) Dray, who drove Crane Two by day, lay dying in bed 9 by a window of the Harbour Mission, and for nineteen nights someone in his old cab across the water, probably a workmate on nights who isn't named, watched that ringed window at ten to eleven, when he was turned towards it, and ticked off each date. It looks like a nightly vigil to keep him company, perhaps with the crane swung or a light shown so he could see he wasn't alone, though nothing here says what the signal was, and the ticks stopping at nineteen suggests, without proving it, that he then died.",
+          "account": "Mikal Dray, Crane Two's day driver, lay dying in bed 9 of the Harbour Mission, and someone in his cab, most likely a workmate on the night shift (hence the careful \"days\"), ringed his window on the glass so as to watch over him from across the water. On nineteen dates they ticked him off, apparently looking out at ten to eleven when the ward turned him, to see that he was still there, knowing he would not get up again. It reads as a quiet vigil by someone who couldn't be at the bedside, though this one find doesn't say who kept it, or what happened after the nineteenth tick.",
           "explained": false,
-          "missed": "The reader didn't have that the night driver broke her own union's strike to run the crane each night and swing a lamp-lit box past his window as a goodnight; they guessed at a vigil with an unknown signal and saw nothing of the strike or what it cost her."
+          "missed": "The reader didn't find that the night driver, during the dock strike, broke it to swing a lamp-lit empty box past his window each night as a goodnight; they took it to be a passive vigil of watching him from the cab."
         },
         {
           "kind": "one",
@@ -1693,9 +1640,9 @@
               "seen": "There is nothing in the box and there never was: the floor isn't even scratched. Lamps have been wired along the side that faces the water. Between them, in deck paint, in letters as tall as a door, it says GOODNIGHT M."
             }
           ],
-          "account": "One find is too few to tell what happened for certain, or who did it. It does look as though someone wired lamps along the water side of a box that never held any cargo and painted GOODNIGHT M. between them in door-high letters, so that it could be read from the water after dark. That points to a farewell, or a nightly goodnight, meant for someone called M. who was out on or across the water, but nothing found says who M. was, who painted it, or why they had to say it that way.",
+          "account": "There is only one find, so it can't tell the whole story: at Slip Nine someone wired lamps along the water-facing side of an empty cargo box that had never held anything, and painted GOODNIGHT M. in door-high letters between them, so it was evidently made to be seen and read from the water. It points to a lit farewell to someone called M., meant for M., or for someone carrying M., passing or leaving by water at night, but nothing here says who made it, who M. was, or why they had to say goodnight from across the water.",
           "explained": false,
-          "missed": "The reader didn't have that it was Suri Anand, a crane driver who broke her own union's strike for one lift each night to swing the lamp-lit box past the window of Mikal Dray, her dying opposite-shift driver in the Harbour Mission."
+          "missed": "The reader didn't have who did it or what was done: a crane driver, Suri Anand, broke her own union's strike every night to swing the lit box past the window of her dying day-shift counterpart, Mikal Dray, to say goodnight (the reader found only the box and a farewell to 'M.')."
         }
       ]
     }

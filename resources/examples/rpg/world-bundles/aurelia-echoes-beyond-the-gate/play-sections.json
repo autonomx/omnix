@@ -1226,7 +1226,7 @@
         },
         {
           "fact_id": "gate-of-moonroot",
-          "text": "When the gates broke, the gatewright of Moonroot shut hers from this side with her own hands. Her name was Marrin. Somebody was still across, and she was nine years old. It is cut in the threshold, and nobody has ever found out more.",
+          "text": "When the gates broke, the gatewright of Moonroot shut hers from this side with her own hands. Her name was Ysolde Marrin. Somebody was still across, and she was nine years old. It is cut in the threshold, and nobody has ever found out more.",
           "shares": "freely",
           "topics": [
             "gate",
@@ -1305,6 +1305,17 @@
             "stone",
             "war"
           ]
+        },
+        {
+          "fact_id": "rhea-at-skybridge",
+          "text": "Captain Rhea was a soldier in the garrison of Skybridge in the Nine-Banner War. Her company was marched out before the siege, and she has always been sorry that she missed it.",
+          "shares": "freely",
+          "topics": [
+            "war",
+            "garrison",
+            "soldier",
+            "skybridge"
+          ]
         }
       ]
     },
@@ -1376,6 +1387,17 @@
     {
       "npc_id": "npc:orik-stonewake",
       "facts": [
+        {
+          "fact_id": "orik-brother",
+          "text": "Orik had a brother, Corm, who went to the Nine-Banner War and didn't come back. He wrote home every week. Their mother kept the letters.",
+          "shares": "freely",
+          "topics": [
+            "brother",
+            "corm",
+            "war",
+            "family"
+          ]
+        },
         {
           "fact_id": "refused-letters",
           "text": "Captain Rhea has asked Valecourt twice for more guards and been refused twice. Orik keeps the letters behind his bar, so that nobody in Starfall learns how few would come if the bell rang.",
@@ -3349,11 +3371,11 @@
   "texts": {
     "text:aurelia:carriers-tree": {
       "form": "inscription",
-      "text": "WALTER HALE, CARRIER\nCAME THROUGH HERE WITH HIS BAG ON HIS SHOULDER\nAND BROUGHT US TWO WINTERS OF LETTERS\n\nUnder it are seven more names, each cut by a different hand. The bark has been kept trimmed back from all of them."
+      "text": "WALTER HALE, CARRIER\nCAME THROUGH HERE WITH HIS BAG ON HIS SHOULDER\nAND BROUGHT US TWO WINTERS OF LETTERS\nFROM OUR SONS\n\nUnder it, each cut by a different hand, are the names of seven of the sons: Corm Stonewake, Aldin Dorrit, and five others. The bark has been kept trimmed back from all of them."
     },
     "text:aurelia:copybook": {
       "form": "letter",
-      "text": "The same few lines fill every page, and on every page the handwriting is somebody else's.\n\nMother, I am well. The food is bad and the company is good.\nMother, I am well. We have a dog now.\nMother, I am well. Keep my boots by the stove.\n\nThe last page is in a plain, square hand, and it is crossed out.\n\nDear Mrs Dorrit, I have had this for you since the first snow and I"
+      "text": "The same few lines fill every page, and on every page the handwriting is somebody else's.\n\nMother, I am well. The food is bad and the company is good.\nMother, I am well. We have a dog now.\nMother, I am well. Keep my boots by the stove.\n\nUnder each one, very small, there is a house, a day, and the word delivered.\n\nThe last page is in a plain, square hand, and it is crossed out.\n\nDear Mrs Dorrit, I have had this for you since the first snow and I"
     },
     "text:aurelia:hundred-stone": {
       "form": "inscription",
@@ -3361,11 +3383,11 @@
     },
     "text:aurelia:kitchen-book": {
       "form": "ledger",
-      "text": "KITCHEN BOOK, SKYBRIDGE. T. SEDGE, COOK.\n\nBread for 104. Barley for 104. Onions, the last of them.\nAll marched out after dark. Was asleep. Nobody left word.\n\nBread for 1. Firewood for 100.\nBread for 1. Firewood for 100. Cord, all there is.\nBread for 1. Firewood for 100. Sang, so as to be heard. I only know the one song.\nBread for 1. Firewood for 100. Did the song in different voices.\n\nNinth day. They have gone home. Bread for 2, I was hungry."
+      "text": "KITCHEN BOOK, SKYBRIDGE. TOBB SEDGE, COOK.\n\nBread for 104. Barley for 104. Onions, the last of them.\nAll marched out after dark. Was asleep. Nobody left word.\n\nBread for 1. Firewood for 100.\nBread for 1. Firewood for 100. Cord, all there is.\nBread for 1. Firewood for 100. Sang, so as to be heard. I only know the one song.\nBread for 1. Firewood for 100. Did the song in different voices.\n\nNinth day. They have gone home. Bread for 2, I was hungry."
     },
     "text:aurelia:gate-threshold": {
       "form": "inscription",
-      "text": "GATE OF MOONROOT\nSHUT FROM THIS SIDE IN THE HOUR OF THE BREAKING\nBY Y. MARRIN, GATEWRIGHT, WITH HER OWN HANDS\nTHERE BEING NO OTHER WAY\n\nThe last line is cut deeper than the rest.\nONE WAS STILL ACROSS. SHE WAS NINE."
+      "text": "GATE OF MOONROOT\nSHUT FROM THIS SIDE IN THE HOUR OF THE BREAKING\nBY YSOLDE MARRIN, GATEWRIGHT, WITH HER OWN HANDS\nTHERE BEING NO OTHER WAY\n\nThe last line is cut deeper than the rest.\nONE WAS STILL ACROSS. SHE WAS NINE."
     },
     "text:aurelia:engine-hall-notice": {
       "form": "inscription",
@@ -3384,7 +3406,7 @@
       "pieces": [
         {
           "id": "tree",
-          "log": "Cut in the oldest trunk of the grove: Walter Hale, carrier, who came through there and brought them two winters of letters. Seven other names stand under his, by seven hands.",
+          "log": "Cut in the oldest trunk of the grove: Walter Hale, carrier, who brought the village two winters of letters from its sons. The names of seven of the sons stand under his, cut by seven hands, a Stonewake and a Dorrit among them.",
           "sources": [
             {
               "kind": "inscription",
@@ -3394,7 +3416,7 @@
         },
         {
           "id": "copybook",
-          "log": "A carrier's copybook: \"Mother, I am well,\" over and over, in one handwriting after another. The last page, in a plain hand, breaks off as it is about to tell a Mrs Dorrit something.",
+          "log": "A carrier's copybook: \"Mother, I am well,\" over and over, in one handwriting after another, and each marked as delivered to a house. The last page, in a plain hand, breaks off as it is about to tell a Mrs Dorrit something.",
           "sources": [
             {
               "kind": "thing",
@@ -3404,12 +3426,12 @@
         },
         {
           "id": "notices",
-          "log": "In the sorting room, seven notices under the army's black seal, all from the first winter of the war. By the carrier's own marks they were delivered two years late, on the day after the peace.",
+          "log": "In Walter Hale's sorting room, seven death notices for seven houses of Starfall, Stonewake and Dorrit among them. By his own stamps they came in the first winter of the war, and he delivered them two years late, the day after the peace.",
           "sources": [
             {
               "kind": "spot",
               "id": "spot:aurelia:pigeonholes",
-              "line": "Seven covers lie under the ribbon, empty, each with the army's black seal broken. The carrier has stamped every one twice. RECEIVED: seven days, all in the first winter of the war. DELIVERED: one day for all seven, two years on, the morning after the peace."
+              "line": "Seven empty covers lie under the ribbon, each with the black seal the army puts on a death notice. STONEWAKE, STARFALL. DORRIT, STARFALL. Five more houses. Beside them stand seven pens, one marked for each house. The carrier has stamped every one twice, W. HALE. RECEIVED: seven days, all in the first winter of the war. DELIVERED: one day for all seven, two years on, the morning after the peace."
             }
           ]
         }
@@ -3424,13 +3446,13 @@
           "notices"
         ]
       ],
-      "told": "Seven soldiers from Starfall died in the first winter of the war, and Walter Hale had the notices in his bag. He didn't deliver them. He wrote to their families himself, in the soldiers' own hands, until the peace came. Then he took all seven notices round in one day, and never carried another letter. The families cut his name in the grove, above their dead.",
+      "told": "Seven soldiers from Starfall died in the first winter of the war, and Walter Hale, who carried the post, had the notices in his bag. He didn't deliver them. For two years he went on bringing their families letters from their sons, and there was nobody left to write them but himself. Then the peace came, and he took all seven notices round in one day.",
       "comes_of_it": [
         {
           "kind": "tell",
           "npc": "npc:orik-stonewake",
           "regard": 12,
-          "line": "Orik goes on drying the mug long after it's dry. \"My brother could barely write his name,\" he says. \"Then he goes off to the war, and he writes home every week, and he can spell.\" He hangs the mug up. \"My mother knew by the second letter. She answered every one of them.\"",
+          "line": "Orik goes on drying the mug long after it's dry. \"My brother Corm could barely write his name,\" he says. \"Then he goes off to the war, and he writes home every week, and he can spell.\" He hangs the mug up. \"My mother knew by the second letter. She answered every one of them.\"",
           "memory": "The hero told me what Walter Hale did with the letters in the war."
         }
       ]
@@ -3461,7 +3483,7 @@
         },
         {
           "id": "book",
-          "log": "The kitchen book of Skybridge, kept by T. Sedge, cook. The garrison marched out after dark while he slept, and from then on it is bread for one and firewood for a hundred, for nine days.",
+          "log": "The kitchen book of Skybridge, kept by Tobb Sedge, cook. The garrison marched out after dark while he slept, and from then on it is bread for one and firewood for a hundred, for nine days.",
           "sources": [
             {
               "kind": "thing",
@@ -3471,12 +3493,12 @@
         },
         {
           "id": "poles",
-          "log": "A hundred poles are wedged behind the parapet of Skybridge, some with a helmet still on. One cord joins them all, and it runs in at the kitchen window.",
+          "log": "A hundred poles are wedged behind the parapet of Skybridge, some with a helmet still on. One cord joins them all, and it runs in at the kitchen window, to a ladle marked with the cook's name, Tobb Sedge. One stool stands there.",
           "sources": [
             {
               "kind": "spot",
               "id": "spot:aurelia:skybridge-wall-walk",
-              "line": "A pole has been wedged behind the parapet every few steps, a hundred of them, and some still wear a helmet. One rotten cord is tied from each to the next, the whole length of the bridge. It comes back along the wall and in at the kitchen window. There is a ladle on the end of it."
+              "line": "A pole has been wedged behind the parapet every few steps, a hundred of them, and some still wear a helmet. One rotten cord is tied from each to the next, the whole length of the bridge. It comes back along the wall and in at the kitchen window. There is a ladle on the end of it, and burnt into the handle: TOBB SEDGE, COOK. HANDS OFF. One stool stands at that window."
             }
           ]
         }
@@ -3491,7 +3513,7 @@
           "poles"
         ]
       ],
-      "told": "There never were a hundred. The garrison of Skybridge had been marched away in the night, and the only man left was Tobb Sedge, the cook, who had slept through it. He stuck helmets on poles all along the wall, lit a hundred fires, and sat in his kitchen window for nine days, pulling a cord with a ladle on the end. When the eleven companies had gone home he baked himself some bread. Then they put up a stone to the hundred, and he didn't like to say.",
+      "told": "There never were a hundred. When the eleven companies came, the only man on Skybridge was Tobb Sedge, the cook. For nine days he made himself look like a hundred, from his kitchen, and on the ninth they went home. The crown put up a stone to the hundred, and struck a medal for each of them. That's why nobody has ever come for one.",
       "comes_of_it": [
         {
           "kind": "tell",
@@ -3513,7 +3535,7 @@
       "pieces": [
         {
           "id": "threshold",
-          "log": "Y. Marrin, gatewright, shut the gate of Moonroot from this side when the gates broke, with her own hands. Somebody was still across, and she was nine.",
+          "log": "Ysolde Marrin, gatewright, shut the gate of Moonroot from this side when the gates broke, with her own hands. Somebody was still across, and she was nine.",
           "sources": [
             {
               "kind": "inscription",
@@ -3539,12 +3561,12 @@
         },
         {
           "id": "leaf",
-          "log": "On the side of the gate that faced Earth there are more heights, from ten years old up to a grown woman's. Beside them a second row starts at two, with the name Ysolde.",
+          "log": "On the side of the gate that faced Earth there are a girl's heights, from \"Ten now, Mam\" up to a grown woman's. Beside them a second row starts at two, with the name Ysolde.",
           "sources": [
             {
               "kind": "spot",
               "id": "spot:aurelia:moonroot-gate-leaf",
-              "line": "This is the side that faced Earth. There are heights cut in it, and they begin at ten. Eleven, twelve, thirteen, each in a steadier hand than the last, until they stop at the height of a grown woman. Beside them, near the bottom, somebody has begun again: two, three, four. The name on that row is Ysolde."
+              "line": "This is the side that faced Earth. There are heights cut in it, and the lowest says TEN NOW, MAM. Eleven, twelve, thirteen, each in a steadier hand than the last, until they stop at the height of a grown woman. Beside them, near the bottom, somebody has begun again: two, three, four. The name on that row is Ysolde."
             }
           ]
         }
@@ -3553,21 +3575,16 @@
         [
           "threshold",
           "leaf"
-        ],
-        [
-          "threshold",
-          "post",
-          "leaf"
         ]
       ],
-      "told": "When the gates broke, Ysolde Marrin shut the gate of Moonroot with her own hands, and her daughter Tansy was on the other side of it. She lived beside it until she died, and never knew. But Tansy had come back. Every year she stood up against the shut door on the Earth side and cut her height in it, till she was grown. Then she brought a little girl of her own to be measured, and she had called her Ysolde.",
+      "told": "When the gates broke, Ysolde Marrin shut the gate of Moonroot with her own hands, and her daughter, nine years old, was on the other side of it. But the girl came back. Every year she stood up against the shut door on the Earth side and cut her height in it, till she was grown. Then she brought a child of her own to be measured, and she had called her Ysolde.",
       "comes_of_it": [
         {
           "kind": "tell",
           "npc": "npc:elyra-moonroot",
           "regard": 12,
           "fact": "moonroot_leaf_raised",
-          "line": "Elyra is quiet for a long time. \"I've sat against that gate to eat my supper,\" she says, \"since I was a girl. I used to talk to it. I thought it was only polite.\" She wipes the bark dust off her hands. \"It's lying on its face,\" she says. \"I'll have it stood up.\"",
+          "line": "Elyra is quiet for a long time. \"I've sat against that gate to eat my supper,\" she says, \"ever since I had legs to walk to it. I used to talk to it. I thought it was only polite.\" She wipes the bark dust off her hands. \"It's lying on its face,\" she says. \"I'll have it stood up.\"",
           "memory": "The hero told me what is cut on the far side of the gate of Moonroot."
         }
       ]

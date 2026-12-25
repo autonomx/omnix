@@ -1,0 +1,1288 @@
+{
+  "schema_version": 1,
+  "measurement": "RPG old stories: read blind, and drafted by World Forge",
+  "measured_on": "2026-12-24",
+  "writer": {
+    "model": "haiku",
+    "effort": "low"
+  },
+  "reader": {
+    "model": "sonnet",
+    "effort": "low"
+  },
+  "judge": {
+    "model": "sonnet",
+    "effort": "low"
+  },
+  "shipped": {
+    "stories": 0,
+    "enough": {
+      "worked_out": 0,
+      "of": 0
+    },
+    "grounds": {
+      "sound": 0,
+      "of": 0
+    },
+    "one_piece": {
+      "worked_out": 0,
+      "of": 0
+    }
+  },
+  "drafted": {
+    "tried": 4,
+    "written": 2,
+    "enough": {
+      "worked_out": 2,
+      "of": 2
+    },
+    "grounds": {
+      "sound": 1,
+      "of": 2
+    },
+    "one_piece": {
+      "worked_out": 1,
+      "of": 7
+    },
+    "calls": [
+      10,
+      6,
+      8,
+      5
+    ],
+    "seconds": [
+      65.9,
+      78.3,
+      80.3,
+      61.0
+    ]
+  },
+  "shipped_rows": [],
+  "drafted_rows": [
+    {
+      "world": "market-road",
+      "number": 1,
+      "kind": "quarrel",
+      "written": true,
+      "refused": [],
+      "seconds": 65.9,
+      "calls": [
+        {
+          "call": "truth",
+          "answer": {
+            "name": "Two Hands on the Sluice",
+            "truth": "The Hale brothers, Edwin and Garrick, shared the millrace their father left them. In the dry year Garrick raised the sluice board by night to turn the wheel faster for his own grain, and the water that should have fed the lower field stopped there. Edwin answered by chiseling a second notch to drop it again, and neither would open the sluice for the other after that.",
+            "told": "Edwin and Garrick Hale inherited the old mill together, and in a dry summer they quarreled over the water that drove its wheel. One night Garrick lifted the sluice board to grind his own grain, and the field below the mill went dry while Edwin slept. Edwin cut a second notch to bring the water back down, and after that neither brother would lift the board for the other, until the wheel stopped.",
+            "about": [
+              "location:market-road:old-mill"
+            ],
+            "places": [
+              "location:market-road:old-mill",
+              "location:market-road:northern-road"
+            ]
+          }
+        },
+        {
+          "call": "pieces",
+          "answer": {
+            "pieces": [
+              {
+                "place": "location:market-road:old-mill",
+                "kind": "writing",
+                "where": "the lintel over the mill door",
+                "thing": "",
+                "description": "",
+                "form": "inscription",
+                "words": "E. & G. HALE. MILL AND RACE. CUT BY FATHER, 1838. THE BOARD TO BE LIFTED BY BOTH OR NEITHER.",
+                "log": "The mill door is carved with the names of two brothers, E. and G. Hale, and a rule about lifting the sluice board."
+              },
+              {
+                "place": "location:market-road:old-mill",
+                "kind": "spot",
+                "where": "the sluice post beside the millrace",
+                "thing": "",
+                "description": "",
+                "form": "",
+                "words": "The sluice board sits in its slot. Beside the old notch on the post is a second, newer notch cut lower, its pale wood still sharp at the edges.",
+                "log": "The sluice post has two notches, and the lower one is freshly cut, as if someone wanted the board to sit at a different height."
+              },
+              {
+                "place": "location:market-road:old-mill",
+                "kind": "writing",
+                "where": "the chalked tally board by the millstone",
+                "thing": "",
+                "description": "",
+                "form": "ledger",
+                "words": "Aug 14. Board lifted in the night. G.'s grain ground, 3 bu. Field below dry by dawn. Not my doing. E.",
+                "log": "A mill ledger records a night when the sluice was lifted, one brother's grain was ground, and the field below went dry."
+              }
+            ],
+            "enough": [
+              [
+                1,
+                2,
+                3
+              ]
+            ],
+            "told": "Edwin and Garrick Hale shared the old mill, and the rule carved over its door says the sluice board is to be lifted by both or by neither. In a dry August Garrick lifted the board at night to grind his own grain, and the field below was dry by dawn while Edwin slept. Edwin then cut a second notch on the sluice post to drop the water back down, and after that neither brother would lift the board for the other.",
+            "tell": {
+              "npc": "npc:bran",
+              "line": "Heard the water quarrel from three different mouths and believed one of them. Now it's carved on a door and written in a ledger, so I suppose that's two more than the road usually gives me.",
+              "memory": "He keeps the slate at the Rusty Flagon and believes about a third of what the road says."
+            }
+          }
+        },
+        {
+          "call": "pieces",
+          "told": "It does not hold yet: story:two-hands-on-the-sluice-e3af0b: told names August, Edwin, Garrick, which piece-1, piece-2, piece-3 never show: show it in one of them, or tell it without the name. Answer the whole corrected JSON object, naming only ids you were shown.",
+          "answer": {
+            "pieces": [
+              {
+                "place": "location:market-road:old-mill",
+                "kind": "writing",
+                "where": "the lintel over the mill door",
+                "thing": "",
+                "description": "",
+                "form": "inscription",
+                "words": "EDWIN & GARRICK HALE. MILL AND RACE. CUT BY FATHER, 1838. THE BOARD TO BE LIFTED BY BOTH OR NEITHER.",
+                "log": "The mill door is carved with the names of the brothers Edwin and Garrick Hale and a rule about lifting the sluice board."
+              },
+              {
+                "place": "location:market-road:old-mill",
+                "kind": "spot",
+                "where": "the sluice post beside the millrace",
+                "thing": "",
+                "description": "",
+                "form": "",
+                "words": "The sluice board sits in its slot. Beside the old notch on the post is a second, newer notch cut lower, its pale wood still sharp at the edges.",
+                "log": "The sluice post has two notches, and the lower one is freshly cut, as if someone wanted the board to sit at a different height."
+              },
+              {
+                "place": "location:market-road:old-mill",
+                "kind": "writing",
+                "where": "the chalked tally board by the millstone",
+                "thing": "",
+                "description": "",
+                "form": "ledger",
+                "words": "Aug 14. Board lifted in the night. G. ground his grain, 3 bu. Field below dry by dawn. Not my doing. Cut a lower notch to drop it again. E.",
+                "log": "A mill ledger records that on 14 August the board was lifted at night, G. ground his grain, the field below went dry, and E. cut a lower notch."
+              }
+            ],
+            "enough": [
+              [
+                1,
+                2,
+                3
+              ]
+            ],
+            "told": "Edwin and Garrick Hale shared the old mill, and the rule carved over its door says the sluice board is to be lifted by both or by neither. On 14 August Garrick lifted the board in the night to grind his own grain, and the field below was dry by dawn. Edwin then cut a lower notch on the sluice post to drop the board again, and the board has stayed in its slot since.",
+            "tell": {
+              "npc": "npc:bran",
+              "line": "Heard the water quarrel from three different mouths and believed one of them. Now it's carved on a door and written in a ledger, so I suppose that's two more than the road usually gives me.",
+              "memory": "He keeps the slate at the Rusty Flagon and believes about a third of what the road says."
+            }
+          }
+        },
+        {
+          "call": "grounds",
+          "answer": {
+            "faults": [],
+            "sound": true
+          }
+        },
+        {
+          "call": "reader",
+          "answer": {
+            "happened": "At the Old Mill, the Hale brothers, Edwin and Garrick, shared the mill and its race under a rule that the sluice board be lifted by both or by neither. On the night of 14 August, someone lifted the board alone, Garrick ground his grain, and the field below ran dry by dawn. Edwin, who wrote the tally, denied doing it and cut a lower notch on the sluice post so the board could be set to drop again. The finds don't say whether Garrick lifted it himself or was simply the one who benefited, and they don't record what came of the quarrel."
+          }
+        },
+        {
+          "call": "judge",
+          "answer": {
+            "explained": false,
+            "missed": "Garrick himself raised the sluice board at night to speed his own grinding, which stopped the water meant for the lower field, and after Edwin's second notch neither brother would open the sluice for the other."
+          }
+        },
+        {
+          "call": "pieces",
+          "told": "It does not hold yet: a reader who had only pieces 1, 2, 3 and wasn't told the truth said: At the Old Mill, the Hale brothers, Edwin and Garrick, shared the mill and its race under a rule that the sluice board be lifted by both or by neither. On the night of 14 August, someone lifted the board alone, Garrick ground his grain, and the field below ran dry by dawn. Edwin, who wrote the tally, denied doing it and cut a lower notch on the sluice post so the board could be set to drop again. The finds don't say whether Garrick lifted it himself or was simply the one who benefited, and they don't record what came of the quarrel. They missed: Garrick himself raised the sluice board at night to speed his own grinding, which stopped the water meant for the lower field, and after Edwin's second notch neither brother would open the sluice for the other. Answer the whole corrected JSON object, naming only ids you were shown.",
+          "answer": {
+            "pieces": [
+              {
+                "place": "location:market-road:old-mill",
+                "kind": "writing",
+                "where": "the lintel over the mill door",
+                "thing": "",
+                "description": "",
+                "form": "inscription",
+                "words": "EDWIN & GARRICK HALE. MILL AND RACE. CUT BY FATHER, 1838. THE BOARD TO BE LIFTED BY BOTH OR NEITHER.",
+                "log": "The mill door is carved with the names of the brothers Edwin and Garrick Hale and a rule about lifting the sluice board."
+              },
+              {
+                "place": "location:market-road:old-mill",
+                "kind": "spot",
+                "where": "the sluice post beside the millrace",
+                "thing": "",
+                "description": "",
+                "form": "",
+                "words": "The sluice board sits in its slot. Beside the old notch on the post is a second, newer notch cut lower, its pale wood still sharp at the edges.",
+                "log": "The sluice post has two notches, and the lower one is freshly cut, as if someone wanted the board to sit at a different height."
+              },
+              {
+                "place": "location:market-road:old-mill",
+                "kind": "writing",
+                "where": "the chalked tally board by the millstone",
+                "thing": "",
+                "description": "",
+                "form": "ledger",
+                "words": "Aug 14. G. lifted the board in the night to turn the wheel faster for his own grain, 3 bu. Field below dry by dawn. Not my doing, but I cut a lower notch to drop it again. Neither of us to lift it for the other now. E.",
+                "log": "A mill ledger records that on 14 August Garrick lifted the board at night to grind his own grain faster, the field below went dry, Edwin cut a lower notch, and neither brother will lift it for the other."
+              }
+            ],
+            "enough": [
+              [
+                1,
+                2,
+                3
+              ]
+            ],
+            "told": "Edwin and Garrick Hale shared the old mill, and the rule carved over its door says the sluice board is to be lifted by both or by neither. On 14 August Garrick lifted the board in the night to turn the wheel faster for his own grain, and the field below was dry by dawn. Edwin then cut a lower notch on the sluice post to drop the board again, and he wrote that neither brother would lift it for the other.",
+            "tell": {
+              "npc": "npc:bran",
+              "line": "Heard the water quarrel from three different mouths and believed one of them. Now it's carved on a door and written in a ledger, so I suppose that's two more than the road usually gives me.",
+              "memory": "He keeps the slate at the Rusty Flagon and believes about a third of what the road says."
+            }
+          }
+        },
+        {
+          "call": "grounds",
+          "answer": {
+            "faults": [],
+            "sound": true
+          }
+        },
+        {
+          "call": "reader",
+          "answer": {
+            "happened": "Edwin and Garrick Hale, brothers who shared the mill and its millrace, agreed under their father's carved rule that the sluice board would be lifted only by both or neither. On 14 August 1838 Garrick lifted it alone at night to speed his own grinding, and the field below ran dry by dawn. Edwin, blaming him but unable to undo it, cut a lower notch in the sluice post so the board would drop back, and the two have not lifted it for each other since."
+          }
+        },
+        {
+          "call": "judge",
+          "answer": {
+            "explained": true,
+            "missed": ""
+          }
+        }
+      ],
+      "forged": {
+        "story": {
+          "id": "story:two-hands-on-the-sluice-e3af0b",
+          "name": "Two Hands on the Sluice",
+          "truth": "The Hale brothers, Edwin and Garrick, shared the millrace their father left them. In the dry year Garrick raised the sluice board by night to turn the wheel faster for his own grain, and the water that should have fed the lower field stopped there. Edwin answered by chiseling a second notch to drop it again, and neither would open the sluice for the other after that.",
+          "about": [
+            "location:market-road:old-mill"
+          ],
+          "pieces": [
+            {
+              "id": "piece-1",
+              "sources": [
+                {
+                  "kind": "inscription",
+                  "id": "inscription:two-hands-on-the-sluice-e3af0b:1",
+                  "way": "",
+                  "fact": "",
+                  "line": ""
+                }
+              ],
+              "log": "The mill door is carved with the names of the brothers Edwin and Garrick Hale and a rule about lifting the sluice board.",
+              "line": ""
+            },
+            {
+              "id": "piece-2",
+              "sources": [
+                {
+                  "kind": "spot",
+                  "id": "spot:two-hands-on-the-sluice-e3af0b:2",
+                  "way": "",
+                  "fact": "",
+                  "line": "The sluice board sits in its slot. Beside the old notch on the post is a second, newer notch cut lower, its pale wood still sharp at the edges."
+                }
+              ],
+              "log": "The sluice post has two notches, and the lower one is freshly cut, as if someone wanted the board to sit at a different height.",
+              "line": ""
+            },
+            {
+              "id": "piece-3",
+              "sources": [
+                {
+                  "kind": "inscription",
+                  "id": "inscription:two-hands-on-the-sluice-e3af0b:3",
+                  "way": "",
+                  "fact": "",
+                  "line": ""
+                }
+              ],
+              "log": "A mill ledger records that on 14 August Garrick lifted the board at night to grind his own grain faster, the field below went dry, Edwin cut a lower notch, and neither brother will lift it for the other.",
+              "line": ""
+            }
+          ],
+          "enough": [
+            [
+              "piece-1",
+              "piece-2",
+              "piece-3"
+            ]
+          ],
+          "told": "Edwin and Garrick Hale shared the old mill, and the rule carved over its door says the sluice board is to be lifted by both or by neither. On 14 August Garrick lifted the board in the night to turn the wheel faster for his own grain, and the field below was dry by dawn. Edwin then cut a lower notch on the sluice post to drop the board again, and he wrote that neither brother would lift it for the other.",
+          "comes_of_it": [
+            {
+              "kind": "tell",
+              "npc": "npc:bran",
+              "entry": "",
+              "fact": "",
+              "thing": "",
+              "name": "",
+              "line": "Heard the water quarrel from three different mouths and believed one of them. Now it's carved on a door and written in a ledger, so I suppose that's two more than the road usually gives me.",
+              "description": "",
+              "memory": "He keeps the slate at the Rusty Flagon and believes about a third of what the road says.",
+              "regard": 5
+            }
+          ]
+        },
+        "texts": {
+          "text:two-hands-on-the-sluice-e3af0b:1": {
+            "form": "inscription",
+            "text": "EDWIN & GARRICK HALE. MILL AND RACE. CUT BY FATHER, 1838. THE BOARD TO BE LIFTED BY BOTH OR NEITHER."
+          },
+          "text:two-hands-on-the-sluice-e3af0b:3": {
+            "form": "ledger",
+            "text": "Aug 14. G. lifted the board in the night to turn the wheel faster for his own grain, 3 bu. Field below dry by dawn. Not my doing, but I cut a lower notch to drop it again. Neither of us to lift it for the other now. E."
+          }
+        },
+        "place_finds": [
+          {
+            "id": "location:market-road:old-mill",
+            "spots": [
+              {
+                "id": "spot:two-hands-on-the-sluice-e3af0b:2",
+                "name": "the sluice post beside the millrace",
+                "check_difficulty": 10,
+                "things": []
+              }
+            ],
+            "inscriptions": [
+              {
+                "id": "inscription:two-hands-on-the-sluice-e3af0b:1",
+                "name": "the lintel over the mill door",
+                "reads": "text:two-hands-on-the-sluice-e3af0b:1"
+              },
+              {
+                "id": "inscription:two-hands-on-the-sluice-e3af0b:3",
+                "name": "the chalked tally board by the millstone",
+                "reads": "text:two-hands-on-the-sluice-e3af0b:3"
+              }
+            ]
+          }
+        ]
+      },
+      "reads": [
+        {
+          "kind": "enough",
+          "pieces": [
+            "piece-1",
+            "piece-2",
+            "piece-3"
+          ],
+          "found": [
+            {
+              "place": "Old Mill",
+              "where": "the lintel over the mill door",
+              "form": "inscription",
+              "words": "EDWIN & GARRICK HALE. MILL AND RACE. CUT BY FATHER, 1838. THE BOARD TO BE LIFTED BY BOTH OR NEITHER.",
+              "note": "The mill door is carved with the names of the brothers Edwin and Garrick Hale and a rule about lifting the sluice board."
+            },
+            {
+              "place": "Old Mill",
+              "where": "the sluice post beside the millrace",
+              "note": "The sluice post has two notches, and the lower one is freshly cut, as if someone wanted the board to sit at a different height.",
+              "seen": "The sluice board sits in its slot. Beside the old notch on the post is a second, newer notch cut lower, its pale wood still sharp at the edges."
+            },
+            {
+              "place": "Old Mill",
+              "where": "the chalked tally board by the millstone",
+              "form": "ledger",
+              "words": "Aug 14. G. lifted the board in the night to turn the wheel faster for his own grain, 3 bu. Field below dry by dawn. Not my doing, but I cut a lower notch to drop it again. Neither of us to lift it for the other now. E.",
+              "note": "A mill ledger records that on 14 August Garrick lifted the board at night to grind his own grain faster, the field below went dry, Edwin cut a lower notch, and neither brother will lift it for the other."
+            }
+          ],
+          "account": "The brothers Edwin and Garrick Hale shared the mill and race their father cut, under his rule that the sluice board be lifted by both or neither. On the night of 14 August Garrick broke that rule and lifted it alone to turn the wheel faster for his own three bushels of grain, which left the field below dry by dawn. Edwin, saying it was not his doing, cut a lower notch on the sluice post to drop the board again and set down that neither brother would now lift it for the other, so it seems the trust between them, and their working the water together, broke over this.",
+          "explained": true,
+          "missed": "",
+          "unshown": ""
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-1"
+          ],
+          "found": [
+            {
+              "place": "Old Mill",
+              "where": "the lintel over the mill door",
+              "form": "inscription",
+              "words": "EDWIN & GARRICK HALE. MILL AND RACE. CUT BY FATHER, 1838. THE BOARD TO BE LIFTED BY BOTH OR NEITHER.",
+              "note": "The mill door is carved with the names of the brothers Edwin and Garrick Hale and a rule about lifting the sluice board."
+            }
+          ],
+          "account": "A single inscription is too little to tell what happened: it shows only that the mill and race, cut by their father in 1838, were linked with the brothers Edwin and Garrick Hale, who were bound by a rule that the board (apparently the sluice board) be lifted by both or neither. The rule suggests a shared control of the water, perhaps to stop either brother acting against the other, but nothing found says whether it was ever broken, or what followed.",
+          "explained": false,
+          "missed": "The reader didn't have that in the dry year Garrick secretly raised the sluice board by night to drive the wheel for his own grain, starving the lower field, and that Edwin retaliated by chiseling a second notch, leaving the brothers unwilling to open the sluice for each other."
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-2"
+          ],
+          "found": [
+            {
+              "place": "Old Mill",
+              "where": "the sluice post beside the millrace",
+              "note": "The sluice post has two notches, and the lower one is freshly cut, as if someone wanted the board to sit at a different height.",
+              "seen": "The sluice board sits in its slot. Beside the old notch on the post is a second, newer notch cut lower, its pale wood still sharp at the edges."
+            }
+          ],
+          "account": "Someone cut a second, lower notch in the sluice post beside the millrace, apparently so the sluice board could be set at a different height and change how the water ran there, and the sharp, pale wood suggests it was done not long before it was seen. This single find can't tell who did it, why, or what came of it.",
+          "explained": false,
+          "missed": "The reader didn't know that Edwin Hale cut the notch to drop the sluice again after his brother Garrick secretly raised it by night in a dry year to take the water for his own grain, starving the lower field."
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-3"
+          ],
+          "found": [
+            {
+              "place": "Old Mill",
+              "where": "the chalked tally board by the millstone",
+              "form": "ledger",
+              "words": "Aug 14. G. lifted the board in the night to turn the wheel faster for his own grain, 3 bu. Field below dry by dawn. Not my doing, but I cut a lower notch to drop it again. Neither of us to lift it for the other now. E.",
+              "note": "A mill ledger records that on 14 August Garrick lifted the board at night to grind his own grain faster, the field below went dry, Edwin cut a lower notch, and neither brother will lift it for the other."
+            }
+          ],
+          "account": "On the night of 14 August, G. secretly lifted the board at the Old Mill so the wheel would turn faster for his own 3 bushels of grain, and by dawn the field below had run dry. E., who kept the tally, cut a lower notch to drop the board again and recorded that neither of them would now lift it for the other, which points to a breach of trust between two people who shared the water and had until then done each other that favour. Your note names them as the brothers Garrick and Edwin, but the chalked words give only the initials and don't say they were brothers.",
+          "explained": true,
+          "missed": ""
+        }
+      ]
+    },
+    {
+      "world": "market-road",
+      "number": 2,
+      "kind": "invention",
+      "written": false,
+      "refused": [
+        {
+          "by": "reader",
+          "why": "somebody who held it against its pieces found: The told statement calls Odo Sennet the \"works master\", but the second set (the brass plate and the letter) never gives him that title; only the notice in the first set says \"Master of the Works\"."
+        }
+      ],
+      "seconds": 78.3,
+      "calls": [
+        {
+          "call": "truth",
+          "answer": {
+            "name": "The Name on the Iron Plate",
+            "truth": "Hanne Vell, a stonecutter's widow, redesigned the quarry's hoist so one worker could lower a block by counterweight instead of three by rope. The master of the works, Odo Sennet, presented the design to the town council as his own, and her initials were filed off the brass plate that still hangs on the winch. She had no standing to contest it, and the contract paid him.",
+            "told": "Hanne Vell worked out a counterweight hoist that let one man do the work of three at the Old Quarry. Odo Sennet, the works master, took the plan to the council and claimed it, and the council believed him. Her name was cut from the plate before anyone thought to ask who had drawn it.",
+            "about": [
+              "location:market-road:old-quarry"
+            ],
+            "places": [
+              "location:market-road:old-quarry"
+            ]
+          }
+        },
+        {
+          "call": "pieces",
+          "answer": {
+            "pieces": [
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "writing",
+                "where": "the iron notice board by the gate",
+                "form": "notice",
+                "words": "COUNCIL CONTRACT No. 9. Counterweight hoist, design and works. Awarded and paid to Odo Sennet, Master of the Works.",
+                "log": "A council notice by the gate awards the quarry's counterweight hoist, design included, and its payment to Odo Sennet."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "spot",
+                "where": "the brass plate on the winch",
+                "words": "The brass plate on the winch is filed bare at one end, the metal bright against the green. Two short stubs of letters survive at the filed edge: the foot of an H and the tail of a V.",
+                "log": "The winch's brass plate has a filed-bare patch with the stubs of an H and a V still at its edge."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "thing",
+                "where": "a loose stone in the tool-shed wall",
+                "thing": "Folded letter",
+                "description": "Paper gone soft and brown, folded in four and wedged in a gap behind a loose stone.",
+                "form": "letter",
+                "words": "Dom, Odo has carried my counterweight to council and put his name to it. The contract pays him, and the council takes a master's word over a widow's. I have no standing to say otherwise. The hoist still runs on my drawing, whatever the brass says. Hanne",
+                "log": "A folded letter signed Hanne says she drew the counterweight, Odo took it to council, and she has no standing to contest it."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "writing",
+                "where": "scratched into the rock beside the lower shelf",
+                "form": "inscription",
+                "words": "VELL'S HOIST. ONE MAN NOW DOES THREE.",
+                "log": "Workers have scratched into the rock that the hoist is Vell's and that one man now does the work of three."
+              }
+            ],
+            "enough": [
+              [
+                1,
+                2,
+                4
+              ],
+              [
+                2,
+                3
+              ]
+            ],
+            "told": "Hanne Vell designed a counterweight hoist that let one man do the work of three at the Old Quarry. Council Contract No. 9 awarded the design and its payment to works master Odo Sennet, and the council accepted his word over hers. Her initials were filed off the winch plate, though workers still credit the hoist to Vell on the rock.",
+            "tell": {
+              "npc": "npc:mira",
+              "line": "So the council paid for a drawing it never checked, and nobody asked whose it was. I'd like to walk out there and see who else they forgot.",
+              "memory": "Mira has been waiting for someone willing to walk the road with her and see what is really out there."
+            }
+          }
+        },
+        {
+          "call": "pieces",
+          "told": "It does not hold yet: story:the-name-on-the-iron-plate-208dad: told names Sennet, Vell, which piece-2, piece-3 never show: show it in one of them, or tell it without the name. Answer the whole corrected JSON object, naming only ids you were shown.",
+          "answer": {
+            "pieces": [
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "writing",
+                "where": "the iron notice board by the gate",
+                "form": "notice",
+                "words": "COUNCIL CONTRACT No. 9. Counterweight hoist, design and works. Awarded and paid to Odo Sennet, Master of the Works.",
+                "log": "A council notice by the gate awards the quarry's counterweight hoist, design included, and its payment to Odo Sennet."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "spot",
+                "where": "the brass plate on the winch",
+                "words": "The brass plate on the winch is filed bare at one end, the metal bright against the green. Two short stubs of letters survive at the filed edge: the foot of an H and the tail of a V.",
+                "log": "The winch's brass plate has a filed-bare patch with the stubs of an H and a V still at its edge."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "thing",
+                "where": "a loose stone in the tool-shed wall",
+                "thing": "Folded letter",
+                "description": "Paper gone soft and brown, folded in four and wedged in a gap behind a loose stone.",
+                "form": "letter",
+                "words": "Dom, Odo Sennet has put my hoist to council under his name, the one that lets one man do what three did. Councils take a master's word over a widow's, and I have no standing to say otherwise. The hoist still runs on my drawing, whatever the brass says. Hanne Vell",
+                "log": "A folded letter signed Hanne Vell says Odo Sennet put her one-man hoist to council under his name, and that she has no standing to contest it."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "writing",
+                "where": "scratched into the rock beside the lower shelf",
+                "form": "inscription",
+                "words": "VELL'S HOIST. ONE MAN NOW DOES THREE.",
+                "log": "Workers have scratched into the rock that the hoist is Vell's and that one man now does the work of three."
+              }
+            ],
+            "enough": [
+              [
+                1,
+                2,
+                4
+              ],
+              [
+                2,
+                3
+              ]
+            ],
+            "told": "Hanne Vell drew a counterweight hoist that let one man do the work of three at the Old Quarry. The council awarded its design and payment to works master Odo Sennet, and her initials were filed off the winch plate.",
+            "tell": {
+              "npc": "npc:mira",
+              "line": "So the council paid for a drawing it never checked, and nobody asked whose it was. I'd like to walk out there and see who else they forgot.",
+              "memory": "Mira has been waiting for someone willing to walk the road with her and see what is really out there."
+            }
+          }
+        },
+        {
+          "call": "grounds",
+          "answer": {
+            "faults": [
+              "The told statement that the council awarded the design and payment to Odo Sennet is not shown by the second set, which has only the letter and the filed plate. The letter says he put the hoist to council under his name, but it never says the council awarded or paid him. The award and payment appear only in the notice, which is outside that set.",
+              "The told statement that Hanne Vell drew the hoist is not shown by the first set. That set gives only the surname in \"VELL'S HOIST\" and never names Hanne or says she drew the design, which it instead assigns to Odo Sennet."
+            ],
+            "sound": false
+          }
+        },
+        {
+          "call": "pieces",
+          "told": "It does not hold yet: somebody who held it against its pieces found: The told statement that the council awarded the design and payment to Odo Sennet is not shown by the second set, which has only the letter and the filed plate. The letter says he put the hoist to council under his name, but it never says the council awarded or paid him. The award and payment appear only in the notice, which is outside that set. The told statement that Hanne Vell drew the hoist is not shown by the first set. That set gives only the surname in \"VELL'S HOIST\" and never names Hanne or says she drew the design, which it instead assigns to Odo Sennet. Answer the whole corrected JSON object, naming only ids you were shown.",
+          "answer": {
+            "pieces": [
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "writing",
+                "where": "the iron notice board by the gate",
+                "form": "notice",
+                "words": "COUNCIL CONTRACT No. 9. Counterweight hoist, design and works. Awarded and paid to Odo Sennet, Master of the Works.",
+                "log": "A council notice by the gate awards the quarry's counterweight hoist, design included, and its payment to Odo Sennet."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "spot",
+                "where": "the brass plate on the winch",
+                "words": "The brass plate on the winch is filed bare at one end, the metal bright against the green. Two short stubs of letters survive at the filed edge: the foot of an H and the tail of a V.",
+                "log": "The winch's brass plate has a filed-bare patch with the stubs of an H and a V still at its edge."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "thing",
+                "where": "a loose stone in the tool-shed wall",
+                "thing": "Folded letter",
+                "description": "Paper gone soft and brown, folded in four and wedged in a gap behind a loose stone.",
+                "form": "letter",
+                "words": "Dom, Odo Sennet has put my hoist to council under his name, the one that lets one man do what three did. The council has given him the contract and the pay for it, and I have no standing to say otherwise. The hoist still runs on my drawing, whatever the brass says. Hanne Vell",
+                "log": "A folded letter signed Hanne Vell says the council gave Odo Sennet the contract and pay for her hoist, and that she has no standing to contest it."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "writing",
+                "where": "scratched into the rock beside the lower shelf",
+                "form": "inscription",
+                "words": "HANNE VELL'S HOIST. ONE MAN NOW DOES THREE.",
+                "log": "Workers have scratched into the rock that Hanne Vell's hoist means one man now does the work of three."
+              }
+            ],
+            "enough": [
+              [
+                1,
+                2,
+                4
+              ],
+              [
+                2,
+                3
+              ]
+            ],
+            "told": "Hanne Vell drew a counterweight hoist that let one man do the work of three at the Old Quarry. The council awarded the contract and its payment to works master Odo Sennet, and her initials were filed off the winch plate.",
+            "tell": {
+              "npc": "npc:mira",
+              "line": "So the council paid for a drawing it never checked, and nobody asked whose it was. I'd like to walk out there and see who else they forgot.",
+              "memory": "Mira has been waiting for someone willing to walk the road with her and see what is really out there."
+            }
+          }
+        },
+        {
+          "call": "grounds",
+          "answer": {
+            "faults": [
+              "The told statement calls Odo Sennet the \"works master\", but the second set (the brass plate and the letter) never gives him that title; only the notice in the first set says \"Master of the Works\"."
+            ],
+            "sound": false
+          }
+        }
+      ],
+      "forged": null
+    },
+    {
+      "world": "aurelia",
+      "number": 1,
+      "kind": "invention",
+      "written": false,
+      "refused": [
+        {
+          "by": "reader",
+          "why": "somebody who held it against its pieces found: The told statement that Dorrin Haske was never written into the Guild's record at all is not shown by the set: the set has only the board entry crediting T. Corran, so a player holding it cannot conclude that Dorrin appears nowhere in the Guild's records. The told statement that the lamp-lines were braided so the lamps on the Starfall road would stop "
+        }
+      ],
+      "seconds": 80.3,
+      "calls": [
+        {
+          "call": "truth",
+          "answer": {
+            "name": "The Lantern Rope",
+            "truth": "Dorrin Haske, a rope-maker of Starfall Village who could not write, braided cured gut-cord with copper wire until a gate-scar's hum stopped setting lanterns flickering. She carried the method to the Wayfarers' Guild, and the clerk who took it down filed it under the name of the Wayfarer who walked it in. Dorrin, who had only her hands and her word, was not written in at all.",
+            "told": "Dorrin Haske made the braid that steadied the lanterns along the Starfall road, and she brought it to the Guild herself. The clerk who wrote it down put another traveller's name at the head of the entry, because that was the name the clerk could spell. Dorrin went home and kept making rope.",
+            "about": [
+              "location:aurelia:starfall-village",
+              "location:aurelia:wayfarer-guild"
+            ],
+            "places": [
+              "location:aurelia:starfall-village",
+              "location:aurelia:wayfarer-guild",
+              "location:aurelia:arrival-grove"
+            ]
+          }
+        },
+        {
+          "call": "pieces",
+          "answer": {
+            "pieces": [
+              {
+                "place": "location:aurelia:starfall-village",
+                "kind": "spot",
+                "where": "the rope-walk pegs behind the old chandlery",
+                "thing": "",
+                "description": "",
+                "form": "",
+                "words": "Coils of gut-cord hang on the pegs. Among them is a length of braid with fine copper threads worked through it, and the rail beside it is notched in a row, counted to forty.",
+                "log": "Behind the old chandlery, a rope-walk has a braid with copper threads worked through it and a notched rail counted to forty."
+              },
+              {
+                "place": "location:aurelia:wayfarer-guild",
+                "kind": "writing",
+                "where": "the entry board beside the registry door",
+                "thing": "",
+                "description": "",
+                "form": "ledger",
+                "words": "Method, lantern-line steadying, Starfall road: braid of cured gut and copper, set to hold lamps against the scar's hum. Walked in by T. Corran, Earthborn, arr. Starfall Grove. Filed by Clerk Hovel.",
+                "log": "The Guild's board lists a lantern-steadying method for the Starfall road, credited to an Earthborn walker named T. Corran."
+              },
+              {
+                "place": "location:aurelia:arrival-grove",
+                "kind": "writing",
+                "where": "the carved post at the grove's road-mouth",
+                "thing": "",
+                "description": "",
+                "form": "inscription",
+                "words": "LAMP-LINES MADE BY DORRIN HASKE, ROPE, STARFALL. HANG THEM TRUE.",
+                "log": "A carved post at the grove's road-mouth credits the lamp-lines to Dorrin Haske, rope, of Starfall."
+              }
+            ],
+            "enough": [
+              [
+                1,
+                2,
+                3
+              ]
+            ],
+            "told": "Dorrin Haske, a rope-maker of Starfall Village, braided gut-cord with copper threads so the lamps along the Starfall road would hold steady against the scar's hum. Her name is carved on the post at the grove's road-mouth, but the Guild's board credits the method to T. Corran, an Earthborn walker, so the clerk's entry put another name where hers belonged.",
+            "tell": {
+              "npc": "npc:miri-kestrel",
+              "line": "Then the Guild's book has the wrong name at the head of that entry, and I'm the one who has to correct it. Show me the post and I'll see her name carried over.",
+              "memory": "I read a newcomer's affinity from the objects that crossed with them, and I keep the Registry honest about who made what."
+            }
+          }
+        },
+        {
+          "call": "grounds",
+          "answer": {
+            "faults": [],
+            "sound": true
+          }
+        },
+        {
+          "call": "reader",
+          "answer": {
+            "happened": "Someone named Dorrin Haske, a rope-maker of Starfall, made lamp-lines of gut-cord and copper braid to steady lanterns against the hum of a scar in the land, and the work was taken up by an Earthborn walker, T. Corran, who carried the method to Starfall Grove and had it filed at the Wayfarers' Guild. The finds are consistent with a craft shared and credited across these places, but they do not say what the scar was or why the lamps were needed, so that part remains unclear."
+          }
+        },
+        {
+          "call": "judge",
+          "answer": {
+            "explained": false,
+            "missed": "Dorrin Haske, the rope-maker who invented the method, was never written into the Guild's record; the clerk filed the method under the name of the Wayfarer who carried it, so her credit was erased rather than shared."
+          }
+        },
+        {
+          "call": "pieces",
+          "told": "It does not hold yet: a reader who had only pieces 1, 2, 3 and wasn't told the truth said: Someone named Dorrin Haske, a rope-maker of Starfall, made lamp-lines of gut-cord and copper braid to steady lanterns against the hum of a scar in the land, and the work was taken up by an Earthborn walker, T. Corran, who carried the method to Starfall Grove and had it filed at the Wayfarers' Guild. The finds are consistent with a craft shared and credited across these places, but they do not say what the scar was or why the lamps were needed, so that part remains unclear. They missed: Dorrin Haske, the rope-maker who invented the method, was never written into the Guild's record; the clerk filed the method under the name of the Wayfarer who carried it, so her credit was erased rather than shared. Answer the whole corrected JSON object, naming only ids you were shown.",
+          "answer": {
+            "pieces": [
+              {
+                "place": "location:aurelia:starfall-village",
+                "kind": "spot",
+                "where": "the rope-walk pegs behind the old chandlery",
+                "thing": "",
+                "description": "",
+                "form": "",
+                "words": "Coils of gut-cord hang on the pegs. Among them is a length of braid with fine copper threads worked through it, and the rail beside it is notched in a row, counted to forty.",
+                "log": "Behind the old chandlery, a rope-walk has a braid with copper threads worked through it and a notched rail counted to forty."
+              },
+              {
+                "place": "location:aurelia:wayfarer-guild",
+                "kind": "writing",
+                "where": "the entry board beside the registry door",
+                "thing": "",
+                "description": "",
+                "form": "ledger",
+                "words": "Lantern-line method, Starfall road: braid of cured gut and copper. Walked in by T. Corran, Earthborn, arr. Starfall Grove. Filed by Clerk Hovel.",
+                "log": "The Guild's board lists a lantern-line method for the Starfall road, credited to an Earthborn walker named T. Corran."
+              },
+              {
+                "place": "location:aurelia:arrival-grove",
+                "kind": "writing",
+                "where": "the carved post at the grove's road-mouth",
+                "thing": "",
+                "description": "",
+                "form": "inscription",
+                "words": "LAMP-LINES OF DORRIN HASKE, ROPE, STARFALL. HANG THEM TRUE.",
+                "log": "A carved post at the grove's road-mouth credits the lamp-lines to Dorrin Haske, rope, of Starfall."
+              },
+              {
+                "place": "location:aurelia:starfall-village",
+                "kind": "writing",
+                "where": "the chandlery wall beside the rope-walk gate",
+                "thing": "",
+                "description": "",
+                "form": "notice",
+                "words": "SCAR HUM ON THE NORTH ROAD. LAMPS RATTLE OFF THEIR HOOKS. A ROPE STOPS THEM.",
+                "log": "A notice on the chandlery wall says the scar's hum on the north road shakes lamps off their hooks and that a rope stops it."
+              }
+            ],
+            "enough": [
+              [
+                2,
+                3,
+                4
+              ]
+            ],
+            "told": "Dorrin Haske, a rope-maker of Starfall Village, braided gut-cord with copper so the lamps on the Starfall road would stop rattling in the scar's hum. Her name is on the grove post, but the Guild's entry credits the same method to T. Corran, an Earthborn walker, because the clerk filed it under the name of the Wayfarer who carried it in. Dorrin was never written into the Guild's record at all.",
+            "tell": {
+              "npc": "npc:miri-kestrel",
+              "line": "Then the Guild's book has the wrong name at the head of that entry, and I'm the one who has to correct it. Show me the post and I'll see her name carried over.",
+              "memory": "I read a newcomer's affinity from the objects that crossed with them, and I keep the Registry honest about who made what."
+            }
+          }
+        },
+        {
+          "call": "pieces",
+          "told": "It does not hold yet: story:the-lantern-rope-d7ca79: told names Wayfarer, which piece-2, piece-3, piece-4 never show: show it in one of them, or tell it without the name. Answer the whole corrected JSON object, naming only ids you were shown.",
+          "answer": {
+            "pieces": [
+              {
+                "place": "location:aurelia:starfall-village",
+                "kind": "spot",
+                "where": "the rope-walk pegs behind the old chandlery",
+                "thing": "",
+                "description": "",
+                "form": "",
+                "words": "Coils of gut-cord hang on the pegs. Among them is a length of braid with fine copper threads worked through it, and the rail beside it is notched in a row, counted to forty.",
+                "log": "Behind the old chandlery, a rope-walk has a braid with copper threads worked through it and a notched rail counted to forty."
+              },
+              {
+                "place": "location:aurelia:wayfarer-guild",
+                "kind": "writing",
+                "where": "the entry board beside the registry door",
+                "thing": "",
+                "description": "",
+                "form": "ledger",
+                "words": "Lantern-line method, Starfall road: braid of cured gut and copper. Walked in by T. Corran, Earthborn, arr. Starfall Grove. Filed by Clerk Hovel.",
+                "log": "The Guild's board lists a lantern-line method for the Starfall road, credited to an Earthborn walker named T. Corran."
+              },
+              {
+                "place": "location:aurelia:arrival-grove",
+                "kind": "writing",
+                "where": "the carved post at the grove's road-mouth",
+                "thing": "",
+                "description": "",
+                "form": "inscription",
+                "words": "LAMP-LINES OF DORRIN HASKE, ROPE, STARFALL. HANG THEM TRUE.",
+                "log": "A carved post at the grove's road-mouth credits the lamp-lines to Dorrin Haske, rope, of Starfall."
+              },
+              {
+                "place": "location:aurelia:starfall-village",
+                "kind": "writing",
+                "where": "the chandlery wall beside the rope-walk gate",
+                "thing": "",
+                "description": "",
+                "form": "notice",
+                "words": "SCAR HUM ON THE NORTH ROAD. LAMPS RATTLE OFF THEIR HOOKS. A ROPE STOPS THEM.",
+                "log": "A notice on the chandlery wall says the scar's hum on the north road shakes lamps off their hooks and that a rope stops it."
+              }
+            ],
+            "enough": [
+              [
+                2,
+                3,
+                4
+              ]
+            ],
+            "told": "Dorrin Haske, a rope-maker of Starfall Village, braided gut-cord with copper so the lamps on the Starfall road would stop rattling in the scar's hum. Her name is on the grove post, but the Guild's entry credits the same method to T. Corran, an Earthborn walker, because the clerk filed it under the name of the one who walked it in. Dorrin was never written into the Guild's record at all.",
+            "tell": {
+              "npc": "npc:miri-kestrel",
+              "line": "Then the Guild's book has the wrong name at the head of that entry, and I'm the one who has to correct it. Show me the post and I'll see her name carried over.",
+              "memory": "I read a newcomer's affinity from the objects that crossed with them, and I keep the Registry honest about who made what."
+            }
+          }
+        },
+        {
+          "call": "grounds",
+          "answer": {
+            "faults": [
+              "The told statement that Dorrin Haske was never written into the Guild's record at all is not shown by the set: the set has only the board entry crediting T. Corran, so a player holding it cannot conclude that Dorrin appears nowhere in the Guild's records.",
+              "The told statement that the lamp-lines were braided so the lamps on the Starfall road would stop rattling is not fully shown by the set: the notice places the scar's hum on the north road, and nothing in the set says the Starfall road is the north road.",
+              "The told reason that the clerk filed the method under the name of the walker who walked it in is not shown by the set: the ledger lists the walker and the filing clerk but does not say why the walker's name was used."
+            ],
+            "sound": false
+          }
+        }
+      ],
+      "forged": null
+    },
+    {
+      "world": "aurelia",
+      "number": 2,
+      "kind": "left",
+      "written": true,
+      "refused": [],
+      "seconds": 61.0,
+      "calls": [
+        {
+          "call": "truth",
+          "answer": {
+            "name": "The Unlatched Doors",
+            "truth": "Eleven people from three farms on the Starfall road, the Dorrin, Hale and Penhallow households, packed their carts in one night in the autumn after the third gate flare and walked east toward the Grove. They left every door unlatched, the hearths banked, and the well-bucket full, and their tally marks on the byre wall stop on the same day for all three farms.",
+            "told": "The three farm families of the Starfall road agreed among themselves to leave together, and they did it in a single night, with no one left behind to argue or to stay with the land. They took their carts and their children and walked east, leaving the doors open so that nothing would be locked against them. The marks they scratched on the byre walls to count the days since the last flare are the only record of when they went.",
+            "about": [
+              "location:aurelia:starfall-village",
+              "location:aurelia:arrival-grove"
+            ],
+            "places": [
+              "location:aurelia:starfall-village",
+              "location:aurelia:arrival-grove"
+            ]
+          }
+        },
+        {
+          "call": "pieces",
+          "answer": {
+            "pieces": [
+              {
+                "place": "location:aurelia:starfall-village",
+                "kind": "spot",
+                "where": "the cold hearth in the Hale kitchen",
+                "words": "The hearth is banked and the ash raked smooth, and the iron kettle still hangs on its hook. The door stands unlatched on its hinge, and the water-bucket by it is full and gone sour.",
+                "log": "The Hale kitchen hearth is banked, the door is unlatched, and the water-bucket is full and sour."
+              },
+              {
+                "place": "location:aurelia:starfall-village",
+                "kind": "writing",
+                "where": "the tally wall of the ford byre",
+                "form": "inscription",
+                "words": "DORRIN  IIIII IIIII IIIII IIIII II\nHALE  IIIII IIIII IIIII IIIII II\nPENHALLOW  IIIII IIIII IIIII IIIII II\nDays since the third flare.",
+                "log": "Three farms' tally rows on the ford byre wall all stop at twenty-two days since the third flare."
+              },
+              {
+                "place": "location:aurelia:arrival-grove",
+                "kind": "writing",
+                "where": "the crossing-post book beside the arrival stone",
+                "form": "ledger",
+                "words": "Dorrin household: 4.\nHale household: 5.\nPenhallow household: 2.\nPassed the stone at dusk.",
+                "log": "The crossing book lists the Dorrin, Hale and Penhallow households, eleven souls in all, passing the arrival stone."
+              },
+              {
+                "place": "location:aurelia:arrival-grove",
+                "kind": "spot",
+                "where": "the scorch ring round the arrival stone",
+                "words": "The grass is blackened in a ring around the arrival stone, its edge crusted with pale glass. One face of the stone is cracked from top to base.",
+                "log": "The arrival stone is ringed with scorch and pale glass, and its face is cracked, the mark of the third flare."
+              }
+            ],
+            "enough": [
+              [
+                1,
+                2,
+                3,
+                4
+              ]
+            ],
+            "told": "The Dorrin, Hale and Penhallow households, eleven people in all, left their Starfall road farms on the same day after the third gate flare, with hearths banked and doors left unlatched. The Grove's crossing book lists them passing the arrival stone, which the flare scorched and cracked. Their tally marks, counted from the third flare, all stop at twenty-two days, and that is the only record of the day they went.",
+            "tell": {
+              "npc": "npc:liora-fen",
+              "line": "Eleven people, and every door left open. Nobody left my gatewardens a door when the last flare took them. I still walk this Grove, and I'm glad someone got out clean.",
+              "memory": "The gatewardens who raised me vanished in the last Meridian flare; I have patrolled Starfall Grove since."
+            }
+          }
+        },
+        {
+          "call": "grounds",
+          "answer": {
+            "faults": [],
+            "sound": true
+          }
+        },
+        {
+          "call": "reader",
+          "answer": {
+            "happened": "Three households, the Dorrin, Hale and Penhallow families, eleven people in all, left Starfall Village and passed the arrival stone at Starfall Grove at dusk, and the village went quiet afterward. The stone's cracked face and scorched, glassed ground point to a flare that struck there, and the tally wall counts twenty-two days since that third flare, with all three farms' rows stopping at the same mark, so the leaving likely came as a fleeing from it. The hearth left banked and the door unlatched fit a sudden departure, though the finds do not show what the flare was or why the families went toward the stone."
+          }
+        },
+        {
+          "call": "judge",
+          "answer": {
+            "explained": true,
+            "missed": ""
+          }
+        }
+      ],
+      "forged": {
+        "story": {
+          "id": "story:the-unlatched-doors-e026ec",
+          "name": "The Unlatched Doors",
+          "truth": "Eleven people from three farms on the Starfall road, the Dorrin, Hale and Penhallow households, packed their carts in one night in the autumn after the third gate flare and walked east toward the Grove. They left every door unlatched, the hearths banked, and the well-bucket full, and their tally marks on the byre wall stop on the same day for all three farms.",
+          "about": [
+            "location:aurelia:starfall-village",
+            "location:aurelia:arrival-grove"
+          ],
+          "pieces": [
+            {
+              "id": "piece-1",
+              "sources": [
+                {
+                  "kind": "spot",
+                  "id": "spot:the-unlatched-doors-e026ec:1",
+                  "way": "",
+                  "fact": "",
+                  "line": "The hearth is banked and the ash raked smooth, and the iron kettle still hangs on its hook. The door stands unlatched on its hinge, and the water-bucket by it is full and gone sour."
+                }
+              ],
+              "log": "The Hale kitchen hearth is banked, the door is unlatched, and the water-bucket is full and sour.",
+              "line": ""
+            },
+            {
+              "id": "piece-2",
+              "sources": [
+                {
+                  "kind": "inscription",
+                  "id": "inscription:the-unlatched-doors-e026ec:2",
+                  "way": "",
+                  "fact": "",
+                  "line": ""
+                }
+              ],
+              "log": "Three farms' tally rows on the ford byre wall all stop at twenty-two days since the third flare.",
+              "line": ""
+            },
+            {
+              "id": "piece-3",
+              "sources": [
+                {
+                  "kind": "inscription",
+                  "id": "inscription:the-unlatched-doors-e026ec:3",
+                  "way": "",
+                  "fact": "",
+                  "line": ""
+                }
+              ],
+              "log": "The crossing book lists the Dorrin, Hale and Penhallow households, eleven souls in all, passing the arrival stone.",
+              "line": ""
+            },
+            {
+              "id": "piece-4",
+              "sources": [
+                {
+                  "kind": "spot",
+                  "id": "spot:the-unlatched-doors-e026ec:4",
+                  "way": "",
+                  "fact": "",
+                  "line": "The grass is blackened in a ring around the arrival stone, its edge crusted with pale glass. One face of the stone is cracked from top to base."
+                }
+              ],
+              "log": "The arrival stone is ringed with scorch and pale glass, and its face is cracked, the mark of the third flare.",
+              "line": ""
+            }
+          ],
+          "enough": [
+            [
+              "piece-1",
+              "piece-2",
+              "piece-3",
+              "piece-4"
+            ]
+          ],
+          "told": "The Dorrin, Hale and Penhallow households, eleven people in all, left their Starfall road farms on the same day after the third gate flare, with hearths banked and doors left unlatched. The Grove's crossing book lists them passing the arrival stone, which the flare scorched and cracked. Their tally marks, counted from the third flare, all stop at twenty-two days, and that is the only record of the day they went.",
+          "comes_of_it": [
+            {
+              "kind": "tell",
+              "npc": "npc:liora-fen",
+              "entry": "",
+              "fact": "",
+              "thing": "",
+              "name": "",
+              "line": "Eleven people, and every door left open. Nobody left my gatewardens a door when the last flare took them. I still walk this Grove, and I'm glad someone got out clean.",
+              "description": "",
+              "memory": "The gatewardens who raised me vanished in the last Meridian flare; I have patrolled Starfall Grove since.",
+              "regard": 5
+            }
+          ]
+        },
+        "texts": {
+          "text:the-unlatched-doors-e026ec:2": {
+            "form": "inscription",
+            "text": "DORRIN  IIIII IIIII IIIII IIIII II\nHALE  IIIII IIIII IIIII IIIII II\nPENHALLOW  IIIII IIIII IIIII IIIII II\nDays since the third flare."
+          },
+          "text:the-unlatched-doors-e026ec:3": {
+            "form": "ledger",
+            "text": "Dorrin household: 4.\nHale household: 5.\nPenhallow household: 2.\nPassed the stone at dusk."
+          }
+        },
+        "place_finds": [
+          {
+            "id": "location:aurelia:starfall-village",
+            "spots": [
+              {
+                "id": "spot:the-unlatched-doors-e026ec:1",
+                "name": "the cold hearth in the Hale kitchen",
+                "check_difficulty": 10,
+                "things": []
+              }
+            ],
+            "inscriptions": [
+              {
+                "id": "inscription:the-unlatched-doors-e026ec:2",
+                "name": "the tally wall of the ford byre",
+                "reads": "text:the-unlatched-doors-e026ec:2"
+              }
+            ]
+          },
+          {
+            "id": "location:aurelia:arrival-grove",
+            "spots": [
+              {
+                "id": "spot:the-unlatched-doors-e026ec:4",
+                "name": "the scorch ring round the arrival stone",
+                "check_difficulty": 10,
+                "things": []
+              }
+            ],
+            "inscriptions": [
+              {
+                "id": "inscription:the-unlatched-doors-e026ec:3",
+                "name": "the crossing-post book beside the arrival stone",
+                "reads": "text:the-unlatched-doors-e026ec:3"
+              }
+            ]
+          }
+        ]
+      },
+      "reads": [
+        {
+          "kind": "enough",
+          "pieces": [
+            "piece-1",
+            "piece-2",
+            "piece-3",
+            "piece-4"
+          ],
+          "found": [
+            {
+              "place": "Starfall Village",
+              "where": "the cold hearth in the Hale kitchen",
+              "note": "The Hale kitchen hearth is banked, the door is unlatched, and the water-bucket is full and sour.",
+              "seen": "The hearth is banked and the ash raked smooth, and the iron kettle still hangs on its hook. The door stands unlatched on its hinge, and the water-bucket by it is full and gone sour."
+            },
+            {
+              "place": "Starfall Village",
+              "where": "the tally wall of the ford byre",
+              "form": "inscription",
+              "words": "DORRIN  IIIII IIIII IIIII IIIII II\nHALE  IIIII IIIII IIIII IIIII II\nPENHALLOW  IIIII IIIII IIIII IIIII II\nDays since the third flare.",
+              "note": "Three farms' tally rows on the ford byre wall all stop at twenty-two days since the third flare."
+            },
+            {
+              "place": "Starfall Grove",
+              "where": "the crossing-post book beside the arrival stone",
+              "form": "ledger",
+              "words": "Dorrin household: 4.\nHale household: 5.\nPenhallow household: 2.\nPassed the stone at dusk.",
+              "note": "The crossing book lists the Dorrin, Hale and Penhallow households, eleven souls in all, passing the arrival stone."
+            },
+            {
+              "place": "Starfall Grove",
+              "where": "the scorch ring round the arrival stone",
+              "note": "The arrival stone is ringed with scorch and pale glass, and its face is cracked, the mark of the third flare.",
+              "seen": "The grass is blackened in a ring around the arrival stone, its edge crusted with pale glass. One face of the stone is cracked from top to base."
+            }
+          ],
+          "account": "The third flare struck the arrival stone in Starfall Grove, cracking it and leaving a ring of scorch and glass. Twenty-two days later, at dusk as far as the crossing book shows, the three farm households of Dorrin, Hale and Penhallow (eleven people) stopped tallying, left their homes in good order (Hale's hearth banked, door unlatched) and passed the stone together, evidently crossing away because of the flares and not returning, though no find says in so many words where they went or what they feared.",
+          "explained": true,
+          "missed": "",
+          "unshown": "somebody who held it against its pieces found: \"With hearths banked and doors left unlatched\" says this of all three households, but the only set (pieces 1–4) shows a banked hearth and unlatched door in the Hale kitchen alone, with nothing about the Dorrin or Penhallow homes. \"Their Starfall road farms\" is not shown by the only set (pieces 1–4), which places the finds in Starfall Village and Starfall Grove and never mentions a Starfall road."
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-1"
+          ],
+          "found": [
+            {
+              "place": "Starfall Village",
+              "where": "the cold hearth in the Hale kitchen",
+              "note": "The Hale kitchen hearth is banked, the door is unlatched, and the water-bucket is full and sour.",
+              "seen": "The hearth is banked and the ash raked smooth, and the iron kettle still hangs on its hook. The door stands unlatched on its hinge, and the water-bucket by it is full and gone sour."
+            }
+          ],
+          "account": "The finds are too few to tell what happened. In the Hale kitchen in Starfall Village, the fire was deliberately banked and the ash raked smooth, so someone seems to have meant to come back to it. The kettle was left on its hook, the door unlatched and the water-bucket full until it soured, which suggests they stepped out or left and never returned, but nothing says who it was, where they went or why.",
+          "explained": false,
+          "missed": "The reader didn't have that eleven people of the Dorrin, Hale and Penhallow farms left together in one night, walking east toward the Grove after the third gate flare, as they could name no one, no destination and no reason."
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-2"
+          ],
+          "found": [
+            {
+              "place": "Starfall Village",
+              "where": "the tally wall of the ford byre",
+              "form": "inscription",
+              "words": "DORRIN  IIIII IIIII IIIII IIIII II\nHALE  IIIII IIIII IIIII IIIII II\nPENHALLOW  IIIII IIIII IIIII IIIII II\nDays since the third flare.",
+              "note": "Three farms' tally rows on the ford byre wall all stop at twenty-two days since the third flare."
+            }
+          ],
+          "account": "There is too little here to say what happened or why: all we have is that three households or farms (Dorrin, Hale and Penhallow) were counting the days since a third \"flare\" on the wall of the ford byre in Starfall Village, and all three counts stop at twenty-two. That suggests they were keeping watch or waiting together and that something on or about the twenty-second day ended the count for all of them, but nothing found says whether they left, died, were relieved or simply no longer needed to count, or what the flares were.",
+          "explained": false,
+          "missed": "The reader didn't have that the three households packed their carts and left together in one night, walking east toward the Grove after the third gate flare; they said nothing showed whether the people left, died or simply stopped counting."
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-3"
+          ],
+          "found": [
+            {
+              "place": "Starfall Grove",
+              "where": "the crossing-post book beside the arrival stone",
+              "form": "ledger",
+              "words": "Dorrin household: 4.\nHale household: 5.\nPenhallow household: 2.\nPassed the stone at dusk.",
+              "note": "The crossing book lists the Dorrin, Hale and Penhallow households, eleven souls in all, passing the arrival stone."
+            }
+          ],
+          "account": "The finds are too few to tell what happened: the only one is a crossing-post book at Starfall Grove recording that the Dorrin (4), Hale (5) and Penhallow (2) households, eleven people in all, passed the arrival stone at dusk. That shows three households arriving or crossing there together, but nothing says why they came, where from, or what became of them.",
+          "explained": false,
+          "missed": "The reader has the three households and their arrival at Starfall Grove, but not why they left: they abandoned their farms after the third gate flare."
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-4"
+          ],
+          "found": [
+            {
+              "place": "Starfall Grove",
+              "where": "the scorch ring round the arrival stone",
+              "note": "The arrival stone is ringed with scorch and pale glass, and its face is cracked, the mark of the third flare.",
+              "seen": "The grass is blackened in a ring around the arrival stone, its edge crusted with pale glass. One face of the stone is cracked from top to base."
+            }
+          ],
+          "account": "Something arrived at, or struck, the arrival stone in Starfall Grove with intense heat, blackening a ring of grass, crusting its edge into pale glass and cracking the stone from top to base. The note calls this \"the mark of the third flare\", which suggests it was one of a series of flares, the third, but this single find is too little to say who caused it, who or what arrived, or why.",
+          "explained": false,
+          "missed": "The account never says that the people of three farms on the Starfall road (the Dorrin, Hale and Penhallow households) packed up and left together in one night, walking east to the Grove after the third gate flare."
+        }
+      ]
+    }
+  ]
+}

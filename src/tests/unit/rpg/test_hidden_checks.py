@@ -236,7 +236,8 @@ def test_a_wedding_is_refused_only_where_there_is_a_record_to_be_against() -> No
 
 
 def test_a_dead_relative_may_share_a_surname() -> None:
-    _merged([story(told="She set out late. Then old Emil Varga died.")],
+    pieces = [{**piece, "log": f"{piece['log']} It is signed for old Emil Varga."} for piece in story()["pieces"]]
+    _merged([story(pieces=pieces, told="She set out late. Then old Emil Varga died.")],
             **{"npc:ilse": {"kind": "npc", "name": "Ilse Varga", "location_id": YARD}})
 
 

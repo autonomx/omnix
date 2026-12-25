@@ -1,0 +1,1689 @@
+{
+  "schema_version": 1,
+  "measurement": "RPG old stories: read blind, and drafted by World Forge",
+  "measured_on": "2026-12-24",
+  "writer": {
+    "model": "sonnet",
+    "effort": "low"
+  },
+  "reader": {
+    "model": "sonnet",
+    "effort": "low"
+  },
+  "judge": {
+    "model": "sonnet",
+    "effort": "low"
+  },
+  "shipped": {
+    "stories": 0,
+    "enough": {
+      "worked_out": 0,
+      "of": 0
+    },
+    "grounds": {
+      "sound": 0,
+      "of": 0
+    },
+    "one_piece": {
+      "worked_out": 0,
+      "of": 0
+    }
+  },
+  "drafted": {
+    "tried": 4,
+    "written": 4,
+    "enough": {
+      "worked_out": 4,
+      "of": 4
+    },
+    "grounds": {
+      "sound": 4,
+      "of": 4
+    },
+    "one_piece": {
+      "worked_out": 0,
+      "of": 18
+    },
+    "calls": [
+      7,
+      5,
+      5,
+      6
+    ],
+    "seconds": [
+      58.2,
+      47.4,
+      44.7,
+      59.0
+    ]
+  },
+  "shipped_rows": [],
+  "drafted_rows": [
+    {
+      "world": "market-road",
+      "number": 1,
+      "kind": "left",
+      "written": true,
+      "refused": [],
+      "seconds": 58.2,
+      "calls": [
+        {
+          "call": "truth",
+          "answer": {
+            "name": "The empty pegs",
+            "truth": "The quarrymen of the Old Quarry and their households left together, on a day they chose, because the deeper cut had begun letting in a cold pale light and they would not work or sleep beside it. They went over the hills with their tools, after settling what they owed in town.",
+            "told": "The quarry folk were not driven off and did not come to harm. A pale light showed in the deep cut, and they agreed among themselves that no wage was worth living next to it. Hodge Arren, their foreman, saw every debt paid, and then they all walked out together to find other stone.",
+            "about": [
+              "location:market-road:old-quarry",
+              "location:market-road:rusty-flagon"
+            ],
+            "places": [
+              "location:market-road:old-quarry"
+            ]
+          }
+        },
+        {
+          "call": "pieces",
+          "answer": {
+            "pieces": [
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "spot",
+                "where": "the lean-to tool shed",
+                "words": "Rows of pegs, every one bare and freshly greased against rust, with names burned beneath: H. ARREN, FOREMAN, then TULL, COPPIN, SAYLE, MADDOCK. Under the lowest peg, at a child's height, someone has burned PIP COPPIN, APPRENTICE (SWEEPING).",
+                "log": "The quarry's bare, greased tool pegs carry the names of Hodge or H. Arren, foreman, and the Tull, Coppin, Sayle and Maddock folk."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "writing",
+                "where": "the chalked slab under the overhang",
+                "form": "notice",
+                "words": "OWED IN TOWN. Baker, paid. Smith, paid. Chandler, paid. Innkeeper, paid (Sayle, ALL of it this time).\nCarts Saturday at first light, over the hills. All five households, all tools. Nobody goes ahead and nobody stays behind. We agreed it, so no grumbling on the road.\nH. Arren",
+                "log": "H. Arren's chalked notice: town debts paid, and all five households to leave over the hills together on Saturday with their tools."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "writing",
+                "where": "the red line across the face of the deep cut",
+                "form": "inscription",
+                "words": "NO PICK BELOW THIS LINE. The pale light comes through where we broke the last course, and it is cold enough to split a wet glove. Stuffing the crack does nothing. I will not ask any man to work beside it, and I will not do it myself. H.A.",
+                "log": "H.A. forbade work below a red line in the deep cut, where a cold pale light was coming through."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "spot",
+                "where": "a flat stone by the cottage doorsteps",
+                "words": "A child has scratched five houses, each with stick people sitting up in bed, eyes wide open. Long rays reach in at every window from a hole in the ground, and one figure wears all its hats at once.",
+                "log": "A child's scratched drawing shows five households kept awake by rays from a hole in the ground."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "thing",
+                "where": "the cracked water trough",
+                "thing": "A smith's bill in a tin sleeve",
+                "description": "A greasy slip folded into a flat tin sleeve, with a thumbprint in soot and a line drawn firmly under the total.",
+                "form": "ledger",
+                "words": "To H. Arren. Sharpening 34 wedges, 9 picks. Mending 1 kettle. New rim, 2 cart wheels (you say a long road).\nPAID IN FULL.\nYou left two coppers over. I am not climbing up there to return them, so come and get them before Saturday.",
+                "log": "A smith's bill shows H. Arren paid in full and had cart wheels rimmed for a long road before Saturday."
+              }
+            ],
+            "enough": [
+              [
+                1,
+                2,
+                3
+              ],
+              [
+                1,
+                2,
+                4
+              ]
+            ],
+            "told": "The quarry households under their foreman, H. Arren, were kept from easy work or rest by something coming out of the ground in their workings. They agreed among themselves to go, paid what they owed in town, and left together over the hills with their tools.",
+            "tell": {
+              "npc": "npc:bran",
+              "line": "Paid up, every one, before they went? Now that's the part I'd not believe from anyone who hadn't seen it chalked. A light in a hole I can take or leave.",
+              "memory": "I was told the quarry households settled all they owed and went over the hills together, away from a light in the cut."
+            }
+          }
+        },
+        {
+          "call": "grounds",
+          "answer": {
+            "faults": [
+              "Set 1 doesn't show that the households were kept from rest (\"kept from easy work or rest\"): its pegs, notice and red line show only that work beside the light was stopped, and the sleeplessness appears only in the drawing (find 4).",
+              "Set 2 doesn't show that the trouble kept them from easy work or came out of the ground \"in their workings\": its drawing by the cottages shows only sleepless households and rays from an unplaced hole, and the deep cut appears only in the red-line inscription (find 3)."
+            ],
+            "sound": false
+          }
+        },
+        {
+          "call": "pieces",
+          "told": "It does not hold yet: somebody who held it against its pieces found: Set 1 doesn't show that the households were kept from rest (\"kept from easy work or rest\"): its pegs, notice and red line show only that work beside the light was stopped, and the sleeplessness appears only in the drawing (find 4). Set 2 doesn't show that the trouble kept them from easy work or came out of the ground \"in their workings\": its drawing by the cottages shows only sleepless households and rays from an unplaced hole, and the deep cut appears only in the red-line inscription (find 3). Answer the whole corrected JSON object, naming only ids you were shown.",
+          "answer": {
+            "name": "The empty pegs",
+            "pieces": [
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "spot",
+                "where": "the lean-to tool shed",
+                "words": "Rows of pegs, every one bare and freshly greased against rust, with names burned beneath: H. ARREN, FOREMAN, then TULL, COPPIN, SAYLE, MADDOCK. Under the lowest peg, at a child's height, someone has burned PIP COPPIN, APPRENTICE (SWEEPING).",
+                "log": "The quarry's bare, greased tool pegs carry the names of H. Arren, foreman, and the Tull, Coppin, Sayle and Maddock folk."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "writing",
+                "where": "the chalked slab under the overhang",
+                "form": "notice",
+                "words": "OWED IN TOWN. Baker, paid. Smith, paid. Chandler, paid. Innkeeper, paid (Sayle, ALL of it this time).\nCarts Saturday at first light, over the hills. All five households, all tools. Nobody needs telling why: go and look at the red line. We agreed it, so no grumbling on the road.\nH. Arren",
+                "log": "H. Arren's chalked notice: town debts paid, and all five households to leave over the hills with their tools, for a reason to do with a red line."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "writing",
+                "where": "the red line across the face of the deep cut",
+                "form": "inscription",
+                "words": "NO PICK BELOW THIS LINE. The pale light comes through where we broke the last course, and it is cold enough to split a wet glove. Stuffing the crack does nothing. I will not ask any man to work beside it, and I will not do it myself. H.A.",
+                "log": "H.A. forbade work below a red line in the deep cut, where a cold pale light was coming through."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "spot",
+                "where": "a flat stone by the cottage doorsteps",
+                "words": "A child has scratched five houses, each with stick people sitting up in bed, eyes wide open. Long rays reach in at every window from a hole in the ground, and one figure wears all its hats at once.",
+                "log": "A child's scratched drawing shows five households kept awake by rays from a hole in the ground."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "thing",
+                "where": "the cracked water trough",
+                "thing": "A smith's bill in a tin sleeve",
+                "description": "A greasy slip folded into a flat tin sleeve, with a thumbprint in soot and a line drawn firmly under the total.",
+                "form": "ledger",
+                "words": "To H. Arren. Sharpening 34 wedges, 9 picks. Mending 1 kettle. New rim, 2 cart wheels (you say a long road).\nPAID IN FULL.\nYou left two coppers over. I am not climbing up there to return them, so come and get them before Saturday.",
+                "log": "A smith's bill shows H. Arren paid in full and had cart wheels rimmed for a long road before Saturday."
+              }
+            ],
+            "enough": [
+              [
+                1,
+                2,
+                3
+              ]
+            ],
+            "told": "A cold pale light began coming through where the quarry's deep cut had broken into the last course of stone, and nothing stuffed in the crack stopped it. The foreman, H. Arren, would not work beside it or ask anyone else to. The five quarry households agreed to leave, noted their town debts as paid, and set a Saturday to go over the hills together with all their tools.",
+            "tell": {
+              "npc": "npc:bran",
+              "line": "Paid up, every one, before they went? Now that's the part I'd not believe from anyone who hadn't seen it chalked. A light in a hole I can take or leave.",
+              "memory": "I was told the quarry households settled what they owed and arranged to go over the hills together, away from a light in the cut."
+            }
+          }
+        },
+        {
+          "call": "grounds",
+          "answer": {
+            "faults": [],
+            "sound": true
+          }
+        },
+        {
+          "call": "reader",
+          "answer": {
+            "happened": "While cutting the last course in the deep cut, the quarry crew under foreman H. Arren broke through into something that let out a pale light, cold enough to split a wet glove, and stuffing the crack did nothing. Arren drew a red line, forbade any pick below it and refused to work beside it or ask anyone else to, so the five households (Arren, Tull, Coppin, Sayle and Maddock, including young Pip Coppin, the sweeping apprentice) agreed to give up the quarry. They paid all their debts in town, Sayle's innkeeper bill in full this time, greased the bare pegs against rust, and carted their families and tools away over the hills at first light on a Saturday, leaving in good order by choice rather than vanishing or fleeing."
+          }
+        },
+        {
+          "call": "judge",
+          "answer": {
+            "explained": true,
+            "missed": ""
+          }
+        }
+      ],
+      "forged": {
+        "story": {
+          "id": "story:the-empty-pegs-905468",
+          "name": "The empty pegs",
+          "truth": "The quarrymen of the Old Quarry and their households left together, on a day they chose, because the deeper cut had begun letting in a cold pale light and they would not work or sleep beside it. They went over the hills with their tools, after settling what they owed in town.",
+          "about": [
+            "location:market-road:old-quarry",
+            "location:market-road:rusty-flagon"
+          ],
+          "pieces": [
+            {
+              "id": "piece-1",
+              "sources": [
+                {
+                  "kind": "spot",
+                  "id": "spot:the-empty-pegs-905468:1",
+                  "way": "",
+                  "fact": "",
+                  "line": "Rows of pegs, every one bare and freshly greased against rust, with names burned beneath: H. ARREN, FOREMAN, then TULL, COPPIN, SAYLE, MADDOCK. Under the lowest peg, at a child's height, someone has burned PIP COPPIN, APPRENTICE (SWEEPING)."
+                }
+              ],
+              "log": "The quarry's bare, greased tool pegs carry the names of H. Arren, foreman, and the Tull, Coppin, Sayle and Maddock folk.",
+              "line": ""
+            },
+            {
+              "id": "piece-2",
+              "sources": [
+                {
+                  "kind": "inscription",
+                  "id": "inscription:the-empty-pegs-905468:2",
+                  "way": "",
+                  "fact": "",
+                  "line": ""
+                }
+              ],
+              "log": "H. Arren's chalked notice: town debts paid, and all five households to leave over the hills with their tools, for a reason to do with a red line.",
+              "line": ""
+            },
+            {
+              "id": "piece-3",
+              "sources": [
+                {
+                  "kind": "inscription",
+                  "id": "inscription:the-empty-pegs-905468:3",
+                  "way": "",
+                  "fact": "",
+                  "line": ""
+                }
+              ],
+              "log": "H.A. forbade work below a red line in the deep cut, where a cold pale light was coming through.",
+              "line": ""
+            },
+            {
+              "id": "piece-4",
+              "sources": [
+                {
+                  "kind": "spot",
+                  "id": "spot:the-empty-pegs-905468:4",
+                  "way": "",
+                  "fact": "",
+                  "line": "A child has scratched five houses, each with stick people sitting up in bed, eyes wide open. Long rays reach in at every window from a hole in the ground, and one figure wears all its hats at once."
+                }
+              ],
+              "log": "A child's scratched drawing shows five households kept awake by rays from a hole in the ground.",
+              "line": ""
+            },
+            {
+              "id": "piece-5",
+              "sources": [
+                {
+                  "kind": "thing",
+                  "id": "thing:the-empty-pegs-905468:5",
+                  "way": "",
+                  "fact": "",
+                  "line": ""
+                }
+              ],
+              "log": "A smith's bill shows H. Arren paid in full and had cart wheels rimmed for a long road before Saturday.",
+              "line": ""
+            }
+          ],
+          "enough": [
+            [
+              "piece-1",
+              "piece-2",
+              "piece-3"
+            ]
+          ],
+          "told": "A cold pale light began coming through where the quarry's deep cut had broken into the last course of stone, and nothing stuffed in the crack stopped it. The foreman, H. Arren, would not work beside it or ask anyone else to. The five quarry households agreed to leave, noted their town debts as paid, and set a Saturday to go over the hills together with all their tools.",
+          "comes_of_it": [
+            {
+              "kind": "tell",
+              "npc": "npc:bran",
+              "entry": "",
+              "fact": "",
+              "thing": "",
+              "name": "",
+              "line": "Paid up, every one, before they went? Now that's the part I'd not believe from anyone who hadn't seen it chalked. A light in a hole I can take or leave.",
+              "description": "",
+              "memory": "I was told the quarry households settled what they owed and arranged to go over the hills together, away from a light in the cut.",
+              "regard": 5
+            }
+          ]
+        },
+        "texts": {
+          "text:the-empty-pegs-905468:2": {
+            "form": "notice",
+            "text": "OWED IN TOWN. Baker, paid. Smith, paid. Chandler, paid. Innkeeper, paid (Sayle, ALL of it this time).\nCarts Saturday at first light, over the hills. All five households, all tools. Nobody needs telling why: go and look at the red line. We agreed it, so no grumbling on the road.\nH. Arren"
+          },
+          "text:the-empty-pegs-905468:3": {
+            "form": "inscription",
+            "text": "NO PICK BELOW THIS LINE. The pale light comes through where we broke the last course, and it is cold enough to split a wet glove. Stuffing the crack does nothing. I will not ask any man to work beside it, and I will not do it myself. H.A."
+          },
+          "text:the-empty-pegs-905468:5": {
+            "form": "ledger",
+            "text": "To H. Arren. Sharpening 34 wedges, 9 picks. Mending 1 kettle. New rim, 2 cart wheels (you say a long road).\nPAID IN FULL.\nYou left two coppers over. I am not climbing up there to return them, so come and get them before Saturday."
+          }
+        },
+        "place_finds": [
+          {
+            "id": "location:market-road:old-quarry",
+            "spots": [
+              {
+                "id": "spot:the-empty-pegs-905468:1",
+                "name": "the lean-to tool shed",
+                "check_difficulty": 10,
+                "things": []
+              },
+              {
+                "id": "spot:the-empty-pegs-905468:4",
+                "name": "a flat stone by the cottage doorsteps",
+                "check_difficulty": 10,
+                "things": []
+              },
+              {
+                "id": "spot:the-empty-pegs-905468:5",
+                "name": "the cracked water trough",
+                "check_difficulty": 13,
+                "things": [
+                  {
+                    "id": "item:the-empty-pegs-905468:5",
+                    "name": "A smith's bill in a tin sleeve",
+                    "description": "A greasy slip folded into a flat tin sleeve, with a thumbprint in soot and a line drawn firmly under the total.",
+                    "reads": "text:the-empty-pegs-905468:5"
+                  }
+                ]
+              }
+            ],
+            "inscriptions": [
+              {
+                "id": "inscription:the-empty-pegs-905468:2",
+                "name": "the chalked slab under the overhang",
+                "reads": "text:the-empty-pegs-905468:2"
+              },
+              {
+                "id": "inscription:the-empty-pegs-905468:3",
+                "name": "the red line across the face of the deep cut",
+                "reads": "text:the-empty-pegs-905468:3"
+              }
+            ]
+          }
+        ]
+      },
+      "reads": [
+        {
+          "kind": "enough",
+          "pieces": [
+            "piece-1",
+            "piece-2",
+            "piece-3"
+          ],
+          "found": [
+            {
+              "place": "Old Quarry",
+              "where": "the lean-to tool shed",
+              "note": "The quarry's bare, greased tool pegs carry the names of H. Arren, foreman, and the Tull, Coppin, Sayle and Maddock folk.",
+              "seen": "Rows of pegs, every one bare and freshly greased against rust, with names burned beneath: H. ARREN, FOREMAN, then TULL, COPPIN, SAYLE, MADDOCK. Under the lowest peg, at a child's height, someone has burned PIP COPPIN, APPRENTICE (SWEEPING)."
+            },
+            {
+              "place": "Old Quarry",
+              "where": "the chalked slab under the overhang",
+              "form": "notice",
+              "words": "OWED IN TOWN. Baker, paid. Smith, paid. Chandler, paid. Innkeeper, paid (Sayle, ALL of it this time).\nCarts Saturday at first light, over the hills. All five households, all tools. Nobody needs telling why: go and look at the red line. We agreed it, so no grumbling on the road.\nH. Arren",
+              "note": "H. Arren's chalked notice: town debts paid, and all five households to leave over the hills with their tools, for a reason to do with a red line."
+            },
+            {
+              "place": "Old Quarry",
+              "where": "the red line across the face of the deep cut",
+              "form": "inscription",
+              "words": "NO PICK BELOW THIS LINE. The pale light comes through where we broke the last course, and it is cold enough to split a wet glove. Stuffing the crack does nothing. I will not ask any man to work beside it, and I will not do it myself. H.A.",
+              "note": "H.A. forbade work below a red line in the deep cut, where a cold pale light was coming through."
+            }
+          ],
+          "account": "The quarry crew under foreman H. Arren broke through the last course at the bottom of the deep cut and opened a crack letting in a pale, deadly cold light that stuffing could not stop, so Arren drew a red line and forbade anyone, himself included, to work below it. Rather than stay beside it, the five households (Arren, Tull, Coppin, Sayle and Maddock, including young Pip Coppin, the sweeping apprentice) agreed to leave. They paid off what they owed in town, took all their tools from the greased pegs, and carted away over the hills at first light one Saturday.",
+          "explained": true,
+          "missed": "",
+          "unshown": ""
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-1"
+          ],
+          "found": [
+            {
+              "place": "Old Quarry",
+              "where": "the lean-to tool shed",
+              "note": "The quarry's bare, greased tool pegs carry the names of H. Arren, foreman, and the Tull, Coppin, Sayle and Maddock folk.",
+              "seen": "Rows of pegs, every one bare and freshly greased against rust, with names burned beneath: H. ARREN, FOREMAN, then TULL, COPPIN, SAYLE, MADDOCK. Under the lowest peg, at a child's height, someone has burned PIP COPPIN, APPRENTICE (SWEEPING)."
+            }
+          ],
+          "account": "The quarry crew under foreman H. Arren (the Tull, Coppin, Sayle and Maddock folk, with young Pip Coppin sweeping as apprentice) seem to have stopped work and put their tools away deliberately, since every peg is bare but freshly greased against rust, as if someone meant to keep them sound for a return. This one find doesn't tell why they left, where the tools went, or whether anyone came back.",
+          "explained": false,
+          "missed": "The reader didn't have why they left (the deeper cut had begun letting in a cold pale light they would not work or sleep beside), nor that the quarrymen and their households moved away together over the hills, saying only that work stopped and the tools were put away."
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-2"
+          ],
+          "found": [
+            {
+              "place": "Old Quarry",
+              "where": "the chalked slab under the overhang",
+              "form": "notice",
+              "words": "OWED IN TOWN. Baker, paid. Smith, paid. Chandler, paid. Innkeeper, paid (Sayle, ALL of it this time).\nCarts Saturday at first light, over the hills. All five households, all tools. Nobody needs telling why: go and look at the red line. We agreed it, so no grumbling on the road.\nH. Arren",
+              "note": "H. Arren's chalked notice: town debts paid, and all five households to leave over the hills with their tools, for a reason to do with a red line."
+            }
+          ],
+          "account": "H. Arren led all five households of the settlement away over the hills, carts leaving at first light on a Saturday with all their tools, after making sure their debts in town were paid to the baker, smith, chandler and the innkeeper Sayle (in full this time). They had agreed to go because of a \"red line\" that anyone could go and see, which was apparently a mark whose meaning they all understood as a signal that they could no longer stay. This one notice does not say what the line was, where it was or what it showed (rising water, a survey or boundary mark, or something in the rock would all be guesses), so the reason behind the departure can't be told from it.",
+          "explained": false,
+          "missed": "The reader didn't have why they left: the deeper quarry cut had begun letting in a cold pale light that they would not work or sleep beside."
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-3"
+          ],
+          "found": [
+            {
+              "place": "Old Quarry",
+              "where": "the red line across the face of the deep cut",
+              "form": "inscription",
+              "words": "NO PICK BELOW THIS LINE. The pale light comes through where we broke the last course, and it is cold enough to split a wet glove. Stuffing the crack does nothing. I will not ask any man to work beside it, and I will not do it myself. H.A.",
+              "note": "H.A. forbade work below a red line in the deep cut, where a cold pale light was coming through."
+            }
+          ],
+          "account": "In the deep cut of the Old Quarry, the workers broke through the last course of stone, and a pale light, cold enough to split a wet glove, began coming through from whatever lies beyond; stuffing the crack did nothing to stop it. Someone signing as H.A., evidently the person in charge of the men, painted a red line across the face and forbade any picking below it, refusing to ask any man to work beside the crack or to do so personally. This single inscription doesn't tell what the light was, who H.A. was beyond those initials, or what came of it afterwards.",
+          "explained": false,
+          "missed": "The reader didn't have that the quarrymen and their households chose to leave together, going over the hills, because they would not work or sleep beside the light."
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-4"
+          ],
+          "found": [
+            {
+              "place": "Old Quarry",
+              "where": "a flat stone by the cottage doorsteps",
+              "note": "A child's scratched drawing shows five households kept awake by rays from a hole in the ground.",
+              "seen": "A child has scratched five houses, each with stick people sitting up in bed, eyes wide open. Long rays reach in at every window from a hole in the ground, and one figure wears all its hats at once."
+            }
+          ],
+          "account": "A single child's drawing is too little to tell what happened or why, but it suggests that something coming out of a hole in the ground, perhaps at the Old Quarry, reached into five households and kept them all awake. The figure wearing all its hats at once may be someone befuddled by sleeplessness or a particular person the child knew by their hats, but nothing else here says who that was or who, if anyone, caused it.",
+          "explained": false,
+          "missed": "The reader didn't have that the quarrymen and their households chose to leave together over the hills, refusing to work or sleep beside the cold pale light let in by the deeper cut."
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-5"
+          ],
+          "found": [
+            {
+              "place": "Old Quarry",
+              "where": "the cracked water trough",
+              "thing": "A smith's bill in a tin sleeve",
+              "looks": "A greasy slip folded into a flat tin sleeve, with a thumbprint in soot and a line drawn firmly under the total.",
+              "form": "ledger",
+              "words": "To H. Arren. Sharpening 34 wedges, 9 picks. Mending 1 kettle. New rim, 2 cart wheels (you say a long road).\nPAID IN FULL.\nYou left two coppers over. I am not climbing up there to return them, so come and get them before Saturday.",
+              "note": "A smith's bill shows H. Arren paid in full and had cart wheels rimmed for a long road before Saturday."
+            }
+          ],
+          "account": "Only one find survives, so the story is thin: H. Arren paid a smith in full for sharpening 34 wedges and 9 picks, mending a kettle and putting new rims on two cart wheels, apparently because a long journey lay ahead. The wedges and picks suggest Arren worked stone, probably at the quarry, and the smith's demand that the two overpaid coppers be collected before Saturday hints that Arren was due to leave by then. The bill alone does not tell why Arren was going or what happened afterwards.",
+          "explained": false,
+          "missed": "The reader didn't have that the quarrymen and their households all left the Old Quarry together because the deeper cut had begun letting in a cold pale light they would not work or sleep beside; they saw only one person, Arren, preparing for a journey for unknown reasons."
+        }
+      ]
+    },
+    {
+      "world": "market-road",
+      "number": 2,
+      "kind": "quarrel",
+      "written": true,
+      "refused": [],
+      "seconds": 47.4,
+      "calls": [
+        {
+          "call": "truth",
+          "answer": {
+            "name": "The two ledges",
+            "truth": "Two brothers, Aubin and Garrett Sayle, who worked the old quarry, fell out when Aubin, as foreman, closed the richer east ledge over a crack in the rock, and Garrett, with a household to feed and no other wage, took his crew to another master at Frost Haven. The ledge stood for years without falling, and neither brother would say the other had been right.",
+            "told": "Aubin Sayle shut the east ledge of the quarry because he feared it would kill someone, and his brother Garrett lost his living by it. Garrett took his family and crew north to cut stone at Frost Haven, and the ledge did not fall as Aubin had said it would. Aubin would not open it and Garrett would not come home, and the two never made it up.",
+            "about": [
+              "location:market-road:old-quarry",
+              "location:market-road:frost-haven"
+            ],
+            "places": [
+              "location:market-road:old-quarry"
+            ]
+          }
+        },
+        {
+          "call": "pieces",
+          "answer": {
+            "pieces": [
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "writing",
+                "where": "the doorpost of the tool shed",
+                "form": "inscription",
+                "words": "AUBIN SAYLE 9 YRS. GARRETT SAYLE 7 YRS HIS BROTHER WHO HELD THE CHISEL WRONG.\n\nBelow, much neater: A. SAYLE MADE FOREMAN.\n\nBelow that, in the first crooked hand grown large: GOD HELP US. HE IS BUYING.",
+                "log": "On the quarry shed doorpost, brothers Aubin and Garrett Sayle cut their names as boys, and later A. Sayle was made foreman."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "writing",
+                "where": "a tarred board at the head of the east path",
+                "form": "notice",
+                "words": "EAST LEDGE SHUT.\nNo man is to cut, wedge, haul or eat his bread under it until I say otherwise.\nThis means the bread too, Perkin.\n— The Foreman",
+                "log": "A board shows the foreman shut the quarry's east ledge to all work."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "writing",
+                "where": "the slate of piece rates by the weigh beam",
+                "form": "ledger",
+                "words": "RATES PER BLOCK\nEast ledge, clean stone: 9d\nWest face, rubble and seconds: 3d\n\nScratched underneath with a nail: Six at my table and no other wage. You try feeding them on threes. G.",
+                "log": "The rate slate shows east ledge stone paid three times the west, and G. had six at his table and no other wage."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "writing",
+                "where": "the chalked wall inside the pay hut",
+                "form": "ledger",
+                "words": "Paid off in full: G. Sayle and the eight men of his gang, gone to cut for another master at Frost Haven.\nReturned: wedges 16, bars 4, sledge 2.\nNot returned: one mallet, ash handle.\n(Let him keep it.)",
+                "log": "The pay wall records G. Sayle and his eight men leaving to cut for another master at Frost Haven."
+              },
+              {
+                "place": "location:market-road:old-quarry",
+                "kind": "spot",
+                "where": "the rock behind the east ledge",
+                "words": "A crack you could put your thumb in runs down behind the ledge, with seventeen dated spring marks scored across it. The two sides of every mark still meet exactly, and the ledge still stands.",
+                "log": "Seventeen years of marks show the crack behind the east ledge never widened, and the ledge has not fallen."
+              }
+            ],
+            "enough": [
+              [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            ],
+            "told": "Aubin Sayle, the quarry foreman, shut the east ledge, where a crack ran down behind the rock. His brother Garrett had six at his table and no other wage, and the stone left to cut paid only a third as much, so he took his gang to another master at Frost Haven. The crack was marked for seventeen springs and never widened, and the ledge still stands.",
+            "tell": {
+              "npc": "npc:bran",
+              "line": "Bran hears it through while wiping the same mug. \"Seventeen springs and it never shifted. And a man with six to feed couldn't wait one. That one I believe, which is more than most get.\"",
+              "memory": "Heard how the Sayle brothers split over the quarry's east ledge, and counted it among the stories he believes."
+            }
+          }
+        },
+        {
+          "call": "grounds",
+          "answer": {
+            "faults": [],
+            "sound": true
+          }
+        },
+        {
+          "call": "reader",
+          "answer": {
+            "happened": "Aubin Sayle, made foreman of the quarry he and his younger brother Garrett had known since boyhood, shut the east ledge, fearing the crack behind it would bring it down on his men. That cut Garrett off from the ninepenny stone and left him threepenny rubble to feed six, so he took his eight men to cut for another master at Frost Haven, and Aubin let him keep the mallet. The ledge never fell: seventeen springs of marks, most likely Aubin's own, show the crack never moved, so his care for his brother's safety seems to have cost him his brother for a danger that never came."
+          }
+        },
+        {
+          "call": "judge",
+          "answer": {
+            "explained": true,
+            "missed": ""
+          }
+        }
+      ],
+      "forged": {
+        "story": {
+          "id": "story:the-two-ledges-4c7152",
+          "name": "The two ledges",
+          "truth": "Two brothers, Aubin and Garrett Sayle, who worked the old quarry, fell out when Aubin, as foreman, closed the richer east ledge over a crack in the rock, and Garrett, with a household to feed and no other wage, took his crew to another master at Frost Haven. The ledge stood for years without falling, and neither brother would say the other had been right.",
+          "about": [
+            "location:market-road:old-quarry",
+            "location:market-road:frost-haven"
+          ],
+          "pieces": [
+            {
+              "id": "piece-1",
+              "sources": [
+                {
+                  "kind": "inscription",
+                  "id": "inscription:the-two-ledges-4c7152:1",
+                  "way": "",
+                  "fact": "",
+                  "line": ""
+                }
+              ],
+              "log": "On the quarry shed doorpost, brothers Aubin and Garrett Sayle cut their names as boys, and later A. Sayle was made foreman.",
+              "line": ""
+            },
+            {
+              "id": "piece-2",
+              "sources": [
+                {
+                  "kind": "inscription",
+                  "id": "inscription:the-two-ledges-4c7152:2",
+                  "way": "",
+                  "fact": "",
+                  "line": ""
+                }
+              ],
+              "log": "A board shows the foreman shut the quarry's east ledge to all work.",
+              "line": ""
+            },
+            {
+              "id": "piece-3",
+              "sources": [
+                {
+                  "kind": "inscription",
+                  "id": "inscription:the-two-ledges-4c7152:3",
+                  "way": "",
+                  "fact": "",
+                  "line": ""
+                }
+              ],
+              "log": "The rate slate shows east ledge stone paid three times the west, and G. had six at his table and no other wage.",
+              "line": ""
+            },
+            {
+              "id": "piece-4",
+              "sources": [
+                {
+                  "kind": "inscription",
+                  "id": "inscription:the-two-ledges-4c7152:4",
+                  "way": "",
+                  "fact": "",
+                  "line": ""
+                }
+              ],
+              "log": "The pay wall records G. Sayle and his eight men leaving to cut for another master at Frost Haven.",
+              "line": ""
+            },
+            {
+              "id": "piece-5",
+              "sources": [
+                {
+                  "kind": "spot",
+                  "id": "spot:the-two-ledges-4c7152:5",
+                  "way": "",
+                  "fact": "",
+                  "line": "A crack you could put your thumb in runs down behind the ledge, with seventeen dated spring marks scored across it. The two sides of every mark still meet exactly, and the ledge still stands."
+                }
+              ],
+              "log": "Seventeen years of marks show the crack behind the east ledge never widened, and the ledge has not fallen.",
+              "line": ""
+            }
+          ],
+          "enough": [
+            [
+              "piece-1",
+              "piece-2",
+              "piece-3",
+              "piece-4",
+              "piece-5"
+            ]
+          ],
+          "told": "Aubin Sayle, the quarry foreman, shut the east ledge, where a crack ran down behind the rock. His brother Garrett had six at his table and no other wage, and the stone left to cut paid only a third as much, so he took his gang to another master at Frost Haven. The crack was marked for seventeen springs and never widened, and the ledge still stands.",
+          "comes_of_it": [
+            {
+              "kind": "tell",
+              "npc": "npc:bran",
+              "entry": "",
+              "fact": "",
+              "thing": "",
+              "name": "",
+              "line": "Bran hears it through while wiping the same mug. \"Seventeen springs and it never shifted. And a man with six to feed couldn't wait one. That one I believe, which is more than most get.\"",
+              "description": "",
+              "memory": "Heard how the Sayle brothers split over the quarry's east ledge, and counted it among the stories he believes.",
+              "regard": 5
+            }
+          ]
+        },
+        "texts": {
+          "text:the-two-ledges-4c7152:1": {
+            "form": "inscription",
+            "text": "AUBIN SAYLE 9 YRS. GARRETT SAYLE 7 YRS HIS BROTHER WHO HELD THE CHISEL WRONG.\n\nBelow, much neater: A. SAYLE MADE FOREMAN.\n\nBelow that, in the first crooked hand grown large: GOD HELP US. HE IS BUYING."
+          },
+          "text:the-two-ledges-4c7152:2": {
+            "form": "notice",
+            "text": "EAST LEDGE SHUT.\nNo man is to cut, wedge, haul or eat his bread under it until I say otherwise.\nThis means the bread too, Perkin.\n— The Foreman"
+          },
+          "text:the-two-ledges-4c7152:3": {
+            "form": "ledger",
+            "text": "RATES PER BLOCK\nEast ledge, clean stone: 9d\nWest face, rubble and seconds: 3d\n\nScratched underneath with a nail: Six at my table and no other wage. You try feeding them on threes. G."
+          },
+          "text:the-two-ledges-4c7152:4": {
+            "form": "ledger",
+            "text": "Paid off in full: G. Sayle and the eight men of his gang, gone to cut for another master at Frost Haven.\nReturned: wedges 16, bars 4, sledge 2.\nNot returned: one mallet, ash handle.\n(Let him keep it.)"
+          }
+        },
+        "place_finds": [
+          {
+            "id": "location:market-road:old-quarry",
+            "spots": [
+              {
+                "id": "spot:the-two-ledges-4c7152:5",
+                "name": "the rock behind the east ledge",
+                "check_difficulty": 10,
+                "things": []
+              }
+            ],
+            "inscriptions": [
+              {
+                "id": "inscription:the-two-ledges-4c7152:1",
+                "name": "the doorpost of the tool shed",
+                "reads": "text:the-two-ledges-4c7152:1"
+              },
+              {
+                "id": "inscription:the-two-ledges-4c7152:2",
+                "name": "a tarred board at the head of the east path",
+                "reads": "text:the-two-ledges-4c7152:2"
+              },
+              {
+                "id": "inscription:the-two-ledges-4c7152:3",
+                "name": "the slate of piece rates by the weigh beam",
+                "reads": "text:the-two-ledges-4c7152:3"
+              },
+              {
+                "id": "inscription:the-two-ledges-4c7152:4",
+                "name": "the chalked wall inside the pay hut",
+                "reads": "text:the-two-ledges-4c7152:4"
+              }
+            ]
+          }
+        ]
+      },
+      "reads": [
+        {
+          "kind": "enough",
+          "pieces": [
+            "piece-1",
+            "piece-2",
+            "piece-3",
+            "piece-4",
+            "piece-5"
+          ],
+          "found": [
+            {
+              "place": "Old Quarry",
+              "where": "the doorpost of the tool shed",
+              "form": "inscription",
+              "words": "AUBIN SAYLE 9 YRS. GARRETT SAYLE 7 YRS HIS BROTHER WHO HELD THE CHISEL WRONG.\n\nBelow, much neater: A. SAYLE MADE FOREMAN.\n\nBelow that, in the first crooked hand grown large: GOD HELP US. HE IS BUYING.",
+              "note": "On the quarry shed doorpost, brothers Aubin and Garrett Sayle cut their names as boys, and later A. Sayle was made foreman."
+            },
+            {
+              "place": "Old Quarry",
+              "where": "a tarred board at the head of the east path",
+              "form": "notice",
+              "words": "EAST LEDGE SHUT.\nNo man is to cut, wedge, haul or eat his bread under it until I say otherwise.\nThis means the bread too, Perkin.\n— The Foreman",
+              "note": "A board shows the foreman shut the quarry's east ledge to all work."
+            },
+            {
+              "place": "Old Quarry",
+              "where": "the slate of piece rates by the weigh beam",
+              "form": "ledger",
+              "words": "RATES PER BLOCK\nEast ledge, clean stone: 9d\nWest face, rubble and seconds: 3d\n\nScratched underneath with a nail: Six at my table and no other wage. You try feeding them on threes. G.",
+              "note": "The rate slate shows east ledge stone paid three times the west, and G. had six at his table and no other wage."
+            },
+            {
+              "place": "Old Quarry",
+              "where": "the chalked wall inside the pay hut",
+              "form": "ledger",
+              "words": "Paid off in full: G. Sayle and the eight men of his gang, gone to cut for another master at Frost Haven.\nReturned: wedges 16, bars 4, sledge 2.\nNot returned: one mallet, ash handle.\n(Let him keep it.)",
+              "note": "The pay wall records G. Sayle and his eight men leaving to cut for another master at Frost Haven."
+            },
+            {
+              "place": "Old Quarry",
+              "where": "the rock behind the east ledge",
+              "note": "Seventeen years of marks show the crack behind the east ledge never widened, and the ledge has not fallen.",
+              "seen": "A crack you could put your thumb in runs down behind the ledge, with seventeen dated spring marks scored across it. The two sides of every mark still meet exactly, and the ledge still stands."
+            }
+          ],
+          "account": "Aubin Sayle, who had cut his name on the shed door as a boy beside his younger brother Garrett, rose to be foreman (Garrett's joke about him buying shows they were still close then) and shut the east ledge to every man because he feared the crack behind it would bring it down. That left Garrett, with six at his table, only the threepenny west-face stone instead of the ninepenny east, so he and the eight men of his gang left to cut for another master at Frost Haven, and Aubin paid them off and quietly let his brother keep the unreturned mallet. The ledge never fell: seventeen spring marks, which I take to be Aubin's, show the crack never moved, so the caution that split the brothers was needless as it turned out, and he seems to have gone on checking it year after year.",
+          "explained": true,
+          "missed": "",
+          "unshown": ""
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-1"
+          ],
+          "found": [
+            {
+              "place": "Old Quarry",
+              "where": "the doorpost of the tool shed",
+              "form": "inscription",
+              "words": "AUBIN SAYLE 9 YRS. GARRETT SAYLE 7 YRS HIS BROTHER WHO HELD THE CHISEL WRONG.\n\nBelow, much neater: A. SAYLE MADE FOREMAN.\n\nBelow that, in the first crooked hand grown large: GOD HELP US. HE IS BUYING.",
+              "note": "On the quarry shed doorpost, brothers Aubin and Garrett Sayle cut their names as boys, and later A. Sayle was made foreman."
+            }
+          ],
+          "account": "Two brothers, Aubin Sayle (9) and Garrett Sayle (7, teased for holding the chisel wrong), carved their names on the quarry tool-shed doorpost, and Aubin later rose to foreman, noted there in a much neater hand. Then Garrett, whose childhood crooked writing reappears grown large, cut \"God help us, he is buying\", which points to his brother, the foreman Aubin, becoming the buyer or owner of something (most likely the quarry itself, though the find doesn't say what), a prospect Garrett greeted with dismay or mock dismay.",
+          "explained": false,
+          "missed": "The reader missed that the brothers fell out because Aubin, as foreman, closed the richer east ledge over a crack, so Garrett, needing wages for his household, took his crew to another master, and neither would ever concede the other was right."
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-2"
+          ],
+          "found": [
+            {
+              "place": "Old Quarry",
+              "where": "a tarred board at the head of the east path",
+              "form": "notice",
+              "words": "EAST LEDGE SHUT.\nNo man is to cut, wedge, haul or eat his bread under it until I say otherwise.\nThis means the bread too, Perkin.\n— The Foreman",
+              "note": "A board shows the foreman shut the quarry's east ledge to all work."
+            }
+          ],
+          "account": "The finds are too few to tell what happened: a single board shows only that the Foreman shut the quarry's east ledge to all work and even to meal breaks until further notice, presumably because he judged it unsafe. The line \"This means the bread too, Perkin\" suggests a man called Perkin was in the habit of eating there, or was likely to take the order as not covering that, but nothing shows whether the ledge ever fell or whether anyone was hurt.",
+          "explained": false,
+          "missed": "The reader never found the heart of it: brothers Aubin and Garrett Sayle fell out because Aubin, as foreman, closed the richer east ledge over a crack, and Garrett, needing the wage for his household, took his crew to another master."
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-3"
+          ],
+          "found": [
+            {
+              "place": "Old Quarry",
+              "where": "the slate of piece rates by the weigh beam",
+              "form": "ledger",
+              "words": "RATES PER BLOCK\nEast ledge, clean stone: 9d\nWest face, rubble and seconds: 3d\n\nScratched underneath with a nail: Six at my table and no other wage. You try feeding them on threes. G.",
+              "note": "The rate slate shows east ledge stone paid three times the west, and G. had six at his table and no other wage."
+            }
+          ],
+          "account": "One slate is too little to tell what finally happened. It points to a quarryman, G., who had six to feed on his wage alone and was protesting, apparently to whoever set the work or the rates, that he couldn't do it on the 3d west-face rubble and seconds when clean east-ledge stone paid 9d. That suggests he had been put, or feared being put, on the poor face, but nothing here shows who did it, why, or what G. did next.",
+          "explained": false,
+          "missed": "The reader didn't have that Aubin, Garrett's brother and foreman, closed the richer east ledge over a crack in the rock, which led Garrett, with a household to feed, to fall out with him and take his crew to another master."
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-4"
+          ],
+          "found": [
+            {
+              "place": "Old Quarry",
+              "where": "the chalked wall inside the pay hut",
+              "form": "ledger",
+              "words": "Paid off in full: G. Sayle and the eight men of his gang, gone to cut for another master at Frost Haven.\nReturned: wedges 16, bars 4, sledge 2.\nNot returned: one mallet, ash handle.\n(Let him keep it.)",
+              "note": "The pay wall records G. Sayle and his eight men leaving to cut for another master at Frost Haven."
+            }
+          ],
+          "account": "A quarry ganger, G. Sayle, and the eight men of his gang were paid off in full and left to cut for another master at Frost Haven. They handed back 16 wedges, 4 bars and 2 sledges, all but one ash-handled mallet, and whoever kept the pay wall let him keep it, apparently as a goodwill parting gesture. This single find doesn't say why they left or what happened to them afterwards.",
+          "explained": false,
+          "missed": "The reader saw that G. Sayle's gang left for another master at Frost Haven, but not that it was because his brother Aubin, the foreman, closed the richer east ledge over a crack, causing a rift between them while Garrett had a household to feed."
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-5"
+          ],
+          "found": [
+            {
+              "place": "Old Quarry",
+              "where": "the rock behind the east ledge",
+              "note": "Seventeen years of marks show the crack behind the east ledge never widened, and the ledge has not fallen.",
+              "seen": "A crack you could put your thumb in runs down behind the ledge, with seventeen dated spring marks scored across it. The two sides of every mark still meet exactly, and the ledge still stands."
+            }
+          ],
+          "account": "Someone, fearing that the east ledge at the Old Quarry would break away along the crack behind it, watched it by scoring a dated mark across the crack each spring for seventeen years. Every mark still meets exactly, so the crack never widened and the ledge still stands: the feared fall did not come. The single find does not say who kept the watch or what first made them worry.",
+          "explained": false,
+          "missed": "The reader didn't have that two brothers fell out when Aubin, as foreman, closed the richer east ledge over the crack and Garrett, needing wages for his household, took his crew to another master, with neither ever conceding the other was right."
+        }
+      ]
+    },
+    {
+      "world": "aurelia",
+      "number": 1,
+      "kind": "left",
+      "written": true,
+      "refused": [],
+      "seconds": 44.7,
+      "calls": [
+        {
+          "call": "truth",
+          "answer": {
+            "name": "The Swept Hearths of Barley End",
+            "truth": "The five households of Barley End, led by the well-digger Hesta Marl, left together after their wells failed for a third summer and deepening them struck only dry stone. They voted to move to river land rather than scatter one by one as hired hands.",
+            "told": "The people of Barley End were not driven out, and no gate took them. Their water gave out, and though Hesta Marl dug as deep as she could, there was none to be had. Rather than be parted, all five households agreed to pack up and go together to land by a river.",
+            "about": [
+              "location:aurelia:starfall-village",
+              "location:aurelia:arrival-grove"
+            ],
+            "places": [
+              "location:aurelia:starfall-village",
+              "location:aurelia:arrival-grove"
+            ]
+          }
+        },
+        {
+          "call": "pieces",
+          "answer": {
+            "pieces": [
+              {
+                "place": "location:aurelia:starfall-village",
+                "kind": "writing",
+                "where": "a slate set in an old forge wall",
+                "form": "ledger",
+                "words": "OWING, BARLEY END WELLS.\nFirst dry summer: 2 picks sharpened. Deepened. Water.\nSecond: 5 picks. Deepened. A bucket by morning.\nThird: 11 picks, 1 snapped. Every well down to dry stone. No water.\nNo charge for the third. Don't argue with me.",
+                "log": "A smith's slate shows Barley End's wells deepened over three dry summers until there was only dry stone."
+              },
+              {
+                "place": "location:aurelia:starfall-village",
+                "kind": "writing",
+                "where": "the lintel of the old bread oven",
+                "form": "inscription",
+                "words": "FIFTH-DAY IS BARLEY END'S.\nFive hearths, one firing: MARL, OAKE, TUNNICK, SALLOW, FENBY.\nHesta Marl, well-digger, says who goes first.\nTunnick's loaves are NOT bigger by accident.",
+                "log": "The bread oven names Barley End's five households, with Hesta Marl the well-digger saying who goes first."
+              },
+              {
+                "place": "location:aurelia:arrival-grove",
+                "kind": "spot",
+                "where": "a flat stone beside the track",
+                "words": "A child has scratched five loaded carts nose to tail, leaving five houses behind. Ahead of them is a wide wavy river with enormous fish, and every person is smiling except one goat.",
+                "log": "A child's scratching shows five households' carts leaving their houses together for a river."
+              },
+              {
+                "place": "location:aurelia:starfall-village",
+                "kind": "thing",
+                "where": "a crock under a loose doorstep",
+                "thing": "a creased hiring handbill",
+                "description": "A printed call for farmhands, greased from passing round a supper table, with careful handwriting across the back.",
+                "form": "notice",
+                "words": "HANDS WANTED. One to a farm. Bed found. No families.\n\n(on the back)\nRead out at Hesta's table. Who will take a place like this and see the others at midwinter, maybe?\nHands raised: none.\nOld Fenby raised one, but it was for the salt.",
+                "log": "At Hesta's table, nobody would accept hired places that meant being parted from the others."
+              }
+            ],
+            "enough": [
+              [
+                1,
+                2,
+                3
+              ]
+            ],
+            "told": "Barley End's five households, Marl, Oake, Tunnick, Sallow and Fenby, lost their water: by the third dry summer every well had been dug down to dry stone. So they loaded their carts, left their houses and went together toward a river. Among them was Hesta Marl, the well-digger, who had the say over their bread oven.",
+            "tell": {}
+          }
+        },
+        {
+          "call": "grounds",
+          "answer": {
+            "faults": [],
+            "sound": true
+          }
+        },
+        {
+          "call": "reader",
+          "answer": {
+            "happened": "Over three dry summers Barley End's wells failed, even though they were deepened each time, until in the third every one was down to dry stone and the smith would take no payment for sharpening the picks. So its five households (Marl, Oake, Tunnick, Sallow and Fenby) loaded their carts and left together for a river with water and fish, very likely with the well-digger Hesta Marl, who already decided who went first at the shared bread oven, having the say in when to give up digging and go."
+          }
+        },
+        {
+          "call": "judge",
+          "answer": {
+            "explained": true,
+            "missed": ""
+          }
+        }
+      ],
+      "forged": {
+        "story": {
+          "id": "story:the-swept-hearths-of-barley-en-03de39",
+          "name": "The Swept Hearths of Barley End",
+          "truth": "The five households of Barley End, led by the well-digger Hesta Marl, left together after their wells failed for a third summer and deepening them struck only dry stone. They voted to move to river land rather than scatter one by one as hired hands.",
+          "about": [
+            "location:aurelia:starfall-village",
+            "location:aurelia:arrival-grove"
+          ],
+          "pieces": [
+            {
+              "id": "piece-1",
+              "sources": [
+                {
+                  "kind": "inscription",
+                  "id": "inscription:the-swept-hearths-of-barley-en-03de39:1",
+                  "way": "",
+                  "fact": "",
+                  "line": ""
+                }
+              ],
+              "log": "A smith's slate shows Barley End's wells deepened over three dry summers until there was only dry stone.",
+              "line": ""
+            },
+            {
+              "id": "piece-2",
+              "sources": [
+                {
+                  "kind": "inscription",
+                  "id": "inscription:the-swept-hearths-of-barley-en-03de39:2",
+                  "way": "",
+                  "fact": "",
+                  "line": ""
+                }
+              ],
+              "log": "The bread oven names Barley End's five households, with Hesta Marl the well-digger saying who goes first.",
+              "line": ""
+            },
+            {
+              "id": "piece-3",
+              "sources": [
+                {
+                  "kind": "spot",
+                  "id": "spot:the-swept-hearths-of-barley-en-03de39:3",
+                  "way": "",
+                  "fact": "",
+                  "line": "A child has scratched five loaded carts nose to tail, leaving five houses behind. Ahead of them is a wide wavy river with enormous fish, and every person is smiling except one goat."
+                }
+              ],
+              "log": "A child's scratching shows five households' carts leaving their houses together for a river.",
+              "line": ""
+            },
+            {
+              "id": "piece-4",
+              "sources": [
+                {
+                  "kind": "thing",
+                  "id": "thing:the-swept-hearths-of-barley-en-03de39:4",
+                  "way": "",
+                  "fact": "",
+                  "line": ""
+                }
+              ],
+              "log": "At Hesta's table, nobody would accept hired places that meant being parted from the others.",
+              "line": ""
+            }
+          ],
+          "enough": [
+            [
+              "piece-1",
+              "piece-2",
+              "piece-3"
+            ]
+          ],
+          "told": "Barley End's five households, Marl, Oake, Tunnick, Sallow and Fenby, lost their water: by the third dry summer every well had been dug down to dry stone. So they loaded their carts, left their houses and went together toward a river. Among them was Hesta Marl, the well-digger, who had the say over their bread oven.",
+          "comes_of_it": []
+        },
+        "texts": {
+          "text:the-swept-hearths-of-barley-en-03de39:1": {
+            "form": "ledger",
+            "text": "OWING, BARLEY END WELLS.\nFirst dry summer: 2 picks sharpened. Deepened. Water.\nSecond: 5 picks. Deepened. A bucket by morning.\nThird: 11 picks, 1 snapped. Every well down to dry stone. No water.\nNo charge for the third. Don't argue with me."
+          },
+          "text:the-swept-hearths-of-barley-en-03de39:2": {
+            "form": "inscription",
+            "text": "FIFTH-DAY IS BARLEY END'S.\nFive hearths, one firing: MARL, OAKE, TUNNICK, SALLOW, FENBY.\nHesta Marl, well-digger, says who goes first.\nTunnick's loaves are NOT bigger by accident."
+          },
+          "text:the-swept-hearths-of-barley-en-03de39:4": {
+            "form": "notice",
+            "text": "HANDS WANTED. One to a farm. Bed found. No families.\n\n(on the back)\nRead out at Hesta's table. Who will take a place like this and see the others at midwinter, maybe?\nHands raised: none.\nOld Fenby raised one, but it was for the salt."
+          }
+        },
+        "place_finds": [
+          {
+            "id": "location:aurelia:starfall-village",
+            "spots": [
+              {
+                "id": "spot:the-swept-hearths-of-barley-en-03de39:4",
+                "name": "a crock under a loose doorstep",
+                "check_difficulty": 13,
+                "things": [
+                  {
+                    "id": "item:the-swept-hearths-of-barley-en-03de39:4",
+                    "name": "a creased hiring handbill",
+                    "description": "A printed call for farmhands, greased from passing round a supper table, with careful handwriting across the back.",
+                    "reads": "text:the-swept-hearths-of-barley-en-03de39:4"
+                  }
+                ]
+              }
+            ],
+            "inscriptions": [
+              {
+                "id": "inscription:the-swept-hearths-of-barley-en-03de39:1",
+                "name": "a slate set in an old forge wall",
+                "reads": "text:the-swept-hearths-of-barley-en-03de39:1"
+              },
+              {
+                "id": "inscription:the-swept-hearths-of-barley-en-03de39:2",
+                "name": "the lintel of the old bread oven",
+                "reads": "text:the-swept-hearths-of-barley-en-03de39:2"
+              }
+            ]
+          },
+          {
+            "id": "location:aurelia:arrival-grove",
+            "spots": [
+              {
+                "id": "spot:the-swept-hearths-of-barley-en-03de39:3",
+                "name": "a flat stone beside the track",
+                "check_difficulty": 10,
+                "things": []
+              }
+            ],
+            "inscriptions": []
+          }
+        ]
+      },
+      "reads": [
+        {
+          "kind": "enough",
+          "pieces": [
+            "piece-1",
+            "piece-2",
+            "piece-3"
+          ],
+          "found": [
+            {
+              "place": "Starfall Village",
+              "where": "a slate set in an old forge wall",
+              "form": "ledger",
+              "words": "OWING, BARLEY END WELLS.\nFirst dry summer: 2 picks sharpened. Deepened. Water.\nSecond: 5 picks. Deepened. A bucket by morning.\nThird: 11 picks, 1 snapped. Every well down to dry stone. No water.\nNo charge for the third. Don't argue with me.",
+              "note": "A smith's slate shows Barley End's wells deepened over three dry summers until there was only dry stone."
+            },
+            {
+              "place": "Starfall Village",
+              "where": "the lintel of the old bread oven",
+              "form": "inscription",
+              "words": "FIFTH-DAY IS BARLEY END'S.\nFive hearths, one firing: MARL, OAKE, TUNNICK, SALLOW, FENBY.\nHesta Marl, well-digger, says who goes first.\nTunnick's loaves are NOT bigger by accident.",
+              "note": "The bread oven names Barley End's five households, with Hesta Marl the well-digger saying who goes first."
+            },
+            {
+              "place": "Starfall Grove",
+              "where": "a flat stone beside the track",
+              "note": "A child's scratching shows five households' carts leaving their houses together for a river.",
+              "seen": "A child has scratched five loaded carts nose to tail, leaving five houses behind. Ahead of them is a wide wavy river with enormous fish, and every person is smiling except one goat."
+            }
+          ],
+          "account": "Over three dry summers the five households of Barley End (Marl, Oake, Tunnick, Sallow and Fenby) had their wells deepened again and again, until by the third summer every one was down to dry stone and the smith would not even charge for the work. So they loaded their carts and left together, apparently for a wide river with plenty of fish, probably with Hesta Marl, the well-digger who had the say over who went first, leading or ordering the move, though no find says so outright.",
+          "explained": true,
+          "missed": "",
+          "unshown": ""
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-1"
+          ],
+          "found": [
+            {
+              "place": "Starfall Village",
+              "where": "a slate set in an old forge wall",
+              "form": "ledger",
+              "words": "OWING, BARLEY END WELLS.\nFirst dry summer: 2 picks sharpened. Deepened. Water.\nSecond: 5 picks. Deepened. A bucket by morning.\nThird: 11 picks, 1 snapped. Every well down to dry stone. No water.\nNo charge for the third. Don't argue with me.",
+              "note": "A smith's slate shows Barley End's wells deepened over three dry summers until there was only dry stone."
+            }
+          ],
+          "account": "Over three dry summers the people of Barley End kept deepening their wells: the first two times they got water, though by the second only a bucket by morning, and the third time every well went down to dry stone despite hard digging that wore out eleven picks and snapped one. The smith who sharpened their picks charged nothing for that last round and would hear no argument, apparently out of sympathy for neighbours whose work had brought them no water. This one slate doesn't say what became of Barley End or its people afterwards.",
+          "explained": false,
+          "missed": "The reader didn't have the central act: after the wells went dry for good, the households of Barley End voted to leave together for river land rather than scatter as hired hands."
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-2"
+          ],
+          "found": [
+            {
+              "place": "Starfall Village",
+              "where": "the lintel of the old bread oven",
+              "form": "inscription",
+              "words": "FIFTH-DAY IS BARLEY END'S.\nFive hearths, one firing: MARL, OAKE, TUNNICK, SALLOW, FENBY.\nHesta Marl, well-digger, says who goes first.\nTunnick's loaves are NOT bigger by accident.",
+              "note": "The bread oven names Barley End's five households, with Hesta Marl the well-digger saying who goes first."
+            }
+          ],
+          "account": "This one find is too little to tell what happened long ago. It shows only that the five households of Barley End (Marl, Oake, Tunnick, Sallow and Fenby) shared a single oven firing on fifth-day, that Hesta Marl the well-digger decided who went first, and that someone teased or grumbled that Tunnick's loaves were bigger on purpose.",
+          "explained": false,
+          "missed": "The reader didn't have that the five households, led by Hesta Marl, voted to leave together for river land because their wells had failed for a third summer and deepening them struck only dry stone."
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-3"
+          ],
+          "found": [
+            {
+              "place": "Starfall Grove",
+              "where": "a flat stone beside the track",
+              "note": "A child's scratching shows five households' carts leaving their houses together for a river.",
+              "seen": "A child has scratched five loaded carts nose to tail, leaving five houses behind. Ahead of them is a wide wavy river with enormous fish, and every person is smiling except one goat."
+            }
+          ],
+          "account": "Long ago, five households seem to have left their homes together, their loaded carts travelling in a line toward a wide river full of enormous fish, and a child scratched the scene on a flat stone beside the track. The child drew everyone smiling but one goat, so it was apparently a hopeful move, perhaps toward better food from that river, though this single drawing can't tell who the households were, why they left, or whether they arrived.",
+          "explained": false,
+          "missed": "The reader didn't have why the five households left: their wells had failed for a third summer and deepening them struck only dry stone, whereas the account only guesses at better food from the river and says the reason can't be told."
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-4"
+          ],
+          "found": [
+            {
+              "place": "Starfall Village",
+              "where": "a crock under a loose doorstep",
+              "thing": "a creased hiring handbill",
+              "looks": "A printed call for farmhands, greased from passing round a supper table, with careful handwriting across the back.",
+              "form": "notice",
+              "words": "HANDS WANTED. One to a farm. Bed found. No families.\n\n(on the back)\nRead out at Hesta's table. Who will take a place like this and see the others at midwinter, maybe?\nHands raised: none.\nOld Fenby raised one, but it was for the salt.",
+              "note": "At Hesta's table, nobody would accept hired places that meant being parted from the others."
+            }
+          ],
+          "account": "Someone offered farm work at Hesta's table, one hand to a farm with a bed but no families, and nobody there would take it, apparently because it meant splitting up and perhaps only seeing one another at midwinter. Old Fenby's raised hand was only him asking for the salt, so it seems the people around that table chose to stay together, though this one handbill doesn't say what became of them afterwards.",
+          "explained": false,
+          "missed": "The reader didn't have that the households' wells had failed for a third summer and that they therefore left Barley End together for river land, knowing only that they turned down work that would split them up."
+        }
+      ]
+    },
+    {
+      "world": "aurelia",
+      "number": 2,
+      "kind": "wrong",
+      "written": true,
+      "refused": [],
+      "seconds": 59.0,
+      "calls": [
+        {
+          "call": "truth",
+          "answer": {
+            "name": "Fourth Night on the Tally",
+            "truth": "In a frost spring long ago, Garrow Penn of Starfall Village took the good aether shard from the street's shared seedbed lamp, put a spent one in its place and sold the good one to buy himself a fine pair of boots. The lamp died on the next night, which was the widow Ansa Reed's turn, and the neighbours blamed her for it while Garrow said nothing.",
+            "told": "The people of one street in Starfall Village shared a single lamp to keep frost off their seedlings. Garrow Penn secretly traded its good shard for a dead one and sold the good one to buy boots. The lamp failed on Ansa Reed's night, her neighbours believed she had ruined it, and Garrow let them believe it.",
+            "about": [
+              "location:aurelia:starfall-village",
+              "location:aurelia:wayfarer-guild"
+            ],
+            "places": [
+              "location:aurelia:starfall-village",
+              "location:aurelia:wayfarer-guild"
+            ]
+          }
+        },
+        {
+          "call": "pieces",
+          "answer": {
+            "pieces": [
+              {
+                "place": "location:aurelia:starfall-village",
+                "kind": "writing",
+                "where": "the notched post at the head of the seedbeds",
+                "form": "notice",
+                "words": "SEEDBED LAMP. One night each. Keep it lit or the frost has us all.\n1st Dunn. 2nd Marl. 3rd Penn. 4th Reed.\nBelow, cut deeper: LAMP DARK 4th NIGHT OF FROSTWANE. Beans lost, the whole street's. Widow Reed to have no more turns. Agreed: Dunn, Marl, Penn.\nMuch lower, small: I did sit up. A.R.",
+                "log": "The street's seedbed lamp went dark on Widow Reed's fourth night of Frostwane, and Dunn, Marl and Penn agreed she should have no more turns."
+              },
+              {
+                "place": "location:aurelia:starfall-village",
+                "kind": "spot",
+                "where": "a rusted lamp hanging in an old seed shed",
+                "words": "The bronze claws were made to grip a shard as long as your thumb. In them sits a grey, burnt-out chip, far too small, wedged tight with a neatly folded twist of cloth so that it won't rattle.",
+                "log": "The old seedbed lamp holds a dead shard too small for its claws, carefully wedged to sit there."
+              },
+              {
+                "place": "location:aurelia:wayfarer-guild",
+                "kind": "writing",
+                "where": "the flaking wall behind the old trade counter",
+                "form": "ledger",
+                "words": "BOUGHT, Frostwane 4th\nRope, 2 coils, from a tinker. 1 mark.\nAether shard, bright, thumb-long, from G. Penn. 9 marks.\nSame G. Penn asks have we a dead one going spare. Gave him a grey chip from the sweepings, no charge. People will collect anything.",
+                "log": "On Frostwane 4th, G. Penn sold the Guild a bright thumb-long shard for 9 marks and asked for a dead chip as well."
+              },
+              {
+                "place": "location:aurelia:starfall-village",
+                "kind": "writing",
+                "where": "the inside of a cobbler's old shutter",
+                "form": "ledger",
+                "words": "ORDERS\nMarl child, clogs, patched again. 1 mark.\nG. PENN. Tall boots, red calf, brass eyes, a heel that SOUNDS. 9 marks. He has been in five times to stroke the leather. Told him no coin, no boots.\nFrostwane 4th: PAID, all nine. Wore them out the door into the mud.",
+                "log": "G. Penn longed for red calf boots with a heel that sounds, and paid all 9 marks for them on Frostwane 4th."
+              }
+            ],
+            "enough": [
+              [
+                1,
+                2,
+                3,
+                4
+              ]
+            ],
+            "told": "A street in Starfall Village took turns minding one seedbed lamp to keep off the frost. Garrow Penn's good shard sale and dead chip show the rest: he swapped the lamp's shard for a spent one and sold the good one for nine marks, to buy red calf boots. The lamp went dark on Widow Reed's night, and she was blamed and lost her turns. Penn said nothing and agreed to her punishment.",
+            "tell": {
+              "npc": "npc:hollis-brask",
+              "line": "Hollis sets down his tongs and is quiet a while. \"I buy every shard that comes through my door and ask what it fetched, never what it came out of.\" He grunts. \"Might start asking.\"",
+              "memory": "Heard how a lamp shard sold for boots left a widow blamed; thinking about asking where shards come from."
+            }
+          }
+        },
+        {
+          "call": "pieces",
+          "told": "It does not hold yet: story:fourth-night-on-the-tally-c1124e: told names Garrow, which piece-1, piece-2, piece-3, piece-4 never show: show it in one of them, or tell it without the name. Answer the whole corrected JSON object, naming only ids you were shown.",
+          "answer": {
+            "pieces": [
+              {
+                "place": "location:aurelia:starfall-village",
+                "kind": "writing",
+                "where": "the notched post at the head of the seedbeds",
+                "form": "notice",
+                "words": "SEEDBED LAMP. One night each. Keep it lit or the frost has us all.\n1st Dunn. 2nd Marl. 3rd Penn. 4th Reed.\nBelow, cut deeper: LAMP DARK 4th NIGHT OF FROSTWANE. Beans lost, the whole street's. Widow Reed to have no more turns. Agreed: Dunn, Marl, Penn.\nMuch lower, small: I did sit up. A.R.",
+                "log": "The street's seedbed lamp went dark on Widow Reed's fourth night of Frostwane, and Dunn, Marl and Penn agreed she should have no more turns."
+              },
+              {
+                "place": "location:aurelia:starfall-village",
+                "kind": "spot",
+                "where": "a rusted lamp hanging in an old seed shed",
+                "words": "The bronze claws were made to grip a shard as long as your thumb. In them sits a grey, burnt-out chip, far too small, wedged tight with a neatly folded twist of cloth so that it won't rattle.",
+                "log": "The old seedbed lamp holds a dead shard too small for its claws, carefully wedged to sit there."
+              },
+              {
+                "place": "location:aurelia:wayfarer-guild",
+                "kind": "writing",
+                "where": "the flaking wall behind the old trade counter",
+                "form": "ledger",
+                "words": "BOUGHT, Frostwane 4th\nRope, 2 coils, from a tinker. 1 mark.\nAether shard, bright, thumb-long, from Garrow Penn. 9 marks.\nSame Penn asks have we a dead one going spare. Gave him a grey chip from the sweepings, no charge. People will collect anything.",
+                "log": "On Frostwane 4th, Garrow Penn sold the Guild a bright thumb-long shard for 9 marks and asked for a dead chip as well."
+              },
+              {
+                "place": "location:aurelia:starfall-village",
+                "kind": "writing",
+                "where": "the inside of a cobbler's old shutter",
+                "form": "ledger",
+                "words": "ORDERS\nMarl child, clogs, patched again. 1 mark.\nG. PENN. Tall boots, red calf, brass eyes, a heel that SOUNDS. 9 marks. He has been in five times to stroke the leather. Told him no coin, no boots.\nFrostwane 4th: PAID, all nine. Wore them out the door into the mud.",
+                "log": "G. Penn longed for red calf boots with a heel that sounds, and paid all 9 marks for them on Frostwane 4th."
+              }
+            ],
+            "enough": [
+              [
+                1,
+                2,
+                3,
+                4
+              ]
+            ],
+            "told": "A street in Starfall Village took turns minding one seedbed lamp to keep off the frost. Garrow Penn swapped its good shard for a dead chip and sold the good one for nine marks, to buy red calf boots. The lamp went dark on Widow Reed's night, and she was blamed and lost her turns. Penn said nothing and agreed to her punishment.",
+            "tell": {
+              "npc": "npc:hollis-brask",
+              "line": "Hollis sets down his tongs and is quiet a while. \"I buy every shard that comes through my door and ask what it fetched, never what it came out of.\" He grunts. \"Might start asking.\"",
+              "memory": "Heard how a lamp shard sold for boots left a widow blamed; thinking about asking where shards come from."
+            }
+          }
+        },
+        {
+          "call": "grounds",
+          "answer": {
+            "faults": [],
+            "sound": true
+          }
+        },
+        {
+          "call": "reader",
+          "answer": {
+            "happened": "Garrow Penn sold the street's bright, thumb-long lamp shard to the Wayfarers' Guild on Frostwane 4th for 9 marks to buy the red calf boots he had long craved, and wedged a free dead chip from the Guild's sweepings into the seedbed lamp so the loss wouldn't show. The lamp went dark that night, on Widow Reed's turn, and the whole street's beans were lost. She had sat up as she was meant to, but was blamed and barred from further turns by Dunn, Marl and Penn himself."
+          }
+        },
+        {
+          "call": "judge",
+          "answer": {
+            "explained": true,
+            "missed": ""
+          }
+        }
+      ],
+      "forged": {
+        "story": {
+          "id": "story:fourth-night-on-the-tally-c1124e",
+          "name": "Fourth Night on the Tally",
+          "truth": "In a frost spring long ago, Garrow Penn of Starfall Village took the good aether shard from the street's shared seedbed lamp, put a spent one in its place and sold the good one to buy himself a fine pair of boots. The lamp died on the next night, which was the widow Ansa Reed's turn, and the neighbours blamed her for it while Garrow said nothing.",
+          "about": [
+            "location:aurelia:starfall-village",
+            "location:aurelia:wayfarer-guild"
+          ],
+          "pieces": [
+            {
+              "id": "piece-1",
+              "sources": [
+                {
+                  "kind": "inscription",
+                  "id": "inscription:fourth-night-on-the-tally-c1124e:1",
+                  "way": "",
+                  "fact": "",
+                  "line": ""
+                }
+              ],
+              "log": "The street's seedbed lamp went dark on Widow Reed's fourth night of Frostwane, and Dunn, Marl and Penn agreed she should have no more turns.",
+              "line": ""
+            },
+            {
+              "id": "piece-2",
+              "sources": [
+                {
+                  "kind": "spot",
+                  "id": "spot:fourth-night-on-the-tally-c1124e:2",
+                  "way": "",
+                  "fact": "",
+                  "line": "The bronze claws were made to grip a shard as long as your thumb. In them sits a grey, burnt-out chip, far too small, wedged tight with a neatly folded twist of cloth so that it won't rattle."
+                }
+              ],
+              "log": "The old seedbed lamp holds a dead shard too small for its claws, carefully wedged to sit there.",
+              "line": ""
+            },
+            {
+              "id": "piece-3",
+              "sources": [
+                {
+                  "kind": "inscription",
+                  "id": "inscription:fourth-night-on-the-tally-c1124e:3",
+                  "way": "",
+                  "fact": "",
+                  "line": ""
+                }
+              ],
+              "log": "On Frostwane 4th, Garrow Penn sold the Guild a bright thumb-long shard for 9 marks and asked for a dead chip as well.",
+              "line": ""
+            },
+            {
+              "id": "piece-4",
+              "sources": [
+                {
+                  "kind": "inscription",
+                  "id": "inscription:fourth-night-on-the-tally-c1124e:4",
+                  "way": "",
+                  "fact": "",
+                  "line": ""
+                }
+              ],
+              "log": "G. Penn longed for red calf boots with a heel that sounds, and paid all 9 marks for them on Frostwane 4th.",
+              "line": ""
+            }
+          ],
+          "enough": [
+            [
+              "piece-1",
+              "piece-2",
+              "piece-3",
+              "piece-4"
+            ]
+          ],
+          "told": "A street in Starfall Village took turns minding one seedbed lamp to keep off the frost. Garrow Penn swapped its good shard for a dead chip and sold the good one for nine marks, to buy red calf boots. The lamp went dark on Widow Reed's night, and she was blamed and lost her turns. Penn said nothing and agreed to her punishment.",
+          "comes_of_it": [
+            {
+              "kind": "tell",
+              "npc": "npc:hollis-brask",
+              "entry": "",
+              "fact": "",
+              "thing": "",
+              "name": "",
+              "line": "Hollis sets down his tongs and is quiet a while. \"I buy every shard that comes through my door and ask what it fetched, never what it came out of.\" He grunts. \"Might start asking.\"",
+              "description": "",
+              "memory": "Heard how a lamp shard sold for boots left a widow blamed; thinking about asking where shards come from.",
+              "regard": 5
+            }
+          ]
+        },
+        "texts": {
+          "text:fourth-night-on-the-tally-c1124e:1": {
+            "form": "notice",
+            "text": "SEEDBED LAMP. One night each. Keep it lit or the frost has us all.\n1st Dunn. 2nd Marl. 3rd Penn. 4th Reed.\nBelow, cut deeper: LAMP DARK 4th NIGHT OF FROSTWANE. Beans lost, the whole street's. Widow Reed to have no more turns. Agreed: Dunn, Marl, Penn.\nMuch lower, small: I did sit up. A.R."
+          },
+          "text:fourth-night-on-the-tally-c1124e:3": {
+            "form": "ledger",
+            "text": "BOUGHT, Frostwane 4th\nRope, 2 coils, from a tinker. 1 mark.\nAether shard, bright, thumb-long, from Garrow Penn. 9 marks.\nSame Penn asks have we a dead one going spare. Gave him a grey chip from the sweepings, no charge. People will collect anything."
+          },
+          "text:fourth-night-on-the-tally-c1124e:4": {
+            "form": "ledger",
+            "text": "ORDERS\nMarl child, clogs, patched again. 1 mark.\nG. PENN. Tall boots, red calf, brass eyes, a heel that SOUNDS. 9 marks. He has been in five times to stroke the leather. Told him no coin, no boots.\nFrostwane 4th: PAID, all nine. Wore them out the door into the mud."
+          }
+        },
+        "place_finds": [
+          {
+            "id": "location:aurelia:starfall-village",
+            "spots": [
+              {
+                "id": "spot:fourth-night-on-the-tally-c1124e:2",
+                "name": "a rusted lamp hanging in an old seed shed",
+                "check_difficulty": 10,
+                "things": []
+              }
+            ],
+            "inscriptions": [
+              {
+                "id": "inscription:fourth-night-on-the-tally-c1124e:1",
+                "name": "the notched post at the head of the seedbeds",
+                "reads": "text:fourth-night-on-the-tally-c1124e:1"
+              },
+              {
+                "id": "inscription:fourth-night-on-the-tally-c1124e:4",
+                "name": "the inside of a cobbler's old shutter",
+                "reads": "text:fourth-night-on-the-tally-c1124e:4"
+              }
+            ]
+          },
+          {
+            "id": "location:aurelia:wayfarer-guild",
+            "spots": [],
+            "inscriptions": [
+              {
+                "id": "inscription:fourth-night-on-the-tally-c1124e:3",
+                "name": "the flaking wall behind the old trade counter",
+                "reads": "text:fourth-night-on-the-tally-c1124e:3"
+              }
+            ]
+          }
+        ]
+      },
+      "reads": [
+        {
+          "kind": "enough",
+          "pieces": [
+            "piece-1",
+            "piece-2",
+            "piece-3",
+            "piece-4"
+          ],
+          "found": [
+            {
+              "place": "Starfall Village",
+              "where": "the notched post at the head of the seedbeds",
+              "form": "notice",
+              "words": "SEEDBED LAMP. One night each. Keep it lit or the frost has us all.\n1st Dunn. 2nd Marl. 3rd Penn. 4th Reed.\nBelow, cut deeper: LAMP DARK 4th NIGHT OF FROSTWANE. Beans lost, the whole street's. Widow Reed to have no more turns. Agreed: Dunn, Marl, Penn.\nMuch lower, small: I did sit up. A.R.",
+              "note": "The street's seedbed lamp went dark on Widow Reed's fourth night of Frostwane, and Dunn, Marl and Penn agreed she should have no more turns."
+            },
+            {
+              "place": "Starfall Village",
+              "where": "a rusted lamp hanging in an old seed shed",
+              "note": "The old seedbed lamp holds a dead shard too small for its claws, carefully wedged to sit there.",
+              "seen": "The bronze claws were made to grip a shard as long as your thumb. In them sits a grey, burnt-out chip, far too small, wedged tight with a neatly folded twist of cloth so that it won't rattle."
+            },
+            {
+              "place": "Wayfarers' Guild",
+              "where": "the flaking wall behind the old trade counter",
+              "form": "ledger",
+              "words": "BOUGHT, Frostwane 4th\nRope, 2 coils, from a tinker. 1 mark.\nAether shard, bright, thumb-long, from Garrow Penn. 9 marks.\nSame Penn asks have we a dead one going spare. Gave him a grey chip from the sweepings, no charge. People will collect anything.",
+              "note": "On Frostwane 4th, Garrow Penn sold the Guild a bright thumb-long shard for 9 marks and asked for a dead chip as well."
+            },
+            {
+              "place": "Starfall Village",
+              "where": "the inside of a cobbler's old shutter",
+              "form": "ledger",
+              "words": "ORDERS\nMarl child, clogs, patched again. 1 mark.\nG. PENN. Tall boots, red calf, brass eyes, a heel that SOUNDS. 9 marks. He has been in five times to stroke the leather. Told him no coin, no boots.\nFrostwane 4th: PAID, all nine. Wore them out the door into the mud.",
+              "note": "G. Penn longed for red calf boots with a heel that sounds, and paid all 9 marks for them on Frostwane 4th."
+            }
+          ],
+          "account": "Garrow Penn, who had been longing for a pair of red calf boots with a sounding heel, took the bright thumb-long shard out of the street's seedbed lamp, sold it to the Wayfarers' Guild for 9 marks on Frostwane 4th, and spent all nine on the boots that same day. He wedged a dead grey chip, which the Guild had given him free, into the claws so the theft wouldn't show, and the lamp went dark on Widow Reed's night, the 4th, so the frost took the beans. She had sat up as she said, but was blamed and struck from the turns with Penn himself among those agreeing to it.",
+          "explained": true,
+          "missed": "",
+          "unshown": ""
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-1"
+          ],
+          "found": [
+            {
+              "place": "Starfall Village",
+              "where": "the notched post at the head of the seedbeds",
+              "form": "notice",
+              "words": "SEEDBED LAMP. One night each. Keep it lit or the frost has us all.\n1st Dunn. 2nd Marl. 3rd Penn. 4th Reed.\nBelow, cut deeper: LAMP DARK 4th NIGHT OF FROSTWANE. Beans lost, the whole street's. Widow Reed to have no more turns. Agreed: Dunn, Marl, Penn.\nMuch lower, small: I did sit up. A.R.",
+              "note": "The street's seedbed lamp went dark on Widow Reed's fourth night of Frostwane, and Dunn, Marl and Penn agreed she should have no more turns."
+            }
+          ],
+          "account": "Long ago in Starfall Village, the shared seedbed lamp, which Dunn, Marl, Penn and Reed took turns keeping lit against the frost, went dark on the fourth night of Frostwane, Widow Reed's turn, and the whole street lost its beans. Dunn, Marl and Penn blamed her and agreed she should have no more turns. Much lower, A.R., who by the initial and name is surely Widow Reed herself, left a small protest that she did sit up, so she says she kept her watch and was wrongly blamed, though this post alone does not show why the lamp went out.",
+          "explained": false,
+          "missed": "The reader never found that Garrow Penn swapped the lamp's good aether shard for a spent one and sold it to buy boots, which made the lamp die on Widow Reed's turn while he let her take the blame."
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-2"
+          ],
+          "found": [
+            {
+              "place": "Starfall Village",
+              "where": "a rusted lamp hanging in an old seed shed",
+              "note": "The old seedbed lamp holds a dead shard too small for its claws, carefully wedged to sit there.",
+              "seen": "The bronze claws were made to grip a shard as long as your thumb. In them sits a grey, burnt-out chip, far too small, wedged tight with a neatly folded twist of cloth so that it won't rattle."
+            }
+          ],
+          "account": "One find is too little to say who did this or why. The lamp was made for a thumb-long shard, but someone set a much smaller, burnt-out chip in its claws and carefully packed it with folded cloth so it wouldn't rattle, which suggests the proper shard was removed or lost and this one was put in its place on purpose. It may have been meant to make the seedbed lamp look as if it still held its shard, or simply to keep a spent remnant safe, but nothing here settles which.",
+          "explained": false,
+          "missed": "The reader didn't have that Garrow Penn took the good shard from the shared seedbed lamp and sold it to buy himself boots, leaving the widow Ansa Reed to be blamed when the lamp died; they only suspected a deliberate swap, with no culprit or motive."
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-3"
+          ],
+          "found": [
+            {
+              "place": "Wayfarers' Guild",
+              "where": "the flaking wall behind the old trade counter",
+              "form": "ledger",
+              "words": "BOUGHT, Frostwane 4th\nRope, 2 coils, from a tinker. 1 mark.\nAether shard, bright, thumb-long, from Garrow Penn. 9 marks.\nSame Penn asks have we a dead one going spare. Gave him a grey chip from the sweepings, no charge. People will collect anything.",
+              "note": "On Frostwane 4th, Garrow Penn sold the Guild a bright thumb-long shard for 9 marks and asked for a dead chip as well."
+            }
+          ],
+          "account": "There is too little here to tell what happened: a single ledger entry shows that on 4th Frostwane the Wayfarers' Guild bought a bright, thumb-long aether shard from Garrow Penn for 9 marks, and gave him a grey, dead chip from the sweepings for free when he asked for one. The clerk thought it only a collector's whim; one might suspect Penn wanted the dud to pass off or swap for a live shard, but nothing found shows that he did, or why.",
+          "explained": false,
+          "missed": "The reader didn't establish that Garrow Penn swapped the good shard in the street's shared seedbed lamp for a spent one to sell it for boots, leaving the widow Ansa Reed blamed when the lamp died while he stayed silent."
+        },
+        {
+          "kind": "one",
+          "pieces": [
+            "piece-4"
+          ],
+          "found": [
+            {
+              "place": "Starfall Village",
+              "where": "the inside of a cobbler's old shutter",
+              "form": "ledger",
+              "words": "ORDERS\nMarl child, clogs, patched again. 1 mark.\nG. PENN. Tall boots, red calf, brass eyes, a heel that SOUNDS. 9 marks. He has been in five times to stroke the leather. Told him no coin, no boots.\nFrostwane 4th: PAID, all nine. Wore them out the door into the mud.",
+              "note": "G. Penn longed for red calf boots with a heel that sounds, and paid all 9 marks for them on Frostwane 4th."
+            }
+          ],
+          "account": "In Starfall Village, someone signing as G. Penn, who had come in five times to stroke the red calf leather of a pair of tall boots with brass eyes and a heel that sounds, paid the cobbler all 9 marks on Frostwane 4th and wore them straight out the door into the mud, apparently because Penn longed for them so much. This single ledger page shows no more than that purchase, so it is too little to tell what else may have happened there or what came of it.",
+          "explained": false,
+          "missed": "The reader saw only Penn buying boots, not that Garrow Penn paid for them by secretly swapping the good aether shard in the street's shared seedbed lamp for a spent one and selling it, so that the lamp died on widow Ansa Reed's night and she was blamed while he stayed silent."
+        }
+      ]
+    }
+  ]
+}

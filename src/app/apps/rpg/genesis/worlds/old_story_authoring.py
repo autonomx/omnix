@@ -15,7 +15,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from .contracts import WorldRevisionDocument
 from .forged_old_stories import FORGED_KEY, forged_stories, with_forged
 from .old_story_drafting import draft_old_stories
-from .old_story_prompts import Ask, OldStoryUnavailable
+from .old_story_prompts import KINDS, Ask, OldStoryUnavailable
 from .play_section_publication import authored_play_sections
 from .progression_authoring import TreeWorldNotFound, _inputs, _write_metadata
 from .world_play_sections import with_play_sections
@@ -26,6 +26,11 @@ _LOGGER = logging.getLogger(__name__)
 
 def _state(world: Mapping[str, Any]) -> dict[str, Any]:
     return _d(_d(world.get("metadata")).get(FORGED_KEY))
+
+
+def _kinds(world: Mapping[str, Any]) -> list[str]:
+    """The kinds of story World Forge was asked for in this world already."""
+    return [kind for kind in _l(_state(world).get("kinds")) if isinstance(kind, str) and kind in KINDS]
 
 
 def old_stories_attempted(world: Mapping[str, Any]) -> bool:
@@ -75,7 +80,7 @@ def make_next_old_story(world_id: str, *, ask: Ask | None = None, database: Any 
         revision = WorldRevisionDocument.model_validate(document)
         for forged in forged_stories(world):  # the next one is written knowing of them
             revision = revision.model_copy(update={"canon": with_forged(revision.canon, forged)})
-        made = draft_old_stories(revision, world, count=1, overview=_overview(world, document), ask=ask)
+        made = draft_old_stories(revision, world, count=1, overview=_overview(world, document), ask=ask, kinds=_kinds(world))
     except OldStoryUnavailable as exc:
         _LOGGER.info("rpg_world_old_story_skipped world=%s reason=%s", world_id, exc)
         error = str(exc)[:300] or type(exc).__name__
@@ -88,6 +93,7 @@ def make_next_old_story(world_id: str, *, ask: Ask | None = None, database: Any 
             return {**state, "left": 0, "error": error}
         return {"left": max(0, _left(state) - 1), "stories": [*_l(state.get("stories")), *made["stories"]],
                 "refused": [*_l(state.get("refused")), *made["refused"]],
+                "kinds": [*_l(state.get("kinds")), *made["kinds"][len(_kinds(world)):]],
                 "route": {key: str(made["route"].get(key) or "") for key in ("provider", "model")}}
 
     try:
@@ -110,7 +116,7 @@ def propose_old_story(world_id: str, *, ask: Ask | None = None, database: Any | 
     draft = authored_play_sections(world)
     if draft is not None:
         revision = revision.model_copy(update={"canon": with_play_sections(revision.canon, draft)})
-    made = draft_old_stories(revision, world, count=1, overview=_overview(world, document), ask=ask)
+    made = draft_old_stories(revision, world, count=1, overview=_overview(world, document), ask=ask, kinds=_kinds(world))
     return {"ok": True, "world_id": world_id, "proposal": next(iter(made["stories"]), None),
             "refused": next((row["why"] for row in made["refused"]), "")}
 

@@ -111,13 +111,28 @@ def merge_authored_play_sections(
         indexes=world_release.indexes,
         asset_bindings=world_release.asset_bindings,
         compiler_provenance={**dict(world_release.compiler_provenance), "authored_play_sections": True},
-        certification=dict(world_release.certification),
+        certification=_without_what_was_replaced(world_release.certification, world_revision, world)
+        if draft is not None else dict(world_release.certification),
         artifact_stage=world_release.artifact_stage,
         runtime_seed=world_release.runtime_seed,
         materialization=world_release.materialization,
         playtest_report=world_release.playtest_report,
     )
     return revision, release
+
+
+def _without_what_was_replaced(certification: Mapping[str, Any], before: WorldRevisionDocument,
+                               world: Mapping[str, Any] | None) -> dict[str, Any]:
+    """``certification`` without what was wrong with the sections the author's have replaced, which were checked just
+    now: else a world refused for one of its sections could never be published again with that section put right."""
+    missing = [str(row) for row in certification.get("missing_requirements") or ()]
+    if not missing:
+        return dict(certification)
+    replaced = set(play_section_release_findings(before, world))
+    left = [row for row in missing if row not in replaced]
+    if len(left) == len(missing):
+        return dict(certification)
+    return {**certification, "missing_requirements": left, "launch_ready": not left}
 
 
 __all__ = ["PLAY_SECTIONS_KEY", "authored_play_sections", "merge_authored_play_sections", "names_prices",

@@ -17,6 +17,7 @@ from app.apps.rpg.rules.quest.layer_checks import _ID
 from .lore_sections import _KINDS, _PLACE_KINDS, _of_kind, lore_entities, lore_rows
 from .published_finds import is_hidden, own_roads
 from .story_checks import World, old_story_problems, text_problems
+from .story_grounds import words_of
 from .world_play_sections import WorldPlaySections, group_ids_of
 
 SHUT = frozenset({"private", "restricted"})
@@ -83,12 +84,19 @@ def checked_world(canon: Mapping[str, Any], sections: WorldPlaySections, places:
     return World(
         people=people, places=rows, items=items,
         texts={text_id: text.model_dump(mode="json") for text_id, text in sections.texts.items()},
-        knowledge={row.npc_id: frozenset(fact.fact_id for fact in row.facts) for row in sections.knowledge},
+        knowledge={row.npc_id: {fact.fact_id: fact.text for fact in row.facts} for row in sections.knowledge},
         entries=frozenset({*people, *rows, *items, *_rows(canon, "bestiary"), *_rows(canon, "regions"), *group_ids_of(canon),
                            *(_s(entity.get("id")) for entity in lore_entities(canon))}),
         facts=frozenset(_world_facts(canon)), opens=opens, destroyed=_destroyed(canon), answers=_answers(canon),
         barred=_with_what_lies_behind(shut, lost, rows), lost=lost,
-        family=_records(folk) if sections.old_stories else {})
+        family=_records(folk) if sections.old_stories else {}, names=_known_names(canon, rows))
+
+
+def _known_names(canon: Mapping[str, Any], places: Mapping[str, Mapping[str, Any]]) -> frozenset[str]:
+    """The words of every name of the world that is nobody's own: what somebody did has to be found, not the street's name."""
+    named = [*places.values(), *lore_rows(canon, "regions"), *map(_d, _l(canon.get("factions"))),
+             *(row for row in lore_entities(canon) if not _of_kind(_s(row.get("kind")), _KINDS["characters"]))]
+    return frozenset(word for row in named if not is_hidden(row) for word in words_of(_s(row.get("name")) or _s(row.get("title"))))
 
 
 def _with_what_lies_behind(shut: frozenset[str], lost: frozenset[str], rows: Mapping[str, Mapping[str, Any]]) -> frozenset[str]:

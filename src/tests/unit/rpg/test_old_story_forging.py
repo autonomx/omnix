@@ -12,7 +12,7 @@ import pytest
 from app.apps.rpg.genesis.worlds import old_story_authoring as authoring
 from app.apps.rpg.genesis.worlds.forged_old_stories import FORGED_KEY, with_forged
 from app.apps.rpg.genesis.worlds.old_story_drafting import MOST_CALLS, built, draft_old_stories, story_digest, world_of
-from app.apps.rpg.genesis.worlds.old_story_prompts import OldStoryUnavailable
+from app.apps.rpg.genesis.worlds.old_story_prompts import KINDS, OldStoryUnavailable
 from app.apps.rpg.genesis.worlds.old_story_reader import found_by_reader
 from app.apps.rpg.genesis.worlds.play_section_publication import (
     PLAY_SECTIONS_KEY, authored_play_sections, merge_authored_play_sections, play_sections_hash, publication_hash)
@@ -39,7 +39,8 @@ class _Writer:
     """A model that gives its answers in order, the last of each again and again, and keeps what it was sent."""
 
     def __init__(self, **answers: Any) -> None:
-        given = {"truth": TRUTH, "pieces": PIECES, "reader": {"happened": "Marta drowned on her way to the miller."},
+        given = {"truth": TRUTH, "pieces": PIECES, "grounds": {"sound": True, "faults": []},
+                 "reader": {"happened": "Marta drowned on her way to the miller."},
                  "judge": {"explained": True, "missed": ""}, **answers}
         self.answers = {call: list(rows) if isinstance(rows, list) else [rows] for call, rows in given.items()}
         self.sent: list[tuple[str, list[dict[str, str]]]] = []
@@ -83,7 +84,7 @@ def _published(world: dict[str, Any], revision: Any = None) -> Any:
 def test_a_story_is_written_held_against_the_world_and_read() -> None:
     writer = _Writer()
     made = draft_old_stories(_revision(), {"title": "X"}, count=1, overview="A river town.", ask=writer)
-    assert writer.calls == ["truth", "pieces", "reader", "judge"] and made["refused"] == []
+    assert writer.calls == ["truth", "pieces", "grounds", "reader", "judge"] and made["refused"] == []
     [forged] = made["stories"]
     story = forged["story"]
     assert [row["sources"][0]["kind"] for row in story["pieces"]] == ["inscription", "spot", "thing"]
@@ -122,7 +123,7 @@ def test_the_reader_is_sent_what_lies_there_and_nothing_else() -> None:
     draft_old_stories(_revision(), {}, count=1, ask=writer)
     reader = json.dumps(dict(writer.sent)["reader"][1:])
     assert "Out of the river" in reader and "Nine cuts" in reader and "The Mill" in reader
-    for kept in ("Emil Varga", "sold the skiff", "mended", "She did set out", "four. He says", "Pavel", "piece-", "enough"):
+    for kept in ("Emil Varga", "sold the skiff", "mended", "She did set out", "four. He says", "Pavel", "piece-", "enough"):  # one set, and nobody's word for it
         assert kept not in reader, kept
     judge = json.dumps(dict(writer.sent)["judge"][1:])
     assert "Emil Varga" in judge and "Marta drowned on her way" in judge
@@ -140,6 +141,11 @@ def test_the_reader_is_sent_what_lies_there_and_nothing_else() -> None:
     ({"pieces": [_pieces(log="x" * 300), PIECES]}, "pieces 0 log: String should have at most 240 characters"),
     ({"pieces": [_pieces(words=TRUTH["truth"]), PIECES]}, "it says the whole truth by itself"),
     ({"pieces": [{**PIECES, "enough": [[1, 3]]}, PIECES]}, "it could be lost for good"),
+    ({"pieces": [{**PIECES, "told": "She set out for Edda's house."}, PIECES]}, "told names Edda, which piece-1, piece-2 never show"),
+    ({"pieces": [{**PIECES, "tell": {"npc": SEXTON, "line": "\"My sister knew her,\" says Pavel."}}, PIECES]},
+     "speaks of their sister, whom the world has nowhere"),
+    ({"grounds": [{"sound": False, "faults": ["Pieces 1 and 2 never say where the skiff went down."]}, {"sound": True}]},
+     "held it against its pieces found: Pieces 1 and 2 never say where the skiff went down."),
     ({"judge": [{"explained": False, "missed": "that somebody waited"}, {"explained": True}]},
      "pieces 1, 2 and wasn't told the truth said: Marta drowned on her way to the miller. They missed: that somebody waited"),
 ])
@@ -149,6 +155,34 @@ def test_what_is_wrong_goes_back_to_its_writer(answers: dict[str, Any], told: st
     assert len(made["stories"]) == 1
     repairs = [row[-1]["content"] for call, row in writer.sent if len(row) > 2]
     assert len(repairs) == 1 and told in repairs[0]
+
+
+def test_what_it_tells_is_held_against_each_set_and_whoever_is_told() -> None:
+    both = {**PIECES, "enough": [[1, 2], [1, 3]], "told": "Marta did set out, and the skiff went down."}
+    writer = _Writer(pieces=both)
+    made = draft_old_stories(_revision(), {}, count=1, ask=writer)
+    assert made["stories"][0]["story"]["told"] == both["told"], "as it was written to fit the pieces"
+    assert json.loads(dict(writer.sent)["pieces"][1]["content"])["told"] == TRUTH["told"]
+    shown = json.loads(dict(writer.sent)["grounds"][1]["content"])
+    assert shown["told"] == both["told"] and "truth" not in shown
+    assert [[row["piece"] for row in one["all_found_together"]] for one in shown["sets"]] == [[1, 2], [1, 3]] and len(shown["finds"]) == 3
+    assert shown["tell"]["who"]["name"] == "Pavel" and shown["tell"]["line"] == "Pavel takes his hat off."
+    unsure = _Writer(grounds={"faults": []})  # no word that it is sound: it isn't
+    assert draft_old_stories(_revision(), {}, count=1, ask=unsure)["refused"][0]["by"] == "reader" and "reader" not in unsure.calls
+
+
+def test_no_kind_of_story_is_asked_for_twice_before_every_other() -> None:
+    def first(rows: Any) -> str:
+        return rows[0]
+
+    writer = _Writer()
+    made = draft_old_stories(_revision(), {}, count=2, ask=writer, kinds=["tie", "no such kind"], choose=first)
+    kinds = list(KINDS)
+    assert made["kinds"] == kinds[:3], "the world's own, then the two asked for now"
+    asked = [json.loads(row[1]["content"])["kind"] for call, row in writer.sent if call == "truth" and len(row) == 2]
+    assert asked == [KINDS[kinds[1]], KINDS[kinds[2]]]
+    again = draft_old_stories(_revision(), {}, count=1, ask=_Writer(), kinds=[*kinds, kinds[0]], choose=first)
+    assert again["kinds"][-1] == kinds[1]
 
 
 def test_a_story_no_reader_can_follow_is_dropped() -> None:
@@ -219,6 +253,7 @@ def test_a_new_worlds_stories_are_made_one_at_a_time_and_tried_once(monkeypatch:
     assert authoring.make_next_old_story("w", ask=_Writer()) == 1
     state = world["metadata"][FORGED_KEY]
     assert state["left"] == 1 and state["stories"][0]["story"]["name"] == TRUTH["name"]
+    assert len(state["kinds"]) == 1 and state["kinds"][0] in KINDS
     assert authoring.make_next_old_story("w", ask=_Writer(truth=OldStoryUnavailable("no_model"))) == 0
     state = world["metadata"][FORGED_KEY]
     assert (state["left"], len(state["stories"]), state["error"]) == (0, 1, "no_model")

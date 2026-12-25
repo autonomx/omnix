@@ -55,10 +55,11 @@ The playthrough suite has no expected failures left.
   their illnesses, carriers, healers and the blocs' stances on sickness.
 - Building and places ([building-and-places.md](design/building-and-places.md)): play it (a fire and what the town does about it, a
   house of the hero's own from the plot to the door, a siege, a year of a town's growth), and run the full suites.
-- The nine old stories of the shipped worlds ([finds-and-old-stories.md](design/finds-and-old-stories.md)): read them, and
-  play one through. The accounts of readers who weren't told the truth are in the measurements, with
-  [Haiku](../measurements/rpg-old-stories-haiku-2026-12-24.md) and with
-  [Sonnet](../measurements/rpg-old-stories-sonnet-reader-2026-12-24.md) as the reader.
+- The nine old stories of the shipped worlds ([finds-and-old-stories.md](design/finds-and-old-stories.md)): an outside
+  review of them is answered; read them again as mended, and play one through. The accounts of a reader who wasn't told
+  the truth are in [the measurements](../measurements/rpg-old-stories-sonnet-reader-2026-12-24.md), and so are stories
+  World Forge drafted, with [Sonnet](../measurements/rpg-old-stories-drafts-sonnet-2026-12-24.md) and with
+  [Haiku](../measurements/rpg-old-stories-drafts-haiku-2026-12-24.md) as the writer.
 - Written layers ([written-layers.md](design/written-layers.md)) are paused (2026-12-22), steps 2 to 7 not started. They
   are built and off, and Q-843, turning them on, stays closed. If the work is taken up again, six clue sets are to be
   read cold first ([the page](../measurements/rpg-layer-cold-reading-2026-12-22.md)), which settles the reader (Q-965).
@@ -368,8 +369,9 @@ The playthrough suite has no expected failures left.
   76 on its branch, to be raised at the merge). Letters, diaries, notices, inscriptions and recordings that are read word
   for word and kept in the journal under Papers; old stories found in pieces, told once enough of them is held; somebody to
   tell; places an author hid, on no road, map or list until they are found; the editor's pages for all of it; and stories
-  World Forge writes, which a reader who isn't told the truth has to work out. Three stories in each shipped world, by
-  Claude, for the owner's reading. Run: the focused tests of each step and its neighbours, the published-world golden, the
+  World Forge writes, of ten kinds, which a reader who isn't told the truth has to work out from each set that is
+  enough, and whose every statement and reaction has to rest on something the world shows. Three stories in each shipped
+  world, by Claude, for the owner's reading, mended after an outside review. Run: the focused tests of each step and its neighbours, the published-world golden, the
   feature's web tests and types, the maps, the lint, and playthrough files with `--canaries`, which now also watches every
   answer to the player for what isn't found or read. What is measured, and what differs from the plan, is in its section 16;
   the rounds of review of the build are in `design/finds-and-old-stories-reviews.md`.
