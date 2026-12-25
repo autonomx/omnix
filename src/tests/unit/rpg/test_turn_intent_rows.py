@@ -3,7 +3,7 @@ is carried (docs/rpg/playtest-vesper-9-2026-12-22.md)."""
 from __future__ import annotations
 
 from app.apps.rpg.rules.economy import wares
-from app.apps.rpg.session.turn import intent
+from app.apps.rpg.session.turn import intent, intent_rows
 from tests.unit.rpg.test_ammunition import BOW, STALL, _market
 from tests.unit.rpg.test_turn_intent import SCENE, _gateway
 
@@ -12,11 +12,11 @@ NOTHING = '{"readings": []}'
 
 def test_a_slot_written_beside_the_slots_is_kept_and_one_in_them_wins() -> None:
     """"slots": {}, "fight_move": "keep_striking": the move was lost, and the turn was a single blow."""
-    whole = intent._whole({"family": "attack", "slots": {}, "fight_move": "keep_striking"})
+    whole = intent_rows._whole({"family": "attack", "slots": {}, "fight_move": "keep_striking"})
     assert whole == {"family": "attack", "slots": {"fight_move": "keep_striking"}}
-    both = intent._whole({"family": "treat", "slots": {"treatment": "dress"}, "treatment": "examine"})
+    both = intent_rows._whole({"family": "treat", "slots": {"treatment": "dress"}, "treatment": "examine"})
     assert both["slots"] == {"treatment": "dress"}
-    assert intent._whole({"family": "talk", "target_id": "npc:bran"}) == {"family": "talk", "target_id": "npc:bran"}
+    assert intent_rows._whole({"family": "talk", "target_id": "npc:bran"}) == {"family": "talk", "target_id": "npc:bran"}
 
 
 def test_eating_from_an_empty_pack_is_put_to_the_rule_and_not_told_as_a_meal(monkeypatch) -> None:

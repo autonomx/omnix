@@ -18,7 +18,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
 
 if TYPE_CHECKING:
-    from app.apps.rpg.session.turn.intent import ModelReading
+    from app.apps.rpg.session.turn.intent_line import ModelReading
 
 logger = logging.getLogger(__name__)
 _T = TypeVar("_T")

@@ -11,7 +11,7 @@ from app.apps.rpg.session.turn.planning import PlannedAction, lets_go, plan_acti
 from app.apps.rpg.foundation.state import access as _sections
 
 if TYPE_CHECKING:
-    from app.apps.rpg.session.turn.intent import ModelReading
+    from app.apps.rpg.session.turn.intent_line import ModelReading
 
 
 def present_addressee(session: Mapping[str, Any], npc_id: str) -> str:

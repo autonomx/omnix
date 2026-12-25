@@ -11,7 +11,7 @@ from app.apps.rpg.rules.combat import aims, distance
 from app.apps.rpg.rules.intent.reading import ReadingSlots
 from app.apps.rpg.rules.intent.reading import SceneView
 from app.apps.rpg.session.turn import companion_orders, fighting
-from app.apps.rpg.session.turn.intent import _slots
+from app.apps.rpg.session.turn.intent_rows import _slots
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.world.map_grid_contracts import GridPortal, GridPortalEndpoint, GridZone
 from tests.support.rpg_grid import GridFight

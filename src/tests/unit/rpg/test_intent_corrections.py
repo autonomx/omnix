@@ -2,13 +2,15 @@
 (session/turn/intent_corrections.py). The names change nothing: they are the record by which one no longer needed is found."""
 from __future__ import annotations
 
-import ast
-import inspect
+import importlib
 import logging
+import pkgutil
 
-from app.apps.rpg.rules.intent.reading import SceneEntity, SceneView
-from app.apps.rpg.session.turn import intent
+from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneEntity, SceneView
+from app.apps.rpg.session.turn import corrections, intent
+from app.apps.rpg.session.turn.corrections import order
 from app.apps.rpg.session.turn.intent_corrections import Corrections
+from app.apps.rpg.session.turn.intent_line import Correction, Line, corrected, settled
 from tests.unit.rpg.test_turn_intent import SCENE, _gateway
 
 
@@ -56,13 +58,60 @@ def test_the_record_keeps_the_order_names_each_once_and_skips_a_step_that_change
     assert fix.names == ["first", "second"]
 
 
-def test_every_reading_the_intent_reader_puts_in_place_of_the_model_s_is_named() -> None:
-    """A correction added without a name would be one nobody could find again."""
-    tree = ast.parse(inspect.getsource(intent._read))
-    named = {id(inner) for call in ast.walk(tree) if isinstance(call, ast.Call) and getattr(call.func, "id", "") == "fix"
-             for inner in ast.walk(call)}
-    unnamed = [node.lineno for node in ast.walk(tree)
-               if isinstance(node, ast.Call) and id(node) not in named
-               and (getattr(node.func, "id", "") == "IntentCandidate"
-                    or getattr(node.func, "id", "") == "ModelReading" and {"reading", "between"} & {key.arg for key in node.keywords})]
-    assert unnamed == [], f"name these lines of intent._read with fix(..., name): {unnamed}"
+def test_every_correction_has_its_place_in_the_order_once_and_a_line_it_is_for() -> None:
+    """One written and not listed would never run; one listed twice would leave a name that says nothing of which it was."""
+    written = {(module.name, name) for module in pkgutil.iter_modules(corrections.__path__)
+               for name, one in vars(importlib.import_module(f"{corrections.__name__}.{module.name}")).items()
+               if module.name != "order" and isinstance(one, Correction)}
+    names = [one.name for one in order.EVERY]
+    assert sorted(names) == sorted(name for _, name in written)
+    assert len(names) == len(set(names))
+    assert [one.name for one in order.EVERY if not one.example.strip() or not (one.apply.__doc__ or "").strip()] == []
+    assert {family for one in order.EVERY for family in one.families} <= set(intent.FAMILIES)
+
+
+def _line(*families: str) -> Line:
+    return Line({}, {}, SCENE, "I greet Bran", [], [], [],
+                readings=[IntentCandidate(family=family, confidence=0.9, reason="model_reading") for family in families])
+
+
+def _as(family: str):
+    return lambda line: line.first_with(family=family)
+
+
+def test_corrections_run_in_order_each_on_what_the_one_before_left() -> None:
+    fix, line = Corrections(), _line("talk")
+    asked, told_, never = (Correction("asked", "x", _as("ask_price"), frozenset({"talk"})),
+                           Correction("told", "x", _as("status"), frozenset({"ask_price"})),
+                           Correction("never", "x", _as("move"), frozenset({"talk"})))
+    assert corrected(line, (asked, told_, never), fix) is None
+    assert [row.family for row in line.readings] == ["status"] and fix.names == ["asked", "told"]
+
+
+def test_what_settles_a_line_ends_its_corrections_and_of_several_as_one_the_first_to_speak_is_run() -> None:
+    fix, line = Corrections(), _line("talk", "look")
+    silent, first, second = Correction("silent", "x", lambda _: None), Correction("first", "x", _as("give")), Correction("second", "x", _as("sell"))
+    settles = Correction("settles", "x", lambda line: settled("rest"))
+    read = corrected(line, ((silent, first, second), settles, second), fix)
+    assert read is not None and read.reading is not None and read.reading.family == "rest"
+    assert [row.family for row in line.readings] == ["give", "look"] and fix.names == ["first", "settles"]
+
+
+def test_a_correction_for_a_family_is_not_asked_of_a_line_read_as_nothing() -> None:
+    fix, line = Corrections(), _line()
+    assert corrected(line, (Correction("one", "x", _as("give"), frozenset({"talk"})),), fix) is None and fix.names == []
+
+
+def test_a_growth_named_when_the_model_read_nothing_is_read(monkeypatch) -> None:
+    """The line's own words name it: an answer with no reading at all broke the reader."""
+    monkeypatch.setattr(intent, "_level_choices", lambda *_args: ["attribute:constitution", "attribute:dexterity"])
+    _gateway(monkeypatch, '{"readings": [], "question": "Which do you mean?", "question_about": "grow"}')
+    read = intent.read_with_model({}, SCENE, "I raise my constitution")
+    assert read.reading is not None and (read.reading.family, read.reading.slots.choice) == ("grow", "attribute:constitution")
+
+
+def test_listening_in_is_a_try_at_hearing_whatever_it_was_read_as(monkeypatch) -> None:
+    _gateway(monkeypatch, '{"readings": [{"family": "look", "confidence": 0.7, "slots": {"status": ["doings"]}}]}')
+    read = intent.read_with_model({}, SCENE, "I listen in on what they are saying")
+    assert read.reading is not None and (read.reading.family, read.reading.reason) == ("check", "check:notice")
+    assert read.corrections == ("listens",)

@@ -582,7 +582,8 @@ def test_a_question_put_to_someone_by_name_is_asked_of_them() -> None:
 
 def test_calling_along_one_who_already_travels_with_the_hero_is_no_act_beside_the_journey() -> None:
     """"Tamsin, Ines, with me. We are going to the Null Chapel" was answered "Tamsin already travels with you."""
-    from app.apps.rpg.session.turn.intent import IntentCandidate, ReadingSlots, beside_already
+    from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
+    from app.apps.rpg.session.turn.intent_decide import beside_already
 
     def party(npc_id: str, **slots) -> IntentCandidate:
         return IntentCandidate(family="party", target_id=npc_id, target_kind="person", confidence=0.7,
@@ -854,9 +855,10 @@ def test_a_purchase_from_a_person_named_is_of_what_they_sell(monkeypatch) -> Non
 
 def test_who_could_mend_a_broken_ride_is_asked_of_the_game(monkeypatch) -> None:
     from app.apps.rpg.session.turn import intent
+    from app.apps.rpg.session.turn.corrections import whereabouts
 
     _gateway(monkeypatch, '{"readings": [{"family": "look", "confidence": 0.7, "asks": true}]}')
-    monkeypatch.setattr(intent, "asks_who_mends", lambda simulation, text: "mend" in text)
+    monkeypatch.setattr(whereabouts, "asks_who_mends", lambda simulation, text: "mend" in text)
     assert intent.read_with_model({}, SCENE, "Who around here could mend my bike?").reading.reason == "asks_who_mends"
     _gateway(monkeypatch, '{"readings": [{"family": "look", "confidence": 0.7, "asks": true}]}')
     assert intent.read_with_model({}, SCENE, "Bran, who could mend my bike?").reading.reason != "asks_who_mends"

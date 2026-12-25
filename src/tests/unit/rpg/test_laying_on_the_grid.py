@@ -15,7 +15,7 @@ from app.apps.rpg.rules.party import member_powers
 from app.apps.rpg.rules.player.tree import normalized_tree
 from app.apps.rpg.rules.powers import card, contract
 from app.apps.rpg.session.turn import fight_cards
-from app.apps.rpg.session.turn.intent import _slots
+from app.apps.rpg.session.turn.intent_rows import _slots
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.acts.powers import use_ability as resolved
 from app.apps.rpg.world.tactical_spatial import grid_turn_summary

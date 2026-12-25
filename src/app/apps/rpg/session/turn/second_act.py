@@ -19,7 +19,7 @@ from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
 from app.apps.rpg.session.turn.planning import PlannedAction, plan_action
 
 if TYPE_CHECKING:
-    from app.apps.rpg.session.turn.intent import ModelReading
+    from app.apps.rpg.session.turn.intent_line import ModelReading
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +60,8 @@ def with_second(decided: ModelReading, raw: str, scene: SceneView, text: str,
     """What was decided of a line, with the second act the model marked in it (``then``, and its words). Nothing is
     added when it marked none, or was unsure of it. ``places``: what an order to hold may name (``places_to_hold``);
     ``simulation`` has the world's coin words."""
-    from app.apps.rpg.session.turn.intent import FAMILIES, _parse, _with_ids, valid_readings
+    from app.apps.rpg.session.turn.intent_prompt import FAMILIES
+    from app.apps.rpg.session.turn.intent_rows import _parse, _with_ids, valid_readings
     from app.apps.rpg.session.turn.intent_asked import ASKING, on_the_way
     from app.apps.rpg.session.turn.intent_deals import swap
     from app.apps.rpg.session.turn.player_text import command_for

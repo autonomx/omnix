@@ -12,7 +12,7 @@ from app.apps.rpg.rules import ability_use
 from app.apps.rpg.rules.combat import afflictions, aims, companion_powers, foe_powers, foe_warnings
 from app.apps.rpg.rules.intent.reading import ReadingSlots, SceneView
 from app.apps.rpg.session.turn.fighting import asks_first
-from app.apps.rpg.session.turn.intent import _slots
+from app.apps.rpg.session.turn.intent_rows import _slots
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.acts.powers import use_ability as resolved
 from app.apps.rpg.session.turn.suggestions import card
