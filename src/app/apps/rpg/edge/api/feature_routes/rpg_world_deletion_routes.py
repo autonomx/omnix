@@ -2,7 +2,7 @@
 from __future__ import annotations
 from fastapi import APIRouter
 
-from typing import Any, Mapping
+from typing import Any
 
 from fastapi import HTTPException, Request
 
@@ -18,6 +18,8 @@ from app.apps.rpg.edge.api.web_contracts import (
     RpgWorldDeletionEligibilityResponse,
     RpgWorldDeletionResponse,
 )
+from app.apps.rpg.edge.api.route_helpers import raise_domain_error as _raise_domain_error
+from app.apps.rpg.edge.api.route_helpers import request_object as _body
 
 class _TypedRequestModel(_TypedRequestBaseModel):
     model_config = _TypedRequestConfigDict(extra="allow", populate_by_name=True)
@@ -28,29 +30,6 @@ class RpgDeleteWorldRequestBody(_TypedRequestModel):
 
 
 _ROUTE_SENTINEL = "_omnix_rpg_world_deletion_routes_registered"
-
-
-def _body(value: object) -> Mapping[str, Any]:
-    if not isinstance(value, Mapping):
-        raise HTTPException(
-            status_code=422,
-            detail={"ok": False, "error": "request_body_must_be_object"},
-        )
-    return value
-
-
-def _raise_domain_error(exc: Exception) -> None:
-    if isinstance(exc, KeyError):
-        raise HTTPException(
-            status_code=404,
-            detail={"ok": False, "error": str(exc).strip("'")},
-        ) from exc
-    if isinstance(exc, ValueError):
-        raise HTTPException(
-            status_code=409,
-            detail={"ok": False, "error": str(exc)},
-        ) from exc
-    raise exc
 
 
 def register_rpg_world_deletion_routes(router: APIRouter, state) -> None:

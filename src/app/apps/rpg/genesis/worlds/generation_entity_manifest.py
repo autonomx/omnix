@@ -1,13 +1,12 @@
 """Planner-owned canonical entity slots for World Forge generation runs."""
 from __future__ import annotations
 
-import hashlib
-import json
 import re
 from collections import Counter
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.genesis.forge.world_forge_contract import CampaignTopicGraph
+from app.apps.rpg.foundation.safe_values import canonical_hash as _hash
 
 _NON_GENERATION_CATEGORIES = {"compiler", "audit", "index", "bootstrap"}
 _SAFE_ID = re.compile(r"[^a-z0-9_.:-]+")
@@ -15,16 +14,6 @@ _SAFE_ID = re.compile(r"[^a-z0-9_.:-]+")
 
 class EntityManifestContractError(ValueError):
     """Raised before job creation when manifest ownership is ambiguous."""
-
-
-def _hash(value: Any) -> str:
-    encoded = json.dumps(
-        value,
-        ensure_ascii=False,
-        sort_keys=True,
-        separators=(",", ":"),
-    ).encode("utf-8")
-    return "sha256:" + hashlib.sha256(encoded).hexdigest()
 
 
 def _safe(value: str) -> str:

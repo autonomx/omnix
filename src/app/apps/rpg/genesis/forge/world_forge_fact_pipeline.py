@@ -7,6 +7,8 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from .world_forge_contract import CampaignTopicNode
 from .world_forge_generation import GeneratedTopic
+from app.apps.rpg.genesis.worlds.topic_graph import entity_id as _entity_id
+from app.apps.rpg.genesis.worlds.topic_graph import field_definitions as _field_definitions
 
 
 @dataclass(frozen=True)
@@ -39,17 +41,6 @@ class StructuredFactValidationError(ValueError):
                 for issue in self.issues
             )
         )
-
-
-def _field_definitions(node: CampaignTopicNode) -> tuple[dict[str, Any], ...]:
-    value = node.metadata.get("field_definitions")
-    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
-        return ()
-    return tuple(dict(item) for item in value if isinstance(item, Mapping))
-
-
-def _entity_id(row: Mapping[str, Any]) -> str:
-    return str(row.get("id") or row.get("entity_id") or "").strip()
 
 
 def _known_by_domain(

@@ -11,15 +11,12 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections, pronouns
+from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.rules import routines
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 NOT_KNOWN = "not known"
 SERVICES_TOLD = 3  # the services of one place told of, at most
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def _counter(simulation: Mapping[str, Any], npc_id: str) -> str:

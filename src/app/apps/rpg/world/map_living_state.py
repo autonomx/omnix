@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from app.apps.rpg.world.map_contracts import MapDefinition
 from typing import Any
 from app.apps.rpg.foundation.safe_values import stripped_text
+from app.apps.rpg.foundation.safe_values import safe_mapping as _mapping
 
 _OBJECT_STATUSES = {"normal", "open", "closed", "damaged", "burned", "occupied"}
 _ROUTE_STATUSES = {"open", "blocked", "locked", "unknown"}
@@ -137,10 +138,6 @@ def _records(value: object) -> tuple[Mapping[str, Any], ...]:
             if isinstance(item, Mapping)
         )
     return tuple(item for item in _sequence(value) if isinstance(item, Mapping))
-
-
-def _mapping(value: object) -> Mapping[str, Any]:
-    return value if isinstance(value, Mapping) else {}
 
 
 def _sequence(value: object) -> tuple[object, ...]:

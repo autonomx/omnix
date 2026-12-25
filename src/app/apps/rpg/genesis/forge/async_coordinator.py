@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Mapping
 from app.jobs.models import ResourceClass
 
 from .contract import CampaignGenesisContract
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 if TYPE_CHECKING:
     from app.apps.rpg.genesis.contracts import CampaignSessions
@@ -46,10 +47,6 @@ def stop_campaign_genesis_worker(timeout=5):
     thread = _worker_thread
     if thread is not None:
         thread.join(timeout)
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
 
 
 def campaign_genesis_async_enabled(

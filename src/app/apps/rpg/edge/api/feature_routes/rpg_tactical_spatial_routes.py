@@ -12,6 +12,7 @@ from pydantic import BaseModel as _TypedRequestBaseModel, ConfigDict as _TypedRe
 
 from app.apps.rpg.edge.api.route_contracts import RpgTacticalResponse
 from app.apps.rpg.edge.api.web_contracts import documented
+from app.apps.rpg.foundation.safe_values import dict_copy as _d
 
 
 class _TypedRequestModel(_TypedRequestBaseModel):
@@ -101,10 +102,6 @@ def _grid_turn(map_instance_id: str, *, actor_id: str, submission_id: str, comma
         **({"notices": list(presentation["notices"])} if isinstance(presentation.get("notices"), list) else {}),
         **character_of_turn(payload),
     }
-
-
-def _d(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, dict) else {}
 
 
 def _d_list(value: Any) -> list[dict[str, Any]]:

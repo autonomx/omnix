@@ -19,6 +19,8 @@ from app.apps.rpg.world.map_world_integration import (
 )
 from app.apps.rpg.foundation.safe_values import stripped_text
 from app.apps.rpg.foundation.state.access import simulation_state_of, turn_count_of
+from app.apps.rpg.foundation.safe_values import safe_mapping as _mapping
+from app.apps.rpg.foundation.safe_values import items_tuple as _sequence
 
 MAP_STATE_SCHEMA_VERSION = 1
 
@@ -279,16 +281,6 @@ def _environment(state: Mapping[str, Any]) -> dict[str, str]:
 
 def _known_ids(value: object, allowed: set[str]) -> set[str]:
     return {str(item) for item in _sequence(value) if str(item) in allowed}
-
-
-def _mapping(value: object) -> Mapping[str, Any]:
-    return value if isinstance(value, Mapping) else {}
-
-
-def _sequence(value: object) -> tuple[object, ...]:
-    if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
-        return tuple(value)
-    return ()
 
 
 def _non_negative_int(value: Any, *, fallback: int = 0) -> int:

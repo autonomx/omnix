@@ -10,6 +10,7 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any, Dict
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.safe_values import dict_copy as _dict
 
 
 def hydrate_simulation_player(session: Dict[str, Any]) -> Dict[str, Any]:
@@ -225,10 +226,6 @@ def _public_item(item: Dict[str, Any], previous: Dict[str, Any] | None = None) -
     if not projected.get("type") and item.get("category"):
         projected["type"] = item["category"]
     return projected
-
-
-def _dict(value: Any) -> Dict[str, Any]:
-    return dict(value) if isinstance(value, dict) else {}
 
 
 def _format_environment_time(environment: Dict[str, Any]) -> str:

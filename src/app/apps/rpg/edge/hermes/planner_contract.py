@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
+from app.apps.rpg.foundation.safe_values import plain_text as _safe_str
 
 _ALLOWED_PREFIXES = (
     "ask",
@@ -34,14 +35,6 @@ _ALIAS_PREFIXES = {
 }
 _MUTATION_KEYS = {"state_patch", "state_changes", "mutation", "before", "after", "delta"}
 _MULTI_COMMAND_MARKERS = ("\n", ";", " and then ", " then ")
-
-
-def _safe_str(value: Any) -> str:
-    if value is None:
-        return ""
-    if isinstance(value, str):
-        return value
-    return str(value)
 
 
 def hermes_planner_contract_schema() -> dict[str, Any]:

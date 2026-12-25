@@ -10,6 +10,8 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.foundation.state.changes import WaysideCardAdded
 from app.apps.rpg.rules.wording import first_sentences
+from app.apps.rpg.foundation.state.reads import people_of as _people
+from app.apps.rpg.foundation.state.reads import hero_level as _level
 
 KINDS = ("hostile", "traveller", "skirmish", "situation", "special")
 SHAPES = ("hostile", "traveller", "skirmish", "situation")  # what a game master's special plays as
@@ -109,14 +111,6 @@ def wanted(simulation: Mapping[str, Any], region_id: str) -> dict[str, int]:
     held = [card for card in _meetable(simulation, region_id) if not card.get("needs")]
     return {kind: DECK_WANTED - sum(1 for card in held if _s(card.get("kind")) == kind) for kind in allowed(simulation)
             if sum(1 for card in held if _s(card.get("kind")) == kind) < DECK_WANTED}
-
-
-def _level(simulation: Mapping[str, Any]) -> int:
-    return max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
-
-
-def _people(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_d(_sections.world_model_of(simulation)).get("npcs"))
 
 
 def _name(simulation: Mapping[str, Any], npc_id: str) -> str:

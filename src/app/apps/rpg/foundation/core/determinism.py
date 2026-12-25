@@ -67,6 +67,13 @@ def stable_sub_index(value: Any) -> int:
     return int.from_bytes(digest[:4], "big")
 
 
+def stable_31_bit_int(*parts: Any) -> int:
+    """A whole number from 0 to 2**31 - 1 that is the same for the same parts, for a seeded choice."""
+    text = "|".join(str(part) for part in parts)
+    digest = hashlib.blake2b(text.encode("utf-8"), digest_size=8).digest()
+    return int.from_bytes(digest, "big") & 0x7FFF_FFFF
+
+
 def deterministic_rng(purpose: str, subject: Any = None) -> random.Random:
     """A named decision stream: the active turn's, or outside a turn one fixed by purpose and subject (RQ-4.6).
 

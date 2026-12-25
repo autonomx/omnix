@@ -17,6 +17,7 @@ from app.apps.rpg.rules.player.growth import generic_tree, infer_character_ident
 from app.apps.rpg.rules.contracts import settings_preset as preset
 from app.apps.rpg.session.new_game_settings import build_new_game_setup_effects
 from app.apps.rpg.session.service import archive_session, load_session, save_session, save_without_playing
+from app.apps.rpg.foundation.safe_values import underscored as _normal_key
 
 NEW_GAME_CONTRACT_VERSION = "rpg_new_game_v1"
 BACKSTORY_MAX_CHARS = 600
@@ -208,11 +209,6 @@ REQUIRED_STARTER_ITEMS = [
     {"id": "item:waterskin", "name": "Waterskin", "quantity": 1, "type": "gear"},  # the game's, full (needs.md)
     {"id": "small_pouch", "name": "Small Pouch", "quantity": 1, "type": "container"},
 ]
-
-
-def _normal_key(value: str | None, fallback: str) -> str:
-    text = str(value or "").strip().lower().replace("-", "_").replace(" ", "_")
-    return text or fallback
 
 
 def _summary_field(summary: str | None, field: str) -> str:

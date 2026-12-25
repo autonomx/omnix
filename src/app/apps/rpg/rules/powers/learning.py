@@ -26,6 +26,7 @@ from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.rules.player.services import ServiceOutcome
 from app.apps.rpg.rules.powers import contract
 from app.apps.rpg.rules.powers.things import DAY
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 TO_FIND = "to_find"  # in the world model's ``powers``: a row for each power that has to be found
 FIRST_TIER = 2  # tier 1 needs no finding
@@ -62,10 +63,6 @@ def rows_of(tree: Mapping[str, Any]) -> list[dict[str, Any]]:
     return [{"ability_id": ability_id, "name": _s(row.get("name")) or ability_id, "tier": contract.number(row.get("tier")) or 1,
              "level": max(1, contract.number(row.get("level_required")) or 1), "path_id": _s(row.get("path_id"))}
             for ability_id, row in growth_tree.abilities(tree).items() if must_be_found(tree, row)]
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def to_find(world_model: Mapping[str, Any]) -> dict[str, dict[str, Any]]:

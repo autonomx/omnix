@@ -21,6 +21,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import KnowledgeShared, LeadNoted, Overheard, StateChange
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.intrigue import state as S
+from app.apps.rpg.foundation.safe_values import pair_key
 
 DIFFICULTY = {"when_trusted": 13, "never": 16}  # by how it is guarded; one of them cautious makes it harder
 CAUTIOUS, CAUTIOUS_FROM = 2, 4
@@ -54,10 +55,6 @@ class Heard:
     lines: list[str]
     rolls: tuple[dict[str, Any], ...] = ()
     lead_id: str = ""
-
-
-def pair_key(one: str, other: str) -> str:
-    return "|".join(sorted((one, other)))
 
 
 def marked(simulation: Mapping[str, Any], one: str, other: str) -> bool:

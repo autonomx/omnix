@@ -10,6 +10,7 @@ from typing import Any, Mapping, Sequence
 from app.apps.rpg.genesis.forge.world_forge_local_markets import local_market_components
 from .graph_audit import GraphAuditError
 from .topic_graph import mapping as _map, rows as _rows, topic_entities as _entities
+from app.apps.rpg.foundation.safe_values import normalised_key as _normalise
 
 _DIVERSITY = ("supply_reliability", "price_level", "shock_sensitivity")
 _CATEGORY = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
@@ -40,10 +41,6 @@ def _domains(graph: Mapping[str, Any] | None) -> set[str]:
         if "local_market_signature" in fields:
             domains.add(str(node.get("topic_id") or ""))
     domains.discard(""); return domains
-
-
-def _normalise(value: Any) -> str:
-    return "_".join(re.findall(r"[a-z0-9]+", str(value or "").casefold()))
 
 
 def _payload(value: Any) -> tuple[dict[str, str] | None, tuple[str, ...]]:

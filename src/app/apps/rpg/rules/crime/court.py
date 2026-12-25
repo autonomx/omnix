@@ -42,6 +42,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 DAY = L.MINUTES_PER_DAY
 HOUR = 9 * 60  # when a court sits
@@ -65,10 +66,6 @@ class Court:
     place_id: str
     judge_id: str
     name: str
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def person(simulation: Mapping[str, Any], npc_id: str) -> str:

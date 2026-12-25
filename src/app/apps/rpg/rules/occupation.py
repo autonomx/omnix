@@ -22,6 +22,7 @@ from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 KINDS = ("work", "home", "leisure", "duty")
 WORKING = ("work", "duty")
@@ -70,10 +71,6 @@ def jobs_of(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     """The work taken since the world was written, by person: ``{"what", "where", "for", "hours", "since",
     "undertaking", "replaces", "left"}``."""
     return {_s(npc): _d(row) for npc, row in _d(_sections.jobs_of(simulation)).items() if _d(row)}
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def _routine(world: Mapping[str, Any], npc_id: str) -> dict[str, Any]:

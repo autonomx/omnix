@@ -13,6 +13,8 @@ from .authority import AuthorityClass, EvidenceLifetime, VisibilityClass
 from .contracts import EvidenceRecord
 from .evidence import EvidenceQuery
 from enum import Enum
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
+from app.apps.rpg.foundation.safe_values import mapping_rows as _rows
 
 
 _EnumT = TypeVar("_EnumT", bound=Enum)
@@ -153,14 +155,6 @@ def _strings(value: Any) -> tuple[str, ...]:
     if not isinstance(value, list | tuple | set):
         return ()
     return tuple(str(item) for item in value if str(item).strip())
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
-
-
-def _rows(value: Any) -> list[dict[str, Any]]:
-    return [dict(item) for item in value or () if isinstance(item, Mapping)]
 
 
 def _effective_visibility(

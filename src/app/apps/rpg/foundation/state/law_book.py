@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
+from app.apps.rpg.foundation.safe_values import mapping_copy as _d
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 ACTS = "acts"
 CASES = "cases"
@@ -45,14 +47,6 @@ OPEN = "open"
 
 class LawRefused(ValueError):
     """A change the law section cannot take: an act or case it already has, or one it does not."""
-
-
-def _d(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
-
-
-def _int(value: Any) -> int:
-    return int(value) if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def fine_outstanding(case: Mapping[str, Any]) -> int:

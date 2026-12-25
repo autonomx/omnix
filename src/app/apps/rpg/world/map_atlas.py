@@ -18,6 +18,7 @@ from typing import Any
 
 from app.apps.rpg.rules.survival import LAND
 from app.apps.rpg.world.world_graph import RpgLocationNode, RpgRegionGraph
+from app.apps.rpg.foundation.safe_values import scalar_text as _text
 
 ATLAS_VERSION = 1
 ART_STYLES = ("village", "cyber")
@@ -444,10 +445,6 @@ def _choice(value: object, allowed: Sequence[str], fallback: str, where: str, fi
 
 def _rows(value: object) -> list[Mapping[str, Any]]:
     return [row for row in value if isinstance(row, Mapping)] if isinstance(value, (list, tuple)) else []
-
-
-def _text(value: object) -> str:
-    return str(value).strip() if isinstance(value, (str, int)) else ""
 
 
 LAND_KEY = LAND  # a world model place's ground as the needs read it (needs.md): kind, site, size, setting, ...

@@ -41,6 +41,8 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.politics import issues as I
 from app.apps.rpg.rules.politics import state as S
 from app.apps.rpg.rules.politics import succession as U
+from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 PREFIX = "politics:"
 AGAINST = 11
@@ -57,14 +59,6 @@ class Acted:
     minutes: int = 0
     refused: bool = False
     rolls: tuple[dict[str, Any], ...] = ()
-
-
-def _int(value: Any, default: int = 0) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else default
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def _name(simulation: Mapping[str, Any], npc: str) -> str:

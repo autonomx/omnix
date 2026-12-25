@@ -37,6 +37,7 @@ from app.apps.rpg.rules.economy import figures as F, quotes
 from app.apps.rpg.rules.economy import laws as _laws
 from app.apps.rpg.rules.economy.markets import HOLDER_PREFIX, MAKER
 from app.apps.rpg.rules.economy.routes import other_end
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 if TYPE_CHECKING:
     from app.apps.rpg.rules.economy.world import _Day
@@ -46,10 +47,6 @@ UNDER_WAY = (TRAVELLING, WAITING, RETURNING)
 LOST_SINK = f"{_book.SINK}caravan_lost"
 ROUTINE = ("caravan_departed", "caravan_arrived")  # counted in the ledger, not kept as notable moves
 TRIPS = _book.LEDGER_TRIPS  # the ledger's count of caravans departed, arrived, come home and lost, and departures by route
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def roll(seed: str) -> int:

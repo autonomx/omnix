@@ -12,6 +12,7 @@ from typing import Any
 from app.apps.rpg.foundation.core.wayside_spots import route_id_of
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reads import places_of as places
 
 FLOOD, WILDFIRE = "flood", "wildfire"
 KINDS = (FLOOD, WILDFIRE)
@@ -19,10 +20,6 @@ WET_LAND = frozenset({"water", "coast", "swamp"})
 DRY_LAND = frozenset({"forest", "jungle", "hills", "fields"})
 _BELOW = frozenset({"cave", "mine", "crypt", "cellar", "sewer"})  # the kinds of site that lie underground
 _GROUND_WAYS = frozenset({"road", "track", "rail"})  # what an event can close; water and air stay open
-
-
-def places(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_d(_sections.world_model_of(simulation)).get("locations"))
 
 
 def routes(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:

@@ -23,6 +23,7 @@ from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_defin
 from app.apps.rpg.rules.quest.progress import victories
 from app.apps.rpg.rules.unfound import open_places
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reads import region_of as _region
 
 # The causal runtime's pull: (the runtime, each pressure's pull) -> (the runtime as it leaves it, its event or None).
 Pull = Callable[[Mapping[str, Any], Mapping[str, float]], tuple[dict[str, Any], Any]]
@@ -294,10 +295,6 @@ def plural(name: str) -> str:
     if name.endswith("f"):
         return name[:-1] + "ves"
     return name + ("es" if name.endswith(("s", "x", "ch", "sh")) else "s")
-
-
-def _region(world_model: Mapping[str, Any], location_id: str) -> str:
-    return _s(_d(_d(world_model.get("locations")).get(location_id)).get("region_id"))
 
 
 def _pressure_region(world_model: Mapping[str, Any], pressure: Mapping[str, Any]) -> str:

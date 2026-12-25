@@ -18,6 +18,7 @@ from .world_forge_play_choices import CHOICE_ROLE
 from .world_forge_resource_dependencies import deterministic_resource_dependency_signature
 from .world_forge_route_effects import deterministic_route_effect_signature
 from .world_forge_spatial_routes import deterministic_spatial_route_signature
+from app.apps.rpg.genesis.worlds.topic_graph import field_definitions as _definitions
 
 _DISTINCTIONS = (
     "Ember", "Tide", "Glass", "Copper", "Ash", "Lantern",
@@ -39,13 +40,6 @@ _MISSION_CONSEQUENCES = ("access_shift", "trust_shift", "resource_shift", "autho
 
 def _slug(value: str) -> str:
     return "_".join("".join(ch.casefold() if ch.isalnum() else " " for ch in value).split()) or "entry"
-
-
-def _definitions(node: CampaignTopicNode) -> tuple[dict[str, Any], ...]:
-    value = node.metadata.get("field_definitions")
-    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
-        return ()
-    return tuple(dict(item) for item in value if isinstance(item, Mapping))
 
 
 def _brief_anchor(context: Mapping[str, Any]) -> str:

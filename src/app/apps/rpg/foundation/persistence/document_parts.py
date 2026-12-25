@@ -16,6 +16,7 @@ import hashlib
 import json
 from dataclasses import dataclass
 from typing import Any, Mapping
+from app.apps.rpg.foundation.safe_values import canonical_json
 
 HASH_PREFIX = "e1:"
 PART_MIN_BYTES = 4096
@@ -33,10 +34,6 @@ HEAD_PATHS = frozenset({
 })
 _OBJECT = "{}"  # the entry hash of a section that is an object (its entries are hashed one by one)
 STALE = ""  # the stored hash of a part the head overrides: rewritten or removed by the next write
-
-
-def canonical_json(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
 def _sha(text: str) -> str:

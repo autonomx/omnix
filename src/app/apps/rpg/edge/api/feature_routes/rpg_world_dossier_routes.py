@@ -27,6 +27,9 @@ from app.apps.rpg.edge.api.web_contracts import (
     RpgWorldDossierEnrichmentResponse,
     RpgWorldDossierQualityResponse,
 )
+from app.apps.rpg.edge.api.route_helpers import raise_domain_error as _raise_domain_error
+from app.apps.rpg.edge.api.route_helpers import request_object as _body
+from app.apps.rpg.edge.api.route_helpers import expected_draft as _expected
 
 class _TypedRequestModel(_TypedRequestBaseModel):
     model_config = _TypedRequestConfigDict(extra="allow", populate_by_name=True)
@@ -50,43 +53,6 @@ class RpgRegenerateWorldEntityDossierRequestBody(_TypedRequestModel):
 
 
 _ROUTE_SENTINEL = "_omnix_rpg_world_dossier_routes_registered"
-
-
-def _body(value: object) -> Mapping[str, Any]:
-    if not isinstance(value, Mapping):
-        raise HTTPException(
-            status_code=422,
-            detail={"ok": False, "error": "request_body_must_be_object"},
-        )
-    return value
-
-
-def _expected(payload: Mapping[str, Any]) -> tuple[int, str]:
-    revision = int(payload.get("expected_draft_revision") or 0)
-    content_hash = str(payload.get("expected_content_hash") or "").strip()
-    if revision < 1 or not content_hash:
-        raise HTTPException(
-            status_code=422,
-            detail={
-                "ok": False,
-                "error": "expected_draft_revision_and_content_hash_required",
-            },
-        )
-    return revision, content_hash
-
-
-def _raise_domain_error(exc: Exception) -> None:
-    if isinstance(exc, KeyError):
-        raise HTTPException(
-            status_code=404,
-            detail={"ok": False, "error": str(exc).strip("'")},
-        ) from exc
-    if isinstance(exc, ValueError):
-        raise HTTPException(
-            status_code=409,
-            detail={"ok": False, "error": str(exc)},
-        ) from exc
-    raise exc
 
 
 def register_rpg_world_dossier_routes(router: APIRouter, state) -> None:

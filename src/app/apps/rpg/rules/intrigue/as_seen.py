@@ -37,6 +37,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.reading import THE_HERO, Reading, Taken, in_look, read, went
+from app.apps.rpg.foundation.state.reads import person_name as _name
 
 SEEN_NOW, HEROS_OWN, QUESTS_END = "seen_now", "heros_own", "quests_end"
 DONE = "completed"
@@ -123,10 +124,6 @@ def dealt_with(simulation: Mapping[str, Any], npc_id: str, look: str, name: str 
     said = _l(_d(_d(_sections.dialogue_of(simulation)).get("exchanges")).get(npc_id))
     return any(theirs(_d(row).get("look")) for row in said) or any(
         theirs(row.get("guise")) and row.get("knew") is not True for row in memories_kept(simulation, npc_id))
-
-
-def _name(simulation: Mapping[str, Any], npc_id: str) -> str:
-    return _s(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id)).get("name")) or npc_id
 
 
 def _found_out(simulation: Mapping[str, Any], npc_id: str, whom: Taken, *, quiet: bool) -> MemoryNoted:

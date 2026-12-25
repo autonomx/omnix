@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Iterable, Mapping
 
 from .world_forge_generation import GeneratedTopic
+from app.apps.rpg.foundation.safe_values import text_tuple as _strings
+from app.apps.rpg.genesis.worlds.topic_graph import entity_id as _entity_id
+from app.apps.rpg.foundation.safe_values import int_or_none as _integer
 
 _TERMINAL_LEGACY_STATUSES = frozenset(
     {"terminated", "reversed", "absorbed", "concealed", "forgotten"}
@@ -27,25 +30,6 @@ class CausalAuditFinding:
     message: str
     item_id: str = ""
     severity: str = "error"
-
-
-def _entity_id(row: Mapping[str, Any]) -> str:
-    return str(row.get("id") or row.get("entity_id") or "").strip()
-
-
-def _strings(value: Any) -> tuple[str, ...]:
-    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
-        return ()
-    return tuple(str(item).strip() for item in value if str(item).strip())
-
-
-def _integer(value: Any) -> int | None:
-    if value is None or isinstance(value, bool):
-        return None
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return None
 
 
 def _topic_entities(

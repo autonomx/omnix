@@ -13,6 +13,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import weather
 from app.apps.rpg.rules.environment.readings import light_level_at, temperature_at
 from app.apps.rpg.rules.environment.timeline import memory_at
+from app.apps.rpg.foundation.safe_values import lenient_int as _coerce_int
 
 EnvironmentSnapshot = dict[str, Any]
 
@@ -133,18 +134,6 @@ def _weather_label(condition: str, intensity: str) -> str:
 def _context_label(exposure: str, scene: dict[str, Any]) -> str:
     shelter = str(scene.get("shelter") or "exposed").replace("_", " ")
     return f"{exposure.replace('_', ' ').title()} • {shelter.title()}"
-
-
-def _coerce_int(value: Any, fallback: int) -> int:
-    if isinstance(value, bool) or value is None:
-        return fallback
-    if isinstance(value, int):
-        return value
-    if isinstance(value, float) and value.is_integer():
-        return int(value)
-    if isinstance(value, str) and value.strip().lstrip("-").isdigit():
-        return int(value.strip())
-    return fallback
 
 
 def place_snapshot(simulation: Mapping[str, Any], scene: Mapping[str, Any] | None = None, place: str = "",

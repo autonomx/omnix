@@ -22,6 +22,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import ActCommitted, FactSet, StateChange, TrailChanged, WardOpened
 from app.apps.rpg.rules.powers import contract, trail
 from app.apps.rpg.rules.routines import clock, hero_location
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 BARS, SEES, HOLDS = JOBS = ("bars", "sees", "holds")
 WEAKEST, STRONGEST = 10, 22
@@ -45,10 +46,6 @@ class Ward:
     person: str = ""  # who else knows what it holds
     copy: str = ""  # the thing it is also written in
     key: str = ""  # the thing whose bearer passes it
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def _ward(world: Mapping[str, Any], place_id: str, row: Mapping[str, Any]) -> Ward:

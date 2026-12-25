@@ -12,17 +12,12 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
+from app.apps.rpg.foundation.safe_values import canonical_json as _json
 
 FIRST_TELLING = 1
 LAST_TAKE = 5
 LEASE_SECONDS = 120
 USAGE_KEPT_SECONDS = 7_200  # past the budget's window, which is an hour
-
-
-def _json(value: Any) -> str:
-    from app.apps.rpg.foundation.persistence.rpg_repository import canonical_json
-
-    return canonical_json(value)
 
 
 class PostgresRpgNarrationTakeRepository:

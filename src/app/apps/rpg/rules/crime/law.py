@@ -20,6 +20,8 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import law_book as LB
+from app.apps.rpg.foundation.safe_values import whole_of_number as _int
+from app.apps.rpg.foundation.state.reads import clock as now
 
 MINUTES_PER_DAY = 24 * 60
 NO_ROUTE_DAYS = 3  # word between two towns of a law that no route joins
@@ -29,10 +31,6 @@ SCALE = {"lax": 0.5, "normal": 1.0, "strict": 1.5}  # notice chances and fines (
 LAW_SETTING_SCALE = {50: "lax", 100: "normal", 150: "strict"}  # the Law setting's amounts (settings.md)
 CAP_MEALS = 200  # an offence's fine at most (section 5)
 HOSTILE_BAND = -50  # standing at or below which the law's group is hostile (STANDING_BANDS)
-
-
-def _int(value: Any) -> int:
-    return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
 
 
 def world_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -46,12 +44,6 @@ def world_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
 def state(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The ``law`` section (``access.law_of``)."""
     return _d(_sections.law_of(simulation))
-
-
-def now(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules import routines
-
-    return routines.clock(simulation)
 
 
 def today(simulation: Mapping[str, Any]) -> int:

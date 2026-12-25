@@ -36,6 +36,8 @@ from app.apps.rpg.rules.politics import kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import relations as R
 from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 ISSUES = ("scarcity", "crime", "beasts", "treasury", "trade", "security", "ambition", "loyalty", "order", "faith",
           "sickness")
@@ -109,14 +111,6 @@ PREFERENCE: dict[str, dict[str, int]] = {
 }
 OF_POWER = ("forbid_power", "allow_power")  # brought only by a polity whose author wrote which source it distrusts
 ISSUE_CAUSE = {"scarcity": "scarcity", "order": "unrest", "treasury": "unpaid"}
-
-
-def _int(value: Any, default: int = 0) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else default
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def _regions(simulation: Mapping[str, Any], places: list[str]) -> set[str]:

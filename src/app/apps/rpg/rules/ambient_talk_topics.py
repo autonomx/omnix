@@ -10,6 +10,8 @@ from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, kinship as K
 from app.apps.rpg.foundation.state.changes import QUEST_ENDED
+from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.reads import seed_of as _seed
 
 KINDS = ("guarded", "undertaking", "hook", "news", "quest", "worry", "the_hero", "pair", "private", "small_talk")  # Q-435
 LEARN_KINDS = frozenset({"guarded", "hook", "news"})  # the kinds whose ``must_say`` the hero learns
@@ -88,14 +90,6 @@ def _foe(simulation: Mapping[str, Any], npc_id: str) -> bool:
     from app.apps.rpg.rules.people_memory import memories_met
 
     return any(_s(_d(row).get("event")) == "attacked" for row in memories_met(simulation, npc_id))
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
-
-
-def _seed(simulation: Mapping[str, Any]) -> int:
-    return int(_sections.rng_seed_of(simulation) or 0) % 2**64
 
 
 def _roll(simulation: Mapping[str, Any], minute: int, purpose: str, place: str):

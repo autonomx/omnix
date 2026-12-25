@@ -17,6 +17,8 @@ from app.apps.rpg.foundation.state.animal_book import STAYING, WAITING, WITH
 from app.apps.rpg.foundation.state.changes import AnimalChanged, AnimalJoined, AnimalLeft, StateChange
 from app.apps.rpg.rules.nature import animal_food as food, land
 from app.apps.rpg.rules.nature.course import DAY, events_of, taken_at
+from app.apps.rpg.foundation.state.reads import clock as _minute
+from app.apps.rpg.foundation.state.reads import hero_place_kept as _here
 
 TRUST = {"won": 40, "bought": 25}  # what it begins with (Q-1034)
 FED, UNFED, CARED, LEFT, BACK_HURT = 3, 10, 4, 3, 10  # trust won and lost
@@ -120,11 +122,6 @@ def fights(simulation: Mapping[str, Any]) -> bool:
     return _does(simulation, FIGHTS) and not hurt(animal(simulation))
 
 
-# -- where it is (5.3) ----------------------------------------------------------------------------------------------------
-def _here(simulation: Mapping[str, Any]) -> str:
-    return _s(_d(_sections.player_state_of(simulation)).get("location_id"))
-
-
 def place_name(simulation: Mapping[str, Any], place: str) -> str:
     from app.apps.rpg.rules.wording import in_sentence
 
@@ -224,12 +221,6 @@ def left_at_stop(simulation: Mapping[str, Any], stop: str) -> tuple[list[StateCh
     where = stop if row.get("place") == WITH else _s(row.get("place_id")) or stop
     return ([AnimalChanged(animal_id=row["id"], place=WAITING, place_id=where, apart=1)],
             [sentence(simulation, row, f"can't come aboard, and waits at {place_name(simulation, where)}.")])
-
-
-def _minute(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules.routines import clock
-
-    return clock(simulation)
 
 
 # -- its day (5.3) --------------------------------------------------------------------------------------------------------

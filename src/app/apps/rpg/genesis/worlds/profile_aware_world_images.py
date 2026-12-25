@@ -11,10 +11,7 @@ from .library_service import read_world_detail
 from .lifecycle_service import require_world_writable
 from . import world_images as _base
 from app.apps.rpg.foundation.safe_values import stripped_text
-
-
-def _record(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
+from app.apps.rpg.foundation.safe_values import mapping_copy as _record
 
 
 def _profile_domains(detail: Mapping[str, Any]) -> dict[str, dict[str, Any]]:

@@ -438,10 +438,6 @@ def means_action(planned: PlannedAction | None) -> dict[str, Any]:
                                           ("ride_act", planned.ride_act)) if value}
 
 
-def _place_name(simulation: Mapping[str, Any], place: str) -> str:
-    return _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(place)).get("name")) or place
-
-
 def _took(minutes: int) -> str:
     """A road's time as the narrator is told it: minutes under ten hours, then hours, then days and hours."""
     if minutes < 600:

@@ -21,6 +21,8 @@ from app.apps.rpg.rules.economy import currency as _currency
 from app.apps.rpg.rules.quest.layers import ever_finished
 from app.apps.rpg.rules.health import words as health_words
 from app.apps.rpg.rules.routines import clock
+from app.apps.rpg.foundation.state.reads import quest_id_of as _quest_id
+from app.apps.rpg.foundation.state.reads import quest_rows as _quests
 
 PRACTICE_XP = 5  # an hour's practice, toward the skill's next rank (ability-trees.md)
 
@@ -31,14 +33,6 @@ class RequestOutcome:
     lines: list[str] = field(default_factory=list)
     refused: bool = False
     minutes: int = 10
-
-
-def _quests(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    return [_d(quest) for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
-
-
-def _quest_id(quest: Mapping[str, Any]) -> str:
-    return _s(quest.get("quest_id") or quest.get("id"))
 
 
 def _so_far(quest: Mapping[str, Any]) -> str:

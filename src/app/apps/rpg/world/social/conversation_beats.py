@@ -11,6 +11,8 @@ from __future__ import annotations
 from hashlib import sha1
 from typing import Any, Dict, List, Optional
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict, safe_list as _safe_list
+from app.apps.rpg.foundation.safe_values import coerced_float as _safe_float
+from app.apps.rpg.foundation.safe_values import plain_text as _safe_str
 
 # ── Constants ─────────────────────────────────────────────────────────────
 
@@ -23,19 +25,6 @@ MODE_BEAT_CAPS: Dict[str, tuple] = {
     "directed_to_player": (3, 6),
     "group": (4, 8),
 }
-
-
-def _safe_str(v: Any) -> str:
-    if v is None:
-        return ""
-    return str(v) if not isinstance(v, str) else v
-
-
-def _safe_float(v: Any, default: float = 0.0) -> float:
-    try:
-        return float(v)
-    except Exception:
-        return default
 
 
 def _stable_id(prefix: str, *parts: Any) -> str:

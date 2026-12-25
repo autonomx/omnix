@@ -17,6 +17,7 @@ from typing import Any, Iterator
 from app.caching.bounded_cache import bounded_lru_cache
 from app.runtime.paths import resources_root
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.safe_values import dict_copy as _dict
 
 logger = logging.getLogger(__name__)
 
@@ -439,10 +440,6 @@ def _error_payload(error: BaseException | str, *, include_traceback: bool) -> di
             payload["traceback"] = "".join(traceback.format_exception(type(error), error, error.__traceback__))
         return _sanitize(payload)
     return {"type": "Error", "message": _sanitize(str(error))}
-
-
-def _dict(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, dict) else {}
 
 
 def _drop_empty(value: dict[str, Any]) -> dict[str, Any]:

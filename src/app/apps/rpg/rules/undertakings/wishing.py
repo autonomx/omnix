@@ -15,16 +15,11 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import aspirations_book as B
 from app.apps.rpg.foundation.state.changes import AspirationMoved
+from app.apps.rpg.foundation.state.reads import today as _day
 
 NAME_ONE = "name_one"
 CARRY = "carry"
 MOVES = (NAME_ONE, CARRY)
-
-
-def _day(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.foundation.state import kinship as K
-
-    return K.today(simulation)
 
 
 def _wishes(simulation: Mapping[str, Any]) -> dict[str, tuple[dict[str, Any], str, str]]:

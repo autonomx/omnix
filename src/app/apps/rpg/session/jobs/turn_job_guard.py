@@ -1,11 +1,11 @@
 """Pure submission policy for durable RPG turn jobs."""
 from __future__ import annotations
 
-from typing import Any
 
 from app.jobs.models import CreateJobRequest
 from app.persistence.tenant import LOCAL_USER_ID
 from app.apps.rpg.foundation.safe_values import stripped_text
+from app.apps.rpg.foundation.safe_values import dict_copy as _dict_value
 
 RPG_TURN_JOB_TYPE = "rpg.turn"
 
@@ -31,9 +31,5 @@ def rpg_turn_submission_policy(request: CreateJobRequest) -> CreateJobRequest:
             f"rpg-turn:{session_id}:{submission_id}",
         )
     return request.model_copy(update={"compat": compat})
-
-
-def _dict_value(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, dict) else {}
 
 

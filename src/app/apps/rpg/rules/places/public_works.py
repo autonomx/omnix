@@ -22,6 +22,7 @@ from app.apps.rpg.foundation.state.changes import BuildingOpened, StateChange
 from app.apps.rpg.rules.economy import figures as F, market_trade, works as W
 from app.apps.rpg.rules.places import condition as C, grounds, standing as T
 from app.apps.rpg.rules.places.authored import BRIDGE, DISTRICT, PUBLIC_WORKS, big_enough, roads_out, size_of
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 NOTHING = "nothing"
 ANSWERS = {"scarcity": T.GRANARY, "crime": T.WATCH_HOUSE, "order": T.WATCH_HOUSE, "beasts": T.WALL,
@@ -31,10 +32,6 @@ SPLITS = {T.GRANARY: (650, 300, 50), T.WALL: (200, 750, 50), T.WATCH_HOUSE: (500
           T.MARKET_HALL: (600, 350, 50), T.SCHOOL: (550, 400, 50), T.INFIRMARY: (550, 400, 50)}
 PALISADE = (900, 0, 100)
 SLOW = 50  # the setting at which a council chooses once a year
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 # -- what it takes -------------------------------------------------------------------------------------------------

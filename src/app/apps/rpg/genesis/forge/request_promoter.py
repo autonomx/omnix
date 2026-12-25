@@ -6,10 +6,7 @@ from typing import Any, cast
 
 from .contract import CampaignGenesisContract
 from app.apps.rpg.foundation.safe_values import dict_copy as _safe_dict
-
-
-def _safe_list(value: Any) -> list[Any]:
-    return list(value) if isinstance(value, (list, tuple)) else []
+from app.apps.rpg.foundation.safe_values import items_list as _safe_list
 
 
 def _safe_str(value: Any, fallback: str = "") -> str:

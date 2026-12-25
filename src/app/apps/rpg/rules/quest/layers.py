@@ -34,19 +34,13 @@ from app.apps.rpg.foundation.state.quest_layers import (
 )
 from app.apps.rpg.rules.quest import spots
 from app.apps.rpg.rules.secrets import QuestLine, meaning_words
+from app.apps.rpg.foundation.state.reads import quest_id_of
+from app.apps.rpg.foundation.state.reads import quest_rows as quests
 
 RUNNING = frozenset({"active", "inactive"})  # set aside by the player, it still runs (Q-19)
 AGAINST = -50  # regard as low as this is against the hero, as a hostile group is (section 8)
 # What can't be taken back (section 8, "whose act"): a person killed, a thing gone from the hero's hands for good.
 IRREVERSIBLE = frozenset({"killed", "sold", "gave", "used", "destroyed"})
-
-
-def quests(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    return [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
-
-
-def quest_id_of(quest: Mapping[str, Any]) -> str:
-    return _s(quest.get("quest_id") or quest.get("id"))
 
 
 def layered_quests(simulation: Mapping[str, Any]) -> Iterator[dict[str, Any]]:

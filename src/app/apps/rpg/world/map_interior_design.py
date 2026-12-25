@@ -24,6 +24,7 @@ from app.apps.rpg.world.map_contracts import (
     MapPieceShape,
 )
 from app.apps.rpg.world.map_interior_assembler import EDGES, InteriorPlan, PlannedPiece, RoomPlan
+from app.apps.rpg.foundation.safe_values import string_text as _text
 
 DESIGN_VERSION = 1
 SIZES = {"small": (14, 9), "medium": (16, 10), "large": (20, 12)}
@@ -280,10 +281,6 @@ def _rows(value: object) -> list[Mapping[str, Any]]:
 
 def _sequence(value: object) -> Sequence[object]:
     return value if isinstance(value, (list, tuple)) else ()
-
-
-def _text(value: object) -> str:
-    return value.strip() if isinstance(value, str) else ""
 
 
 def checked_drawing(row: Mapping[str, Any]) -> tuple[MapPieceDrawing | None, list[str]]:

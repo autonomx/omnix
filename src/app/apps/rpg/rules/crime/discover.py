@@ -19,6 +19,7 @@ from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import places as P
 from app.apps.rpg.rules.crime import record as R
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 FOUND = frozenset({"theft", "break_in", "burn", "killing", "jailbreak"})
 WORD = {"theft": "Someone robbed {victim} at {place}, and nobody saw who.",
@@ -31,10 +32,6 @@ FOUND_LINE = {"theft": "{finder} finds something missing, and looks around.",
               "burn": "{finder} finds that the fire was set.",
               "killing": "{finder} finds the body.",
               "jailbreak": "{finder} finds a cell standing open."}
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def _finders(world: Mapping[str, Any], act: Mapping[str, Any]) -> list[str]:

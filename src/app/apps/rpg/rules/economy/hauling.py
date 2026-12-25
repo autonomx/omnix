@@ -26,22 +26,14 @@ from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.rules.economy import figures as F, quotes
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.markets import HOLDER_PREFIX, good_name
+from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.reads import quest_rows as _quests
 
 SOURCE = "haul"
 _GIVERS = re.compile(r"\b(merchant|trader|factor|clerk|quartermaster|shopkeep|chandler|broker|steward|warehouse)",
                      re.I)
 _OPEN = {"available", "active", "inactive"}
 _ENDED = {"failed", "abandoned", "expired"}
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
-
-
-def _quests(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    from app.apps.rpg.foundation.state import access as _sections
-
-    return [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
 
 
 def _place_name(simulation: Mapping[str, Any], market: str) -> str:

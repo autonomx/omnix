@@ -3,14 +3,11 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 
 class CampaignLaunchBlockedError(RuntimeError):
     pass
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
 
 
 def _world_forge_enabled(session: Mapping[str, Any]) -> bool:

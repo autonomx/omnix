@@ -10,12 +10,9 @@ from app.apps.rpg.foundation.safe_values import clean_text
 
 from .lore_sections import lore_rows
 from .published_finds import readable
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 GEAR_WORDS = frozenset({"item_types", "item_words", "item_rarities", "property_words", "item_materials", "ammunition"})
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
 
 
 def taught(value: Any, key: str) -> list[Any]:

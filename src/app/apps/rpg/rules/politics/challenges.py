@@ -32,14 +32,11 @@ from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import schism as Sch
 from app.apps.rpg.rules.politics import state as S
 from app.apps.rpg.rules.politics.succession import alive
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 BELOW = 25
 KINDS = ("uprising", "coup", "no_confidence", "schism")  # the ones politics and belief bring
 LEGITIMACY_AFTER = {"uprising": 40, "coup": 30, "no_confidence": 45}
-
-
-def _int(value: Any, default: int = 0) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else default
 
 
 def chance_k(legitimacy: int, scale: int) -> int:

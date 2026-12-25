@@ -17,6 +17,8 @@ from .turn_response_budget import enforce_turn_response_budget
 from .visible_response import build_visible_response
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.safe_values import stripped_text
+from app.apps.rpg.foundation.safe_values import dict_copy as _dict
+from app.apps.rpg.foundation.safe_values import int_or_none as _int_or_none
 
 TURN_RESPONSE_CONTRACT_VERSION = "rpg_turn_response_v2"
 TURN_RESPONSE_MAX_BYTES = 50_000
@@ -348,20 +350,7 @@ def _first_value(sources: tuple[dict[str, Any], ...], *keys: str) -> Any:
     return None
 
 
-def _int_or_none(value: Any) -> int | None:
-    if value is None or isinstance(value, bool):
-        return None
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return None
-
-
 def _drop_none(value: dict[str, Any]) -> dict[str, Any]:
     return {key: item for key, item in value.items() if item is not None and item != {}}
-
-
-def _dict(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, dict) else {}
 
 

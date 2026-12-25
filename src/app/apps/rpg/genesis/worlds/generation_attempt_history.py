@@ -1,32 +1,13 @@
 """Append-only validation-attempt evidence for World Forge topic results."""
 from __future__ import annotations
 
-import hashlib
-import json
 from typing import Any, Mapping, cast
+from app.apps.rpg.foundation.safe_values import dict_rows as _history
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
+from app.apps.rpg.genesis.worlds.topic_graph import fingerprint as _digest
 
 _ATTEMPT_HISTORY_SCHEMA = "rpg_world_generation_attempt_history_v1"
 _ATTEMPT_SCHEMA = "rpg_world_generation_validation_attempt_v1"
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
-
-
-def _history(value: Any) -> list[dict[str, Any]]:
-    if not isinstance(value, (list, tuple)):
-        return []
-    return [dict(item) for item in value if isinstance(item, Mapping)]
-
-
-def _digest(value: Mapping[str, Any]) -> str:
-    encoded = json.dumps(
-        dict(value),
-        ensure_ascii=False,
-        sort_keys=True,
-        separators=(",", ":"),
-    ).encode("utf-8")
-    return "sha256:" + hashlib.sha256(encoded).hexdigest()
 
 
 def _attempt_number(provider: Mapping[str, Any], history: list[dict[str, Any]]) -> int:

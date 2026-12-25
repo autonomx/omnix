@@ -16,6 +16,7 @@ from app.apps.rpg.foundation.state.changes import BuildingRevised, HoldingChange
 from app.apps.rpg.rules.economy import market_trade, works as W
 from app.apps.rpg.rules.places import clearing, condition as C, plots, raising, rooms
 from app.apps.rpg.rules.places.dealings import MINUTES, PREFIX, STOP, Card, Outcome, refused_with
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 FIND = f"{PREFIX}find:"
 
@@ -152,11 +153,6 @@ def asked_to_sell(simulation: Mapping[str, Any], key: str, row: Mapping[str, Any
             (Card("Sell it all the same", f"I sell {name} as it is, repairs and all.", key,
                   slots=(("holding", "sell"), ("everything", True))),
              Card("Give up the repairs first", f"I give up the repairs of {name}.", f"{STOP}{mended[0]}")))
-
-
-# -- when a holding ends ----------------------------------------------------------------------------------------------
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def on_ended(simulation: Mapping[str, Any], row: Mapping[str, Any], spent: MutableMapping[str, int] | None = None

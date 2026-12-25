@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 _FOUNDATIONAL_TOPICS = {"setting_rules", "history_timeline", "regions"}
 # Stages publication rebuilds from the accepted topics (relationships, audit, compile, index, opening): never a
@@ -21,10 +22,6 @@ _CONTRACT_FIELDS = {
     "cause",
     "consequences",
 }
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
 
 
 def dependent_topic_ids(graph: Any, changed_topic_ids: Sequence[str]) -> tuple[str, ...]:

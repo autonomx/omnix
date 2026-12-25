@@ -10,12 +10,9 @@ from app.apps.rpg.foundation.state import coin_book as _book, places_book as B
 from app.apps.rpg.rules.economy import market_trade, property as own, works as W
 from app.apps.rpg.rules.places import bought, condition as C, known as K, lying, rooms, works_told
 from app.apps.rpg.rules.places.dealings import STOP, Card, at_hand, name_of, said
+from app.apps.rpg.foundation.safe_values import whole as _worth
 
 _ORDER = {own.OWN: 0, own.RENT: 1}
-
-
-def _worth(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def _town(simulation: Mapping[str, Any], market: str) -> str:

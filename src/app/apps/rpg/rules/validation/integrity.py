@@ -6,19 +6,12 @@ from typing import Any, Dict, List, Set, Tuple
 from app.apps.rpg.rules.survival import SURVIVAL_EVENT_LIMIT
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict, safe_list as _safe_list
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.safe_values import plain_text as _safe_str
 
 MAX_VISUAL_REQUESTS = 100
 MAX_VISUAL_ASSETS = 200
 MAX_ACTOR_MEMORY_ENTRIES = 50
 MAX_WORLD_RUMORS = 50
-
-
-def _safe_str(value: Any) -> str:
-    if value is None:
-        return ""
-    if isinstance(value, str):
-        return value
-    return str(value)
 
 
 def _err(code: str, detail: str = "") -> Dict[str, Any]:

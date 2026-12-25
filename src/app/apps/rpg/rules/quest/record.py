@@ -16,6 +16,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.quest import layers as L
+from app.apps.rpg.foundation.state.reads import world_of
 
 MOST_PEOPLE, MOST_PLACES, MOST_GROUPS = 6, 8, 4
 LONGEST = 6000  # characters: a longer record isn't given whole, so its person isn't offered
@@ -35,10 +36,6 @@ class Record:
 
 def slug(entry_id: str) -> str:
     return entry_id.rsplit(":", 1)[-1]
-
-
-def world_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def unshown(simulation: Mapping[str, Any]) -> list[str]:

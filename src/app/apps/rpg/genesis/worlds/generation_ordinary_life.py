@@ -19,6 +19,7 @@ from .topic_graph import (
 from .topic_graph import (
     topic_entities as _entities,
 )
+from app.apps.rpg.foundation.safe_values import normalised_key as _normalise
 
 _DIVERSITY_COMPONENTS = ("food_staple", "work_pattern", "leisure_practice", "care_practice")
 _CATEGORY = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
@@ -66,10 +67,6 @@ def _domains(topic_graph: Mapping[str, Any] | None) -> set[str]:
             values.add(str(node.get("topic_id") or ""))
     values.discard("")
     return values
-
-
-def _normalise(value: Any) -> str:
-    return "_".join(re.findall(r"[a-z0-9]+", str(value or "").casefold()))
 
 
 def _payload(value: Any) -> tuple[dict[str, str] | None, tuple[str, ...]]:

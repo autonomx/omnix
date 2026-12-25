@@ -23,6 +23,7 @@ from .reduce_shown import _unequip_gone
 from .reduce_writer import (
     _book_moved, _ground, _items, _key, _put, _quantity, _take, _WORLD, _write_items, _Writer, ChangeRejected,
 )
+from app.apps.rpg.foundation.safe_values import dict_copy as _mapping
 
 # -- crime and law (docs/rpg/design/crime-and-law.md) ----------------------------------------------------------------
 
@@ -52,10 +53,6 @@ def _brokers(writer: _Writer, change: StateChange) -> None:
         writer.set(_BROKERS, _broker_book.apply(dict(held) if isinstance(held, dict) else {}, change))
     except _broker_book.BrokersRefused as error:
         raise ChangeRejected(str(error)) from error
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, dict) else {}
 
 
 def _group_member(writer: _Writer, change: StateChange) -> None:

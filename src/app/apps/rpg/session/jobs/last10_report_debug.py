@@ -7,6 +7,8 @@ from typing import Any
 
 from app.jobs.models import JobRecord
 from app.apps.rpg.foundation.safe_values import safe_str as _safe_str
+from app.apps.rpg.foundation.safe_values import safe_dict as _dict_value
+from app.apps.rpg.foundation.safe_values import safe_list as _list_value
 
 _DIAGNOSTIC_KEYS = (
     "raw_intent_diagnostics",
@@ -274,11 +276,5 @@ def _json_slice(text: str) -> str:
     return text[start : end + 1] if start >= 0 and end > start else ""
 
 
-def _dict_value(value: Any) -> dict[str, Any]:
-    return value if isinstance(value, dict) else {}
-
-
-def _list_value(value: Any) -> list[Any]:
-    return value if isinstance(value, list) else []
 
 

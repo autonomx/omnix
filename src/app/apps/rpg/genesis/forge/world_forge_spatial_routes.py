@@ -1,8 +1,8 @@
 """Depth-scaled spatial route contracts for generation and certification."""
 from __future__ import annotations
 
-import re
 from typing import Any, Mapping
+from app.apps.rpg.foundation.safe_values import normalised_key as _category
 
 _COMPONENTS = (
     "travel_time_band",
@@ -76,10 +76,6 @@ _ACCESS_WAYS = {
     "rail_corridor": ("rail",),
     "portal_gate": (),
 }
-
-
-def _category(value: Any) -> str:
-    return "_".join(re.findall(r"[a-z0-9]+", str(value or "").casefold()))
 
 
 def route_way_findings(signature: Mapping[str, Any]) -> tuple[str, ...]:

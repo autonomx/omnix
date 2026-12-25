@@ -13,6 +13,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.combat.conditions import actor_has_condition
+from app.apps.rpg.foundation.safe_values import clamp as _kept
 
 # -- how many (section 2) ------------------------------------------------------------------------------------------------
 BASE, MOST_FROM_DEXTERITY, MOST = 8, 12, 14
@@ -45,10 +46,6 @@ RUN = 16  # squares, or two for each point if that is more; half as far over dif
 
 def _whole(value: Any, default: int) -> int:
     return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else default
-
-
-def _kept(value: int, low: int, high: int) -> int:
-    return max(low, min(high, value))
 
 
 def from_dexterity(modifier: int) -> int:

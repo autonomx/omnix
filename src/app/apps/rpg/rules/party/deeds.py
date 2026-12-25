@@ -31,6 +31,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules.party.members import active_members, all_members, bond, held_members, person
+from app.apps.rpg.foundation.state.reads import party_of as _party
 
 # deed: (the leanings it favours, the leanings it opposes)
 DEEDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
@@ -76,10 +77,6 @@ _VIOLENT = frozenset({"attack", "finished"})  # done to someone a member shields
 class Deed:
     kind: str
     target: str = ""  # the person it was done to, or the quest given up on
-
-
-def _party(simulation: Mapping[str, Any]) -> Mapping[str, Any]:
-    return _d(_sections.party_state_of(_d(_sections.player_state_of(simulation))))
 
 
 def deed_subject(revision: int, kind: str) -> str:

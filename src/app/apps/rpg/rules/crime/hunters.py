@@ -27,6 +27,8 @@ from app.apps.rpg.foundation.state.changes import (
     EncounterOpened, HuntersBribed, PresenceChanged, PurseChanged, StateChange,
 )
 from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.foundation.safe_values import coerced_int as _int
+from app.apps.rpg.foundation.state.reads import region_of as _region
 
 KIND = "bounty_hunters"
 BASE_CHANCE = 5
@@ -44,17 +46,6 @@ class Bribed:
     changes: list[StateChange] = field(default_factory=list)
     lines: list[str] = field(default_factory=list)
     refused: bool = False
-
-
-def _int(value: Any) -> int:
-    try:
-        return int(value or 0)
-    except (TypeError, ValueError):
-        return 0
-
-
-def _region(world: Mapping[str, Any], place_id: str) -> str:
-    return _s(_d(_d(world.get("locations")).get(place_id)).get("region_id"))
 
 
 def reach(world: Mapping[str, Any], law_id: str) -> set[str]:

@@ -31,6 +31,7 @@ from app.apps.rpg.foundation.state.changes import (
     StockTaken,
 )
 from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.foundation.safe_values import whole_of_number as _int
 
 SEVERITY = {"trespass": 1, "curfew": 1, "quarantine": 1, "break_in": 2, "theft": 2, "pickpocket": 2, "bribery": 2, "threat": 2, "smuggling": 2,
             "forbidden_power": 2, "assault": 3, "resisting": 3, "escape": 3, "sabotage": 3, "burn": 4, "killing": 5,
@@ -45,10 +46,6 @@ STANDING_PER_SEVERITY = -5
 KINDS = tuple(SEVERITY)
 SETTLES_WITH_COIN = frozenset(KINDS) - {"killing"}
 MARKS = ("stolen_from", "stolen_owner", "act_id")
-
-
-def _int(value: Any) -> int:
-    return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
 
 
 def incident_of(act_id: str) -> str:

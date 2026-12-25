@@ -37,7 +37,6 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as B
 from app.apps.rpg.foundation.state import others_book as O
 from app.apps.rpg.foundation.state.changes import (
@@ -53,6 +52,8 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
+from app.apps.rpg.foundation.state.reads import seed_of as _seed
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 DAY = L.MINUTES_PER_DAY
 DIFFICULTY, MOST_WITNESSES, NIGHT = 13, 4, -2  # as the hero's (crime/steal.difficulty)
@@ -72,14 +73,6 @@ REPORT_NOW = frozenset({"call", "attack", "arrest"})
 SILENT = frozenset({"hush", "ask_back"})  # they won't tell the watch, even asked
 HIDING = "keeping out of sight"
 HELD = "held"
-
-
-def _seed(simulation: Mapping[str, Any]) -> int:
-    return int(_sections.rng_seed_of(simulation) or 0) % 2**64
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def acts(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:

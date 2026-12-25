@@ -18,6 +18,7 @@ from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.places_book import DAMAGED, RUINED, SHUT
 from app.apps.rpg.rules.economy import figures as F, quotes
 from app.apps.rpg.rules.economy.markets import GOODS_PREFIX, derived_good
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 REPAIR, REBUILD, BUILD, EXTEND, RAISE, CLEAR = "repair", "rebuild", "build", "extend", "raise", "clear"
 MENDS = (REPAIR, REBUILD)
@@ -63,10 +64,6 @@ class Grounds:
     councils: frozenset[str] = frozenset()
     losing: frozenset[str] = frozenset()
     full: frozenset[str] = frozenset()
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def _up(value: int, by: int) -> int:

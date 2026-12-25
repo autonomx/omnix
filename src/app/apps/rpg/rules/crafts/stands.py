@@ -11,9 +11,10 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections, crafts_book as C
+from app.apps.rpg.foundation.state import crafts_book as C
 from app.apps.rpg.rules.crafts import materials as M, trades as T
 from app.apps.rpg.rules.unfound import open_places
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 BEARS: dict[str, tuple[str, ...]] = {
     "mine": ("metal", "stone"), "cave": ("stone", "materials"),
@@ -41,10 +42,6 @@ WHERE = {"metal": "a mine", "stone": "a mine, a cave or the hills", "timber": "a
 
 
 # --- what a place bears ---------------------------------------------------------------------------------------------
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
-
 
 def _authored(simulation: Mapping[str, Any], key: str) -> list[dict[str, Any]]:
     return [_d(row) for row in _l(_d(_world(simulation).get("professions")).get(key))]

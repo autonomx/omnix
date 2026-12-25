@@ -12,10 +12,7 @@ found, and a road written to it is dropped (finds-and-old-stories.md, 4.4). Pure
 from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
-
-
-def _text(value: Any) -> str:
-    return str(value or "").strip()
+from app.apps.rpg.foundation.safe_values import clean_text as _text
 
 
 def completed_connections(

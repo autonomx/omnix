@@ -20,6 +20,8 @@ from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import HelpGiven, MarketGoodsMoved, StateChange
 from app.apps.rpg.rules.player.requests import RequestOutcome
 from app.apps.rpg.rules.rest_hours import DARK_MINUTE, LIGHT_MINUTE
+from app.apps.rpg.foundation.state.reads import clock as _now
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 FRIEND = 75  # trust, the game's own measure of a friend
 MEAL_KCAL = 2500  # a travel ration's worth, a day's food in town
@@ -27,18 +29,8 @@ MEAL, BED = "meal", "bed"
 DAY = 1440
 
 
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
-
-
 def name_of(simulation: Mapping[str, Any], npc_id: str) -> str:
     return _s(_d(K.people(simulation).get(npc_id)).get("name")) or "They"
-
-
-def _now(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules.routines import clock
-
-    return clock(simulation)
 
 
 def dark(minute: int) -> bool:

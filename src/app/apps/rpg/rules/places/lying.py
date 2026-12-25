@@ -13,13 +13,10 @@ from app.apps.rpg.foundation.state.changes import BuildingOpened, HoldingChanged
 from app.apps.rpg.rules.economy import market_trade, works as W
 from app.apps.rpg.rules.places import clearing, condition as C, grounds, raising
 from app.apps.rpg.rules.places.dealings import MINUTES, PREFIX, Outcome, place_at_hand, refused_with
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 KEEP = f"{PREFIX}keep:"
 WARNED_DAYS = 30
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def _ruins(simulation: Mapping[str, Any]) -> list[tuple[str, str, dict[str, Any], int]]:

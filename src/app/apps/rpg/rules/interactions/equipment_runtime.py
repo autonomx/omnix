@@ -13,6 +13,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.interactions import gear, gear_items, gear_properties
+from app.apps.rpg.foundation.state.reads import item_id_of as _key
 
 BARE_HANDS = {"damage_min": 1, "damage_max": 1, "accuracy_bonus": 0, "range": 1}
 _SUMMED = ("armor", "accuracy_bonus", "defense_bonus", "initiative_bonus", "stealth_penalty")
@@ -22,10 +23,6 @@ FOCUS_MANA = 10  # a focus held in the tool slot raises mana's factor by a tenth
 TOOL_HELPS = {"pick_lock": "lockpicks", "climb": "rope", "notice": "spyglass", "recall_lore": "book",
               "medicine": "healer_kit"}
 TOOL_HELP, TOOL_HELP_RARE = 2, 3
-
-
-def _key(item: Mapping[str, Any]) -> str:
-    return _s(item.get("item_id") or item.get("id") or item.get("name"))
 
 
 def _store(simulation: Mapping[str, Any], actor_id: str) -> tuple[list[dict[str, Any]], dict[str, str], int]:

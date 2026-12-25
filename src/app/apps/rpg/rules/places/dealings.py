@@ -27,6 +27,7 @@ from app.apps.rpg.rules.economy import carrying, figures as F, livelihood, marke
 from app.apps.rpg.rules.economy.currency import read, say
 from app.apps.rpg.rules.places import condition as C, grounds, works
 from app.apps.rpg.rules.places.authored import place_row
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 PREFIX = "build:"
 WORK, GIVE, STOP, MEND = f"{PREFIX}work:", f"{PREFIX}give:", f"{PREFIX}stop:", f"{PREFIX}repair:"
@@ -59,10 +60,6 @@ class Outcome:
 
 def refused_with(line: str, cards: tuple[Card, ...] = ()) -> Outcome:
     return Outcome(lines=[line], refused=True, cards=cards)
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 # -- what is at hand --------------------------------------------------------------------------------------------------

@@ -4,10 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 
 def world_people(simulation_state: Mapping[str, Any] | None) -> dict[str, dict[str, Any]]:

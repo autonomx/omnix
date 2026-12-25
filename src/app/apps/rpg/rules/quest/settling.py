@@ -13,7 +13,6 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
     ClueLost,
     EndingShut,
@@ -32,6 +31,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules.quest import layers as L, spots
+from app.apps.rpg.foundation.state.reads import people_of as _people
 
 MINUTES = 10  # a matter settled is a talk, not a day
 NOBODY_KNOWS_MORE = "Nobody you've found knows more."
@@ -50,10 +50,6 @@ class Settled:
 
 def _refused(line: str) -> Settled:
     return Settled(lines=[line], refused=True)
-
-
-def _people(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_d(_sections.world_model_of(simulation)).get("npcs"))
 
 
 def _name(simulation: Mapping[str, Any], npc_id: str) -> str:

@@ -15,6 +15,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.combat import afflictions
 from app.apps.rpg.rules.powers import harm as harms, leavings
+from app.apps.rpg.foundation.safe_values import whole_or_none as number
 
 # The sources a world's powers may have: what its hero's are called is the world's own (``name`` on the row).
 SOURCES = ("mundane", "martial", "magic", "technology", "psionic", "divine", "occult", "mutation", "mythic",
@@ -165,10 +166,6 @@ def working_of(ability: Mapping[str, Any]) -> tuple[str, int]:
     row = _d(ability.get("working"))
     kind = _s(row.get("kind")) if is_power(ability) else ""
     return (kind, max(1, min(HOURS_MOST, number(row.get("hours")) or 1))) if kind else ("", 0)
-
-
-def number(value: Any) -> int | None:
-    return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
 def harm_written(ability: Mapping[str, Any]) -> int:

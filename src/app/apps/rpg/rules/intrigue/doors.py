@@ -19,6 +19,7 @@ from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.claims import takes_it_so, vouched
 from app.apps.rpg.rules.intrigue.looks import written
 from app.apps.rpg.rules.places.condition import condition_of
+from app.apps.rpg.foundation.state.reads import place_row as _place
 
 AT_HOME = (8, 18)  # when a trade calls at a home, which keeps no hours
 SAID = ("open", "sneak")  # the player's own way in: nobody is asked to be fooled
@@ -33,10 +34,6 @@ class Door:
     changes: list[StateChange] = field(default_factory=list)
     lines: list[str] = field(default_factory=list)
     empty: bool = False
-
-
-def _place(world: Mapping[str, Any], place_id: str) -> dict[str, Any]:
-    return _d(_d(world.get("locations")).get(place_id))
 
 
 def fits(simulation: Mapping[str, Any], place_id: str) -> bool:

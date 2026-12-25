@@ -58,6 +58,9 @@ from app.apps.rpg.rules.politics import kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import posts
 from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.reads import seed_of as _seed
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 RAISE_DAYS, BAND, MORALE, SUPPLY = 3, 10, 60, 10
 LEVY_DAYS = 14  # how long a treasury must keep the bands it raises, and how long a levy stands without a war
@@ -72,14 +75,6 @@ NEED_ELSE = 40
 HERO = "hero"
 
 
-def _int(value: Any, default: int = 0) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else default
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
-
-
 def _model(simulation: Mapping[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.rules.economy.markets import economy_of
 
@@ -88,10 +83,6 @@ def _model(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 def _kit(simulation: Mapping[str, Any], polity_id: str) -> K.Kit:
     return K.KITS.get(_s(S.polity(simulation, polity_id).get("kit"))) or K.kit_of({}, "")
-
-
-def _seed(simulation: Mapping[str, Any]) -> int:
-    return int(_sections.rng_seed_of(simulation) or 0) % 2**64
 
 
 def _rng(simulation: Mapping[str, Any], day: int, purpose: str, subject: str):

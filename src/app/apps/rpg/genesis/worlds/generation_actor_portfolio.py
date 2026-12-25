@@ -11,6 +11,8 @@ from app.apps.rpg.genesis.forge.world_forge_actor_incentives import (
 )
 from .graph_audit import GraphAuditError
 from .topic_graph import candidate as _candidate, fingerprint as _fingerprint, mapping as _mapping, rows as _rows
+from app.apps.rpg.genesis.worlds.topic_graph import reference_values as _reference_values
+from app.apps.rpg.genesis.worlds.topic_graph import topic_entities as _entity_rows
 
 _DIVERSITY_COMPONENTS = (
     "dependency_type",
@@ -122,23 +124,6 @@ def _signature_payload(value: Any) -> tuple[dict[str, str] | None, tuple[str, ..
     return (payload if not issues else None), tuple(issues)
 
 
-def _entity_rows(
-    topic_rows: Sequence[Mapping[str, Any]],
-) -> tuple[tuple[str, int, dict[str, Any]], ...]:
-    values: list[tuple[str, int, dict[str, Any]]] = []
-    for topic_index, raw_topic in enumerate(topic_rows, start=1):
-        topic = _mapping(raw_topic)
-        candidate = _candidate(topic)
-        topic_id = str(
-            topic.get("topic_id")
-            or candidate.get("topic_id")
-            or f"topic:{topic_index}"
-        )
-        for index, entity in enumerate(_rows(candidate.get("entities"))):
-            values.append((topic_id, index, entity))
-    return tuple(values)
-
-
 def _entity_registry(
     entities: Sequence[tuple[str, int, Mapping[str, Any]]],
 ) -> dict[str, str]:
@@ -147,18 +132,6 @@ def _entity_registry(
         for topic_id, _index, entity in entities
         if str(entity.get("id") or "")
     }
-
-
-def _reference_values(value: Any, value_type: str) -> tuple[str, ...]:
-    if value_type == "entity_ref":
-        rendered = str(value or "").strip()
-        return (rendered,) if rendered else ()
-    if value_type == "entity_ref_list" and isinstance(value, Sequence) and not isinstance(
-        value,
-        (str, bytes),
-    ):
-        return tuple(str(item).strip() for item in value if str(item).strip())
-    return ()
 
 
 def _relationship_kind(definition: Mapping[str, Any]) -> str:

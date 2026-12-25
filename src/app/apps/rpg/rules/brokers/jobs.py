@@ -31,6 +31,8 @@ from app.apps.rpg.rules.brokers import opportunities as O
 from app.apps.rpg.rules.brokers import state as S
 from app.apps.rpg.rules.brokers import world as W
 from app.apps.rpg.rules.dice import check_label
+from app.apps.rpg.foundation.state.reads import person_name as _name
+from app.apps.rpg.foundation.state.reads import place_name as _place
 
 REPORTED = ("authored", "master", "pressure")  # the sources whose last step is the broker's report (section 8)
 PAY_BASE_MEALS = 30
@@ -60,10 +62,6 @@ def _template(row: Mapping[str, Any], template_id: str) -> dict[str, Any]:
     return next((_d(job) for job in _l(row.get("jobs")) if _s(_d(job).get("id")) == template_id), {})
 
 
-def _name(simulation: Mapping[str, Any], npc_id: str) -> str:
-    return _s(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id)).get("name")) or npc_id
-
-
 def plain_title(simulation: Mapping[str, Any], row: Mapping[str, Any], opportunity: Mapping[str, Any]) -> str:
     """A job's facts in plain words, until its words are written (section 7)."""
     facts = _d(opportunity.get("facts"))
@@ -86,10 +84,6 @@ def plain_title(simulation: Mapping[str, Any], row: Mapping[str, Any], opportuni
     if source == "story":
         return _s(_d(facts.get("draft") or opportunity.get("draft")).get("title")) or label
     return label
-
-
-def _place(simulation: Mapping[str, Any], place_id: str) -> str:
-    return _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(place_id)).get("name")) or place_id
 
 
 def title_of(simulation: Mapping[str, Any], row: Mapping[str, Any], job: Mapping[str, Any]) -> str:

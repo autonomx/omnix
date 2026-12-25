@@ -2,14 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
-
-
-def _safe_str(value: Any) -> str:
-    if value is None:
-        return ""
-    if isinstance(value, str):
-        return value
-    return str(value)
+from app.apps.rpg.foundation.safe_values import plain_text as _safe_str
 
 
 def validate_hermes_rpg_proposal(context_payload: dict[str, Any], plan_payload: dict[str, Any]) -> dict[str, Any]:

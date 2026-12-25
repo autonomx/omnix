@@ -23,6 +23,9 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.rules.economy import figures as F, market_trade, quotes
+from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.reads import quest_rows as _quests
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 SOURCE = "shortage"
 NEWS = "news"  # the counters' word of prices, by market and the market it came from
@@ -42,16 +45,6 @@ _GIVERS = {
     "medicine": r"healer|physician|doctor|apothecar|herbal|priest|medic",
 }
 _TRADERS = r"merchant|trader|factor|clerk|shopkeep|chandler|broker|warehouse"
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.foundation.state import access as _sections
-
-    return _d(_sections.world_model_of(simulation))
 
 
 def _group_name(group: str) -> str:
@@ -391,13 +384,6 @@ def wrong_claims(text: str, words: Mapping[str, Any]) -> list[str]:
                 elif plenty and not scarce and word in short:
                     wrong.append(f"{word} is short here")
     return sorted(set(wrong))
-
-
-# -- shortage quests --------------------------------------------------------------------------------------------------
-def _quests(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    from app.apps.rpg.foundation.state import access as _sections
-
-    return [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
 
 
 def _recent(simulation: Mapping[str, Any]) -> dict[tuple[str, str], int]:

@@ -7,6 +7,8 @@ from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
 from app.apps.rpg.world.map_contracts import MapDefinition, MapPolygon
+from app.apps.rpg.foundation.safe_values import safe_mapping as _mapping
+from app.apps.rpg.foundation.safe_values import items_tuple as _sequence
 
 ObjectMapStatus = Literal["normal", "open", "closed", "damaged", "burned", "occupied"]
 _ALLOWED_OBJECT_STATUSES = {"normal", "open", "closed", "damaged", "burned", "occupied"}
@@ -117,13 +119,3 @@ def _points(value: object) -> tuple[tuple[int, int], ...]:
             if isinstance(left, int) and isinstance(right, int):
                 points.append((left, right))
     return tuple(points)
-
-
-def _mapping(value: object) -> Mapping[str, Any]:
-    return value if isinstance(value, Mapping) else {}
-
-
-def _sequence(value: object) -> tuple[object, ...]:
-    if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
-        return tuple(value)
-    return ()

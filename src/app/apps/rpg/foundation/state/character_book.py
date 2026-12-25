@@ -20,6 +20,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 CHANGED, QUARTERS, SWAYED, EVENTS, CRIMES, NOTICED, SEEN = (
     "changed", "quarters", "swayed", "events", "crimes", "noticed", "seen")
@@ -29,10 +30,6 @@ LAST_KEPT = 3
 
 class CharacterRefused(ValueError):
     """A change the part refuses; the reducer turns it into ``ChangeRejected``."""
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def part_of(raw: Any) -> dict[str, Any]:

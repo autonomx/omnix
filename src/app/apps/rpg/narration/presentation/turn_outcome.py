@@ -25,6 +25,7 @@ from app.apps.rpg.foundation.state.extract import CHANGE_SECTIONS, changes_betwe
 from app.apps.rpg.narration.presentation.outcome_facts import OutcomeFact, Suggestion, outcome_facts
 from app.apps.rpg.rules.quest.story import public_change
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 TURN_OUTCOME_FORMAT: Final = "rpg_turn_outcome_v1"
 TurnKind = Literal["player_text", "structured_action", "world_tick", "system"]
@@ -121,10 +122,6 @@ class TurnOutcome(_Frozen):
     presentation: PresentationHints = Field(default_factory=PresentationHints)
     timings: dict[str, float] = Field(default_factory=dict)
     model_calls: ModelCalls = Field(default_factory=ModelCalls)
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
 
 
 def _first(sources: tuple[dict[str, Any], ...], key: str) -> str:

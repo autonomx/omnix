@@ -2,19 +2,13 @@ from __future__ import annotations
 
 from typing import Any, Dict
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
+from app.apps.rpg.foundation.safe_values import coerced_int as _safe_int
 
 
 def _safe_bool(value: Any, default: bool = False) -> bool:
     if isinstance(value, bool):
         return value
     return default
-
-
-def _safe_int(value: Any, default: int = 0) -> int:
-    try:
-        return int(value)
-    except Exception:
-        return default
 
 
 def _safe_str(value: Any, default: str = "") -> str:

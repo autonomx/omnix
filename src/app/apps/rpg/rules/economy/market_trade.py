@@ -26,12 +26,9 @@ from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.economy import figures as F, quotes
 from app.apps.rpg.rules.economy.markets import economy_of
 from app.apps.rpg.rules.unfound import open_places
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 STALL_GUARANTEE = f"{_book.MINT}stall_guarantee"
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def book_of(simulation: Mapping[str, Any]) -> dict[str, Any]:

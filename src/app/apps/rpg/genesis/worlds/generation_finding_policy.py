@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections import Counter
 from typing import Any, Mapping, Sequence
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 _FATAL_CODES = {
     "duplicate_id",
@@ -28,10 +29,6 @@ _WARNING_CODES = {
 _WARNING_PREFIXES = ("structured_recovery_",)
 _ALLOWED_SEVERITIES = {"info", "warning", "error", "fatal"}
 _WAIVABLE_SEVERITIES = {"info", "warning"}
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
 
 
 def _findings(validation: Mapping[str, Any]) -> list[dict[str, Any]]:

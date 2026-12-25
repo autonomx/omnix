@@ -18,16 +18,12 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as B
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 EMPTY_DAYS = 28
 SHARE_PARTS = 4  # at most a quarter of the stall's cash
 NAME = "the market chest"
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def settlement_of(simulation: Mapping[str, Any], place_id: str) -> str:

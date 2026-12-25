@@ -16,6 +16,8 @@ from app.apps.rpg.genesis.worlds.lore_sections import lore_location_rows, lore_r
 from app.apps.rpg.genesis.worlds.published_finds import without_hidden
 from app.apps.rpg.world.map_atlas import AtlasLore
 from app.apps.rpg.world.map_drawn import travel_minutes
+from app.apps.rpg.foundation.safe_values import safe_mapping as _mapping
+from app.apps.rpg.foundation.safe_values import scalar_text as _text
 
 # A world's atlas and lore, kept a minute per workspace and world: a campaign's maps are read on every map request.
 _CACHE: dict[tuple[str, str], tuple[float, tuple[Mapping[str, Any] | None, AtlasLore | None]]] = {}
@@ -112,14 +114,6 @@ def forget_world_map_inputs(world_id: str) -> None:
     with _CACHE_LOCK:
         for key in [key for key in _CACHE if key[1] == world_id]:
             _CACHE.pop(key, None)
-
-
-def _mapping(value: object) -> Mapping[str, Any]:
-    return value if isinstance(value, Mapping) else {}
-
-
-def _text(value: object) -> str:
-    return str(value).strip() if isinstance(value, (str, int)) else ""
 
 
 __all__ = ["ATLAS_KEY", "atlas_inputs_from_revision", "campaign_map_inputs", "forget_world_map_inputs"]

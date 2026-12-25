@@ -15,6 +15,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import places_book as B
+from app.apps.rpg.foundation.state.reads import world_of
 
 DISPLACED = "kept from their own place"  # the activity of whoever's place can't be used
 DAY = 1440
@@ -42,10 +43,6 @@ _LINES: dict[tuple[str, str, str], str] = {
 }
 _AS_CAUSE = {"arson": "fire"}
 MARKS = {B.DAMAGED: "Damaged", B.SHUT: "Out of use", B.RUINED: "In ruins"}
-
-
-def world_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def _locations(simulation: Mapping[str, Any]) -> dict[str, Any]:

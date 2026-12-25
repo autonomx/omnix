@@ -1,9 +1,10 @@
 """Compile legacy, profile-typed, and causal canon relationships."""
 from __future__ import annotations
 
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Iterable, Mapping
 
 from .world_forge_generation import GeneratedTopic
+from app.apps.rpg.genesis.worlds.topic_graph import reference_values as _typed_reference_values
 
 
 def _slug(value: str) -> str:
@@ -57,17 +58,6 @@ def _strings(value: Any) -> tuple[str, ...]:
     if not isinstance(value, (list, tuple, set)):
         return ()
     return tuple(str(item).strip() for item in value if str(item).strip())
-
-
-def _typed_reference_values(value: Any, value_type: str) -> tuple[str, ...]:
-    if value_type == "entity_ref":
-        rendered = str(value or "").strip()
-        return (rendered,) if rendered else ()
-    if value_type == "entity_ref_list" and isinstance(value, Sequence) and not isinstance(
-        value, (str, bytes)
-    ):
-        return tuple(str(item).strip() for item in value if str(item).strip())
-    return ()
 
 
 def _profile_relationship_kind(fact: Mapping[str, Any]) -> str:

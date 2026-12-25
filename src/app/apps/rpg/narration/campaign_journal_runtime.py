@@ -5,15 +5,12 @@ from copy import deepcopy
 from typing import Any, Dict, List, Sequence
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict, safe_list as _safe_list
 from app.apps.rpg.foundation.state.witnesses import TOLD_GUISE, WITNESSED
+from app.apps.rpg.foundation.safe_values import string_or_blank as _safe_str
 
 CAMPAIGN_CALENDAR_VERSION = "campaign_calendar_v1"
 PLAYER_JOURNAL_VERSION = "player_journal_v2"
 
 SEASONS = ("spring", "summer", "autumn", "winter")
-
-
-def _safe_str(value: Any) -> str:
-    return value if isinstance(value, str) else ""
 
 
 INTERNAL_JOURNAL_TOKENS = {

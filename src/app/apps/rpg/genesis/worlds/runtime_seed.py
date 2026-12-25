@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Final, Literal, Mapping, Sequence
+from typing import Any, Final, Literal, Mapping
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .contracts import canonical_content_hash
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
+from app.apps.rpg.foundation.safe_values import normalised_identity as _normalize_identity
+from app.apps.rpg.foundation.safe_values import items_tuple as _sequence
 
 _RUNTIME_SEED_VERSION: Final = "rpg_world_runtime_seed_v1"
 _MATERIALIZATION_VERSION: Final = "rpg_vertical_slice_materialization_v1"
@@ -111,16 +114,6 @@ def _hash_model(model_type: type[_FrozenModel], payload: Mapping[str, Any]) -> A
     value["content_hash"] = ""
     value["content_hash"] = canonical_content_hash(value)
     return model_type.model_validate(value)
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
-
-
-def _sequence(value: Any) -> tuple[Any, ...]:
-    if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
-        return tuple(value)
-    return ()
 
 
 def _strings(value: Any) -> tuple[str, ...]:
@@ -348,15 +341,6 @@ def compile_runtime_seed(
         "passed": all(checks.values()),
     }
     return _hash_model(RuntimeSeedDocument, payload)
-
-
-def _normalize_identity(value: Any) -> str:
-    rendered = str(value or "").strip().casefold()
-    if ":" in rendered:
-        rendered = rendered.split(":", 1)[-1]
-    return "_".join(
-        "".join(character if character.isalnum() else " " for character in rendered).split()
-    )
 
 
 def compile_vertical_slice(

@@ -16,14 +16,11 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import aspirations_book as B
 from app.apps.rpg.rules.aspirations import nature as N
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 TRUSTED = 20
 CANDID = 4
 TRADE_WORDS = {"shopkeeping": "keeping a shop", "fine_work": "fine work"}
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def _name(simulation: Mapping[str, Any], npc_id: str) -> str:

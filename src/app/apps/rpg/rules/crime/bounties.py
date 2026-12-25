@@ -30,19 +30,13 @@ from app.apps.rpg.foundation.state.changes import (
     BountyPaid, BountyPosted, BountyWithdrawn, OffenceIdentified, StateChange,
 )
 from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.foundation.safe_values import coerced_int as _int
 
 MIN_MEALS = 20
 KILLING_MEALS = 100
 OUTSTANDING_MEALS = 40
 SECOND_OPEN_DAYS = 7
 FINE_TIMES = 2
-
-
-def _int(value: Any) -> int:
-    try:
-        return int(value or 0)
-    except (TypeError, ValueError):
-        return 0
 
 
 def open_record(simulation: Mapping[str, Any], law_id: str) -> dict[str, Any]:

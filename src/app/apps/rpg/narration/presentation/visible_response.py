@@ -5,6 +5,7 @@ import re
 from copy import deepcopy
 from typing import Any, Iterable
 from app.apps.rpg.foundation.safe_values import stripped_text
+from app.apps.rpg.foundation.safe_values import dict_copy as _dict
 
 _FORMAT_VERSION = "rpg_visible_response_v1"
 _NON_NPC_SPEAKERS = {
@@ -449,9 +450,5 @@ def _equivalent(left: str, right: str) -> bool:
 
 def _normalize(value: Any) -> str:
     return re.sub(r"[^a-z0-9]+", " ", stripped_text(value).casefold()).strip()
-
-
-def _dict(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, dict) else {}
 
 

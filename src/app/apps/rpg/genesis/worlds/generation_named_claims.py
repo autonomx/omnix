@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any, Iterable, Mapping, Sequence
 from .graph_audit import GraphAuditError
 from .topic_graph import candidate as _candidate, mapping as _mapping, rows as _rows
+from app.apps.rpg.genesis.worlds.topic_graph import entity_aliases as _entity_aliases
 
 _NAME = r"[A-Z][A-Za-z0-9'’&.-]*(?:\s+(?:(?:of|the|and|de|la)\s+)?[A-Z][A-Za-z0-9'’&.-]*){0,5}"
 _CLAIM_PATTERNS = (
@@ -139,21 +140,6 @@ def _normalise_name(value: Any) -> str:
     text = str(value or "").strip().casefold()
     text = re.sub(r"^[\s]*(?:the|a|an)\s+", "", text)
     return " ".join(re.findall(r"[a-z0-9]+", text))
-
-
-def _entity_aliases(entity: Mapping[str, Any]) -> tuple[str, ...]:
-    values: list[str] = []
-    for field in ("name", "title", "short_name", "slug"):
-        rendered = str(entity.get(field) or "").strip()
-        if rendered:
-            values.append(rendered)
-    for field in ("aliases", "alternate_names", "aka", "also_known_as"):
-        raw = entity.get(field)
-        if isinstance(raw, str) and raw.strip():
-            values.append(raw.strip())
-        elif isinstance(raw, Sequence) and not isinstance(raw, (str, bytes)):
-            values.extend(str(item).strip() for item in raw if str(item).strip())
-    return tuple(dict.fromkeys(values))
 
 
 def _registry(

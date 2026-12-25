@@ -15,6 +15,7 @@ from app.apps.rpg.foundation.state.changes import DeviceUsed, ItemRemoved, State
 from app.apps.rpg.rules.interactions import gear, gear_items
 from app.apps.rpg.rules.powers import bond, contract
 from app.apps.rpg.rules.routines import clock
+from app.apps.rpg.foundation.state.reads import item_id_of as _id
 
 DAY, DAWN = 24 * 60, 6 * 60
 
@@ -39,10 +40,6 @@ def called(holder: Mapping[str, Any], named: str) -> str:
 
 def _quantity(row: Mapping[str, Any]) -> int:
     return int(row.get("qty", row.get("quantity", 1)) or 0)
-
-
-def _id(row: Mapping[str, Any]) -> str:
-    return _s(row.get("item_id") or row.get("id") or row.get("name"))
 
 
 def _held(simulation: Mapping[str, Any], named: str, npc_id: str = "") -> list[tuple[str, dict[str, Any]]]:

@@ -30,13 +30,10 @@ from app.apps.rpg.rules.politics import kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import polities as P
 from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 START, MOST_A_WEEK, LOW, LOW_WEEKS = 50, 5, -50, 2
 HEAVY = frozenset({"heavy", "crushing"})
-
-
-def _int(value: Any, default: int = 0) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else default
 
 
 def of(simulation: Mapping[str, Any], settlement: str) -> dict[str, Any]:

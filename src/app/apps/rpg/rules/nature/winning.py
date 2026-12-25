@@ -14,6 +14,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import BeastHandled, StateChange
 from app.apps.rpg.rules import ecology
 from app.apps.rpg.rules.nature import animal_food as food
+from app.apps.rpg.foundation.state.reads import hero_place_kept as place_kept
 
 KIND = "handle"  # the check
 MINUTES = 60
@@ -93,11 +94,6 @@ def willing(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> dict[st
                 and int(foe.get("level") or 1) <= ecology.hero_level(simulation) + LEVELS_ABOVE):
             found.append({**foe, "definition_id": definition["definition_id"]})
     return min(found, key=lambda foe: (int(foe.get("level") or 1), _s(foe.get("actor_id")))) if found else {}
-
-
-def place_kept(simulation: Mapping[str, Any]) -> str:
-    """Where a beast met here keeps near from now on: here, a spot on the road included."""
-    return _s(_d(_sections.player_state_of(simulation)).get("location_id"))
 
 
 def near_it(simulation: Mapping[str, Any]) -> bool:

@@ -25,6 +25,7 @@ from . import cultures as U
 from . import days as D
 from . import state as S
 from . import world as W
+from app.apps.rpg.foundation.state.reads import hero_location as _hero_place
 
 KILL, VIOLENCE, THEFT = W.SACRED_PLACE_TABOOS
 WORK, BURIAL = "work_on_rest_day", "burial_disturbed"
@@ -33,12 +34,6 @@ EVERYDAY_PREFIXES = ("eat:", "drink:")
 
 def everyday(taboo: str) -> bool:
     return taboo == WORK or taboo.startswith(EVERYDAY_PREFIXES)
-
-
-def _hero_place(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.routines import hero_location
-
-    return hero_location(simulation)
 
 
 def _taboos(simulation: Mapping[str, Any], kind: str, holder: str) -> list[str]:

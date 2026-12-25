@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from app.apps.rpg.world.map_contracts import MapDefinition
 from typing import Any, cast
 from app.apps.rpg.foundation.safe_values import stripped_text
+from app.apps.rpg.foundation.safe_values import is_whole as _integer
+from app.apps.rpg.foundation.safe_values import safe_mapping as _mapping
 
 _ALLOWED_KINDS = {"npc", "danger", "resource", "quest", "event"}
 _MAX_MARKERS = 256
@@ -83,10 +85,6 @@ def _records(value: object) -> tuple[Mapping[str, Any], ...]:
     return tuple(item for item in _sequence(value) if isinstance(item, Mapping))
 
 
-def _mapping(value: object) -> Mapping[str, Any]:
-    return value if isinstance(value, Mapping) else {}
-
-
 def _sequence(value: object) -> tuple[object, ...]:
     return tuple(value) if isinstance(value, Sequence) and not isinstance(value, (str, bytes)) else ()
 
@@ -97,7 +95,3 @@ def _strings(value: object) -> set[str]:
 
 def _first(*values: object) -> str:
     return next((str(value).strip() for value in values if value is not None and str(value).strip()), "")
-
-
-def _integer(value: object) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)

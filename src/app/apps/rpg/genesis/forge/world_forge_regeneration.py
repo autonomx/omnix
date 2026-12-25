@@ -13,6 +13,8 @@ from .world_forge_generation import GeneratedTopic, WorldForgeTopicGenerator
 from .world_forge_integrity import WorldForgeIntegrityError
 from .world_forge_lore_scoring import WorldForgeLoreQualityError
 from .world_forge_semantic_quality import WorldForgeSemanticQualityError
+from app.apps.rpg.genesis.worlds.topic_graph import entity_id as _entity_id
+from app.apps.rpg.genesis.worlds.topic_graph import provider_generated as _provider_generated
 
 
 @dataclass(frozen=True)
@@ -99,10 +101,6 @@ def regeneration_request_from_error(
         scope=scope,
         instructions=tuple(sorted(value for value in instructions if value)),
     )
-
-
-def _entity_id(entity: Mapping[str, Any]) -> str:
-    return str(entity.get("id") or entity.get("entity_id") or "").strip()
 
 
 def _entity_snapshot(
@@ -267,12 +265,6 @@ def enforce_targeted_regeneration(
             "targeted_regeneration_updated_entity_ids": sorted(selected_ids),
             "targeted_regeneration_updated_fields": list(request.fields),
         },
-    )
-
-
-def _provider_generated(topic: GeneratedTopic) -> bool:
-    return str(dict(topic.provenance).get("generator") or "").startswith(
-        "structured_world_forge_provider_"
     )
 
 

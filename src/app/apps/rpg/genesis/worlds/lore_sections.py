@@ -16,6 +16,7 @@ from app.apps.rpg.rules.contracts import without_secrets
 from app.apps.rpg.rules.interactions.gear import KINDS as GEAR_KINDS
 from app.apps.rpg.foundation.safe_values import clean_text
 from .published_finds import without_hidden
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 _KINDS = {
     "characters": frozenset({"npc", "actor", "person", "character"}),
@@ -30,10 +31,6 @@ _PLACE_KINDS = frozenset({"location", "place", "settlement", "site"})
 DERIVED_TRAVEL_TIME = "30 minutes"
 ROOM_TRAVEL_TIME = "5 minutes"
 DERIVED_JOURNEY_TIME = "3 hours"  # a road the launch adds between two regions
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
 
 
 def _texts(value: Any) -> list[str]:

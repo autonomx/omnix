@@ -18,13 +18,7 @@ from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
-
-
-def _int(value: Any) -> int:
-    try:
-        return int(value or 0)
-    except (TypeError, ValueError):
-        return 0
+from app.apps.rpg.foundation.safe_values import coerced_int as _int
 
 
 def act_of(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:

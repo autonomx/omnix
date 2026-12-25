@@ -21,15 +21,12 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules.intrigue import captives
+from app.apps.rpg.foundation.state.reads import person_name as name_of
 
 RESCUED = "rescued"
 RESCUED_TRUST = 20
 TOOK = "took_captive"
 TOOK_TRUST = -10  # of each captor fought for a captive, and of their group once if one knew the hero
-
-
-def name_of(simulation: Mapping[str, Any], npc_id: str) -> str:
-    return _s(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id)).get("name")) or npc_id
 
 
 def place_name(simulation: Mapping[str, Any], place_id: str) -> str:

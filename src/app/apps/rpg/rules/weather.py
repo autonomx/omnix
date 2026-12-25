@@ -32,6 +32,7 @@ from app.apps.rpg.rules.environment.calendar import derive_calendar_state
 from app.apps.rpg.rules.environment.memory import derive_terrain_condition
 from app.apps.rpg.rules.environment.signals import derive_environment_signals
 from app.apps.rpg.rules.environment.readings import light_level_at, temperature_at
+from app.apps.rpg.foundation.state.reads import places_of as _places
 
 DEFAULT_REGION_ID = "starting_region"
 
@@ -101,10 +102,6 @@ def environment(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 def now(simulation: Mapping[str, Any]) -> int:
     return int(environment(simulation).get("absolute_minutes") or 0)
-
-
-def _places(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_d(_sections.world_model_of(simulation)).get("locations"))
 
 
 def hero_place(simulation: Mapping[str, Any]) -> str:

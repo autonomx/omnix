@@ -16,20 +16,14 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import aspirations_book as B
 from app.apps.rpg.rules.aspirations import trades as T
+from app.apps.rpg.foundation.state.reads import seed_of as _seed
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 WANTS_IN = 40  # adults in a hundred who want something (Q-709)
 WEIGHTS = {"learn_trade": 40, "own_place": 25, "better_work": 20, "pass_it_on": 15}
 ELDER_PASS_ON = 30
 YOUNG, ELDER = 25, 60
 EVENING = 18
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
-
-
-def _seed(simulation: Mapping[str, Any]) -> int:
-    return int(_sections.rng_seed_of(simulation) or 0) % 2**64
 
 
 def roll(simulation: Mapping[str, Any], purpose: str, key: str, day: int = 0) -> Any:

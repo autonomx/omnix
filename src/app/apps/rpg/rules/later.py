@@ -29,6 +29,7 @@ from app.apps.rpg.foundation.state.changes import (
     WordHeard,
     WordMade,
 )
+from app.apps.rpg.foundation.state.reads import today
 
 HERO = "hero"  # ``told_at`` for what comes to the hero wherever they are
 WORD = "later:"  # a landing's word: this and its row's id
@@ -46,12 +47,6 @@ def _facts(simulation: Mapping[str, Any]) -> dict[str, Any]:
 def rows_waiting(simulation: Mapping[str, Any]) -> list[tuple[str, dict[str, Any]]]:
     """The facts that wait for their day, the newest deed first."""
     return list(facts_book.waiting(_d(_sections.later_facts_of(simulation)).get(facts_book.ROWS)))
-
-
-def today(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules.routines import clock
-
-    return clock(simulation) // MINUTES_PER_DAY
 
 
 # -- writing -----------------------------------------------------------------------------------------------------

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Any, Mapping, Sequence
+from typing import Sequence
 
 from .authority import PresentationProfile
 from .contracts import (
@@ -19,14 +19,11 @@ from .repository import NarrativeResponseConflict
 from .service import NarrativeEngineResult, NarrativeEngineService as _NarrativeEngineService
 from .validation import PROVIDER_REQUIRED_FALLBACK, NarrativeProviderRequiredError, ValidatedWriterResult
 from .writer import WriterResult
+from app.apps.rpg.foundation.safe_values import mapping_copy as _metadata
 
 
 class NarrativeTurnIdentityConflict(NarrativeResponseConflict):
     """Raised when one turn is replayed under a different request identity."""
-
-
-def _metadata(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
 
 
 _PRESENTATION_CONTEXT = frozenset({"scene_so_far", "told_before", "worn_out", "moment", "quote_speakers", "quiet_members",

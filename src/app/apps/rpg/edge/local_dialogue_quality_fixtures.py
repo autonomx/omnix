@@ -11,6 +11,7 @@ from app.apps.rpg.edge.dialogue_quality_benchmark import (
 )
 from app.apps.rpg.session.new_game import RpgNewGameRequest, create_new_game_session
 from app.apps.rpg.session.service import load_session, save_session
+from app.apps.rpg.foundation.safe_values import safe_dict as _dict
 
 LOCAL_DIALOGUE_FIXTURE_VERSION = "rpg_local_dialogue_fixture_v1"
 
@@ -256,7 +257,3 @@ def _current_location_id(simulation: dict[str, Any]) -> str:
         or simulation.get("current_location_id")
         or "location:rusty_flagon_tavern"
     )
-
-
-def _dict(value: Any) -> dict[str, Any]:
-    return value if isinstance(value, dict) else {}

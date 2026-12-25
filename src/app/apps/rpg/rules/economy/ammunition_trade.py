@@ -12,19 +12,14 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import ItemRemoved, PurseChanged, StateChange, TradeRemembered
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules.economy.staples import STAPLES_KIND, is_stall
 from app.apps.rpg.rules.interactions import ammunition, gear_items
+from app.apps.rpg.foundation.state.reads import world_held_by as _world
 
 PLAIN_WEAPON = "kit:shortbow"  # the kit's, for a world that has no shooting weapon of its own to sell or to give
 BUY_BACK = 0.5
-
-
-def _world(holder: Mapping[str, Any]) -> dict[str, Any]:
-    world = _sections.world_model_of(holder)
-    return _d(world) if isinstance(world, Mapping) else _d(holder)
 
 
 # -- what the stalls sell --------------------------------------------------------------------------------------------------

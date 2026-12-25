@@ -20,6 +20,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections, facts_book
 from app.apps.rpg.rules import consequences, routines
 from app.apps.rpg.rules.family.claims import NAME_LEAST, name_words
+from app.apps.rpg.foundation.state.reads import places_of as _places
 
 DEARER, CHEAPER, SHUT, OPEN, GONE, BACK = "dearer", "cheaper", "shut", "open", "gone", "back"
 KINDS = {"price": (DEARER, CHEAPER), "closes": (SHUT, OPEN), "whereabouts": (GONE, BACK)}
@@ -176,10 +177,6 @@ def _goods_here(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
 
 
 # -- the names ---------------------------------------------------------------------------------------------------
-
-def _places(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_d(_sections.world_model_of(simulation)).get("locations"))
-
 
 def _names(simulation: Mapping[str, Any], kind: str, identity: str) -> list[tuple[str, bool]]:
     """What a subject is called: a person's name and the words of it, a region's name and those of its settlements."""

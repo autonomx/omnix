@@ -1,14 +1,8 @@
 from __future__ import annotations
 
 from typing import Any
-
-
-def text_value(value: Any) -> str:
-    return value.strip() if isinstance(value, str) else ""
-
-
-def dict_value(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, dict) else {}
+from app.apps.rpg.foundation.safe_values import dict_copy as dict_value
+from app.apps.rpg.foundation.safe_values import string_text as text_value
 
 
 def text_list(value: Any) -> list[str]:

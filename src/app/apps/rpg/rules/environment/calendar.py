@@ -10,6 +10,7 @@ from app.apps.rpg.foundation.core.seasons import (
     day_of_year_for,
     season_id_for_day,
 )
+from app.apps.rpg.foundation.safe_values import is_whole as _whole_number
 
 MINUTES_PER_DAY = 1440
 
@@ -140,10 +141,6 @@ def world_calendar(raw: Any) -> dict[str, Any]:
     if problems:
         raise CalendarError("; ".join(problems))
     return kept
-
-
-def _whole_number(value: Any) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)
 
 
 def _date_label(day_of_year: int, months: Any) -> str:

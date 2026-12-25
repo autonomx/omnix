@@ -1,11 +1,10 @@
 """Typed mutable world state derived from World Forge planning artefacts."""
 from __future__ import annotations
 
-import hashlib
-import json
 from typing import Any, Mapping
 
 from pydantic import BaseModel, ConfigDict, Field
+from app.apps.rpg.foundation.safe_values import canonical_hash as _hash
 
 
 class MutableDimensionSpec(BaseModel):
@@ -52,16 +51,6 @@ def _bounded(spec: MutableDimensionSpec, value: Any) -> float:
     number = float(value)
     number = max(spec.minimum, min(spec.maximum, number))
     return float(round(number)) if spec.integer else round(number, 6)
-
-
-def _hash(value: Mapping[str, Any]) -> str:
-    encoded = json.dumps(
-        value,
-        ensure_ascii=False,
-        sort_keys=True,
-        separators=(",", ":"),
-    ).encode("utf-8")
-    return "sha256:" + hashlib.sha256(encoded).hexdigest()
 
 
 def _cell(target_id: str, target_kind: str, values: Mapping[str, Any]) -> dict[str, Any]:

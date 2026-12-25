@@ -19,16 +19,9 @@ from app.apps.rpg.session.durable_store import (
 from app.apps.rpg.session.migrations import migrate_session_payload
 from app.apps.rpg.foundation.persistence.rpg_repository import SESSION_SUMMARY_STATE_KEYS
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
+from app.apps.rpg.foundation.safe_values import plain_text as _safe_str
 
 logger = logging.getLogger(__name__)
-
-
-def _safe_str(value: Any) -> str:
-    if value is None:
-        return ""
-    if isinstance(value, str):
-        return value
-    return str(value)
 
 
 def _summary_manifest(session: Mapping[str, Any], *, fallback_id: str) -> Dict[str, Any]:

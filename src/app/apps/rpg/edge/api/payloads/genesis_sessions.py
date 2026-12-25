@@ -8,14 +8,7 @@ from app.apps.rpg.edge.api.payloads.sessions import get_rpg_session_payload as _
 from app.apps.rpg.genesis.forge.promoted_launch import create_promoted_new_game
 from app.apps.rpg.foundation.safe_values import dict_copy as _safe_dict
 from app.apps.rpg.session.service import SESSION_CAMPAIGN_SESSIONS
-
-
-def _safe_str(value: Any) -> str:
-    if value is None:
-        return ""
-    if isinstance(value, str):
-        return value
-    return str(value)
+from app.apps.rpg.foundation.safe_values import plain_text as _safe_str
 
 
 def get_rpg_session_payload(data: dict[str, Any]) -> dict[str, Any]:

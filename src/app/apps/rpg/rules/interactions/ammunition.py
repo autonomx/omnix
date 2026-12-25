@@ -19,6 +19,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import ItemRemoved
 from app.apps.rpg.rules.interactions import gear, gear_items
+from app.apps.rpg.foundation.state.reads import world_held_by as _world
 
 KIND = "ammunition"
 NONE = "none"  # what a weapon's definition says when it needs nothing
@@ -59,11 +60,6 @@ ENGINE: dict[str, Ammunition] = {row.id: row for row in (
     Ammunition("light_round", "pistol round", "pistol rounds", bundle=40, recoverable=False, kinds=("pistol",)),
     Ammunition("heavy_round", "rifle round", "rifle rounds", recoverable=False, kinds=("rifle",)),
 )}
-
-
-def _world(holder: Mapping[str, Any]) -> dict[str, Any]:
-    world = _sections.world_model_of(holder)
-    return _d(world) if isinstance(world, Mapping) else _d(holder)
 
 
 def problem(row: Any) -> str:

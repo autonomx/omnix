@@ -19,6 +19,7 @@ from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.rules.economy import events as _events, figures as F
 from app.apps.rpg.rules.economy.households import Dealer, Local, figures
 from app.apps.rpg.rules.economy.markets import MAKER, RETAIL
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 LEAST_K, MOST_K = 700, 1300  # of the households the world wrote
 STEP_K = 20  # a season's, at the normal pace of the Settlements develop setting
@@ -26,10 +27,6 @@ WELL_K = 900  # of the season's days with the staples met, and with the wages pa
 SHORT_K = 500  # fewer days than this with the staples met, and people leave
 PAID_K = 900  # of a settlement's places of work staffed: a day its wages were paid
 GRAVE_K = 800  # what is made during a plague that makes people leave, at most (a grave outbreak's, or a pressure's)
-
-
-def _int(value: Any, default: int = 0) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else default
 
 
 # -- over the economy's model --------------------------------------------------------------------------------------

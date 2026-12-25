@@ -15,6 +15,7 @@ from app.apps.rpg.rules.nature.course import DAY
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolution_acts import Resolution, next_turn, timed_changes
+from app.apps.rpg.foundation.state.reads import fighting as _fighting
 
 PREFIX = "animal:"
 HANDLE = f"{PREFIX}{winning.KIND}"
@@ -113,10 +114,6 @@ def _pressed(document: Mapping[str, Any], rows: Iterable[Suggestion]) -> list[di
     from app.apps.rpg.session.turn.suggestions import dealt
 
     return [{"label": row["label"], "command": row["command"], "card": row["action"]} for row in dealt(document, list(rows))]
-
-
-def _fighting(simulation: Mapping[str, Any]) -> bool:
-    return _d(_sections.combat_state_of(simulation)).get("active") is True
 
 
 def panel_card(document: Mapping[str, Any]) -> dict[str, Any]:

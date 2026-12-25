@@ -12,6 +12,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.safe_values import is_whole as _whole
 
 DAY = 1440
 AIR, WATER, CONTACT, BITE, WOUND = "air", "water", "contact", "bite", "wound"
@@ -115,10 +116,6 @@ def checked(block: Any) -> tuple[dict[str, dict[str, Any]], list[str]]:
         if row:
             kept[kind] = row
     return kept, problems
-
-
-def _whole(value: Any) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)
 
 
 def world_illnesses(simulation: Mapping[str, Any]) -> dict[str, Any]:

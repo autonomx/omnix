@@ -38,6 +38,8 @@ from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules.politics import kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.safe_values import pair_key as key
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 PEACE, ALLY, RIVAL, EMBARGO, WAR = "peace", "ally", "rival", "embargo", "war"
 LOYALTY_START, APPEASED = 50, 15
@@ -47,14 +49,6 @@ DUES_K = 200  # a new vassal's dues: 20% of its market tax
 OFFERS = ("demand_tribute", "vassalage", "sovereignty_sale", "alliance", "tribute")
 WAR_AT = {"calm": 101, "usual": 60, "turbulent": 45}  # the pressure a polity declares war at (Q-362; Calm: never)
 RANSOM_MEALS = {"ruler": 400, "chair": 200, "seat": 100, "officer": 100, "commander": 100}
-
-
-def _int(value: Any, default: int = 0) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else default
-
-
-def key(a: str, b: str) -> str:
-    return "|".join(sorted((a, b)))
 
 
 def state_of(simulation: Mapping[str, Any], a: str, b: str) -> str:

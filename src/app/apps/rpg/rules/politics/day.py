@@ -51,6 +51,7 @@ from app.apps.rpg.rules.politics import sitting as V
 from app.apps.rpg.rules.politics import state as S
 from app.apps.rpg.rules.politics import succession as U
 from app.apps.rpg.rules.politics import works_matter as B
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 ISSUE_WORDS = {"scarcity": "the shortage", "crime": "crime on its streets", "beasts": "the beasts", "treasury":
                "its treasury", "trade": "its trade", "order": "the unrest"}
@@ -69,10 +70,6 @@ ISSUE_WORDS.update({"security": "a stronger rival", "ambition": "a weak neighbou
                     "faith": "a matter of the faith", "sickness": "the sickness", "works": "a public work"})
 CHALLENGE_WORDS = {"uprising": "rises against its ruler", "coup": "is seized in a coup",
                    "no_confidence": "votes no confidence in its ruler", "schism": "splits in schism"}
-
-
-def _int(value: Any, default: int = 0) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else default
 
 
 def _kit(row: Mapping[str, Any]) -> K.Kit:

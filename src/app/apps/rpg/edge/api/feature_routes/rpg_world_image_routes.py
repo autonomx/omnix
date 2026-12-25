@@ -24,6 +24,8 @@ from app.apps.rpg.edge.api.route_contracts import (
     RpgWorldImageGenerationResponse,
     RpgWorldImagePromptsResponse,
 )
+from app.apps.rpg.edge.api.route_helpers import raise_domain_error as _raise_domain_error
+from app.apps.rpg.edge.api.route_helpers import request_object as _body
 
 _PROMPT_1 = prompt_template('rpg.api_feature_routes_rpg_world_image_routes.rpg_regenerate_world_image_prompts', "1", "/api/rpg/worlds/{world_id}/image-prompts/regenerate")
 
@@ -57,29 +59,6 @@ class RpgRegenerateWorldImageTargetRequestBody(_TypedRequestModel):
 
 
 _ROUTE_SENTINEL = "_omnix_rpg_world_image_routes_registered"
-
-
-def _body(value: object) -> Mapping[str, Any]:
-    if not isinstance(value, Mapping):
-        raise HTTPException(
-            status_code=422,
-            detail={"ok": False, "error": "request_body_must_be_object"},
-        )
-    return value
-
-
-def _raise_domain_error(exc: Exception) -> None:
-    if isinstance(exc, KeyError):
-        raise HTTPException(
-            status_code=404,
-            detail={"ok": False, "error": str(exc).strip("'")},
-        ) from exc
-    if isinstance(exc, ValueError):
-        raise HTTPException(
-            status_code=409,
-            detail={"ok": False, "error": str(exc)},
-        ) from exc
-    raise exc
 
 
 def register_rpg_world_image_routes(router: APIRouter, state) -> None:

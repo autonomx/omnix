@@ -41,15 +41,12 @@ from app.apps.rpg.rules.politics import kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import polities as P
 from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 KIND = "schism"
 KITS = ("theocratic", "sect")
 BACKING_ABOVE = 30
 LEGITIMACY_AFTER = 40
-
-
-def _int(value: Any, default: int = 0) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else default
 
 
 def parent_creed(simulation: Mapping[str, Any], polity_id: str) -> str:

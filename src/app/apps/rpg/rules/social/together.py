@@ -27,6 +27,7 @@ from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleBegan, TroubleSettled
 from app.apps.rpg.rules.social import meetings as M
 from app.apps.rpg.rules.social import ties
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 DAY = 1440
 LOOKS = (0, 15, 30)  # minutes after the start: half an hour together
@@ -37,10 +38,6 @@ KIND = 4  # a warmth trait this high helps and forgives
 HOT = 4  # a temper this high argues and takes offence
 MONTH = 30
 ANSWERED_BY_HELP = ("quarrel", "wants_out")
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def close_place(simulation: Mapping[str, Any], place: str) -> bool:

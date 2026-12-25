@@ -21,6 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections, kinship as K, social_book as B
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleBegan, TroubleSettled
 from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.foundation.state.reads import seed_of as _seed
 
 AUTHOR = "author"  # what a debt written in the world came from
 
@@ -56,10 +57,6 @@ def made_up(simulation: Mapping[str, Any], pair: str) -> dict[str, Any]:
     if not rows or any(_s(row.get("state")) == "open" for row in rows):
         return {}
     return max(rows, key=lambda row: (int(_d(row.get("settled")).get("day") or 0), _s(row.get("id"))))
-
-
-def _seed(simulation: Mapping[str, Any]) -> int:
-    return int(_sections.rng_seed_of(simulation) or 0) % 2**64
 
 
 def _meal(simulation: Mapping[str, Any]) -> int:

@@ -8,6 +8,8 @@ from typing import Any
 
 from app.runtime.paths import resources_data_root
 from app.apps.rpg.foundation.safe_values import string_text
+from app.apps.rpg.foundation.safe_values import dict_copy as _mapping
+from app.apps.rpg.foundation.safe_values import list_copy as _list
 
 SOURCE = "hermes_sequence_state_store"
 STATE_VERSION = "hermes_sequence_state_v1"
@@ -16,14 +18,6 @@ MAX_STATES = 200
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, dict) else {}
-
-
-def _list(value: Any) -> list[Any]:
-    return list(value) if isinstance(value, list) else []
 
 
 def _default_store_path() -> Path:

@@ -46,20 +46,11 @@ from app.apps.rpg.rules.wording import sentence
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.travel_closed import with_events
 from app.apps.rpg.session.turn.world_tick import clock_minute
+from app.apps.rpg.foundation.state.reads import hero_place_kept as _here
+from app.apps.rpg.foundation.state.reads import place_name as _place
+from app.apps.rpg.foundation.state.reads import simulation_of as _sim
 
 ASK_WAIT_OVER = 60  # a wait for the departure longer than this is asked first
-
-
-def _place(simulation: Mapping[str, Any], place: str) -> str:
-    return _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(place)).get("name")) or place
-
-
-def _sim(document: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.simulation_state_of(document))
-
-
-def _here(simulation: Mapping[str, Any]) -> str:
-    return _s(_d(_sections.player_state_of(simulation)).get("location_id"))
 
 
 def _clock(minute: int) -> str:

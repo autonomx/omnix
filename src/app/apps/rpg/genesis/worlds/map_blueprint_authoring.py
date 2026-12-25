@@ -11,6 +11,7 @@ from app.persistence.unit_of_work import unit_of_work
 
 from .contracts import ScenarioRevisionDocument, canonical_content_hash
 from .lifecycle_service import require_world_writable
+from app.apps.rpg.foundation.safe_values import canonical_json as _json
 
 MapLevel = Literal["settlement", "dungeon", "interior", "encounter"]
 
@@ -449,9 +450,3 @@ def latest_ready_blueprint_requirements(
             )
         )
     return tuple(sorted(requirements, key=lambda item: str(item["map_id"])))
-
-
-def _json(value: Any) -> str:
-    import json
-
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))

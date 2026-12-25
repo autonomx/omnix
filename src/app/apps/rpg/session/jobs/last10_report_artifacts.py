@@ -11,6 +11,8 @@ from typing import Any
 
 from app.runtime.paths import test_results_root
 from app.apps.rpg.foundation.safe_values import optional_text
+from app.apps.rpg.foundation.safe_values import safe_dict as _dict_value
+from app.apps.rpg.foundation.safe_values import safe_list as _list_value
 
 
 def write_rpg_last10_report(payload: dict[str, Any], *, output_root: Path | None = None) -> dict[str, Any]:
@@ -197,11 +199,5 @@ def _escape(value: Any) -> str:
     return html.escape("" if value is None else str(value), quote=True)
 
 
-def _dict_value(value: Any) -> dict[str, Any]:
-    return value if isinstance(value, dict) else {}
-
-
-def _list_value(value: Any) -> list[Any]:
-    return value if isinstance(value, list) else []
 
 

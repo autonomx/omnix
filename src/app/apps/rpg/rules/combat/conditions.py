@@ -2,15 +2,9 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict, safe_list as _safe_list, safe_str as _safe_str
+from app.apps.rpg.foundation.safe_values import coerced_int as _safe_int
 
 MAX_STATUS_EFFECTS_PER_ACTOR = 12
-
-
-def _safe_int(value: Any, default: int = 0) -> int:
-    try:
-        return int(value)
-    except Exception:
-        return default
 
 
 def normalize_status_effect(effect: Dict[str, Any]) -> Dict[str, Any]:

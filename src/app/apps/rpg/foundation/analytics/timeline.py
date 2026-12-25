@@ -2,13 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Dict
 from app.apps.rpg.foundation.safe_values import dict_copy as _safe_dict, list_copy as _safe_list
-
-
-def _safe_int(v: Any, default: int = 0) -> int:
-    try:
-        return int(v)
-    except Exception:
-        return default
+from app.apps.rpg.foundation.safe_values import coerced_int as _safe_int
 
 
 def build_timeline_row_diff(before_row: Dict[str, Any], after_row: Dict[str, Any]) -> Dict[str, Any]:

@@ -2,10 +2,9 @@
 from __future__ import annotations
 from fastapi import APIRouter
 
-from typing import Any, Mapping
+from typing import Any
 
-from fastapi import HTTPException, Request
-from pydantic import ValidationError
+from fastapi import Request
 
 from app.apps.rpg.world.map_geometry_patch import ApplyGeometryPatchCommand
 from app.apps.rpg.world.map_geometry_patch_service import apply_campaign_geometry_patch
@@ -13,36 +12,13 @@ from app.apps.rpg.edge.api.route_contracts import (
     RpgGeometryPatchResponse,
 )
 from app.apps.rpg.edge.api.web_contracts import documented
+from app.apps.rpg.edge.api.route_helpers import raise_domain_or_shape_error as _raise_domain_error
+from app.apps.rpg.edge.api.route_helpers import request_object as _body
 
 RpgApplyGeometryPatchRequestBody = ApplyGeometryPatchCommand
 
 
 _ROUTE_SENTINEL = "_omnix_rpg_geometry_patch_routes_registered"
-
-
-def _body(value: object) -> Mapping[str, Any]:
-    if not isinstance(value, Mapping):
-        raise HTTPException(
-            status_code=422,
-            detail={"ok": False, "error": "request_body_must_be_object"},
-        )
-    return value
-
-
-def _raise_domain_error(exc: Exception) -> None:
-    if isinstance(exc, ValidationError):
-        raise HTTPException(status_code=422, detail=exc.errors()) from exc
-    if isinstance(exc, KeyError):
-        raise HTTPException(
-            status_code=404,
-            detail={"ok": False, "error": str(exc).strip("'")},
-        ) from exc
-    if isinstance(exc, ValueError):
-        raise HTTPException(
-            status_code=409,
-            detail={"ok": False, "error": str(exc)},
-        ) from exc
-    raise exc
 
 
 def register_rpg_geometry_patch_routes(router: APIRouter, state) -> None:

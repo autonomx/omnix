@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import mapping_copy as _safe_dict
+from app.apps.rpg.foundation.safe_values import whole_from_zero as _whole
 
 SURVIVAL_STATE_KEY = "survival"
 SURVIVAL_EVENT_LIMIT = 32
@@ -127,13 +128,6 @@ def normalize_survival_state(value: Any, *, enabled_default: bool = True) -> dic
     if told:  # what the party was last told of its food and drink (rules/party/supplies.py)
         normalized["supplies"] = told
     return normalized
-
-
-def _whole(value: Any) -> int:
-    try:
-        return max(0, int(value))
-    except (TypeError, ValueError):
-        return 0
 
 
 # -- the body over time (docs/rpg/design/needs.md; owner decisions Q-76, Q-78 to Q-82) ---------------------------------

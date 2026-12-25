@@ -8,10 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any, Mapping, Sequence
 
 from .published_world_setup import bestiary_mechanics, session_world_model
-
-
-def _record(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
+from app.apps.rpg.foundation.safe_values import mapping_copy as _record
 
 
 @dataclass(frozen=True)

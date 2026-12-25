@@ -3,25 +3,10 @@ from __future__ import annotations
 from typing import Any, Dict, List
 from app.apps.rpg.foundation.core.d20 import deterministic_roll, roll_d20  # noqa: F401  (its readers take the roll from here)
 from app.apps.rpg.foundation.state import access as _sections
-
-
-def safe_str(value: Any) -> str:
-    return "" if value is None else str(value)
-
-
-def safe_dict(value: Any) -> Dict[str, Any]:
-    return value if isinstance(value, dict) else {}
-
-
-def safe_list(value: Any) -> List[Any]:
-    return value if isinstance(value, list) else []
-
-
-def safe_int(value: Any, default: int = 0) -> int:
-    try:
-        return int(value)
-    except Exception:
-        return default
+from app.apps.rpg.foundation.safe_values import coerced_int as safe_int
+from app.apps.rpg.foundation.safe_values import safe_dict
+from app.apps.rpg.foundation.safe_values import safe_list
+from app.apps.rpg.foundation.safe_values import safe_str
 
 
 def get_combat_state(simulation_state: Dict[str, Any]) -> Dict[str, Any]:

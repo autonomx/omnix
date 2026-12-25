@@ -17,7 +17,6 @@ from itertools import combinations
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
     CompanionLeft,
     PairRegardChanged,
@@ -27,21 +26,14 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.party.members import active_members, bond
 from app.apps.rpg.rules.player.requests import RequestOutcome
+from app.apps.rpg.foundation.state.reads import party_of as _party
+from app.apps.rpg.foundation.safe_values import pair_key as key
 
 SHARED, OPPOSITE = 5, -5  # a leaning held alike, or held opposite
 ALIKE, SPLIT = 2, -2  # a deed both judged alike, or one approved and the other objected
 LOWEST, HIGHEST = -50, 50
 SNIPING = -20  # below this they snipe at camp
 ULTIMATUM = -40  # below this the next deed that splits them brings "Her or me"
-
-
-def _party(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.party_state_of(_d(_sections.player_state_of(simulation))))
-
-
-def key(first: str, second: str) -> str:
-    """A pair's key: their ids in order."""
-    return "|".join(sorted((first, second)))
 
 
 def baseline(simulation: Mapping[str, Any], first: str, second: str) -> int:

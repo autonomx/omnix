@@ -5,10 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
-
-
-def _mapping(value: Any) -> Mapping[str, Any]:
-    return value if isinstance(value, Mapping) else {}
+from app.apps.rpg.foundation.safe_values import safe_mapping as _mapping
 
 
 def shown_conditions(simulation: Mapping[str, Any], rows: Any) -> list[dict[str, Any]]:

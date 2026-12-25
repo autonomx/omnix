@@ -9,6 +9,7 @@ carries what the screen shows that the rules decide: who is ``here`` and how pre
 from __future__ import annotations
 
 from typing import Any, Mapping
+from app.apps.rpg.foundation.safe_values import safe_mapping as _mapping
 
 SIMULATION_VIEW = frozenset({
     "player_state", "survival", "climate_survival", "combat_state", "quest_state", "present_npc_state",
@@ -244,10 +245,6 @@ def _politics(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return {**({"here": card} if card and card.get("sovereign") else {}), **({"courts": courts} if courts else {}),
             **({"posts": held} if (held := posts.held(simulation)) else {}),
             **({"wars": wars} if wars else {}), **({"heard": heard} if heard else {})}
-
-
-def _mapping(value: Any) -> Mapping[str, Any]:
-    return value if isinstance(value, Mapping) else {}
 
 
 def _bestiary(simulation: Mapping[str, Any], style: str = "village") -> list[dict[str, Any]]:

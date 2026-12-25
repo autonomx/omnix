@@ -13,13 +13,10 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 
 from app.apps.rpg.foundation.state.bond import FRIEND_AT as FRIEND
+from app.apps.rpg.foundation.state.reads import party_of as _party
 
 DEFAULT_SIZE = 3  # members besides the hero (party.md, section 3): the setting's default
 WAITING_BOND_AFTER = 7  # days a member waits before their bond falls, -1 a day from the eighth (party.md, 2)
-
-
-def _party(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.party_state_of(_d(_sections.player_state_of(simulation))))
 
 
 def all_members(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:

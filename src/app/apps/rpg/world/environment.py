@@ -7,7 +7,6 @@ slices derive those from this source-of-truth state.
 """
 from __future__ import annotations
 
-import hashlib
 import re
 from typing import Any
 
@@ -15,6 +14,7 @@ from app.apps.rpg.rules.environment.climates import CONTROLLED
 from app.apps.rpg.rules.environment.memory import RECENT_CONDITION_KEYS
 from app.apps.rpg.rules.environment.timeline import anchored
 from app.apps.rpg.world.environment_time import calendar_for_environment
+from app.apps.rpg.foundation.core.determinism import stable_31_bit_int as _stable_int
 
 ENVIRONMENT_VERSION = 2  # 2: the regions' skies (weather-and-seasons.md)
 DEFAULT_REGION_ID = "starting_region"
@@ -116,12 +116,6 @@ def _contract_fingerprint(contract: dict[str, Any]) -> str:
     if isinstance(player, dict):
         parts.extend([player.get("background"), player.get("build")])
     return "|".join(str(part or "") for part in parts)
-
-
-def _stable_int(*parts: Any) -> int:
-    text = "|".join(str(part) for part in parts)
-    digest = hashlib.blake2b(text.encode("utf-8"), digest_size=8).digest()
-    return int.from_bytes(digest, "big") & 0x7FFF_FFFF
 
 
 def _initial_weather_condition(location_defaults: dict[str, Any], location: dict[str, Any] | None) -> str:

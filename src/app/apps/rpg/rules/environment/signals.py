@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from typing import Any
+from app.apps.rpg.foundation.safe_values import lenient_int as _coerce_int
 
 SIGNAL_DEFAULTS = {
     "water_availability": 50,
@@ -175,18 +176,6 @@ def _scaled_weight(weights: dict[str, Any], key: str) -> int:
     if isinstance(value, int | float) and not isinstance(value, bool):
         return int(round(float(value) * 100))
     return 0
-
-
-def _coerce_int(value: Any, fallback: int) -> int:
-    if isinstance(value, bool) or value is None:
-        return fallback
-    if isinstance(value, int):
-        return value
-    if isinstance(value, float) and value.is_integer():
-        return int(value)
-    if isinstance(value, str) and value.strip().lstrip("-").isdigit():
-        return int(value.strip())
-    return fallback
 
 
 def _clamp(value: int) -> int:

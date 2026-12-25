@@ -26,16 +26,13 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.places_book import OUT_OF_USE, RUINED
 from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.foundation.state.reads import place_row as _place
 
 ACCESS = ("public", "shop", "private", "restricted")
 AUTHORED_ACCESS = ("public", "shop", "private")  # what a world may say of its place: a group's ground takes the group
 COMMON_ROOM = frozenset({"lodging", "meal", "drink"})  # an inn or eating house: its common room is anyone's
 STRONGBOX = "strongbox:"
 ALL_DAY = ((0.0, 24.0),)
-
-
-def _place(world: Mapping[str, Any], place_id: str) -> dict[str, Any]:
-    return _d(_d(world.get("locations")).get(place_id))
 
 
 def _people(world: Mapping[str, Any]) -> dict[str, Any]:

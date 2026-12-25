@@ -7,6 +7,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.foundation.safe_values import string_or_blank as _s
 
 WITHIN = 3  # a reading goes at most three ties out (section 3)
 LINEAGE_RULES = ("blood", "blood_and_adoption", "named")
@@ -26,10 +27,6 @@ PATH_WORDS: dict[tuple[str, ...], str] = {
     ("parent", "child", "child"): "niece_or_nephew", ("sibling", "child", "child"): "grandniece_or_grandnephew",
 }
 CLOSE = ("partner", "parent", "child", "sibling")
-
-
-def _s(value: Any) -> str:
-    return value if isinstance(value, str) else ""
 
 
 def _step(tie: Mapping[str, Any], person: str) -> str:

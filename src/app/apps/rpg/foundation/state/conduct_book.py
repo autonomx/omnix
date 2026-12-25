@@ -17,6 +17,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 MERCY, HONESTY, GENEROSITY, LOYALTY = "mercy", "honesty", "generosity", "loyalty"
 SCALES = (MERCY, HONESTY, GENEROSITY, LOYALTY)
@@ -67,10 +68,6 @@ OUTSIDE_LIMITS = frozenset({KILLED_YIELDED})  # it always counts in full (sectio
 
 class ConductRefused(ValueError):
     """A change the part refuses; the reducer turns it into ``ChangeRejected``."""
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def part_of(raw: Any) -> dict[str, Any]:

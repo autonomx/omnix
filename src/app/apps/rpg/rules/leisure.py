@@ -29,6 +29,9 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules.people_memory import GAME, IMPORTANCE
+from app.apps.rpg.foundation.state.reads import clock as now
+from app.apps.rpg.foundation.state.reads import world_of
+from app.apps.rpg.rules.wording import sentence as capital
 
 CHANCE, SKILL, BODY = "chance", "skill", "body"
 KINDS = (CHANCE, SKILL, BODY)
@@ -78,18 +81,8 @@ def refused(line: str, asks: tuple[dict[str, Any], ...] = ()) -> Played:
     return Played(lines=[line], refused=True, asks=asks)
 
 
-def world_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
-
-
 def part(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return _d(_sections.leisure_of(simulation))
-
-
-def now(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules import routines
-
-    return routines.clock(simulation)
 
 
 def today(simulation: Mapping[str, Any]) -> int:
@@ -108,10 +101,6 @@ def said(simulation: Mapping[str, Any], amount: int) -> str:
     from app.apps.rpg.rules.economy.wares import coins
 
     return coins(amount, simulation)
-
-
-def capital(text: str) -> str:
-    return text[:1].upper() + text[1:]
 
 
 # --- the games -----------------------------------------------------------------------------------------------------

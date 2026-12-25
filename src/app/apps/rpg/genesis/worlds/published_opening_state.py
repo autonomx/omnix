@@ -13,10 +13,7 @@ from .published_world_setup import (
     companion_candidates, creator_setup, location_label, opening_kit, opening_quests,
     picked_starting_items, session_world_model, spot_things,
 )
-
-
-def _record(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
+from app.apps.rpg.foundation.safe_values import mapping_copy as _record
 
 
 LAUNCH_TRUST = 50  # a launch member's bond when the opening names none (party.md, 2)

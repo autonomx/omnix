@@ -25,6 +25,7 @@ from app.apps.rpg.rules import rolls
 from app.apps.rpg.rules.economy import figures as F
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.markets import MAKER
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 # What a maker of a group is called, as a place to work.
 WORKPLACES = {"food": "growers", "drink": "brewers", "fuel": "fuel makers", "cloth": "weavers", "metal": "metalworkers",
@@ -37,10 +38,6 @@ _WORKPLACE_SAID = {group: re.compile(rf"\b{name.removesuffix('s')}", re.I) for g
     "drink": re.compile(r"\bbrewe(?:r|ry)", re.I), "cloth": re.compile(r"\bweav(?:er|ing)", re.I),
     "stone": re.compile(r"\bquarr(?:y|ies)", re.I), "luxury": re.compile(r"\bcraftsm[ae]n\b", re.I),
     COUNCIL: re.compile(r"\bcouncil\b|\brepairs\b", re.I)}
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 @dataclass(frozen=True)

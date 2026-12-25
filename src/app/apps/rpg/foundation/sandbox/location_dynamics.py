@@ -6,10 +6,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 from app.apps.rpg.foundation.safe_values import dict_copy as _safe_dict, list_copy as _safe_list, safe_str as _safe_str
-
-
-def _clamp01(v: float) -> float:
-    return max(0.0, min(1.0, float(v)))
+from app.apps.rpg.foundation.safe_values import unit_clamp as _clamp01
 
 
 def update_location_trends(simulation_state: Dict[str, Any], projected_outcomes: List[Dict[str, Any]]) -> Dict[str, Any]:

@@ -5,10 +5,7 @@ from typing import Any, Dict, List
 from app.apps.rpg.rules.economy.currency import normalize_currency
 from app.apps.rpg.rules.economy.pricing import ITEM_PRICES, SERVICE_PRICES
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict, safe_list as _safe_list
-
-
-def _safe_str(value: Any) -> str:
-    return str(value or "").strip()
+from app.apps.rpg.foundation.safe_values import clean_text as _safe_str
 
 
 SHOP_MENU_ITEMS: Dict[str, Dict[str, Any]] = {

@@ -5,6 +5,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from app.prompts import prompt_template
 from app.apps.rpg.foundation.safe_values import stripped_text
+from app.apps.rpg.foundation.safe_values import mapping_copy as _record
 
 _PROMPT_1 = prompt_template('rpg.worlds_world_images.threat_portrait_prompt', "1", 'Cinematic {v0} RPG threat key art of {v1}. Show one complete, immediately readable threat design in a three-quarter view, with the head or primary sensor cluster and full silhouette clearly separated from the background. Define anatomy, chassis, armour, weapons, movement, damage, and scale directly from this canon: {v2} Depict one controlled threatening action and one visible weakness or functional limitation. Use a simple environment with a single scale cue and minimal out-of-focus background activity. Dramatic rim light, realistic materials, restrained volumetric atmosphere, readable detail. No generic soldier or monster design, no duplicate creatures, no crowded background, no excessive armour unrelated to canon, no extra limbs, malformed anatomy, fused equipment, text, logos, watermarks, or UI.')
 _PROMPT_2 = prompt_template('rpg.worlds_world_images.character_portrait_prompt', "1", 'Cinematic {v0} RPG character key art of {v1}, a {v2}. Tight chest-up portrait; head and both shoulders fully inside the frame; face occupying roughly one-third of the image; eye-level camera; three-quarter view; shallow depth of field. Establish one consistent identity from this canonical appearance: {v3} Use an alert, controlled pose that visibly expresses the {v4} tone. Prioritize the face, clothing silhouette, augmentations or signature equipment, and one unique identifying feature. Use a simple environment with only one clear story element and minimal out-of-focus background figures. Realistic materials and skin, dramatic rim light, restrained blue-orange contrast, volumetric atmosphere, intricate but readable detail. No generic model appearance, symmetrical implants unless canonical, excessive armour, bulky exoskeleton, superhero pose, glowing lines covering the face, crowded background, extra limbs or fingers, distorted ears, fused clothing, text, logos, watermarks, UI, or modern photography artifacts.')
@@ -26,10 +27,6 @@ _MAP_NO_TEXT_CONSTRAINT = (
     "letters, words, numbers, runes, legends, cartouches, compass labels, signage, watermarks, "
     "or UI. Render pure unlabeled pictorial geography; names are supplied only by application overlay markers."
 )
-
-
-def _record(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
 
 
 def _dossier_section_text(entity: Mapping[str, Any], section_id: str) -> str:

@@ -34,6 +34,7 @@ from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state import social_book as B
 from app.apps.rpg.foundation.state.changes import MeetingsPlanned, StateChange
 from app.apps.rpg.rules.social import ties
+from app.apps.rpg.foundation.state.reads import seed_of as _seed
 
 DAY = 1440
 ADULTS_EACH = 5
@@ -56,10 +57,6 @@ class Meeting:
     location_id: str
     activity: str
     meeting_id: str
-
-
-def _seed(simulation: Mapping[str, Any]) -> int:
-    return int(_sections.rng_seed_of(simulation) or 0) % 2**64
 
 
 def today(simulation: Mapping[str, Any]) -> dict[str, Any]:

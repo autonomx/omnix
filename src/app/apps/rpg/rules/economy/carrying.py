@@ -17,12 +17,9 @@ from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import ItemRemoved, PurseChanged, RideMarked, StateChange
 from app.apps.rpg.rules.economy import figures as F
 from app.apps.rpg.rules.economy.markets import HIRED, HOLDER_PREFIX, economy_of
+from app.apps.rpg.foundation.safe_values import whole as _int
 HIRED_UNTIL = "hired_until"  # the campaign day a hired carrier is kept through
 UPKEEP_ON_THE_ROAD = f"{_book.SINK}upkeep_on_the_road"
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def _night(key: Any) -> int:

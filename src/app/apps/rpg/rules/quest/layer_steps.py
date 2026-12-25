@@ -30,6 +30,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.quest import layers as L, spots
 from app.apps.rpg.rules.quest.deeper import exhausted, grows_by_writing, kept_short, may_write, written_here
 from app.apps.rpg.rules.quest.progress import QuestNotice, giver_failed
+from app.apps.rpg.foundation.state.reads import hero_location as _here
 
 CLUE_FACT = "told:"  # a clue as something a person knows
 
@@ -118,12 +119,6 @@ def _taken_above(quest: Mapping[str, Any], layer: Mapping[str, Any]) -> bool:
     layers = L.layers_of(quest)
     return any(L.loose_state(above) == "taken" and _s(below.get("id")) == _s(layer.get("id"))
                for above, below in zip(layers, layers[1:]))
-
-
-def _here(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules import routines
-
-    return routines.hero_location(simulation)
 
 
 def _at_hand(simulation: Mapping[str, Any], layer: Mapping[str, Any]) -> Iterator[tuple[dict[str, Any], str]]:

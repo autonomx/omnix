@@ -2,8 +2,9 @@
 temperature a front holds and the calendar's light, from a climate profile and the calendar."""
 from __future__ import annotations
 
-import hashlib
 from typing import Any
+from app.apps.rpg.foundation.safe_values import lenient_int as _whole
+from app.apps.rpg.foundation.core.determinism import stable_31_bit_int as _stable_int
 
 TEMP_MODIFIERS = {"clear": 1, "cloudy": 0, "overcast": -1, "rain": -2, "storm": -3, "fog": -1, "snow": -4, "windy": -1}
 INTENSITY_MODIFIERS = {"trace": 0, "light": 0, "moderate": -1, "heavy": -2, "severe": -3}
@@ -43,24 +44,6 @@ def light_level_at(calendar: dict[str, Any], profile: dict[str, Any]) -> str:
     if sunrise - 45 <= minute < sunrise + 45 or sunset - 45 < minute <= sunset + 45:
         return "dim"
     return "daylight"
-
-
-def _whole(value: Any, fallback: int) -> int:
-    if isinstance(value, bool) or value is None:
-        return fallback
-    if isinstance(value, int):
-        return value
-    if isinstance(value, float) and value.is_integer():
-        return int(value)
-    if isinstance(value, str) and value.strip().lstrip("-").isdigit():
-        return int(value.strip())
-    return fallback
-
-
-def _stable_int(*parts: Any) -> int:
-    text = "|".join(str(part) for part in parts)
-    digest = hashlib.blake2b(text.encode("utf-8"), digest_size=8).digest()
-    return int.from_bytes(digest, "big") & 0x7FFF_FFFF
 
 
 __all__ = ["INTENSITY_MODIFIERS", "TEMP_MODIFIERS", "light_level_at", "temperature_at"]

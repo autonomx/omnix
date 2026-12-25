@@ -23,6 +23,7 @@ from app.apps.rpg.rules.economy import market_trade, works as W
 from app.apps.rpg.rules.places import causes, condition as C, serving
 from app.apps.rpg.rules.places.authored import PUBLIC_WORKS, place_row, size_of
 from app.apps.rpg.rules.places.grounds import councils, market_of
+from app.apps.rpg.foundation.safe_values import whole as _number
 
 AT_ONCE = {"town": 2, "district": 2, "city": 3}  # the settlement's own mends open at a time; 1 anywhere smaller
 _WALLS = re.compile(r"\b(walls?|gates?|gatehouse|palisade|ramparts?)\b", re.IGNORECASE)
@@ -34,10 +35,6 @@ class Task(NamedTuple):
     payer: str
     bee: bool = False
     adds: str = ""
-
-
-def _number(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 # -- what a place takes -----------------------------------------------------------------------------------------------

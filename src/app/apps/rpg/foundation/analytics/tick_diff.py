@@ -2,13 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 from app.apps.rpg.foundation.safe_values import dict_copy as _safe_dict, list_copy as _safe_list
-
-
-def _safe_int(v: Any, default: int = 0) -> int:
-    try:
-        return int(v)
-    except Exception:
-        return default
+from app.apps.rpg.foundation.safe_values import coerced_int as _safe_int
 
 
 def _keys_changed(before: Dict[str, Any], after: Dict[str, Any]) -> List[str]:

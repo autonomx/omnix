@@ -35,6 +35,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state.undertakings_book import pot_of
 from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.foundation.state.reads import seed_of as _seed
 
 KIND = "revenge"
 ANSWERS = ("wronged",)
@@ -70,10 +71,6 @@ def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[t
 
     anchor = M.anchor_of(simulation, settlement)
     return [(anchor, [])] if anchor else []
-
-
-def _seed(simulation: Mapping[str, Any]) -> int:
-    return int(_sections.rng_seed_of(simulation) or 0) % 2**64
 
 
 def begun(simulation: Mapping[str, Any], *, npc_id: str, trouble: Mapping[str, Any], settlement: str, day: int,

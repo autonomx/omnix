@@ -131,6 +131,7 @@ modules = [
   "app.apps.rpg.foundation.state.member_path",
   "app.apps.rpg.foundation.state.people",
   "app.apps.rpg.foundation.state.proposals",
+  "app.apps.rpg.foundation.state.reads",
   "app.apps.rpg.foundation.state.reduce_economy",
   "app.apps.rpg.foundation.state.reduce_encounters",
   "app.apps.rpg.foundation.state.reduce_hero",

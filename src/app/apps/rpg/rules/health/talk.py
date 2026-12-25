@@ -17,6 +17,7 @@ from app.apps.rpg.foundation.state.health_book import PEOPLE, SERVED
 from app.apps.rpg.rules.health import course as C
 from app.apps.rpg.rules.health.effects import rows_of
 from app.apps.rpg.rules.health.kits import DAY
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 SHOWN = (C.GRAVE, C.SICK)  # the stages anyone can see, the worst first
 HEALER_NOTES = {"busy": "the healer sent the stranger away today",
@@ -32,10 +33,6 @@ class Sickness:
     whose: str = ""
     name: str = ""
     called: Mapping[str, frozenset[str]] = field(default_factory=dict)
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def _seen(simulation: Mapping[str, Any], npc_id: str, now: int) -> str:

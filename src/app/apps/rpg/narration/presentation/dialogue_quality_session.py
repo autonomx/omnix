@@ -6,6 +6,7 @@ from copy import deepcopy
 from typing import Any
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.left_behind import turns_told
+from app.apps.rpg.foundation.safe_values import dict_copy as as_dict
 
 
 def npc_profile_by_id(session: dict[str, Any], npc_id: str) -> dict[str, Any]:
@@ -113,10 +114,6 @@ def location_name(session: dict[str, Any]) -> str:
 
 def normalize(value: Any) -> str:
     return re.sub(r"[^a-z0-9]+", " ", as_text(value).casefold()).strip()
-
-
-def as_dict(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, dict) else {}
 
 
 def as_text(value: Any) -> str:

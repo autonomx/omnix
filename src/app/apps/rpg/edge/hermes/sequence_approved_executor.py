@@ -13,17 +13,11 @@ from app.apps.rpg.edge.hermes.sequence_state import (
 )
 from app.apps.rpg.edge.hermes.sequence_loop_guard import hermes_sequence_loop_guard
 from app.apps.rpg.foundation.safe_values import string_text
+from app.apps.rpg.foundation.safe_values import dict_copy as _mapping
+from app.apps.rpg.foundation.safe_values import list_copy as _list
 
 StateLoader = Callable[[str], dict[str, Any]]
 StateWriter = Callable[[dict[str, Any]], dict[str, Any]]
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, dict) else {}
-
-
-def _list(value: Any) -> list[Any]:
-    return list(value) if isinstance(value, list) else []
 
 
 def _default_loader(session_id: str) -> dict[str, Any]:

@@ -15,11 +15,11 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import character_book as B
 from app.apps.rpg.foundation.state.changes import CharacterChanged, CharacterNoted, StateChange
 from app.apps.rpg.rules.character import now as N
 from app.apps.rpg.rules.character import table as T
+from app.apps.rpg.foundation.state.reads import seed_of as _seed
 
 
 @dataclass(frozen=True)
@@ -107,10 +107,6 @@ def _moves(simulation: Mapping[str, Any], event: str, person: str) -> tuple[N.Mo
     if event == T.OWN_ACTS:  # for gain, or against the law for someone who is for gain already
         return tuple(N.offered(N.person(simulation, person), T.OWN_MOVES)[:1])
     return tuple(N.offered(N.person(simulation, person), T.MOVES.get(event, ())))
-
-
-def _seed(simulation: Mapping[str, Any]) -> int:
-    return int(_sections.rng_seed_of(simulation) or 0) % 2**64
 
 
 def _leaves_a_mark(simulation: Mapping[str, Any], event_id: str, row: Mapping[str, Any]) -> bool:

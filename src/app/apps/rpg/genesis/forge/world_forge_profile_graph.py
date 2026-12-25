@@ -21,6 +21,7 @@ from app.apps.rpg.rules.crafts.trades import MASONRY as _MASONRY, TRADES as _TRA
 from app.apps.rpg.rules.economy.figures import BASE as _GOODS
 from app.apps.rpg.rules.interactions.ammunition import ENGINE as _SHOTS
 from app.apps.rpg.rules.interactions.gear import KINDS as _GEAR_KINDS, RARITIES as _GEAR_RARITIES
+from app.apps.rpg.foundation.safe_values import mapping_copy as _record
 
 _Fields = tuple[FieldDefinition, ...]
 
@@ -187,10 +188,6 @@ _ITEM_FIELDS: dict[str, tuple[FieldDefinition, ...]] = {
                            "plan, a manual or a notebook. Leave it out for everything else."),
     ),
 }
-
-
-def _record(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
 
 
 def _network_enabled(domain: DomainDefinition, flags: Mapping[str, bool]) -> bool:

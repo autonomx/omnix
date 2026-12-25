@@ -410,6 +410,7 @@
       "paths": [
         "src/app/apps/rpg/edge/api/feature_routes/",
         "src/app/apps/rpg/edge/api/compat_router.py",
+        "src/app/apps/rpg/edge/api/route_helpers.py",
         "src/app/apps/rpg/edge/api/payloads/",
         "src/app/apps/rpg/edge/services/",
         "src/app/apps/rpg/edge/api/__init__.py"
@@ -2527,6 +2528,7 @@
         "src/app/apps/rpg/foundation/state/reducer.py",
         "src/app/apps/rpg/foundation/state/sections.py",
         "src/app/apps/rpg/foundation/state/access.py",
+        "src/app/apps/rpg/foundation/state/reads.py",
         "src/app/apps/rpg/foundation/state/view.py",
         "src/app/apps/rpg/foundation/state/proposals.py"
       ],
@@ -6316,6 +6318,7 @@
     "src/app/apps/rpg/edge/api/payloads/places_view.py": "places",
     "src/app/apps/rpg/edge/api/payloads/trades_view.py": "crafts",
     "src/app/apps/rpg/edge/api/route_contracts.py": "web_contracts",
+    "src/app/apps/rpg/edge/api/route_helpers.py": "play_routes",
     "src/app/apps/rpg/edge/api/stale_view.py": "turn_route",
     "src/app/apps/rpg/edge/api/traced_response.py": "turn_route",
     "src/app/apps/rpg/edge/api/turn_job.py": "turn_route",

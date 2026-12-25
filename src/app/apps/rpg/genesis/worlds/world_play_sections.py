@@ -69,6 +69,8 @@ from .play_sections_quests import (
     CreaturePower, CreatureStats, FactEffect, LevelRange, LootDrop, Moves, Pace, PowerSource, QuestPlay, QuestStep,
     QuestWay, Reach, Size, Tactics,
 )
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
+from app.apps.rpg.foundation.safe_values import items_list as _rows
 
 SECTIONS = ("economy", "routines", "knowledge", "pressures", "bestiary", "quests", "fact_effects", "deed_facts",
             "group_members", "budgets", "place_works")
@@ -104,14 +106,6 @@ class WorldPlaySections(_Section):
     old_stories: tuple[OldStory, ...] = ()  # what happened long ago in its places (4.1)
     place_finds: tuple[PlaceFinds, ...] = ()  # what else can be searched and read in them (10)
     authored: tuple[str, ...] = ()
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
-
-
-def _rows(value: Any) -> list[Any]:
-    return list(value) if isinstance(value, (list, tuple)) else []
 
 
 def _error_code(error: ValidationError) -> str:

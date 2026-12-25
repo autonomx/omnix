@@ -22,6 +22,8 @@ from typing import Any
 from app.apps.rpg.foundation.core.seasons import calendar_figures
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reads import today
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 HERO = "hero"
 KINDS = ("partner", "parent", "sibling", "guardian")
@@ -49,10 +51,6 @@ def family_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return _d(_sections.family_of(simulation))
 
 
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
-
-
 def people(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return _d(_world(simulation).get("npcs"))
 
@@ -61,11 +59,6 @@ def is_person(simulation: Mapping[str, Any], one: Any) -> bool:
     """Whether an id is one of the world's people, living or dead: never the hero, a place or a plain word. Asked of
     the world, not of how the id begins (a world made in the World Forge writes ``ent:actors:...``, another ``npc:``)."""
     return isinstance(one, str) and one != HERO and isinstance(people(simulation).get(one), Mapping)
-
-
-def today(simulation: Mapping[str, Any]) -> int:
-    """The campaign's day index (0 at the opening), as ``born`` days count."""
-    return int(_d(_sections.environment_of(simulation)).get("absolute_minutes") or 0) // MINUTES_PER_DAY
 
 
 def customs(simulation: Mapping[str, Any]) -> dict[str, Any]:

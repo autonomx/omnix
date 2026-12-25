@@ -9,7 +9,10 @@ from app.apps.rpg.genesis.forge.world_forge_economic_scale import (
     economic_scale_components,
 )
 from .graph_audit import GraphAuditError
-from .topic_graph import candidate as _candidate, fingerprint as _fingerprint, mapping as _mapping, rows as _rows
+from .topic_graph import fingerprint as _fingerprint, mapping as _mapping, rows as _rows
+from app.apps.rpg.foundation.safe_values import distinct_texts as _id_list
+from app.apps.rpg.foundation.safe_values import normalised_key as _normalise_category
+from app.apps.rpg.genesis.worlds.topic_graph import topic_entities as _all_entities
 
 _CATEGORY = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 _POPULATION_RANKS = {
@@ -177,10 +180,6 @@ def _scale_contracts(
     return contracts
 
 
-def _normalise_category(value: Any) -> str:
-    return "_".join(re.findall(r"[a-z0-9]+", str(value or "").casefold()))
-
-
 def _signature_payload(value: Any) -> tuple[dict[str, str] | None, tuple[str, ...]]:
     if not isinstance(value, Mapping):
         return None, ("economic_scale_signature_must_be_object",)
@@ -197,31 +196,6 @@ def _signature_payload(value: Any) -> tuple[dict[str, str] | None, tuple[str, ..
             continue
         payload[component] = normalised
     return (payload if not issues else None), tuple(issues)
-
-
-def _id_list(value: Any) -> tuple[str, ...]:
-    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
-        return ()
-    return tuple(
-        dict.fromkeys(str(item).strip() for item in value if str(item).strip())
-    )
-
-
-def _all_entities(
-    topic_rows: Sequence[Mapping[str, Any]],
-) -> tuple[tuple[str, int, dict[str, Any]], ...]:
-    values: list[tuple[str, int, dict[str, Any]]] = []
-    for topic_index, raw_topic in enumerate(topic_rows, start=1):
-        topic = _mapping(raw_topic)
-        candidate = _candidate(topic)
-        topic_id = str(
-            topic.get("topic_id")
-            or candidate.get("topic_id")
-            or f"topic:{topic_index}"
-        )
-        for index, entity in enumerate(_rows(candidate.get("entities"))):
-            values.append((topic_id, index, entity))
-    return tuple(values)
 
 
 def _scale_rows(

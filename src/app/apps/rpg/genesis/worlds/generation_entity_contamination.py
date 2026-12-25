@@ -7,6 +7,7 @@ from typing import Any, Iterable, Mapping, Sequence
 from app.apps.rpg.genesis.forge.world_forge_play_blocks import BLOCK_ROLE
 from .graph_audit import GraphAuditError
 from .topic_graph import candidate as _candidate, mapping as _mapping, rows as _rows
+from app.apps.rpg.genesis.worlds.topic_graph import entity_aliases as _entity_aliases
 
 _IDENTITY_FIELDS = {
     "id",
@@ -186,21 +187,6 @@ class EntityIdentityContaminationCompilationError(GraphAuditError):
 
 def _normalise_name(value: Any) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", str(value or "").casefold()))
-
-
-def _entity_aliases(entity: Mapping[str, Any]) -> tuple[str, ...]:
-    values: list[str] = []
-    for field in ("name", "title", "short_name", "slug"):
-        rendered = str(entity.get(field) or "").strip()
-        if rendered:
-            values.append(rendered)
-    for field in ("aliases", "alternate_names", "aka", "also_known_as"):
-        value = entity.get(field)
-        if isinstance(value, str) and value.strip():
-            values.append(value.strip())
-        elif isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
-            values.extend(str(item).strip() for item in value if str(item).strip())
-    return tuple(dict.fromkeys(values))
 
 
 def _registry(

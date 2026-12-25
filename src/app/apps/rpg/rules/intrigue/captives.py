@@ -17,14 +17,11 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import captives_book as CB
 from app.apps.rpg.foundation.state.changes import CaptiveTold, StateChange
+from app.apps.rpg.foundation.safe_values import whole_of_number as _int
 
 HELD = "held"  # the activity of somebody held
 GUARD = "keeping watch"  # and of the road's captors beside them
 RANSOM_MEALS = 20  # a companion's price: meals, for each level and one
-
-
-def _int(value: Any) -> int:
-    return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
 
 
 @dataclass(frozen=True)

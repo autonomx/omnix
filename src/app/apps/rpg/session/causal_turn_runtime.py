@@ -13,10 +13,7 @@ from app.apps.rpg.world.causal_runtime_projection import (
 )
 from app.apps.rpg.foundation.safe_values import copy_state
 from app.apps.rpg.foundation.state import access as _sections
-
-
-def _dict(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
+from app.apps.rpg.foundation.safe_values import mapping_copy as _dict
 
 
 def _bootstrap_from_session(session: Mapping[str, Any]) -> dict[str, Any]:

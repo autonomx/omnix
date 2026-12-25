@@ -21,6 +21,7 @@ from .world_bundle import (
     replace_identifiers,
     safe_bundle_segment,
 )
+from app.apps.rpg.foundation.safe_values import safe_mapping as _record
 
 
 @dataclass(frozen=True)
@@ -237,10 +238,6 @@ def check_world_weather(canon: Mapping[str, Any], topology: Mapping[str, Any] | 
                      if not (climate == CONTROLLED or climate in CLIMATE_PROFILES or climate in own))
     if unknown:
         raise ValueError(f"world_bundle_region_climates_invalid:unknown climate {', '.join(unknown)}")
-
-
-def _record(value: Any) -> Mapping[str, Any]:
-    return value if isinstance(value, Mapping) else {}
 
 
 def _transform_definitions(

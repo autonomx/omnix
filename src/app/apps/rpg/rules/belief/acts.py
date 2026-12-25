@@ -43,6 +43,8 @@ from . import creeds as C
 from . import days as D
 from . import state as S
 from . import world as W
+from app.apps.rpg.foundation.state.reads import clock as _now
+from app.apps.rpg.foundation.state.reads import hero_location as _here
 
 PREFIX = "rite:"
 MINUTES = {"prayer": 10, "offering": 10, "service": 60, "initiation": 60, "renounce": 10, "confession": 30,
@@ -66,22 +68,10 @@ def _refused(line: str) -> Done:
     return Done(lines=[line], refused=True)
 
 
-def _here(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.routines import hero_location
-
-    return hero_location(simulation)
-
-
 def _present(simulation: Mapping[str, Any]) -> list[str]:
     from app.apps.rpg.rules.routines import present_now
 
     return present_now(simulation)[1]
-
-
-def _now(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules.routines import clock
-
-    return clock(simulation)
 
 
 def _name(simulation: Mapping[str, Any], creed_id: str) -> str:

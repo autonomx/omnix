@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict, safe_list as _safe_list
+from app.apps.rpg.foundation.safe_values import coerced_int as _safe_int
+from app.apps.rpg.foundation.safe_values import plain_text as _safe_str
 
 _MAX_LOCAL = 12
 _MAX_GLOBAL = 12
@@ -20,19 +22,6 @@ _MAX_DIRECTOR = 12
 _MAX_RECENT = 12
 
 _SCOPE_ORDER = {"local": 0, "global": 1, "director": 2}
-
-
-def _safe_str(v: Any) -> str:
-    if v is None:
-        return ""
-    return str(v) if not isinstance(v, str) else v
-
-
-def _safe_int(v: Any, default: int = 0) -> int:
-    try:
-        return int(v)
-    except Exception:
-        return default
 
 
 # ── World View normalization helpers ─────────────────────────────────────────

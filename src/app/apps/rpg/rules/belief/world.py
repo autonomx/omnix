@@ -16,6 +16,7 @@ from typing import Any
 from app.apps.rpg.foundation.core.seasons import calendar_figures, day_of_year_for
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 KINDS = ("faith", "ancestors", "philosophy", "ideology", "cult")
 DEVOTIONS = ("none", "lax", "observant", "devout", "zealous")
@@ -80,10 +81,6 @@ def culture(simulation: Mapping[str, Any], culture_id: str) -> dict[str, Any]:
 def any_belief(simulation: Mapping[str, Any]) -> bool:
     """Whether the world has a creed or a culture at all: without, every reading answers as before the plan."""
     return bool(creeds(simulation) or cultures(simulation))
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def settlement_of(simulation: Mapping[str, Any], place: str) -> str:

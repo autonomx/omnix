@@ -14,6 +14,8 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.foundation.state.reads import hero_place_kept as _here
+from app.apps.rpg.foundation.state.reads import place_name as _place_name
 
 MINUTES = 10  # a ride saddled or stabled, a tank filled
 REPAIR_MINUTES = 60  # a broken ride mended
@@ -31,14 +33,6 @@ class Done:
 
 def _refused(line: str) -> Done:
     return Done(lines=[line], refused=True, minutes=0)
-
-
-def _here(simulation: Mapping[str, Any]) -> str:
-    return _s(_d(_sections.player_state_of(simulation)).get("location_id"))
-
-
-def _place_name(simulation: Mapping[str, Any], place: str) -> str:
-    return _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(place)).get("name")) or place
 
 
 def _name(row: Mapping[str, Any]) -> str:

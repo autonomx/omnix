@@ -18,6 +18,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import PurseChanged, StateChange, TripClosed
 from app.apps.rpg.rules.ways import K, WALKABLE, half_up, ways_of
+from app.apps.rpg.foundation.state.reads import hero_place_kept as _hero_at
 
 OVERNIGHT, INTERRUPTED, HELD = "overnight", "interrupted", "held"
 REJOIN_MINUTES = 30  # an interrupted trip waits this long after its event ended
@@ -39,10 +40,6 @@ def refund(trip: Mapping[str, Any]) -> int:
     if whole <= 0:
         return 0
     return max(0, half_up(max(0, paid - meals) * max(0, whole - travelled), whole))
-
-
-def _hero_at(simulation: Mapping[str, Any]) -> str:
-    return _s(_d(_sections.player_state_of(simulation)).get("location_id"))
 
 
 def where(trip: Mapping[str, Any]) -> str:

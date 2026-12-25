@@ -17,6 +17,8 @@ from app.jobs.inline_execution import require_execution_authority
 from .last10_report_artifacts import write_rpg_last10_report
 from .last10_report_debug import build_turn_debug_payload
 from app.apps.rpg.foundation.safe_values import optional_text
+from app.apps.rpg.foundation.safe_values import safe_dict as _dict_value
+from app.apps.rpg.foundation.safe_values import safe_list as _list_value
 
 RPG_LAST10_REPORT_FORMAT_VERSION = "rpg_last10_turn_debug_report_v2"
 DEFAULT_TURN_LIMIT = 10
@@ -393,14 +395,6 @@ def _percentile(values: list[float], percentile: float) -> float:
 
 def _round(value: float) -> float:
     return round(float(value), 3)
-
-
-def _dict_value(value: Any) -> dict[str, Any]:
-    return value if isinstance(value, dict) else {}
-
-
-def _list_value(value: Any) -> list[Any]:
-    return value if isinstance(value, list) else []
 
 
 def _number(value: Any) -> int | float | None:

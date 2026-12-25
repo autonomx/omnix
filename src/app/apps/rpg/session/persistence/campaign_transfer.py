@@ -29,16 +29,13 @@ from app.apps.rpg.foundation.persistence.quick_start_rows import QUICK_START_PRE
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, with_grid_definition_hashes
 from app.apps.rpg.world.map_interior_grid import DRAWN_PREFIX
 from app.persistence.unit_of_work import unit_of_work
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 TRANSFER_VERSION = "rpg_campaign_transfer_v1"
 
 
 class CampaignTransferRefused(ValueError):
     """An import this library cannot take; the message is its code and subject (``code:subject``)."""
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
 
 
 def export_campaign(session_id: str) -> dict[str, Any]:

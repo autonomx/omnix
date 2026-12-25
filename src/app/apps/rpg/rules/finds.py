@@ -17,6 +17,7 @@ from app.apps.rpg.foundation.state.changes import (
     EntryMet, FactSet, MemoryNoted, PieceFound, RegardChanged, StateChange, StoryKnown, StoryTold, TextRead,
     ThingRecognized)
 from app.apps.rpg.foundation.state.finds_book import AT, KNOWN_AT, OPENED, PIECES, READ, STORIES, TOLD
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 FORMS = ("letter", "diary", "notice", "ledger", "inscription", "recording")
 KNOWN_XP = 20  # knowing what happened, once, as seeing a life story end is (Q-1038)
@@ -25,10 +26,6 @@ Found = tuple[list[StateChange], list[str]]
 
 
 # -- the world's words, for this file only -----------------------------------------------------------------------------
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def _text(simulation: Mapping[str, Any], text_id: str) -> dict[str, Any]:

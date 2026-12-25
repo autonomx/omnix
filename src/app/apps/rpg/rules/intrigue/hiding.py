@@ -19,6 +19,7 @@ from app.apps.rpg.foundation.state.changes import HeroFound, HeroHid, RegardChan
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.intrigue import state as S
+from app.apps.rpg.foundation.state.reads import hero_location as _place
 
 HIDE, OUT = "hide", "hide:out"
 DIFFICULTY = 10
@@ -51,12 +52,6 @@ class Tried:
     rolls: tuple[dict[str, Any], ...] = ()
     refused: bool = False
     hidden: bool = False
-
-
-def _place(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.routines import hero_location
-
-    return hero_location(simulation)
 
 
 def _visit(simulation: Mapping[str, Any]) -> dict[str, Any]:

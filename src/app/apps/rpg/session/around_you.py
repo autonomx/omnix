@@ -11,16 +11,10 @@ import logging
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d
+from app.apps.rpg.foundation.state.reads import simulation_of as _simulation
 
 logger = logging.getLogger(__name__)
 MOST_IDS = 50  # the lines-by-ids read: the rail's threads, or a page of the journal
-
-
-def _simulation(document: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.foundation.state import access as sections
-
-    return _d(sections.simulation_state_of(document))
 
 
 def _joined(session_id: str, views: list[dict[str, Any]]) -> list[dict[str, Any]]:

@@ -18,6 +18,7 @@ from .hermes_campaign_research import CampaignResearchPacket, research_campaign_
 from .npc_lore_sync import sync_encountered_npc_lore
 from .runtime_lore_store import ensure_turn_scene_lore
 from .turn_canon_snapshot import select_complete_turn_snapshot
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 if TYPE_CHECKING:
     from app.apps.rpg.genesis.contracts import CampaignSessions
@@ -91,10 +92,6 @@ class TurnGroundingPacket:
     evidence: tuple[EvidenceRecord, ...]
     metadata: Mapping[str, Any]
     research: CampaignResearchPacket | None = None
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
 
 
 def _session(result: Mapping[str, Any], campaign_id: str, *, sessions: CampaignSessions) -> Mapping[str, Any]:

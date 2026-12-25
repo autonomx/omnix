@@ -61,20 +61,15 @@ from app.apps.rpg.rules.politics import posts
 from app.apps.rpg.rules.politics import state as S
 from app.apps.rpg.rules.politics import succession as U
 from app.apps.rpg.rules.politics.acts import rolled
+from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.reads import hero_level as _level
 
 HERO = "hero"
 SERVE_TRUST, STAND_TRUST, STAND_BLOC = 50, 25, 15
 SCENE_FIGHTS, SCENE_STEP_K = 3, 100
 TACTICS = {"hold": 200, "charge": 200, "flank": 250, "feint": 150}
 HOLD_DAYS, SWORN, SWORN_EMPTY, SUPPORT_TRUST, CAPITAL_WEEKS = 7, 5, 10, 20, 8
-
-
-def _int(value: Any, default: int = 0) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else default
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def _trust(simulation: Mapping[str, Any], npc: str) -> int:
@@ -263,12 +258,6 @@ def founding_kits(simulation: Mapping[str, Any]) -> list[str]:
 
 
 # -- the acts --------------------------------------------------------------------------------------------------
-
-
-def _level(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules.ecology import hero_level
-
-    return hero_level(simulation)
 
 
 def _fought_today(record: Mapping[str, Any], place: str, day: int) -> bool:

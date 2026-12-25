@@ -16,6 +16,7 @@ from app.apps.rpg.edge.api.route_contracts import (
     RpgGridPerformanceProfileResponse,
 )
 from app.apps.rpg.edge.api.web_contracts import documented
+from app.apps.rpg.edge.api.route_helpers import request_object as _body
 
 class _TypedRequestModel(_TypedRequestBaseModel):
     model_config = _TypedRequestConfigDict(extra="allow", populate_by_name=True)
@@ -28,15 +29,6 @@ class RpgGridPerformanceProfileRequestBody(_TypedRequestModel):
 
 
 _ROUTE_SENTINEL = "_omnix_rpg_grid_performance_routes_registered"
-
-
-def _body(value: object) -> Mapping[str, Any]:
-    if not isinstance(value, Mapping):
-        raise HTTPException(
-            status_code=422,
-            detail={"ok": False, "error": "request_body_must_be_object"},
-        )
-    return value
 
 
 def register_rpg_grid_performance_routes(router: APIRouter, state) -> None:

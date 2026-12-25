@@ -30,15 +30,12 @@ from app.apps.rpg.foundation.state.changes import (
     LaterFactSet,
     LaterFactSettled,
 )
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 MADE, ORDER, ROWS, DROPPED = "made", "order", "rows", "dropped"
 GAME_MASTER = "game_master"  # the source of every fact the game master proposed
 DROPPED_DAYS = 30
 _TOLD_BY = ("value", "told", "because")  # what a word carries of a fact, and what the hero keeps of one
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 class FactsRefused(ValueError):

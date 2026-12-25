@@ -14,12 +14,9 @@ from app.apps.rpg.rules.combat.fighters import hero_hp, hero_of
 from app.apps.rpg.rules.combat.stakes import WOUND_RESTS, WOUNDED, WOUNDED_PENALTY, WOUNDING_SHARE, conditions
 from app.apps.rpg.rules.powers import contract, things, world
 from app.apps.rpg.rules.routines import clock
+from app.apps.rpg.foundation.state.reads import simulation_of as _simulation
 
 HEALTH_A_POINT = 3  # what each point the pool lacks takes of the hero's health
-
-
-def _simulation(document: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.simulation_state_of(document))
 
 
 def _row(document: Mapping[str, Any], ability: Mapping[str, Any]) -> dict[str, Any]:

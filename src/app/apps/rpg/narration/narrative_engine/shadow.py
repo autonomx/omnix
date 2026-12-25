@@ -14,19 +14,8 @@ from .evidence import EvidenceBroker, InMemoryEvidenceSource
 from .renderer import CanonicalNarrativeRenderer
 from .service import NarrativeEngineService
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.safe_values import clean_text
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
-
-
-def _first_text(*values: Any) -> str:
-    for value in values:
-        text = clean_text(value)
-        if text:
-            return text
-    return ""
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
+from app.apps.rpg.foundation.safe_values import first_text as _first_text
 
 
 def _sample_rate() -> float:

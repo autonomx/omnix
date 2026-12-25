@@ -28,6 +28,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.coin_book import EVENTS
 from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 SETTLEMENT, REGION, WORLD = "settlement", "region", "world"
 ALL = "*"  # an effect on every group
@@ -83,10 +84,6 @@ HARVESTS = ("bad_harvest", "good_harvest")
 NAMES = {"bad_harvest": "a bad harvest", "good_harvest": "a good harvest", "mine_collapse": "a mine collapse",
          "plague": "plague", "war_levy": "a war levy", "trade_war": "a trade war", "boom": "a boom",
          "strike": "a strike", "fire": "a fire", "unrest": "unrest", "flood": "a flood", "wildfire": "a wildfire"}
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def roll_k(seed: str) -> int:

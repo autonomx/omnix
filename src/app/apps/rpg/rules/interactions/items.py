@@ -36,6 +36,9 @@ from app.apps.rpg.rules.crafts import trades, writings
 from app.apps.rpg.rules.health.injuries import open_wound
 from app.apps.rpg.rules.interactions.gear_items import definition, definition_id_of, value_of
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reads import pack_rows as _pack
+from app.apps.rpg.foundation.state.reads import pack_rows as inventory_items
+from app.apps.rpg.foundation.state.reads import item_id_of as _id
 
 HEAL_PERCENT = 30  # a common potion's share (gear-and-items.md section 8's table)
 USE_MINUTES = {"food": 10}  # out of a fight: food 10 minutes; a potion, a drink, a herb 1
@@ -60,19 +63,6 @@ class ItemOutcome:
 
 
 NO_TIME = "There is no time for that in a fight: you can take a weapon or a shield in hand, and the rest waits."
-
-
-def _pack(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    return [_d(item) for item in _l(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("items"))]
-
-
-def inventory_items(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """The pack's stacks (copies): the crime rules read stolen things' marks from them (crime-and-law.md, 6)."""
-    return _pack(simulation)
-
-
-def _id(item: Mapping[str, Any]) -> str:
-    return _s(item.get("item_id") or item.get("id") or item.get("name"))
 
 
 def _count(item: Mapping[str, Any]) -> int:

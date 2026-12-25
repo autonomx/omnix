@@ -6,14 +6,8 @@ from __future__ import annotations
 
 from typing import Any, Dict
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
-
-
-def _safe_str(value: Any) -> str:
-    if value is None:
-        return ""
-    if isinstance(value, str):
-        return value
-    return str(value)
+from app.apps.rpg.foundation.safe_values import plain_text as _safe_str
+from app.apps.rpg.foundation.safe_values import first_plain_text as _first_non_empty
 
 
 def _safe_int(value: Any, default: int) -> int:
@@ -23,14 +17,6 @@ def _safe_int(value: Any, default: int) -> int:
         return int(value)
     except (TypeError, ValueError):
         return default
-
-
-def _first_non_empty(*values: Any) -> str:
-    for value in values:
-        text = _safe_str(value).strip()
-        if text:
-            return text
-    return ""
 
 
 def _normalize_session(value: Any) -> Dict[str, Any]:

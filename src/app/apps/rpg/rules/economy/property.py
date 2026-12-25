@@ -28,6 +28,8 @@ from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.rules.economy import figures as F, market_trade, quotes
 from app.apps.rpg.rules.economy.livelihood import Outcome
 from app.apps.rpg.rules.wording import sentence
+from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 HELD, ENDED, SOLD, SEIZED = "held", "ended", "sold", "seized"
 RENT, OWN = "rent", "own"
@@ -36,16 +38,6 @@ ACTIONS = ("rent_room", "rent_house", "buy_house", "buy_stall", "buy_workshop", 
            "sell_room", "sell_house", "sell_stall", "sell_workshop", "store", "fetch", "stake", "cash_stake")
 BUSINESS_PREFIX = "business:"
 NAMES = {ROOM: "a room", HOUSE: "a house", STALL: "a stall", WORKSHOP: "a workshop", STAKE: "a stake"}
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.foundation.state import access as _sections
-
-    return _d(_sections.world_model_of(simulation))
 
 
 def holdings(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:

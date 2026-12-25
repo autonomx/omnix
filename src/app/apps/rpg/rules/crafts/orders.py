@@ -20,6 +20,9 @@ from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state import crafts_book as C
 from app.apps.rpg.rules.crafts import repute, trades as T
 from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.foundation.safe_values import whole as _i
+from app.apps.rpg.foundation.state.reads import quest_id_of as _id
+from app.apps.rpg.foundation.state.reads import person_name as _person
 
 SOURCE = "order"
 MARK = "!"  # between a piece's own id and the order it is for
@@ -29,14 +32,6 @@ PAID_K = 950  # of the piece's value at the hero's level, in thousandths
 NOT_IT = "That isn't the piece they ordered: it has to be of your own making, for them. Give it all the same?"
 _OPEN = ("available", "active", "inactive")
 _TAKEN = ("active", "inactive")
-
-
-def _i(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
-
-
-def _id(quest: Mapping[str, Any]) -> str:
-    return _s(quest.get("quest_id") or quest.get("id"))
 
 
 def _quests(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -52,10 +47,6 @@ def open_order(simulation: Mapping[str, Any], statuses: tuple[str, ...] = _OPEN)
 def _account(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> dict[str, Any]:
     contract = _s(_d(quest.get(SOURCE)).get("contract"))
     return _d(_d(market_trade.book_of(simulation).get(_book.CONTRACTS)).get(contract))
-
-
-def _person(simulation: Mapping[str, Any], npc_id: str) -> str:
-    return _s(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id)).get("name")) or npc_id
 
 
 # --- Settled everywhere, offered here --------------------------------------------------------------------------------

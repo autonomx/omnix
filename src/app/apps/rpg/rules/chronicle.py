@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules.later import WORD as LANDED
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 # the ids of the hero's lies, and of an old win of theirs told again, whose day is the telling's (``word/tales.py``)
 TOLD_ONLY = ("tale:", "claim:", "own:")
@@ -31,10 +32,6 @@ HERO_IDS = frozenset({"hero", "player"})
 WORD_WEIGHT = 2  # a word counts at this release weight, or when the hero is its actor or subject
 # words an event row below already records (its ``word_id``), and a landing's, a claim's too: nothing changed by one
 _EVENT_WORDS = ("family:", "death:", LANDED)
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def _name(simulation: Mapping[str, Any], npc: str) -> str:

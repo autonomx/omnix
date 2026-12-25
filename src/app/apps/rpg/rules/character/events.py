@@ -36,6 +36,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.character import now as N
 from app.apps.rpg.rules.character import table as T
+from app.apps.rpg.foundation.safe_values import whole as _day
 
 _ANSWERED = frozenset({"charged", "held", "sought"})
 _HERO_THEFTS = frozenset({"theft", "pickpocket"})
@@ -156,10 +157,6 @@ class _Noting:
                 known.add(act_id)
                 self.add(T.SPOILED if _s(act.get("kind")) == "sabotage" else T.ROBBED, _s(act.get("victim")), act_id,
                          happened=_day(act.get("day"), self.day))
-
-
-def _day(value: Any, fallback: int) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else fallback
 
 
 def hurt(act: Mapping[str, Any]) -> bool:

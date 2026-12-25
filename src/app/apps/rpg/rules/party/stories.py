@@ -36,6 +36,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.party.members import active_members, all_members, bond, held_members, member, person
 from app.apps.rpg.rules.quest.layers import served
 from app.apps.rpg.rules.routines import MINUTES_PER_DAY
+from app.apps.rpg.foundation.state.reads import quest_rows as _logged
 
 STEP_BOND, END_BOND = 5, 10  # party.md, 2
 STEP, END = "personal_step", "personal_story"  # the bond moves' reasons; END stands outside the turn's cap
@@ -57,10 +58,6 @@ def whose(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> str:
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     return next((npc_id for npc_id, row in sorted(people.items())
                  if quest_id and _s(_d(row).get("personal_story")) == quest_id), "")
-
-
-def _logged(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    return [_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
 
 
 def open_story(simulation: Mapping[str, Any]) -> dict[str, Any] | None:

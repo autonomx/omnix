@@ -11,6 +11,8 @@ from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules.ecology import TERRAINS
 from app.apps.rpg.rules.economy.currency import parse_units, runs_in
 from app.apps.rpg.foundation.safe_values import clean_text
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
+from app.apps.rpg.foundation.safe_values import mapping_rows as _rows
 
 WORLD_MODEL_SCHEMA = "rpg_session_world_model_v1"
 
@@ -29,14 +31,6 @@ _ROLE_SERVICES: tuple[tuple[str, tuple[str, ...]], ...] = (
 
 
 RECRUITABLE = ("never", "story")  # a person who may not be asked to join, or only through a story (party.md, 1)
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
-
-
-def _rows(value: Any) -> list[dict[str, Any]]:
-    return [dict(row) for row in value or () if isinstance(row, Mapping)]
 
 
 def _label_from_id(entity_id: str) -> str:

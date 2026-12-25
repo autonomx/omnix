@@ -7,15 +7,11 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 # The words of a healer's work, by their beginnings: a job's name, a place's, a service's.
 WORDS = re.compile(r"\b(heal(er|ing)|physician|doctor|surgeon|surgery|apothecar|herbal|midwi(fe|ves)|leech|ripperdoc|"
                    r"infirmar|hospitals?\b|clinic|medical|(medic|nurse)s?\b)", re.IGNORECASE)
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def healer_place(place: Mapping[str, Any]) -> bool:

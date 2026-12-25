@@ -21,6 +21,7 @@ from app.apps.rpg.foundation.state.changes import HeroPoliticsMoved
 from app.apps.rpg.foundation.state.proposals import Folded, refused
 from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 KEPT = 5
 TEXT_MOST = 600
@@ -28,10 +29,6 @@ _WON = re.compile(r"\b(won|wins|win|victor\w*|triumph\w*|prevail\w*|carried the 
 _LOST = re.compile(r"\b(lost|loses|defeat\w*|routed|fled|flee\w*|broken|beaten|fell back)\b")
 _DECIDED = re.compile(r"\b(decide\w*|decree\w*|pass\w*|chose|choos\w*|order\w*|proclaim\w*|resolv\w*|grant\w*)\b")
 _DENIED = re.compile(r"\b(not|never|no|rejected|refused|instead of)\b")
-
-
-def _int(value: Any, default: int = 0) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else default
 
 
 def _names(simulation: Mapping[str, Any]) -> dict[str, str]:

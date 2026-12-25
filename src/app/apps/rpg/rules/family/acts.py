@@ -29,6 +29,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.player.requests import RequestOutcome
 from app.apps.rpg.rules.wording import sentence
+from app.apps.rpg.foundation.state.reads import hero_location as _here
 
 TERM_DAYS = {"brisk": 60, "lifelike": 270}  # a season at Brisk, nine months at Lifelike (Q-386)
 LEAVER_COST, KIN_LEAVER_COST = -10, -5
@@ -46,12 +47,6 @@ def _trust(simulation: Mapping[str, Any], person: str) -> int | None:
         return None
     value = row.get("trust", row.get("score"))
     return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
-
-
-def _here(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.routines import hero_location
-
-    return hero_location(simulation)
 
 
 def _present(simulation: Mapping[str, Any], npc_id: str) -> bool:

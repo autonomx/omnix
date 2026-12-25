@@ -14,6 +14,7 @@ from app.apps.rpg.world.map_content_validation import validate_map_content
 
 from pydantic import BaseModel as _TypedRequestBaseModel, ConfigDict as _TypedRequestConfigDict, Field as _typed_field
 from app.apps.rpg.foundation.safe_values import stripped_text
+from app.apps.rpg.edge.api.route_helpers import request_object as _payload
 
 class _TypedRequestModel(_TypedRequestBaseModel):
     model_config = _TypedRequestConfigDict(extra="allow", populate_by_name=True)
@@ -145,12 +146,6 @@ def register_rpg_map_editor_routes(router: APIRouter, state) -> None:
                 "X-Map-Definition-Revision": report.revision,
             },
         )
-
-
-def _payload(value: object) -> Mapping[str, Any]:
-    if not isinstance(value, Mapping):
-        raise HTTPException(status_code=422, detail={"ok": False, "error": "request_body_must_be_object"})
-    return value
 
 
 def _context(value: object) -> dict[str, tuple[str, ...]]:

@@ -8,18 +8,10 @@ from .generation_repair_evaluation import (
     evaluate_retry_repair,
     same_current_retry_strategy,
 )
+from app.apps.rpg.foundation.safe_values import dict_rows as _issues
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 _FAILED_VALIDATION_STATUSES = {"blocked", "failed", "needs_review", "rejected"}
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
-
-
-def _issues(value: Any) -> list[dict[str, Any]]:
-    if not isinstance(value, (list, tuple)):
-        return []
-    return [dict(item) for item in value if isinstance(item, Mapping)]
 
 
 def _strings(value: Any) -> list[str]:

@@ -19,6 +19,9 @@ from .world_forge_integrity import (
     WorldForgeIntegrityError,
     WorldForgeIntegrityIssue,
 )
+from app.apps.rpg.genesis.worlds.topic_graph import entity_id as _entity_id
+from app.apps.rpg.genesis.worlds.topic_graph import field_definitions as _definitions
+from app.apps.rpg.genesis.worlds.topic_graph import provider_generated as _provider_generated
 
 _DOSSIER_SCHEMA = "rpg_world_entity_dossier_v1"
 _PRESENTATION_SOURCE_FIELDS = {
@@ -29,23 +32,6 @@ _PRESENTATION_SOURCE_FIELDS = {
     "quote",
     "subtitle",
 }
-
-
-def _definitions(node: CampaignTopicNode) -> tuple[dict[str, Any], ...]:
-    value = node.metadata.get("field_definitions")
-    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
-        return ()
-    return tuple(dict(item) for item in value if isinstance(item, Mapping))
-
-
-def _entity_id(entity: Mapping[str, Any]) -> str:
-    return str(entity.get("id") or entity.get("entity_id") or "").strip()
-
-
-def _provider_generated(topic: GeneratedTopic) -> bool:
-    return str(dict(topic.provenance).get("generator") or "").startswith(
-        "structured_world_forge_provider_"
-    )
 
 
 def _display(value: Any) -> str:

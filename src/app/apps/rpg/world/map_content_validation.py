@@ -9,6 +9,7 @@ from app.apps.rpg.world.map_contracts import MapContractError
 from app.apps.rpg.world.map_serialization import canonical_map_json, map_content_revision
 from typing import Any
 from app.apps.rpg.foundation.safe_values import stripped_text
+from app.apps.rpg.foundation.safe_values import safe_mapping as _mapping
 
 
 @dataclass(frozen=True)
@@ -175,10 +176,6 @@ def _integer(raw: Mapping[str, Any], key: str, path: str, issues: list[MapConten
     value = raw.get(key)
     if not isinstance(value, int) or isinstance(value, bool):
         issues.append(MapContentIssue("error", "integer_required", path))
-
-
-def _mapping(value: object) -> Mapping[str, Any]:
-    return value if isinstance(value, Mapping) else {}
 
 
 def _rows(value: object) -> tuple[Mapping[str, Any], ...]:

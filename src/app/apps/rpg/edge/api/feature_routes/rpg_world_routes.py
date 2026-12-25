@@ -2,7 +2,7 @@
 from __future__ import annotations
 from fastapi import APIRouter
 
-from typing import Any, Literal, Mapping
+from typing import Any, Literal
 
 from fastapi import HTTPException, Query, Request
 from pydantic import ValidationError
@@ -65,6 +65,7 @@ from app.apps.rpg.edge.api.route_contracts import (
     RpgWorldTopicHistoryResponse,
 )
 from app.apps.rpg.edge.api.web_contracts import documented
+from app.apps.rpg.edge.api.route_helpers import request_object as _body
 
 class _TypedRequestModel(_TypedRequestBaseModel):
     model_config = _TypedRequestConfigDict(extra="allow", populate_by_name=True)
@@ -150,15 +151,6 @@ class RpgBindCampaignWorldRequestBody(_TypedRequestModel):
 
 
 _ROUTE_SENTINEL = "_omnix_rpg_world_routes_registered"
-
-
-def _body(value: object) -> Mapping[str, Any]:
-    if not isinstance(value, Mapping):
-        raise HTTPException(
-            status_code=422,
-            detail={"ok": False, "error": "request_body_must_be_object"},
-        )
-    return value
 
 
 def _validation_error(exc: ValidationError) -> HTTPException:

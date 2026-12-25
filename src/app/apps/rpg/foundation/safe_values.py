@@ -3,12 +3,19 @@
 One definition for the coercions RPG modules used to copy locally. Each keeps
 the exact behaviour of the copies it replaces: ``safe_dict`` and ``safe_list``
 return the value itself; ``dict_copy``, ``list_copy`` and ``mapping_copy`` a shallow copy.
+
+Which whole-number reader: ``whole`` takes an int and nothing else, ``whole_of_number`` also cuts a float down,
+``coerced_int`` reads whatever ``int()`` does (a numeral, ``True`` as 1), ``safe_int`` the same but no bool, and
+``lenient_int`` only an int, a float with no fraction or a string of digits.
 """
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
 import pickle
-from collections.abc import Mapping
+import re
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 
@@ -45,6 +52,198 @@ def safe_int(value: Any, default: int = 0) -> int:
         return int(value)
     except (TypeError, ValueError):
         return default
+
+
+def is_whole(value: Any) -> bool:
+    """Whether the value is a whole number (a bool is not)."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def whole(value: Any, default: int = 0) -> int:
+    """The value if it is a whole number, else ``default``; a bool, a float and a numeral are none."""
+    return value if isinstance(value, int) and not isinstance(value, bool) else default
+
+
+def whole_or_none(value: Any) -> int | None:
+    """The value if it is a whole number, else None."""
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def whole_of_number(value: Any) -> int:
+    """An int or a float cut down to a whole number; anything else, a bool too, reads as 0."""
+    return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
+
+
+def coerced_int(value: Any, default: int = 0) -> int:
+    """What ``int()`` makes of the value (``True`` is 1), or ``default`` when it makes nothing."""
+    try:
+        return int(value)
+    except Exception:
+        return default
+
+
+def coerced_float(value: Any, default: float = 0.0) -> float:
+    """What ``float()`` makes of the value, or ``default`` when it makes nothing."""
+    try:
+        return float(value)
+    except Exception:
+        return default
+
+
+def lenient_int(value: Any, fallback: int) -> int:
+    """An int, a float with no fraction or a string of digits as a whole number; else ``fallback``."""
+    if isinstance(value, bool):
+        return fallback
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, str) and value.strip().lstrip("-").isdigit():
+        return int(value.strip())
+    return fallback
+
+
+def safe_mapping(value: Any) -> Mapping[str, Any]:
+    """The value itself if it is any Mapping, else an empty dict."""
+    return value if isinstance(value, Mapping) else {}
+
+
+def dict_rows(value: Any) -> list[dict[str, Any]]:
+    """A copy of each mapping in a list or tuple, in order; anything else in it, or no list at all, is left out."""
+    if not isinstance(value, (list, tuple)):
+        return []
+    return [dict(item) for item in value if isinstance(item, Mapping)]
+
+
+def plain_text(value: Any) -> str:
+    """``safe_str`` that hands a string back as it is, so a kind of string keeps what it carries."""
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value
+    return str(value)
+
+
+def string_or_blank(value: Any) -> str:
+    """A string value as it is, not stripped; any other value reads as ``''``."""
+    return value if isinstance(value, str) else ""
+
+
+def scalar_text(value: Any) -> str:
+    """A string or a whole number as stripped text; any other value reads as ``''``."""
+    return str(value).strip() if isinstance(value, (str, int)) else ""
+
+
+def text_tuple(value: Any) -> tuple[str, ...]:
+    """The non-blank items of a sequence as stripped text, in order; () for a string or no sequence."""
+    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
+        return ()
+    return tuple(str(item).strip() for item in value if str(item).strip())
+
+
+def distinct_texts(value: Any) -> tuple[str, ...]:
+    """``text_tuple`` with each text once, where it first stood."""
+    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
+        return ()
+    return tuple(dict.fromkeys(str(item).strip() for item in value if str(item).strip()))
+
+
+def normalised_key(value: Any) -> str:
+    """A name as a comparison key: its runs of a-z and 0-9, lower-cased and joined by ``_``."""
+    return "_".join(re.findall(r"[a-z0-9]+", str(value or "").casefold()))
+
+
+def normalised_identity(value: Any) -> str:
+    """An id or a name as a comparison key: past any ``kind:`` prefix, its words (any script's) joined by ``_``."""
+    rendered = str(value or "").strip().casefold()
+    if ":" in rendered:
+        rendered = rendered.split(":", 1)[-1]
+    return "_".join("".join(character if character.isalnum() else " " for character in rendered).split())
+
+
+def pair_key(first: str, second: str) -> str:
+    """One key for two ids, whichever comes first."""
+    return "|".join(sorted((first, second)))
+
+
+def canonical_json(value: Any) -> str:
+    """The value as JSON that is the same for equal values: sorted keys, no spaces."""
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def canonical_hash(value: Any) -> str:
+    """The value's ``sha256:`` digest over its canonical JSON."""
+    encoded = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return "sha256:" + hashlib.sha256(encoded).hexdigest()
+
+
+def whole_from_zero(value: Any) -> int:
+    """What ``int()`` makes of the value, never below 0; 0 when it makes nothing."""
+    try:
+        return max(0, int(value))
+    except (TypeError, ValueError):
+        return 0
+
+
+def int_or_none(value: Any) -> int | None:
+    """What ``int()`` makes of the value, or None when it makes nothing or the value is a bool."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def clamp(value: Any, low: Any, high: Any) -> Any:
+    """The value kept between ``low`` and ``high``."""
+    return max(low, min(high, value))
+
+
+def unit_clamp(value: Any) -> float:
+    """The value as a float between 0 and 1."""
+    return max(0.0, min(1.0, float(value)))
+
+
+def mapping_rows(value: Any) -> list[dict[str, Any]]:
+    """A copy of each mapping in any iterable, in order; [] for None and every other falsy value."""
+    return [dict(row) for row in value or () if isinstance(row, Mapping)]
+
+
+def items_list(value: Any) -> list[Any]:
+    """The items of a list or a tuple as a new list; [] for anything else."""
+    return list(value) if isinstance(value, (list, tuple)) else []
+
+
+def items_tuple(value: Any) -> tuple[Any, ...]:
+    """The items of a sequence as a tuple; () for a string or no sequence."""
+    if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
+        return tuple(value)
+    return ()
+
+
+def first_text(*values: Any) -> str:
+    """The first value that is not blank, as stripped text; None and every falsy value (0, False) read as blank."""
+    for value in values:
+        text = clean_text(value)
+        if text:
+            return text
+    return ""
+
+
+def first_plain_text(*values: Any) -> str:
+    """The first value that is not blank, as stripped text; only None reads as blank, so 0 reads as ``'0'``."""
+    for value in values:
+        text = safe_str(value).strip()
+        if text:
+            return text
+    return ""
+
+
+def underscored(value: Any, fallback: str) -> str:
+    """The value as a lower-case key with ``_`` for its spaces and hyphens, or ``fallback`` when blank."""
+    text = str(value or "").strip().lower().replace("-", "_").replace(" ", "_")
+    return text or fallback
 
 
 def clean_text(value: Any, fallback: str = "") -> str:

@@ -6,14 +6,8 @@ import hashlib
 import json
 from typing import Any, Mapping
 from app.apps.rpg.foundation.state import access as _sections
-
-
-def _dict(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
-
-
-def _list(value: Any) -> list[Any]:
-    return list(value) if isinstance(value, (list, tuple)) else []
+from app.apps.rpg.foundation.safe_values import mapping_copy as _dict
+from app.apps.rpg.foundation.safe_values import items_list as _list
 
 
 def _clamp(value: float, minimum: int, maximum: int) -> int:

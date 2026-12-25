@@ -13,6 +13,7 @@ from typing import Any, Mapping
 
 from app.caching.bounded_cache import bounded_lru_cache
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
+from app.apps.rpg.foundation.safe_values import coerced_int as _safe_int
 
 Currency = dict[str, int]
 
@@ -37,13 +38,6 @@ MEDIEVAL: tuple[Unit, ...] = (
     Unit("silver", "silver", "silver", 10),
     Unit("copper", "copper", "copper", 1),
 )
-
-
-def _safe_int(value: Any, default: int = 0) -> int:
-    try:
-        return int(value)
-    except Exception:
-        return default
 
 
 def normalize_currency(value: Any) -> Currency:

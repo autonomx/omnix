@@ -3,15 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Dict
 from app.apps.rpg.foundation.safe_values import safe_str as _safe_str
+from app.apps.rpg.foundation.safe_values import coerced_float as _safe_float
 
 _BELIEF_KEYS = ("trust", "fear", "respect", "hostility")
-
-
-def _safe_float(value: Any, default: float = 0.0) -> float:
-    try:
-        return float(value)
-    except Exception:
-        return default
 
 
 def _clamp_signed(value: float) -> float:

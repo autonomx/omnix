@@ -8,6 +8,9 @@ from typing import Any
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.witnesses import TOLD_GUISE, WITNESSED, without
 from app.apps.rpg.foundation.safe_values import stripped_text
+from app.apps.rpg.foundation.safe_values import dict_copy as _dict
+from app.apps.rpg.foundation.safe_values import safe_list as _list
+from app.apps.rpg.foundation.safe_values import safe_int as _safe_int
 
 INTERACTION_TIMELINE_VERSION = "rpg_interaction_timeline_v1"
 
@@ -233,15 +236,6 @@ def _max_event_sequence(events: list[dict[str, Any]]) -> int:
     return max((_safe_int(event.get("sequence")) for event in events), default=0)
 
 
-def _safe_int(value: Any) -> int:
-    if value is None or isinstance(value, bool):
-        return 0
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return 0
-
-
 def _clip(value: Any, limit: int) -> str:
     return stripped_text(value)[:limit]
 
@@ -254,11 +248,5 @@ def _drop_empty(value: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _dict(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, dict) else {}
-
-
-def _list(value: Any) -> list[Any]:
-    return value if isinstance(value, list) else []
 
 

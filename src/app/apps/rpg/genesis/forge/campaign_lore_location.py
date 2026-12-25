@@ -12,6 +12,8 @@ from app.prompts import prompt_template
 from app.apps.rpg.foundation.safe_values import copy_state, clean_text
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.genesis.worlds.published_canon_projection import with_what_was_found
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
+from app.apps.rpg.foundation.safe_values import mapping_rows as _rows
 
 _PROMPT_2 = prompt_template('rpg.session_genesis_campaign_lore_store.prompt_2', "1", (
     "Write a player-safe Campaign Bible entry for the current RPG location. "
@@ -43,14 +45,6 @@ _PROJECTION_KEYS = (
 
 
 SCENE_LORE_SOURCE = "runtime_scene_materialization_v1"  # the provenance of a dossier a turn wrote for a newcomer
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
-
-
-def _rows(value: Any) -> list[dict[str, Any]]:
-    return [dict(row) for row in value or () if isinstance(row, Mapping)]
 
 
 def _slug(value: str) -> str:

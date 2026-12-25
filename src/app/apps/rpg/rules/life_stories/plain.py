@@ -19,6 +19,7 @@ from app.apps.rpg.foundation.state.aspirations_book import WORDS
 from app.apps.rpg.rules.life_stories import bearing as M
 from app.apps.rpg.rules.life_stories import causes, chapters as C, opening, part
 from app.apps.rpg.rules.life_stories import events as E
+from app.apps.rpg.rules.wording import sentence as said
 
 SOMEONE = "someone"
 PART = {"with_help": "With your help, ", "in_spite": "In spite of what you did, ",
@@ -139,10 +140,6 @@ def _pair(simulation: Mapping[str, Any], kind: Any, one: Any, other: Any, npc_id
     if kind == "quarrel" and other == npc_id:
         one, other = other, one
     return {"name": named(simulation, one), "other": named(simulation, other)}
-
-
-def said(text: str) -> str:
-    return text[:1].upper() + text[1:]
 
 
 def _wish(simulation: Mapping[str, Any], wants: Any, of: Any) -> str:

@@ -3,18 +3,12 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import string_text
+from app.apps.rpg.foundation.safe_values import dict_copy as _mapping
+from app.apps.rpg.foundation.safe_values import list_copy as _list
 
 SOURCE = "hermes_rpg_context_pack"
 DEFAULT_ITEM_LIMIT = 8
 DEFAULT_CHAR_BUDGET = 4000
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, dict) else {}
-
-
-def _list(value: Any) -> list[Any]:
-    return list(value) if isinstance(value, list) else []
 
 
 def _bounded_list(value: Any, limit: int) -> list[Any]:

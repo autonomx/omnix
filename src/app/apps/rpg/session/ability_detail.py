@@ -9,6 +9,8 @@ from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
 from app.apps.rpg.session.item_detail import _session_genre, _setting_context
 from app.prompts import prompt_template
 from app.apps.rpg.foundation.safe_values import clean_text
+from app.apps.rpg.foundation.safe_values import safe_dict as _dict
+from app.apps.rpg.foundation.safe_values import safe_list as _list
 
 _PROMPT_1 = prompt_template('rpg.session_ability_detail.prompt', "1", (
     "Write a lore-grounded tooltip description for this RPG ability in exactly two sentences, roughly 30 to 55 words. "
@@ -18,14 +20,6 @@ _PROMPT_1 = prompt_template('rpg.session_ability_detail.prompt', "1", (
 ))
 
 ABILITY_DETAIL_SOURCE = "rpg_ability_detail_v1"
-
-
-def _dict(value: Any) -> dict[str, Any]:
-    return value if isinstance(value, dict) else {}
-
-
-def _list(value: Any) -> list[Any]:
-    return value if isinstance(value, list) else []
 
 
 def _find_ability(state: dict[str, Any], requested: str) -> dict[str, Any] | None:

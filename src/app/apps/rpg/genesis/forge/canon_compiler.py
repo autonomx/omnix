@@ -8,6 +8,9 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from .canon_audit import CanonAuditReport
 from .world_forge_generation import WorldForgeGenerationResult
+from app.apps.rpg.foundation.safe_values import mapping_copy as _record
+from app.apps.rpg.foundation.safe_values import normalised_identity as _normalized_identity
+from app.apps.rpg.genesis.worlds.topic_graph import rows as _rows
 
 
 @dataclass(frozen=True)
@@ -249,16 +252,6 @@ def _discovery_state(
     }
 
 
-def _record(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
-
-
-def _rows(value: Any) -> tuple[dict[str, Any], ...]:
-    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
-        return ()
-    return tuple(dict(row) for row in value if isinstance(row, Mapping))
-
-
 def _profile_opening_contract(
     topic_graph: Mapping[str, Any],
 ) -> tuple[set[str], set[str], set[str], bool]:
@@ -324,18 +317,6 @@ def _profile_opening_contract(
         actor_kinds or {"npc"},
         actor_place_fields or {"location_id"},
         True,
-    )
-
-
-def _normalized_identity(value: Any) -> str:
-    rendered = str(value or "").strip().casefold()
-    if ":" in rendered:
-        rendered = rendered.split(":", 1)[-1]
-    return "_".join(
-        "".join(
-            character if character.isalnum() else " "
-            for character in rendered
-        ).split()
     )
 
 

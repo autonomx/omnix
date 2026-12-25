@@ -2,10 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict, safe_list as _safe_list
-
-
-def _safe_str(value: Any) -> str:
-    return str(value or "").strip()
+from app.apps.rpg.foundation.safe_values import clean_text as _safe_str
 
 
 ROLE_TO_PROVIDER: Dict[str, Dict[str, Any]] = {

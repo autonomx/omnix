@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from typing import Any, Mapping
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 _STARTING_MARKET_DOMAINS = ("places", "actors", "equipment_vehicles")
 _STARTER_BUBBLE_DOMAINS = (
@@ -10,10 +11,6 @@ _STARTER_BUBBLE_DOMAINS = (
     "actors",
     "equipment_vehicles",
 )
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
 
 
 def require_profile_release_contracts(

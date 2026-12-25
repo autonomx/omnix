@@ -28,6 +28,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.deeds import Read, read
+from app.apps.rpg.foundation.state.reads import fighting as _fighting
 
 GREAT_GIFT_MEALS = 10  # a gift worth this many meals is the plain act, not the small one
 CONFESSED_DAYS = 30  # turning oneself in counts once in so many days
@@ -288,10 +289,6 @@ class _Turn:
         if npc_id and npc_id in _members(self.simulation) and _s(
                 _quests(self.before).get(quest_id, {}).get("status")) in _RUNNING:
             self.add("companion_story", npc_id)
-
-
-def _fighting(simulation: Mapping[str, Any]) -> bool:
-    return _d(_sections.combat_state_of(simulation)).get("active") is True
 
 
 def _members(simulation: Mapping[str, Any]) -> set[str]:

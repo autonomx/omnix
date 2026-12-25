@@ -12,6 +12,7 @@ from app.apps.rpg.foundation.performance_trace import current_rpg_pipeline_trace
 
 from . import durable_store
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.safe_values import canonical_json as _canonical_event_json
 
 INTERACTION_EVENT_LOG_VERSION = "rpg_interaction_event_log_v1"
 INTERACTION_COMPACTION_EVENT_COUNT = 25
@@ -183,10 +184,6 @@ def _envelope_line(event: dict[str, Any]) -> str:
         "event": event,
     }
     return json.dumps(envelope, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
-
-
-def _canonical_event_json(event: dict[str, Any]) -> str:
-    return json.dumps(event, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
 def _write_lines_atomic(path: Path, lines: list[str]) -> None:

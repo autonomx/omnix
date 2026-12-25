@@ -1,11 +1,12 @@
 """Deterministic weather front generation for RPG Environment 2.0."""
 from __future__ import annotations
 
-import hashlib
 from typing import Any
 
 from app.apps.rpg.rules.environment.climates import read_climate_profile
 from app.apps.rpg.rules.environment.calendar import derive_calendar_state
+from app.apps.rpg.foundation.safe_values import lenient_int as _coerce_int
+from app.apps.rpg.foundation.core.determinism import stable_31_bit_int as _stable_int
 
 INTENSITIES = ("trace", "light", "moderate", "heavy", "severe")
 MIN_FRONT_DURATION_MINUTES = 6 * 60
@@ -89,21 +90,3 @@ def _normalize_condition(value: str | None) -> str:
     text = str(value or "clear").strip().lower().replace(" ", "_").replace("-", "_")
     aliases = {"rainy": "rain", "raining": "rain", "cold_windy": "windy", "overcast": "cloudy"}
     return aliases.get(text, text or "clear")
-
-
-def _coerce_int(value: Any, fallback: int) -> int:
-    if isinstance(value, bool) or value is None:
-        return fallback
-    if isinstance(value, int):
-        return value
-    if isinstance(value, float) and value.is_integer():
-        return int(value)
-    if isinstance(value, str) and value.strip().lstrip("-").isdigit():
-        return int(value.strip())
-    return fallback
-
-
-def _stable_int(*parts: Any) -> int:
-    text = "|".join(str(part) for part in parts)
-    digest = hashlib.blake2b(text.encode("utf-8"), digest_size=8).digest()
-    return int.from_bytes(digest, "big") & 0x7FFF_FFFF

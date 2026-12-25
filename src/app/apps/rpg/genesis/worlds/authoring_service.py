@@ -29,18 +29,9 @@ from .library_service import read_world_detail
 from .lifecycle_service import require_world_writable
 from .world_image_bindings import WORLD_OWN_TARGETS
 from .world_bundle import RESERVED_WORLD_METADATA_KEYS
+from app.apps.rpg.foundation.safe_values import mapping_copy as _record
+from app.apps.rpg.foundation.safe_values import whole_from_zero as _token_count
 
-
-
-def _record(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
-
-
-def _token_count(value: Any) -> int:
-    try:
-        return max(0, int(value))
-    except (TypeError, ValueError):
-        return 0
 
 
 def _usage_value(usage: Mapping[str, Any], *keys: str) -> int:

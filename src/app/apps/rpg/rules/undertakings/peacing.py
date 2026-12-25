@@ -20,6 +20,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import social_book as B
 from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules.undertakings import peace as P
+from app.apps.rpg.foundation.state.reads import today as _day
 
 SPEAK_FOR = "speak_for"
 BRING = "bring_together"
@@ -27,12 +28,6 @@ SIDE = "take_side"
 PASS_ON = "pass_on"
 MOVES = (SPEAK_FOR, BRING, SIDE, PASS_ON)
 IN_HAND = "in_hand"  # asked for an hour by the hero, they say a go-between is already at it
-
-
-def _day(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.foundation.state import kinship as K
-
-    return K.today(simulation)
 
 
 def _names(simulation: Mapping[str, Any], *people: str) -> list[str]:

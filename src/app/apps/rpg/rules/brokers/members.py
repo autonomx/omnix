@@ -32,6 +32,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.brokers import ladder as L
 from app.apps.rpg.rules.brokers import state as S
 from app.apps.rpg.rules.brokers import world as W
+from app.apps.rpg.foundation.state.reads import clock as _minute
 
 FRIEND_TRUST = 75  # a friend's trust (real-people.md): who can vouch for the hero
 RIVAL_STANDING = -10  # leaving for a rival
@@ -217,12 +218,6 @@ def join(simulation: Mapping[str, Any], broker_id: str) -> Done:
                                            renown=renown, day=day))
     lines = [f"You {W.word(row, 'join')} {title}: {W.word(row, 'grade')} {L.label(row, index)}."]
     return Done(changes, lines)
-
-
-def _minute(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules import routines
-
-    return routines.clock(simulation)
 
 
 def for_a_rival(simulation: Mapping[str, Any], broker_id: str) -> bool:

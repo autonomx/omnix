@@ -12,6 +12,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state.changes import RUNTIME_POLITIES_MOST
 from app.apps.rpg.rules.politics import kits as K
 from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 RUNTIME_MOST = RUNTIME_POLITIES_MOST  # runtime polities a campaign (Q-365)
 DISSOLVE_DAYS = 30
@@ -20,10 +21,6 @@ STARTING_LEGITIMACY = 60
 OFFICE_KINDS = ("ruler", "chair", "seat", "officer")
 SUCCESSIONS = ("heir", "chosen", "elected", "appointed", "contest", "seized")
 ELIGIBILITY = ("kin", "member", "seat_holder", "bloc_backed", "contender")
-
-
-def _int(value: Any, default: int = 0) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else default
 
 
 def _bloc(row: Mapping[str, Any]) -> dict[str, Any]:

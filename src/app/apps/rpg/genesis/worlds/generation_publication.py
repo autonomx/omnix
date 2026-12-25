@@ -9,7 +9,6 @@ from app.apps.rpg.genesis.forge.canon_compiler import compile_campaign_bible
 from app.apps.rpg.genesis.forge.canon_relationships import compile_cross_domain_relationships
 from app.apps.rpg.genesis.forge.world_forge_contract import (
     CampaignTopicGraph,
-    CampaignTopicNode,
 )
 from app.apps.rpg.genesis.forge.world_forge_generation import (
     GeneratedTopic,
@@ -33,6 +32,7 @@ from .runtime_seed import (
     run_player_absent_playtest,
 )
 from .service import compile_world_release, compile_world_revision
+from app.apps.rpg.genesis.worlds.generation_payloads import graph_from_payload as _graph_from_payload
 
 _NON_GENERATION_CATEGORIES = {"compiler", "audit", "index", "bootstrap"}
 
@@ -49,35 +49,6 @@ class WorldGenerationPublication:
             "world_release": self.world_release.model_dump(mode="json"),
             "certification": dict(self.certification),
         }
-
-
-def _graph_from_payload(value: Mapping[str, Any]) -> CampaignTopicGraph:
-    nodes = tuple(
-        CampaignTopicNode(
-            topic_id=str(row.get("topic_id") or ""),
-            title=str(row.get("title") or ""),
-            category=str(row.get("category") or "lore"),
-            dependencies=tuple(str(item) for item in row.get("dependencies") or ()),
-            generator_role=str(row.get("generator_role") or "world_forge"),
-            required_before_launch=bool(row.get("required_before_launch", True)),
-            visibility=str(row.get("visibility") or "game_master_canon"),
-            target_count=int(row.get("target_count") or 1),
-            metadata=dict(row.get("metadata") or {}),
-        )
-        for row in value.get("nodes") or ()
-        if isinstance(row, Mapping)
-    )
-    graph = CampaignTopicGraph(
-        graph_version=str(value.get("graph_version") or "rpg_world_topic_graph_v1"),
-        campaign_template=str(value.get("campaign_template") or "classic_fantasy"),
-        depth=str(value.get("depth") or "standard"),  # type: ignore[arg-type]
-        nodes=nodes,
-        metadata=dict(value.get("metadata") or {}),
-    )
-    issues = graph.validate()
-    if issues:
-        raise ValueError("invalid_world_generation_graph:" + ",".join(issues))
-    return graph
 
 
 def _generation_result(

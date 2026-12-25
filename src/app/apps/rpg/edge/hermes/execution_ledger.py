@@ -6,6 +6,7 @@ import time
 import uuid
 from typing import Any
 from app.apps.rpg.foundation.safe_values import optional_text
+from app.apps.rpg.foundation.safe_values import dict_copy as _mapping
 
 _LEDGER: list[tuple[float, dict[str, Any]]] = []
 _MAX_LEDGER_ITEMS = 200
@@ -19,10 +20,6 @@ def _ledger_now() -> float:
 def _prune_ledger(now: float) -> None:
     while _LEDGER and _LEDGER[0][0] <= now:
         _LEDGER.pop(0)
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, dict) else {}
 
 
 def hermes_rpg_execution_ledger_reset() -> None:

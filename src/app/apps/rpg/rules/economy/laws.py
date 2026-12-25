@@ -22,14 +22,11 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 KINDS = ("market_tax", "customs", "licence", "ban", "embargo", "monopoly", "export_ban")
 WORLD_LAWS = "economy_laws"  # the world model's authored rows
 FACTION_TREASURY = "treasury:"  # a faction's treasury is ``treasury:<faction id>``, as a settlement's is
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def _rate_k(row: Mapping[str, Any]) -> int:

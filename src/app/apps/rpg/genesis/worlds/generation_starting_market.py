@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 from .graph_audit import GraphAuditError
 from .topic_graph import mapping as _map, rows as _rows, topic_entities as _entities
+from app.apps.rpg.foundation.safe_values import distinct_texts as _ids
+from app.apps.rpg.foundation.safe_values import normalised_identity as _normalise
 
 _PRICE_LEVEL_BPS = {
     "discounted": 8000,
@@ -94,21 +96,6 @@ def _contract_enabled(topic_graph: Mapping[str, Any] | None) -> bool:
         if "vendor_inventory_item_ids" in fields:
             return True
     return False
-
-
-def _normalise(value: Any) -> str:
-    rendered = str(value or "").strip().casefold()
-    if ":" in rendered:
-        rendered = rendered.split(":", 1)[-1]
-    return "_".join(
-        "".join(character if character.isalnum() else " " for character in rendered).split()
-    )
-
-
-def _ids(value: Any) -> tuple[str, ...]:
-    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
-        return ()
-    return tuple(dict.fromkeys(str(item).strip() for item in value if str(item).strip()))
 
 
 def _starting_place(

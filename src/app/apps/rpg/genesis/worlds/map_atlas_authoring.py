@@ -51,6 +51,8 @@ from .map_atlas_source import (
     atlas_inputs_from_revision,
     forget_world_map_inputs,
 )
+from app.apps.rpg.foundation.safe_values import safe_mapping as _mapping
+from app.apps.rpg.foundation.safe_values import scalar_text as _text
 
 PROPOSAL_KEY = "map_atlas_proposal"  # world metadata: the checked proposal waiting for the author
 _LOGGER = logging.getLogger(__name__)
@@ -513,14 +515,6 @@ def _write_metadata(world_id: str, change: Callable[[dict[str, Any]], dict[str, 
             raise AtlasWorldNotFound() from exc
         work.world_scenarios.replace_world_metadata(context, world_id, change(dict(_mapping(world.get("metadata")))))
         work.commit()
-
-
-def _mapping(value: object) -> Mapping[str, Any]:
-    return value if isinstance(value, Mapping) else {}
-
-
-def _text(value: object) -> str:
-    return str(value).strip() if isinstance(value, (str, int)) else ""
 
 
 __all__ = ["ATLAS_KEY", "PROPOSAL_KEY", "AtlasProposal", "AtlasProposalUnavailable", "AtlasWorldNotFound", "adopt_world_atlas", "atlas_attempted", "atlas_pending",

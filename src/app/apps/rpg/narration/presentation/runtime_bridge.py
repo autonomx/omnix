@@ -12,20 +12,8 @@ from app.apps.rpg.narration.runtime.dialogue_runtime import (
     get_runtime_dialogue_state,
 )
 from app.apps.rpg.foundation.safe_values import dict_copy as _safe_dict, list_copy as _safe_list, safe_str as _safe_str
-
-
-def _safe_int(v: Any, default: int = 0) -> int:
-    try:
-        return int(v)
-    except Exception:
-        return default
-
-
-def _safe_float(v: Any, default: float = 0.0) -> float:
-    try:
-        return float(v)
-    except Exception:
-        return default
+from app.apps.rpg.foundation.safe_values import coerced_float as _safe_float
+from app.apps.rpg.foundation.safe_values import coerced_int as _safe_int
 
 
 def _build_turn_payload(turn: Dict[str, Any]) -> Dict[str, Any]:

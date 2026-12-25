@@ -13,6 +13,7 @@ from typing import Any
 
 from app.apps.rpg.rules.environment import timeline
 from app.apps.rpg.rules.environment.calendar import derive_calendar_state
+from app.apps.rpg.foundation.safe_values import lenient_int as _coerce_int
 
 DEFAULT_TURN_MINUTES = 10
 
@@ -66,18 +67,6 @@ def calendar_for_environment(absolute_minutes: int, calendar: Any) -> dict[str, 
     own = {key: calendar[key] for key in CALENDAR_KEYS if key in calendar and key != "days_per_year"}
     return {"year": derived["year"], "day_of_year": derived["day_of_year"], "days_per_year": derived["days_per_year"],
             **own}
-
-
-def _coerce_int(value: Any, fallback: int) -> int:
-    if isinstance(value, bool) or value is None:
-        return fallback
-    if isinstance(value, int):
-        return value
-    if isinstance(value, float) and value.is_integer():
-        return int(value)
-    if isinstance(value, str) and value.strip().lstrip("-").isdigit():
-        return int(value.strip())
-    return fallback
 
 
 __all__ = ["DEFAULT_TURN_MINUTES", "advance_environment_time", "checkpointed"]

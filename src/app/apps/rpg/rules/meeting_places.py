@@ -15,16 +15,12 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.undertakings import figures as F
 from app.apps.rpg.rules.unfound import came_in_play, open_places
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 SERVING = frozenset({"lodging", "meals", "drink", "inn", "tavern", "food", "rooms"})
 _BAD_SKIES = frozenset({"rain", "storm", "snow", "blizzard", "dust"})  # of ``weather.SKIES``
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def anchor_of(simulation: Mapping[str, Any], settlement: str) -> str:

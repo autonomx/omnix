@@ -29,6 +29,8 @@ from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import LoanChanged
 from app.apps.rpg.rules.economy import figures as F, market_trade, quotes
 from app.apps.rpg.rules.economy.livelihood import Outcome
+from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 HERO = _book.HERO
 OPEN, REPAID, SEIZED, DEFAULTED = "open", "repaid", "seized", "defaulted"
@@ -41,16 +43,6 @@ LENDERS = {
 }
 # The late steps (Q-233): days past due, and the step's name.
 LATE_STEPS = ((0, "due"), (7, "first_notice"), (14, "second_notice"), (21, "collectors"), (28, "seizure"))
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.foundation.state import access as _sections
-
-    return _d(_sections.world_model_of(simulation))
 
 
 def _name(simulation: Mapping[str, Any], npc_id: str) -> str:

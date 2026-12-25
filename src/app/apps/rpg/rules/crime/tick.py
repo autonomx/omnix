@@ -25,16 +25,13 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 WEEK_DAYS = 7
 RECOVERY = 1  # standing back per week while a law has no open offence
 CLOSED = frozenset({"returned", "paid", "served", "pardoned", "dropped", "cold", "acquitted"})
 SOUGHT_DAYS = 28  # how long a look is looked for, from the day its case became known (stealth-and-intrigue.md, Q-953)
 PENDING_DECISIONS = frozenset({"report_later", "hush", "ask_back"})
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def due_reports(simulation: Mapping[str, Any], *, after: int, pending: Sequence[StateChange] = ()) -> list[StateChange]:

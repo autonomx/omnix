@@ -17,6 +17,8 @@ from typing import Any, ClassVar
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.foundation.state.access import played_turns_of, turn_count_of
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
+from app.apps.rpg.foundation.safe_values import safe_int as _int
 
 Path = tuple[str, ...]
 
@@ -29,19 +31,6 @@ def read_path(document: Mapping[str, Any], path: Path) -> Any:
             return None
         value = value.get(key)
     return value
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
-
-
-def _int(value: Any, default: int = 0) -> int:
-    if isinstance(value, bool):
-        return default
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return default
 
 
 def _split(mapping: Mapping[str, Any], typed: set[str]) -> dict[str, Any]:

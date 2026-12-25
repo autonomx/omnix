@@ -22,10 +22,11 @@ from app.apps.rpg.session.turn.travel_closed import crossed, crossing, crossing_
 from app.apps.rpg.session.turn.world_tick import clock_minute
 from app.apps.rpg.world.travel_graph import travel_graph_for_state
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reads import place_name as _place_name
 from app.apps.rpg.rules.unfound import is_hidden, open_places
 from .travel_leg import _brought_round, _going_lines as _going_lines, _leg, _listed, _nights as _nights, _road_lines
 from .travel_means import (
-    A_SHORT_WAY, _assignment, _camps, clock_minute_of, _closed_on_the_way, _first_road as _first_road, _means, _next_edge, _party_rides, _place_name,
+    A_SHORT_WAY, _assignment, _camps, clock_minute_of, _closed_on_the_way, _first_road as _first_road, _means, _next_edge, _party_rides,
     _routes_line,
     _starts, _took, _way as _way, CAMP_AFTER as CAMP_AFTER, Choice, choice_of, DEFAULT, LAST_PUSH as LAST_PUSH,
     marching_minutes, means_action, MOST_ROADS, STOP as STOP, TravelResolution, walk as walk, Walked as Walked,

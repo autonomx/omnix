@@ -14,6 +14,8 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, crafts_book as C
 from app.apps.rpg.rules.crafts import materials as M, parts, patterns as P, recipes as R, teachers, trades as T
+from app.apps.rpg.foundation.state.reads import hero_location as hero_place
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 _ORDER = ("common", "uncommon", "rare", "epic", "legendary")
 
@@ -64,16 +66,6 @@ class Seen:
 
     def all_ids(self) -> set[str]:
         return {one for one, count in self.pack.items() if count > 0} | set(self.elsewhere)
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
-
-
-def hero_place(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.routines import hero_location
-
-    return hero_location(simulation)
 
 
 def _places(simulation: Mapping[str, Any], everything: bool) -> set[str]:

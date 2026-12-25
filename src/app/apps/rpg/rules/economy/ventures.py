@@ -23,7 +23,6 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import (
     PurseChanged,
@@ -35,16 +34,10 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.economy import figures as EF
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 RETAIL = "retail"
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def _place(simulation: Mapping[str, Any], settlement: str) -> dict[str, Any]:

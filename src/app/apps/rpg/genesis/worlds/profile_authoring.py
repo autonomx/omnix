@@ -14,10 +14,7 @@ from app.apps.rpg.genesis.forge.world_forge_profile_generation import (
 from app.apps.rpg.genesis.forge.world_forge_profiles import genre_profile_from_dict
 
 from .lifecycle_service import require_world_writable
-
-
-def _record(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
+from app.apps.rpg.foundation.safe_values import mapping_copy as _record
 
 
 def _integer(value: Any, fallback: int) -> int:

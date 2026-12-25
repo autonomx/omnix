@@ -20,6 +20,8 @@ from .topic_graph import (
 from .topic_graph import (
     topic_entities as _entities,
 )
+from app.apps.rpg.foundation.safe_values import normalised_key as _normalise
+from app.apps.rpg.foundation.safe_values import text_tuple as _ids
 
 _DIVERSITY = ("discovery_channel", "entry_mode", "consequence_scope")
 _CATEGORY = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
@@ -74,10 +76,6 @@ def _domains(graph: Mapping[str, Any] | None) -> set[str]:
     return domains
 
 
-def _normalise(value: Any) -> str:
-    return "_".join(re.findall(r"[a-z0-9]+", str(value or "").casefold()))
-
-
 def _payload(value: Any) -> tuple[dict[str, str] | None, tuple[str, ...]]:
     if not isinstance(value, Mapping):
         return None, ("local_narrative_signature_must_be_object",)
@@ -94,12 +92,6 @@ def _payload(value: Any) -> tuple[dict[str, str] | None, tuple[str, ...]]:
         else:
             payload[component] = rendered
     return (payload if not issues else None), tuple(issues)
-
-
-def _ids(value: Any) -> tuple[str, ...]:
-    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
-        return ()
-    return tuple(str(item).strip() for item in value if str(item).strip())
 
 
 def local_narrative_issues(

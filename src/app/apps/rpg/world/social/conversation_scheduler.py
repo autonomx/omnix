@@ -17,6 +17,8 @@ from __future__ import annotations
 from typing import Any, Dict, List
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict, safe_list as _safe_list
+from app.apps.rpg.foundation.safe_values import coerced_int as _safe_int
+from app.apps.rpg.foundation.safe_values import plain_text as _safe_str
 
 # ── Constants ─────────────────────────────────────────────────────────────
 
@@ -25,19 +27,6 @@ _AMBIENT_PRIORITY = 20
 _DIRECTED_PRIORITY = 80
 _GROUP_PRIORITY = 60
 PIVOT_TURN_EXTENSION = 4   # additional turns granted after mode pivot
-
-
-def _safe_str(v: Any) -> str:
-    if v is None:
-        return ""
-    return str(v) if not isinstance(v, str) else v
-
-
-def _safe_int(v: Any, default: int = 0) -> int:
-    try:
-        return int(v)
-    except Exception:
-        return default
 
 
 # ── Thread eligibility ────────────────────────────────────────────────────

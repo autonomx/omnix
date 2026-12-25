@@ -9,6 +9,7 @@ from typing import Any, Mapping, Sequence
 
 from .world_forge_contract import CampaignTopicNode
 from .world_forge_generation import GeneratedTopic
+from app.apps.rpg.genesis.worlds.topic_graph import field_definitions as _definitions
 
 _GENERIC_PHRASES = (
     "a consequential",
@@ -158,13 +159,6 @@ class WorldForgeSemanticQualityError(ValueError):
                 if issue.severity == "error"
             )
         )
-
-
-def _definitions(node: CampaignTopicNode) -> tuple[dict[str, Any], ...]:
-    value = node.metadata.get("field_definitions")
-    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
-        return ()
-    return tuple(dict(item) for item in value if isinstance(item, Mapping))
 
 
 def _entity_id(entity: Mapping[str, Any], index: int) -> str:

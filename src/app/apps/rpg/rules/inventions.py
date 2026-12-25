@@ -31,6 +31,7 @@ from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.foundation.state.changes import InventionAdded, StateChange
 from app.apps.rpg.rules import later
+from app.apps.rpg.foundation.state.reads import hero_level as _level
 
 FAMILIES = ("person", "place", "item", "creature", "quest")
 MAX_TEXT = 600
@@ -45,10 +46,6 @@ def invention_id(campaign_id: str, name: str) -> str:
 def _campaign(document: Mapping[str, Any]) -> str:
     manifest = _d(document.get("manifest"))
     return _s(manifest.get("id") or manifest.get("session_id")) or "campaign"
-
-
-def _level(simulation: Mapping[str, Any]) -> int:
-    return max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
 
 
 def _known_names(simulation: Mapping[str, Any]) -> set[str]:

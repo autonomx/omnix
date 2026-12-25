@@ -27,16 +27,13 @@ from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules.politics import kits as K
 from app.apps.rpg.rules.politics import state as S
 from app.apps.rpg.rules.politics.polities import RESTING_LEGITIMACY
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 BREADTH_K = (0, 1000, 1500, 2000)  # thousandths by subjects: none, one, two, three or more
 DAY_FLOOR, DAY_CEILING = -6, 4
 COOLDOWN_DAYS = 7
 ONE_OFF = frozenset({"exposed", "defied", "battle", "defeat"})
 UNREST_PENALTY, UNREST_MOST, OCCUPIED_PENALTY = 5, 3, 15
-
-
-def _int(value: Any, default: int = 0) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else default
 
 
 def _model(simulation: Mapping[str, Any]) -> dict[str, Any]:

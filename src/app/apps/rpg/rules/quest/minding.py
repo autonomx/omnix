@@ -39,6 +39,7 @@ from app.apps.rpg.rules.intrigue.reading import Reading
 from app.apps.rpg.rules.quest import layers as L, spots
 from app.apps.rpg.rules.quest.layer_steps import clue_named
 from app.apps.rpg.rules.quest.progress import QuestNotice
+from app.apps.rpg.foundation.state.reads import person_name as _name
 
 AWAY_MINUTES = 60  # what is done behind the hero's back takes an hour from the asking
 THREAT_REGARD = -10
@@ -237,10 +238,6 @@ def _facts(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mappi
     cause = "|".join((L.quest_id_of(quest), _s(layer.get("id")), _s(move.get("id"))))
     rows = [row for row in map(_d, _l(move.get("sets"))) if _s(row.get("fact")) and "value" in row]
     return later.sort_rows(simulation, rows, source=cause, known=False)[0]
-
-
-def _name(simulation: Mapping[str, Any], npc: str) -> str:
-    return _s(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc)).get("name")) or npc
 
 
 def _notice(quest: Mapping[str, Any], line: str) -> str:

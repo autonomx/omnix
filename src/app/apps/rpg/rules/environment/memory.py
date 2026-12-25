@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from typing import Any
+from app.apps.rpg.foundation.safe_values import lenient_int as _coerce_int
 
 RECENT_24H_MINUTES = 24 * 60
 RECENT_72H_MINUTES = 72 * 60
@@ -98,15 +99,3 @@ def _bounded_memory(memory: dict[str, int]) -> dict[str, int]:
     memory["dust_minutes_72h"] = min(RECENT_72H_MINUTES, memory["dust_minutes_72h"])
     memory["drought_minutes_7d"] = min(RECENT_7D_MINUTES, memory["drought_minutes_7d"])
     return memory
-
-
-def _coerce_int(value: Any, fallback: int) -> int:
-    if isinstance(value, bool) or value is None:
-        return fallback
-    if isinstance(value, int):
-        return value
-    if isinstance(value, float) and value.is_integer():
-        return int(value)
-    if isinstance(value, str) and value.strip().lstrip("-").isdigit():
-        return int(value.strip())
-    return fallback

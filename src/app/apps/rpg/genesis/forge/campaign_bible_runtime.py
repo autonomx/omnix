@@ -6,15 +6,12 @@ import logging
 from typing import TYPE_CHECKING, Any, Mapping, cast
 
 from app.apps.rpg.narration.narrative_engine import CampaignBibleSnapshot
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 if TYPE_CHECKING:
     from app.apps.rpg.genesis.contracts import CampaignSessions
 
 logger = logging.getLogger(__name__)
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
 
 
 def _portable_snapshot(

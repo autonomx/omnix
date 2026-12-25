@@ -12,12 +12,9 @@ page, or None when no entity has a summary.
 from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
+from app.apps.rpg.foundation.safe_values import collapsed_text as _text
 
 _HIDDEN = "game_master_canon"
-
-
-def _text(value: Any) -> str:
-    return " ".join(str(value or "").split())
 
 
 def _cut(text: str, limit: int) -> str:

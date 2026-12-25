@@ -4,16 +4,9 @@ from __future__ import annotations
 from typing import Any, Mapping, Sequence
 
 from .starter_bubble import StarterBubblePlan, build_starter_bubble
-
-
-def mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
-
-
-def rows(value: Any) -> tuple[dict[str, Any], ...]:
-    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
-        return ()
-    return tuple(dict(row) for row in value if isinstance(row, Mapping))
+from app.apps.rpg.foundation.safe_values import mapping_copy as mapping
+from app.apps.rpg.foundation.safe_values import normalised_identity as normalise
+from app.apps.rpg.genesis.worlds.topic_graph import rows
 
 
 def candidate(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -33,15 +26,6 @@ def entities(
         topic_id = str(topic.get("topic_id") or value.get("topic_id") or f"topic:{topic_index}")
         values.extend((topic_id, index, row) for index, row in enumerate(rows(value.get("entities"))))
     return tuple(values)
-
-
-def normalise(value: Any) -> str:
-    rendered = str(value or "").strip().casefold()
-    if ":" in rendered:
-        rendered = rendered.split(":", 1)[-1]
-    return "_".join(
-        "".join(character if character.isalnum() else " " for character in rendered).split()
-    )
 
 
 def starter_bubble_contract_enabled(topic_graph: Mapping[str, Any] | None) -> bool:

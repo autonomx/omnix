@@ -29,6 +29,7 @@ from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.foundation.state.changes import (
     KinTied, LivesExpected, LivesSeason, PersonBorn, PersonDied, PersonProfiled, StateChange, Wed,
 )
+from app.apps.rpg.foundation.state.reads import seed_of as _seed
 
 LIVES = "lives"
 SEASON, EXPECTING = "season", "expecting"
@@ -169,10 +170,6 @@ def _profile(simulation: Mapping[str, Any], person: str):
     from app.apps.rpg.rules.dialogue.profiles import profile_of
 
     return profile_of(simulation, person)
-
-
-def _seed(simulation: Mapping[str, Any]) -> int:
-    return int(_sections.rng_seed_of(simulation) or 0) % 2**64
 
 
 def _roll(simulation: Mapping[str, Any], day: int, purpose: str, subject: str) -> float:

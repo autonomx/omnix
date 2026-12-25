@@ -17,6 +17,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import aspirations_book as B
 from app.apps.rpg.rules.health.healers import WORDS as HEALER_WORDS
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 MAKES = {"shopkeeping": (), "smithing": ("metal", "tools", "arms", "armour"), "weaving": ("cloth",),
          "carpentry": ("timber",), "masonry": ("stone",), "husbandry": ("livestock",), "cooking": ("food", "drink"),
@@ -38,10 +39,6 @@ LEVEL_RANK = {"learning": 1, "able": 2, "master": 3}
 def of_job(text: str) -> list[str]:
     """The crafts the words of a job name, in the list's order."""
     return [trade for trade, words in WORDS.items() if words.search(text or "")]
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def _drawn(simulation: Mapping[str, Any], npc_id: str, trade: str) -> str:

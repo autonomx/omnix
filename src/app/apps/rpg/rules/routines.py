@@ -22,6 +22,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Callable, Iterator, Mapping, Sequence
 
+from app.apps.rpg.foundation.state.reads import clock, hero_location
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import FactLearned, StateChange
@@ -234,10 +235,6 @@ def visited(simulation: Mapping[str, Any]) -> list[str]:
     return [_s(place) for place in _l(simulation.get("visited_locations")) if _s(place)]
 
 
-def hero_location(simulation: Mapping[str, Any]) -> str:
-    return _s(_d(_sections.player_state_of(simulation)).get("location_id")) or _s(simulation.get("location_id"))
-
-
 def is_wild(simulation: Mapping[str, Any], location_id: str = "") -> bool:
     """Whether no one lives at the place (the hero's, by default): where the world's creatures are met (encounters.md).
     A stranger met on the road, or one kept who roams there (Q-86), lives nowhere. A building put up in play stands
@@ -251,11 +248,6 @@ def is_wild(simulation: Mapping[str, Any], location_id: str = "") -> bool:
 
 
 START_MINUTE = 9 * 60  # a campaign's clock before its first world tick sets the environment (9:00 on day one)
-
-
-def clock(simulation: Mapping[str, Any]) -> int:
-    """The campaign clock's absolute minutes (the simulation's environment)."""
-    return int(_d(simulation.get("environment")).get("absolute_minutes") or 0)
 
 
 def _lent() -> frozenset[str]:

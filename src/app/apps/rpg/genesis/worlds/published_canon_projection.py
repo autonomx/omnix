@@ -16,6 +16,8 @@ from .hidden_lore import without_places
 from .published_finds import found_in_play
 
 from .world_play_sections import BESTIARY_PLAY
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
+from app.apps.rpg.foundation.safe_values import mapping_rows as _rows
 
 
 # Entities the world's author wrote: runtime lore never generates over them.
@@ -50,14 +52,6 @@ _OF_NATURE = frozenset({"grounds", "follows", "away_season", "away_terrain", "ta
 _OF_A_PERSON = frozenset({"recruitable", "personal_story", "ties", "trades", "owes", "moves"})
 _COMPILED = frozenset({"documents", "entities", "facts", "relationships", "retrieval_cards", "indexes",
                        "generation_provenance"})
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
-
-
-def _rows(value: Any) -> list[dict[str, Any]]:
-    return [dict(row) for row in value or () if isinstance(row, Mapping)]
 
 
 def _without_powers(value: Any) -> Any:

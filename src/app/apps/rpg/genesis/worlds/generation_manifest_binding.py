@@ -6,6 +6,7 @@ from collections import defaultdict
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.genesis.forge.world_forge_generation import GeneratedTopic
+from app.apps.rpg.genesis.worlds.topic_graph import rows as _slots
 
 
 class EntityManifestBindingError(ValueError):
@@ -20,12 +21,6 @@ _REFERENCE_FIELDS = {
     "subject_id",
     "object_id",
 }
-
-
-def _slots(value: Any) -> tuple[dict[str, Any], ...]:
-    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
-        return ()
-    return tuple(dict(row) for row in value if isinstance(row, Mapping))
 
 
 def _alias(value: Any) -> str:

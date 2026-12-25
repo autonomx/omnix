@@ -32,15 +32,12 @@ from app.apps.rpg.rules.politics import kits as K
 from app.apps.rpg.rules.politics import state as S
 from app.apps.rpg.rules.politics import works_matter
 from app.apps.rpg.rules.politics.issues import PROPOSALS
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 LEAN_TO_ACT_BELOW = 40
 DEFIED_ABOVE = 30
 SEAT_KINDS = ("chair", "seat")
 HERO = "hero"
-
-
-def _int(value: Any, default: int = 0) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else default
 
 
 @dataclass(frozen=True)

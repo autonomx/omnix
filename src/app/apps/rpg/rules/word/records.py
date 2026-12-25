@@ -28,6 +28,7 @@ from app.apps.rpg.rules.intrigue import fame as F
 from app.apps.rpg.rules.word import state as S
 from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
+from app.apps.rpg.foundation.state.reads import clock as minute_of
 
 # The changes that set a person dead (section 3): family reads the same set when it is built; a rule that adds a way
 # to die adds its change here.
@@ -53,12 +54,6 @@ def day_of(simulation: Mapping[str, Any]) -> int:
     from app.apps.rpg.rules.routines import MINUTES_PER_DAY, clock
 
     return clock(simulation) // MINUTES_PER_DAY
-
-
-def minute_of(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules.routines import clock
-
-    return clock(simulation)
 
 
 def exists(simulation: Mapping[str, Any], word_id: str, pending: Sequence[StateChange] = ()) -> bool:

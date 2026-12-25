@@ -41,6 +41,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.foundation.state.undertakings_book import pot_of
 from app.apps.rpg.rules.undertakings import figures as F
 from app.apps.rpg.rules.unfound import open_places
+from app.apps.rpg.foundation.state.reads import seed_of as _seed
 
 KIND = "burgle"
 ANSWERS = ("owes", "short")
@@ -57,10 +58,6 @@ def fit(character: Any) -> bool:
 
 def weight(character: Any) -> int:
     return character.trait("greed") + character.trait("temper") if fit(character) else 0
-
-
-def _seed(simulation: Mapping[str, Any]) -> int:
-    return int(_sections.rng_seed_of(simulation) or 0) % 2**64
 
 
 def _home(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> str:

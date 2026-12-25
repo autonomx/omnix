@@ -26,6 +26,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules.intrigue import captives, freeing
+from app.apps.rpg.foundation.safe_values import whole_of_number as _int
 
 DAY = 24 * 60
 AWAY_AFTER = 14  # days a companion is held before they get away on their own
@@ -33,10 +34,6 @@ LEFT_THERE = "left_captive"
 LEFT_THERE_TRUST = -20
 
 Made = tuple[list[StateChange], list[str]]
-
-
-def _int(value: Any) -> int:
-    return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
 
 
 def _region(simulation: Mapping[str, Any], place_id: str) -> str:

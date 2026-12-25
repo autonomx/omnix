@@ -21,6 +21,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import social_book as B
 from app.apps.rpg.foundation.state.changes import StateChange, TieMoved
+from app.apps.rpg.foundation.safe_values import coerced_int as _i
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 WORDS = ("household", "neighbour", "work", "teaching", "faith", "business", "outside_the_law", "regular")
 AUTHORED_MOST = 8
@@ -32,17 +34,6 @@ NEIGHBOUR_BLOCKS = {"hamlet": 2, "village": 4, "town": 8, "city": 16}  # househo
 DEVOUT = ("observant", "devout", "zealous")
 MANNERS = ((2, "easy with each other"), (1, "easy with each other"), (0, ""), (-1, "polite and no more"),
            (-2, "stiff with each other"), (-3, "stiff with each other"))
-
-
-def _i(value: Any) -> int:
-    try:
-        return int(value or 0)
-    except (TypeError, ValueError):
-        return 0
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def _person(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:

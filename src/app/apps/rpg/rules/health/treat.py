@@ -33,6 +33,7 @@ from app.apps.rpg.rules.health.effects import HERO, rows_of
 from app.apps.rpg.rules.health.kits import DAY
 from app.apps.rpg.rules.health.sick import off_work
 from app.apps.rpg.rules.health.supplies import BANDAGE, REMEDY, SPLINT, remedy_key, stall_remedies
+from app.apps.rpg.foundation.state.reads import person_name as _name
 
 DRESS, SET, NURSE, DOSE, EXAMINE = "dress", "set", "nurse", "dose", "examine"
 TREATMENTS = (DRESS, SET, NURSE, DOSE, EXAMINE)
@@ -85,10 +86,6 @@ class _Patient:
     def says(self, hero: str, other: str) -> str:
         """``hero`` when it is the hero; else ``other``, with the name where ``{}`` stands."""
         return hero if self.hero else other.replace("{}", self.name)
-
-
-def _name(simulation: _Row, npc_id: str) -> str:
-    return _s(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id)).get("name")) or npc_id
 
 
 def here(simulation: _Row) -> list[str]:

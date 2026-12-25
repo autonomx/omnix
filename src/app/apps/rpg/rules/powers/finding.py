@@ -19,6 +19,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import PersonRead, PlaceRead, StateChange
 from app.apps.rpg.rules import rolls
+from app.apps.rpg.foundation.state.reads import hero_location as _here
 
 HELP = 2  # what tracks add to the next hunt, and a want to the next try with them
 HIDDEN = frozenset({"hidden_route", "hidden_context"})
@@ -34,12 +35,6 @@ class Found:
     lines: list[str] = field(default_factory=list)
     refused: str = ""
     nothing: bool = False
-
-
-def _here(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.routines import hero_location
-
-    return hero_location(simulation)
 
 
 def _day(simulation: Mapping[str, Any]) -> int:

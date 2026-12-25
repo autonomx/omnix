@@ -33,6 +33,8 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 SOURCE = "resistance"
 NEEDED, RAISED, FULL = 30, 10, 100  # the influence a rising needs, what a job adds to it, and the most there is
@@ -43,14 +45,6 @@ BASE_K, HERO_K, WEEK_K, MOST_K = 150, 100, 50, 900
 WEEKS_KEPT = 4  # what a treasury keeps behind a week it pays for, in such weeks
 _OPEN = ("available", "active", "inactive")
 _OBLIGATION = "resist:"
-
-
-def _int(value: Any, default: int = 0) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else default
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def _place_name(simulation: Mapping[str, Any], place: str) -> str:

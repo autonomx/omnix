@@ -12,8 +12,8 @@ from collections.abc import Iterator, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.unfound import still_hidden
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 # Where a thing is that lies nowhere: with the hero, in a law's evidence chest, or worn by a member the hero lent it to.
 CARRIED, HELD, LENT = "carried", "held", "lent"
@@ -22,14 +22,6 @@ NOTHING = "Nothing stands out."  # wherever a search finds nothing, whether some
 # Kept on a thing's row, and never sent to anyone: that something can be read is (``told``), which text it is isn't.
 _NOT_TOLD = frozenset({"clue", "spot", "first_sight", "looked", "reads"})
 _MARKS = ("clue", "first_sight", "reads", "inscriptions")
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
-
-
-def _item_id(row: Mapping[str, Any]) -> str:
-    return _s(row.get("item_id") or row.get("id") or row.get("name"))
 
 
 def every_spot(simulation: Mapping[str, Any]) -> Iterator[tuple[str, dict[str, Any]]]:

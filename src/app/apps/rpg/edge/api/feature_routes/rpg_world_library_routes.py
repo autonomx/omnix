@@ -67,6 +67,8 @@ from app.apps.rpg.edge.api.route_contracts import (
     RpgWorldGenerationStatusResponse,
     RpgWorldTopicResponse,
 )
+from app.apps.rpg.edge.api.route_helpers import raise_domain_error as _raise_domain_error
+from app.apps.rpg.edge.api.route_helpers import request_object as _body
 
 class _TypedRequestModel(_TypedRequestBaseModel):
     model_config = _TypedRequestConfigDict(extra="allow", populate_by_name=True)
@@ -121,29 +123,6 @@ _ROUTE_SENTINEL = "_omnix_rpg_world_library_routes_registered"
 _WIZARD_CHOICES = ("background", "primary_capability", "secondary_capabilities", "power_source",
                    "generated_class_name", "generated_class_summary", "seed", "initial_stats", "starting_items",
                    "main_story_premise", "hero_family", "hero_band", "hero_creed", "path")
-
-
-def _body(value: object) -> Mapping[str, Any]:
-    if not isinstance(value, Mapping):
-        raise HTTPException(
-            status_code=422,
-            detail={"ok": False, "error": "request_body_must_be_object"},
-        )
-    return value
-
-
-def _raise_domain_error(exc: Exception) -> None:
-    if isinstance(exc, KeyError):
-        raise HTTPException(
-            status_code=404,
-            detail={"ok": False, "error": str(exc).strip("'")},
-        ) from exc
-    if isinstance(exc, ValueError):
-        raise HTTPException(
-            status_code=409,
-            detail={"ok": False, "error": str(exc)},
-        ) from exc
-    raise exc
 
 
 def _raise_generation_error(

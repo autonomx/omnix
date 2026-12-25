@@ -19,6 +19,8 @@ from typing import Any, Literal, get_args
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reads import places_of as _locations
+from app.apps.rpg.foundation.state.reads import hero_level
 
 Terrain = Literal["road", "fields", "forest", "jungle", "hills", "mountain", "snow", "volcanic", "swamp", "desert",
                   "coast", "water", "underground", "ruin"]
@@ -129,11 +131,6 @@ def is_unique(definition: Mapping[str, Any]) -> bool:
 
     return (definition.get("unique") is True or definition.get("boss") is True
             or _s(definition.get("threat")).casefold() in _UNIQUE)
-
-
-# -- the land ---------------------------------------------------------------------------------------------------------
-def _locations(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_d(_sections.world_model_of(simulation)).get("locations"))
 
 
 def _land(place: Mapping[str, Any]) -> dict[str, Any]:
@@ -423,10 +420,6 @@ def derived_site_kind(*texts: Any) -> str:
 def definitions(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     return {str(key): _d(row) for key, row in
             _d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures")).items()}
-
-
-def hero_level(simulation: Mapping[str, Any]) -> int:
-    return max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
 
 
 def danger_high(simulation: Mapping[str, Any], level: int | None = None) -> int:

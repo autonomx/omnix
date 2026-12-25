@@ -10,6 +10,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reads import region_of
 
 SOURCES = ("authored", "pressure", "master", "shortage", "haul", "wanted", "person", "story")
 DEFAULT_GROUP_PREFIX = "group:broker:"
@@ -104,10 +105,6 @@ def settlement_of(world: Mapping[str, Any], place_id: str) -> str:
     from app.apps.rpg.rules.survival import land_of
 
     return _s(land_of(_d(_d(world.get("locations")).get(place_id))).get("settlement"))
-
-
-def region_of(world: Mapping[str, Any], place_id: str) -> str:
-    return _s(_d(_d(world.get("locations")).get(place_id)).get("region_id"))
 
 
 def home_settlement(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:

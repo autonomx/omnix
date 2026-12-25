@@ -7,6 +7,7 @@ from app.apps.rpg.genesis.worlds.authoring_presentations import entity_card
 from app.apps.rpg.rules.contracts import public_canon
 
 from .runtime_lore_materialization import canonical_lore_topic_id
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 
 _PLAYER_VISIBLE_STATUSES = {
@@ -36,10 +37,6 @@ class LoreDocumentNotFound(KeyError):
 
 class LoreDocumentForbidden(PermissionError):
     pass
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
 
 
 def _public_projection(session: Mapping[str, Any]) -> dict[str, Any]:

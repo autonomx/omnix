@@ -16,9 +16,10 @@ from app.apps.rpg.rules.quest.arrival import arrival_changes
 from app.apps.rpg.session.turn.world_tick import clock_minute
 from app.apps.rpg.world.map_wayside import STEPS, wayside_id, wayside_spot
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reads import place_name as _place_name
 
 from .travel_means import (
-    _assignment, _fill_here, _means, _place_name, _route, _took, Choice, DEFAULT, marching_minutes, MINUTES_PER_TICK,
+    _assignment, _fill_here, _means, _route, _took, Choice, DEFAULT, marching_minutes, MINUTES_PER_TICK,
     TravelResolution, walk, Walked,
 )
 

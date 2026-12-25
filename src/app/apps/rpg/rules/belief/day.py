@@ -19,12 +19,9 @@ from app.apps.rpg.foundation.state.changes import (
 )
 
 from . import state as S
+from app.apps.rpg.foundation.safe_values import whole_or_none as _int
 
 MINUTES_PER_DAY = 1440
-
-
-def _int(value: Any) -> int | None:
-    return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
 def segment(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[list[StateChange], list[str]]:

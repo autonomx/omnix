@@ -18,6 +18,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.looks import Looked, written
 from app.apps.rpg.rules.intrigue.seen_as import knows_whom
+from app.apps.rpg.foundation.state.reads import item_id_of as _id
 
 PREFIX = "guise:"
 OFF = "guise:off"
@@ -93,10 +94,6 @@ def _name(item: Mapping[str, Any]) -> str:
     return _s(item.get("name")) or _id(item)
 
 
-def _id(item: Mapping[str, Any]) -> str:
-    return _s(item.get("item_id") or item.get("id") or item.get("name"))
-
-
 def _definition(item: Mapping[str, Any]) -> str:
     from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 
@@ -144,12 +141,6 @@ def watchers(simulation: Mapping[str, Any]) -> list[str]:
     if concealed(simulation) is not None:
         return []
     return [npc for npc in present(simulation).awake if not knows_whom(simulation, npc)]
-
-
-def _place(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.routines import hero_location
-
-    return hero_location(simulation)
 
 
 def _names(simulation: Mapping[str, Any], npc_ids: Sequence[str]) -> str:

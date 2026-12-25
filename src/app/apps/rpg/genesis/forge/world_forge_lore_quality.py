@@ -15,6 +15,7 @@ from typing import Any, Mapping, Sequence
 from .world_forge_contract import CampaignTopicNode
 from .world_forge_generation import GeneratedTopic
 from .world_forge_integrity import WorldForgeIntegrityError, WorldForgeIntegrityIssue
+from app.apps.rpg.genesis.worlds.topic_graph import provider_generated as _provider_generated
 
 _WORD = re.compile(r"\b[\w’'-]+\b", re.UNICODE)
 _SENTENCE_END = re.compile(r"[.!?][\"'’)]?$", re.UNICODE)
@@ -173,12 +174,6 @@ def _tokens(value: Any) -> set[str]:
 
 def _entity_id(entity: Mapping[str, Any], index: int) -> str:
     return str(entity.get("id") or entity.get("entity_id") or f"entity:{index}")
-
-
-def _provider_generated(topic: GeneratedTopic) -> bool:
-    return str(dict(topic.provenance).get("generator") or "").startswith(
-        "structured_world_forge_provider_"
-    )
 
 
 def _contract(node: CampaignTopicNode) -> LoreQualityContract:

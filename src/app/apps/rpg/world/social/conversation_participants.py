@@ -2,13 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict, safe_str as _safe_str
-
-
-def _safe_float(value: Any, default: float = 0.0) -> float:
-    try:
-        return float(value)
-    except Exception:
-        return default
+from app.apps.rpg.foundation.safe_values import coerced_float as _safe_float
 
 
 def _speaker_weight(npc_row: Dict[str, Any]) -> float:

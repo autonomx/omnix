@@ -25,14 +25,11 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.economy import figures as F
 from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 TAX_STEPS = {"none": 0, "light": 500, "usual": 1000, "heavy": 1500, "crushing": 2000}  # thousandths of the derived
 GUARD_STEPS = ("down", "usual", "up")
 RULE_POLICIES = ("ban", "monopoly", "export_ban", "embargo")  # rows added to the laws list
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 @dataclass(frozen=True)

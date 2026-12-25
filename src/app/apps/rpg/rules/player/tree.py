@@ -19,6 +19,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.rules.combat import afflictions
 from app.apps.rpg.rules.combat.points import ABILITY_LEAST, AUGMENT_MOST, PRICE_MOST, QUICKENED_MOST
 from app.apps.rpg.rules.powers import contract
+from app.apps.rpg.foundation.safe_values import whole_or_none as _number
 
 # -- the vocabulary ----------------------------------------------------------------------------------------------------
 CAPABILITIES = ("combat", "recon", "influence", "technical", "survival", "knowledge", "support", "custom")
@@ -222,11 +223,6 @@ def check_skill(skills_held: Mapping[str, Any], kind: str) -> str:
 def total_effect(skills_held: Mapping[str, Any], effect: str) -> int:
     """An effect summed over all the hero's skills (defense, say, whatever skill gives it)."""
     return sum(hero_effects(_d(row)).get(effect, 0) for row in skills_held.values())
-
-
-# -- the check ---------------------------------------------------------------------------------------------------------
-def _number(value: Any) -> int | None:
-    return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
 def _words(value: Any) -> list[str]:

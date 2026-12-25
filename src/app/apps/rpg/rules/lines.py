@@ -20,6 +20,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.ways import K, WALKABLE, half_up, minutes_of, one_way, ways_of
+from app.apps.rpg.foundation.safe_values import coerced_int as _i
 
 ROLES = ("coach", "caravan", "boat", "ship", "rail", "air", "cab")
 SERVICES = ("scheduled", "on_demand")
@@ -59,13 +60,6 @@ BANDS: dict[str, dict[str, Any]] = {
                                                                           "air": (1700, 4000)},
             "ride_fare": None, "ride_space": (0, 0), "cargo": 20, "guards": (0, 0), "sheltered": True},
 }
-
-
-def _i(value: Any, default: int = 0) -> int:
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return default
 
 
 def _band(value: Any, way: str) -> tuple[int, int]:

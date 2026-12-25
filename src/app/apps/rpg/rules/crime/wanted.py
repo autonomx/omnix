@@ -23,15 +23,9 @@ from app.apps.rpg.foundation.state.changes import (
     EscortChanged, PersonDelivered, PresenceChanged, PurseChanged, StateChange, YieldedSettled,
 )
 from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.foundation.safe_values import coerced_int as _int
 
 MOST_REWARD_MEALS = 500
-
-
-def _int(value: Any) -> int:
-    try:
-        return int(value or 0)
-    except (TypeError, ValueError):
-        return 0
 
 
 def _people(simulation: Mapping[str, Any]) -> dict[str, Any]:

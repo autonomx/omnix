@@ -31,6 +31,8 @@ from app.apps.rpg.foundation.state.changes import (
     MarriageEnded, MilestoneReached, PersonProfiled, PurseChanged, RegardChanged, StateChange, StrainCounted,
 )
 from app.apps.rpg.rules.wording import sentence
+from app.apps.rpg.foundation.state.reads import hero_location as _hero_at
+from app.apps.rpg.foundation.state.reads import seed_of as _seed
 
 GRACE_DAYS = 7
 BORN_AT_HOME, BORN_AWAY = 50, 30
@@ -46,16 +48,6 @@ CHILD_NAME = "your child"  # until the player names them (the naming act is late
 
 def _name(simulation: Mapping[str, Any], person: str) -> str:
     return _s(_d(K.people(simulation).get(person)).get("name")) or "Someone"
-
-
-def _seed(simulation: Mapping[str, Any]) -> int:
-    return int(_sections.rng_seed_of(simulation) or 0) % 2**64
-
-
-def _hero_at(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.routines import hero_location
-
-    return hero_location(simulation)
 
 
 def _travelling(simulation: Mapping[str, Any]) -> set[str]:

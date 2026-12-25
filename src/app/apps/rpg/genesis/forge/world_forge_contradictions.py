@@ -8,6 +8,7 @@ from typing import Any, Mapping, Sequence
 
 from .world_forge_contract import CampaignTopicNode
 from .world_forge_generation import GeneratedTopic
+from app.apps.rpg.genesis.worlds.topic_graph import reference_values as _reference_values
 
 _ENTITY_ID_PATTERN = re.compile(r"\b[a-zA-Z][a-zA-Z0-9_-]*:[a-zA-Z0-9_:-]+\b")
 _PRESENTATION_FIELDS = (
@@ -95,18 +96,6 @@ def _definitions(node: CampaignTopicNode) -> dict[str, dict[str, Any]]:
         for item in value
         if isinstance(item, Mapping) and str(item.get("field_id") or "")
     }
-
-
-def _reference_values(value: Any, value_type: str) -> tuple[str, ...]:
-    if value_type == "entity_ref":
-        rendered = str(value or "").strip()
-        return (rendered,) if rendered else ()
-    if value_type == "entity_ref_list" and isinstance(
-        value,
-        Sequence,
-    ) and not isinstance(value, (str, bytes)):
-        return tuple(str(item).strip() for item in value if str(item).strip())
-    return ()
 
 
 def _canonical_references(

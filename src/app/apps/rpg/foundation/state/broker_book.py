@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
+from app.apps.rpg.foundation.safe_values import mapping_copy as _d
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 OPPORTUNITIES = "opportunities"
 COUNTERS = "counters"
@@ -34,14 +36,6 @@ STORY_LAPSE_DAYS = 14  # a prepared story stays on its board two weeks (section 
 
 class BrokersRefused(ValueError):
     """A change the section cannot take: a claim of an opportunity already claimed, a job it doesn't hold."""
-
-
-def _d(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
-
-
-def _int(value: Any) -> int:
-    return int(value) if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def _part(section: Mapping[str, Any], part: str) -> dict[str, Any]:

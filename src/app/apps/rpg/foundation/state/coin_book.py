@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
+from app.apps.rpg.foundation.safe_values import mapping_copy as _d
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 HERO = "hero"
 OUTSIDE = "outside"
@@ -83,14 +85,6 @@ BASE, MINTED, SUNK, IN, OUT, MOVED, DAYS = "base", "minted", "sunk", "in", "out"
 
 class BookRefused(ValueError):
     """A move the book cannot make: an account paying more than it holds, a count below none."""
-
-
-def _d(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
-
-
-def _int(value: Any) -> int:
-    return int(value) if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 def is_named(account: str) -> bool:

@@ -16,6 +16,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Iterator
+from app.apps.rpg.foundation.turn_stream import stream_key as _key
 
 _TTL_SECONDS = 600.0
 _MAX_DRAFTS = 256
@@ -33,18 +34,6 @@ class _Draft:
 _DRAFTS: dict[DraftKey, _Draft] = {}
 _LOCK = threading.Lock()
 _CURRENT: ContextVar[DraftKey | None] = ContextVar("RPG_NARRATION_DRAFT", default=None)
-
-
-def _key(session_id: str, submission_id: str) -> DraftKey | None:
-    from app.runtime.tenant_context import current_tenant
-
-    try:
-        tenant = current_tenant()
-    except RuntimeError:
-        return None
-    if not session_id or not submission_id:
-        return None
-    return (tenant.user_id, tenant.workspace_id, session_id, submission_id)
 
 
 def _prune(now: float) -> None:

@@ -36,6 +36,7 @@ from app.apps.rpg.edge.api.route_contracts import (
     RpgWorldGenerationRetryDecisionResponse,
     RpgWorldGenerationTopicResultResponse,
 )
+from app.apps.rpg.edge.api.route_helpers import request_object as _body
 
 class _TypedRequestModel(_TypedRequestBaseModel):
     model_config = _TypedRequestConfigDict(extra="allow", populate_by_name=True)
@@ -57,15 +58,6 @@ class RpgWorldGenerationRetryDecisionRequestBody(_TypedRequestModel):
 
 _ROUTE_SENTINEL = "_omnix_rpg_world_generation_review_routes_registered"
 _MAX_RETRY_LINEAGE = 6
-
-
-def _body(value: object) -> Mapping[str, Any]:
-    if not isinstance(value, Mapping):
-        raise HTTPException(
-            status_code=422,
-            detail={"ok": False, "error": "request_body_must_be_object"},
-        )
-    return value
 
 
 def _error(exc: Exception) -> HTTPException:

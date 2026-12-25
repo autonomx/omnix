@@ -7,6 +7,7 @@ from typing import Any, Mapping, Sequence
 from app.security.tenant_context import current_tenant
 from app.persistence.unit_of_work import unit_of_work
 from app.apps.rpg.genesis.worlds.generation_contract_bundle import CONTRACT_VERSION
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 _MAX_CONSECUTIVE_NO_OPS = 2
 _REVIEWABLE_PROGRESS_KEYS = (
@@ -14,10 +15,6 @@ _REVIEWABLE_PROGRESS_KEYS = (
     "failed_topic_ids",
     "blocked_topic_ids",
 )
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
 
 
 def same_current_retry_strategy(

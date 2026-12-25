@@ -39,12 +39,9 @@ from .generation_contract_receipt import (
     require_authoritative_contract_receipt,
 )
 from .lifecycle_service import require_world_writable
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 _ACCEPTED_DECISIONS = {"accept", "replace"}
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
 
 
 def _require_reviewable_entity_dossiers(

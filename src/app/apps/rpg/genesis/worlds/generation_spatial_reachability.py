@@ -13,6 +13,8 @@ from app.apps.rpg.genesis.forge.world_forge_spatial_routes import (
 from .graph_audit import GraphAuditError
 from .published_finds import is_hidden, own_roads
 from .topic_graph import candidate as _candidate, mapping as _mapping, rows as _rows
+from app.apps.rpg.foundation.safe_values import distinct_texts as _id_list
+from app.apps.rpg.foundation.safe_values import normalised_key as _normalise_category
 
 _CATEGORY = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 _FORBIDDEN_VALUES = {
@@ -114,10 +116,6 @@ def _graph_contract(topic_graph: Mapping[str, Any] | None) -> dict[str, Any]:
     )
 
 
-def _normalise_category(value: Any) -> str:
-    return "_".join(re.findall(r"[a-z0-9]+", str(value or "").casefold()))
-
-
 def _signature_payload(value: Any) -> tuple[dict[str, str] | None, tuple[str, ...]]:
     if not isinstance(value, Mapping):
         return None, ("travel_route_signature_must_be_object",)
@@ -134,14 +132,6 @@ def _signature_payload(value: Any) -> tuple[dict[str, str] | None, tuple[str, ..
             continue
         payload[component] = normalised
     return (payload if not issues else None), tuple(issues)
-
-
-def _id_list(value: Any) -> tuple[str, ...]:
-    if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
-        return ()
-    return tuple(
-        dict.fromkeys(str(item).strip() for item in value if str(item).strip())
-    )
 
 
 def _place_rows(

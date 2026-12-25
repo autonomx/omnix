@@ -15,8 +15,9 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.state.reads import place_row as _location
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 SOVEREIGN = "sovereign"
 LAW = "law"
@@ -33,14 +34,6 @@ POLICY_AUTHORITY = {
     "customs": CUSTOMS, "guards": SOVEREIGN, "strictness": LAW, "curfew": LAW, "forbidden_power": LAW, "quarantine": LAW,
     "relief": SOVEREIGN, "levy": SOVEREIGN, "dues": SOVEREIGN,
 }
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
-
-
-def _location(world: Mapping[str, Any], place: str) -> dict[str, Any]:
-    return _d(_d(world.get("locations")).get(place))
 
 
 def settlement_of(world: Mapping[str, Any], place: str) -> str:

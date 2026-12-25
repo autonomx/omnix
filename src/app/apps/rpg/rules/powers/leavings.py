@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import whole_or_none as _number
 
 BARRIER, HAZARD, SUMMON = "barrier", "hazard", "summon"
 KINDS = (BARRIER, HAZARD, SUMMON)
@@ -51,10 +52,6 @@ class Leaves:
     @property
     def hazard(self) -> bool:
         return self.kind == HAZARD
-
-
-def _number(value: Any) -> int | None:
-    return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
 def _within(value: Any, least: int, most: int, without: int) -> int:

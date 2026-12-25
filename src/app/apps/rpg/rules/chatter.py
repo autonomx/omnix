@@ -27,6 +27,8 @@ from app.apps.rpg.rules import ambient_talk as talk
 from app.apps.rpg.rules.nature import claims as land_claims
 from app.apps.rpg.rules.places.condition import described
 from app.apps.rpg.rules.wording import first_sentences
+from app.apps.rpg.foundation.safe_values import pair_key
+from app.apps.rpg.foundation.state.reads import seed_of as _seed
 
 SUBJECTS = ("just_happened", "each_other", "own_life", "work", "the_hero", "old_news", "day", "everyday")
 _WEIGHTS = {"just_happened": 5, "each_other": 4, "own_life": 4, "work": 3, "the_hero": 2, "old_news": 2, "day": 1}
@@ -123,10 +125,6 @@ class Chosen:
     resting: dict[str, int]
 
 
-def pair_key(first: str, second: str) -> str:
-    return "|".join(sorted((first, second)))
-
-
 def rested(resting: Mapping[str, Any]) -> dict[str, int]:
     """Who still rests after one more time a conversation was due."""
     counts = {_s(key): int(value) - 1 for key, value in resting.items()
@@ -203,10 +201,6 @@ def habit(simulation: Mapping[str, Any], npc_id: str) -> str:
     """The one habit of speech of someone nobody has written a manner for: always the same one."""
     rng = rng_for(_seed(simulation), 0, "chatter:habit", stable_sub_index(npc_id))
     return HABITS[rng.randrange(len(HABITS))]
-
-
-def _seed(simulation: Mapping[str, Any]) -> int:
-    return int(_sections.rng_seed_of(simulation) or 0) % 2**64
 
 
 def _age(simulation: Mapping[str, Any], npc_id: str) -> str:

@@ -19,6 +19,8 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import ItemAdded
 from app.apps.rpg.foundation.state.sections import COIN_WORTH, copper_in
 from app.apps.rpg.rules.interactions import gear
+from app.apps.rpg.foundation.state.reads import hero_level
+from app.apps.rpg.foundation.state.reads import world_held_by as _world
 
 COPPER = COIN_WORTH
 STAPLE_IDS = ("item:ration", "item:coarse-ration", "item:snack", "item:waterskin")
@@ -34,12 +36,6 @@ def copper_of(price: Any) -> int:
     if isinstance(price, (int, float)) and not isinstance(price, bool):
         return max(0, int(price))
     return copper_in(price)
-
-
-def _world(holder: Mapping[str, Any]) -> dict[str, Any]:
-    """The world model, from a simulation or given as itself."""
-    world = _sections.world_model_of(holder)
-    return _d(world) if isinstance(world, Mapping) else _d(holder)
 
 
 def words_of(world: Mapping[str, Any]) -> dict[str, Any]:
@@ -167,10 +163,6 @@ def definition(holder: Mapping[str, Any], definition_id: str, fallback: Mapping[
     if row is None:
         return {}
     return {**row, "id": definition_id, "gear": _d(row.get("gear")) or derived(world, row)}
-
-
-def hero_level(holder: Mapping[str, Any]) -> int:
-    return max(1, int(_d(_sections.player_state_of(holder)).get("level") or 1))
 
 
 def band_of(holder: Mapping[str, Any]):

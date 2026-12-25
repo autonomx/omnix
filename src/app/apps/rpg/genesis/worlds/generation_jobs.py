@@ -1,8 +1,6 @@
 """Deterministic durable-job planning for reusable-world topic generation."""
 from __future__ import annotations
 
-import hashlib
-import json
 import re
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
@@ -16,6 +14,7 @@ from app.apps.rpg.genesis.forge.world_forge_generation import GeneratedTopic
 
 from .generation_contract_bundle import build_topic_contract_bundle
 from .generation_entity_manifest import build_entity_manifest, topic_manifest_slots
+from app.apps.rpg.foundation.safe_values import canonical_hash
 
 WORLD_TOPIC_JOB_TYPE = "rpg.world.topic.generate"
 WORLD_TOPIC_RESOURCE_CLASS = ResourceClass.RPG_WORLD_GENERATION.value
@@ -24,16 +23,6 @@ WORLD_TOPIC_OUTPUT_SCHEMA = "rpg_world_topic_output_v2"
 _NON_GENERATION_CATEGORIES = {"compiler", "audit", "index", "bootstrap"}
 _SAFE_ID = re.compile(r"[^A-Za-z0-9_.:-]+")
 _PROMPT_ONLY_DIRECTIVE_KEYS = {"manual_retry"}
-
-
-def canonical_hash(value: Any) -> str:
-    encoded = json.dumps(
-        value,
-        ensure_ascii=False,
-        sort_keys=True,
-        separators=(",", ":"),
-    ).encode("utf-8")
-    return "sha256:" + hashlib.sha256(encoded).hexdigest()
 
 
 def canonical_generation_directives(value: Mapping[str, Any]) -> dict[str, Any]:

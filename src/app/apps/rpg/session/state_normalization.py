@@ -5,6 +5,7 @@ from typing import Any, cast
 from app.apps.rpg.narration.ai.grounding_settings import normalize_grounding_settings
 from app.apps.rpg.world.conversation_settings import normalize_conversation_settings
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
+from app.apps.rpg.foundation.safe_values import plain_text as _safe_str
 
 _ALLOWED_IDLE_SECONDS = (15, 30, 60, 300, 600)
 _ALLOWED_REACTION_STYLES = ("minimal", "normal", "lively")
@@ -17,14 +18,6 @@ _FAST_TURN_DEFAULTS = {
     "enable_continuity_grounding": True,
     "compact_save": True,
 }
-
-
-def _safe_str(value: Any) -> str:
-    if value is None:
-        return ""
-    if isinstance(value, str):
-        return value
-    return str(value)
 
 
 def _copy_dict(value: Any) -> dict[str, Any]:

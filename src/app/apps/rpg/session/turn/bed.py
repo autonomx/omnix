@@ -19,6 +19,9 @@ from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.health import healers
 from app.apps.rpg.rules.health.effects import abed
 from app.apps.rpg.session.turn.planning import PlannedAction
+from app.apps.rpg.foundation.state.reads import fighting as _fighting
+from app.apps.rpg.foundation.state.reads import place_name as _name
+from app.apps.rpg.foundation.state.reads import simulation_of as _simulation
 
 ABED = "You are gravely ill. You can rest, eat and drink, talk and be cared for, and no more."
 _EXERTS = frozenset({"work", "craft", "steal", "burn", "game"})
@@ -45,22 +48,10 @@ class Way:
     alone: bool = False
 
 
-def _simulation(document: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.simulation_state_of(document))
-
-
-def _fighting(simulation: Mapping[str, Any]) -> bool:
-    return _d(_sections.combat_state_of(simulation)).get("active") is True
-
-
 def _settlement(simulation: Mapping[str, Any], place: str) -> str:
     from app.apps.rpg.rules.word.travel import settlement_of
 
     return settlement_of(_d(_sections.world_model_of(simulation)), place)
-
-
-def _name(simulation: Mapping[str, Any], place: str) -> str:
-    return _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(place)).get("name")) or place
 
 
 def _companions_abed(simulation: Mapping[str, Any], *, waiting: bool) -> list[dict[str, Any]]:

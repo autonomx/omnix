@@ -30,6 +30,8 @@ from app.apps.rpg.rules.powers import contract, harm, leavings
 from app.prompts import prompt_template
 
 from .power_checks import SUPPLIES, TOOLS, creeds_of, summonable, tree_findings
+from app.apps.rpg.foundation.safe_values import safe_mapping as _mapping
+from app.apps.rpg.foundation.safe_values import scalar_text as _text
 
 PROPOSAL_KEY = "progression_tree_proposal"  # world metadata: the checked draft waiting for the author
 REPAIRS = 2
@@ -407,14 +409,6 @@ def _write_metadata(world_id: str, change: Callable[[dict[str, Any]], dict[str, 
             raise TreeWorldNotFound() from exc
         work.world_scenarios.replace_world_metadata(context, world_id, change(dict(_mapping(world.get("metadata")))))
         work.commit()
-
-
-def _mapping(value: object) -> Mapping[str, Any]:
-    return value if isinstance(value, Mapping) else {}
-
-
-def _text(value: object) -> str:
-    return str(value).strip() if isinstance(value, (str, int)) else ""
 
 
 __all__ = ["PROPOSAL_KEY", "REPAIRS", "TreeAnswer", "TreeProposalUnavailable", "TreeWorldNotFound", "adopt_world_tree",

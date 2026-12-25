@@ -9,6 +9,7 @@ from .projections import canonical_consumer_bundle, legacy_response_projection
 from .publisher_guard import CANONICAL_PUBLISHER
 from .serialization import canonical_response_from_dict
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 
 class NarrativeProductionPathError(RuntimeError):
@@ -33,10 +34,6 @@ class NarrativeProductionCertification:
             "violations": list(self.violations),
             "diagnostics": dict(self.diagnostics),
         }
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
 
 
 def retire_legacy_presentation_ownership(result: dict[str, Any]) -> dict[str, Any]:

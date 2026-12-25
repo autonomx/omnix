@@ -12,6 +12,7 @@ from typing import Any, Mapping, Sequence
 from .world_forge_contract import CampaignTopicNode
 from .world_forge_generation import GeneratedTopic
 from .world_forge_integrity import WorldForgeIntegrityIssue
+from app.apps.rpg.genesis.worlds.topic_graph import provider_generated as _provider_generated
 
 _TIMELINE_TOPIC_IDS = frozenset(
     {"history", "history_timeline", "calendar", "calendar_and_eras"}
@@ -59,12 +60,6 @@ _CALENDAR_REQUIREMENTS: Mapping[str, tuple[str, ...]] = {
     "observance": ("observance", "observances", "festival", "festivals", "ritual"),
     "social_impact": ("social_impact", "social-impact", "daily_life", "regional_variation"),
 }
-
-
-def _provider_generated(topic: GeneratedTopic) -> bool:
-    return str(dict(topic.provenance).get("generator") or "").startswith(
-        "structured_world_forge_provider_"
-    )
 
 
 def _normalized(value: Any) -> str:

@@ -151,7 +151,7 @@ NODES = [
          "Feature routes for play: launch and new game, sessions, save points, resume, rewind, loadout, the turn and "
          "its stream, another take of its narration, voices, the game master panel, director quests, bestiary, lore links, narrative delivery, "
          "campaign lore; plus the compatibility router (/api/rpg/session/*, /player/*, /adventure/*).",
-         [FR, A + "edge/api/compat_router.py", A + "edge/api/payloads/", A + "edge/services/", A + "edge/api/__init__.py"],
+         [FR, A + "edge/api/compat_router.py", A + "edge/api/route_helpers.py", A + "edge/api/payloads/", A + "edge/services/", A + "edge/api/__init__.py"],
          key_files=[FR + "rpg_session_routes.py", FR + "rpg_voice_routes.py", FR + "rpg_game_master_routes.py",
                     FR + "rpg_director_routes.py", FR + "rpg_narrative_delivery_routes.py", FR + "__init__.py"],
          invariants=["A new mutating route needs a row in RPG_ENTRY_POINTS.md: a turn kind or an exemption."],
@@ -548,7 +548,7 @@ NODES = [
          "reducer's books (coin, law, gear, affection, bond). By subject: changes_*.py holds the change types (their "
          "union is changes.py) and reduce_*.py how each is written (reducer.py calls each subject's apply_*).",
          [A + "foundation/state/"], key_files=[A + "foundation/state/changes.py", A + "foundation/state/reducer.py",
-                                               A + "foundation/state/sections.py", A + "foundation/state/access.py",
+                                               A + "foundation/state/sections.py", A + "foundation/state/access.py", A + "foundation/state/reads.py",
                                                A + "foundation/state/view.py", A + "foundation/state/proposals.py"],
          invariants=["Only the reducer writes the document (AL019).", "A section's keys are named once; no string-key reads of simulation_state/runtime_state (AL020)."],
          tests=["src/tests/unit/rpg/test_state_changes_reducer.py", "src/tests/unit/rpg/test_state_access.py"]),

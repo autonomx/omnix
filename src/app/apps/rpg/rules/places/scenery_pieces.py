@@ -11,6 +11,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.rules.places.scenery import CITY_STYLE, GROUNDS
+from app.apps.rpg.foundation.safe_values import safe_mapping as _mapping
 
 SCENERY_VERSION = 1
 PLAIN = "plain"
@@ -98,10 +99,6 @@ def _checked(row: Mapping[str, Any], parts: tuple[str, ...], where: str, finding
         else:
             findings.append(f"{where}: {part} {word[:40]!r} is drawn plain")
     return kept
-
-
-def _mapping(value: Any) -> Mapping[str, Any]:
-    return value if isinstance(value, Mapping) else {}
 
 
 __all__ = ["MAX_PLACES", "PIECES", "PLAIN", "SCENERY_VERSION", "checked_scenery", "parts_of", "pieces_for"]

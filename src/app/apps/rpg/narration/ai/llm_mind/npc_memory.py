@@ -2,15 +2,9 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 from app.apps.rpg.foundation.safe_values import safe_str as _safe_str
+from app.apps.rpg.foundation.safe_values import coerced_float as _safe_float
 
 _MAX_MEMORIES = 50
-
-
-def _safe_float(v: Any, default: float = 0.0) -> float:
-    try:
-        return float(v)
-    except Exception:
-        return default
 
 
 class NPCMemory:

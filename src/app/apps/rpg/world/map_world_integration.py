@@ -31,6 +31,8 @@ from app.apps.rpg.world.map_settlement_assembler import assemble_settlement_map
 from app.apps.rpg.world.world_graph import RpgLocationNode, RpgRegionGraph, RpgRoute
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import MapStateProjected
+from app.apps.rpg.foundation.safe_values import safe_mapping as _mapping
+from app.apps.rpg.foundation.safe_values import items_tuple as _sequence
 
 WORLD_GRAPH_SCHEMA_VERSION = 1
 _REGION_WIDTH = 12000
@@ -505,16 +507,6 @@ def _settlement_map_id(location_id: str) -> str:
 
 def _append_unique(values: Sequence[str], value: str) -> list[str]:
     return [*dict.fromkeys((*values, value))][-16:]
-
-
-def _mapping(value: object) -> Mapping[str, Any]:
-    return value if isinstance(value, Mapping) else {}
-
-
-def _sequence(value: object) -> tuple[object, ...]:
-    if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
-        return tuple(value)
-    return ()
 
 
 def _string_sequence(value: object) -> tuple[str, ...]:

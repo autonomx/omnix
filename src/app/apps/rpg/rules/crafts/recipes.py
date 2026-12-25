@@ -15,11 +15,11 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.crafts import trades as T
 from app.apps.rpg.rules.economy import figures as F
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.interactions import gear
+from app.apps.rpg.foundation.state.reads import world_of as _world
 
 FORGE, WORKBENCH, TABLE, HEARTH = "forge", "workbench", "table", "hearth"
 STATIONS = (FORGE, WORKBENCH, TABLE, HEARTH)
@@ -50,10 +50,6 @@ ROUNDS: Shape = (FORGE, 1, {"metal": 1000})
 WOODEN_SHOTS: Shape = (WORKBENCH, 1, {"timber": 1000})
 STONES: Shape = (WORKBENCH, 1, {"stone": 1000})
 BUNDLES_MOST, BUNDLES_AN_HOUR = 10, 5
-
-
-def _world(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def named(simulation: Mapping[str, Any], definition_id: str) -> dict[str, Any]:

@@ -6,14 +6,7 @@ from app.apps.rpg.edge.hermes.adapter_contract import hermes_adapter_preview_pay
 from app.apps.rpg.edge.hermes.context import hermes_rpg_context_payload
 from app.apps.rpg.edge.hermes.mode_routing import omnix_mode_policy
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict, safe_list as _safe_list
-
-
-def _safe_str(value: Any) -> str:
-    if value is None:
-        return ""
-    if isinstance(value, str):
-        return value
-    return str(value)
+from app.apps.rpg.foundation.safe_values import plain_text as _safe_str
 
 
 def _append_suggestion(

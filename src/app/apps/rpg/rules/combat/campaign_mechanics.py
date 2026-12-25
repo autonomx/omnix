@@ -7,10 +7,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.safe_values import clean_text
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 
 def _slug(value: str) -> str:

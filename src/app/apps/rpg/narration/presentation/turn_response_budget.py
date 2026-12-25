@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from copy import deepcopy
 from typing import Any
+from app.apps.rpg.foundation.safe_values import dict_copy as _dict
 
 _DEFAULT_MAX_BYTES = 50_000
 # What a turn's reply carries that the play screen does not read: dropped first when the reply is over its budget (the
@@ -380,7 +381,3 @@ def _drop_empty(value: dict[str, Any]) -> dict[str, Any]:
         for key, item in value.items()
         if item is not None and item != {} and item != [] and item != ""
     }
-
-
-def _dict(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, dict) else {}

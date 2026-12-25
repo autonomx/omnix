@@ -17,6 +17,7 @@ from .contracts import (
 )
 from .planner import NarrativePlan
 from app.apps.rpg.foundation.safe_values import clean_text
+from app.apps.rpg.foundation.safe_values import safe_mapping as _mapping
 
 
 _PRECOMPUTED_PROSE_KEYS = {
@@ -443,10 +444,6 @@ def _quote_marks(row: Mapping[str, Any], text: str) -> dict[str, Any]:
         and 0 <= mark["start"] < mark["end"] <= len(text)
     ]
     return {"quotes": quotes} if quotes else {}
-
-
-def _mapping(value: Any) -> Mapping[str, Any]:
-    return value if isinstance(value, Mapping) else {}
 
 
 # Parts of the request that are no evidence: a claim that cites one of them by name cites nothing, and is held to its

@@ -37,6 +37,7 @@ from app.apps.rpg.session.first_telling import FirstTelling, note_first_telling
 from app.apps.rpg.session.service import SESSION_CAMPAIGN_SESSIONS
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.safe_values import clean_text
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 _SCENE_MODES = {"observation", "investigation", "travel"}
 _DIALOGUE_MODES = {"dialogue", "conversation", "social"}
@@ -75,10 +76,6 @@ _TRIGGER_KIND = {
     "perceptual_change": "perceptual_change",
     "changed_return_visit": "changed_return_visit",
 }
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
 
 
 _PLACEHOLDER_SPEAKER_ID = "npc:npc"

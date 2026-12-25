@@ -20,6 +20,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
+from app.apps.rpg.foundation.safe_values import mapping_copy as _d
+from app.apps.rpg.foundation.safe_values import string_or_blank as _s
 
 OTHERS = "others"
 ACTS = "acts"
@@ -33,14 +35,6 @@ EVIDENCE = ("witness", "seen_before", "tool", "told")
 
 class OthersRefused(ValueError):
     """A change ``others`` cannot take."""
-
-
-def _d(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
-
-
-def _s(value: Any) -> str:
-    return value if isinstance(value, str) else ""
 
 
 def part(section: Mapping[str, Any]) -> dict[str, Any]:

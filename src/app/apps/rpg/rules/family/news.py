@@ -37,6 +37,7 @@ from app.apps.rpg.rules.family.told_of import (
 )
 from app.apps.rpg.rules.intrigue.reading import Reading
 from app.apps.rpg.rules.quest.layers import served
+from app.apps.rpg.foundation.state.reads import hero_location as _hero_place
 
 WORD_SHARE, WORD_MOST = 5, 10
 HEARERS_MOST = 12
@@ -105,12 +106,6 @@ def word_passing(simulation: Mapping[str, Any], changes: Sequence[StateChange]) 
 
 
 # --- news ------------------------------------------------------------------------------------------------------------
-
-
-def _hero_place(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.routines import hero_location
-
-    return hero_location(simulation)
 
 
 def due_day(simulation: Mapping[str, Any], day: int, place: str, home: str) -> int:

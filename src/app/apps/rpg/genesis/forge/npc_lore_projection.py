@@ -13,6 +13,8 @@ from app.apps.rpg.world.npc_biography_registry import find_npc_biography
 from .campaign_lore_store import _mapping, current_location_identity
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.safe_values import clean_text
+from app.apps.rpg.foundation.safe_values import first_text as _first
+from app.apps.rpg.foundation.safe_values import mapping_rows as _rows
 
 _VISIBLE = {"public", "player_known", "learned", "partially_known", "disputed"}
 _VISIBLE_STATUSES = {"public_at_campaign_start", "learned", "partially_known", "disputed"}
@@ -29,22 +31,10 @@ def _npc_id(value: Any) -> str:
     return text if text.casefold().startswith("npc:") else f"npc:{text}"
 
 
-def _rows(value: Any) -> list[dict[str, Any]]:
-    return [dict(row) for row in value or () if isinstance(row, Mapping)]
-
-
 def _list(value: Any) -> list[str]:
     if not isinstance(value, list | tuple | set):
         return []
     return [clean_text(item) for item in value if clean_text(item)]
-
-
-def _first(*values: Any) -> str:
-    for value in values:
-        text = clean_text(value)
-        if text:
-            return text
-    return ""
 
 
 def _tick(session: Mapping[str, Any]) -> int:

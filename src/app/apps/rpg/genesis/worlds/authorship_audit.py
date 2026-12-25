@@ -16,6 +16,7 @@ from .generation_authorship_policy_signing import (
 from .generation_authorship_runtime import generation_artifact
 from .generation_authorship_signing import strict_lore_string_leaves
 from collections.abc import Sequence
+from app.apps.rpg.foundation.safe_values import mapping_copy as _record
 
 _BLOCKED_DETERMINISTIC_CODES = {
     "deterministic_fallback",
@@ -35,10 +36,6 @@ _ARTIFACT_FAILURE_CODES = {
     "genuine_provider_response_hash_required",
     "origin_artifact_content_mismatch",
 }
-
-
-def _record(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
 
 
 def _classification(

@@ -7,6 +7,7 @@ from app.runtime.clock import utc_now
 from copy import deepcopy
 from typing import Any
 from app.apps.rpg.foundation.safe_values import stripped_text
+from app.apps.rpg.foundation.safe_values import dict_copy as _dict
 
 INTERACTION_LIFECYCLE_VERSION = "rpg_interaction_lifecycle_v1"
 
@@ -76,10 +77,6 @@ def _first_value(result: dict[str, Any], *keys: str) -> Any:
 def _first_bool(result: dict[str, Any], key: str) -> bool | None:
     value = _first_value(result, key)
     return value if isinstance(value, bool) else None
-
-
-def _dict(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, dict) else {}
 
 
 def _utc_now() -> str:

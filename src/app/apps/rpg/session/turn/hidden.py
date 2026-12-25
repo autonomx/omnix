@@ -19,13 +19,10 @@ from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolution import (
     MINUTES_PER_TICK, Resolution, _crime_reaction, journey, next_turn, timed_changes, trespassed,
 )
+from app.apps.rpg.foundation.state.reads import simulation_of as _simulation
 
 _QUIET = frozenset({"wait", "stealth", "steal"})
 PLAIN_SIGHT = "Nobody knows you followed, but there is nothing here to hide behind: you stand in plain sight."
-
-
-def _simulation(session: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.simulation_state_of(session))
 
 
 def stays_hidden(session: Mapping[str, Any], planned: PlannedAction) -> bool:

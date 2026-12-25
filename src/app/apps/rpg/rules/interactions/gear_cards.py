@@ -22,6 +22,8 @@ from app.apps.rpg.rules.interactions import gear, gear_properties
 from app.apps.rpg.rules.interactions.equipment_runtime import (
     BARE_HANDS, FOCUS_MANA, TOOL_HELPS, gear_of, project_equipment_stats, tool_help, worn_pieces,
 )
+from app.apps.rpg.foundation.state.reads import clock as _clock
+from app.apps.rpg.foundation.state.reads import hero_level as _level
 
 STAT_WORDS = {"armor": "armour", "accuracy_bonus": "accuracy", "defense_bonus": "defence",
               "initiative_bonus": "initiative", "range": "range", "armor_pierce": "armour piercing",
@@ -106,10 +108,6 @@ def use_text(use: Mapping[str, Any], kind: str = "") -> str:
     if effect == "nourish" or kind in {"food", "drink"}:
         return "eases thirst" if kind == "drink" else "eases hunger"
     return ""
-
-
-def _level(simulation: Mapping[str, Any]) -> int:
-    return max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
 
 
 def _properties(snap: Mapping[str, Any], level: int, full_level: int) -> list[dict[str, str]]:
@@ -396,12 +394,6 @@ def sheet(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return {"fights": fights,
             "checks": [_row(_check_words(check), signed(sum(amount for _, amount in sources)), sources)
                        for check, sources in sorted(checks.items()) if sources]}
-
-
-def _clock(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules.routines import clock
-
-    return clock(simulation)
 
 
 __all__ = ["HANDLING_WORDS", "STAT_WORDS", "TOLD_RARITIES", "card", "compare", "named", "numbers_text", "property_text",

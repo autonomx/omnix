@@ -7,10 +7,7 @@ from .projections import canonical_consumer_bundle
 from .publisher_guard import CANONICAL_PUBLISHER, publish_canonical_bundle
 from .serialization import canonical_response_from_dict
 from app.apps.rpg.foundation.state import access as _sections
-
-
-def _mapping(value: Any) -> dict[str, Any]:
-    return dict(value) if isinstance(value, Mapping) else {}
+from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 
 def _patch_latest_interaction(

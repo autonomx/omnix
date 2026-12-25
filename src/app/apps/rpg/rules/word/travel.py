@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reads import world_of
 
 MINUTES_PER_DAY = 1440
 NO_ROUTE_DAYS = 3  # the law's and family's messengers where no open path joins two places (Q-430)
@@ -30,10 +30,6 @@ ERA_MEANS: dict[str, dict[str, Any]] = {
     "modern": {"divisor": 10, "coverage": "all", "bypass": True},  # a world-wide feed
     "future": {"divisor": 10, "coverage": "all", "bypass": True},
 }
-
-
-def world_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(_sections.world_model_of(simulation))
 
 
 def settlement_of(world: Mapping[str, Any], place: str) -> str:

@@ -57,12 +57,9 @@ from app.apps.rpg.rules.economy.obligations_day import Obligations
 from app.apps.rpg.rules.economy.works import RAISE, Grounds, open_rows
 from app.apps.rpg.rules.economy.works_day import Works
 from app.apps.rpg.rules.politics import state as _politics
+from app.apps.rpg.foundation.safe_values import whole as _int
 
 MINUTES_PER_DAY = 24 * 60
-
-
-def _int(value: Any) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 class _Day(Obligations, Works, Growth):

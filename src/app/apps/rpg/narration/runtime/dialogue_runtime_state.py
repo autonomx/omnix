@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Tuple, cast
 from app.apps.rpg.foundation.safe_values import dict_copy as _safe_dict, list_copy as _safe_list, safe_str as _safe_str
+from app.apps.rpg.foundation.safe_values import coerced_float as _safe_float
+from app.apps.rpg.foundation.safe_values import coerced_int as _safe_int
+from app.apps.rpg.foundation.safe_values import clamp as _clamp
 
 
 _MAX_RUNTIME_TURNS = 20
@@ -47,24 +50,6 @@ _EMOTION_ORDER = {
     "stern": 5,
     "shaken": 6,
 }
-
-
-def _safe_int(v: Any, default: int = 0) -> int:
-    try:
-        return int(v)
-    except Exception:
-        return default
-
-
-def _safe_float(v: Any, default: float = 0.0) -> float:
-    try:
-        return float(v)
-    except Exception:
-        return default
-
-
-def _clamp(v: float, lo: float, hi: float) -> float:
-    return max(lo, min(hi, v))
 
 
 def _normalize_status(v: Any) -> str:

@@ -8,15 +8,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.crafts import parts
 from app.apps.rpg.rules.economy import market_trade
-
-
-def pack(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """The hero's pack rows, in its order."""
-    return [_d(row) for row in _l(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("items"))]
+from app.apps.rpg.foundation.state.reads import pack_rows as pack
 
 
 def item_id(row: Mapping[str, Any]) -> str:
