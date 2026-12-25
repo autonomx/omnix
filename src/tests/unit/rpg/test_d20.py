@@ -32,12 +32,13 @@ def test_every_d20_in_the_game_goes_through_it() -> None:
     """A rule that rolls its own d20 would never have an edge."""
     own = re.compile(r"deterministic_roll\([^#\n]*\b1, ?20\)")
     stream = re.compile(r"randint\(1, ?20\)")
+    handed_on = re.compile(r"\b(?:roll_d20|rolls\.d20)\([^#\n]*\bfirst=[^#\n]*randint\(1, ?20\)")
     for path in PACKAGE.rglob("*.py"):
         if path.name == "d20.py":
             continue
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             assert not own.search(line), f"{path.name}:{number}"
-            assert not stream.search(line) or "d20(" in line, f"{path.name}:{number}"
+            assert not stream.search(line) or handed_on.search(line), f"{path.name}:{number}"
 
 
 def test_the_dice_name_the_edge_and_the_offer_shows_neither_roll() -> None:

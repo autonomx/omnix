@@ -106,6 +106,9 @@ HANDED, MARKED, ASKS, NO_ONE = "handed", "marked", "asks", "no_one"
 
 @dataclass(frozen=True)
 class Step:
+    """One step of what a turn led to. ``saw`` and ``after`` are declarations: tests read them and hold the table to
+    them (its order, and who took the hero for whom); nothing enforces them while a turn is played."""
+
     name: str
     saw: str
     run: Callable[[TurnSoFar], Made]

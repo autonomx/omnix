@@ -19,7 +19,7 @@ DIALOGUE_EXCHANGES_KEPT = 8
 # What a campaign keeps of what happened: interactions, the map's state, memories, the journal and talk.
 @writes(MapStateProjected)
 def _map_state_projected(writer: _Writer, change: MapStateProjected) -> None:
-    writer.set(("state", "map_state"), copy_state(change.map_state))
+    writer.set(("state", "map_state"), change.map_state)
     writer.set(("state", "current_location_id"), change.location_id)
     if isinstance(writer.get(("state", "player")), dict):
         writer.set(("state", "player", "location_id"), change.location_id)
@@ -159,7 +159,7 @@ def _present_interaction(writer: _Writer, change: InteractionPresented) -> None:
         len(rows) - 1)
     if not isinstance(rows[index], dict):
         raise ChangeRejected("the recent interaction is no record")
-    rows[index] = {**rows[index], **copy_state(change.fields)}
+    rows[index] = {**rows[index], **change.fields}
     writer.set(_RUNTIME + ("recent_interactions",), rows)
 
 
@@ -193,7 +193,7 @@ def _ambient_talk(writer: _Writer, change: StateChange) -> None:
     if isinstance(change, ConversationHeard):
         if change.conversation_id in opened:
             raise ChangeRejected(f"{change.conversation_id} is open already")
-        row = {"place": change.place_id, "minute": change.minute, **copy_state(change.plan)}
+        row = {"place": change.place_id, "minute": change.minute, **change.plan}
         opened[change.conversation_id] = row
         said = {place: {key: minute for key, minute in dict(kept).items()
                         if isinstance(minute, int) and minute > change.minute - SAID_MINUTES}

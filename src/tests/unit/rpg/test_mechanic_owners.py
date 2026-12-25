@@ -10,8 +10,10 @@ from __future__ import annotations
 import ast
 import gzip
 import importlib
+import importlib.util
 import json
 from pathlib import Path
+from types import ModuleType
 from typing import get_args
 
 import pytest
@@ -23,6 +25,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.sections import SECTION_PATHS
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 from app.apps.rpg.rules.mechanics import Fooled, MECHANICS, Pace, PipelineMechanic
+from app.apps.rpg.session.turn import resolution
 from app.apps.rpg.session.turn.resolution import RESOLVERS
 from tests.unit.rpg.change_examples import _examples
 
@@ -233,6 +236,34 @@ def test_every_pipeline_mechanic_has_one_owner_and_the_pipeline_uses_it() -> Non
 
 def test_every_mechanic_has_a_resolver() -> None:
     assert set(RESOLVERS) == set(MECHANICS)
+
+
+def _imported_by(module: str) -> set[str]:
+    source = Path(str(importlib.import_module(module).__file__)).read_text(encoding="utf-8")
+    return {name for node in ast.walk(ast.parse(source)) if isinstance(node, ast.ImportFrom) and node.module
+            for name in (node.module, *(f"{node.module}.{alias.name}" for alias in node.names))
+            if name.startswith("app.apps.rpg")}
+
+
+def _is_module(name: str) -> bool:
+    return importlib.util.find_spec(name.rpartition(".")[0]).submodule_search_locations is not None and (
+        importlib.util.find_spec(name) is not None)
+
+
+def test_a_mechanics_resolver_reaches_the_owner_its_row_names() -> None:
+    """The row is a claim; this is its check, from the code. A resolver's module, or a rule it calls, imports the
+    owner. The mechanics of the screens alone (``_by_its_own_route``) are never resolved by a turn's line."""
+    for name, resolver in RESOLVERS.items():
+        if resolver is resolution._by_its_own_route:
+            continue
+        rule = resolver.__closure__[0].cell_contents if resolver.__closure__ else resolver
+        module = rule.__module__
+        if rule.__name__ == "<lambda>":  # ``lambda play: powers.use_ability(...)``
+            called = getattr(resolution, rule.__code__.co_names[0])
+            module = called.__name__ if isinstance(called, ModuleType) else called.__module__
+        near = {module} | _imported_by(module)
+        owner = MECHANIC_OWNERS[name]
+        assert owner in near or any(owner in _imported_by(rule) for rule in near if _is_module(rule)), (name, module)
 
 
 def test_every_row_of_the_table_answers_with_one_of_its_words() -> None:

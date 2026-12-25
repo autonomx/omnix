@@ -373,6 +373,23 @@ def test_a_fact_that_changes_and_changes_back_between_two_passes_leads_to_both()
     assert _standings(_in_one_pass(calm, "angry", "angry")[1]) == [-30]  # written again, changed once
 
 
+def test_a_copied_pass_knows_what_the_hero_knew() -> None:
+    """A turn that may be played again plays on a copy of the pass (disease-and-medicine.md, 3): what the hero knew of
+    a fact before the turn changed it goes with it."""
+    effects = [{"when": {"mood": "angry", "gate": "shut"}, "standing": {"group": CROWN, "delta": -30},
+                "told": "They glare over the wall."}]
+    document = _set(_set(_document([], effects), "shut", fact="gate", known=True), "calm", fact="mood", known=True)
+    told = []
+    for facts in (whole := later.FactPass(document["simulation_state"]), whole.copy()):
+        played = document
+        for fact, value in (("mood", "angry"), ("mood", "calm"), ("gate", "open")):
+            made, _ = later.write(played["simulation_state"], fact, value, source=QUEST, known=True)
+            played = _fold(played, made)
+            facts.note(made)
+        told.append(facts_lead_on(facts, played["simulation_state"])[1])
+    assert "They glare over the wall." in told[0] and told[1] == told[0]
+
+
 def test_a_quest_opened_by_the_first_value_is_closed_by_the_second() -> None:
     effects = [{"when": {"mood": "angry"}, "quest": {"opens": "quest:amends"}},
                {"when": {"mood": "calm"}, "quest": {"closes": "quest:amends"}}]

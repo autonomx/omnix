@@ -117,7 +117,7 @@ def _event_started(book: dict[str, Any], change: EconomicEventStarted) -> dict[s
     events = dict(book.get(_book.EVENTS) or {})
     if change.event_id in events:
         raise ChangeRejected(f"{change.event_id} is already kept")
-    events[change.event_id] = copy_state(change.event)
+    events[change.event_id] = change.event
     return {**book, _book.EVENTS: dict(sorted(events.items()))}
 
 
@@ -159,7 +159,7 @@ def _loan_changed(book: dict[str, Any], change: LoanChanged) -> dict[str, Any]:
     loans = dict(book.get(_book.LOANS) or {})
     if str((loans.get(change.loan_id) or {}).get("state") or "") in _ENDED:
         raise ChangeRejected(f"{change.loan_id} has ended")
-    loans[change.loan_id] = copy_state(change.record)
+    loans[change.loan_id] = change.record
     return {**book, _book.LOANS: dict(sorted(loans.items()))}
 
 
@@ -167,14 +167,14 @@ def _holding_changed(book: dict[str, Any], change: HoldingChanged) -> dict[str, 
     holdings = dict(book.get(_book.HOLDINGS) or {})
     if str((holdings.get(change.holding_id) or {}).get("state") or "") in _ENDED:
         raise ChangeRejected(f"{change.holding_id} has ended")
-    holdings[change.holding_id] = copy_state(change.record)
+    holdings[change.holding_id] = change.record
     out = {**book, _book.HOLDINGS: dict(sorted(holdings.items()))}
     if change.profile is not None:  # a business's holder (its deals and margin)
         business = str(change.record.get("business") or "")
         row = (book.get(_book.HOLDERS) or {}).get(business)
         if not isinstance(row, dict):
             raise ChangeRejected(f"{business or 'the holding'} keeps no business")
-        out = _book.with_record(out, _book.HOLDERS, business, {**row, "profile": copy_state(change.profile)})
+        out = _book.with_record(out, _book.HOLDERS, business, {**row, "profile": change.profile})
     return out
 
 
@@ -191,7 +191,7 @@ def _owned_place(writer: _Writer, change: HoldingChanged) -> None:
 
 def _law_recorded(book: dict[str, Any], change: LawRecorded) -> dict[str, Any]:
     law = dict(book.get(_book.LAW) or {})
-    law[change.scope] = copy_state(change.record)
+    law[change.scope] = change.record
     return {**book, _book.LAW: dict(sorted(law.items()))}
 
 
@@ -213,12 +213,12 @@ def _economy_advanced(writer: _Writer, change: EconomyAdvanced) -> None:
     if change.works_dropped:
         out[_book.WORKS] = {key: row for key, row in out[_book.WORKS].items() if key not in change.works_dropped}
     if change.caravans is not None:
-        out[_book.CARAVANS] = copy_state(change.caravans)
+        out[_book.CARAVANS] = change.caravans
     if change.events is not None:
-        out[_book.EVENTS] = copy_state(change.events)
-    out[_book.COUNTERS] = copy_state(change.counters)
-    out[_book.LEDGER] = copy_state(change.ledger)
-    out[_book.NOTABLE] = copy_state(change.notable)
+        out[_book.EVENTS] = change.events
+    out[_book.COUNTERS] = change.counters
+    out[_book.LEDGER] = change.ledger
+    out[_book.NOTABLE] = change.notable
     out[_book.LAST_DAY] = change.to_day
     writer.set(_ECONOMY, out)
 

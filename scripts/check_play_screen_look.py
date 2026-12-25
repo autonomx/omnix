@@ -88,7 +88,14 @@ def _flush(found: list[Declaration], path: Path, buffer: str, stack: list[str], 
 
 def _split_list(value: str) -> list[str]:
     """A list at its own commas, not at those inside a function: ``:is(a, b) c, d`` is two selectors."""
-    return re.split(r",(?![^(]*\))", value)
+    parts, depth = [""], 0
+    for char in value:
+        depth += (char == "(") - (char == ")")
+        if char == "," and depth == 0:
+            parts.append("")
+        else:
+            parts[-1] += char
+    return parts
 
 
 def gated(declaration: Declaration) -> bool:

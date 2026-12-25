@@ -366,16 +366,16 @@ def _restore(writer: _Writer, change: RevisionRestored) -> None:
     earlier = change.document
     for key in ("state", "simulation_state"):
         if isinstance(earlier.get(key), dict):
-            writer.set((key,), copy_state(earlier[key]))
+            writer.set((key,), earlier[key])
     # The game's runtime sections; the interactions section is the campaign's bookkeeping, which goes on.
     game_runtime = {path[1] for name, paths in SECTION_PATHS.items() if name != "interactions"
                     for path in paths if path[0] == "runtime_state"}
     runtime = dict(writer.get(("runtime_state",)) or {})
     before = raw_runtime_state if isinstance(raw_runtime_state := earlier.get("runtime_state"), dict) else {}
-    for key in game_runtime:
+    for key in sorted(game_runtime, key=lambda name: (len(name), name)):  # the order a stored document keeps
         runtime.pop(key, None)
         if key in before:
-            runtime[key] = copy_state(before[key])
+            runtime[key] = before[key]
     runtime[TURNS_LEFT_BEHIND] = after_return(before)  # what was told since then tells of what no longer happened
     writer.set(("runtime_state",), runtime)
     manifest = raw_manifest if isinstance(raw_manifest := earlier.get("manifest"), dict) else {}
@@ -628,7 +628,7 @@ def _of_powers(writer: _Writer, change: PowerFound | TrailChanged | PowerLawTold
         if powers == held or not powers:
             return  # what it did is the other changes' to write
     else:
-        trails = {**rows("trails", change.user_id), change.owner_id: copy_state(change.entries)}
+        trails = {**rows("trails", change.user_id), change.owner_id: change.entries}
         powers["trails"] = {**dict(powers.get("trails") or {}),
                             change.user_id: {owner: entries for owner, entries in trails.items() if entries}}
         if change.learned_at is not None:

@@ -16,30 +16,45 @@ import uuid
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 
 
+def register_repositories():
+    """The shared tables and the chat's own, as the gateway registers them when it starts."""
+    from app.composition.runtime_composition import shared_service_repository_specs
+    from app.persistence.repository_registry import install_repository_specs
+    from app.persistence.shared_repository_specs import shared_repository_specs
+    from app.platform.chat.persistence.repository_specs import CHAT_REPOSITORY_SPECS
+    install_repository_specs(shared_repository_specs())
+    install_repository_specs(shared_service_repository_specs())
+    install_repository_specs(CHAT_REPOSITORY_SPECS)
+
+
 def services(url, workspace_id):
     from app.persistence.config import DatabaseSettings
     from app.persistence.database import PostgresDatabase
     from app.platform.chat.persistence.job_store import PostgresJobStoreAdapter
     from app.platform.chat.persistence.chat_store import PostgresChatRepositoryAdapter
     from app.platform.chat.persistence.chat_runtime import PostgresCharacterChatSessionStore
-    from app.persistence.repositories import PostgresIdentityRepository
-    from app.composition.gateway import _install_required_rpg_turn_hooks
-    from app.platform.chat import live_chat_postgres_fast_path as fast
+    from app.persistence.identity_service import PostgresIdentityRepository
+    from app.runtime.tenant_context import LOCAL_USER_ID, install_process_tenant
+    from app.platform.chat.persistence import chat_runtime as fast
     database = PostgresDatabase(DatabaseSettings(url=url, pool_max=4))
+    register_repositories()
     store = PostgresJobStoreAdapter(database)
     with database.connection() as connection:
-        store.context = PostgresIdentityRepository(connection).load_context(
-            user_id=store.context.user_id, workspace_id=workspace_id)
-    _install_required_rpg_turn_hooks()
+        install_process_tenant(PostgresIdentityRepository(connection).load_context(
+            user_id=LOCAL_USER_ID, workspace_id=workspace_id))
     # Exercise real admission and transcript SQL while omitting model providers
     # and auxiliary assistant-turn bookkeeping from this controlled workload.
-    fast.default_assistant_turn_coordinator = lambda: SimpleNamespace(get=lambda _: None)
-    fast._start_assistant_turn = lambda session, message, request: message.metadata.update(user_turn_id=request.user_turn_id)
+    fast.default_assistant_turn_coordinator = lambda *_: SimpleNamespace(get=lambda _: None)
+    fast._start_assistant_turn = lambda session, message, request, **_: message.metadata.update(user_turn_id=request.user_turn_id)
     fast.stream_log = lambda *args, **kwargs: None
     chat = PostgresCharacterChatSessionStore.__new__(PostgresCharacterChatSessionStore)
     chat._repository = PostgresChatRepositoryAdapter(database)
     chat._repository.context = store.context
     chat._run_post_turn_maintenance = lambda *args: None
+    chat.transcript_retention_allowed = lambda session: True
+    # The durable admission alone: no live-voice routing in front of it.
+    chat.live_voice_chat_port = SimpleNamespace(
+        begin_routed_user_message=lambda store, session_id, request, *, persist: persist(request, None))
     return database, store, chat
 
 
@@ -156,19 +171,22 @@ def measure(url, workers, submissions):
     from app.persistence.config import DatabaseSettings
     from app.persistence.database import PostgresDatabase
     from app.platform.chat.persistence.job_store import PostgresJobStoreAdapter
-    from app.persistence.repositories import PostgresIdentityRepository
+    from app.persistence.identity_service import PostgresIdentityRepository
+    from app.runtime.tenant_context import LOCAL_USER_ID, install_process_tenant
     from app.persistence.unit_of_work import unit_of_work
     from app.platform.chat.generation_jobs import recover_abandoned_chat_generation_jobs
     database = PostgresDatabase(DatabaseSettings(url=url))
+    register_repositories()
     store = PostgresJobStoreAdapter(database)
     workspace_id = f'workspace:scaling-benchmark:{uuid.uuid4().hex}'
     try:
         with database.transaction() as connection:
+            PostgresIdentityRepository(connection).ensure_local_identity()
             connection.execute("INSERT INTO omnix_workspaces (id, name, created_by) VALUES (%s, 'Scaling benchmark', %s)",
-                               (workspace_id, store.context.user_id))
+                               (workspace_id, LOCAL_USER_ID))
             connection.execute('INSERT INTO omnix_workspace_memberships (id, workspace_id, user_id, roles) VALUES (%s, %s, %s, %s)',
-                (f'membership:{uuid.uuid4().hex}', workspace_id, store.context.user_id, ['owner', 'admin', 'member']))
-            store.context = PostgresIdentityRepository(connection).load_context(user_id=store.context.user_id, workspace_id=workspace_id)
+                (f'membership:{uuid.uuid4().hex}', workspace_id, LOCAL_USER_ID, ['owner', 'admin', 'member']))
+            install_process_tenant(PostgresIdentityRepository(connection).load_context(user_id=LOCAL_USER_ID, workspace_id=workspace_id))
         sessions = []
         with unit_of_work(database) as work:
             for index in range(submissions + 2):
