@@ -22,12 +22,31 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, coin_book
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import (
-    ChildExpected, ClosenessChanged, HomeSet, KinTied, MarriageEnded, MemoryNoted, RegardChanged, StateChange, Wed,
+    Apprenticed, CareChanged, CarerRemoved, CarerSet, ChildExpected, ChildNamed, ClosenessChanged,
+    CompanionLeft, ExpectingHomeChosen, FeudEnded, HomeSet, KinTied, MarriageAsked, MarriageEnded, MemoryNoted,
+    PurseChanged, RegardChanged, StateChange, Wed,
 )
+from app.apps.rpg.foundation.state.kin import conflicts
+from app.apps.rpg.rules import currency
+from app.apps.rpg.rules.belief.cultures import family_custom
+from app.apps.rpg.rules.crime.bounties import private_withdrawn
+from app.apps.rpg.rules.dialogue.profiles import children_wish, marriage_wish
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.economy.property import day_wage
+from app.apps.rpg.rules.family import help as family_help
+from app.apps.rpg.rules.family.funerals import attend
+from app.apps.rpg.rules.family.home import able_carers, parted
+from app.apps.rpg.rules.family.matches import feud_rival
+from app.apps.rpg.rules.family.scenes import wedding_scene
+from app.apps.rpg.rules.health.effects import abed
+from app.apps.rpg.rules.party.romance import PAST, ending
+from app.apps.rpg.rules.people_memory import memory_per_person
 from app.apps.rpg.rules.player.requests import RequestOutcome
+from app.apps.rpg.rules.routines import present_now
+from app.apps.rpg.rules.settings import family_on
 from app.apps.rpg.rules.wording import sentence
 from app.apps.rpg.foundation.state.reads import hero_location as _here
 from app.apps.rpg.foundation.state.settlements import settlement_of
@@ -51,7 +70,7 @@ def _trust(simulation: Mapping[str, Any], person: str) -> int | None:
 
 
 def _present(simulation: Mapping[str, Any], npc_id: str) -> bool:
-    from app.apps.rpg.rules.routines import companions, present_now
+    from app.apps.rpg.rules.routines import companions
 
     return npc_id in present_now(simulation)[1] or npc_id in companions(simulation)
 
@@ -63,8 +82,6 @@ def _no(line: str) -> RequestOutcome:
 def _custom(simulation: Mapping[str, Any], field: str, person: str = K.HERO) -> Any:
     """One family custom for ``person``'s household (the hero's by default): their home culture's field, else the
     world's (belief-and-culture.md, 5.2)."""
-    from app.apps.rpg.rules.belief.cultures import family_custom
-
     return family_custom(simulation, person, field)
 
 
@@ -82,8 +99,7 @@ def _place_kind_ok(simulation: Mapping[str, Any], place: str) -> bool:
 
 
 def wed(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
-    from app.apps.rpg.rules.dialogue.profiles import marriage_wish, profile_of
-    from app.apps.rpg.foundation.state.kin import conflicts
+    from app.apps.rpg.rules.dialogue.profiles import profile_of
 
     name, day = _name(simulation, npc_id), K.today(simulation)
     tie = K.partner_tie(simulation, K.HERO, npc_id)
@@ -118,9 +134,6 @@ def wed(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     if feast:  # the feast, paid to the settlement's households by the custom's size (section 6)
         if purse(simulation) < feast:
             return RequestOutcome(lines=["A wedding here wants a feast for the town, and you can't pay for it yet."])
-        from app.apps.rpg.foundation.state import coin_book
-        from app.apps.rpg.foundation.state.changes import PurseChanged
-        from app.apps.rpg.rules.economy import market_trade
 
         made.append(PurseChanged(delta_copper=-feast, reason="a wedding feast", counterparty=market_trade.payee(
             simulation, coin_book.households_of(settlement), "sink:feast")))
@@ -131,8 +144,6 @@ def wed(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
                                      "by": "step", "since": day}))
             start = max(0, min(TAKEN_IN_MOST, TAKEN_IN_START + int((_trust(simulation, child) or 0) / 4)))
             made.append(ClosenessChanged(npc_id=child, with_id=K.HERO, delta=start, reason="stepchild", day=day))
-    from app.apps.rpg.rules.people_memory import memory_per_person
-    from app.apps.rpg.rules.routines import present_now
 
     guests = sorted({*K.close_kin(simulation, npc_id), *(other for other in present_now(simulation)[1]
                                                           if (_trust(simulation, other) or 0) >= GUEST_REGARD)}
@@ -143,7 +154,6 @@ def wed(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
                                     kind="saw", subject=K.HERO, event="wedding",
                                     text=f"I saw the hero wed {name}." if guest != npc_id else "The hero and I were wed.",
                                     importance=4, keep=memory_per_person(simulation)))
-    from app.apps.rpg.rules.family.scenes import wedding_scene
 
     made.append(wedding_scene(simulation, npc_id, place, guests, day))
     return RequestOutcome(made, [f"You and {name} are wed, before those who came to see it."], minutes=60)
@@ -172,13 +182,12 @@ def end_marriage(simulation: Mapping[str, Any], npc_id: str, *, with_romance: bo
         made += ended(simulation, tie, by_hero=not asked)
     told = [f"You and {name} are separated: still married by their custom, and neither may marry again."
             if separated else f"Your marriage to {name} is ended."]
-    from app.apps.rpg.rules.party.romance import PAST, ending, stage_of
+    from app.apps.rpg.rules.party.romance import stage_of
 
     if with_romance and stage_of(simulation, npc_id) in PAST:
         ended, said = ending(simulation, npc_id, by="hero", reason="marriage_ended")
         made += ended
         told += said
-    from app.apps.rpg.rules.family.home import parted
 
     lost, said = parted(simulation, npc_id, day)  # the home stays with whoever owns it
     return RequestOutcome([*made, *lost], [*told, *said])
@@ -198,12 +207,10 @@ def set_home(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     else:
         return _no("You have no home to make here: a house or room of your own, or your partner's own home.")
     settlement = settlement_of(world, here)
-    from app.apps.rpg.foundation.state.changes import CarerRemoved
 
     gone = [CarerRemoved(carer_id=carer, why="moved", day=day)  # a carer living elsewhere leaves the set (section 7)
             for carer, row in sorted(_d(K.family_of(simulation).get("carers")).items())
             if _s(_d(row).get("settlement")) != settlement]
-    from app.apps.rpg.foundation.state.changes import CareChanged
 
     old = _s(home_of(simulation).get("place"))
     # residents move with the home (section 7); the home they had before their first move is kept as their
@@ -219,8 +226,6 @@ def set_home(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
 
 
 def keep_home(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
-    from app.apps.rpg.foundation.state.changes import CompanionLeft
-    from app.apps.rpg.rules.health.effects import abed
     from app.apps.rpg.rules.routines import companions
 
     name, home = _name(simulation, npc_id), home_of(simulation)
@@ -237,8 +242,7 @@ def keep_home(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
 
 
 def ask_child(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
-    from app.apps.rpg.rules.dialogue.profiles import children_wish, profile_of
-    from app.apps.rpg.foundation.state.kin import conflicts
+    from app.apps.rpg.rules.dialogue.profiles import profile_of
 
     name, day = _name(simulation, npc_id), K.today(simulation)
     if K.partner_tie(simulation, K.HERO, npc_id).get("state") not in K.CURRENT:
@@ -291,7 +295,6 @@ def take_in(simulation: Mapping[str, Any], npc_id: str, *, way: str) -> RequestO
            {"id": f"kin:foster:{npc_id}:hero:{day}", "kind": "guardian", "a": K.HERO, "b": npc_id, "as": "foster",
             "since": day})
     start = max(0, min(TAKEN_IN_MOST, TAKEN_IN_START + int((_trust(simulation, npc_id) or 0) / 4)))
-    from app.apps.rpg.foundation.state.changes import CareChanged
 
     return RequestOutcome([KinTied(tie=tie), ClosenessChanged(npc_id=npc_id, with_id=K.HERO, delta=start,
                                                               reason="taken_in", day=day),
@@ -311,21 +314,14 @@ TALK_ROUND_TRUST, TALK_ROUND_AFFECTION = -20, 40
 
 
 def _coin(simulation: Mapping[str, Any], amount: int) -> str:
-    from app.apps.rpg.rules import currency
-
     return currency.say(_d(_sections.world_model_of(simulation)), amount)
 
 
 def _wage(simulation: Mapping[str, Any], settlement: str) -> int:
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.economy.property import day_wage
-
     return day_wage(simulation, settlement) if settlement and market_trade.active(simulation) else 0
 
 
 def name_child(simulation: Mapping[str, Any], npc_id: str, words: str) -> RequestOutcome:
-    from app.apps.rpg.foundation.state.changes import ChildNamed
-
     name = " ".join(words.split())[:60].strip(" .,!?\"'")
     if not K.born_in_play(simulation, npc_id) or K.HERO not in {
             K.other_end(tie, npc_id) for tie in K.ties_of(simulation, npc_id) if tie.get("kind") == "parent"}:
@@ -354,8 +350,6 @@ def carer_sought(simulation: Mapping[str, Any], text: str) -> str:
 
 
 def hire_carer(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
-    from app.apps.rpg.foundation.state.changes import CarerSet
-
     home = home_of(simulation)
     settlement = _s(home.get("settlement"))
     if not home:
@@ -378,8 +372,6 @@ def hire_carer(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
 
 
 def end_carer(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
-    from app.apps.rpg.foundation.state.changes import CarerRemoved
-
     carers = _d(K.family_of(simulation).get("carers"))
     carer_id = npc_id if npc_id in carers else next((key for key in sorted(carers) if key.startswith("carer:hand:")),
                                                     "")
@@ -390,8 +382,6 @@ def end_carer(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
 
 
 def apprentice(simulation: Mapping[str, Any], npc_id: str, master: str) -> RequestOutcome:
-    from app.apps.rpg.foundation.state.changes import Apprenticed
-
     name = _name(simulation, npc_id)
     if K.band_of(simulation, npc_id) != "youth":
         return _no(f"{name} is no youth to apprentice.")
@@ -416,9 +406,6 @@ def apprentice(simulation: Mapping[str, Any], npc_id: str, master: str) -> Reque
 
 def blood_price(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     """A blood price paid to the one who seeks redress for a killing (section 5): they accept it by temper."""
-    from app.apps.rpg.foundation.state.changes import FeudEnded, PurseChanged
-    from app.apps.rpg.rules.crime.bounties import private_withdrawn
-    from app.apps.rpg.rules.family.matches import feud_rival
     from app.apps.rpg.rules.economy.trade import purse
 
     feud = next((key for key, row in sorted(_d(K.family_of(simulation).get("feuds")).items())
@@ -434,8 +421,6 @@ def blood_price(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
 
     if profile_of(simulation, npc_id).trait("temper") >= 5:
         return RequestOutcome(lines=[f"{name} spits at your coin. No price is enough."])
-    from app.apps.rpg.foundation.state import coin_book
-    from app.apps.rpg.rules.economy import market_trade
 
     to = market_trade.payee(simulation, npc_id, coin_book.households_of(settlement) if settlement else "sink:kin")
     return RequestOutcome([PurseChanged(delta_copper=-price, reason="blood price", counterparty=to),
@@ -449,8 +434,6 @@ def blood_price(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
 
 def talk_round(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     """A spouse's request to end the marriage, talked down where they still trust the hero enough (Q-404)."""
-    from app.apps.rpg.foundation.state.changes import MarriageAsked
-
     name = _name(simulation, npc_id)
     if npc_id not in _d(K.family_of(simulation).get("requests")):
         return _no(f"{name} hasn't asked to end your marriage.")
@@ -464,9 +447,6 @@ def talk_round(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
 
 def bring_home(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     """A child taken in by others brought home, with an able carer there (section 8)."""
-    from app.apps.rpg.foundation.state.changes import CareChanged
-    from app.apps.rpg.rules.family.home import able_carers
-
     care = _d(_d(K.family_of(simulation).get("care")).get(npc_id))
     name = _name(simulation, npc_id)
     if _s(care.get("state")) != "taken_in":
@@ -483,8 +463,6 @@ def bring_home(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
 
 
 def child_home(simulation: Mapping[str, Any], npc_id: str, *, with_partner: bool) -> RequestOutcome:
-    from app.apps.rpg.foundation.state.changes import ExpectingHomeChosen
-
     expecting = next((key for key, row in sorted(_d(K.family_of(simulation).get("expecting")).items())
                       if npc_id in _l(_d(row).get("parents"))), "")
     if not expecting:
@@ -496,12 +474,9 @@ def child_home(simulation: Mapping[str, Any], npc_id: str, *, with_partner: bool
 
 def act(simulation: Mapping[str, Any], npc_id: str, what: str, *, second: str = "") -> RequestOutcome:
     """The ``kin`` reading's act on a person."""
-    from app.apps.rpg.rules.settings import family_on
-
     if not family_on(simulation) and what in ("wed", "child", "adopt", "foster"):  # what exists keeps running (11)
         return _no("Family is off in this campaign's settings.")
     if what == "funeral":  # a death's funeral, there on its day (belief-and-culture.md, 11, Q-524)
-        from app.apps.rpg.rules.family.funerals import attend
 
         return attend(simulation, npc_id)
     if what == "home" and not npc_id:  # a home of the hero's own, with no one (section 7): a single hero's too
@@ -518,7 +493,6 @@ def act(simulation: Mapping[str, Any], npc_id: str, what: str, *, second: str = 
     if stranger and not what.startswith("name"):  # a name is given to a child, and asks nobody
         return _no(stranger)
     if what in ("meal", "bed"):  # what those close to the hero give them in need (family/help.py)
-        from app.apps.rpg.rules.family import help as family_help
 
         return family_help.ask(simulation, npc_id, what)
     if what == "wed":

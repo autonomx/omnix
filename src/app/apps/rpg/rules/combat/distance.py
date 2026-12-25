@@ -17,8 +17,11 @@ import re
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.fight_conditions import actor_has_condition
 from app.apps.rpg.rules.fight_core import living_actor_ids, living_enemy_ids, living_party_ids, participant
 from app.apps.rpg.rules.combat.tactics import foe_target
+from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
 
 ENGAGED_SHOT = -2  # a ranged blow while the shooter stands beside a foe (a core named term)
 CHARGE_DAMAGE = 1  # a charge's blow lands harder ...
@@ -41,8 +44,6 @@ def _words(text: Any) -> set[str]:
 
 def ranged_item(item: Mapping[str, Any]) -> bool:
     """A weapon that shoots: tagged ``ranged`` (its own tags or its kind's), or a bow, crossbow or sling by name."""
-    from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
-
     if not item:
         return False
     tags = {*map(_s, _l(item.get("tags"))), *map(_s, _l(item_equipment(dict(item)).get("tags")))}
@@ -51,8 +52,6 @@ def ranged_item(item: Mapping[str, Any]) -> bool:
 
 def hero_weapon(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The item in the hero's main hand, or {}."""
-    from app.apps.rpg.foundation.state import access as _sections
-
     store = _d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation))))
     worn = _s(_d(store.get("equipment")).get("main_hand"))
     return next((_d(row) for row in _l(store.get("items")) if worn and _s(_d(row).get("item_id")) == worn), {})
@@ -61,8 +60,6 @@ def hero_weapon(simulation: Mapping[str, Any]) -> dict[str, Any]:
 def strikes_by_hand(simulation: Mapping[str, Any]) -> bool:
     """Whether the hero has a blow to give by hand, as a reaction (3.1): with a melee weapon, nothing, or a thrown one
     held back; not with a weapon that shoots."""
-    from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
-
     item = hero_weapon(simulation)
     return not ranged_item(item) or "thrown" in map(_s, _l(item_equipment(dict(item)).get("tags")))
 
@@ -70,8 +67,6 @@ def strikes_by_hand(simulation: Mapping[str, Any]) -> bool:
 def melee_reach(item: Mapping[str, Any]) -> int:
     """How far a melee weapon reaches on the grid: its own ``range`` (a polearm's 2), else 1. In text a melee blow of
     any reach needs the foe engaged."""
-    from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
-
     if not item or ranged_item(item):
         return 1
     raw = _d(item_equipment(dict(item)).get("stats")).get("range")
@@ -357,8 +352,6 @@ def across(combat: Mapping[str, Any], actor_id: str, target_id: str) -> str:
 def can_react(combat: Mapping[str, Any], actor_id: str) -> bool:
     """Whether a fighter has a reaction to give (3.1): once between their turns, and none for one who is down, gone,
     stunned, reeling or breaking."""
-    from app.apps.rpg.rules.fight_conditions import actor_has_condition
-
     row = participant(dict(combat), actor_id)
     return bool(row) and in_the_fight(row) and not any(row.get(name) for name in (
         "reacted", "loses_turn", "reeling_until", "breaking")) and not actor_has_condition(dict(row), "stunned")

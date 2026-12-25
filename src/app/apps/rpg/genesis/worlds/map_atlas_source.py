@@ -12,6 +12,7 @@ import time
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.state.sections import WorldSection
 from app.apps.rpg.genesis.worlds.lore_sections import lore_location_rows, lore_rows
 from app.apps.rpg.genesis.worlds.published_finds import without_hidden
 from app.apps.rpg.world.map_atlas import AtlasLore
@@ -78,8 +79,6 @@ def atlas_inputs_from_revision(document: Mapping[str, Any], *,
 def campaign_map_inputs(session: Mapping[str, Any], *, database: Any | None = None) -> tuple[Mapping[str, Any] | None, AtlasLore | None]:
     """The atlas and lore of a campaign's world, from its latest published revision; ``(None, None)`` for a campaign
     with no world (its maps are derived from its own graph)."""
-    from app.apps.rpg.foundation.state.sections import WorldSection
-
     world_id = WorldSection.from_document(session).world_id  # its binding, else its manifest's world
     if not world_id:
         return None, None

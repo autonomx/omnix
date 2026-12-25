@@ -17,7 +17,17 @@ from app.apps.rpg.foundation.state.changes import (
     EntryMet, FactSet, MemoryNoted, PieceFound, RegardChanged, StateChange, StoryKnown, StoryTold, TextRead,
     ThingRecognized)
 from app.apps.rpg.foundation.state.finds_book import AT, KNOWN_AT, OPENED, PIECES, READ, STORIES, TOLD
+from app.apps.rpg.foundation.state.kinship import MINUTES_PER_DAY
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.rules import later, people_memory, routines, spots
+from app.apps.rpg.rules.consequences import fact_effects, holds
+from app.apps.rpg.rules.crime.scene import awake_at
+from app.apps.rpg.rules.economy.trade import carried
+from app.apps.rpg.rules.exploration import site_found
+from app.apps.rpg.rules.player.progression import gain
+from app.apps.rpg.rules.secrets import QuestLine, meaning_words
+from app.apps.rpg.rules.settings import memory_per_person
+from app.apps.rpg.rules.unfound import still_hidden
 
 FORMS = ("letter", "diary", "notice", "ledger", "inscription", "recording")
 KNOWN_XP = 20  # knowing what happened, once, as seeing a life story end is (Q-1038)
@@ -64,8 +74,6 @@ def was_read(simulation: Mapping[str, Any], text_id: str) -> bool:
 
 def inscriptions_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """What is written on the place the hero is in, each with its id, its name and the text it has."""
-    from app.apps.rpg.rules import routines
-
     place = _d(_d(_world(simulation).get("locations")).get(routines.hero_location(simulation)))
     return [_d(row) for row in _l(place.get("inscriptions")) if _s(_d(row).get("id")) and _s(_d(row).get("reads"))]
 
@@ -83,8 +91,6 @@ def readable(row: Mapping[str, Any]) -> bool:
 def to_read_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """What there is to read where the hero stands, on the place and in the open: each with its id, its name and
     whether it was read. Nothing that lies in a spot nobody has searched."""
-    from app.apps.rpg.rules import spots
-
     lying = [row for _, row in spots.within_reach(simulation) if readable(row)]
     rows = [(_s(row.get("item_id") or row.get("id")), row) for row in lying]
     rows += [(_s(row.get("id")), row) for row in inscriptions_here(simulation)]
@@ -142,8 +148,6 @@ def page(simulation: Mapping[str, Any], text_id: str, name: str, changes: Sequen
 
 def papers(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """Every text the hero read, the newest first, for the journal: there also when the thing itself is gone."""
-    from app.apps.rpg.foundation.state.kinship import MINUTES_PER_DAY
-
     places = _d(_world(simulation).get("locations"))
     rows = sorted(_read(simulation).items(), key=lambda pair: (int(_d(pair[1]).get("minute") or 0), pair[0]))
     shown = []
@@ -188,7 +192,6 @@ def finds_turn(simulation: Mapping[str, Any], *, player: bool = True) -> Found:
             known.append(story)
     if not known:
         return pieces, []
-    from app.apps.rpg.rules.player.progression import gain
 
     changes, lines, facts = list(pieces), [], dict(_d(_sections.world_facts_of(simulation)))
     entries: set[str] = set()  # two stories known in one turn may lead to the same place, which is found once
@@ -213,11 +216,7 @@ def _comes_of(simulation: Mapping[str, Any], story: Mapping[str, Any], facts: di
     """What comes of knowing it, beside who can be told (section 5): entries heard of, a place still hidden found with
     them, a fact, and a thing known for what it is, where it is still anywhere. The story's own words say all of it.
     ``entries``: those that the turn's other stories led to already."""
-    from app.apps.rpg.rules import later
-    from app.apps.rpg.rules.exploration import site_found
-    from app.apps.rpg.rules.unfound import still_hidden
     from app.apps.rpg.rules.hero_knowledge import known_entries
-    from app.apps.rpg.rules import spots
 
     changes: list[StateChange] = []
     source = f"story:{_s(story.get('id'))}"
@@ -249,8 +248,6 @@ def _write(later: Any, simulation: Mapping[str, Any], fact: str, source: str, fa
 def _opens(simulation: Mapping[str, Any], fact: str, facts: Mapping[str, Any]) -> str:
     """The quest this fact opens now, through the world's own ``fact_effects``, for the journal: "" when none does, or
     the hero has that quest already."""
-    from app.apps.rpg.rules.consequences import fact_effects, holds
-
     if not fact:
         return ""
     after = {**facts, fact: {"value": True}}
@@ -270,8 +267,6 @@ def _opens(simulation: Mapping[str, Any], fact: str, facts: Mapping[str, Any]) -
 def _to_tell(simulation: Mapping[str, Any], npc_id: str) -> list[tuple[dict[str, Any], dict[str, Any]]]:
     """The known stories that ``npc_id`` can be told now, each with its ``tell`` row: they are here, awake, will hear
     the hero today, and weren't told it before."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime.scene import awake_at
     from app.apps.rpg.rules.dialogue.disposition import conversation_ended
 
     rows = [(story, row) for story in _stories(simulation) for row in _comes(story, "tell")
@@ -299,9 +294,6 @@ def to_tell(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, str]]:
 def tell(simulation: Mapping[str, Any], npc_id: str, topic: str) -> Found:
     """The hero tells ``npc_id`` what became of it: how they take it, in the author's line, and what it moves, once.
     Nothing when it can't be told them now."""
-    from app.apps.rpg.rules import later, people_memory
-    from app.apps.rpg.rules.settings import memory_per_person
-
     story, row = next(((story, row) for story, row in _to_tell(simulation, npc_id)
                        if topic == f"{TELL}{_s(story.get('id'))}"), ({}, {}))
     if not story:
@@ -379,8 +371,6 @@ def _texts_kept(simulation: Mapping[str, Any]) -> Iterator[str]:
 
 
 def _stories_kept(simulation: Mapping[str, Any]) -> Iterator[str]:
-    from app.apps.rpg.rules.secrets import meaning_words
-
     def telling(name: Any) -> bool:  # "The house on Quay Street" is how the neighbours say where they live
         return len(meaning_words(_s(name))) >= 4
 
@@ -404,8 +394,6 @@ def _stories_kept(simulation: Mapping[str, Any]) -> Iterator[str]:
 def withheld(simulation: Mapping[str, Any]) -> list[str]:
     """What no model may say by itself yet, for the comparisons and for nothing else (section 8): each a line the hero
     hasn't come to, as a quest's is, so its short sentences count only word for word."""
-    from app.apps.rpg.rules.secrets import QuestLine
-
     kept: Iterable[str] = (*_texts_kept(simulation), *_stories_kept(simulation))
     return [QuestLine(line) for line in dict.fromkeys(kept) if line]
 
@@ -447,9 +435,6 @@ def quests_waiting(simulation: Mapping[str, Any]) -> set[str]:
 def come_across(simulation: Mapping[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """The quests and the things that the lore names only from here on: those of ``quests_opened`` that wait for nothing
     any more, and what there is to read or is a piece of a story that they carry or see before them."""
-    from app.apps.rpg.rules.economy.trade import carried
-    from app.apps.rpg.rules import spots
-
     stories, world = _stories(simulation), _world(simulation)
     keys, rows = things_of(stories), _d(world.get("quests"))
     opened = quests_opened(stories, _l(world.get("fact_effects")), rows.values()) - quests_waiting(simulation)

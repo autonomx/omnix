@@ -14,7 +14,7 @@ from typing import Any, NamedTuple
 
 from app.apps.rpg.foundation.core.d20 import deterministic_roll, roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, coin_book, law_book
 from app.apps.rpg.foundation.state import leisure_book as B
 from app.apps.rpg.foundation.state.changes import (
     ContestBout,
@@ -24,10 +24,20 @@ from app.apps.rpg.foundation.state.changes import (
     PurseChanged,
     StateChange,
 )
-from app.apps.rpg.rules import leisure as L
+from app.apps.rpg.rules import economy_figures as F, leisure as L, routines
+from app.apps.rpg.rules.aspirations import lessons
+from app.apps.rpg.rules.belief import days
+from app.apps.rpg.rules.dice import die
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.interactions.gear_items import definition, make, unmade
 from app.apps.rpg.rules.people_memory import GAME, IMPORTANCE
 from app.apps.rpg.foundation.state.settlements import land_of, settlement_at
 from app.apps.rpg.foundation.state.place_condition import any_hurt, out_of_use
+from app.apps.rpg.rules.rolls import term
+from app.apps.rpg.rules.settings import memory_per_person
+from app.apps.rpg.rules.social import meetings
+from app.apps.rpg.rules.undertakings import steps
+from app.apps.rpg.rules.wording import in_sentence
 
 HERO = "hero"
 DAY = 1440
@@ -76,23 +86,17 @@ class Held(NamedTuple):
 # --- the day's contest ---------------------------------------------------------------------------------------------
 
 def _market_at(simulation: Mapping[str, Any], place: str) -> str:
-    from app.apps.rpg.rules.economy import market_trade
-
     if not market_trade.active(simulation):
         return ""
     return _s(land_of(_d(_d(L.world_of(simulation).get("locations")).get(place))).get("settlement"))
 
 
 def _prize(simulation: Mapping[str, Any], thing: str) -> str:
-    from app.apps.rpg.rules.interactions.gear_items import definition, unmade
-
     return thing if thing and unmade(simulation, thing) and definition(simulation, thing) else ""
 
 
 def contest_of(simulation: Mapping[str, Any], settlement: str, day: int) -> Contest | None:
     """The contest a settlement's festival holds on ``day``, whether or not enough people are there for it."""
-    from app.apps.rpg.rules.belief import days
-
     kept = days.festival_here(simulation, settlement, day) if settlement else {}
     row = _d(kept.get("contest"))
     game = L.game_by_id(simulation, _s(row.get("game"))) if row else {}
@@ -107,8 +111,6 @@ def contest_of(simulation: Mapping[str, Any], settlement: str, day: int) -> Cont
 
 
 def _settlement_here(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules import routines
-
     return settlement_at(simulation, routines.hero_location(simulation))
 
 
@@ -125,12 +127,6 @@ def record_of(simulation: Mapping[str, Any], contest_id: str) -> dict[str, Any]:
 
 def _elsewhere(simulation: Mapping[str, Any], day: int) -> set[str]:
     """Those something else has at noon: what ``routines.whereabouts`` puts above a contest, and who isn't chosen."""
-    from app.apps.rpg.foundation.state import law_book
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.aspirations import lessons
-    from app.apps.rpg.rules.social import meetings
-    from app.apps.rpg.rules.undertakings import steps
-
     noon, law = day * DAY + NOON, _d(_sections.law_of(simulation))
     return (meetings.unavailable(simulation, day) | set(meetings.held_at(simulation, noon)) | set(lessons.held_at(simulation, noon))
             | set(steps.reserved_at(simulation, noon)) | set(routines.waiting(simulation))
@@ -139,7 +135,6 @@ def _elsewhere(simulation: Mapping[str, Any], day: int) -> set[str]:
 
 def drawn(simulation: Mapping[str, Any], contest: Contest) -> list[str]:
     """Up to eight of the settlement's grown people, down one seeded order: the first who pass."""
-    from app.apps.rpg.rules.belief import days
     from app.apps.rpg.rules.undertakings.people import residents
 
     people = _d(L.world_of(simulation).get("npcs"))
@@ -198,9 +193,6 @@ def held_at(simulation: Mapping[str, Any], minute: int) -> dict[str, Held]:
 
 def _account(simulation: Mapping[str, Any], contest: Contest) -> str:
     """The settlement's households, who take the fees and pay the prizes."""
-    from app.apps.rpg.foundation.state import coin_book
-    from app.apps.rpg.rules.economy import market_trade
-
     account = coin_book.households_of(contest.market) if contest.market else ""
     return account if account and coin_book.part_of(market_trade.book_of(simulation), account) else ""
 
@@ -218,7 +210,6 @@ def prizes(simulation: Mapping[str, Any], contest: Contest, fee: int, entrants: 
 
 def fee_of(simulation: Mapping[str, Any], contest: Contest, entrants: int) -> int:
     """Half an hour's pay, at least one coin; 0 where nobody plays for coin or the households can't cover the pot."""
-    from app.apps.rpg.rules import economy_figures as F
     from app.apps.rpg.rules.economy.livelihood import hourly_k
     from app.apps.rpg.rules.settings import coin_wagers
 
@@ -237,9 +228,6 @@ def terms(simulation: Mapping[str, Any], contest: Contest) -> Terms:
 
 
 def thing_name(simulation: Mapping[str, Any], thing: str) -> str:
-    from app.apps.rpg.rules.interactions.gear_items import definition
-    from app.apps.rpg.rules.wording import in_sentence
-
     name = in_sentence(_s(_d(definition(simulation, thing)).get("name"))) if thing else ""
     return name if not name or name.split(" ")[0].casefold() in {"a", "an", "the"} else f"the {name}"
 
@@ -296,8 +284,6 @@ def the(name: str) -> str:
 
 def _found(simulation: Mapping[str, Any], game_words: str) -> Contest | L.Played:
     """Today's contest, with the hero at its fair; else why not."""
-    from app.apps.rpg.rules import routines
-
     contest = announced(simulation)
     if contest is None:
         return L.refused("There is no contest here today.")
@@ -400,8 +386,6 @@ def watch(simulation: Mapping[str, Any], game_words: str = "") -> L.Played:
 def cards(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """What the hero can do about today's contest, where they stand now: at its fair, or nothing. A fee for one that
     can't be held is had back anywhere in the settlement."""
-    from app.apps.rpg.rules import routines
-
     contest = announced(simulation)
     if contest is not None and contest.shut:
         owed = stage_of(simulation, contest) == "shut" and _i(record_of(simulation, contest.id).get("fee"))
@@ -470,8 +454,6 @@ def bracket(simulation: Mapping[str, Any], contest: Contest, entrants: list[str]
 
 
 def _decided(simulation: Mapping[str, Any], contest: Contest, entrants: list[str], fee: int) -> L.Played:
-    from app.apps.rpg.rules.interactions.gear_items import make
-
     start = L.now(simulation)
     minutes = max(contest.day * DAY + NOON + LONG, start + LONG) - start
     bouts = bracket(simulation, contest, entrants)
@@ -496,9 +478,6 @@ def _decided(simulation: Mapping[str, Any], contest: Contest, entrants: list[str
 
 def _remembered(simulation: Mapping[str, Any], contest: Contest, took_part: bool, won: bool) -> list[StateChange]:
     """The party was there, and remembers it."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.settings import memory_per_person
-
     named = the(contest.name)
     text = f"The hero won {named} while I watched." if won else f"I watched the hero take part in {named}." if took_part \
         else f"The hero and I watched {named}."
@@ -548,9 +527,6 @@ def _lines(simulation: Mapping[str, Any], contest: Contest, entrants: list[str],
 
 def _dice(simulation: Mapping[str, Any], contest: Contest, bouts: list[ContestBout]) -> tuple[dict[str, Any], ...]:
     """The hero's deciding throw of each bout."""
-    from app.apps.rpg.rules.dice import die
-    from app.apps.rpg.rules.rolls import term
-
     rows = []
     for bout in bouts:
         if bout.first != HERO:

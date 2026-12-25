@@ -10,21 +10,47 @@ from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
-    QUEST_ENDED,
-    QuestArchived,
-    QuestStatusChanged,
-    StateChange,
+    QUEST_ENDED, QuestArchived, QuestStatusChanged, StateChange, standing_band,
 )
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, belief_record as belief
+from app.apps.rpg.foundation.state.kinship import today
+from app.apps.rpg.foundation.state.reducer import member_need_words
 from app.apps.rpg.foundation.state.sections import copper_in
-from app.apps.rpg.rules import currency as _currency
-from app.apps.rpg.rules.quest.layers import ever_finished
+from app.apps.rpg.rules import currency as _currency, held_abilities, routines
+from app.apps.rpg.rules.belief import world as creeds
+from app.apps.rpg.rules.belief.standing import standing
+from app.apps.rpg.rules.brokers.opportunities import claim
+from app.apps.rpg.rules.consequences import world_facts
+from app.apps.rpg.rules.crafts.orders import taken as order_taken
+from app.apps.rpg.rules.economy import carrying, market_trade, property as holdings
+from app.apps.rpg.rules.economy.hauling import taken as haul_taken
+from app.apps.rpg.rules.economy.property import for_sale_here, holdings_told
+from app.apps.rpg.rules.economy.story import trade_told
+from app.apps.rpg.rules.economy.trade import offers_told, wares_here
+from app.apps.rpg.rules.health.asked import healers_told, sickness_told
+from app.apps.rpg.rules.hero_knowledge import places_told
+from app.apps.rpg.rules.intrigue.captives import unknown_place
+from app.apps.rpg.rules.intrigue.quests import taken_in
+from app.apps.rpg.rules.player.progression import (
+    SKILL_RANK_MAX, can_practise, growth_hint, practice, practice_words, practiced_to, ranks_waiting,
+)
+from app.apps.rpg.rules.player.tree import hero_rank
+from app.apps.rpg.rules.politics.told import rule_told, shares_told, sittings_told, war_told
+from app.apps.rpg.rules.quest.director import under_way
+from app.apps.rpg.rules.quest.layers import ever_finished, layered
 from app.apps.rpg.rules.health import words as health_words
-from app.apps.rpg.rules.routines import clock
+from app.apps.rpg.rules.quest.progress import giver_failed, hero_ways
+from app.apps.rpg.rules.quest.story import ending_changes
+from app.apps.rpg.rules.rides import is_ride_row, rides_told
+from app.apps.rpg.rules.routines import clock, hero_location, present_now
 from app.apps.rpg.foundation.state.reads import quest_id_of as _quest_id
 from app.apps.rpg.foundation.state.reads import quest_rows as _quests
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.foundation.state.party_book import active_members
+from app.apps.rpg.rules.rumours import news_told
+from app.apps.rpg.rules.survival_body import body_words
+from app.apps.rpg.rules.word import travel
+from app.apps.rpg.rules.word.reputation import talk_of_you
 
 PRACTICE_XP = 5  # an hour's practice, toward the skill's next rank (ability-trees.md)
 
@@ -48,10 +74,7 @@ def _so_far(quest: Mapping[str, Any]) -> str:
 def _whom_to_find(simulation: Mapping[str, Any], quests: list[dict[str, Any]]) -> list[str]:
     """Where whoever the active quests' open steps ask for is now, when that is a place the hero knows of or the quest
     names: "Hear from Inspector Nadi Vale", and no one would say where Vale was."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.hero_knowledge import known_entries
-    from app.apps.rpg.rules.intrigue.captives import unknown_place
-    from app.apps.rpg.rules.quest.progress import hero_ways
 
     world = _d(_sections.world_model_of(simulation))
     people, places = _d(world.get("npcs")), _d(world.get("locations"))
@@ -77,8 +100,6 @@ def _for_the_hero_alone(simulation: Mapping[str, Any], quest: Mapping[str, Any])
     """Why the giver of a main story's act or a deep quest, here and taking the hero for somebody else, won't have them
     take it on (stealth-and-intrigue.md, 7): it is meant for the hero. "" for an ordinary one, or a giver elsewhere."""
     from app.apps.rpg.rules.intrigue.gate import only_knows
-    from app.apps.rpg.rules.quest.layers import layered
-    from app.apps.rpg.rules.routines import present_now
 
     giver = _s(quest.get("giver_id"))
     if not (isinstance(quest.get("arc"), Mapping) or layered(quest)) or giver not in present_now(simulation)[1]:
@@ -130,27 +151,23 @@ def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome
     said: list[str] = []
     claimed: list[StateChange] = []
     if _s(quest.get("opportunity_id")):  # a trader's door to an opportunity a board may list too (Q-323)
-        from app.apps.rpg.rules.brokers.opportunities import claim
 
         made = claim(simulation, _s(quest["opportunity_id"]), route="trader", quest_id=_quest_id(quest))
         if isinstance(made, str):
             return RequestOutcome(lines=[made], refused=True, minutes=0)
         claimed = made
     if isinstance(quest.get("haul"), Mapping):  # a hauling contract: its surety and load (world-economy.md, 13)
-        from app.apps.rpg.rules.economy.hauling import taken as haul_taken
 
         taken, why = haul_taken(simulation, quest)
         if not taken:
             return RequestOutcome(lines=[why], refused=True, minutes=0)
         said = [why]
     elif isinstance(quest.get("order"), Mapping):  # a piece ordered: the coin put aside (professions.md, 9)
-        from app.apps.rpg.rules.crafts.orders import taken as order_taken
 
         taken, why, begun = order_taken(simulation, quest)
         if not begun:  # not to be had here; or the shop can't pay any more, and the offer is over
             return RequestOutcome(taken, [why], refused=not taken, minutes=10 if taken else 0)
         said = [why]
-    from app.apps.rpg.rules.intrigue.quests import taken_in
 
     look = taken_in(simulation, _s(quest.get("giver_id") or quest.get("offered_by")))
     return RequestOutcome([*claimed, QuestStatusChanged(quest_id=_quest_id(quest), status="active", look=look), *taken],
@@ -177,16 +194,12 @@ def _limited(quest: Mapping[str, Any]) -> bool:
 
 def active_stories(quests: list[dict[str, Any]]) -> int:
     """Stories under way: active ones, and a player's own held quest, taken already (director-quests.md)."""
-    from app.apps.rpg.rules.quest.director import under_way
-
     # A story thread's act counts toward no limit of the stories' (main-story.md, 3).
     return sum(1 for row in quests if under_way(row) and not isinstance(row.get("arc"), Mapping))
 
 
 def no_room(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> str:
     """Why a quest can't be under way now: too many stories are, each named (deep-quests.md, 2). "" when it can."""
-    from app.apps.rpg.rules.quest.director import under_way
-
     quests = _quests(simulation)
     if not _limited(quest) or active_stories(quests) < MAX_ACTIVE_STORIES:
         return ""
@@ -197,9 +210,6 @@ def no_room(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> str:
 
 def _act_ending(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> list[StateChange]:
     """A story thread's act given up still ends: its last ending applies, with no reward (main-story.md, 3)."""
-    from app.apps.rpg.rules.consequences import world_facts
-    from app.apps.rpg.rules.quest.story import ending_changes
-
     if not isinstance(quest.get("arc"), Mapping):
         return []
     endings = list(quest.get("endings") or [])
@@ -245,7 +255,6 @@ def manage_quest(simulation: Mapping[str, Any], quest_id: str, action: str) -> R
             return RequestOutcome(lines=[full], refused=True, minutes=0)
         return RequestOutcome([QuestStatusChanged(quest_id=quest_id, status="active", by_log=True)],
                               [f"You take up {title} again."], minutes=0)
-    from app.apps.rpg.rules.quest.progress import giver_failed
 
     changes: list[StateChange] = [*_act_ending(simulation, quest),
                                   QuestStatusChanged(quest_id=quest_id, status="abandoned", by_log=True,
@@ -260,9 +269,6 @@ def practise(simulation: Mapping[str, Any], skill_id: str) -> RequestOutcome:
     skills = _d(_d(_sections.player_state_of(simulation)).get("skills"))
     if skill_id not in skills:
         return RequestOutcome(lines=["You have no such skill to practise."], refused=True, minutes=0)
-    from app.apps.rpg.rules.player.progression import (SKILL_RANK_MAX, can_practise, practice, practiced_to,
-                                                       ranks_waiting)
-    from app.apps.rpg.rules.player.tree import hero_rank
 
     row = _d(skills.get(skill_id))
     name = _s(row.get("name")) or skill_id.replace("_", " ")
@@ -296,9 +302,6 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = (), *, buys:
     quests, skills, standing, wares: what is sold where they are; unnamed, what they carry and their health): nothing changes and no time passes. ``buys`` is what
     their points buy now, in words (``progression.points_buy``), and ``abilities`` the names of those they have;
     ``offers`` are the goods on sale here the topic of that name tells, or the trade goods that of ``goods`` prices."""
-    from app.apps.rpg.foundation.state.reducer import member_need_words
-    from app.apps.rpg.rules.survival_body import body_words
-
     topics = tuple(topics) or ("inventory", "health")
     player = _d(_sections.player_state_of(simulation))
     lines = []
@@ -321,20 +324,15 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = (), *, buys:
                      f"{int(player.get('xp_to_next') or 100)} experience toward the next level.")
     points = int(player.get("unspent_points") or 0)
     if points > 0 and {"progress", "skills"} & set(topics):
-        from app.apps.rpg.rules.player.progression import growth_hint
-
         lines.append(f"{points} point{'s wait' if points != 1 else ' waits'} to be spent. {growth_hint(player)}")
         lines += [buys] if buys else []
     if "skills" in topics:
-        from app.apps.rpg.rules import held_abilities
-
         kept = held_abilities.view(simulation)
         lines += [f"You are keeping {row['name']} going: {row['helps']}, for {row['minutes_left']} minutes more."
                   for row in [kept["sustained"]] if row]
         lines += [f"{row['name']} waits for your next check of its kind: {row['helps']}." for row in kept["readied"]]
     if "inventory" in topics:
         store = _d(_sections.inventory_state_of(player))
-        from app.apps.rpg.rules.rides import is_ride_row, rides_told
 
         items = [_d(item) for item in _l(store.get("items"))
                  if _d(item).get("name") and not is_ride_row(simulation, _d(item))]
@@ -344,7 +342,7 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = (), *, buys:
         carried = ", ".join(f"{count} {name}" if count > 1 else name for name, count in counts.items())
         lines.append(f"You carry {carried or 'nothing'}; your purse holds "
                      f"{_coins(_d(store.get('currency') or player.get('currency')), simulation)}.")
-        from app.apps.rpg.rules.economy import carrying, credit, crime, market_trade, property as holdings
+        from app.apps.rpg.rules.economy import credit, crime
 
         riding = rides_told(simulation)
         if market_trade.active(simulation) and (carrying.load(simulation) or riding):  # what a trader needs to know
@@ -379,8 +377,6 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = (), *, buys:
         if available:
             lines.append(f"Quests you could take on: {', '.join(available)}.")
     if "skills" in topics:
-        from app.apps.rpg.rules.player.progression import practice_words, practiced_to
-
         trained = [f"{_s(_d(row).get('name')) or skill.replace('_', ' ')} rank {int(_d(row).get('level') or 0)} "
                    f"({practice_words(_d(row))})"
                    for skill, row in _d(player.get("skills")).items()
@@ -393,60 +389,32 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = (), *, buys:
 
         lines += goes_as(simulation) + _standings(simulation)  # "who am I to the people here?"
     if "wares" in topics:
-        from app.apps.rpg.rules.economy.trade import wares_here
-
         lines += wares_here(simulation)
     elif {"food", "beds"} & set(topics):
-        from app.apps.rpg.rules.economy.trade import wares_here
-
         lines += [line for only in ("food", "beds") if only in topics for line in wares_here(simulation, only=only)]
     if "property" in topics:
-        from app.apps.rpg.rules.economy.property import for_sale_here
-
         lines += for_sale_here(simulation)
     if "offers" in topics:
-        from app.apps.rpg.rules.economy.trade import offers_told
-
         lines += offers_told(simulation, offers)
     if {"trade", "caravans"} & set(topics):
-        from app.apps.rpg.rules.economy.story import trade_told
-
         lines += trade_told(simulation, caravans="trade" not in topics)
     if "goods" in topics:
-        from app.apps.rpg.rules.economy.story import trade_told
-
         lines += trade_told(simulation, only=offers)
     if "rule" in topics:
-        from app.apps.rpg.rules.politics.told import rule_told
-
         lines += rule_told(simulation)
     if "war" in topics:
-        from app.apps.rpg.rules.politics.told import war_told
-
         lines += war_told(simulation)
     if "sittings" in topics:
-        from app.apps.rpg.rules.politics.told import sittings_told
-
         lines += sittings_told(simulation, next(iter(offers), ""))
     if "shares" in topics:
-        from app.apps.rpg.rules.politics.told import shares_told
-
         lines += shares_told(simulation)
     if "holdings" in topics:
-        from app.apps.rpg.rules.economy.property import holdings_told
-
         lines += holdings_told(simulation) or ["You own no place and no share in a trade."]
     if "news" in topics:
-        from app.apps.rpg.rules.rumours import news_told
-
         lines += news_told(simulation)
     if {"sickness", "healers"} & set(topics):
-        from app.apps.rpg.rules.health.asked import healers_told, sickness_told
-
         lines += sickness_told(simulation) if "sickness" in topics else healers_told(simulation)
     if "places" in topics:
-        from app.apps.rpg.rules.hero_knowledge import places_told
-
         lines += places_told(simulation)
     if "doings" in topics:
         from app.apps.rpg.rules.undertakings.card import told
@@ -460,15 +428,7 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = (), *, buys:
 
 def _standings(simulation: Mapping[str, Any]) -> list[str]:
     """How the world's groups regard the hero, best first, and how those of the hero's own creed do where they are."""
-    from app.apps.rpg.foundation.state.changes import standing_band
-    from app.apps.rpg.foundation.state.kinship import today
-    from app.apps.rpg.rules.belief import world as creeds
-    from app.apps.rpg.foundation.state import belief_record as belief
-    from app.apps.rpg.rules.belief.standing import standing
     from app.apps.rpg.rules.brokers.view import told_standing
-    from app.apps.rpg.rules.routines import hero_location
-    from app.apps.rpg.rules.word import travel
-    from app.apps.rpg.rules.word.reputation import talk_of_you
 
     world = _d(_sections.world_model_of(simulation))
     groups = _d(world.get("groups"))

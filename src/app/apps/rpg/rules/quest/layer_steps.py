@@ -27,11 +27,13 @@ from app.apps.rpg.foundation.state.changes import (
     QuestStatusChanged,
     StateChange,
 )
+from app.apps.rpg.rules.dialogue import asks
 from app.apps.rpg.rules.quest import layers as L
 from app.apps.rpg.rules import spots
 from app.apps.rpg.rules.quest.deeper import exhausted, grows_by_writing, kept_short, may_write, written_here
 from app.apps.rpg.rules.quest.progress import QuestNotice, giver_failed
 from app.apps.rpg.foundation.state.reads import hero_location as _here
+from app.apps.rpg.rules.quest.settling import finished, paid
 
 CLUE_FACT = "told:"  # a clue as something a person knows
 
@@ -102,8 +104,6 @@ def _handed_over(simulation: Mapping[str, Any], applied: Sequence[StateChange], 
     """What a person asked a price for and the turn met, when it is a thing: it changes hands at once. A hero who had
     paid for a reel was told that they had only to ask for it, and stood there without it. What somebody only knows is
     told on the next line, as ever."""
-    from app.apps.rpg.rules.dialogue import asks
-
     shared: list[StateChange] = []
     for ask_id in asks.met_by(simulation, applied, whom):
         row = asks.ask(simulation, ask_id)
@@ -236,8 +236,6 @@ def _blame(simulation: Mapping[str, Any], quest: Mapping[str, Any],
 def _concluded(work: _Working) -> tuple[list[StateChange], list[str]]:
     """A quest with nothing left standing and no ending ever taken: it pays half, or it has failed when the hero's own
     act made the difference (section 8)."""
-    from app.apps.rpg.rules.quest.settling import finished, paid
-
     quest, simulation = work.quest, work.simulation
     if (_s(quest.get("status")) not in L.RUNNING or quest.get("finished") is True or L.standing(quest)
             or not _s(_d(L.layers_of(quest)[0]).get("state"))):

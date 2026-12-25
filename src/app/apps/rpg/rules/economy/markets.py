@@ -27,13 +27,17 @@ import hashlib
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.core.seasons import calendar_figures
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
+from app.apps.rpg.foundation.state.access import environment_of
 from app.apps.rpg.foundation.state.sections import Purse, copper_in
 from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy import laws as _laws
 from app.apps.rpg.rules.economy import routes as _routes
 from app.apps.rpg.rules.economy.households import Dealer, Local, figures, split
+from app.apps.rpg.rules.eras import genre_kind
+from app.apps.rpg.rules.lines import fare, holder_of, walking_minutes
 from app.apps.rpg.rules.pricing import median_meal
 from app.apps.rpg.rules.economy.staples import settlements
 from app.apps.rpg.rules.economy_figures import STALL_PREFIX
@@ -44,6 +48,7 @@ from app.apps.rpg.rules.economy_figures import (
     ANIMALS_PREFIX, HOLDER_PREFIX, MAKER_PREFIX, PERMITS_PREFIX, VEHICLES_PREFIX, is_derived,
 )
 from app.apps.rpg.foundation.state.authorities import watch_group
+from app.apps.rpg.rules.rides import LEGACY
 
 ECONOMY = "economy"  # the world model's economy profile
 VERSION = 1
@@ -183,8 +188,6 @@ def is_made_seller(provider_id: str) -> bool:
 def ride_catalogue(world_model: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     """The rides the campaign's sellers offer (travel-modes.md, sections 3 and 15): its resolved definitions, else
     (a world model resolved before rides) today's two carriers."""
-    from app.apps.rpg.rules.rides import LEGACY
-
     rides = _d(_d(world_model.get("travel")).get("rides"))
     return {key: _d(row) for key, row in rides.items()} if rides else {key: dict(row) for key, row in LEGACY.items()}
 
@@ -350,8 +353,6 @@ def _world_calendar(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _calendar(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.foundation.state.access import environment_of
-
     return _d(_d(environment_of(simulation)).get("calendar"))
 
 
@@ -361,16 +362,12 @@ def _digest(seed: str) -> int:
 
 def _days_per_year(simulation: Mapping[str, Any]) -> int:
     """The year the weather and the roads read too (``foundation/core/seasons.calendar_figures``)."""
-    from app.apps.rpg.foundation.core.seasons import calendar_figures
-
     return calendar_figures(_calendar(simulation))["days_per_year"]
 
 
 def _seasonal(world_model: Mapping[str, Any], genre: str, goods: Mapping[str, Any]) -> list[str]:
     """The groups whose making follows the seasons (section 11, Q-238): the world's ``economy.seasonal``, else its
     genre's default: food, except in a world to come (no fields to harvest)."""
-    from app.apps.rpg.rules.eras import genre_kind
-
     authored = world_model.get(WORLD_SEASONAL)
     groups = {_s(_d(row).get("group")) for row in goods.values()}
     if isinstance(authored, list):
@@ -786,8 +783,6 @@ def open_lines(world_model: Mapping[str, Any], book: Mapping[str, Any]) -> dict[
     """``book`` with each line's holder (``line:<id>``) it does not hold yet opened through the mint with ten fares of
     the line's longest journey for one. A line's holder is inert: it takes no part in market days; it receives fares
     and pays only its meals and refunds (travel-modes.md, section 15)."""
-    from app.apps.rpg.rules.lines import fare, holder_of, walking_minutes
-
     out = dict(book)
     for line in sorted((_d(row) for row in _l(_d(world_model.get("travel")).get("lines"))), key=lambda row: _s(row.get("id"))):
         holder = holder_of(line)

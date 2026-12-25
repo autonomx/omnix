@@ -20,6 +20,10 @@ from app.apps.rpg.foundation.state.changes import (
 
 from app.apps.rpg.foundation.state import belief_record as S
 from app.apps.rpg.foundation.safe_values import whole_or_none as _int
+from app.apps.rpg.rules.belief.creeds import coming_of_age
+from app.apps.rpg.rules.belief.days import day_named
+from app.apps.rpg.rules.contests import morning
+from app.apps.rpg.rules.routines import hero_location
 
 MINUTES_PER_DAY = 1440
 
@@ -30,14 +34,8 @@ def segment(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[
     made: list[StateChange] = []
     lines: list[str] = []
     if after // MINUTES_PER_DAY > before // MINUTES_PER_DAY:
-        from app.apps.rpg.rules.routines import hero_location
-
-        from .days import day_named
-
         kept = day_named(simulation, hero_location(simulation), after // MINUTES_PER_DAY)
         if kept:
-            from app.apps.rpg.rules.contests import morning
-
             lines.append(f"Today is {' and '.join(kept)} here.{morning(simulation, after // MINUTES_PER_DAY)}")
     held = S.sanctuary(simulation)
     until = _int(held.get("until"))
@@ -64,8 +62,6 @@ def _coming_of_age_days(simulation: Mapping[str, Any]) -> list[float]:
     """The coming-of-age days the hero's creed history must still answer for: each child of the hero, living or
     dead, who comes of age (``NEVER`` for a grown child made at creation: the wizard-dated first entry answers for it,
     section 15). A child who never comes of age needs no entry."""
-    from .creeds import coming_of_age
-
     days: list[float] = []
     for tie in K.ties_of(simulation, K.HERO, include_ended=True):
         tie = _d(tie)

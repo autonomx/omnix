@@ -19,6 +19,8 @@ from app.apps.rpg.rules.nature.course import (
     AFTER, AFTER_DAYS, DAY, HEIGHT, HEIGHT_DAYS, SIGN, events_of, stage, taken_at,
 )
 from app.apps.rpg.rules.nature.land import FLOOD, WILDFIRE, places, routes
+from app.apps.rpg.rules.routines import visited
+from app.apps.rpg.rules.weather import hero_place, now, region_of
 from app.apps.rpg.rules.wording import in_sentence, sentence
 
 OVER = "over"
@@ -70,8 +72,6 @@ def belief(event: Mapping[str, Any], minute: int) -> Belief | None:
 
 
 def believed(simulation: Mapping[str, Any], minute: int | None = None) -> list[Belief]:
-    from app.apps.rpg.rules.weather import now
-
     at = now(simulation) if minute is None else minute
     return [held for event in events_of(simulation) if (held := belief(event, at)) is not None]
 
@@ -101,7 +101,6 @@ def learned(event: Mapping[str, Any], what: str, minute: int, *, how: str = SAW,
 
 def _names(simulation: Mapping[str, Any]) -> frozenset[str]:
     from app.apps.rpg.rules.hero_knowledge import known_entries
-    from app.apps.rpg.rules.routines import visited
 
     return frozenset({*visited(simulation), *known_entries(simulation)})
 
@@ -149,8 +148,6 @@ _ROAD = {
 def road_ends(simulation: Mapping[str, Any], route: Mapping[str, Any]) -> list[str]:
     """The ends of a road the hero can put a name to: a place they have been to or heard of, and where the roads lead
     from one they have been to."""
-    from app.apps.rpg.rules.routines import visited
-
     ends, been = [_s(route.get("from")), _s(route.get("to"))], visited(simulation)
     return [end for end, other in zip(ends, reversed(ends)) if other in been or end in _names(simulation)]
 
@@ -239,8 +236,6 @@ def _began(simulation: Mapping[str, Any], event: Mapping[str, Any], here: str) -
 
 
 def _seen_one(before: Mapping[str, Any], after: Mapping[str, Any], event: Mapping[str, Any]) -> tuple[Any, str]:
-    from app.apps.rpg.rules.weather import hero_place, now, region_of
-
     minute, here = now(after), hero_place(after)
     stands, known, kind = stage(event, minute), known_of(event), event["kind"]
     roads, told = _roads_seen(after, event, minute, here)
@@ -275,7 +270,6 @@ def _seen_one(before: Mapping[str, Any], after: Mapping[str, Any], event: Mappin
 def seen(before: Mapping[str, Any], after: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
     """What the hero sees of the events about them at the end of a turn, and the line for what is new of it."""
     from app.apps.rpg.rules.nature.news import heard
-    from app.apps.rpg.rules.weather import hero_place, now
 
     changes: list[StateChange] = []
     lines: list[str] = []
@@ -321,8 +315,6 @@ def _ago(simulation: Mapping[str, Any], held: Belief, minute: int, since: int | 
 
 def about(simulation: Mapping[str, Any]) -> list[str]:
     """What the hero knows of the events in the region they are in, a sentence each, with the age of what they know."""
-    from app.apps.rpg.rules.weather import hero_place, now, region_of
-
     here, minute = hero_place(simulation), now(simulation)
     region = region_of(simulation, here)
     lines = []

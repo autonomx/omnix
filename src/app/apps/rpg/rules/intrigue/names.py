@@ -9,9 +9,12 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import intrigue_book as B
 from app.apps.rpg.foundation.state.changes import GuiseLooked, StateChange, TakenFor
-from app.apps.rpg.rules.dialogue.names import tells_who_they_are
+from app.apps.rpg.rules.crime.law import world_of
+from app.apps.rpg.rules.dialogue.names import knows_hero_name, tells_who_they_are
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.looks import Looked, believers, look, written
+from app.apps.rpg.rules.intrigue.seen_as import coat_known, knows_whom, seen_as
+from app.apps.rpg.rules.people_memory import today
 
 ENOUGH = "You have gone by enough names in this coat."
 ENOUGH_FACE = "You have gone by enough names here."
@@ -54,7 +57,6 @@ def a_name(simulation: Mapping[str, Any], said: str, proposed: str, true_name: s
 def _somebody_known(simulation: Mapping[str, Any], name: str, listener: str) -> bool:
     """Whether the name is that of a person of this world whom ``listener`` knows: somebody of their settlement, of
     their group, their kin, or the listener themself."""
-    from app.apps.rpg.rules.crime.law import world_of
     from app.apps.rpg.foundation.state.kin import kin_of
 
     world = world_of(simulation)
@@ -80,7 +82,6 @@ def introduces(said: str) -> bool:
 def hearers(simulation: Mapping[str, Any], spoken_to: str) -> list[str]:
     """Who hears a name given here: whoever is present and awake, those spoken to first. The party's own know it."""
     from app.apps.rpg.rules.crime.notice import present
-    from app.apps.rpg.rules.intrigue.seen_as import knows_whom
 
     found = present(simulation).awake
     return list(dict.fromkeys([*([spoken_to] if spoken_to and not knows_whom(simulation, spoken_to) else []),
@@ -116,9 +117,6 @@ def give(simulation: Mapping[str, Any], spoken_to: str, said: str, proposed: str
 def owned_up(simulation: Mapping[str, Any], spoken_to: str) -> list[StateChange]:
     """The hero says who they are: whoever hears it and took them for somebody else knows, and nobody is told twice. One
     who had grown wary since learns whom they had believed before."""
-    from app.apps.rpg.rules.intrigue.seen_as import seen_as
-    from app.apps.rpg.rules.people_memory import today
-
     if not S.part_of(simulation):
         return []
     out: list[StateChange] = []
@@ -140,8 +138,6 @@ def owned_up(simulation: Mapping[str, Any], spoken_to: str) -> list[StateChange]
 def _believed_before(simulation: Mapping[str, Any], npc_id: str) -> str | None:
     """The name ("" for a coat's) under which somebody who no longer believes the hero remembers them as they go now;
     ``None`` where there is nothing to find out."""
-    from app.apps.rpg.rules.dialogue.names import knows_hero_name
-    from app.apps.rpg.rules.intrigue.seen_as import coat_known
     from app.apps.rpg.rules.people_memory import memories_kept
 
     look = S.look_now(simulation)
@@ -161,8 +157,6 @@ def _believed_before(simulation: Mapping[str, Any], npc_id: str) -> str | None:
 def in_use(simulation: Mapping[str, Any], npc_id: str = "") -> str:
     """The name the hero goes by now, for the sheet and the status row: the one ``npc_id`` was given, else the last
     used with the look worn, or with a bare face in this settlement."""
-    from app.apps.rpg.rules.intrigue.seen_as import seen_as
-
     if npc_id:
         return seen_as(simulation, npc_id).name
     used = S.names_of(simulation, S.look_now(simulation), S.here(simulation))

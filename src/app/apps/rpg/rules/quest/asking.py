@@ -19,6 +19,8 @@ from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules.quest import layers as L
 from app.apps.rpg.rules.quest.deeper import kept_short
 from app.apps.rpg.rules.quest.layer_steps import clue_fact
+from app.apps.rpg.rules.quest.minding import aside, heard, wary
+from app.apps.rpg.rules.quest.settling import take_up
 
 ASK, THEORY, LOOSE = "ask", "theory", "loose"
 EARLY = "early"  # what a person says of it before anybody has asked the question: a fact like any other
@@ -104,8 +106,6 @@ def clue_facts(simulation: Mapping[str, Any], npc_id: str,
                opening: frozenset[tuple[str, str]] = frozenset()) -> list[dict[str, Any]]:
     """What ``npc_id`` knows of the hero's deep quests: each clue of a question asked (``opening``: those this very
     line asks for the first time), and of one not asked yet only what they would say early."""
-    from app.apps.rpg.rules.quest.minding import wary
-
     found: list[dict[str, Any]] = []
     warned = wary(simulation, npc_id)
     for quest in L.quests(simulation):
@@ -146,9 +146,6 @@ def topics(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
 
 def asked(simulation: Mapping[str, Any], npc_id: str, about: frozenset[str]) -> Asked:
     """What a line's topics ask of ``npc_id`` about the hero's deep quests."""
-    from app.apps.rpg.rules.quest.minding import aside, heard, wary
-    from app.apps.rpg.rules.quest.settling import take_up
-
     layers: set[tuple[str, str]] = set()
     opening: set[tuple[str, str]] = set()
     changes: list[StateChange] = []

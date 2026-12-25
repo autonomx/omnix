@@ -15,6 +15,8 @@ from collections.abc import Callable, Iterable, Mapping
 from typing import Any, Literal, get_args
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.rules.creature_kinds import kind_of, written_level
+from app.apps.rpg.rules.ranks import RANK_TABLE, one_named
 
 LootType = Literal["coin", "trophy", "material", "provisions", "gear", "consumable", "signature"]
 LOOT_TYPES: tuple[str, ...] = get_args(LootType)
@@ -58,9 +60,6 @@ def parts_of(kind: str) -> tuple[tuple[str, str], ...]:
 def drop_definitions(definition_id: str, definition: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     """The drop definitions of one creature (section 11): each of its kind's parts, and its first part's fine and
     flawless grades; named by the creature and the part ("Wolf Pelt"), valued from its written level."""
-    from app.apps.rpg.rules.creature_kinds import kind_of, written_level
-    from app.apps.rpg.rules.ranks import one_named
-
     name = one_named(_s(definition.get("name")) or definition_id)  # one of them fell: "Glass Wasp Gears"
     parts = parts_of(kind_of(definition))
     level = written_level(definition)
@@ -103,9 +102,6 @@ def dropped(definition_id: str, definition: Mapping[str, Any], rank: str, roll: 
     not given) and its rank; ``roll(key)`` is a seeded number in (0, 1], and a drop
     falls when it is at most its chance (an author's drop keyed by its place in the list, as before). Returns
     ``[(item id, quantity)]`` and copper."""
-    from app.apps.rpg.rules.creature_kinds import kind_of, written_level
-    from app.apps.rpg.rules.ranks import RANK_TABLE
-
     items: list[tuple[str, int]] = []
     for index, drop in enumerate(definition.get("loot") or ()):
         drop = _d(drop)

@@ -18,21 +18,19 @@ from __future__ import annotations
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state.proposals import Folded
+from app.apps.rpg.rules.broker_ladder import member_at
+from app.apps.rpg.rules.consequences import quest_open
+from app.apps.rpg.rules.direction import allows, counted
 from app.apps.rpg.rules.interactions.gear_items import definition_id_of, made_once, make, unmade
 from app.apps.rpg.foundation.state.changes import (
-    CheckResolved,
-    CombatAdvanced,
-    DialogueExchanged,
-    ItemRemoved,
-    PersonDelivered,
-    QuestProgressed,
-    QuestStatusChanged,
-    QuestStepCompleted,
-    RegardChanged,
-    StateChange,
+    CheckResolved, CombatAdvanced, DialogueExchanged, ItemRemoved, PersonDelivered, QuestOffered,
+    QuestProgressed, QuestStatusChanged, QuestStepCompleted, RegardChanged, StateChange,
 )
 from app.apps.rpg.rules import later, routines
 from app.apps.rpg.rules import conduct_marks
+from app.apps.rpg.rules.intrigue.captives import was_freed
+from app.apps.rpg.rules.intrigue.quests import spoken_to_as, stays, too_late, won_t_come
 from app.apps.rpg.rules.quest import director, story
 from app.apps.rpg.rules.quest.marks import way_marks, way_row
 from app.apps.rpg.foundation.state import access as _sections
@@ -154,11 +152,9 @@ def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied:
                    and (not (about or gated) or change.step == address)
                    for change in applied)
     if condition.get("guise"):  # said to them while they took the hero for one of these (stealth-and-intrigue.md, 7)
-        from app.apps.rpg.rules.intrigue.quests import spoken_to_as
 
         return spoken_to_as(simulation, applied, _s(condition["guise"]), _s(condition.get("target")), whom)
     if condition.get("freed"):  # one of the world's captives, got out alive (section 15)
-        from app.apps.rpg.rules.intrigue.captives import was_freed
 
         return was_freed(simulation, _s(condition["freed"]))
     if condition.get("hold"):  # ``count``: so many of it at least (a hauled load, world-economy.md 13)
@@ -194,7 +190,6 @@ def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied:
                    and (not _s(condition.get("job")) or getattr(change, "job_id", "") == _s(condition["job"]))
                    for change in applied)
     if condition.get("member"):  # a member of a broker, at a grade or above (guilds-and-fixers.md, 14)
-        from app.apps.rpg.rules.broker_ladder import member_at
 
         return member_at(simulation, _s(condition["member"]), _s(condition.get("grade")))
     if condition.get("ambush"):  # a patrol of an occupied place's garrison, beaten for this quest (politics.md, 14)
@@ -257,7 +252,6 @@ def quest_progress(simulation: Mapping[str, Any], applied: Sequence[StateChange]
     them) or failed, and how to say it. ``whom``: whom each person took the hero for; a way whose person would come
     with the hero isn't taken while they think the hero somebody else (stealth-and-intrigue.md, 7)."""
     from app.apps.rpg.rules.intrigue.as_seen import has_dealt
-    from app.apps.rpg.rules.intrigue.quests import stays, too_late, won_t_come
 
     changes: list[StateChange] = []
     lines: list[str] = []
@@ -494,10 +488,7 @@ def _failed(quest: Mapping[str, Any], steps: Sequence[Mapping[str, Any]], now: i
 def fold_quest_offer(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A quest the game master offers (EV-0): one of the world's, not in the log yet, open to the hero by its facts;
     offered by its giver (or the world), within the day's limit."""
-    from app.apps.rpg.foundation.state.changes import QuestOffered
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
-    from app.apps.rpg.rules.consequences import quest_open
-    from app.apps.rpg.rules.direction import allows, counted
+    from app.apps.rpg.foundation.state.proposals import refused
 
     simulation = _d(_sections.simulation_state_of(document))
     quest_id = _s(payload.get("quest_id"))

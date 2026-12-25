@@ -17,6 +17,9 @@ from app.apps.rpg.foundation.state import character_book as B
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import CharacterChanged
 from app.apps.rpg.rules.dialogue import profiles as P
+from app.apps.rpg.rules.homes import moved_to
+from app.apps.rpg.rules.undertakings.bent import bent_of, on_bent
+from app.apps.rpg.rules.word import travel as T
 
 
 @dataclass(frozen=True)
@@ -57,8 +60,6 @@ def has_no_profile(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 def person(simulation: Mapping[str, Any], npc_id: str) -> P.Profile:
     """Them as they are now, whether by a profile or by their bent alone."""
-    from app.apps.rpg.rules.undertakings.bent import bent_of, on_bent
-
     if P.has_profile(simulation, npc_id) or npc_id in on_bent(simulation):
         return P.profile_of(simulation, npc_id)
     bent = bent_of(simulation, npc_id)
@@ -82,9 +83,6 @@ def offered(profile: P.Profile, moves: Sequence[Move]) -> list[Move]:
 
 def settlement_of(simulation: Mapping[str, Any], npc_id: str) -> str:
     """Where they live: the settlement they moved to, else their home's; '' for someone with none."""
-    from app.apps.rpg.rules.homes import moved_to
-    from app.apps.rpg.rules.word import travel as T
-
     world = T.world_of(simulation)
     row = _d(_d(world.get("npcs")).get(npc_id))
     home = _s(row.get("home_id") or row.get("home") or row.get("location_id"))

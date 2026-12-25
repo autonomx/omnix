@@ -14,11 +14,20 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.animal_book import STAYING, WAITING, WITH
 from app.apps.rpg.foundation.state.changes import AnimalChanged, AnimalJoined, AnimalLeft, StateChange
+from app.apps.rpg.rules import ecology
+from app.apps.rpg.rules.creature_kinds import numbers_at, written_level
+from app.apps.rpg.rules.ecology import hero_level
+from app.apps.rpg.rules.economy.staples import settlements
+from app.apps.rpg.rules.health.supplies import BANDAGE
+from app.apps.rpg.rules.health.treat import carried, spent_item
 from app.apps.rpg.rules.nature import animal_food as food, land
 from app.apps.rpg.rules.nature.course import DAY, events_of, taken_at
 from app.apps.rpg.foundation.state.reads import clock as _minute
 from app.apps.rpg.foundation.state.reads import hero_place_kept as _here
+from app.apps.rpg.rules.nature.driven import roads_away
+from app.apps.rpg.rules.nature.winning import day_over
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.rules.wording import in_sentence
 
 TRUST = {"won": 40, "bought": 25}  # what it begins with (Q-1034)
 FED, UNFED, CARED, LEFT, BACK_HURT = 3, 10, 4, 3, 10  # trust won and lost
@@ -45,8 +54,6 @@ def animal(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def definition(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules import ecology
-
     return _d(ecology.definitions(simulation).get(_s(row.get("creature"))))
 
 
@@ -64,9 +71,6 @@ def sentence(simulation: Mapping[str, Any], row: Mapping[str, Any], rest: str) -
 def first_row(simulation: Mapping[str, Any], kind: Mapping[str, Any], *, trust: str, day: int) -> AnimalJoined:
     """An animal new to the hero, whole and fed for the day: its level its definition's or the hero's, whichever is
     lower. One that can't come in where they are waits outside."""
-    from app.apps.rpg.rules.creature_kinds import numbers_at, written_level
-    from app.apps.rpg.rules.ecology import hero_level
-
     creature, here = _s(kind.get("definition_id")), _here(simulation)
     level = min(written_level(kind), hero_level(simulation))
     health = int(numbers_at(kind, level)["max_hp"])
@@ -119,8 +123,6 @@ def fights(simulation: Mapping[str, Any]) -> bool:
 
 
 def place_name(simulation: Mapping[str, Any], place: str) -> str:
-    from app.apps.rpg.rules.wording import in_sentence
-
     return in_sentence(_s(_d(land.places(simulation).get(place)).get("name"))) or "that place"
 
 
@@ -137,9 +139,6 @@ def admits(simulation: Mapping[str, Any], place: str, kind: Mapping[str, Any]) -
 def _outside(simulation: Mapping[str, Any], here: str, last: str, kind: Mapping[str, Any]) -> str:
     """Where it waits while the hero is in a place it can't enter: a settlement's own place, else where it was last, or
     the nearest place it can be when the hero has come far since."""
-    from app.apps.rpg.rules.economy.staples import settlements
-    from app.apps.rpg.rules.nature.driven import roads_away
-
     town = land.settlement(simulation, here)
     if town:
         return settlements(_d(_sections.world_model_of(simulation))).get(town, here)
@@ -150,8 +149,6 @@ def _outside(simulation: Mapping[str, Any], here: str, last: str, kind: Mapping[
 
 def _nearest(simulation: Mapping[str, Any], place: str, kind: Mapping[str, Any], but: Collection[str] = ()) -> str:
     """The nearest place by road that it can be at, "" for none."""
-    from app.apps.rpg.rules.nature.driven import roads_away
-
     near = {one: roads for one, roads in roads_away(simulation, place).items()
             if one not in but and admits(simulation, one, kind)}
     return min(near, key=lambda one: (near[one], one)) if near else ""
@@ -224,8 +221,6 @@ def day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None = None
         ) -> tuple[list[StateChange], list[str]]:
     """The night between two days (``day`` begins): the end of an attempt's week, and of the hero's animal its food, its
     mending and its trust. ``hero_at`` "": the hero is on the road."""
-    from app.apps.rpg.rules.nature.winning import day_over
-
     changes, lines = day_over(simulation, day)
     row = animal(simulation)
     if not row:
@@ -349,9 +344,6 @@ def _name(simulation: Mapping[str, Any], row: Mapping[str, Any], name: str) -> D
 
 def _care(simulation: Mapping[str, Any], row: Mapping[str, Any], today: int) -> Done:
     """Half an hour with it, once a day: trust, a tenth of its health, and a tenth more with a dressing where it needs one."""
-    from app.apps.rpg.rules.health.supplies import BANDAGE
-    from app.apps.rpg.rules.health.treat import spent_item, carried
-
     if int(row.get("cared_day") or 0) >= today:
         return _no(f"You have seen to {called(simulation, row)} today already.")
     most, health = int(row.get("max_hp") or 1), int(row.get("hp") or 0)

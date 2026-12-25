@@ -20,8 +20,13 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import ActCommitted, FactSet, StateChange, TrailChanged, WardOpened
-from app.apps.rpg.rules.powers import contract, trail
-from app.apps.rpg.rules.routines import clock, hero_location
+from app.apps.rpg.rules.consequences import world_facts
+from app.apps.rpg.rules.crime import law, notice, places
+from app.apps.rpg.rules.crime.notice import next_step_minute
+from app.apps.rpg.rules.intrigue import tie
+from app.apps.rpg.rules.powers import contract, risk, trail
+from app.apps.rpg.rules.powers.things import is_it
+from app.apps.rpg.rules.routines import clock, hero_location, present_now
 from app.apps.rpg.foundation.state.reads import world_of as _world
 
 BARS, SEES, HOLDS = JOBS = ("bars", "sees", "holds")
@@ -78,8 +83,6 @@ def _kept(simulation: Mapping[str, Any], ward: Ward) -> dict[str, Any]:
 
 def known(simulation: Mapping[str, Any], ward: Ward) -> bool:
     """Whether the hero knows what it holds, from it or by another way."""
-    from app.apps.rpg.rules.consequences import world_facts
-
     return bool(ward.fact) and world_facts(simulation).get(ward.fact, {}).get("known") is True
 
 
@@ -103,8 +106,6 @@ def _is_person(simulation: Mapping[str, Any], owner: str) -> bool:
 
 def until(simulation: Mapping[str, Any], ward: Ward) -> int:
     """How long it stays open if it gives way now."""
-    from app.apps.rpg.rules.crime.notice import next_step_minute
-
     now = clock(simulation)
     return next_step_minute(simulation, ward.owner, now) if _is_person(simulation, ward.owner) else now + OPEN_MINUTES
 
@@ -126,9 +127,7 @@ def _upper(text: str) -> str:
 # -- barring a way in -------------------------------------------------------------------------------------------------------
 
 def _passes(simulation: Mapping[str, Any], ward: Ward, minute: int | None) -> bool:
-    from app.apps.rpg.rules.crime import places
     from app.apps.rpg.rules.interactions.items import inventory_items
-    from app.apps.rpg.rules.powers.things import is_it
 
     return bool(is_open(simulation, ward, minute) or places.key_for(simulation, ward.ward_id)
                 or ward.key and any(is_it(_d(item), ward.key) for item in inventory_items(simulation))
@@ -200,9 +199,6 @@ def near(simulation: Mapping[str, Any], target: str) -> bool:
 
 def who_is_there(simulation: Mapping[str, Any], ward: Ward) -> Any:
     """Those who could notice a power worked against a ward now: whoever is here, its owner as its victim if they are."""
-    from app.apps.rpg.rules.crime import notice
-    from app.apps.rpg.rules.routines import present_now
-
     return notice.present(simulation, ward.owner if ward.owner in present_now(simulation)[1] else "")
 
 
@@ -211,9 +207,7 @@ def act_against(simulation: Mapping[str, Any], ward: Ward, power: contract.Power
     """The ``break_in`` a power worked against a ward is, whether it gave or not, with what those there make of it (the
     crime rules' ``Stolen``): one done in the open they all see, a quiet one as at a success, one that failed as a
     failure. ``who``: those there to notice, now by default."""
-    from app.apps.rpg.rules.crime import law
     from app.apps.rpg.rules.crime import steal as S
-    from app.apps.rpg.rules.powers import risk
 
     noticed = "failure" if band == "failure" or risk.seen_by_all(simulation, power) else "success"
     return S.committed(simulation, who or who_is_there(simulation, ward), kind="break_in", act_id=S.act_id_for(turn_key, 0),
@@ -224,8 +218,6 @@ def act_against(simulation: Mapping[str, Any], ward: Ward, power: contract.Power
 def told_owner(simulation: Mapping[str, Any], ward: Ward, so_far: Sequence[StateChange]) -> tuple[list[StateChange], list[str]]:
     """The owner told by the ward itself of what failed on it: the watch has the act where there is a law. A ward sees
     who works against it, whatever they wear."""
-    from app.apps.rpg.rules.intrigue import tie
-
     act = next((change for change in so_far if isinstance(change, ActCommitted)), None)
     told = (tie.at_once(simulation, act.model_dump(), how="named", pending=so_far) if act is not None and act.law_id
             else owner_learns(simulation, "player", ward.owner))
@@ -273,8 +265,6 @@ def saw_powers(simulation: Mapping[str, Any], uses: Iterable[trail.Use], so_far:
 def reports(simulation: Mapping[str, Any], acts: Sequence[ActCommitted]) -> tuple[list[StateChange], list[str]]:
     """The offences a turn left in places with a ward that sees, told of on the spot, from the campaign after them: the
     watch has each, known and with its doer, where there is a law; else the ward's owner knows, and nothing follows."""
-    from app.apps.rpg.rules.intrigue import tie
-
     changes: list[StateChange] = []
     lines: list[str] = []
     for act in acts:
@@ -313,8 +303,6 @@ def told_by(simulation: Mapping[str, Any], speaker_id: str, asked: Iterable[str]
 
 def written_in(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> list[Ward]:
     """The records a carried thing is a copy of, of those the hero doesn't know."""
-    from app.apps.rpg.rules.powers.things import is_it
-
     return [ward for ward in _all(simulation) if ward.job == HOLDS and ward.copy and is_it(item, ward.copy)
             and not known(simulation, ward)]
 

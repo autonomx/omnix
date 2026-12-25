@@ -10,6 +10,10 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.state import places_book as B
+from app.apps.rpg.foundation.state.access import place_works_of
+from app.apps.rpg.rules.places.condition import MARKS
+from app.apps.rpg.rules.places.known import known_condition
 from app.apps.rpg.world.map_contracts import MapDefinition, MapMarker
 from app.apps.rpg.world.map_interior_assembler import RUIN, InteriorPlan, PlannedPiece, RoomPlan, role_plan
 from app.apps.rpg.foundation.state.place_condition import any_hurt, building_of, condition_of
@@ -22,8 +26,6 @@ _RUBBLE = (PlannedPiece("rubble", "Rubble", 2, 1, "free"), PlannedPiece("rubble"
 
 def drawn_condition(simulation: Mapping[str, Any], place_id: str, here: str) -> str:
     """How a place is shown: as the hero knows it, and as it is where they are."""
-    from app.apps.rpg.rules.places.known import known_condition
-
     if here and place_id in (here, building_of(simulation, here)):
         return condition_of(simulation, place_id)
     return known_condition(simulation, place_id)
@@ -31,9 +33,6 @@ def drawn_condition(simulation: Mapping[str, Any], place_id: str, here: str) -> 
 
 def drawn_ruins(simulation: Mapping[str, Any], here: str) -> frozenset[str]:
     """The places whose inside is drawn as a ruin."""
-    from app.apps.rpg.foundation.state import places_book as B
-    from app.apps.rpg.foundation.state.access import place_works_of
-
     book = place_works_of(simulation)
     if not book:
         return frozenset()
@@ -51,8 +50,6 @@ def ruin_plan(role: str) -> InteriorPlan:
 def condition_markers(definition: MapDefinition, simulation: Mapping[str, Any], visible: set[str], here: str = ""
                       ) -> tuple[MapMarker, ...]:
     """A mark on each place of a town's or a region's map that isn't sound, in the words of its condition."""
-    from app.apps.rpg.rules.places.condition import MARKS
-
     if definition.level == "interior" or not (any_hurt(simulation) or _known_any(simulation)):
         return ()
     out = []
@@ -67,9 +64,6 @@ def condition_markers(definition: MapDefinition, simulation: Mapping[str, Any], 
 
 
 def _known_any(simulation: Mapping[str, Any]) -> bool:
-    from app.apps.rpg.foundation.state import places_book as B
-    from app.apps.rpg.foundation.state.access import place_works_of
-
     return bool(B.rows(place_works_of(simulation), B.HERO_KNOWS))
 
 
@@ -97,8 +91,6 @@ def town_markers(definition: MapDefinition, simulation: Mapping[str, Any], visib
                  ) -> tuple[MapMarker, ...]:
     """A town's marks, one for each place: its condition when it can't be used; its padlock, with "damaged" added to
     its words when it is that; else that it is damaged."""
-    from app.apps.rpg.rules.places.condition import MARKS
-
     damaged = MARKS["damaged"]
     hurt = {marker.object_id: marker for marker in condition_markers(definition, simulation, visible, here)}
     out = []

@@ -21,11 +21,14 @@ from functools import partial
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, arc_book as threads
 from app.apps.rpg.foundation.state.changes import FactEffectsAdded, InventionAdded, LayerAdded, SpotAdded, StateChange
+from app.apps.rpg.foundation.state.kinship import born_of, today
 from app.apps.rpg.foundation.state.quest_layers import MOST_LAYERS
 
 from app.apps.rpg.rules import story_moves as moves
+from app.apps.rpg.rules.budgets import budget
+from app.apps.rpg.rules.direction import needed_by
 from app.apps.rpg.rules.quest import layers as L
 from app.apps.rpg.rules.quest import record as _record
 from app.apps.rpg.rules import spots as _spots
@@ -33,6 +36,7 @@ from app.apps.rpg.rules.quest.layer_checks import Known, layer_problems
 from app.apps.rpg.rules.quest.story_package import (
     _CHECK_NAMED, STANDING_MOST, Limits, checked_entries, Package, Refused, text_of, texts_of, story_fact,
 )
+from app.apps.rpg.rules.secrets import meaning_overlap, meaning_words, names_a_secret, secrets_held
 
 NEW_PEOPLE, NEW_PLACES = 2, 1  # what a layer may bring
 QUEST_PEOPLE, QUEST_PLACES = 5, 2  # what a whole quest may
@@ -65,8 +69,6 @@ def _slug(value: Any, what: str) -> str:
 
 def allowed_secrets(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> list[str]:
     """The world's secrets an author let this quest's deeper layers use: those of whoever ``may_use`` names (Q-836)."""
-    from app.apps.rpg.rules.secrets import secrets_held
-
     world = _record.world_of(simulation)
     return [secret for entry_id in map(_s, _l(quest.get("may_use"))) for family in ("npcs", "locations", "groups")
             for secret in secrets_held([_d(_d(world.get(family)).get(entry_id))])]
@@ -164,9 +166,6 @@ def _kept(work: _Work, texts: Sequence[str], keeper: str) -> None:
 
 def _untold(work: _Work, texts: Sequence[str]) -> None:
     """Refuse a text that tells what nobody may be told: a secret, a thread's hidden force, its hidden aims."""
-    from app.apps.rpg.foundation.state import arc_book as threads
-    from app.apps.rpg.rules.secrets import names_a_secret
-
     others = {**_d(_sections.quest_state_of(work.simulation)),
               "quests": [row for row in L.quests(work.simulation) if L.quest_id_of(row) != L.quest_id_of(work.quest)]}
     allowed = set(allowed_secrets(work.simulation, work.quest))
@@ -186,8 +185,6 @@ def _untold(work: _Work, texts: Sequence[str]) -> None:
 
 def _new_lines(work: _Work, rows: Any) -> list[dict[str, Any]]:
     """What the draft adds about the people there already, one line each, held to their records."""
-    from app.apps.rpg.foundation.state.kinship import born_of, today
-
     package, out = work.package, []
     for row in map(_d, _l(rows)):
         about, line, kind = package.ref(row.get("about"), "person"), text_of(row.get("line"), 300), _s(row.get("kind"))
@@ -287,8 +284,6 @@ def _spot(work: _Work, value: Any) -> tuple[str, str]:
 
 
 def _price(work: _Work, silver: Any) -> dict[str, int]:
-    from app.apps.rpg.rules.budgets import budget
-
     level = max(1, int(_d(_sections.player_state_of(work.simulation)).get("level") or 1))
     most = max(1, budget(work.simulation, level).quest_reward.copper.high // 10)
     if not isinstance(silver, int) or isinstance(silver, bool) or not 0 < silver <= most:
@@ -339,8 +334,6 @@ def _known_clue(work: _Work, clue_id: str, row: Mapping[str, Any]) -> dict[str, 
 
 
 def _retold(work: _Work, line: str) -> None:
-    from app.apps.rpg.rules.secrets import meaning_overlap, meaning_words
-
     for fact_id, row in work.known.items():
         if len(meaning_words(_s(row.get("text")))) >= 4 and meaning_overlap(_s(row.get("text")), line) >= SAME_WORDS:
             raise Refused(f"the hero knows this already ({fact_id}): name it as known, or write something new")
@@ -597,7 +590,6 @@ def check(document: Mapping[str, Any], quest: Mapping[str, Any], draft: Mapping[
     rests_on = _rests_on(work, draft.get("rests_on"), again=draft.get("offered") is not None)
     clues = _read_clues(work, draft.get("clues"))
     endings, follows = _endings(work, draft.get("endings"))
-    from app.apps.rpg.rules.direction import needed_by
 
     if why := moves.of_package(work.simulation, "written", moves.moved_by(effects=follows), needed=needed_by(work.quest)):
         raise Refused(why)
@@ -631,8 +623,6 @@ def check(document: Mapping[str, Any], quest: Mapping[str, Any], draft: Mapping[
 
 
 def _early(texts: Sequence[str], truth: Sequence[str]) -> None:
-    from app.apps.rpg.rules.secrets import names_a_secret
-
     whole = [text for text in truth if len(text.split()) > 3]
     if told := next((text for text in texts if text and names_a_secret(text, whole)), ""):
         raise Refused(f"this is read before the answer is known, and tells it: {told!r}")

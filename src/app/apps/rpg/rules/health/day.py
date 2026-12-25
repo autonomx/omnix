@@ -24,11 +24,13 @@ from app.apps.rpg.rules.health import course as C
 from app.apps.rpg.rules.health import injuries as I
 from app.apps.rpg.rules.health import outbreaks, words
 from app.apps.rpg.rules import illness_kits as kits
-from app.apps.rpg.rules.health.effects import HERO, rows_of
+from app.apps.rpg.rules.health.effects import HERO, abed, rows_of
 from app.apps.rpg.rules.illness_kits import DAY
 from app.apps.rpg.foundation.state.settlements import settlement_here, settlement_of
 from app.apps.rpg.foundation.state.reads import campaign_ended, is_hardcore
 from app.apps.rpg.foundation.state.party_book import active_members, all_members, ORDERS
+from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.rules.settings import companions_can_die, party_size as limit
 
 DIED_OF_ILLNESS = "illness"  # the campaign's end, when a Hardcore hero dies of one
 
@@ -72,8 +74,6 @@ def _bodies(simulation: Mapping[str, Any]) -> list[_Body]:
 def can_die(simulation: Mapping[str, Any], actor_id: str) -> bool:
     """Whether an illness may kill them (Q-489): a Hardcore hero, or a companion where companions can die; never with
     Sickness off."""
-    from app.apps.rpg.rules.settings import companions_can_die
-
     if I.strength(simulation) <= 0:
         return False
     if actor_id == HERO:
@@ -224,8 +224,6 @@ def _stops_for(simulation: Mapping[str, Any], body: _Body) -> bool:
 
 def _settlement(simulation: Mapping[str, Any], body: _Body) -> str:
     """The settlement a member is in: where they wait, else where the hero is."""
-    from app.apps.rpg.rules.routines import hero_location
-
     world = _d(_sections.world_model_of(simulation))
     return settlement_of(world, body.waits_at if body.waiting else hero_location(simulation))
 
@@ -234,8 +232,6 @@ def _world(simulation: Mapping[str, Any], before: int, after: int, arrived: int 
                                                                                                   list[StateChange]]:
     """The world's own part of a segment: a town whose people have come recounted, whose illness is over well again,
     and what an ill hero brings to the town they arrive in; and the simulation with it."""
-    from app.apps.rpg.rules.routines import hero_location
-
     changes = outbreaks.recount(simulation, now=before)
     seen = outbreaks.after(simulation, changes)
     if arrived is not None:
@@ -355,10 +351,6 @@ def tell(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
 
 
 def _made_to_wait(simulation: Mapping[str, Any], now: int) -> tuple[list[StateChange], list[str]]:
-    from app.apps.rpg.rules.health.effects import abed
-    from app.apps.rpg.rules.settings import party_size as limit
-    from app.apps.rpg.rules.routines import hero_location
-
     if _d(_sections.combat_state_of(simulation)).get("active") is True or not settlement_here(simulation):
         return [], []
     active = active_members(simulation)

@@ -14,6 +14,8 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules import broker_ladder as L
 from app.apps.rpg.rules import broker_world as W
+from app.apps.rpg.rules.brokers.opportunities import creature_level
+from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
 
 MOST_DISCOUNT = 20
 
@@ -68,8 +70,6 @@ def intel(simulation: Mapping[str, Any], row: Mapping[str, Any], opportunity: Ma
     creatures it means, how many and how strong."""
     if not held(simulation, row, "intel"):
         return ""
-    from app.apps.rpg.rules.brokers.opportunities import creature_level
-    from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
 
     told = []
     for creature_id, count in _creatures(opportunity, row):

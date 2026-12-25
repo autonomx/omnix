@@ -12,7 +12,21 @@ from typing import Any
 
 from app.apps.rpg.foundation.performance_trace import rpg_pipeline_span
 from app.apps.rpg.foundation.safe_values import safe_dict
+from app.apps.rpg.narration.narrative_delivery import prepare_canonical_result_delivery
+from app.apps.rpg.narration.narrative_engine import DeliveryMode
+from app.apps.rpg.narration.narrative_engine.consumer_publish import (
+    attach_canonical_consumer_bundle, patch_session_canonical_projection,
+)
+from app.apps.rpg.narration.narrative_engine.production_path import (
+    NarrativeProductionPathError, enforce_production_narrative_result,
+)
+from app.apps.rpg.narration.narrative_engine.shadow import attach_shadow_report
+from app.apps.rpg.narration.narrative_replay import (
+    CanonicalNarrativeReplayError, hydrate_canonical_narrative_replay,
+)
 from app.apps.rpg.session.first_telling import FirstTelling, noting_first_telling
+from app.apps.rpg.session.narration_takes import with_chosen_words
+from app.apps.rpg.session.turn_presenter import TurnPresentationInvariantError, present_authoritative_turn
 
 
 class NarrationRefused(RuntimeError):
@@ -40,11 +54,6 @@ def narrate_committed_turn(result: dict[str, Any], *, session_id: str, command: 
     attached, production checks passed and the shadow report attached. A resubmitted turn that shows another take of
     its narration is then answered with that take's words."""
     with rpg_pipeline_span("turn.narrative_replay_hydration") as span:
-        from app.apps.rpg.narration.narrative_replay import (
-            CanonicalNarrativeReplayError,
-            hydrate_canonical_narrative_replay,
-        )
-
         try:
             result = hydrate_canonical_narrative_replay(result, campaign_id=session_id)
         except CanonicalNarrativeReplayError as exc:
@@ -59,8 +68,6 @@ def narrate_committed_turn(result: dict[str, Any], *, session_id: str, command: 
         span["response_id"] = replay.get("response_id")
 
     with rpg_pipeline_span("turn.narrative_present") as span:
-        from app.apps.rpg.session.turn_presenter import TurnPresentationInvariantError, present_authoritative_turn
-
         try:
             result = present_authoritative_turn(result, session_id=session_id, player_input=command)
         except TurnPresentationInvariantError as exc:
@@ -76,8 +83,6 @@ def narrate_committed_turn(result: dict[str, Any], *, session_id: str, command: 
         span["request_count"] = result.get("turn_presentation_request_count")
 
     with rpg_pipeline_span("turn.narrative_delivery_prepare") as span:
-        from app.apps.rpg.narration.narrative_delivery import prepare_canonical_result_delivery
-
         result = prepare_canonical_result_delivery(result, delivery_mode)
         delivery_state = safe_dict(result.get("narrative_delivery_state"))
         span["mode"] = delivery_mode.value
@@ -87,8 +92,6 @@ def narrate_committed_turn(result: dict[str, Any], *, session_id: str, command: 
         span["next_index"] = delivery_state.get("next_index")
 
     with rpg_pipeline_span("turn.narrative_consumer_projection") as span:
-        from app.apps.rpg.narration.narrative_engine.consumer_publish import attach_canonical_consumer_bundle
-
         result = attach_canonical_consumer_bundle(result)
         bundle = safe_dict(result.get("narrative_projections"))
         publisher = safe_dict(result.get("narrative_publisher_telemetry"))
@@ -101,11 +104,6 @@ def narrate_committed_turn(result: dict[str, Any], *, session_id: str, command: 
         span["zero_alternate_publishers"] = publisher.get("zero_alternate_publishers")
 
     with rpg_pipeline_span("turn.narrative_production_certification") as span:
-        from app.apps.rpg.narration.narrative_engine.production_path import (
-            NarrativeProductionPathError,
-            enforce_production_narrative_result,
-        )
-
         try:
             result = enforce_production_narrative_result(result)
         except NarrativeProductionPathError as exc:
@@ -120,16 +118,12 @@ def narrate_committed_turn(result: dict[str, Any], *, session_id: str, command: 
         span["legacy_ownership_retired"] = result.get("legacy_presentation_ownership_retired") is True
 
     with rpg_pipeline_span("turn.narrative_shadow") as span:
-        from app.apps.rpg.narration.narrative_engine.shadow import attach_shadow_report
-
         result = attach_shadow_report(result, session_id=session_id, player_input=command)
         shadow = safe_dict(result.get("narrative_engine_shadow"))
         span["selected"] = shadow.get("selected") is True
         span["ok"] = shadow.get("ok") is True
         span["latency_ms"] = shadow.get("latency_ms")
         span["beat_count"] = len(shadow.get("beat_purposes") or [])
-
-    from app.apps.rpg.session.narration_takes import with_chosen_words
 
     return with_chosen_words(result, session_id=session_id)
 
@@ -140,8 +134,6 @@ def narrate_turn_after_commit(result: dict[str, Any], *, session_id: str, comman
     The caller holds the scopes: the campaign is never saved here (roadmap §4.1 step 10), so a session save the
     narration's grounding asks for must be staged (``rpg_session_save_policy(defer=True)``).
     """
-    from app.apps.rpg.narration.narrative_engine import DeliveryMode
-    from app.apps.rpg.narration.narrative_engine.consumer_publish import patch_session_canonical_projection
     from app.apps.rpg.session.narrative_engine_bridge import canonicalize_resolved_turn_result
     from app.apps.rpg.session.service import load_session
 

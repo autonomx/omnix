@@ -22,6 +22,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from app.apps.rpg.foundation.state.proposals import Folded
 from app.apps.rpg.foundation.state.reads import campaign_key
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
@@ -37,8 +38,14 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules import story_moves as moves
+from app.apps.rpg.rules.budgets import budget
+from app.apps.rpg.rules.consequences import names_a_secret_here
+from app.apps.rpg.rules.direction import needed_by
+from app.apps.rpg.rules.hero_knowledge import world_entries
+from app.apps.rpg.rules.intrigue.quests import takes_for_another
 from app.apps.rpg.rules.quest import story as _story
 from app.apps.rpg.rules.quest import story_package as _package
+from app.apps.rpg.rules.secrets import meaning_overlap, meaning_words
 
 MAX_BRIEF, MAX_POINTS, MAX_NOTE = 4000, 24, 300
 BINDING_THRESHOLD = 0.6  # provisional: the eval sets it (director-quests.md, Binding)
@@ -133,8 +140,6 @@ def clean(text: Any, limit: int) -> str:
 
 def brief_points(brief: str) -> list[str]:
     """The brief's points: its sentences, a short one joined to the one before (Binding)."""
-    from app.apps.rpg.rules.secrets import meaning_words
-
     points: list[str] = []
     for sentence in (part.strip() for part in _SENTENCE.split(clean(brief, MAX_BRIEF))):
         if not sentence:
@@ -151,8 +156,6 @@ def brief_points(brief: str) -> list[str]:
 
 def secret_points(simulation: Mapping[str, Any], points: Sequence[str], *, except_secret: str = "") -> list[int]:
     """The points (by index) that name a secret of the world's: refused before any call, and never sent."""
-    from app.apps.rpg.rules.consequences import names_a_secret_here
-
     return [index for index, point in enumerate(points)
             if names_a_secret_here(simulation, point, except_secret=except_secret)]
 
@@ -169,8 +172,6 @@ def world_secrets(simulation: Mapping[str, Any]) -> list[dict[str, str]]:
 def reward_for(simulation: Mapping[str, Any], pay: float) -> dict[str, Any]:
     """A director quest's reward (Q-38): ``pay`` times the middle of the level's quest-reward band (the world's own
     budget row when it has one, ``rules/budgets.py``), a chapter's share summed."""
-    from app.apps.rpg.rules.budgets import budget
-
     level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
     band = budget(simulation, level).quest_reward
     copper = round((band.copper.low + band.copper.high) / 2 * pay)
@@ -351,8 +352,6 @@ def bind(points: Sequence[str], places: Sequence[tuple[str, str, str]], *,
          threshold: float = BINDING_THRESHOLD) -> list[dict[str, Any]]:
     """Each point where it is in the story, every path first (Q-32): refused when one is in none. The model's map is
     not trusted; code reads the text."""
-    from app.apps.rpg.rules.secrets import meaning_overlap
-
     placed = []
     for index, point in enumerate(points):
         scored = [(meaning_overlap(point, text), path == "every", where, path) for where, path, text in places]
@@ -496,7 +495,6 @@ def _checked(document: Mapping[str, Any], draft: Mapping[str, Any], threshold: f
            "place_names": {entry_id: name for entry_id, name in names.items() if name}, "pay": pay,
            # An author's story is paid at the hero's level when it is offered (held_turn), not at a campaign's start.
            **({"reward": reward_for(simulation, pay)} if director == "player" else {})}
-    from app.apps.rpg.rules.direction import needed_by
 
     if why := moves.of_package(simulation, "written", moves.moved_by(opposition, effects), needed=needed_by(row)):
         raise Refused("story", why)
@@ -535,7 +533,7 @@ def under_way(row: Mapping[str, Any]) -> bool:
 def fold_director(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A player's accepted draft (``director_quest``), checked whole and folded in, held until its giver is with the
     hero; refused when it is folded already, or two stories are under way."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
+    from app.apps.rpg.foundation.state.proposals import refused
     from app.apps.rpg.rules.player.requests import MAX_ACTIVE_STORIES
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -552,8 +550,6 @@ def fold_director(document: Mapping[str, Any], payload: Mapping[str, Any]):
 
 
 def _exists(simulation: Mapping[str, Any], npc_id: str) -> bool:
-    from app.apps.rpg.rules.hero_knowledge import world_entries
-
     row = world_entries(simulation).get(npc_id)
     return row is not None and row.get("family") == "person" and row.get("hidden") is not True
 
@@ -563,7 +559,6 @@ def held_turn(simulation: Mapping[str, Any], quest: Mapping[str, Any], present: 
     """A held or offered director quest this turn: ended (``expired``) when its giver is gone, else, held, taken up
     (a player's: they asked for it) or offered (an author's) once its giver is with the hero and knows them. It never lapses."""
     from app.apps.rpg.rules.intrigue.as_seen import show_first
-    from app.apps.rpg.rules.intrigue.quests import takes_for_another
     from app.apps.rpg.rules.quest.progress import QuestNotice
 
     quest_id, status, giver = _s(quest.get("quest_id")), _s(quest.get("status")), _s(quest.get("giver_id"))
@@ -608,8 +603,6 @@ def next_chapter(simulation: Mapping[str, Any], quest: Mapping[str, Any],
                  facts: Mapping[str, Mapping[str, Any]]) -> QuestChapterAdded | None:
     """The next stored chapter, folded at a chapter's end; ``None`` when it no longer fits the campaign (someone or
     somewhere it needs is gone or hidden, or a fact it writes holds otherwise): the story then ends by its facts."""
-    from app.apps.rpg.rules.hero_knowledge import world_entries
-
     stored = [list(map(_d, _l(chapter))) for chapter in _l(quest.get("stored_chapters"))]
     if not stored or not stored[0]:
         return None

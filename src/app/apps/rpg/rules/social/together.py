@@ -22,12 +22,16 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, causes_book as causes
 from app.apps.rpg.foundation.state import kinship as K
-from app.apps.rpg.foundation.state.changes import StateChange, TroubleBegan, TroubleSettled
+from app.apps.rpg.foundation.state.changes import PrivateHeard, StateChange, TieMoved, TroubleBegan, TroubleSettled
+from app.apps.rpg.foundation.state.trial import Trial
+from app.apps.rpg.rules import routines, whose_place
+from app.apps.rpg.rules.occupation import awake_at, workmates
 from app.apps.rpg.rules.social import meetings as M
 from app.apps.rpg.rules.social import ties
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.rules.social.telling import told, worth
 
 DAY = 1440
 LOOKS = (0, 15, 30)  # minutes after the start: half an hour together
@@ -41,7 +45,6 @@ ANSWERED_BY_HELP = ("quarrel", "wants_out")
 
 
 def close_place(simulation: Mapping[str, Any], place: str) -> bool:
-    from app.apps.rpg.rules import whose_place
     from app.apps.rpg.rules.meeting_places import serves_guests
 
     world = _world(simulation)
@@ -49,8 +52,6 @@ def close_place(simulation: Mapping[str, Any], place: str) -> bool:
 
 
 def _open_ok(simulation: Mapping[str, Any], one: str, other: str, met: bool) -> bool:
-    from app.apps.rpg.rules.occupation import workmates
-
     return (met or other in K.close_kin(simulation, one) or other in workmates(simulation, one)
             or other in ties.authored(simulation, one) or one in ties.authored(simulation, other))
 
@@ -58,9 +59,6 @@ def _open_ok(simulation: Mapping[str, Any], one: str, other: str, met: bool) -> 
 def together(simulation: Mapping[str, Any], one: str, other: str, minute: int, *, met: bool = False,
              looked: dict[int, Any] | None = None) -> str:
     """The place the two are together at from ``minute``, for half an hour, or ""."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.occupation import awake_at
-
     looked = {} if looked is None else looked
     place = ""
     for offset in LOOKS:
@@ -131,7 +129,6 @@ def _can(simulation: Mapping[str, Any], one: str, other: str, day: int) -> dict[
     quarrels = [row for row in (_quarrel(simulation, one, other), _quarrel(simulation, other, one)) if row]
     forgiving = any(_character(simulation, npc).trait("warmth") >= KIND for npc in (one, other)) or any(
         day - int(row.get("since") or 0) >= MONTH for row in quarrels)
-    from app.apps.rpg.rules.social.telling import worth
 
     something = bool(worth(simulation, one, other, day) or worth(simulation, other, one, day))
     return {"chat": True, "got_on": _common(simulation, one, other), "told": something, "helped": troubled and kind,
@@ -221,8 +218,6 @@ def _steps(simulation: Mapping[str, Any], one: str, other: str, day: int, key: s
     if picked == "got_on":
         return picked, [lambda now, npc=npc, them=them: _got_on_side(now, npc, them, day, key) for npc, them in both]
     if picked == "told":
-        from app.apps.rpg.rules.social.telling import told
-
         return picked, [lambda now: told(now, one, other, day, key) or told(now, other, one, day, key)]
     if picked == "helped":
         return picked, [lambda now: _helped(now, one, other, day)]
@@ -235,9 +230,6 @@ def _steps(simulation: Mapping[str, Any], one: str, other: str, day: int, key: s
 
 def outcome(simulation: Mapping[str, Any], one: str, other: str, day: int, key: str) -> tuple[str, list[StateChange]]:
     """What came of the two being together: the outcome's name and its changes, each side read after the other."""
-    from app.apps.rpg.foundation.state.trial import Trial
-    from app.apps.rpg.foundation.state import causes_book as causes
-
     picked, steps = _steps(simulation, one, other, day, key)
     trial, out = Trial(simulation), []
     for step in steps:
@@ -252,8 +244,6 @@ def outcome(simulation: Mapping[str, Any], one: str, other: str, day: int, key: 
 def encounters(simulation: Mapping[str, Any], day: int, settlement: str, people: Sequence[str], count: int,
                out_of_it: set[str], looked: dict[int, Any]) -> list[tuple[str, str, int]]:
     """``count`` chance encounters of ``day`` in ``settlement``: (one, other, minute)."""
-    from app.apps.rpg.rules.occupation import awake_at
-
     rng = rng_for(int(_sections.rng_seed_of(simulation) or 0) % 2**64, day, "social:chance",
                   stable_sub_index(settlement))
     pool = [npc for npc in people if npc not in out_of_it]
@@ -266,7 +256,6 @@ def encounters(simulation: Mapping[str, Any], day: int, settlement: str, people:
         if not hours:
             continue
         minute = day * DAY + hours[rng.randrange(len(hours))] * 60
-        from app.apps.rpg.rules import routines
 
         if minute not in looked:
             looked[minute] = routines.whereabouts(simulation, minute, since=minute)
@@ -290,9 +279,6 @@ def came_of_folded(simulation: Mapping[str, Any], day: int) -> tuple[list[StateC
     """What came of ``day``'s meetings that happened and its chance encounters, each read on the world as the one
     before it left it (a trial fold, so two of them never claim one free row or settle one trouble): a side moves
     once a day at most, and a trouble begins or ends once."""
-    from app.apps.rpg.foundation.state.changes import PrivateHeard, TieMoved
-    from app.apps.rpg.foundation.state.trial import Trial
-
     seen: set[tuple[str, ...]] = set()
     out: list[StateChange] = []
     trial = Trial(simulation)

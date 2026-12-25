@@ -18,10 +18,22 @@ from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import ConversationEnded, StandingChanged, StateChange, ThreatAnswered
+from app.apps.rpg.foundation.state.changes import (
+    ConversationEnded, IncidentKnown, OffenceIdentified, StandingChanged, StateChange, ThreatAnswered,
+)
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.combat.fight import Opening, open_fight
+from app.apps.rpg.rules.combat.fighters import person_in_fight
+from app.apps.rpg.rules.combat.yielded import settled_in
+from app.apps.rpg.rules.crime import law as crime_law, reach, record
+from app.apps.rpg.rules.crime.arrest import open_arrest
 from app.apps.rpg.rules.dialogue.profiles import Profile, profile_of
 from app.apps.rpg.foundation.state.settlements import land_of
 from app.apps.rpg.foundation.state.politics_book import watch_rows
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.intrigue import marks
+from app.apps.rpg.rules.routines import gone
+from app.apps.rpg.rules.wayside import toll_for
 
 REPORTED = -10  # the hero's standing with the watch's group when the watch is called
 WARNING = "A failed threat can turn on you."
@@ -39,8 +51,6 @@ def reaction_of(profile: Profile, *, protected: bool, watch: bool) -> str:
 
 def watch_row(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The world's watch row for the hero's place, else for the settlement it belongs to; {} when none."""
-    from app.apps.rpg.rules import routines
-
     world = _d(_sections.world_model_of(simulation))
     here = routines.hero_location(simulation)
     rows = [_d(row) for row in watch_rows(simulation, world) if _s(_d(row).get("location_id"))]
@@ -53,7 +63,6 @@ def watch_on_duty(simulation: Mapping[str, Any], threatened: str) -> tuple[tuple
     """Who answers a call for the guard: the row's people whose day has them at the hero's place or the row's own
     now, leaving out companions, the person threatened and protected people; and the row's group. ((), "") when
     nobody is left."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.direction import protected
 
     row = watch_row(simulation)
@@ -72,9 +81,6 @@ def watch_on_duty(simulation: Mapping[str, Any], threatened: str) -> tuple[tuple
 def sets_off(simulation: Mapping[str, Any], npc_id: str, *, kind: str, band: str) -> bool:
     """Whether a check sets a reaction off: an intimidate that failed outright, outside any fight, on a person of
     the world (no wayside stranger) who is here and not the hero's companion."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.routines import gone
-
     if kind != "intimidate" or band != "failure" or not npc_id:
         return False
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
@@ -88,8 +94,6 @@ def sets_off(simulation: Mapping[str, Any], npc_id: str, *, kind: str, band: str
 def answer_threat(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) -> tuple[list[StateChange], list[str], int]:
     """How the person answers a threat that went wrong, on ``simulation`` as the check leaves it: the changes, the
     lines, and the minutes a fight opened takes. Call only when ``sets_off`` holds."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.combat.fight import Opening, open_fight
     from app.apps.rpg.rules.direction import protected
 
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
@@ -127,12 +131,7 @@ def called_watch(simulation: Mapping[str, Any], about: str, *, turn_key: str, so
     is paid through the law; a finishing's ``killing`` is the crime rules' (``rules/crime/acts.killing``), so the
     watch comes with no standing of its own charged. A row with no group answers as before: a fine of ``toll_for``,
     and standing lowered (``source`` says why)."""
-    from app.apps.rpg.rules.combat.fight import Opening, open_fight
-    from app.apps.rpg.rules.combat.fighters import person_in_fight
-    from app.apps.rpg.rules.combat.yielded import settled_in
-    from app.apps.rpg.rules.crime import law as crime_law
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.wayside import band_rank, toll_for
+    from app.apps.rpg.rules.wayside import band_rank
 
     law_id = crime_law.law_at(simulation)
     if law_id:  # the law answers (crime-and-law.md, 9): guards here at once, else an alert, on foot
@@ -158,12 +157,6 @@ def _law_called(simulation: Mapping[str, Any], law_id: str, about: str, *, turn_
     hostile watch, as after a killing, attacks with no terms); else the call raises an alert and the watch comes on
     foot. ``pending`` is what the same resolution already did (a finishing's killing). None when no guard of the law
     is on duty in the settlement, or a finishing nobody saw."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime import law as crime_law, reach, record
-    from app.apps.rpg.rules.crime.arrest import open_arrest
-
-    from app.apps.rpg.foundation.state.changes import IncidentKnown, OffenceIdentified
-
     if not reach.on_duty(simulation, law_id, routines.hero_location(simulation), leave_out=[about]):
         return None
     if source != "threat" and not any(isinstance(change, (OffenceIdentified, IncidentKnown)) for change in pending):
@@ -172,7 +165,6 @@ def _law_called(simulation: Mapping[str, Any], law_id: str, about: str, *, turn_
     incident_id = ""
     if source == "threat":
         incident_id = f"inc:{law_id}:threat:{turn_key}"
-        from app.apps.rpg.rules.intrigue import marks
 
         # in a look the one threatened doesn't see through, it is known of whoever wears it (stealth-and-intrigue.md, 8)
         guise = marks.shown_now(simulation, [about]) if marks.unnamed(simulation, about) else {}

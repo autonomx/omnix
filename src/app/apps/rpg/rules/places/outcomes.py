@@ -9,6 +9,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, places_book as B
 from app.apps.rpg.foundation.state.changes import PlaceConditionChanged
+from app.apps.rpg.rules.consequences import holds
 from app.apps.rpg.rules.places.authored import outcome_key, section_of
 
 
@@ -18,7 +19,6 @@ def places_come(simulation: Mapping[str, Any], before: Mapping[str, Mapping[str,
     outcomes = _l(section_of(simulation).get("place_outcomes"))
     if not outcomes:
         return []
-    from app.apps.rpg.rules.consequences import holds
     from app.apps.rpg.rules.routines import clock
 
     part, day = _sections.place_works_of(simulation), clock(simulation) // 1440

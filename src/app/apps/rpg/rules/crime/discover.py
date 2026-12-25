@@ -13,15 +13,17 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import law_book as LB
+from app.apps.rpg.foundation.state import law_book as LB, word_book as word_state
 from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
-from app.apps.rpg.rules import whose_place
+from app.apps.rpg.rules import routines, whose_place
 from app.apps.rpg.rules.crime import record as R
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.world_view import WorldView
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.word import records as word_records
+from app.apps.rpg.rules.word.travel import unit
 
 FOUND = frozenset({"theft", "break_in", "burn", "killing", "jailbreak"})
 WORD = {"theft": "Someone robbed {victim} at {place}, and nobody saw who.",
@@ -61,11 +63,6 @@ def discoveries(simulation: Mapping[str, Any], *, before: int, after: int, pendi
                 ) -> tuple[list[StateChange], list[str]]:
     """The tick's part: the hero's unseen acts found by ``after``, each an anonymous incident and a rumour; never one
     ``pending`` (the tick's earlier steps) already makes known."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.word import records as word_records
-    from app.apps.rpg.foundation.state import word_book as word_state
-    from app.apps.rpg.rules.word.travel import unit
-
     section = L.state(simulation)
     world = L.world_of(simulation)
     people = _d(world.get("npcs"))

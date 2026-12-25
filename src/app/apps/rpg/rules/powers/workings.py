@@ -20,15 +20,22 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import CompanionHpChanged, HpChanged, RideMarked, StateChange, WorkingDone
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.rules import ability_use, checks
+from app.apps.rpg.rules import ability_use, checks, routines
 from app.apps.rpg.rules.combat.fighters import companions, hero_hp, skills_of
+from app.apps.rpg.rules.crime.others import HIDING
+from app.apps.rpg.rules.crime.steal import act_id_for
 from app.apps.rpg.rules.fight_core import combat_seed
 from app.apps.rpg.rules.crime.notice import Present
+from app.apps.rpg.rules.hero_knowledge import world_entries
+from app.apps.rpg.rules.intrigue.captives import sought_out
 from app.apps.rpg.rules.outcome import SeenOutcome
 from app.apps.rpg.rules.powers import contract, paying, risk, things, wards
 from app.apps.rpg.rules.powers.trail import Use
+from app.apps.rpg.rules.rides import BROKEN, STOLEN, WITH_PARTY, place_of
 from app.apps.rpg.rules.routines import clock, hero_location
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.ways import indoors
+from app.apps.rpg.rules.wayside import in_the_wild
 
 BASE, PER_TIER = 8, 2  # its difficulty, but a ward's own strength for one worked against a ward
 FAR_REACHING = 3  # the tier from which a seeking reaches past the hero's region
@@ -64,7 +71,7 @@ def is_working(ability: Mapping[str, Any]) -> bool:
 
 def _rides(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The hero's broken rides that are here and not stolen."""
-    from app.apps.rpg.rules.rides import BROKEN, STOLEN, WITH_PARTY, place_of, ride_rows
+    from app.apps.rpg.rules.rides import ride_rows
 
     here = hero_location(simulation)
     return [row for row in ride_rows(simulation) if row.get(BROKEN) is True and row.get(STOLEN) is not True
@@ -83,7 +90,7 @@ def mendable(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
 
 def _sought(simulation: Mapping[str, Any], target: str) -> str:
     """The name of somebody or something the hero has met or heard of; "" for what they don't know."""
-    from app.apps.rpg.rules.hero_knowledge import known_entries, world_entries
+    from app.apps.rpg.rules.hero_knowledge import known_entries
 
     entry = _d(world_entries(simulation).get(target))
     known = target in known_entries(simulation) or any(target == _s(row.get("npc_id")) for row in map(_d, companions(simulation)))
@@ -132,8 +139,6 @@ def _on(begun: Working, target: str, name: str) -> Working:
 
 
 def _camp(simulation: Mapping[str, Any], begun: Working) -> tuple[Working | None, str]:
-    from app.apps.rpg.rules.wayside import in_the_wild
-
     here = hero_location(simulation)
     if not in_the_wild(simulation):
         return None, f"{begun.power.name} guards a camp in the wild: there is none to make here."
@@ -218,7 +223,6 @@ def _effect(simulation: Mapping[str, Any], work: Working) -> tuple[list[StateCha
     if hurt:
         return ([CompanionHpChanged(npc_id=work.target, hp=int(hurt.get("max_hp") or 16))],
                 f"{work.on} is whole again.")
-    from app.apps.rpg.rules.rides import BROKEN
 
     return [RideMarked(item_id=work.target, marks={BROKEN: False})], f"{work.on[:1].upper()}{work.on[1:]} is whole again."
 
@@ -228,9 +232,6 @@ def _effect(simulation: Mapping[str, Any], work: Working) -> tuple[list[StateCha
 def _whereabouts(simulation: Mapping[str, Any], npc_id: str) -> str:
     """The place somebody is at now, and their settlement for one at a home that is no place; "" for the dead, those
     gone, and those keeping out of sight."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime.others import HIDING
-
     person = _d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id))
     found = routines.whereabouts(simulation, clock(simulation)).get(npc_id)
     if not person or person.get("dead") is True or found is None or found.activity == HIDING:
@@ -257,8 +258,6 @@ def _whereabouts_of_thing(simulation: Mapping[str, Any], item_id: str) -> list[s
 def _found(simulation: Mapping[str, Any], work: Working) -> tuple[list[StateChange], str]:
     """Where it is, by the settlement or the site it is in; the one answer for every reason there is none. Of a thing there
     are several of, the first in this region that can be told, else the first beyond it: one hidden or too far hides no other."""
-    from app.apps.rpg.rules.ways import indoors
-
     world = _d(_sections.world_model_of(simulation))
     places = _d(world.get("locations"))
     here = _s(_d(places.get(hero_location(simulation))).get("region_id"))
@@ -279,7 +278,6 @@ def _found(simulation: Mapping[str, Any], work: Working) -> tuple[list[StateChan
     named = named or _s(_d(_d(world.get("regions")).get(_s(row.get("region_id")))).get("name"))
     if not named and far:
         return [], NOTHING_FOUND
-    from app.apps.rpg.rules.intrigue.captives import sought_out
 
     very_place = named == _s(row.get("name")) and site is row
     return ([*sought_out(simulation, work.target, named, known=very_place)],
@@ -291,8 +289,6 @@ def _found(simulation: Mapping[str, Any], work: Working) -> tuple[list[StateChan
 def _against(simulation: Mapping[str, Any], work: Working, ward: wards.Ward, row: WorkingDone, changes: list[StateChange],
              lines: list[str], rolled: checks.CheckOutcome, *, turn_key: str, who: Present) -> Finished:
     """One worked against a ward: a ``break_in``, whether it gives or not, and noticed as one."""
-    from app.apps.rpg.rules.crime.steal import act_id_for
-
     done = rolled.band in DONE
     if done:
         opened, told = wards.given_way(simulation, ward, work.power.name)

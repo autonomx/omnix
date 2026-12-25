@@ -12,11 +12,14 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import RegardChanged, StateChange
+from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
+from app.apps.rpg.rules.crime.steal import crowd
 from app.apps.rpg.rules.intrigue import hiding
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.foundation.state.undertakings_book import live
+from app.apps.rpg.rules.undertakings.doubts import raised_by
 
 PREFIX = "follow:"
 DIFFICULTY = 13
@@ -49,8 +52,6 @@ def place_name(simulation: Mapping[str, Any], place_id: str) -> str:
 def sets_out(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, int] | None:
     """Where their day takes them next and in how many minutes, if within three hours; a home with no place of its own
     is "". None: they stay where they are."""
-    from app.apps.rpg.rules import routines
-
     now, here = L.now(simulation), routines.hero_location(simulation)
     places = _d(L.world_of(simulation).get("locations"))
     at = now
@@ -63,7 +64,6 @@ def sets_out(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, int] | No
 
 def difficulty(simulation: Mapping[str, Any], npc_id: str) -> int:
     """How hard they are to follow. The night is the check's own term (``rolls.cover_terms``)."""
-    from app.apps.rpg.rules.crime.steal import crowd
     from app.apps.rpg.rules.undertakings.bent import character_of
 
     careful = character_of(simulation, npc_id).trait("caution") >= 4
@@ -72,8 +72,6 @@ def difficulty(simulation: Mapping[str, Any], npc_id: str) -> int:
 
 
 def _noticed(simulation: Mapping[str, Any], npc_id: str) -> list[StateChange]:
-    from app.apps.rpg.rules.undertakings.doubts import raised_by
-
     today = L.today(simulation)
     out: list[StateChange] = [RegardChanged(npc_id=npc_id, name=name_of(simulation, npc_id), delta=FOLLOWED_TRUST,
                                             reason="followed")]

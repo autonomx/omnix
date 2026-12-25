@@ -21,13 +21,22 @@ from collections.abc import Collection, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.rules.economy import market_trade, quotes
-from app.apps.rpg.rules import economy_figures as F
+from app.apps.rpg.foundation.state import access as _sections, broker_record as brokers_state, coin_book as _book
+from app.apps.rpg.foundation.state.changes import (
+    ItemRemoved, MarketGoodsMoved, OpportunityRegistered, PurseChanged, QuestOffered, QuestStatusChanged,
+)
+from app.apps.rpg.rules.economy import events as _events, market_trade, quotes, routes
+from app.apps.rpg.rules import economy_figures as F, routines
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import quest_rows as _quests
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.broker_record import live_of, open_rows_of
+from app.apps.rpg.rules.economy.markets import GOODS_NAMES, good_name
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.economy_figures import HOLDER_PREFIX
+from app.apps.rpg.rules.interactions.gear_items import definition_id_of
+from app.apps.rpg.rules.nature.known import believed
+from app.apps.rpg.rules.nature.roads import KNOWN
 
 SOURCE = "shortage"
 NEWS = "news"  # the counters' word of prices, by market and the market it came from
@@ -50,15 +59,11 @@ _TRADERS = r"merchant|trader|factor|clerk|shopkeep|chandler|broker|warehouse"
 
 
 def _group_name(group: str) -> str:
-    from app.apps.rpg.rules.economy.markets import GOODS_NAMES
-
     return GOODS_NAMES.get(group, group).casefold()
 
 
 def region_here(simulation: Mapping[str, Any]) -> str:
     """The hero's region: their place's, else the market's they stand in."""
-    from app.apps.rpg.foundation.state import access as _sections
-
     world = _world(simulation)
     location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     region = _s(_d(_d(world.get("locations")).get(location)).get("region_id"))
@@ -96,8 +101,6 @@ def _ago(days: int) -> str:
 def told_news(simulation: Mapping[str, Any], market: str) -> list[dict[str, Any]]:
     """The word of prices at ``market``, as it may be told: where, how long ago, by whom, and each good seen cheap or
     dear there with its price then (copper)."""
-    from app.apps.rpg.rules.economy.markets import good_name
-
     model, book, day = market_trade.model_of(simulation), market_trade.book_of(simulation), market_trade.today(simulation)
     world = _world(simulation)
     out = []
@@ -114,8 +117,6 @@ def told_news(simulation: Mapping[str, Any], market: str) -> list[dict[str, Any]
 
 def news_line(simulation: Mapping[str, Any], market: str) -> str:
     """The word of prices told in a market's listing: the past, with its age ("" when there is none)."""
-    from app.apps.rpg.rules.economy.trade import coins
-
     if not market_trade.active(simulation):
         return ""
     parts = []
@@ -145,7 +146,6 @@ _ASKS_GOODS = re.compile(r"\b(?:prices?|goods|sells?|buys?|cheap|dear|profit|wor
 def caravans_told(simulation: Mapping[str, Any]) -> list[str]:
     """The caravans on the road to and from this market, as its gate knows them: one that left here, or is due here."""
     from app.apps.rpg.rules.economy.caravans import under_way
-    from app.apps.rpg.rules.economy.markets import good_name
 
     market = market_trade.market_here(simulation) if market_trade.active(simulation) else ""
     if not market:
@@ -171,8 +171,6 @@ def asked_of_caravans(text: str) -> bool:
 def goods_priced(simulation: Mapping[str, Any], text: str) -> tuple[str, ...]:
     """The trade goods of this market whose price a question asks ("What does cloth sell for here?"), by key; ()
     otherwise."""
-    from app.apps.rpg.rules.economy.markets import good_name
-
     market = market_trade.market_here(simulation) if market_trade.active(simulation) else ""
     if not market or not text.rstrip(" \"\u201d").endswith("?") or not _ASKS_PRICE.search(text):
         return ()
@@ -188,9 +186,7 @@ def trade_told(simulation: Mapping[str, Any], *, caravans: bool = False, only: C
     they usually go for; what is made here and what is brought in; what the markets a road away make and buy in; and
     the word of prices there, as the past with its age. Today's prices elsewhere are never told: no one has seen them.
     ``only``: the goods a question of prices names, told alone, and ``caravans``, the caravans alone."""
-    from app.apps.rpg.rules.economy import routes
-    from app.apps.rpg.rules.economy.markets import good_name
-    from app.apps.rpg.rules.economy.trade import coins, offers_of, price_of, sellers_here, stock_left
+    from app.apps.rpg.rules.economy.trade import offers_of, price_of, sellers_here, stock_left
 
     market = market_trade.market_here(simulation) if market_trade.active(simulation) else ""
     if not market:
@@ -244,11 +240,6 @@ def facts(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The economy in the hero's region, as the writers may hear it ({} when the campaign keeps none): its places,
     what each is short of and has plenty of, ruined sellers, closed routes, the events under way and the price news
     here. Facts to describe and build on, never to set."""
-    from app.apps.rpg.rules.economy import events as _events, routes
-    from app.apps.rpg.rules.economy_figures import HOLDER_PREFIX
-    from app.apps.rpg.rules.nature.known import believed
-    from app.apps.rpg.rules.nature.roads import KNOWN
-
     if not market_trade.active(simulation):
         return {}
     model, book, day = market_trade.model_of(simulation), market_trade.book_of(simulation), market_trade.today(simulation)
@@ -289,8 +280,6 @@ def facts(simulation: Mapping[str, Any]) -> dict[str, Any]:
 def market_words(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
     """What the market the hero stands in is short of and has plenty of, as the words a narrator would use (each
     group's plain name and its goods' names), for the claim check; {} outside a market."""
-    from app.apps.rpg.rules.economy.markets import good_name
-
     market = market_trade.market_here(simulation) if market_trade.active(simulation) else ""
     if not market:
         return {}
@@ -415,8 +404,6 @@ def open_shortage(simulation: Mapping[str, Any], market: str, day: int) -> dict[
     """The shortage ``market`` asks help with on ``day``, without the hero there (guilds-and-fixers.md, 7): one a
     broker already listed, else a new one within the regional limits and cooldowns, counting quest rows and the
     registry once each; {} when none."""
-    from app.apps.rpg.foundation.state import broker_record as brokers_state
-
     if not market_trade.active(simulation):
         return {}
     for row in brokers_state.opportunities(simulation).values():  # already open: the same opportunity
@@ -441,10 +428,6 @@ def open_shortage(simulation: Mapping[str, Any], market: str, day: int) -> dict[
 
 def shortage_quest(simulation: Mapping[str, Any], asked: Mapping[str, Any], giver: str, quest_id: str) -> dict[str, Any]:
     """A shortage's quest row, under ``quest_id`` (the trader's ``quest:shortage:…``, or a broker's own)."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.economy.markets import good_name
-    from app.apps.rpg.rules.economy.trade import coins
-
     world = _world(simulation)
     model = market_trade.model_of(simulation)
     people = _d(world.get("npcs"))
@@ -477,10 +460,6 @@ def shortage_giver(simulation: Mapping[str, Any], group: str, present: list[str]
 def shortage_offers(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     """A shortage quest offered here, and a lapsed offer ended (the turn's consequences). The offer is an
     opportunity's trader door: registered, so a broker's board and the trader share one claim (Q-323)."""
-    from app.apps.rpg.foundation.state.changes import OpportunityRegistered, QuestOffered, QuestStatusChanged
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.economy.trade import coins
-
     if not market_trade.active(simulation):
         return [], []
     quests = _quests(simulation)
@@ -519,11 +498,6 @@ def shortage_offers(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]
 def supplied(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> tuple[list[Any], str]:
     """A shortage quest done: the goods to the market's seller of the group, which pays its bid and the premium over
     it, from what it holds."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.foundation.state.changes import ItemRemoved, MarketGoodsMoved, PurseChanged
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
-
     row = _d(quest.get(SOURCE))
     market, definition, units, owner = (_s(row.get("market")), _s(row.get("definition")), _int(row.get("units")),
                                         _s(row.get("owner")))

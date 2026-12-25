@@ -18,7 +18,10 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import ActCommitted, StateChange
+from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.undertakings.finding import known_facts, lawless
 
 DAY = 1440
 KIND = "accomplice"
@@ -29,8 +32,6 @@ REPORT_AFTER = 60  # a report of the hero's part, at the noticer's next step: an
 
 def _what_day(simulation: Mapping[str, Any], undertaking_id: str) -> int | None:
     """The first day the hero knew what it was."""
-    from app.apps.rpg.rules.undertakings.finding import known_facts
-
     days = [int(row.get("day") or 0) for row in known_facts(simulation, undertaking_id)
             if _s(row.get("fact")) == "what" and _s(row.get("state")) != "contradicted"]
     return min(days) if days else None
@@ -40,8 +41,6 @@ def deeds(simulation: Mapping[str, Any], row: Mapping[str, Any], extra: Sequence
           ) -> list[dict[str, Any]]:
     """What the hero did in a lawless one that makes them an accomplice, in the order they did it; ``extra``, what
     they do this turn, comes last."""
-    from app.apps.rpg.rules.undertakings.finding import lawless
-
     if not lawless(row):
         return []
     did = [*(_d(one) for one in _l(_d(row.get("hero")).get("did"))), *(_d(one) for one in extra)]
@@ -66,9 +65,6 @@ def offence(simulation: Mapping[str, Any], row: Mapping[str, Any], *, act: Mappi
             extra: Sequence[Mapping[str, Any]] = ()) -> list[StateChange]:
     """The hero's part in ``act`` (the other people's act, as committed), if they were an accomplice to it: their own
     ``ActCommitted``, once. ``extra``: a deed this same turn adds (a share being taken, with its day)."""
-    from app.apps.rpg.foundation.state import law_book as LB
-    from app.apps.rpg.rules.crime import law as L
-
     held = deeds(simulation, row, extra)
     if not held:
         return []

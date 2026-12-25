@@ -15,6 +15,7 @@ from app.apps.rpg.rules.combat.stakes import WOUND_RESTS, WOUNDED, WOUNDED_PENAL
 from app.apps.rpg.rules.powers import contract, things, world
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.foundation.state.reads import simulation_of as _simulation
+from app.apps.rpg.rules.settings import power_dangers
 
 HEALTH_A_POINT = 3  # what each point the pool lacks takes of the hero's health
 
@@ -62,8 +63,6 @@ def beyond(document: Mapping[str, Any], ability: Mapping[str, Any], short: int) 
     """The health that pays the ``short`` points of the world's own power a use of it lacks; ``None`` where nothing may:
     its source never goes beyond the pool, the campaign's dangers are off, or it mends or gives a pool back, which would
     pay for itself."""
-    from app.apps.rpg.rules.settings import power_dangers
-
     simulation = _simulation(document)
     if (not contract.is_power(ability) or world.source(simulation, _s(ability.get("power"))).get("beyond_pool") is not True
             or not power_dangers(simulation) or any(

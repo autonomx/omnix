@@ -11,6 +11,8 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.quest_layers import MOST_LAYERS, layers_of, writing_under
+from app.apps.rpg.rules.quest.story import generation_on
+from app.apps.rpg.rules.settings import story_depth, written_layers
 
 DAYS_TRIED = 3  # days the writing failed on: after them a loose end leads nowhere
 DRAFTS_DROPPED = 6  # and as many drafts the world moved on from
@@ -18,16 +20,11 @@ DRAFTS_DROPPED = 6  # and as many drafts the world moved on from
 
 def kept_short(simulation: Mapping[str, Any]) -> bool:
     """The player's *keep them short*: a quest's first question only, and no loose ends."""
-    from app.apps.rpg.rules.settings import story_depth
-
     return story_depth(simulation) == "short"
 
 
 def written_here(simulation: Mapping[str, Any]) -> bool:
     """Whether this campaign has deeper layers written in play at all."""
-    from app.apps.rpg.rules.quest.story import generation_on
-    from app.apps.rpg.rules.settings import written_layers
-
     return written_layers(simulation) and generation_on(simulation)
 
 

@@ -15,7 +15,11 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules import undertaking_figures as F
+from app.apps.rpg.rules import undertaking_figures as F, weather, whose_place
+from app.apps.rpg.rules.crime.law import route_minutes
+from app.apps.rpg.rules.economy.markets import economy_of
+from app.apps.rpg.rules.occupation import awake_at, keepers_at
+from app.apps.rpg.rules.routines import HOME
 from app.apps.rpg.rules.unfound import came_in_play, open_places
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.settlements import settlement_at, settlement_of
@@ -27,8 +31,6 @@ _BAD_SKIES = frozenset({"rain", "storm", "snow", "blizzard", "dust"})  # of ``we
 
 def anchor_of(simulation: Mapping[str, Any], settlement: str) -> str:
     """Where a settlement's market stalls stand: its economy's anchor, else the first of its places by id."""
-    from app.apps.rpg.rules.economy.markets import economy_of
-
     world = _world(simulation)
     anchor = _s(_d(_d(economy_of(world).get("settlements")).get(settlement)).get("anchor"))
     if anchor:
@@ -39,8 +41,6 @@ def anchor_of(simulation: Mapping[str, Any], settlement: str) -> str:
 
 def point(simulation: Mapping[str, Any], place: str, settlement: str) -> str:
     """A place as the ways count it: a home that is in no place is its settlement's anchor."""
-    from app.apps.rpg.rules.routines import HOME
-
     if not place or (place == HOME and HOME not in _d(_world(simulation).get("locations"))):
         return anchor_of(simulation, settlement)
     return place
@@ -49,8 +49,6 @@ def point(simulation: Mapping[str, Any], place: str, settlement: str) -> str:
 def way(simulation: Mapping[str, Any], start: str, goal: str) -> int | None:
     """The minutes from one place to another: none for the same place; by the world's roads; ten between two places of
     one settlement with no road written between them; None when nothing joins them."""
-    from app.apps.rpg.rules.crime.law import route_minutes
-
     if start == goal:
         return 0
     if not start or not goal:
@@ -74,8 +72,6 @@ def in_reach(simulation: Mapping[str, Any], place: str, ends: Sequence[str]) -> 
 
 
 def bad_weather(simulation: Mapping[str, Any], place: str, minute: int) -> bool:
-    from app.apps.rpg.rules import weather
-
     reading = weather.here(simulation, place, minute)
     return reading.sky in _BAD_SKIES or weather.soaking(reading)
 
@@ -89,8 +85,6 @@ def open_for(simulation: Mapping[str, Any], place_id: str, minute: int, *, awake
     """Whether a place is open to meet in at ``minute``: a shop in its hours; an inn or tavern with whoever serves there
     awake; a home with one of its household awake; out of doors, not in bad weather unless it serves."""
     from app.apps.rpg.rules.crime import places as P
-    from app.apps.rpg.rules import whose_place
-    from app.apps.rpg.rules.occupation import awake_at, keepers_at
 
     world = _world(simulation)
     place = _d(_d(world.get("locations")).get(place_id))
@@ -117,8 +111,6 @@ def open_for(simulation: Mapping[str, Any], place_id: str, minute: int, *, awake
 
 def public_places(simulation: Mapping[str, Any], settlement: str) -> list[str]:
     """A settlement's public places, by id."""
-    from app.apps.rpg.rules import whose_place
-
     world = _world(simulation)
     return [place for place in sorted(open_places(world))
             if settlement_at(simulation, place) == settlement and whose_place.access(world, place) == "public"]

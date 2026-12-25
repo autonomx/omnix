@@ -20,7 +20,8 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import SettingsChanged, StateChange
+from app.apps.rpg.foundation.state.changes import BodyClocked, SettingsChanged, StateChange
+from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.outcome import RuleOutcome
 
 
@@ -604,7 +605,6 @@ def change(simulation: Mapping[str, Any], requested: Mapping[str, Any]) -> Chang
 def _waits(simulation: Mapping[str, Any], changed: list[StateChange]) -> tuple[list[StateChange], list[str]]:
     """A party size lowered below those travelling: the last to join wait here (party.md, 3). Decided here, with
     the setting, since a settings turn leads to nothing else."""
-    from app.apps.rpg.foundation.state.reducer import reduce
     from app.apps.rpg.rules.party.waiting import overflow
 
     if not any("party_size" in change.settings for change in changed if isinstance(change, SettingsChanged)):
@@ -616,8 +616,6 @@ def _waits(simulation: Mapping[str, Any], changed: list[StateChange]) -> tuple[l
 def _held_short(simulation: Mapping[str, Any], changed: list[StateChange]) -> list[StateChange]:
     """Fewer days without food or water never kill at once (needs.md): going without's count is held where the new
     span's health drain starts."""
-    from app.apps.rpg.foundation.state.changes import BodyClocked
-    from app.apps.rpg.foundation.state.reducer import reduce
     from app.apps.rpg.rules import survival
 
     after = _sections.simulation_state_of(reduce({"simulation_state": dict(simulation)}, changed)[0])

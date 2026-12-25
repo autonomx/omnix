@@ -9,46 +9,45 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from app.apps.rpg.session.upgrades.conduct import upgrade_conduct
+from app.apps.rpg.session.upgrades.ease import upgrade_ease
 from app.apps.rpg.session.upgrades.empty_parts import EMPTY_PARTS
+from app.apps.rpg.session.upgrades.fight_squares import upgrade_fight_squares
+from app.apps.rpg.session.upgrades.health import upgrade_health
+from app.apps.rpg.session.upgrades.intrigue import upgrade_intrigue
+from app.apps.rpg.session.upgrades.life_stories import upgrade_life_stories
+from app.apps.rpg.session.upgrades.nature import upgrade_nature
+from app.apps.rpg.session.upgrades.trades import upgrade_trades
+from app.apps.rpg.session.upgrades.undertakings import upgrade_known, upgrade_others, upgrade_undertakings
 
 
 def _to_v62_undertakings(document: dict[str, Any]) -> dict[str, Any]:
     """Version 62 (docs/rpg/design/undertakings.md, section 14): the record of work taken since, empty
     (``session/upgrades/undertakings.py``)."""
-    from app.apps.rpg.session.upgrades.undertakings import upgrade_undertakings
-
     return upgrade_undertakings(document)
 
 
 def _to_v63_others(document: dict[str, Any]) -> dict[str, Any]:
     """Version 63 (docs/rpg/design/undertakings.md, section 7): the law section's record of other people's acts,
     empty (``session/upgrades/undertakings.py``)."""
-    from app.apps.rpg.session.upgrades.undertakings import upgrade_others
-
     return upgrade_others(document)
 
 
 def _to_v64_known(document: dict[str, Any]) -> dict[str, Any]:
     """Version 64 (docs/rpg/design/undertakings.md, section 8): what the hero knows of the world's undertakings, empty
     (``session/upgrades/undertakings.py``)."""
-    from app.apps.rpg.session.upgrades.undertakings import upgrade_known
-
     return upgrade_known(document)
 
 
 def _to_v68_conduct(document: dict[str, Any]) -> dict[str, Any]:
     """Version 68 (docs/rpg/design/conduct-and-character.md, section 8): the hero's conduct, in the middle and
     counting from today (``session/upgrades/conduct.py``)."""
-    from app.apps.rpg.session.upgrades.conduct import upgrade_conduct
-
     return upgrade_conduct(document)
 
 
 def _to_v70_health(document: dict[str, Any]) -> dict[str, Any]:
     """Version 70 (docs/rpg/design/disease-and-medicine.md, section 10): outbreaks and the world's people's illnesses,
     empty, and medicine to be bought at the settlements' stalls (``session/upgrades/health.py``)."""
-    from app.apps.rpg.session.upgrades.health import upgrade_health
-
     return upgrade_health(document)
 
 
@@ -61,8 +60,6 @@ def _to_v71_deep_quests(document: dict[str, Any]) -> dict[str, Any]:
 def _to_v72_intrigue(document: dict[str, Any]) -> dict[str, Any]:
     """Version 72 (docs/rpg/design/stealth-and-intrigue.md, section 16): the plain hood on the stalls that may sell it
     (``session/upgrades/intrigue.py``)."""
-    from app.apps.rpg.session.upgrades.intrigue import upgrade_intrigue
-
     return upgrade_intrigue(document)
 
 
@@ -73,8 +70,6 @@ def _to_v73_life_stories(document: dict[str, Any]) -> dict[str, Any]:
 
 def _to_v75_trades(document: dict[str, Any]) -> dict[str, Any]:
     """Version 75 (docs/rpg/design/professions.md, section 10.1): the hero's trades (``session/upgrades/trades.py``)."""
-    from app.apps.rpg.session.upgrades.trades import upgrade_trades
-
     return upgrade_trades(document)
 
 
@@ -87,32 +82,24 @@ def _to_v76_perks(document: dict[str, Any]) -> dict[str, Any]:
 def _to_v77_fight_squares(document: dict[str, Any]) -> dict[str, Any]:
     """Version 77 (docs/rpg/design/fight-tactics.md): where a fight's people stand
     (``session/upgrades/fight_squares.py``)."""
-    from app.apps.rpg.session.upgrades.fight_squares import upgrade_fight_squares
-
     return upgrade_fight_squares(document)
 
 
 def _to_v78_a_storys_concern(document: dict[str, Any]) -> dict[str, Any]:
     """Version 78 (docs/rpg/design/life-stories-next.md, section 7): what each life story is about now, and what the
     turning points no chapter has told mean for it (``session/upgrades/life_stories.py``)."""
-    from app.apps.rpg.session.upgrades.life_stories import upgrade_life_stories
-
     return upgrade_life_stories(document)
 
 
 def _to_v80_nature(document: dict[str, Any]) -> dict[str, Any]:
     """Version 80 (docs/rpg/design/living-nature.md, sections 6 and 10): creatures on the move, floods and wildfires, and
     the hero's animal (``session/upgrades/nature.py``)."""
-    from app.apps.rpg.session.upgrades.nature import upgrade_nature
-
     return upgrade_nature(document)
 
 
 def _to_v81_ease(document: dict[str, Any]) -> dict[str, Any]:
     """Version 81 (docs/rpg/improvements-after-vesper-9.md): the coarse ration on every provisions stall
     (``session/upgrades/ease.py``)."""
-    from app.apps.rpg.session.upgrades.ease import upgrade_ease
-
     return upgrade_ease(document)
 
 

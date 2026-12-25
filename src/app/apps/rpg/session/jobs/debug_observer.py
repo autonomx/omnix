@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.jobs.models import JobRecord
+from app.apps.rpg.foundation.debug_logging import rpg_debug_logging_enabled
 
 
 class RpgJobDebugObserver:
@@ -49,8 +50,6 @@ class RpgJobDebugObserver:
 
 
 def rpg_debug_job_observer() -> RpgJobDebugObserver | None:
-    from app.apps.rpg.foundation.debug_logging import rpg_debug_logging_enabled
-
     if not rpg_debug_logging_enabled():
         return None
     return RpgJobDebugObserver()

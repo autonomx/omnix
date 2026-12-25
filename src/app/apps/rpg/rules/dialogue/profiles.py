@@ -17,7 +17,10 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import MANNERS, PersonProfiled
+from app.apps.rpg.foundation.state.changes import MANNERS, PersonProfiled, ProfileExtended
+from app.apps.rpg.foundation.state.proposals import Folded
+from app.apps.rpg.rules.secrets import names_a_secret, sayable
+from app.apps.rpg.rules.undertakings.bent import bent_of, on_bent
 
 TRAITS = ("warmth", "caution", "greed", "candour", "temper")
 PLAIN = 3  # a trait no profile gives yet
@@ -180,8 +183,6 @@ def at_first(simulation: Mapping[str, Any], npc_id: str) -> Profile:
 def _with_bent(simulation: Mapping[str, Any], npc_id: str, profile: Profile) -> Profile:
     """Someone whose bent has decided something that happened (undertakings.md, section 4): its five numbers where they
     would have read 3 or a profile was written since, its leaning first. Nobody in ``bents``: as it was."""
-    from app.apps.rpg.rules.undertakings.bent import bent_of, on_bent
-
     if npc_id not in on_bent(simulation):
         return profile
     bent = bent_of(simulation, npc_id)
@@ -200,8 +201,6 @@ def has_profile(simulation: Mapping[str, Any], npc_id: str) -> bool:
 def checked_profile(raw: Mapping[str, Any], world: Mapping[str, Any], secrets: list[str]) -> tuple[dict[str, Any], str]:
     """A written profile, as the world may keep it, or the reason it may not (``({}, reason)``): every trait 1 to 5,
     lengths capped, whom they shield and the favour they want things of the world, and no secret named anywhere."""
-    from app.apps.rpg.rules.secrets import names_a_secret
-
     temperament = _d(raw.get("temperament"))
     for trait in TRAITS:
         value = temperament.get(trait)
@@ -266,8 +265,7 @@ def fold_profile_extension(document: Mapping[str, Any], payload: Mapping[str, An
     """The fields a person's profile was written without, from the world's store, into the campaign once
     (``profile_extension``): refused for one not of the world, with no profile, or whose profile has them already
     (an author's values always win)."""
-    from app.apps.rpg.foundation.state.changes import ProfileExtended
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
+    from app.apps.rpg.foundation.state.proposals import refused
 
     simulation = _d(_sections.simulation_state_of(document))
     npc_id = _s(payload.get("npc_id"))
@@ -318,8 +316,6 @@ def told(simulation: Mapping[str, Any], npc_id: str, secrets: list[str], *,
     """The profile as a line's writer or the card is told it, filtered again (a secret may have come after it):
     its bio, temperament in words, interests, values, manner and want; nothing for one with no profile yet.
     ``profile``: them as they were at first, for whoever writes what their profile lacks."""
-    from app.apps.rpg.rules.secrets import sayable
-
     profile = profile or profile_of(simulation, npc_id)
     if not profile.known:
         return {}
@@ -341,7 +337,7 @@ def fold_person_profile(document: Mapping[str, Any], payload: Mapping[str, Any])
     """A person's profile from the world's store, into the campaign once (``person_profile``): refused when they have
     one already, are not of the world, or it does not pass the checks (it is checked again here, against the
     campaign's own secrets)."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
+    from app.apps.rpg.foundation.state.proposals import refused
     from app.apps.rpg.rules.contracts import secrets_held
 
     simulation = _d(_sections.simulation_state_of(document))

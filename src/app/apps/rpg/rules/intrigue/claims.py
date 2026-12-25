@@ -16,13 +16,17 @@ from dataclasses import dataclass
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import intrigue_book as B
+from app.apps.rpg.foundation.state import intrigue_book as B, politics_book as politics
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import DecisionDelayed, DecisionSetAside, StateChange, VisitChanged
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import places as P
+from app.apps.rpg.rules.dialogue.asks import unresolved_ask
+from app.apps.rpg.rules.dialogue.disposition import decide, fact_subject, way_subject
 from app.apps.rpg.rules.intrigue import state as S
-from app.apps.rpg.rules.intrigue.looks import Looked, meet, written
+from app.apps.rpg.rules.intrigue.looks import Looked, RECOGNISE, acquaintance, meet, written
+from app.apps.rpg.rules.quest.marks import open_way
+from app.apps.rpg.rules.routines import hero_location
 
 BELONG, SENT_BY, NOT_ME = "belong", "sent_by", "not_me"
 CLAIMS = (BELONG, SENT_BY, NOT_ME)
@@ -70,7 +74,6 @@ def use(simulation: Mapping[str, Any], npc_id: str, kind: str, *, name: str = ""
 def _belongs(simulation: Mapping[str, Any], npc_id: str, topics: tuple[str, ...]) -> Use | None:
     from app.apps.rpg.rules.crime.trespass import visit
     from app.apps.rpg.rules.intrigue.doors import fits, keepers
-    from app.apps.rpg.rules.routines import hero_location
 
     world, here = L.world_of(simulation), hero_location(simulation)
     current = visit(simulation)
@@ -97,7 +100,6 @@ def answers_to(simulation: Mapping[str, Any], npc_id: str) -> dict[str, tuple[st
     """Whom somebody answers to, and what each may be called: whom they work for, who leads the group they work for or
     are of, and who holds an office over it."""
     from app.apps.rpg.rules.occupation import role_of, work_of
-    from app.apps.rpg.foundation.state import politics_book as politics
 
     world = L.world_of(simulation)
     people, groups = _d(world.get("npcs")), _d(world.get("groups"))
@@ -136,10 +138,7 @@ def named(simulation: Mapping[str, Any], npc_id: str, name: str) -> str:
 
 
 def _sent(simulation: Mapping[str, Any], npc_id: str, name: str, topics: tuple[str, ...], step: str) -> Use | None:
-    from app.apps.rpg.rules.dialogue.asks import unresolved_ask
-    from app.apps.rpg.rules.dialogue.disposition import decide, fact_subject, way_subject
     from app.apps.rpg.rules.dialogue.plan import facts_held
-    from app.apps.rpg.rules.quest.marks import open_way
 
     if not named(simulation, npc_id, name):
         return None
@@ -254,7 +253,7 @@ def vouched(simulation: Mapping[str, Any], place_id: str, *, minute: int | None 
 def takes_it_so(simulation: Mapping[str, Any], npc_id: str, believer: str) -> Looked:
     """What a keeper of a place makes of a hero let in on ``believer``'s belief: that one believes; a coat is looked at
     as any is; and a bare face is known to whoever knows it, while others take the word of one of theirs."""
-    from app.apps.rpg.rules.intrigue.looks import RECOGNISE, acquaintance, look
+    from app.apps.rpg.rules.intrigue.looks import look
 
     if npc_id == believer:
         return Looked(npc_id, B.FOOLED)

@@ -20,6 +20,8 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.apps.rpg.rules.budgets import bonus_most
+
 # --- Kinds -----------------------------------------------------------------------------------------------------------
 
 WEAPON, BODY, SHIELD, HELM, CLOAK, JEWEL, TOOL = "weapon", "body", "shield", "helm", "cloak", "jewel", "tool"
@@ -355,8 +357,6 @@ def round_half_up(value: float) -> int:
 BandOf = Callable[[int, str], Any]  # (level, slot) -> the slot's ItemBudget at that level
 def combat_bonus_most(level: int) -> int:
     """The combat bonus band's top at ``level`` (``rules/budgets.bonus_most``; ``inventions._item``'s cap too)."""
-    from app.apps.rpg.rules.budgets import bonus_most
-
     return bonus_most(level, "combat")
 
 

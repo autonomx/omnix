@@ -9,8 +9,12 @@ import logging
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.core.seasons import calendar_figures, day_of_year_for
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, word_book as word_state
+from app.apps.rpg.rules.chronicle import as_read, known
+from app.apps.rpg.rules.conduct.telling import page
+from app.apps.rpg.rules.family.lives import season_at
 
 logger = logging.getLogger(__name__)
 SHOWN_MOST = 400  # the rows the page shows, newest first
@@ -26,12 +30,11 @@ def ended(simulation: Mapping[str, Any]) -> bool:
 
 
 def _season(simulation: Mapping[str, Any], day: int) -> tuple[int, str]:
-    from app.apps.rpg.foundation.core.seasons import calendar_figures, day_of_year_for, season_on
+    from app.apps.rpg.foundation.core.seasons import season_on
 
     calendar = _d(_d(_sections.environment_of(simulation)).get("calendar"))
     figures = calendar_figures(calendar)
     year, _ = day_of_year_for(day, days_per_year=figures["days_per_year"], opening_day=figures["opening_day"])
-    from app.apps.rpg.rules.family.lives import season_at
 
     return season_at(simulation, day)["index"], f"{season_on(day, calendar).replace('_', ' ').title()}, year {year}"
 
@@ -51,9 +54,6 @@ def chronicle(session_id: str, document: Mapping[str, Any]) -> dict[str, Any]:
     """The page: ``{"ended", "seasons": [{"label", "rows": [{"day", "kind", "act", "text", "cause"}]}],
     "your_character"}``. The last is the campaign's last page, once it has ended: what the hero's deeds said of them,
     read from their conduct each time and never a row of the chronicle (conduct-and-character.md, section 4)."""
-    from app.apps.rpg.rules.chronicle import as_read, known
-    from app.apps.rpg.rules.conduct.telling import page
-    from app.apps.rpg.foundation.state import word_book as word_state
     from app.persistence.unit_of_work import unit_of_work
     from app.runtime.tenant_context import current_tenant
 

@@ -6,6 +6,9 @@ from pydantic import JsonValue, RootModel
 from app.config.env import env_str as _env_str
 
 import asyncio
+import json
+import time
+import uuid
 from typing import Any, Literal
 
 from fastapi import HTTPException, Query, Request
@@ -16,9 +19,29 @@ from .rpg_campaign_lore_routes import register_rpg_campaign_lore_routes
 from .rpg_narrative_delivery_routes import (
     register_rpg_narrative_delivery_routes,
 )
-from app.apps.rpg.edge.api.turn_pipeline import execute_foreground_rpg_turn
+from app.apps.rpg.edge.api.payloads.contest_view import with_contest
+from app.apps.rpg.edge.api.payloads.player_view import player_session_view, with_player_session_view
+from app.apps.rpg.edge.api.payloads.table_look import table_look
+from app.apps.rpg.edge.api.turn_pipeline import character_of_turn, execute_foreground_rpg_turn
+from app.apps.rpg.edge.local_dialogue_quality_fixtures import (
+    dialogue_benchmark_case, provision_local_dialogue_fixture,
+)
+from app.apps.rpg.foundation import turn_stream
+from app.apps.rpg.narration.narration_drafts import read_narration_draft
 from app.apps.rpg.narration.presentation.turn_response import RpgTurnResponse
+from app.apps.rpg.rules.ability_use import find
+from app.apps.rpg.rules.contracts import settings_catalog as catalog
+from app.apps.rpg.rules.player.growth_view import growth_view
 from app.apps.rpg.session.ability_coverage import summarize_ability_coverage
+from app.apps.rpg.session.around_you import around_you, lines_by_ids, overheard
+from app.apps.rpg.session.chronicle_view import chronicle
+from app.apps.rpg.session.jobs.game_master_job import fill_areas_at_launch
+from app.apps.rpg.session.persistence.campaign_transfer import (
+    CampaignTransferRefused, export_campaign, import_campaign,
+)
+from app.apps.rpg.session.turn.narration_timing import with_narrations
+from app.apps.rpg.session.turn.rewind import MAX_SAVE_POINTS
+from app.apps.rpg.session.turn.suggestions import offered_now
 from app.apps.rpg.world.environment_narration import build_environment_narration_contract
 from app.apps.rpg.world.environment_snapshot import place_snapshot as weather_snapshot
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
@@ -221,8 +244,6 @@ def _create_new_game_from_payload(
             request = legacy_request or RpgNewGameRequest.model_validate(payload)
             created = create_new_game_session(_preserve_seed_zero(request))
         if isinstance(created, dict) and created.get("ok") is not False:
-            from app.apps.rpg.session.jobs.game_master_job import fill_areas_at_launch
-
             fill_areas_at_launch(str(created.get("session_id") or ""))  # the start's areas, filled in ahead (EV-10)
         return created
     except ValidationError as exc:
@@ -283,10 +304,7 @@ def _loadout_as_turn(session_id: str, *, command: str, action: dict[str, Any], p
                      kind: str) -> dict[str, Any]:
     """A loadout action as a structured-action turn through the turn pipeline (RQ-2.4), answered as the loadout
     answers: its event, and the campaign as the turn left it. What the rule refuses is a 409 with its words."""
-    import uuid
-
-    from app.apps.rpg.edge.api.payloads.player_view import player_session_view
-    from app.apps.rpg.edge.api.turn_pipeline import character_of_turn, submit_rpg_turn
+    from app.apps.rpg.edge.api.turn_pipeline import submit_rpg_turn
     from app.apps.rpg.session.service import load_session
 
     payload = submit_rpg_turn(session_id=session_id, command=command, submission_id=f"{prefix}:{uuid.uuid4().hex}",
@@ -335,7 +353,6 @@ def _loadout_turn(session_id: str, request: Any) -> dict[str, Any]:
         ability = ability or str(request.hotbar_slot if request.hotbar_slot is not None else "")
         name = str(request.ability_name or "")
         if not name:  # a slot is sent by its number: "I use 4." stood in the journal for Talk to the Moth
-            from app.apps.rpg.rules.ability_use import find
 
             name = str((find(_session_or_404(session_id), ability) or {}).get("name") or ability)
         return _loadout_as_turn(
@@ -389,7 +406,6 @@ def _save_points(session_id: str) -> list[dict[str, Any]]:
 
 def _create_save_point(session_id: str, name: str) -> dict[str, Any]:
     """A save point (rewind.md): at most 20 a campaign, none in hardcore."""
-    from app.apps.rpg.session.turn.rewind import MAX_SAVE_POINTS
     from app.persistence.unit_of_work import unit_of_work
     from app.runtime.tenant_context import current_tenant
 
@@ -463,8 +479,6 @@ def _with_ability_coverage(
 def _with_growth_view(payload: dict[str, Any]) -> dict[str, Any]:
     """The tree view's model (ability-trees.md, Q-45): every node owned, buyable or locked with its needs, as the
     rules decide them; read from the whole campaign, before the player's view trims it."""
-    from app.apps.rpg.rules.player.growth_view import growth_view
-
     session = payload.get("session")
     if isinstance(session, dict):
         payload["growth"] = growth_view(session)
@@ -474,8 +488,6 @@ def _with_growth_view(payload: dict[str, Any]) -> dict[str, Any]:
 def _with_rpg_response_surface(
     payload: dict[str, Any],
 ) -> dict[str, Any]:
-    from app.apps.rpg.edge.api.payloads.player_view import with_player_session_view
-
     # The campaign leaves the server as its player may see it (no world secrets, no private canon).
     return with_player_session_view(_with_growth_view(_with_ability_coverage(
         _with_environment_snapshot(payload)
@@ -559,13 +571,8 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
                     "session_id": session_id,
                 },
             )
-        from app.apps.rpg.session.turn.narration_timing import with_narrations
 
         session = dict(with_narrations(session))  # turns narrated after their commit read theirs from the table
-        from app.apps.rpg.edge.api.payloads.contest_view import with_contest
-        from app.apps.rpg.edge.api.payloads.table_look import table_look
-        from app.apps.rpg.session.around_you import around_you
-        from app.apps.rpg.session.turn.suggestions import offered_now
 
         return _with_rpg_response_surface(
             {
@@ -751,8 +758,6 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
                 responses=documented(RpgSettingsResponse))
     def rpg_campaign_settings(session_id: str) -> dict[str, Any]:
         """The campaign's settings, by group, with each one's options (settings.md); changing them is a turn."""
-        from app.apps.rpg.foundation.state import access as _sections
-        from app.apps.rpg.rules.contracts import settings_catalog as catalog
         from app.apps.rpg.session.persistence.session_records import load_session_from_postgres
 
         document = load_session_from_postgres(session_id)
@@ -793,8 +798,6 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
     )
     def rpg_turn_draft(session_id: str, submission_id: str = Query(min_length=1, max_length=200)) -> dict[str, Any]:
         """The narration so far of the caller's own turn in progress, named by its submission id."""
-        from app.apps.rpg.narration.narration_drafts import read_narration_draft
-
         return read_narration_draft(session_id, submission_id)
 
     @router.get(
@@ -806,9 +809,6 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
         """Overheard conversations' lines by id (comma-separated), each with its state; only those the campaign's
         document lists (ambient-talk.md, 5). With no ids, the "Around you" strip itself, which the rail re-reads
         after each turn and while a thread is pending."""
-        from app.apps.rpg.edge.api.payloads.contest_view import with_contest
-        from app.apps.rpg.session.around_you import around_you, lines_by_ids
-
         session = _session_or_404(session_id)
         if not ids.strip():
             return {"ok": True, "lines": {}, "around_you": with_contest(around_you(session_id, session), session)}
@@ -821,8 +821,6 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
     )
     def rpg_overheard(session_id: str) -> dict[str, Any]:
         """The journal's *Overheard*: what the hero overheard, newest first, with lines where written."""
-        from app.apps.rpg.session.around_you import overheard
-
         return {"ok": True, "overheard": overheard(session_id, _session_or_404(session_id))}
 
     @router.get(
@@ -832,8 +830,6 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
     )
     def rpg_chronicle(session_id: str) -> dict[str, Any]:
         """The journal's *Chronicle* (living-world.md, section 5): the events the hero knows, by season."""
-        from app.apps.rpg.session.chronicle_view import chronicle
-
         return {"ok": True, **chronicle(session_id, _session_or_404(session_id))}
 
     @router.get(
@@ -846,8 +842,6 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
                         after: int | None = Query(default=None, ge=-1)) -> StreamingResponse:
         """The caller's own turn as it happens (RQ-6.2, roadmap §4.7): ``accepted``, ``committed``, ``outcome``,
         ``narration.delta``, ``narration.final`` or ``error``; ``Last-Event-ID`` (or ``after``) resumes."""
-        from app.apps.rpg.foundation import turn_stream
-
         header = str(request.headers.get("last-event-id") or "").strip()
         try:
             cursor = int(header) if header else int(after if after is not None else -1)
@@ -858,9 +852,6 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
             raise HTTPException(status_code=404, detail={"ok": False, "error": "turn_stream_not_found"})
 
         def frames():
-            import json
-            import time
-
             deadline = time.monotonic() + STREAM_APPEAR_SECONDS
             while not turn_stream.has_stream(key) and time.monotonic() < deadline:
                 time.sleep(0.05)
@@ -882,10 +873,6 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
     async def rpg_local_dialogue_fixture(http_request: Request, request_body: RpgLocalDialogueFixtureRequestBody) -> dict[str, Any]:
         _require_local_dialogue_fixture_request(http_request)
         payload = request_body.model_dump(exclude_unset=True, by_alias=True)
-        from app.apps.rpg.edge.local_dialogue_quality_fixtures import (
-            dialogue_benchmark_case,
-            provision_local_dialogue_fixture,
-        )
 
         try:
             case = dialogue_benchmark_case(str(payload.get("case_id") or ""))
@@ -943,8 +930,6 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
         responses=documented(RpgCampaignPackage),
     )
     def rpg_export_session(session_id: str) -> JSONResponse:
-        from app.apps.rpg.session.persistence.campaign_transfer import export_campaign
-
         try:
             package = export_campaign(session_id)
         except KeyError as exc:
@@ -964,8 +949,6 @@ def register_rpg_session_routes(router: APIRouter, state) -> None:
         responses=documented(RpgCampaignImportResponse),
     )
     def rpg_import_session(package: RpgCampaignImportBody) -> dict[str, Any]:
-        from app.apps.rpg.session.persistence.campaign_transfer import CampaignTransferRefused, import_campaign
-
         try:
             return import_campaign(package.root)
         except CampaignTransferRefused as exc:

@@ -24,8 +24,15 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import HeldReturned, StateChange
 from app.apps.rpg.foundation.state.reads import person_name
-from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.crime import (
+    bribe, cells, cells_ways, court, court_moves, law as L, others_court, perjury, reach, wanted,
+)
 from app.apps.rpg.rules.crime import record as R
+from app.apps.rpg.rules.crime.arrest import can_pay, open_arrest, paid
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.intrigue import state as S, tie
+from app.apps.rpg.rules.intrigue.tie import arrest_look, read_by
 from app.apps.rpg.rules.outcome import SeenOutcome
 
 PREFIX = "law:"
@@ -78,8 +85,6 @@ def unconfessed(simulation: Mapping[str, Any], law_id: str) -> list[dict[str, An
 
 def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     """The ``law`` entities on offer now: (id, name)."""
-    from app.apps.rpg.rules.crime import bribe, cells, cells_ways, others_court, perjury, reach
-    from app.apps.rpg.rules.crime.arrest import can_pay
     from app.apps.rpg.rules.economy.trade import purse
 
     stay = cells.held(simulation)
@@ -94,8 +99,6 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
             out.append((PREFIX + "bribe", HUNTER_CHOICES["bribe"]))
         return out
     if law_id:
-        from app.apps.rpg.rules.intrigue.tie import arrest_look, read_by
-
         named = ". They will write down who you are" if arrest_look(simulation, law_id) else ""
         hearing = _hearing(simulation, law_id)  # one that comes unasked is said, so that asking for it is read as this
         out = [(PREFIX + "go_quietly", ARREST_CHOICES["go_quietly"] + (", to a hearing" if hearing == "set" else "") + named)]
@@ -136,8 +139,6 @@ def readable(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
 
 
 def _nobody_here(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
-    from app.apps.rpg.rules.crime import cells, perjury, reach
-
     law_id = L.law_at(simulation)
     if (not law_id or cells.held(simulation) or _d(_sections.combat_state_of(simulation)).get("active") is True
             or reach.here_now(simulation, law_id)):
@@ -152,8 +153,7 @@ def _nobody_here(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
 def _held_choices(simulation: Mapping[str, Any], stay: Mapping[str, Any]) -> list[tuple[str, str]]:
     """In the cells, or before the court: one escape try a day, and once tried only waiting; bail or a hearing where
     there is one to be had."""
-    from app.apps.rpg.rules.crime import cells, cells_ways, court, court_moves
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     if court.standing_for(simulation):
         return [(PREFIX + key, name) for key, name in court_moves.choices(simulation)]
@@ -174,19 +174,12 @@ def _held_choices(simulation: Mapping[str, Any], stay: Mapping[str, Any]) -> lis
 def _hearing(simulation: Mapping[str, Any], law_id: str) -> str:
     """What going quietly comes to before a court of that law: "set", a hearing whether asked for or not; "asked", one
     the hero may ask for; "" for none."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime import court
-    from app.apps.rpg.rules.intrigue.tie import read_by
-
     chosen = court.set_for(read_by(simulation, law_id), law_id, at=routines.hero_location(simulation), asked=True)
     return "" if chosen is None else "asked" if chosen.asked else "set"
 
 
 def _appearing(simulation: Mapping[str, Any]) -> int:
     """The minutes to the hero's hearing when they are on bail where it is held, on its day; 0 otherwise."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime import court
-
     row, now = court.hearing(simulation), L.now(simulation)
     minute = int(row.get("minute") or 0)
     here = _s(row.get("place_id")) == routines.hero_location(simulation)
@@ -212,8 +205,6 @@ def chest_back(simulation: Mapping[str, Any], law_id: str,
 def _wanted_choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     """Wanted people (section 14): one who yielded taken in, the one taken in handed over at a post of the law, a
     finished one's reward claimed, and the board read at a post."""
-    from app.apps.rpg.rules.crime import wanted
-
     out = [(f"{PREFIX}take_in:{npc}", f"{WANTED_CHOICES['take_in']} {person_name(simulation, npc)}") for npc in wanted.takeable(simulation)]
     handing = wanted.deliverable(simulation)
     if handing:
@@ -226,8 +217,6 @@ def _wanted_choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
 
 
 def _wanted_deal(simulation: Mapping[str, Any], choice: str) -> Dealt:
-    from app.apps.rpg.rules.crime import wanted
-
     if choice == "board":
         return Dealt([], wanted.board(simulation), 1)
     kind, _, npc_id = choice.partition(":")
@@ -242,8 +231,6 @@ def _wanted_deal(simulation: Mapping[str, Any], choice: str) -> Dealt:
 
 def deal(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Dealt:
     """The ``law`` mechanic's turn, out of a fight: the cells' choices, paying, turning oneself in."""
-    from app.apps.rpg.rules.crime import cells, cells_ways, court, court_moves, others_court
-
     choice = choice_of(target_id)
     offered = {key for key, _ in choices(simulation)}
     if target_id not in offered and target_id in {key for key, _ in _nobody_here(simulation)}:
@@ -284,10 +271,6 @@ def deal(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Dea
 
 
 def _pay(simulation: Mapping[str, Any]) -> Dealt:
-    from app.apps.rpg.rules.crime.arrest import can_pay, paid
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.intrigue import tie
-
     law_id = L.law_at(simulation)
     named = tie.names_worn(simulation, law_id, how="caught")  # they write down who pays
     simulation = R.applied(simulation, named) if named else simulation
@@ -308,11 +291,6 @@ def _pay(simulation: Mapping[str, Any]) -> Dealt:
 def _confess(simulation: Mapping[str, Any], *, turn_key: str) -> Dealt:
     """Turning oneself in: every unidentified act confessed (identified ``confessed``), then the watch here arrests
     the hero, with the same card as any arrest."""
-    from app.apps.rpg.rules.crime import perjury, reach
-    from app.apps.rpg.rules.crime.arrest import open_arrest
-    from app.apps.rpg.rules.intrigue import state as S
-    from app.apps.rpg.rules.intrigue import tie
-
     law_id = L.law_at(simulation)
     confessed: list[StateChange] = []
     standing = int(_d(_sections.group_standing_of(simulation)).get(L.group_of(law_id)) or 0)

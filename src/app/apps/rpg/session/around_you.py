@@ -11,7 +11,11 @@ import logging
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.persistence.rpg_talk_lines_repository import line_state
 from app.apps.rpg.foundation.state.reads import simulation_of as _simulation
+from app.apps.rpg.rules.ambient_talk import overheard as listed, shown, threads_here
+from app.apps.rpg.rules.nature.known import about
+from app.apps.rpg.session.turn.animals import handling_here
 
 logger = logging.getLogger(__name__)
 MOST_IDS = 50  # the lines-by-ids read: the rail's threads, or a page of the journal
@@ -19,8 +23,6 @@ MOST_IDS = 50  # the lines-by-ids read: the rail's threads, or a page of the jou
 
 def _joined(session_id: str, views: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Each view with its lines and their state; a read that fails leaves every thread its gist."""
-    from app.apps.rpg.foundation.persistence.rpg_talk_lines_repository import line_state
-
     if not views:
         return []
     try:
@@ -48,10 +50,6 @@ def around_you(session_id: str, document: Mapping[str, Any]) -> dict[str, Any]:
     """The strip: shown while either talk setting is on; the open threads at the hero's place, with their lines. And
     what the land shows of a flood or a wildfire, as the hero knows it, and the beast being won with food here, whatever
     those settings say (living-nature.md, 8)."""
-    from app.apps.rpg.rules.ambient_talk import shown, threads_here
-    from app.apps.rpg.rules.nature.known import about
-    from app.apps.rpg.session.turn.animals import handling_here
-
     simulation = _simulation(document)
     if not simulation:
         return {"shown": False, "threads": []}
@@ -62,15 +60,11 @@ def around_you(session_id: str, document: Mapping[str, Any]) -> dict[str, Any]:
 
 def overheard(session_id: str, document: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The journal's *Overheard*, newest first, with lines where they are written."""
-    from app.apps.rpg.rules.ambient_talk import overheard as listed
-
     return _joined(session_id, listed(_simulation(document)))
 
 
 def lines_by_ids(session_id: str, document: Mapping[str, Any], conversation_ids: Iterable[str]) -> dict[str, Any]:
     """The lines-by-ids read the rail re-reads while a thread is pending: only conversations the document lists."""
-    from app.apps.rpg.rules.ambient_talk import overheard as listed, threads_here
-
     wanted = list(dict.fromkeys(str(value) for value in conversation_ids if str(value)))[:MOST_IDS]
     simulation = _simulation(document)
     views = {view["id"]: view for view in (*threads_here(simulation), *listed(simulation)) if view["id"] in wanted}

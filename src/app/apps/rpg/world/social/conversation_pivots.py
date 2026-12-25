@@ -16,6 +16,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict, safe_li
 from app.apps.rpg.foundation.safe_values import coerced_float as _safe_float
 from app.apps.rpg.foundation.safe_values import coerced_int as _safe_int
 from app.apps.rpg.foundation.safe_values import plain_text as _safe_str
+from app.apps.rpg.world.social.conversation_beats import get_latest_beat
+from app.apps.rpg.world.social.npc_conversations import list_active_conversations, upsert_conversation
 
 
 # ── Pivot trigger thresholds ──────────────────────────────────────────────
@@ -250,9 +252,6 @@ def evaluate_pivots(
     This should be called during the conversation scheduler tick.
     Returns the updated simulation_state.
     """
-    from .conversation_beats import get_latest_beat
-    from .npc_conversations import list_active_conversations, upsert_conversation
-
     player_context = _safe_dict(runtime_state.get("player_context"))
     nearby_npc_ids = _safe_list(
         player_context.get("nearby_npc_ids")

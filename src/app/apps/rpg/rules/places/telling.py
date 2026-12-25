@@ -12,6 +12,8 @@ from app.apps.rpg.foundation.state import access as _sections, places_book as B
 from app.apps.rpg.rules.places import condition as C, works_told
 from app.apps.rpg.foundation.state.settlements import settlement_at
 from app.apps.rpg.foundation.state.place_condition import building_of, conditions, place_name, row_of
+from app.apps.rpg.rules.places.known import described
+from app.apps.rpg.rules.routines import hero_location
 
 _WHY = {"fire": "a fire", "arson": "a fire", "flood": "the flood", "war": "the fighting", "author": "", "repair": "",
         "pulled_down": "it was pulled down"}
@@ -24,8 +26,6 @@ def _since(days: int) -> str:
 def telling(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """Of the place the hero is in, ``condition`` (what it is, the line, since when, why) when it isn't sound and
     ``work`` when one is open there; and ``nearby``, what they have just seen of the settlement. {} for nothing."""
-    from app.apps.rpg.rules.routines import hero_location
-
     here = hero_location(simulation)
     held, work, near = C.told(simulation, here), works_told.told(simulation, here), _nearby(simulation, here)
     why = _WHY.get(held["cause"], "") if held else ""
@@ -66,7 +66,6 @@ def place_read(simulation: Mapping[str, Any], place_id: str, row: Any, keys: tup
 def known_to(simulation: Mapping[str, Any], npc_id: str, place_id: str, description: str) -> str:
     """A place's description as a person of the world can tell it to the hero: how it stands where they live and work,
     else as the hero has it already."""
-    from app.apps.rpg.rules.places.known import described
     from app.apps.rpg.rules.word.reputation import person_settlement
 
     near = settlement_at(simulation, place_id)

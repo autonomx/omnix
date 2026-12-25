@@ -16,7 +16,9 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Iterator
+from app.apps.rpg.foundation import turn_stream
 from app.apps.rpg.foundation.turn_stream import stream_key as _key
+from app.apps.rpg.narration.lore_links import strip_marks
 
 _TTL_SECONDS = 600.0
 _MAX_DRAFTS = 256
@@ -84,7 +86,6 @@ def publish_narration_draft(text: str) -> None:
     key = _CURRENT.get()
     if key is None:
         return
-    from app.apps.rpg.narration.lore_links import strip_marks
 
     text = strip_marks(text, draft=True)  # a draft never shows a lore mark (EV-12): links come with the final text
     with _LOCK:
@@ -93,7 +94,6 @@ def publish_narration_draft(text: str) -> None:
             return
         draft.text = text
         draft.updated = time.monotonic()
-    from app.apps.rpg.foundation import turn_stream
 
     turn_stream.publish(key, "narration.delta", {"text": text})  # the stream's reader sees the draft too (RQ-6.2)
 

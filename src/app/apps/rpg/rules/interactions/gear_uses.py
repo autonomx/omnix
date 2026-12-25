@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.rules.illness_kits import KITS
 from app.apps.rpg.rules.interactions import gear
 
 EFFECT_KINDS = ("heal", "restore", "boost", "throw", "nourish", "cure", "dress", "set", "remedy")
@@ -67,8 +68,6 @@ def known(effect: str) -> bool:
     if name in {"heal", "throw", "nourish", "dress", "set"}:
         return not target
     if name == "remedy":
-        from app.apps.rpg.rules.illness_kits import KITS
-
         return not target or target in KITS
     if name == "restore":
         return target in POOLS

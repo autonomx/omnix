@@ -15,7 +15,11 @@ from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import HushSettled, PurseChanged
 from app.apps.rpg.foundation.state.reads import people_of
 from app.apps.rpg.foundation.state.world_view import world_view
+from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.economy.asked_coin import Payment
+from app.apps.rpg.rules.economy.trade import coins
 
 HUSH_PREFIX = "hush:"
 
@@ -35,8 +39,6 @@ def open_hushes(simulation: Mapping[str, Any], npc_id: str = "") -> list[dict[st
 
 def hush_name(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> tuple[str, ...]:
     """How a line may name a hush: the witness's silence."""
-    from app.apps.rpg.rules.economy.trade import coins
-
     people = people_of(simulation)
     name = _s(_d(people.get(_s(row.get("npc_id")))).get("name")) or "the witness"
     return (f"{name}'s silence ({coins(int(row.get('coins') or 0), simulation)})", f"{name}'s price",
@@ -46,10 +48,7 @@ def hush_name(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> tuple[st
 def pay_hush(simulation: Mapping[str, Any], target_id: str) -> Any:
     """The hush paid: its coin to the witness, and settled. Refused when it isn't open, they aren't here, or the
     purse can't cover it."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.economy.asked_coin import Payment
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     key = target_id.removeprefix(HUSH_PREFIX)
     row = next((row for row in open_hushes(simulation) if f"{row.get('act_id')}|{row.get('npc_id')}" == key), None)

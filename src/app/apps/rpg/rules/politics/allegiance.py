@@ -33,6 +33,7 @@ from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.authorities import nearest_policy as _nearest
+from app.apps.rpg.rules.politics.succession import alive
 
 START, MOST_A_WEEK, LOW, LOW_WEEKS = 50, 5, -50, 2
 HEAVY = frozenset({"heavy", "crushing"})
@@ -88,8 +89,6 @@ def weekly(simulation: Mapping[str, Any], polity_id: str, day: int, week: int) -
 
 def _local_leader(simulation: Mapping[str, Any], polity_id: str, settlement: str) -> str:
     """A living member of a bloc above 30 who lives at the settlement, by id."""
-    from app.apps.rpg.rules.politics.succession import alive
-
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     world = _d(_sections.world_model_of(simulation))
     for _, bloc in sorted(_d(S.polity(simulation, polity_id).get("blocs")).items()):  # by id, as stored or not

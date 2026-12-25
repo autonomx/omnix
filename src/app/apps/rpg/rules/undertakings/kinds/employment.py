@@ -14,6 +14,9 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleSettled, WorkChanged
+from app.apps.rpg.rules import meeting_places as M, routines, whose_place
+from app.apps.rpg.rules.economy import ventures
+from app.apps.rpg.rules.occupation import guessed_step, handed_from, job_hours, jobs_of, keepers_at, marked
 from app.apps.rpg.rules.undertakings.kinds import talk as T
 from app.apps.rpg.rules.unfound import open_places
 from app.apps.rpg.foundation.state.settlements import settlement_at
@@ -44,10 +47,7 @@ def _hands(simulation: Mapping[str, Any], place: str) -> list[str]:
 
 def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:
     """Places that take hands, with their keeper: (place, [keeper])."""
-    from app.apps.rpg.rules import meeting_places as M
-    from app.apps.rpg.rules import whose_place
-    from app.apps.rpg.rules.economy import ventures
-    from app.apps.rpg.rules.occupation import handed_from, keepers_at, trades_from, work_of
+    from app.apps.rpg.rules.occupation import trades_from, work_of
 
     world = _d(_sections.world_model_of(simulation))
     if trades_from(world, npc_id) or ventures.sells(simulation, npc_id) or handed_from(simulation, npc_id):
@@ -83,8 +83,7 @@ follows = T.follows
 
 
 def _row(simulation: Mapping[str, Any], npc_id: str, place: str, keeper: str, day: int, uid: str) -> dict[str, Any]:
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.occupation import guessed_step, job_hours, jobs_of, marked, work_of
+    from app.apps.rpg.rules.occupation import work_of
 
     before = work_of(simulation, npc_id)
     left = [_d(row) for row in _l(_d(jobs_of(simulation).get(npc_id)).get("left"))]

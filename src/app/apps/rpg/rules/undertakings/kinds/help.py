@@ -12,8 +12,12 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_str as _s
+from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleSettled
+from app.apps.rpg.rules.social import ties
+from app.apps.rpg.rules.undertakings import need
 from app.apps.rpg.rules.undertakings.kinds import talk as T
+from app.apps.rpg.rules.undertakings.troubles import meal_price
 
 KIND = "help"
 ANSWERS = ("short", "owes")
@@ -27,9 +31,6 @@ def weight(character: Any) -> int:
 
 
 def fond(simulation: Mapping[str, Any], helper: str, troubled: str) -> bool:
-    from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.rules.social import ties
-
     return troubled in K.close_kin(simulation, helper) or ties.warmth(simulation, helper, troubled) >= 2
 
 
@@ -58,10 +59,6 @@ follows = T.follows
 
 
 def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: int) -> list[StateChange]:
-    from app.apps.rpg.rules.social import ties
-    from app.apps.rpg.rules.undertakings import need
-    from app.apps.rpg.rules.undertakings.troubles import meal_price
-
     if T.failed(undertaking):
         return T.ended(undertaking, today, "failed", {"step": T.failed(undertaking)})
     if not T.done(undertaking):

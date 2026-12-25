@@ -15,8 +15,16 @@ from typing import TYPE_CHECKING, Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import NeedsChanged
+from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
+from app.apps.rpg.session.turn.intent_asked import ASKING, on_the_way
+from app.apps.rpg.session.turn.intent_deals import swap
+from app.apps.rpg.session.turn.intent_prompt import FAMILIES
+from app.apps.rpg.session.turn.intent_rows import _parse, _with_ids, valid_readings
 from app.apps.rpg.session.turn.planning import PlannedAction, plan_action
+from app.apps.rpg.session.turn.player_text import card_action, command_for
+from app.apps.rpg.session.turn.scene import scene_of
+from app.apps.rpg.session.turn.suggestions import dealt
 
 if TYPE_CHECKING:
     from app.apps.rpg.session.turn.intent_line import ModelReading
@@ -60,12 +68,6 @@ def with_second(decided: ModelReading, raw: str, scene: SceneView, text: str,
     """What was decided of a line, with the second act the model marked in it (``then``, and its words). Nothing is
     added when it marked none, or was unsure of it. ``places``: what an order to hold may name (``places_to_hold``);
     ``simulation`` has the world's coin words."""
-    from app.apps.rpg.session.turn.intent_prompt import FAMILIES
-    from app.apps.rpg.session.turn.intent_rows import _parse, _with_ids, valid_readings
-    from app.apps.rpg.session.turn.intent_asked import ASKING, on_the_way
-    from app.apps.rpg.session.turn.intent_deals import swap
-    from app.apps.rpg.session.turn.player_text import command_for
-
     row, places = marked(raw), places or {}
     if not row or decided.unavailable or decided.nothing_to_give:
         return decided
@@ -114,7 +116,6 @@ def carried(planned: PlannedAction, action: Mapping[str, Any], scene: SceneView)
     """The plan of a card that answers a question, with the second act its line had. What a client sends is checked:
     only a reading the scene can take is kept, and only so many words."""
     from app.apps.rpg.session.turn.intent import valid_readings
-    from app.apps.rpg.session.turn.player_text import card_action
 
     then = _d(action.get("then"))
     said = " ".join(_s(then.get("said")).split())[:SAID]
@@ -161,10 +162,7 @@ def _offer(document: Mapping[str, Any], planned: PlannedAction, *, refused: bool
            resolve: Callable[[PlannedAction, Mapping[str, Any], str], Any]) -> dict[str, Any] | None:
     """The second act as one press where the hero now stands. After a first act that was refused, only what can be done
     alone. One whose target isn't in the scene the first act led to is offered as its own words, read anew."""
-    from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
     from app.apps.rpg.session.turn.intent import valid_readings
-    from app.apps.rpg.session.turn.scene import scene_of
-    from app.apps.rpg.session.turn.suggestions import dealt
 
     said = planned.then_said
     label = said[:1].upper() + said[1:]

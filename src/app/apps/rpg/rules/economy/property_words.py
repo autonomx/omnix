@@ -8,6 +8,8 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.currency import coin_words_pattern
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.property import ACTIONS
 
@@ -56,9 +58,6 @@ def stake_said(simulation: Mapping[str, Any], text: str) -> tuple[str, str, str]
     """The stake a line puts into a stall here that nobody by name keeps ("I put 100 credits into the Tool stall's
     trade"), or cashes: (the deal, the seller, the coin as said). Nothing else of the scene goes by a stall's name, so a
     reading had no one to aim at. Three empty strings for any other line."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules.currency import coin_words_pattern
-
     if text.rstrip(" \"\u201d").endswith("?") or not _STAKES.search(text) or not market_trade.active(simulation):
         return "", "", ""
     said = f" {_plain(text)} "

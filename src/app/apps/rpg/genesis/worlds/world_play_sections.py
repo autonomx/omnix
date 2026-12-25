@@ -44,6 +44,7 @@ from typing import Any, Literal, Mapping
 
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
+from app.apps.rpg.rules.belief.world import checked, release_findings
 from app.apps.rpg.rules.budgets import LevelBudget
 from app.apps.rpg.rules.action_points import FOE_LEAST, FOE_MOST
 from app.apps.rpg.rules.contracts import ANYONE, CHECK_KINDS
@@ -71,6 +72,9 @@ from .play_sections_quests import (
 )
 from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 from app.apps.rpg.foundation.safe_values import items_list as _rows
+from app.apps.rpg.rules.environment.calendar import CalendarError, world_calendar
+from app.apps.rpg.rules.illness_kits import checked as illnesses_checked
+from app.apps.rpg.rules.interactions import ammunition
 
 SECTIONS = ("economy", "routines", "knowledge", "pressures", "bestiary", "quests", "fact_effects", "deed_facts",
             "group_members", "budgets", "place_works")
@@ -265,9 +269,6 @@ def belief_findings(canon: Mapping[str, Any], *, location_ids: Iterable[str] = (
     """What is wrong with a world's ``belief`` block, read against its own calendar, its places (its lore's, and
     ``location_ids``: a world's topology's) and its regions. ``notes``: what a release reports without refusing
     instead (a creed with no observance place, section 13)."""
-    from app.apps.rpg.rules.belief.world import checked, release_findings
-    from app.apps.rpg.rules.environment.calendar import CalendarError, world_calendar
-
     try:
         calendar = world_calendar(_mapping(canon).get("calendar"))
     except CalendarError:
@@ -309,7 +310,6 @@ def play_section_findings(
     canon = _mapping(canon)
     npc_ids = _ids(canon, "characters")
     item_ids = _ids(canon, "items")
-    from app.apps.rpg.rules.interactions import ammunition
 
     wares = item_ids | set(ammunition.definitions({"gear_words": _mapping(canon.get("gear_words"))}))  # and shots, by type
     unknown: list[str] = []
@@ -426,7 +426,6 @@ def play_section_findings(
     # creeds and cultures (belief-and-culture.md, sections 3, 5.2, 13)
     unknown += [f"play_section_invalid:belief:{finding.removeprefix('belief_invalid:')}"
                 for finding in belief_findings(canon, location_ids=location_ids, region_ids=region_ids)]
-    from app.apps.rpg.rules.illness_kits import checked as illnesses_checked
 
     unknown += [f"play_section_invalid:illnesses:{problem}" for problem in illnesses_checked(canon.get("illnesses"))[1]]
     return tuple(sorted(set((*findings, *unknown))))

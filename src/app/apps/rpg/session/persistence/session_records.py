@@ -9,12 +9,19 @@ from app.persistence.database import PostgresDatabase, default_database
 from app.persistence.errors import RevisionConflict
 from app.security.tenant_context import current_tenant
 from app.apps.rpg.foundation.persistence.document_parts import assembled, hash_matches, stored_form
+from app.apps.rpg.foundation.persistence.rpg_chronicle_repository import record_revision
 from app.apps.rpg.foundation.persistence.rpg_repository import CAMPAIGN_PARTS, canonical_json
 from app.apps.rpg.foundation.persistence.rpg_session_save_policy import session_save_deferred
 from app.persistence.unit_of_work import unit_of_work
 from app.persistence.repository_registry import register_repository_specs
 from app.runtime.pagination import MAX_PAGE_SIZE
+from app.apps.rpg.foundation.persistence.turn_narrations import split_turn_narrations, with_turn_narrations
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.session.campaign_state import (
+    CURRENT_SCHEMA_VERSION, split_creation_artifacts, stored_setup_payload,
+)
+from app.apps.rpg.session.jobs.foreground_context import current_foreground_claim
+from app.apps.rpg.session.persistence.feature_repositories import RPG_REPOSITORY_SPECS
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +31,6 @@ def _database() -> PostgresDatabase:
 
 def _context(database: PostgresDatabase):
     del database
-    from app.apps.rpg.session.persistence.feature_repositories import RPG_REPOSITORY_SPECS
 
     register_repository_specs(RPG_REPOSITORY_SPECS)
     return current_tenant()
@@ -52,8 +58,6 @@ def _refuse_rewrite_inside_turn(campaign_id: str, revision: int) -> None:
     """A turn commits its state once (WP-5.6): within its execution, saving
     different content at the committed revision would make a revision with no
     turn behind it, so it is a conflict (HTTP 409) instead of a silent bump."""
-    from app.apps.rpg.session.jobs.foreground_context import current_foreground_claim
-
     claim = current_foreground_claim()
     if claim is not None and claim.session_id == campaign_id:
         raise TurnStateRewriteConflict(
@@ -73,8 +77,6 @@ def save_session_to_postgres(
     del compact
     if session_save_deferred():
         return session
-    from app.apps.rpg.foundation.persistence.turn_narrations import split_turn_narrations
-    from app.apps.rpg.session.campaign_state import split_creation_artifacts, stored_setup_payload
 
     database = _database()
     context = _context(database)
@@ -212,7 +214,6 @@ def _write_session(
         )
         if cursor.rowcount != 1:
             raise RevisionConflict(f"RPG session changed while saving: {campaign_id}")
-        from app.apps.rpg.foundation.persistence.rpg_chronicle_repository import record_revision
 
         # On both branches the parent is the stored revision this save replaces (living-world.md, section 5).
         record_revision(work.connection, context.workspace_id, campaign_id, revision, int(existing["revision"]))
@@ -256,8 +257,7 @@ def load_session_from_postgres(session_id: str) -> dict[str, Any] | None:
         work.rollback()
     if campaign is None:
         return None
-    from app.apps.rpg.foundation.persistence.turn_narrations import with_turn_narrations
-    from app.apps.rpg.session.campaign_state import CURRENT_SCHEMA_VERSION, schema_version, upcast_if_outdated
+    from app.apps.rpg.session.campaign_state import schema_version, upcast_if_outdated
 
     state = with_turn_narrations(dict(campaign["state"]), narrations)
     if schema_version(state) < CURRENT_SCHEMA_VERSION:
@@ -383,8 +383,6 @@ def archive_session_in_postgres(session_id: str) -> dict[str, Any]:
             (session_id, context.workspace_id),
         ).fetchone()
         if row is not None:
-            from app.apps.rpg.foundation.persistence.rpg_chronicle_repository import record_revision
-
             record_revision(connection, context.workspace_id, session_id, int(row[2]), int(row[2]) - 1)
         else:
             row = connection.execute(

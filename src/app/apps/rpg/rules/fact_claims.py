@@ -17,8 +17,11 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections, facts_book
+from app.apps.rpg.foundation.state import access as _sections, facts_book, kinship, word_book as state
 from app.apps.rpg.rules import consequences, routines
+from app.apps.rpg.rules.economy import events, market_trade, quotes
+from app.apps.rpg.rules.economy.markets import good_name
+from app.apps.rpg.rules.economy.story import markets_of
 from app.apps.rpg.rules.life_claims import NAME_LEAST, name_words
 from app.apps.rpg.foundation.state.reads import places_of as _places
 
@@ -122,8 +125,6 @@ def _near(simulation: Mapping[str, Any], person: str) -> bool:
 
 def _market_of(simulation: Mapping[str, Any], kind: str, identity: str) -> bool:
     """Whether the hero stands in a market of this region, or in this seller's own."""
-    from app.apps.rpg.rules.economy import market_trade
-
     here = routines.hero_location(simulation)
     if kind == "region":
         place = _d(_places(simulation).get(here))
@@ -143,15 +144,11 @@ def _usual_places(simulation: Mapping[str, Any], person: str) -> set[str]:
 
 
 def _dead(simulation: Mapping[str, Any], person: str) -> bool:
-    from app.apps.rpg.foundation.state import kinship
-
     return _d(kinship.people(simulation).get(person)).get("dead") is True
 
 
 def _heard_of(simulation: Mapping[str, Any], person: str) -> bool:
     """Whether the hero has heard any word about this person: it may be what the narrator speaks of."""
-    from app.apps.rpg.foundation.state import word_book as state
-
     return any(state.heard(simulation, word_id) for word_id, row in state.words(simulation).items()
                if person == _s(row.get("actor")) or person in [_s(item) for item in _l(row.get("subjects"))])
 
@@ -159,9 +156,6 @@ def _heard_of(simulation: Mapping[str, Any], person: str) -> bool:
 def _goods_here(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
     """Each good the hero can price in the market they stand in, by name: dearer or cheaper than it usually is there.
     Nothing of any other market."""
-    from app.apps.rpg.rules.economy import market_trade, quotes
-    from app.apps.rpg.rules.economy.markets import good_name
-
     market = market_trade.market_here(simulation) if market_trade.active(simulation) else ""
     if not market:
         return {}
@@ -185,8 +179,6 @@ def _names(simulation: Mapping[str, Any], kind: str, identity: str) -> list[tupl
         row = _d(_d(_sections.npc_index_of(simulation)).get(identity)) or _d(_d(world.get("npcs")).get(identity))
         name = _s(row.get("name")).strip() or _s(_d(_d(world.get("npcs")).get(identity)).get("name")).strip()
         return name_words(name) if len(name) >= NAME_LEAST else []
-    from app.apps.rpg.rules.economy import events
-    from app.apps.rpg.rules.economy.story import markets_of
 
     named = [events.place_name(simulation, events.REGION, identity),
              *(events.place_name(simulation, "", market) for market in markets_of(simulation, identity))]

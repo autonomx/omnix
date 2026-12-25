@@ -11,24 +11,25 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import crafts_book as C
+from app.apps.rpg.foundation.state.changes import PurseChanged
 from app.apps.rpg.rules.crafts import making, materials as M, recipes as R, trades as T
 from app.apps.rpg.rules.crafts.asking import Questions
+from app.apps.rpg.rules.economy.carrying import is_hired
 from app.apps.rpg.rules.economy.livelihood import Outcome
+from app.apps.rpg.rules.economy.trade import coins, paid_to
+from app.apps.rpg.rules.interactions.equipment_runtime import gear_of
+from app.apps.rpg.rules.interactions.gear import MAX_TIERS, used_up, value_at
+from app.apps.rpg.rules.interactions.gear_items import band_of
+from app.apps.rpg.rules.interactions.improving import made_better, one_tier
 
 
 def last_tier(level: str) -> int:
     """The tier a level of the trade opens (3.2)."""
-    from app.apps.rpg.rules.interactions.gear import MAX_TIERS
-
     return {C.LEARNING: 1, C.ABLE: 3, C.MASTER: MAX_TIERS}.get(level, 0)
 
 
 def _piece(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     """(a carried thing's snapshot, its recipe) when it is gear that somebody could make better; else empty ones."""
-    from app.apps.rpg.rules.economy.carrying import is_hired
-    from app.apps.rpg.rules.interactions.equipment_runtime import gear_of
-    from app.apps.rpg.rules.interactions.gear import used_up
-
     before = gear_of(simulation, item)
     if not _s(before.get("slot")) or before.get("unique") is True or used_up(_s(before.get("kind"))) or is_hired(item):
         return {}, {}
@@ -38,8 +39,6 @@ def _piece(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tuple[dict
 
 def can_be(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> bool:
     """Whether the hero's own trade lets them improve a carried thing; what it takes here is ``considered``'s."""
-    from app.apps.rpg.rules.interactions.improving import one_tier
-
     if not T.held(simulation):
         return False
     before, made = _piece(simulation, item)
@@ -49,8 +48,6 @@ def can_be(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> bool:
 
 def _too_far(simulation: Mapping[str, Any], name: str, trade: str, tier: int) -> str:
     """Why the hero's level doesn't reach the piece's next tier; "" when it does."""
-    from app.apps.rpg.rules.interactions.gear import MAX_TIERS
-
     if tier >= MAX_TIERS:
         return f"The {name} can be improved no further."
     word, level = T.word(simulation, trade), T.level(simulation, trade)
@@ -64,10 +61,6 @@ def _too_far(simulation: Mapping[str, Any], name: str, trade: str, tier: int) ->
 
 def considered(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
     """A carried piece before the hero improves it: what goes into it, what it gains, and ``why`` it can't be done."""
-    from app.apps.rpg.rules.interactions.gear import value_at
-    from app.apps.rpg.rules.interactions.gear_items import band_of
-    from app.apps.rpg.rules.interactions.improving import made_better
-
     name = _s(item.get("name")) or "that"
     before, made = _piece(simulation, item)
     if not made:
@@ -93,9 +86,6 @@ def considered(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[s
 
 
 def improve(simulation: Mapping[str, Any], item_id: str, *, agreed: Iterable[str] = ()) -> Outcome:
-    from app.apps.rpg.foundation.state.changes import PurseChanged
-    from app.apps.rpg.rules.economy.trade import paid_to, coins
-
     item = next((row for row in M.pack(simulation) if M.item_id(row) == item_id), None)
     if item is None:
         return Outcome(lines=["You carry no such thing to improve."], refused=True)

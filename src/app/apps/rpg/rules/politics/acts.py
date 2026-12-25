@@ -29,6 +29,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
@@ -38,12 +39,24 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
-from app.apps.rpg.rules.politics import issues as I
+from app.apps.rpg.rules import economy_figures as F, routines
+from app.apps.rpg.rules.crime import law as L, record as R
+from app.apps.rpg.rules.crime.law import today
+from app.apps.rpg.rules.dialogue.disposition import trust_points
+from app.apps.rpg.rules.dice import die
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.economy.events import season_length
+from app.apps.rpg.rules.economy.markets import economy_of
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.intrigue.gate import known_first
+from app.apps.rpg.rules.politics import corporate, issues as I
 from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.rules.politics import succession as U
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.rules.politics.day import ISSUE_WORDS, proposal_words
+from app.apps.rpg.rules.pricing import median_meal
 
 PREFIX = "politics:"
 AGAINST = 11
@@ -79,8 +92,6 @@ def _trust(simulation: Mapping[str, Any], npc: str) -> int:
 def holders_here(simulation: Mapping[str, Any]) -> list[tuple[str, str, str]]:
     """The office holders present: (polity, office, person), by polity then office, those who take the hero for
     somebody else after the rest (stealth-and-intrigue.md, 7)."""
-    from app.apps.rpg.rules.intrigue.gate import known_first
-
     present = set(_present(simulation))
     held = [(pid, oid, S.acting(_d(office)))  # a regent acts for a minor heir (family.md, section 10)
             for pid, row in sorted(S.polities(simulation).items())
@@ -98,11 +109,6 @@ def _sitting_open(row: Mapping[str, Any]) -> str:
 
 def price(simulation: Mapping[str, Any], polity_id: str, office_id: str) -> int:
     """A season of the office's pay: a prosperous position's daily wage (in meals) for a season, x2 for a ruler."""
-    from app.apps.rpg.rules import economy_figures as F
-    from app.apps.rpg.rules.economy.events import season_length
-    from app.apps.rpg.rules.economy.markets import economy_of
-    from app.apps.rpg.rules.pricing import median_meal
-
     world = _world(simulation)
     daily = max(1, median_meal(world)) * 3 * F.WAGE_K["prosperous"] // F.K
     kind = _s(_d(_d(S.polity(simulation, polity_id).get("offices")).get(office_id)).get("kind"))
@@ -125,8 +131,6 @@ def offers(simulation: Mapping[str, Any]) -> list[Offer]:
     """The acts on offer now."""
     if not S.has_politics(simulation):
         return []
-    from app.apps.rpg.rules.crime.law import today
-    from app.apps.rpg.rules.politics.day import ISSUE_WORDS, proposal_words
 
     day = today(simulation)
     out: list[Offer] = []
@@ -154,8 +158,6 @@ def offers(simulation: Mapping[str, Any]) -> list[Offer]:
                 out.append(Offer(f"{PREFIX}bribe:{pid}:{npc}", f"Bribe {name} to vote for {words} in {polity_name}",
                                  "bribe", pid, npc, office_id))
     present = _present(simulation)
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.politics import corporate
 
     for pid in sorted(S.polities(simulation)):
         row = S.polity(simulation, pid)
@@ -211,8 +213,6 @@ def petition_meant(target_id: str, text: str) -> str:
 
 def _petition_unlisted(simulation: Mapping[str, Any], target_id: str, day: int) -> Offer | Acted:
     """A petition not among the few shown: on offer when its matter presses at all, else why not and what does."""
-    from app.apps.rpg.rules.politics.day import ISSUE_WORDS
-
     head, _, issue = target_id.rpartition(":")
     shown = [offer for offer in offers(simulation) if offer.kind == "petition" and offer.id.rpartition(":")[0] == head]
     if not shown:
@@ -241,9 +241,6 @@ def rolled(purpose: str, label: str, bonus: int, against: int = AGAINST, *, chos
            ) -> tuple[bool, dict[str, Any]]:
     """A d20 of the hero's under ``purpose``: whether it made it, and its die as the play screen shows it (a row of
     another shape failed the reply of every petition, bribe and battle, after the turn was saved)."""
-    from app.apps.rpg.foundation.core.d20 import roll_d20
-    from app.apps.rpg.rules.dice import die
-
     natural = roll_d20(purpose).natural
     won = natural + bonus >= against
     return won, die(label, natural, bonus=bonus, against=against, result="success" if won else "failure", chosen=chosen)
@@ -273,7 +270,6 @@ def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, day: in
     name, until = _name(simulation, npc), _int(row.get("next_sitting"), day)
     if kind == "shares":
         from app.apps.rpg.rules.economy.trade import purse
-        from app.apps.rpg.rules.politics import corporate
 
         moved = corporate.bought(simulation, pid, npc)
         cost = -moved[0].delta_copper if moved else 0
@@ -289,7 +285,6 @@ def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, day: in
                      [f"You let it be known you stand behind {name} for {title}."], minutes=MINUTES)
     if kind == "petition":
         issue = offer.issue
-        from app.apps.rpg.rules.politics.day import ISSUE_WORDS
 
         heard, roll = rolled(f"politics:petition:{turn_key}:{npc}", f"Petition · {name}",
                              2 * _trust_points(simulation, npc))
@@ -312,18 +307,12 @@ def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, day: in
 
 
 def _trust_points(simulation: Mapping[str, Any], npc: str) -> int:
-    from app.apps.rpg.rules.dialogue.disposition import trust_points
-
     return trust_points(_trust(simulation, npc))
 
 
 def _bribe(simulation: Mapping[str, Any], pid: str, npc: str, office_id: str, proposal: str, *, turn_key: str,
            day: int, until: int) -> Acted:
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime import law as L
-    from app.apps.rpg.rules.crime import record as R
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     cost = price(simulation, pid, office_id)
     name = _name(simulation, npc)

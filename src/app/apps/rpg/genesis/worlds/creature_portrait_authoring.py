@@ -25,6 +25,9 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.foundation.model_records import attach_structured, describe_messages, model_call
+from app.apps.rpg.foundation.persistence.rpg_map_interior_design_repository import MAX_ATTEMPTS
+from app.apps.rpg.foundation.provider_access import provider_for
+from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError
 from app.apps.rpg.genesis.worlds.map_interior_authoring import (
     DESIGN_MODEL,
     DesignUnavailable,
@@ -116,13 +119,9 @@ def stored_look(row: Mapping[str, Any] | None) -> dict[str, Any] | None:
 @model_call("forge_creature_portrait")
 def model_designer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
     """The design model answers the digest. Raises ``DesignUnavailable`` when there is no model or no valid answer."""
-    from app.apps.rpg.genesis.worlds.generation_routing import (
-        WorldForgeRouteUnavailableError,
-        resolve_world_forge_route,
-    )
+    from app.apps.rpg.genesis.worlds.generation_routing import resolve_world_forge_route
     from app.providers.base import ChatMessage
     from app.providers.llm_admission import llm_admission
-    from app.apps.rpg.foundation.provider_access import provider_for
     from app.providers.structured import StructuredOutputGateway, StructuredRetryBudget
     from app.providers.structured.contracts import StructuredContract
 
@@ -181,8 +180,6 @@ def campaign_portraits(campaign_id: str, *, database: Any | None = None) -> dict
 
 def portrait_status(row: Mapping[str, Any] | None) -> str:
     """``ready``, ``pending`` (being drawn, or due another try), or ``""`` (none, and none coming)."""
-    from app.apps.rpg.foundation.persistence.rpg_map_interior_design_repository import MAX_ATTEMPTS
-
     if not row:
         return ""
     status = str(row.get("status") or "")
@@ -199,7 +196,6 @@ def wants_portrait(row: Mapping[str, Any] | None) -> bool:
     """Whether a creature's portrait may be claimed now: none yet, a stale claim, or a failure due another try."""
     if not row:
         return True
-    from app.apps.rpg.foundation.persistence.rpg_map_interior_design_repository import MAX_ATTEMPTS
 
     status = str(row.get("status") or "")
     return (status == "pending" and not row.get("waiting")) or (

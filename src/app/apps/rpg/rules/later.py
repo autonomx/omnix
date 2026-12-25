@@ -18,7 +18,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections, facts_book
+from app.apps.rpg.foundation.state import access as _sections, facts_book, word_book as words
 from app.apps.rpg.foundation.state.changes import (
     FactClaimed,
     FactLearned,
@@ -75,8 +75,6 @@ def write(simulation: Mapping[str, Any], fact_id: str, value: Any, *, source: st
 def _heard_by_doing(simulation: Mapping[str, Any], fact_id: str, held: Mapping[str, Any], day: int) -> list[StateChange]:
     """The landing's word that tells the fact as it is, unheard until now: the hero knows what it tells by their own
     deed, so nobody brings it to them as news, and the chronicle shows it."""
-    from app.apps.rpg.foundation.state import word_book as words
-
     return [WordHeard(word_id=word_id, band="here", named=True, day=day, settlement=_s(row.get("settlement")),
                       how="own_deed")
             for word_id, row in sorted(words.words(simulation).items())
@@ -93,8 +91,6 @@ def _tells_as_it_is(word_id: str, word: Mapping[str, Any], fact_id: str, held: M
 
 def words_kept(simulation: Mapping[str, Any]) -> set[str]:
     """The landings' words no clock drops: each still tells its fact as it is, and the hero does not know it."""
-    from app.apps.rpg.foundation.state import word_book as words
-
     unknown = {fact: _d(row) for fact, row in _facts(simulation).items() if not facts_book.known_as_it_is(row)}
     return {word_id for word_id, word in words.words(simulation).items() if word_id.startswith(WORD)
             and any(_tells_as_it_is(word_id, word, fact, held) for fact, held in unknown.items())}

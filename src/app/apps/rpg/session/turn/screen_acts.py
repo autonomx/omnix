@@ -8,14 +8,33 @@ from dataclasses import replace
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.foundation.state.changes import RevisionRestored, StateChange
 from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules import undertaking_figures as F
+from app.apps.rpg.rules.ability_use import set_hotbar
+from app.apps.rpg.rules.arc.choices import choose
+from app.apps.rpg.rules.direction import give_direction, note_preference, withdraw_direction
+from app.apps.rpg.rules.interactions.items import (
+    ItemOutcome, drop_item, equip_item, hand_to_member, in_a_fight, item_by_name, take_back, unequip_item,
+    use_item,
+)
+from app.apps.rpg.rules.intrigue.hiding import come_out
+from app.apps.rpg.rules.player.progression import spend
+from app.apps.rpg.rules.player.services import resolve as serve
+from app.apps.rpg.rules.powers.learning import learn
+from app.apps.rpg.rules.settings import change
+from app.apps.rpg.rules.undertakings import beside
+from app.apps.rpg.rules.undertakings.finding import listen
+from app.apps.rpg.rules.undertakings.moves import MOVES, move
+from app.apps.rpg.rules.undertakings.played import MOVES as DAY_MOVES
 from app.apps.rpg.session.turn.asked import Act, Answer, Asked, button, noted, Refused, refused_by
+from app.apps.rpg.session.turn.fighting import way_back
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.acts.powers import let_go as _let_go, spent_in_a_fight, thrown_at
 from app.apps.rpg.session.turn.resolution import resolve_turn
 from app.apps.rpg.session.turn.resolved import done_in, next_turn, Resolution
 from app.apps.rpg.foundation.state.reads import is_hardcore
+from app.apps.rpg.session.turn.rewind import undo_target
 
 logger = logging.getLogger(__name__)
 
@@ -26,10 +45,7 @@ _LOADOUT = {"use": "use_item", "equip": "equip", "drop": "drop", "unequip": "une
 def loadout(asked: Asked) -> Answer:
     """A pack action from the play screen's loadout (use, equip, take off, drop): the item rule's, its lines the game's
     own (no model call)."""
-    from app.apps.rpg.rules.interactions.items import (
-        ItemOutcome, drop_item, equip_item, hand_to_member, in_a_fight, inventory_items, item_by_name, take_back,
-        unequip_item, use_item,
-    )
+    from app.apps.rpg.rules.interactions.items import inventory_items
 
     session, action, simulation = asked.session, asked.action, asked.simulation
     verb, member, turn_key = _s(action.get("action")), _s(action.get("target")), str(asked.turn)
@@ -66,9 +82,6 @@ def loadout(asked: Asked) -> Answer:
 
 def rewind(asked: Asked) -> Answer:
     """An undo, or a return to a save point (rewind.md): the earlier revision's game, put back as a new revision."""
-    from app.apps.rpg.foundation.state.changes import RevisionRestored
-    from app.apps.rpg.session.turn.fighting import way_back
-    from app.apps.rpg.session.turn.rewind import undo_target
     from app.persistence.unit_of_work import unit_of_work
     from app.runtime.tenant_context import current_tenant
 
@@ -132,8 +145,6 @@ def let_go(asked: Asked) -> Answer:
 
 def hotbar(asked: Asked) -> Answer:
     """A hotbar slot given an ability, or cleared, from the play screen."""
-    from app.apps.rpg.rules.ability_use import set_hotbar
-
     slot, chosen = _s(asked.action.get("slot")), _s(asked.action.get("ability"))
     return noted("hotbar", set_hotbar(asked.session, slot, chosen),
                  PlannedAction(mechanic="hotbar", ticks=0, reason="hotbar"), slot=slot, ability=chosen)
@@ -143,10 +154,6 @@ def grow(asked: Asked) -> Answer:
     """The hero's growth from the play screen's tree (ability-trees.md): points spent on a skill's rank, an ability or
     an attribute, or a service of someone here (an augment installed or taken out, a respec, a power taught). What
     cannot be done now is answered with what it still needs."""
-    from app.apps.rpg.rules.player.progression import spend
-    from app.apps.rpg.rules.player.services import resolve as serve
-    from app.apps.rpg.rules.powers.learning import learn
-
     if asked.fighting:  # As a line saying it is (``planning._plan``): no growing, and no hour at the ripperdoc's.
         return Refused("growth_in_a_fight", "Not in the middle of a fight: finish it first.")
     action, session = asked.action, asked.session
@@ -168,8 +175,6 @@ def grow(asked: Asked) -> Answer:
 
 def preference(asked: Asked) -> Answer:
     """A wish for the story the game master's panel offered and the player confirmed (EV-0)."""
-    from app.apps.rpg.rules.direction import note_preference
-
     kind = _s(asked.action.get("kind"))
     return noted("preference", note_preference(asked.simulation, kind, _s(asked.action.get("value"))),
                  PlannedAction(mechanic="note_preference", ticks=0, reason=kind))
@@ -178,8 +183,6 @@ def preference(asked: Asked) -> Answer:
 def direction(asked: Asked) -> Answer:
     """A direction the player gave the game master from its panel, or one they withdrew (game-master-directions.md):
     noted; the game master is asked after the turn commits."""
-    from app.apps.rpg.rules.direction import give_direction, withdraw_direction
-
     withdrawn = _s(asked.action.get("withdraw"))
     outcome = (withdraw_direction(asked.simulation, withdrawn) if withdrawn
                else give_direction(asked.simulation, _s(asked.action.get("text")),
@@ -190,16 +193,12 @@ def direction(asked: Asked) -> Answer:
 
 def settings(asked: Asked) -> Answer:
     """The campaign's settings changed from the play screen's panel (settings.md)."""
-    from app.apps.rpg.rules.settings import change
-
     return noted("settings", change(asked.simulation, _d(asked.action.get("settings"))),
                  PlannedAction(mechanic="settings", ticks=0, reason="settings"))
 
 
 def story_arc(asked: Asked) -> Answer:
     """A choice a story thread offers (main-story.md, 3 and 6): Retry or Let it go, Begin or Decline."""
-    from app.apps.rpg.rules.arc.choices import choose
-
     choice = _s(asked.action.get("choice"))
     return noted("story_arc", choose(asked.simulation, _s(asked.action.get("thread_id")), choice,
                                      revision=asked.revision),
@@ -209,18 +208,11 @@ def story_arc(asked: Asked) -> Answer:
 def undertaking(asked: Asked) -> Answer:
     """The hero's move in what someone is up to (undertakings.md, sections 8 and 9): listening closer to two people's
     talk, or one of the moves of section 9 on an undertaking the hero knows of."""
-    from app.apps.rpg.rules.undertakings import beside
-    from app.apps.rpg.rules import undertaking_figures as F
-    from app.apps.rpg.rules.undertakings.finding import listen
-    from app.apps.rpg.rules.undertakings.moves import MOVES, move
-    from app.apps.rpg.rules.undertakings.played import MOVES as DAY_MOVES
-
     action, turn, simulation = asked.action, asked.turn, asked.simulation
     name, turn_key = _s(action.get("move")), f"turn:{asked.turn}"
     out: list[StateChange] = []
     said: list[str] = []
     if name != "listen":  # said or done to somebody's face: out of hiding first (stealth-and-intrigue.md, 10)
-        from app.apps.rpg.rules.intrigue.hiding import come_out
 
         out, said = come_out(simulation, turn=turn)
         simulation = _d(_sections.simulation_state_of(reduce(asked.session, out)[0])) if out else simulation

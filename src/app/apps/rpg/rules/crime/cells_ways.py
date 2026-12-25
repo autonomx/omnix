@@ -30,11 +30,19 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.foundation.state.reads import person_name as _name
-from app.apps.rpg.rules.crime import cells
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.crime import bribe, cells, court, notice as N, steal as S
 from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.crime.notice import named
+from app.apps.rpg.rules.crime.reach import here_now
+from app.apps.rpg.rules.crime.trespass import guised
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.intrigue import captives
+from app.apps.rpg.rules.intrigue.captives_taken import accomplice, cleared
 from app.apps.rpg.rules.outcome import SeenOutcome
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.party_book import active_members, waiting_members
+from app.apps.rpg.rules.settings import party_size as limit
 
 TRUSTED = 25  # a turnkey who can be talked round more easily, and a companion who will come
 EASIER = 16
@@ -57,16 +65,12 @@ class Tried(SeenOutcome):
 
 def turnkey(simulation: Mapping[str, Any]) -> str:
     """The guard of the law on duty where the hero is held; "" for none."""
-    from app.apps.rpg.rules.crime.reach import here_now
-
     law_id = _s(cells.held(simulation).get("law_id"))
     return next(iter(here_now(simulation, law_id)), "") if law_id else ""
 
 
 def price(simulation: Mapping[str, Any]) -> int:
     """Twice the fines the hero is held for, a killing counted as a judge counts it."""
-    from app.apps.rpg.rules.crime import court
-
     stay = cells.held(simulation)
     offences = cells.serving(simulation) if stay.get("heard") else L.open_offences(simulation, _s(stay.get("law_id")))
     fines = sum(LB.fine_outstanding(row) for row in offences if _s(row.get("kind")) != "killing")
@@ -75,8 +79,7 @@ def price(simulation: Mapping[str, Any]) -> int:
 
 
 def _paid(simulation: Mapping[str, Any], *, turn_key: str) -> cells.Cells:
-    from app.apps.rpg.rules.crime import bribe
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     npc_id, cost = turnkey(simulation), price(simulation)
     law_id = _s(cells.held(simulation).get("law_id"))
@@ -112,16 +115,12 @@ def _talked(simulation: Mapping[str, Any], choice: str, *, turn_key: str) -> cel
 
 def brought(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """What a companion has brought for the next try; {} for nothing."""
-    from app.apps.rpg.rules.intrigue import captives
-
     return _d(captives.part(simulation).get(CB.HELP))
 
 
 def _near(simulation: Mapping[str, Any], place_id: str) -> bool:
     """Whether somebody waiting there is near enough to come by: in the jail's settlement, or, where the world names
     none, on the ground of the same law."""
-    from app.apps.rpg.rules import routines
-
     here = routines.hero_location(simulation)
     town = settlement_of(L.world_of(simulation), here)
     if place_id == here:
@@ -133,8 +132,6 @@ def _near(simulation: Mapping[str, Any], place_id: str) -> bool:
 
 def helpers(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The companions the hero can ask today: one asking a day, whatever the answer, and one helper at a time."""
-    from app.apps.rpg.rules.intrigue import captives
-
     if brought(simulation) or captives.part(simulation).get(CB.HELP_ASKED) == L.today(simulation):
         return []
     return [row for row in waiting_members(simulation) if _near(simulation, _s(row.get("waiting_at")))]
@@ -157,9 +154,6 @@ def _asked(simulation: Mapping[str, Any], npc_id: str) -> cells.Cells:
 
 def _with_help(simulation: Mapping[str, Any], kind: str, *, turn_key: str) -> cells.Cells:
     """A try at the lock or past the turnkey, with what a companion brought if anybody has."""
-    from app.apps.rpg.rules.intrigue.captives_taken import accomplice, cleared
-    from app.apps.rpg.rules.settings import party_size as limit
-
     helper = _s(brought(simulation).get("npc_id"))
     if not helper:
         return cells.escape(simulation, kind, turn_key=turn_key)
@@ -183,7 +177,7 @@ def _with_help(simulation: Mapping[str, Any], kind: str, *, turn_key: str) -> ce
 
 def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     """The ways beside the lock and slipping past the turnkey, as (choice, words)."""
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     stay = cells.held(simulation)
     out = [(f"{ASK}:{_s(row.get('npc_id'))}", f"Ask {_name(simulation, _s(row.get('npc_id')))} for help getting out")
@@ -216,18 +210,13 @@ def act(simulation: Mapping[str, Any], choice: str, *, turn_key: str) -> cells.C
 
 def evidence(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     """The evidence chests a free hero could try here: one for each law that holds things of theirs at this jail."""
-    from app.apps.rpg.rules import routines
-
     here, world = routines.hero_location(simulation), L.world_of(simulation)
     laws = sorted({_s(_d(row).get(LB.HELD_BY)) for row in L.state(simulation).get(LB.HELD) or ()} - {""})
     return [(f"{EVIDENCE}:{law_id}", "Break into the evidence chest") for law_id in laws if here in L.jails(world, law_id)]
 
 
 def break_in(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> Tried:
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.checks import check
-    from app.apps.rpg.rules.crime import notice as N
-    from app.apps.rpg.rules.crime import steal as S
 
     here = routines.hero_location(simulation)
     dressed = _in_their_dress(simulation, law_id, here, turn_key=turn_key)
@@ -252,9 +241,6 @@ def break_in(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> Tr
 def _in_their_dress(simulation: Mapping[str, Any], law_id: str, here: str, *, turn_key: str) -> Tried | None:
     """The chest asked for in the watch's dress: every guard there looks, and opens it to one they take for theirs.
     None where nobody is asked: another dress, or no guard there."""
-    from app.apps.rpg.rules.crime.notice import named
-    from app.apps.rpg.rules.crime.reach import here_now
-    from app.apps.rpg.rules.crime.trespass import guised
     from app.apps.rpg.rules.intrigue.guise import passes_for
     from app.apps.rpg.rules.intrigue.looks import look, written
 

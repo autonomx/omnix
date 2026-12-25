@@ -5,8 +5,10 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import copy_state, safe_dict as _d, safe_str as _s
 from . import (
-    coin_book as _book, family_book as _family_book, belief_book as _belief_book, jobs_book as _jobs_book,
-    aspirations_book as _aspirations_book, life_stories_book as _life_stories_book, social_book as _social_book, undertakings_book as _undertakings_book,
+    aspirations_book as _aspirations_book, belief_book as _belief_book, character_book as _character_book,
+    coin_book as _book, conduct_book as _conduct_book, family_book as _family_book, homes_book as _homes_book,
+    jobs_book as _jobs_book, life_stories_book as _life_stories_book, social_book as _social_book,
+    undertakings_book as _undertakings_book,
 )
 from .changes import (
     CharacterChanged, CharacterNoted, CompanionSaw, ConductMoved, WorkChanged, TroubleBegan, TroubleSettled,
@@ -180,8 +182,6 @@ _HOMES = ("simulation_state", "homes")
 def _homes(writer: _Writer, change: HomeMoved | GoodsHeld) -> None:
     """Where the world's people live now and what goods they hold (lives-that-change.md, section 3; Q-720): the
     ``homes`` part's, opened when first written; only the world's people move and hold."""
-    from app.apps.rpg.foundation.state import homes_book as _homes_book
-
     if change.npc_id not in (writer.get(_WORLD + ("npcs",)) or {}):
         raise ChangeRejected("only the world's people move and hold goods")
     try:
@@ -197,8 +197,6 @@ _CONDUCT = ("simulation_state", "conduct")
 def _conduct(writer: _Writer, change: ConductMoved) -> None:
     """What the hero's deeds did to their conduct (conduct-and-character.md, section 3): the ``conduct`` part's, by
     its own arithmetic."""
-    from app.apps.rpg.foundation.state import conduct_book as _conduct_book
-
     try:
         writer.set(_CONDUCT, _conduct_book.apply(writer.get(_CONDUCT) or {}, change))
     except _conduct_book.ConductRefused as error:
@@ -212,8 +210,6 @@ _CHARACTERS = ("simulation_state", "characters")
 def _characters(writer: _Writer, change: CharacterChanged | CharacterNoted | CompanionSaw) -> None:
     """What events have made of people (conduct-and-character.md, section 6): the ``characters`` part's, by its own
     book."""
-    from app.apps.rpg.foundation.state import character_book as _character_book
-
     try:
         writer.set(_CHARACTERS, _character_book.apply(writer.get(_CHARACTERS) or {}, change))
     except _character_book.CharacterRefused as error:

@@ -12,6 +12,7 @@ from collections.abc import Iterator, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import law_book
 from app.apps.rpg.rules.unfound import still_hidden
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.party_book import all_members
@@ -144,7 +145,6 @@ def thing(simulation: Mapping[str, Any], key: str) -> tuple[str, dict[str, Any]]
     """Where the thing a clue is in is now, and its row: ``CARRIED``, ``HELD`` (the law has it, and gives it back),
     ``LENT`` (a member of the party has it, and gives it back when asked or when they leave), a place's id, or ("", {})
     when it is nowhere the hero could reach."""
-    from app.apps.rpg.foundation.state import law_book
     from app.apps.rpg.rules.crime import law
 
     if not key:

@@ -18,13 +18,20 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
 
-from app.apps.rpg.foundation.model_records import attach_outcome, model_call
+from app.apps.rpg.foundation.model_records import attach_outcome, model_call, recording_scope
+from app.apps.rpg.foundation.provider_access import CHATTER
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import access as sections
+from app.apps.rpg.narration import chatter_lines
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.ambient_talk import names_of
 from app.apps.rpg.rules.chatter import ChatterPlan, after_talking, choose, pair_key
-from app.apps.rpg.session.chatter_hold import writing
+from app.apps.rpg.session.chatter_hold import stop_chatter, writing
 from app.config.env import env_int
 from app.runtime.cancellation import CancellationToken
 from app.apps.rpg.foundation.state.reads import campaign_ended
+from app.apps.rpg.session.persistence.session_records import _context
+from app.apps.rpg.session.persistence.turn_order import chatter_may_run
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +64,7 @@ def _none(reason: str, **more: Any) -> dict[str, Any]:
 @contextmanager
 def _work(*, keep: bool = False) -> Iterator[tuple[Any, Any]]:
     """A unit of work and its tenant; rolled back unless ``keep``."""
-    from app.apps.rpg.session.persistence.session_records import _context, _database
+    from app.apps.rpg.session.persistence.session_records import _database
     from app.persistence.unit_of_work import unit_of_work
 
     database = _database()
@@ -72,8 +79,6 @@ def _work(*, keep: bool = False) -> Iterator[tuple[Any, Any]]:
 
 def _held(session_id: str) -> bool:
     """Whether a turn, its story, another take or a question to the Game Master is running. Let go at once."""
-    from app.apps.rpg.session.persistence.turn_order import chatter_may_run
-
     with _work() as (work, context):
         return not chatter_may_run(work.connection, context.workspace_id, session_id)
 
@@ -126,7 +131,6 @@ class _Began:
 def make_conversation(session_id: str) -> dict[str, Any]:
     """One conversation, or why there is none (``REASONS``)."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
-    from app.apps.rpg.foundation.provider_access import CHATTER
     from app.persistence.runtime import uses_postgresql_runtime
 
     if not uses_postgresql_runtime():
@@ -155,8 +159,6 @@ def make_conversation(session_id: str) -> dict[str, Any]:
 
 def _begin(session_id: str) -> _Began | dict[str, Any]:
     """Plan and claim in one transaction, with neither lock held: nobody waits while it plans."""
-    from app.apps.rpg.foundation.state import access as sections
-
     with _work(keep=True) as (work, context):
         campaign = work.rpg.get_campaign(context, session_id, read_only=True)
         if campaign is None:
@@ -236,9 +238,6 @@ def _made(session_id: str, began: _Began, gateway: Any, cancel: CancellationToke
 @model_call("chatter")
 def _written(session_id: str, began: _Began, gateway: Any, cancel: CancellationToken) -> tuple[Any, list[Any], str]:
     """The reply, its lines, and why they may not be shown."""
-    from app.apps.rpg.foundation.model_records import recording_scope
-    from app.apps.rpg.narration import chatter_lines
-
     with recording_scope(campaign_id=session_id, turn=None, revision=began.revision):
         reply = gateway.overheard(
             chatter_lines.prompt(began.plan), system=chatter_lines.SYSTEM.text, owner=f"rpg-chatter:{session_id}:{began.claim}",
@@ -255,8 +254,6 @@ def _written(session_id: str, began: _Began, gateway: Any, cancel: CancellationT
 def _store(session_id: str, began: _Began, lines: list[Any], ended: Mapping[str, Any]) -> bool:
     """Keep the conversation, in one short transaction that holds both locks until it commits: no turn starts between
     the look at the revision and the store. False when its moment has passed."""
-    from app.apps.rpg.session.persistence.turn_order import chatter_may_run
-
     run, resting = after_talking(began.run, began.resting, pair_key(*began.plan.speakers))
     with _work(keep=True) as (work, context):
         if (not chatter_may_run(work.connection, context.workspace_id, session_id)
@@ -298,8 +295,6 @@ def _stands(session_id: str, began: _Began) -> bool:
 def _usage(reply: Any, plan: ChatterPlan, *, local: bool) -> dict[str, Any]:
     """What the call used: the provider's own figures, or the length worked out. A service that was cut off may have
     gone on writing and charge for it, so without its figure the call counts in full."""
-    from app.apps.rpg.narration import chatter_lines
-
     if not reply.called:
         return {}
     given = dict(reply.usage)
@@ -332,7 +327,6 @@ def _view(row: Mapping[str, Any], names: Mapping[str, str]) -> dict[str, Any]:
 
 def chatter_now(session_id: str) -> dict[str, Any]:
     """The small read before each line: whether something came first, and the revision the campaign stands at."""
-    from app.apps.rpg.session.persistence.turn_order import chatter_may_run
     from app.persistence.runtime import uses_postgresql_runtime
 
     if not uses_postgresql_runtime():
@@ -347,7 +341,6 @@ def chatter_now(session_id: str) -> dict[str, Any]:
 def stop_conversation(session_id: str) -> dict[str, Any]:
     """Nobody waits for the conversation being written any more: the model stops and nothing of it is kept. One that
     another process writes ends by itself, within ``CALL_SECONDS``."""
-    from app.apps.rpg.session.chatter_hold import stop_chatter
     from app.persistence.runtime import uses_postgresql_runtime
 
     if uses_postgresql_runtime():
@@ -360,8 +353,6 @@ def stop_conversation(session_id: str) -> dict[str, Any]:
 
 def kept_conversation(session_id: str, number: int) -> dict[str, Any]:
     """One kept conversation as the play screen was shown it, whole; {} when it isn't kept."""
-    from app.apps.rpg.foundation.state import access as sections
-    from app.apps.rpg.rules.ambient_talk import names_of
     from app.persistence.runtime import uses_postgresql_runtime
 
     if not uses_postgresql_runtime():
@@ -376,10 +367,6 @@ def chatter_view(session_id: str) -> dict[str, Any]:
     """For the card and the settings: the last conversations here, what the last hour used, a guest's ceiling, a pause
     and why, and whether the model may be used."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
-    from app.apps.rpg.foundation.provider_access import CHATTER
-    from app.apps.rpg.foundation.state import access as sections
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.ambient_talk import names_of
     from app.persistence.runtime import uses_postgresql_runtime
 
     if not uses_postgresql_runtime():

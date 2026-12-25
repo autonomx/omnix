@@ -9,7 +9,8 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange
-from app.apps.rpg.rules import finds
+from app.apps.rpg.rules import finds, routines, spots
+from app.apps.rpg.rules.quest import searching
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolved import done_in, MINUTES_PER_TICK, Resolution
 
@@ -24,8 +25,6 @@ def _looked(session: Mapping[str, Any], target_id: str, changes: list[StateChang
 
 def _to_be_read(simulation: Mapping[str, Any], target_id: str | None) -> bool:
     """Whether using a thing is reading it."""
-    from app.apps.rpg.rules.quest import searching
-
     _, row = searching.clue_thing(simulation, target_id or "")
     return finds.readable(row)
 
@@ -34,9 +33,6 @@ def look_closer(planned: PlannedAction, session: Mapping[str, Any]) -> Resolutio
     """A look, a search or a use aimed at a spot here, at what is written on the place, or at a thing with a clue or a
     text in it: looked at closely, with no roll. None for a spot, whose look is a search of it with its roll, and for
     every other look, check and use."""
-    from app.apps.rpg.rules.quest import searching
-    from app.apps.rpg.rules import spots
-
     if planned.mechanic == "check" and planned.reason not in {"search", "notice"}:
         return None
     simulation = _d(_sections.simulation_state_of(session))
@@ -47,8 +43,6 @@ def look_closer(planned: PlannedAction, session: Mapping[str, Any]) -> Resolutio
         return None
     written = finds.inscription_here(simulation, planned.target_id)
     if written:
-        from app.apps.rpg.rules import routines
-
         text_id, name = _s(written.get("reads")), _s(written.get("name"))
         changes, lines = finds.read(simulation, text_id, kind="inscription", source_id=_s(written.get("id")),
                                     name=name, place_id=routines.hero_location(simulation))

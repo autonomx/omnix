@@ -19,6 +19,15 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.foundation.model_records import attach_outcome, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as sections, pronouns
+from app.apps.rpg.narration.talk_lines import (
+    SYSTEM, TIMEOUT_SECONDS as CALL_SECONDS, check, moment_of, prompt, read_reply, world_words,
+)
+from app.apps.rpg.rules import currency
+from app.apps.rpg.rules.ambient_talk import records
+from app.apps.rpg.rules.chatter import how_they_speak
+from app.apps.rpg.rules.contracts import secrets_held
+from app.apps.rpg.rules.secrets import for_the_model, names_a_secret
 from app.jobs.handlers import JobResult, JobRun, RetryableJobError
 from app.jobs.models import CreateJobRequest, ResourceClass
 
@@ -89,16 +98,12 @@ def _queue_one(session_id: str, conversation_id: str, revision: int, place_id: s
 
 def _listed(simulation: Mapping[str, Any]) -> set[str]:
     """The conversations the document lists (``open``, ``heard``, ``recent``): only these are live (section 8)."""
-    from app.apps.rpg.rules.ambient_talk import records
-
     return {_s(row.get("id")) for row in records(simulation) if _s(row.get("id"))}
 
 
 def _read(work: Any, context: Any, session_id: str) -> tuple[dict[str, Any], int]:
     """The campaign's committed simulation and revision, read only (not ``load_session_from_postgres``, which merges
     narrations and may upgrade the document)."""
-    from app.apps.rpg.foundation.state import access as sections
-
     campaign = work.rpg.get_campaign(context, session_id, read_only=True) or {}
     simulation = _d(sections.simulation_state_of(_d(campaign.get("state"))))
     return simulation, int(campaign.get("revision") or 0)
@@ -112,14 +117,8 @@ def _hour(minute: int) -> str:
 
 def _writing(simulation: Mapping[str, Any], plan: Mapping[str, Any], place_id: str) -> dict[str, Any]:
     """What the writer and the check read of the campaign: public profiles, the place, the secrets, the coins."""
-    from app.apps.rpg.foundation.state import access as sections, pronouns
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
-    from app.apps.rpg.narration.talk_lines import moment_of, world_words
-    from app.apps.rpg.rules.chatter import how_they_speak
-    from app.apps.rpg.rules.contracts import secrets_held
     from app.apps.rpg.rules.dialogue.profiles import profile_of
-    from app.apps.rpg.rules import currency
-    from app.apps.rpg.rules.secrets import for_the_model, names_a_secret
 
     world = _d(sections.world_model_of(simulation))
     secrets = [secret for secret in secrets_held(world.get("npcs")) if secret]
@@ -147,7 +146,6 @@ def _writing(simulation: Mapping[str, Any], plan: Mapping[str, Any], place_id: s
 def write_lines(request: RpgTalkLinesJobInput) -> dict[str, Any]:
     """Claim, call, check and store, at most twice; what happened (``written``, or why not)."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
-    from app.apps.rpg.narration.talk_lines import SYSTEM, TIMEOUT_SECONDS as CALL_SECONDS, check, prompt, read_reply
     from app.persistence.unit_of_work import unit_of_work
     from app.runtime.tenant_context import current_tenant
 

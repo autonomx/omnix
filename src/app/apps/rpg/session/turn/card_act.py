@@ -5,20 +5,21 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.rules.combat.yielded import spare as let_go
 from app.apps.rpg.session.turn import crafts, second_act
 from app.apps.rpg.session.turn.asked import Act, Answer, Asked, button, Offered, Refused
+from app.apps.rpg.session.turn.intent import valid_readings
 from app.apps.rpg.session.turn.nature_stop import asked_first
 from app.apps.rpg.session.turn.planning import means_fields, plan_action, PlannedAction
 from app.apps.rpg.session.turn.player_text import replace_reading
 from app.apps.rpg.session.turn.resolution import resolve_turn
 from app.apps.rpg.session.turn.resolved import done_in, Resolution
 from app.apps.rpg.session.turn.roll_offer import offer_card, roll_offer
+from app.apps.rpg.session.turn.scene import fighters, scene_of
 
 
 def spare(asked: Asked, npc_id: str) -> Answer:
     """Someone who yielded let go by choice, from their card (conduct-and-character.md, 3): a minute, and only them."""
-    from app.apps.rpg.rules.combat.yielded import spare as let_go
-
     done = let_go(asked.simulation, npc_id)
     if done is None:
         return Refused("card_refused")
@@ -51,9 +52,6 @@ def _as_the_card_says(planned: PlannedAction, card: Mapping[str, Any]) -> Planne
 
 def card(asked: Asked) -> Answer:
     """The card's turn. One from an older turn, or one whose reading the scene cannot take, is refused."""
-    from app.apps.rpg.session.turn.intent import valid_readings
-    from app.apps.rpg.session.turn.scene import fighters, scene_of
-
     session, simulation, shown = asked.session, asked.simulation, _d(asked.action.get("card"))
     if shown.get("offered_turn") is not None and int(shown["offered_turn"]) != asked.turn - 1:
         return Refused("stale_card", "That choice was offered before your last turn; choose again.")

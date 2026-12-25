@@ -29,6 +29,13 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     TradeRemembered,
 )
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.dialogue.disposition import fact_subject, terms, way_subject
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.economy.wares import HAGGLE_DISCOUNT, haggled
+from app.apps.rpg.rules.intrigue.quests import held_off
+from app.apps.rpg.rules.quest.marks import open_way, open_ways
+from app.apps.rpg.rules.quest.progress import step_address
 from app.apps.rpg.rules.routines import gone
 
 PAY_REASON = "ask:"  # a payment's reason: "ask:<ask id>"
@@ -48,14 +55,10 @@ def _rows(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def _moot(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
-    from app.apps.rpg.rules.quest.marks import open_ways
-
     return _s(row.get("kind")) == "way" and _s(row.get("subject")) not in {way.address for way in open_ways(simulation)}
 
 
 def _lapsed(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
-    from app.apps.rpg.rules import routines
-
     expires = row.get("expires_at")
     return (row.get("status") == "open" and isinstance(expires, int)
             and routines.clock(simulation) >= expires)
@@ -134,8 +137,6 @@ def made(simulation: Mapping[str, Any], npc_id: str, subject: Any, terms: Mappin
     """A new ask on ``subject`` (``rules/dialogue/disposition.Subject``), after the close of any old one on it that
     lapsed: one subject never has two open rows. A fact's ask and an ask to join lapse at the end of their day; a way's
     lasts while its way is open."""
-    from app.apps.rpg.rules import routines
-
     now = routines.clock(simulation)
     end_of_day = (now // routines.MINUTES_PER_DAY + 1) * routines.MINUTES_PER_DAY
     return [*stale_for(simulation, npc_id, subject.subject),
@@ -147,8 +148,6 @@ def made(simulation: Mapping[str, Any], npc_id: str, subject: Any, terms: Mappin
 def coin_asked(row: Mapping[str, Any], simulation: Any = None) -> int:
     """The coin an ask names, in internal units: less a tenth for the rest of a day on which the hero won a haggle
     with whoever asks it, as their wares are (economy.md); a companion's pay is settled when they join."""
-    from app.apps.rpg.rules.economy.wares import HAGGLE_DISCOUNT, haggled
-
     coin = int(_d(row.get("ways")).get("coin") or 0)
     if coin <= 1 or _s(row.get("kind")) == "recruit" or not isinstance(simulation, Mapping) or not haggled(
             simulation, _s(row.get("npc_id"))):
@@ -158,8 +157,6 @@ def coin_asked(row: Mapping[str, Any], simulation: Any = None) -> int:
 
 def describe(row: Mapping[str, Any], simulation: Any = None) -> str:
     """An ask's terms in words, for the narrator, the line's writer and the card: "4 silver, or convince them"."""
-    from app.apps.rpg.rules.economy.trade import coins
-
     ways = _d(row.get("ways"))
     said = []
     if coin := coin_asked(row, simulation):
@@ -183,8 +180,6 @@ def _way_of(row: Mapping[str, Any]) -> str:
 def met_by(simulation: Mapping[str, Any], applied: Sequence[StateChange], whom: Any = None) -> dict[str, str]:
     """The standing asks the turn has met, by id, and how: a purchase or a favour, a payment for it, or a check aimed
     at it that didn't fail. Never one held off while its person takes the hero for somebody else (``whom``)."""
-    from app.apps.rpg.rules.intrigue.quests import held_off
-
     rows = {_s(row.get("ask_id")): row for row in _rows(simulation)}
     met = dict(_bought_or_brought(simulation, applied, whom))
     for change in applied:
@@ -213,11 +208,6 @@ def ask_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChang
     success; a way's ask is granted on the turn its step completes through that way; and every unresolved ask that
     no longer stands closes (moot, void), whatever ended it. An ask that its person join the hero isn't met while they
     take the hero for somebody else (stealth-and-intrigue.md, 7)."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.dialogue.disposition import fact_subject, terms, way_subject
-    from app.apps.rpg.rules.quest.marks import open_way
-    from app.apps.rpg.rules.quest.progress import step_address
-
     now = routines.clock(simulation)
     changes: list[StateChange] = []
     lines: list[str] = []
@@ -282,8 +272,6 @@ def _bought_or_brought(simulation: Mapping[str, Any], applied: Sequence[StateCha
     """Asks met by buying first or by a favour (version 2): each person's oldest open ask whose ``buy`` the turn's
     purchases from them reach, and whose ``favour`` item the hero gave them. A purchase is the trade rule's ledger row
     (``TradeRemembered``), which names its seller by id."""
-    from app.apps.rpg.rules.intrigue.quests import held_off
-
     spent: dict[str, int] = {}
     given: dict[str, set[str]] = {}
     for change in applied:

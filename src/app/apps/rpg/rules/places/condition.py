@@ -15,10 +15,15 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import places_book as B
+from app.apps.rpg.foundation.state.changes import PersonWhereabouts, WhereaboutsChanged
 from app.apps.rpg.foundation.state.reads import world_of
 from app.apps.rpg.foundation.state.settlements import settlement_at
 from app.apps.rpg.foundation.state.place_condition import any_hurt, building_of, out_of_use, row_of, ruined
+from app.apps.rpg.rules import routines, whose_place
+from app.apps.rpg.rules.meeting_places import anchor_of, public_places
+from app.apps.rpg.rules.routines import HOME
 from app.apps.rpg.rules.whose_place import closed_providers, is_building
+from app.apps.rpg.rules.word.travel import places_of
 
 DISPLACED = "kept from their own place"  # the activity of whoever's place can't be used
 DAY = 1440
@@ -69,8 +74,6 @@ def closed_holders(simulation: Mapping[str, Any]) -> set[str]:
 
 def buildings_of(simulation: Mapping[str, Any], settlement: str) -> list[str]:
     """A settlement's buildings, by id."""
-    from app.apps.rpg.rules.word.travel import places_of
-
     return [place for place in places_of(world_of(simulation), settlement)
             if place != settlement and is_building(simulation, place)]
 
@@ -78,8 +81,6 @@ def buildings_of(simulation: Mapping[str, Any], settlement: str) -> list[str]:
 def open_ground(simulation: Mapping[str, Any], settlement: str) -> str:
     """Where people of a settlement go who can't be where they were (section 3.4): the town itself; in a district the
     first of its public places that can be used, else its anchor."""
-    from app.apps.rpg.rules.meeting_places import anchor_of, public_places
-
     if not settlement or settlement in _locations(simulation):
         return settlement
     return next((place for place in public_places(simulation, settlement) if not out_of_use(simulation, place)),
@@ -88,9 +89,6 @@ def open_ground(simulation: Mapping[str, Any], settlement: str) -> str:
 
 def _market(simulation: Mapping[str, Any], settlement: str) -> str:
     """Where a settlement's market stands, if anyone may be there and it can be used."""
-    from app.apps.rpg.rules import whose_place
-    from app.apps.rpg.rules.meeting_places import anchor_of
-
     anchor = anchor_of(simulation, settlement)
     if (anchor not in _locations(simulation) or out_of_use(simulation, anchor)
             or whose_place.access(world_of(simulation), anchor) != "public"):
@@ -102,8 +100,6 @@ def stand_in(simulation: Mapping[str, Any], place_id: str, *, asleep: bool = Fal
     """Where whoever would be at a place is while it can't be used (section 3.2): asleep, at home with others
     (``""``, somewhere that isn't on the map); else at the settlement's market, or on its open ground. The place
     itself while it can be used, and where there is no settlement: they stay by what is left of it."""
-    from app.apps.rpg.rules.routines import HOME
-
     if not out_of_use(simulation, place_id):
         return place_id
     if asleep:
@@ -116,8 +112,6 @@ def stand_in(simulation: Mapping[str, Any], place_id: str, *, asleep: bool = Fal
 
 def line_of(simulation: Mapping[str, Any], place_id: str, row: Mapping[str, Any] | None = None) -> str:
     """One line for how a place is, "" for a sound one: its author's, else the table's."""
-    from app.apps.rpg.rules import whose_place
-
     row = row_of(simulation, place_id) if row is None else _d(row)
     condition = _s(row.get("condition"))
     if condition not in MARKS:
@@ -163,9 +157,6 @@ def told(simulation: Mapping[str, Any], place_id: str) -> dict[str, Any]:
 def turned_out(simulation: Mapping[str, Any], place_ids: Iterable[str], minute: int, *, hero_at: str = "") -> list[Any]:
     """The days of everyone who was in places that have just changed, turned at once (section 4.1): asked on the
     campaign the change is in, so nobody is left standing in the fire."""
-    from app.apps.rpg.foundation.state.changes import PersonWhereabouts, WhereaboutsChanged
-    from app.apps.rpg.rules import routines
-
     hit = {place for place in place_ids if place}
     index = _d(_sections.npc_index_of(simulation))
     there = [npc for npc, row in index.items() if _s(_d(row).get("location_id")) in hit

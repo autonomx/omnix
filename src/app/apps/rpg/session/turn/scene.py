@@ -13,12 +13,35 @@ import re
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.rules import spots, whose_place
+from app.apps.rpg.rules.ability_use import by_itself, known
+from app.apps.rpg.rules.belief.acts import choices as rite_choices
+from app.apps.rpg.rules.brokers.dealings import choices as broker_choices
+from app.apps.rpg.rules.combat.distance import in_the_fight
+from app.apps.rpg.rules.crime import places as crime_places
+from app.apps.rpg.rules.crime.dealings import readable as law_choices
+from app.apps.rpg.rules.crime.hush import hush_id, hush_name, open_hushes
+from app.apps.rpg.rules.dialogue.asks import ask_name, unresolved_asks_of
+from app.apps.rpg.rules.family.funerals import choices as funeral_choices
+from app.apps.rpg.rules.finds import inscriptions_here, quests_waiting
 from app.apps.rpg.rules.intent.reading import NO_SLOTS, IntentCandidate, SceneEntity, SceneView
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.contracts import called as _called
 from app.apps.rpg.rules.dialogue.plan import speaker_topics
+from app.apps.rpg.rules.intrigue.moves import to_read as stealth_choices
+from app.apps.rpg.rules.places.dealings import choices as building_choices
+from app.apps.rpg.rules.places.orders import choices as order_choices
+from app.apps.rpg.rules.politics.acts import choices as political_choices
+from app.apps.rpg.rules.powers import wards
+from app.apps.rpg.rules.powers.contract import working_of
+from app.apps.rpg.rules.quest import matters
 from app.apps.rpg.rules.quest.progress import asked_here, open_steps
+from app.apps.rpg.rules.undertakings.moves import choices as undertaking_choices
 from app.apps.rpg.rules.unfound import open_places
+from app.apps.rpg.rules.word.tales import choices as word_choices, tale_choices
+from app.apps.rpg.session.turn.animals import choices as animal_choices
+from app.apps.rpg.session.turn.crafts import things
+from app.apps.rpg.session.turn.plots import plots_here
 
 def _dealt_with(runtime_state: Mapping[str, Any], entities: list[SceneEntity]) -> str:
     """The person here the hero's last line was said to, when what it did was no talk ("Nell, the job's done", told
@@ -208,8 +231,6 @@ def _fought(state: Mapping[str, Any]) -> set[str] | None:
 
 def fighters(state: Mapping[str, Any]) -> frozenset[str]:
     """Everyone still standing in an open fight, by the id they have in it; nobody with no fight on."""
-    from app.apps.rpg.rules.combat.distance import in_the_fight
-
     combat = _d(_sections.combat_state_of(state))
     return frozenset(_s(actor) for actor, row in _d(combat.get("participants")).items()
                      if combat.get("active") is True and in_the_fight(_d(row)))
@@ -244,61 +265,45 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
                                      *_role_names(role.casefold())), npc_id in present,
             **({"topics": tuple(speaker_topics(state, npc_id)), "steps": tuple(open_steps(state, npc_id))}
                if npc_id in present else {}))
-    from app.apps.rpg.rules.dialogue.asks import ask_name, unresolved_asks_of
-
-    from app.apps.rpg.rules.crime.hush import hush_id, hush_name, open_hushes
 
     for npc_id in sorted(present):  # what people here ask of the hero, open or met (real-people.md, 2): to pay
         for row in unresolved_asks_of(state, npc_id):
             add(_s(row.get("ask_id")), "ask", ask_name(state, row), True)
         for row in open_hushes(state, npc_id):  # a witness's price for keeping quiet (crime-and-law.md, 7)
             add(hush_id(_s(row.get("act_id")), npc_id), "ask", hush_name(state, row), True)
-    from app.apps.rpg.rules.crime.dealings import readable as law_choices
 
     for law_id, name in law_choices(state):  # what the hero can do with the law now (crime-and-law.md, 9, 10)
         add(law_id, "law", (name,), True)
-    from app.apps.rpg.rules.brokers.dealings import choices as broker_choices
 
     for request_id, name in broker_choices(state):  # what the hero can ask of a broker (guilds-and-fixers.md, 8)
         add(request_id, "broker", (name,), True)
-    from app.apps.rpg.rules.politics.acts import choices as political_choices
 
     for act_id, name in political_choices(state):  # the hero's work on a polity (politics.md, 18)
         add(act_id, "politics", (name,), True)
-    from app.apps.rpg.rules.places.dealings import choices as building_choices
 
     for act_id, name in building_choices(state):  # the hero's hand in a building (building-and-places.md, 6.6)
         add(act_id, "build", (name,), True)
-    from app.apps.rpg.rules.places.orders import choices as order_choices
 
     for act_id, name in order_choices(state, lots):  # what can be built for them, and where (section 8)
         add(act_id, "build", (name,), True)
-    from app.apps.rpg.session.turn.animals import choices as animal_choices
 
     for act_id, name in animal_choices(state):  # a beast to win, or the hero's own animal (living-nature.md, 5)
         add(act_id, "animal", (name,), True)
-    from app.apps.rpg.rules.word.tales import choices as word_choices, tale_choices
 
     for act_id, name in [*word_choices(state), *tale_choices(state)]:  # the hero's hand in word (news, 9)
         add(act_id, "word", (name,), True)
-    from app.apps.rpg.rules.belief.acts import choices as rite_choices
 
     for act_id, name in rite_choices(state):  # the hero's acts of faith (belief-and-culture.md, 6)
         add(act_id, "rite", (name,), True)
-    from app.apps.rpg.rules.intrigue.moves import to_read as stealth_choices
 
     for act_id, name in stealth_choices(state):  # a guise to put on or take off (stealth-and-intrigue.md, 4)
         add(act_id, "stealth", (name,), True)
-    from app.apps.rpg.rules.undertakings.moves import choices as undertaking_choices
 
     for move_id, name in undertaking_choices(state):  # a hand in what someone is up to (undertakings.md, 9)
         add(move_id, "undertaking", (name,), True)
-    from app.apps.rpg.rules.family.funerals import choices as funeral_choices
 
     for funeral_id, name in funeral_choices(state):  # a death's funeral held here today (belief-and-culture.md, 11)
         add(funeral_id, "rite", (name, name.removeprefix("attend ")), True)
-    from app.apps.rpg.rules.crime import places as crime_places
-    from app.apps.rpg.rules import whose_place
 
     if location_id and crime_places.has_strongbox(world, location_id):  # a private place's or shop's (section 6)
         owner = _s(_d(_d(world.get("npcs")).get(whose_place.owner_of(world, location_id))).get("name"))
@@ -306,7 +311,6 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
             ("strongbox", *((f"{owner}'s strongbox",) if owner else ())), True)
     elif location_id and crime_places.has_strongbox_at(state, location_id):  # a market chest (undertakings.md, 6)
         add(crime_places.strongbox_id(location_id), "strongbox", ("market chest", "chest", "strongbox"), True)
-    from app.apps.rpg.rules.powers import wards
 
     for ward in wards.in_reach(state):  # what a power may be worked against here (powers.md, 10)
         add(ward.ward_id, "ward", (ward.name, wards.called(state, ward)), True)
@@ -326,9 +330,6 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
         # By its kind only as the hero's own ("my knife"): never another's ("drop your weapon!": the review).
         add(item_id, "item", _names(item.get("name"), _label(item_id),
                                     *(f"my {kind}" for kind in _kind_names(_s(item.get("name"))))), True)
-    from app.apps.rpg.rules.finds import inscriptions_here, quests_waiting
-    from app.apps.rpg.rules.quest import matters
-    from app.apps.rpg.rules import spots
 
     # The parts of the place a search is aimed at (deep-quests.md, 2), and what is written on it, to be read.
     for spot in (*spots.spots_here(state), *inscriptions_here(state)):
@@ -338,7 +339,6 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
     for _, item in spots.within_reach(state):  # lying where the hero stands, to pick up
         item_id = _s(item.get("item_id") or item.get("id"))
         add(item_id, "item", _names(item.get("name"), _label(item_id)), True)
-    from app.apps.rpg.session.turn.crafts import things
 
     for definition_id, name in things(state):  # what the hero can make, or be taught here (professions.md, 10)
         add(definition_id, "item", _names(name, *_kind_names(name)), False, trade=True)
@@ -393,8 +393,6 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
 
 def scene_of(session: Mapping[str, Any]) -> SceneView:
     """A turn's own scene, with the hero's abilities and the lots a building can be put on."""
-    from app.apps.rpg.session.turn.plots import plots_here
-
     return scene_view(_d(_sections.simulation_state_of(session)), _d(_sections.runtime_state_of(session)),
                       hero_abilities(session), plots_here(session))
 
@@ -402,9 +400,6 @@ def scene_of(session: Mapping[str, Any]) -> SceneView:
 def hero_abilities(document: Mapping[str, Any]) -> tuple[tuple[str, ...], ...]:
     """The abilities the hero has to use, as ``scene_view`` takes them: id, name, and the kind of working each is, if
     one. One that works by itself is no act, and isn't listed (perks-and-styles.md, 8)."""
-    from app.apps.rpg.rules.ability_use import by_itself, known
-    from app.apps.rpg.rules.powers.contract import working_of
-
     return tuple((_s(row.get("ability_id")), _s(row.get("name")), working_of(row)[0]) for row in known(document)
                  if not by_itself(row))
 

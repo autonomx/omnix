@@ -14,6 +14,7 @@ from .changes import (
     AugmentInstalled, AugmentRemoved, PerkUsed, PointsRefunded, PointsSpent, RevisionRestored, ResourcesChanged,
 )
 
+from app.apps.rpg.foundation.state.left_behind import TURNS_LEFT_BEHIND, after_return
 from .reduce_layers import _clue_thing_gone
 from .reduce_shown import _show_cooldowns, _show_party, _show_progression, _show_worn, NEED_MOST
 from .reduce_table import writes
@@ -21,6 +22,7 @@ from .reduce_writer import (
     _book_moved, _copper, _d_inventory, _ground, _items, _key, _member_gear, _member_row, _PLAYER, _purse, _put,
     _quantity, _register_unique, _STORE, _take, _write_items, _Writer, ChangeRejected, WATERSKIN_HOLDS, WATERSKIN_ITEM,
 )
+from app.apps.rpg.foundation.state.sections import SECTION_PATHS
 
 
 # The purse and the pack.
@@ -360,9 +362,6 @@ def _ability_ended(writer: _Writer, change: AbilityEnded) -> None:
 def _restore(writer: _Writer, change: RevisionRestored) -> None:
     """The earlier document's game, put back: the sheet and the simulation whole, the runtime sections a section
     owns, and the turn count; the rest of the runtime (bookkeeping, narrations) is the campaign's as it is now."""
-    from app.apps.rpg.foundation.state.left_behind import TURNS_LEFT_BEHIND, after_return
-    from app.apps.rpg.foundation.state.sections import SECTION_PATHS
-
     earlier = change.document
     for key in ("state", "simulation_state"):
         if isinstance(earlier.get(key), dict):

@@ -33,8 +33,20 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state import social_book as B
 from app.apps.rpg.foundation.state.changes import MeetingsPlanned, StateChange
+from app.apps.rpg.rules import consequences, routines
+from app.apps.rpg.rules.acquaintance import NAME
+from app.apps.rpg.rules.belief import days as _days
+from app.apps.rpg.rules.crime import others
+from app.apps.rpg.rules.health.healers import is_healer
+from app.apps.rpg.rules.health.sick import laid_up
+from app.apps.rpg.rules.intrigue import captives
+from app.apps.rpg.rules.meeting_places import point, public_places
+from app.apps.rpg.rules.occupation import awake_at, workmates
+from app.apps.rpg.rules.settings import social
 from app.apps.rpg.rules.social import ties
 from app.apps.rpg.foundation.state.reads import seed_of as _seed
+from app.apps.rpg.rules.undertakings.choose import hero_settlement
+from app.apps.rpg.rules.undertakings.steps import taken_hours
 
 DAY = 1440
 ADULTS_EACH = 5
@@ -83,11 +95,7 @@ def held_at(simulation: Mapping[str, Any], minute: int) -> dict[str, Meeting]:
 
 def unavailable(simulation: Mapping[str, Any], day: int) -> set[str]:
     """Who isn't chosen: with the hero, protected for a scene, a child, held, hiding, moved by the story or laid up."""
-    from app.apps.rpg.rules import consequences, routines
-    from app.apps.rpg.rules.crime import others
     from app.apps.rpg.rules.direction import protected
-    from app.apps.rpg.rules.health.sick import laid_up
-    from app.apps.rpg.rules.intrigue import captives
 
     return (laid_up(simulation, day) | set(routines.with_hero(simulation)) | set(protected(simulation, offers=False)) | K.minors(simulation)
             | set(others.held_now(simulation, day)) | set(others.sought_now(simulation))
@@ -96,16 +104,11 @@ def unavailable(simulation: Mapping[str, Any], day: int) -> set[str]:
 
 
 def _home_point(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> str:
-    from app.apps.rpg.rules.meeting_places import point
-
     return point(simulation, ties._home(simulation, npc_id) or "", settlement)
 
 
 def _busy_hours(simulation: Mapping[str, Any], npc_id: str, day: int) -> set[int]:
     """Hours an undertaking's step or a creed's service holds them."""
-    from app.apps.rpg.rules.belief import days as _days
-    from app.apps.rpg.rules.undertakings.steps import taken_hours
-
     hours = set(taken_hours(simulation, npc_id, day))
     for hour in range(24):
         services = _days.services_now(simulation, day * DAY + hour * 60 + 30)
@@ -124,7 +127,7 @@ def _free(simulation: Mapping[str, Any], npc_id: str, day: int) -> list[int]:
 def _hour(simulation: Mapping[str, Any], people: Sequence[str], day: int, rng: Any, *, visited: str = "",
           errand: bool = False) -> int | None:
     """An hour all of ``people`` have free (the visited one, at their work, needn't be), the evening first."""
-    from app.apps.rpg.rules.occupation import awake_at, work_of
+    from app.apps.rpg.rules.occupation import work_of
 
     pools = []
     for npc in people:
@@ -155,7 +158,6 @@ def _workplace(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 def _serves(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Someone others come to: a seller, a maker or a healer at a place of their own work."""
-    from app.apps.rpg.rules.health.healers import is_healer
     from app.apps.rpg.rules.occupation import trades_from
 
     world = _d(_sections.world_model_of(simulation))
@@ -164,7 +166,7 @@ def _serves(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 
 def _places(simulation: Mapping[str, Any], settlement: str, *, serving: bool) -> list[str]:
-    from app.apps.rpg.rules.meeting_places import serves_guests as serves, public_places
+    from app.apps.rpg.rules.meeting_places import serves_guests as serves
 
     locations = _d(_d(_sections.world_model_of(simulation)).get("locations"))
     return [place for place in public_places(simulation, settlement)
@@ -201,8 +203,7 @@ def _at_odds(simulation: Mapping[str, Any], one: str, other: str) -> bool:
 
 def _whom(simulation: Mapping[str, Any], reason: str, one: str, pool: Sequence[str]) -> list[str]:
     """Those ``one`` would meet for ``reason``, from ``pool``."""
-    from app.apps.rpg.rules.acquaintance import NAME, knows
-    from app.apps.rpg.rules.occupation import workmates
+    from app.apps.rpg.rules.acquaintance import knows
 
     kin = set(K.close_kin(simulation, one))
     mates = set(workmates(simulation, one))
@@ -293,11 +294,10 @@ def keep_away(simulation: Mapping[str, Any], day: int, out_of_it: set[str]) -> l
     likes the other less, and that one has another place of their own day open then, they go there for those hours.
     Settled once, from the two's daily rounds; never from someone's work, home, a service or an undertaking (free hours
     only, and not their home); one person's keeping away never sets off another's."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.meeting_places import open_for
     from app.apps.rpg.rules.occupation import free_hours
 
-    from app.apps.rpg.rules.undertakings.choose import active, hero_settlement
+    from app.apps.rpg.rules.undertakings.choose import active
     from app.apps.rpg.rules.undertakings.people import residents
 
     rounds = routines.days_of(simulation)
@@ -347,8 +347,7 @@ def adults(simulation: Mapping[str, Any], settlement: str, people: Sequence[str]
 
 def plan(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """Today's meetings, a settlement at a time (active settlements only, the hero's first)."""
-    from app.apps.rpg.rules.settings import social
-    from app.apps.rpg.rules.undertakings.choose import active, hero_settlement
+    from app.apps.rpg.rules.undertakings.choose import active
     from app.apps.rpg.rules.undertakings.people import residents
 
     if not social(simulation):

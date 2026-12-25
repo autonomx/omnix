@@ -9,12 +9,15 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.crafts import acts, orders, patterns, teachers, trades
+from app.apps.rpg.rules.crafts import acts, knowing, orders, patterns, teachers, trades
 from app.apps.rpg.rules.crafts.asking import Questions
 from app.apps.rpg.rules.economy import crafting
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneEntity, SceneView
+from app.apps.rpg.rules.interactions.gear_items import definition
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolved import done_in, next_turn, refuse, Resolution
+from app.apps.rpg.session.turn.suggestions import card
+from app.apps.rpg.session.turn.world_tick import clock_minute
 
 LISTED = 12  # the things of a trade the intent prompt is shown (section 12)
 _THING = frozenset({"item", "offer"})
@@ -46,8 +49,6 @@ def planned(reading: IntentCandidate) -> PlannedAction:
 def things(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     """What of the trades a line may name besides what is carried or on sale: the patterns the hero knows, and those
     somebody here could teach."""
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     here = teachers.here(simulation)
     sold = patterns.sold_by(simulation) if here else {}
     found = [*trades.patterns(simulation), *(one for who in here for one in patterns.taught_ids(simulation, who, sold))]
@@ -58,9 +59,6 @@ def things(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
 def with_thing(scene: SceneView, simulation: Mapping[str, Any], card: Mapping[str, Any]) -> SceneView:
     """The scene with the thing a trade's card is about, when the hero knows of it: a card may name more than a line
     can (10.3). A thing the hero doesn't know of stays out, and the card is refused."""
-    from app.apps.rpg.rules.crafts import knowing
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     target = _s(card.get("target_id"))
     if _s(card.get("family")) != "craft" or not target or scene.entity(target) is not None:
         return scene
@@ -71,8 +69,6 @@ def with_thing(scene: SceneView, simulation: Mapping[str, Any], card: Mapping[st
 
 
 def _cards(asks: tuple[dict[str, Any], ...]) -> tuple[Any, ...]:
-    from app.apps.rpg.session.turn.suggestions import card
-
     made = []
     for ask in asks:
         row = card(_s(ask.get("label")), _s(ask.get("command")), _s(ask.get("family")), _s(ask.get("target")),
@@ -99,8 +95,6 @@ def handed_over(session: Mapping[str, Any], given: PlannedAction) -> tuple[Plann
 
 
 def resolve(session: Mapping[str, Any], planned_act: PlannedAction) -> Resolution:
-    from app.apps.rpg.session.turn.world_tick import clock_minute
-
     simulation = _d(_sections.simulation_state_of(session))
     slots = planned_act.slots
     act, turn = slots.craft or acts.MAKE, str(next_turn(session).turn_count)

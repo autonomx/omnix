@@ -25,6 +25,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state.undertakings_book import pot_of, stake_of
 from app.apps.rpg.rules import undertaking_figures as F
+from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.undertakings.kinds import talk as T
 
 KIND = "raise_coin"
@@ -48,8 +49,6 @@ def takes(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> bool:
 
 
 def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:
-    from app.apps.rpg.rules.economy import market_trade
-
     return [("work", [])] if market_trade.active(simulation) else []
 
 
@@ -66,8 +65,6 @@ def begun(simulation: Mapping[str, Any], *, npc_id: str, trouble: Mapping[str, A
 
 
 def _have(simulation: Mapping[str, Any], undertaking: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules.economy import market_trade
-
     pot = _s(undertaking.get("pot"))
     return _book.cash_of(market_trade.book_of(simulation), pot) if pot else 0
 

@@ -16,6 +16,7 @@ from app.apps.rpg.genesis.forge.world_forge_generation import (
     GeneratedTopic,
     WorldForgeGenerationResult,
 )
+from app.apps.rpg.genesis.worlds.approved_inventions import approved_inventions
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, with_grid_definition_hashes
 
 from .contracts import ScenarioProjectCreate, ScenarioRevisionDocument, WorldReleaseDocument, WorldRevisionDocument
@@ -383,7 +384,6 @@ def _publish_repaired_world(
             compiled.world_release,
             requirements,
         )
-        from .approved_inventions import approved_inventions
 
         revision, release = merge_authored_play_sections(revision, release, authored_play_sections(world),
                                                          approved_inventions(world), priced=names_prices(world),

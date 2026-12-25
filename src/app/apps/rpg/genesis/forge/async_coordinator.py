@@ -18,6 +18,7 @@ from app.jobs.models import ResourceClass
 
 from .contract import CampaignGenesisContract
 from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
+from app.apps.rpg.genesis.forge.pipeline_adapter import launch_wizard_opening
 
 logger = logging.getLogger(__name__)
 
@@ -377,7 +378,6 @@ def run_campaign_genesis_worker_once(
         sessions=sessions,
     )
     try:
-        from app.apps.rpg.genesis.forge.pipeline_adapter import launch_wizard_opening
         from app.apps.rpg.genesis.forge.wizard_world import advance_wizard_world
 
         contract = CampaignGenesisContract.model_validate(payload.get("contract") or {})

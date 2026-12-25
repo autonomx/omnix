@@ -18,6 +18,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.core.determinism import rng_seed_from_session_id
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, pronouns
 
@@ -53,7 +54,7 @@ def auto_cast(campaign_id: str, people: Iterable[Mapping[str, str]], voices: lis
 
 
 def _tie_break(campaign_id: str) -> Any:
-    from app.apps.rpg.foundation.core.determinism import rng_for, rng_seed_from_session_id, stable_sub_index
+    from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 
     seed = rng_seed_from_session_id(campaign_id)
     return lambda speaker: rng_for(seed, 0, "voice_cast", stable_sub_index(speaker)).random

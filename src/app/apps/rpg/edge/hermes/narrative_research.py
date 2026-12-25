@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any
 
+from app.apps.rpg.genesis.forge.hermes_campaign_research import research_campaign_turn
 from app.apps.rpg.narration.narrative_engine import (
     HermesResearchPolicy,
     HermesResearchRequest,
@@ -74,10 +75,6 @@ def _campaign_bible_result(
     request: HermesResearchRequest,
     policy: HermesResearchPolicy,
 ) -> dict[str, Any] | None:
-    from app.apps.rpg.genesis.forge.hermes_campaign_research import (
-        research_campaign_turn,
-    )
-
     packet = research_campaign_turn(
         campaign_id=request.campaign_id,
         query=request.query,

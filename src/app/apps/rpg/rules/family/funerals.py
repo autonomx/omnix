@@ -21,8 +21,13 @@ from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import (
     FuneralAttended, FuneralRemembered, MemoryNoted, RegardChanged, StateChange,
 )
+from app.apps.rpg.rules.belief import creeds as C, cultures as U, world as W
+from app.apps.rpg.rules.family.news import due_day
+from app.apps.rpg.rules.intrigue import gate, state as S
+from app.apps.rpg.rules.people_memory import memory_id, memory_per_person
 from app.apps.rpg.rules.player.requests import RequestOutcome
 from app.apps.rpg.foundation.state.settlements import settlement_at
+from app.apps.rpg.rules.routines import hero_location, present_now
 
 PREFIX = "funeral:"
 REGARD = 5
@@ -45,11 +50,6 @@ def _records(simulation: Mapping[str, Any], death: str) -> list[tuple[str, dict[
 def funeral(simulation: Mapping[str, Any], death: str) -> dict[str, Any]:
     """The funeral of ``death``: ``{"death", "settlement", "place", "day", "kind", "words"}``; {} with no kin news,
     and in a world with no creeds and no cultures, whose play this plan never changes (section 3)."""
-    from app.apps.rpg.rules.belief import creeds as C
-    from app.apps.rpg.rules.belief import cultures as U
-    from app.apps.rpg.rules.belief import world as W
-    from app.apps.rpg.rules.family.news import due_day
-
     if not W.any_belief(simulation):
         return {}
 
@@ -77,8 +77,6 @@ def _attended(simulation: Mapping[str, Any], death: str, day: int) -> bool:
 
 
 def _here(simulation: Mapping[str, Any], place: str) -> bool:
-    from app.apps.rpg.rules.routines import hero_location
-
     here = hero_location(simulation)
     return bool(place) and (here == place or settlement_at(simulation, here) == place)
 
@@ -100,8 +98,6 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
 
 
 def _remembrance(simulation: Mapping[str, Any], death: str, person: str, day: int) -> list[StateChange]:
-    from app.apps.rpg.rules.people_memory import memory_id, memory_per_person
-
     name = _name(simulation, death)
     return [RegardChanged(npc_id=person, name=_name(simulation, person), delta=REGARD, reason="funeral", deed=death),
             MemoryNoted(npc_id=person, memory_id=memory_id(day, person, f"funeral:{death}"), day=day + 1, kind="saw",
@@ -112,10 +108,6 @@ def _remembrance(simulation: Mapping[str, Any], death: str, person: str, day: in
 def _as_themself(simulation: Mapping[str, Any], death: str) -> str:
     """Why the hero, as they go now, can't stand at a funeral ("" when they can): it is attended with one's own face and
     under one's own name (stealth-and-intrigue.md, 7)."""
-    from app.apps.rpg.rules.intrigue import gate
-    from app.apps.rpg.rules.intrigue import state as S
-    from app.apps.rpg.rules.routines import present_now
-
     if S.worn(simulation):
         return "A funeral is attended with your own face and under your own name."
     here = present_now(simulation)[1]

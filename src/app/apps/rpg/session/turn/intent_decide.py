@@ -6,6 +6,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
+from app.apps.rpg.rules.party.join import member
 from app.apps.rpg.session.turn.intent_line import ModelReading
 from app.apps.rpg.session.turn.intent_prompt import TRUSTED
 from app.apps.rpg.session.turn.intent_rows import _slots
@@ -40,8 +41,6 @@ def beside_already(readings: list[IntentCandidate], simulation: Mapping[str, Any
     "Mira, with me, we are going to the mill" is the journey, as surely as the line was read as anything. Calling back
     one who waits elsewhere, a hireling's offer taken up, and a word on their bond (parting, romance, kin, a choice
     between two) are things to do."""
-    from app.apps.rpg.rules.party.join import member
-
     def idle(reading: IntentCandidate) -> bool:
         row = member(simulation, reading.target_id or "") if reading.family == "party" else None
         slots = reading.slots

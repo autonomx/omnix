@@ -3,14 +3,32 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from app.apps.rpg.genesis.worlds.find_checks import SHUT, find_notes
+from app.apps.rpg.genesis.worlds.hidden_checks import (
+    hidden_findings, started_early_findings, starts_hidden, told_early_findings,
+)
+from app.apps.rpg.genesis.worlds.intrigue_checks import intrigue_findings
+from app.apps.rpg.genesis.worlds.lore_sections import lore_location_rows, lore_rows, polity_rows
+from app.apps.rpg.genesis.worlds.nature_checks import food_findings, grounds_findings, sold_findings, water_findings
+from app.apps.rpg.genesis.worlds.published_opening_state import grounded_world
+from app.apps.rpg.genesis.worlds.published_world_setup import published_locations, published_routes
+from app.apps.rpg.genesis.worlds.ward_checks import ward_findings
+from app.apps.rpg.genesis.worlds.world_play_sections import (
+    belief_findings, parse_play_sections, play_section_findings,
+)
+from app.apps.rpg.rules.family.checks import kin_findings
+from app.apps.rpg.rules.lines import findings as line_findings
+from app.apps.rpg.rules.places import authored
+from app.apps.rpg.rules.politics.polities import checks, from_factions, vassalages_from
+from app.apps.rpg.rules.unfound import with_unfound
+from app.apps.rpg.rules.whose_place import access
 from app.apps.rpg.world.map_grid_contracts import (
     GridActorPlacement,
     GridMapDefinition,
     GridPoint,
 )
 from app.apps.rpg.world.map_instance_runtime import (
-    CampaignMapInstanceSnapshot,
-    create_map_instance_snapshot,
+    CampaignMapInstanceSnapshot, MapMovementError, arrival_cell, create_map_instance_snapshot,
 )
 
 from .contracts import (
@@ -134,16 +152,6 @@ def play_section_release_findings(world_revision: WorldRevisionDocument,
     """How the world says it plays (economy, routines, knowledge, pressures, bestiary) must be valid and refer to
     people, places and items it has (RQ-2.0); a world without those sections is played from its lore. ``world``: the
     world the revision is of, whose atlas its settlements' grounds are read from."""
-    from app.apps.rpg.rules.lines import findings as line_findings
-
-    from .hidden_checks import hidden_findings, started_early_findings, told_early_findings
-    from .intrigue_checks import intrigue_findings
-    from .lore_sections import lore_rows
-    from .nature_checks import food_findings, grounds_findings, sold_findings, water_findings
-    from .published_world_setup import published_locations, published_routes
-    from .ward_checks import ward_findings
-    from .world_play_sections import parse_play_sections, play_section_findings
-
     canon = dict(world_revision.canon or {})
     manifest = dict(world_revision.entity_manifest or {})
     locations = published_locations(canon, dict(world_revision.topology or {}), manifest.get("locations") or ())
@@ -173,12 +181,6 @@ def play_section_release_findings(world_revision: WorldRevisionDocument,
 def barred_places(world_revision: WorldRevisionDocument, world: Mapping[str, Any] | None) -> frozenset[str]:
     """The places nobody may enter uninvited (finds-and-old-stories.md, 4.1), on the ground a launch gives them: what
     of an old story lies there is found only by breaking the law."""
-    from app.apps.rpg.rules.whose_place import access
-    from app.apps.rpg.rules.unfound import with_unfound
-
-    from .find_checks import SHUT
-    from .published_opening_state import grounded_world
-
     model = with_unfound(grounded_world(world_revision, world or {}))
     return frozenset(str(place_id) for place_id in model.get("locations") or {} if access(model, str(place_id)) in SHUT)
 
@@ -188,28 +190,17 @@ def _place_works_findings(world_revision: WorldRevisionDocument, world: Mapping[
     section = dict(world_revision.canon or {}).get("place_works")
     if not section:
         return ()
-    from app.apps.rpg.rules.places import authored
-
-    from .published_opening_state import grounded_world
 
     return authored.findings(section, grounded_world(world_revision, world or {}))
 
 
 def place_works_release_notes(world_revision: WorldRevisionDocument, world: Mapping[str, Any]) -> tuple[str, ...]:
     """What a release reports of its buildings and works without refusing (building-and-places.md, section 12)."""
-    from app.apps.rpg.rules.places import authored
-
-    from .published_opening_state import grounded_world
-
     return authored.notes(dict(world_revision.canon or {}).get("place_works"), grounded_world(world_revision, world))
 
 
 def find_release_notes(world_revision: WorldRevisionDocument, world: Mapping[str, Any]) -> tuple[str, ...]:
     """What a release reports of the rooms somebody left, without refusing (finds-and-old-stories.md, section 10)."""
-    from .find_checks import find_notes
-    from .lore_sections import lore_location_rows
-    from .published_opening_state import grounded_world
-
     if not any(row.get("left_by") for row in lore_location_rows(world_revision.canon, world_revision.topology or {})):
         return ()
     return tuple(find_notes(grounded_world(world_revision, world)))
@@ -218,9 +209,6 @@ def find_release_notes(world_revision: WorldRevisionDocument, world: Mapping[str
 def belief_release_notes(world_revision: WorldRevisionDocument) -> tuple[str, ...]:
     """What a release reports about its creeds without refusing (belief-and-culture.md, section 13): a creed with no
     observance place among the world's places."""
-    from .published_world_setup import published_locations
-    from .world_play_sections import belief_findings
-
     canon = dict(world_revision.canon or {})
     manifest = dict(world_revision.entity_manifest or {})
     locations = published_locations(canon, dict(world_revision.topology or {}), manifest.get("locations") or ())
@@ -230,10 +218,6 @@ def belief_release_notes(world_revision: WorldRevisionDocument) -> tuple[str, ..
 def _kin_findings(canon: Mapping[str, Any]) -> tuple[str, ...]:
     """Its people's kin (family.md, section 3): tie records with ids, to people it has, one partner each, parents
     older than their children, no one their own ancestor."""
-    from app.apps.rpg.rules.family.checks import kin_findings
-
-    from .lore_sections import lore_rows
-
     return tuple(kin_findings(lore_rows(canon, "characters")))
 
 
@@ -241,10 +225,6 @@ def _politics_findings(canon: Mapping[str, Any], locations: Mapping[str, str], r
     """Its polities (politics.md, section 23): kits and forms, blocs and shares summing to 100, ground that exists, no
     two sovereigns over one scope or one inside another's region but liege and vassal, offices held by its people, no
     vassalage cycle."""
-    from app.apps.rpg.rules.politics.polities import checks, from_factions, vassalages_from
-
-    from .lore_sections import lore_rows, polity_rows
-
     rows = polity_rows(canon)
     polities = from_factions(rows)
     if not polities:
@@ -336,8 +316,6 @@ def validate_scenario_against_release(
     definitions: Mapping[str, GridMapDefinition],
     world_revision: WorldRevisionDocument,
 ) -> GridMapDefinition:
-    from .hidden_checks import starts_hidden
-
     if starts_hidden(world_revision.topology, world_revision.canon, scenario.starting_location_id):
         raise WorldSemanticError("scenario_starts_in_a_hidden_place", scenario.starting_location_id)
     if scenario.world_id != release.world_id:
@@ -368,8 +346,6 @@ def validate_scenario_against_release(
 
 
 def _default_spawn(definition: GridMapDefinition) -> GridPoint:
-    from app.apps.rpg.world.map_instance_runtime import MapMovementError, arrival_cell
-
     try:
         return arrival_cell(definition)
     except MapMovementError as exc:

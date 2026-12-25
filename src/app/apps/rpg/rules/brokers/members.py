@@ -28,11 +28,17 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     standing_band,
 )
-from app.apps.rpg.rules import broker_ladder as L
+from app.apps.rpg.rules import broker_ladder as L, routines
 from app.apps.rpg.foundation.state import broker_record as S
 from app.apps.rpg.rules import broker_world as W
 from app.apps.rpg.foundation.state.reads import clock as _minute
+from app.apps.rpg.rules.ecology import hero_level
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.intrigue.gate import fooled
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.rules.pricing import staple_price
+from app.apps.rpg.rules.quest.progress import giver_failed
 
 FRIEND_TRUST = 75  # a friend's trust (real-people.md): who can vouch for the hero
 RIVAL_STANDING = -10  # leaving for a rival
@@ -51,21 +57,15 @@ def refused(line: str) -> Done:
 
 
 def today(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules import routines
-
     return routines.clock(simulation) // (24 * 60)
 
 
 def meal(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules.pricing import staple_price
-
     return staple_price(_d(_sections.world_model_of(simulation)), "meal")
 
 
 def reserve_account(simulation: Mapping[str, Any], broker_id: str) -> str:
     """Where a broker's coin goes (section 10): its reserve in the economy's book, else a named sink."""
-    from app.apps.rpg.rules.economy import market_trade
-
     return f"reserve:{broker_id}" if market_trade.active(simulation) else f"sink:broker:{broker_id}"
 
 
@@ -109,8 +109,6 @@ def vouched_for(simulation: Mapping[str, Any], broker_id: str) -> bool:
 
 def voucher(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     """A member of the broker's group with the hero who trusts them as a friend does ("" for none)."""
-    from app.apps.rpg.rules import routines
-
     at, present = routines.present_now(simulation)
     here = set(present) if at == routines.hero_location(simulation) else set()
     here |= set(routines.with_hero(simulation))
@@ -123,8 +121,6 @@ def vouching(simulation: Mapping[str, Any], npc_id: str, broker_ids: Iterable[st
     """What someone asked to vouch for the hero with a broker can do about it, as the introduction rule stands: one of
     its group who trusts the hero as a friend vouches by being there when the hero joins; no roll makes anyone else
     able to. Empty for its keeper, who does the taking on, and where no introduction is asked."""
-    from app.apps.rpg.rules.intrigue.gate import fooled
-
     for broker_id in broker_ids:
         row = W.broker(simulation, broker_id)
         if (not row or npc_id in W.keepers(row) or S.is_member(simulation, broker_id)
@@ -143,8 +139,7 @@ def vouching(simulation: Mapping[str, Any], npc_id: str, broker_ids: Iterable[st
 
 def joining_asks(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[str]:
     """What joining still asks of the hero, in words ([] when nothing does)."""
-    from app.apps.rpg.rules.ecology import hero_level
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     asks = _d(row.get("joining"))
     broker_id = _s(row.get("id"))
@@ -226,8 +221,6 @@ def for_a_rival(simulation: Mapping[str, Any], broker_id: str) -> bool:
 def abandon_jobs(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> tuple[list[StateChange], int]:
     """Every job still under way through a broker, abandoned: the quest's status, its giver's regard once, and its
     renown (a test's own loss, once). Returns the changes and the renown lost."""
-    from app.apps.rpg.rules.quest.progress import giver_failed
-
     changes: list[StateChange] = []
     lost = 0
     for _job_id, job in S.running_jobs(simulation, _s(row.get("id"))):

@@ -17,6 +17,8 @@ from app.apps.rpg.edge.api.web_contracts_model_calls import (
     RpgModelCallTurnsResponse,
     RpgPromptInspectorResponse,
 )
+from app.apps.rpg.foundation import prompt_inspector
+from app.apps.rpg.foundation.persistence.rpg_model_call_repository import in_unit_of_work
 
 _ROUTE_SENTINEL = "_omnix_rpg_model_call_routes_registered"
 
@@ -47,7 +49,6 @@ def register_rpg_model_call_routes(router: APIRouter, state) -> None:
 
     @router.get("/api/rpg/prompt-inspector", tags=["rpg-debug"], responses=documented(RpgPromptInspectorResponse))
     def rpg_prompt_inspector() -> dict[str, Any]:
-        from app.apps.rpg.foundation.persistence.rpg_model_call_repository import in_unit_of_work
         from app.persistence.runtime import uses_postgresql_runtime
 
         operator = uses_postgresql_runtime() and _operator()
@@ -58,8 +59,6 @@ def register_rpg_model_call_routes(router: APIRouter, state) -> None:
     def rpg_switch_prompt_inspector(request_body: RpgPromptInspectorBody) -> dict[str, Any]:
         """Switched on, it records from then on and recovers nothing earlier; off, it records nothing. What was
         recorded stays until its bounds."""
-        from app.apps.rpg.foundation import prompt_inspector
-        from app.apps.rpg.foundation.persistence.rpg_model_call_repository import in_unit_of_work
         from app.runtime.tenant_context import current_tenant
         from app.security.audit import record
 
@@ -74,8 +73,6 @@ def register_rpg_model_call_routes(router: APIRouter, state) -> None:
                 responses=documented(RpgModelCallTurnsResponse))
     def rpg_model_call_turns(session_id: str) -> dict[str, Any]:
         """The campaign's turns that have recorded calls, newest first, each call named by kind and outcome."""
-        from app.apps.rpg.foundation.persistence.rpg_model_call_repository import in_unit_of_work
-
         turns = in_unit_of_work(lambda records, context: records.turns(context, session_id))
         _viewed(session_id, "", sum(len(turn["calls"]) for turn in turns))
         return {"ok": True, "session_id": session_id, "turns": turns}
@@ -84,8 +81,6 @@ def register_rpg_model_call_routes(router: APIRouter, state) -> None:
                 responses=documented(RpgModelCallsResponse))
     def rpg_turn_model_calls(session_id: str, turn_id: str) -> dict[str, Any]:
         """Each model call of a turn, and of the jobs that followed it: its request, parts, reply and outcome."""
-        from app.apps.rpg.foundation.persistence.rpg_model_call_repository import in_unit_of_work
-
         calls = in_unit_of_work(lambda records, context: records.calls(context, session_id, turn_id))
         _viewed(session_id, turn_id, len(calls))
         return {"ok": True, "session_id": session_id, "turn_id": turn_id, "calls": calls}

@@ -23,16 +23,18 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.bond import AT_EASE, FRIEND, LEAVING, STRAINED, at_least, tier
 from app.apps.rpg.foundation.state.kinship import shields_of
 from app.apps.rpg.foundation.state.changes import (
-    CompanionFlagged,
-    CompanionLeft,
-    MemoryNoted,
-    PartyReacted,
-    RegardChanged,
-    StateChange,
+    CompanionFlagged, CompanionLeft, ConversationJoined, MemoryNoted, PartyReacted, RegardChanged, StateChange,
 )
+from app.apps.rpg.rules.belief.creeds import judging_leanings
+from app.apps.rpg.rules.belief.world import any_belief, judging_on, mode
+from app.apps.rpg.rules.deeds import read
 from app.apps.rpg.rules.party.members import bond
 from app.apps.rpg.foundation.state.party_book import active_members, all_members, held_members, person
 from app.apps.rpg.foundation.state.reads import party_of as _party
+from app.apps.rpg.rules.party.pairs import lapsed, pair_deeds
+from app.apps.rpg.rules.party.upkeep import LEFT_WAITING
+from app.apps.rpg.rules.party.voice import banter, interjection
+from app.apps.rpg.rules.secrets import meaning_words
 
 # deed: (the leanings it favours, the leanings it opposes)
 DEEDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
@@ -94,8 +96,6 @@ def deed_of(subject: str) -> str:
 def deeds_in(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> list[Deed]:
     """The turn's deeds as the party judges them, in their order, each (kind, target) once: what every reader of the
     hero's deeds reads (``rules/deeds.read``), but for a gift to one of the party, and what no companion was at."""
-    from app.apps.rpg.rules.deeds import read
-
     members = {_s(row.get("npc_id")) for row in active_members(simulation)}
     found: dict[tuple[str, str], Deed] = {}
     for deed in read(simulation, changes):
@@ -152,8 +152,6 @@ def _home(simulation: Mapping[str, Any], npc_id: str) -> str:
 def _believing(simulation: Mapping[str, Any]) -> bool:
     """Whether belief judges in this campaign (belief-and-culture.md, 7.1 and 16): a world with a creed or a culture,
     in Usual or Strict; Light leaves members to their own leanings."""
-    from app.apps.rpg.rules.belief.world import any_belief, judging_on
-
     return any_belief(simulation) and judging_on(simulation)
 
 
@@ -162,7 +160,6 @@ def _leanings(simulation: Mapping[str, Any], npc_id: str, own: Sequence[tuple[st
     """A member's judging leanings: their own merged with their creed's tenets by devotion (belief, 7.1)."""
     if not believing:
         return own
-    from app.apps.rpg.rules.belief.creeds import judging_leanings
 
     return judging_leanings(simulation, npc_id)
 
@@ -170,7 +167,6 @@ def _leanings(simulation: Mapping[str, Any], npc_id: str, own: Sequence[tuple[st
 def _profaned(simulation: Mapping[str, Any], changes: Sequence[StateChange], npc_id: str) -> int:
     """A member's ``profaned`` deed (belief, 7.2): what they saw broken, by belief's table, the strongest."""
     from app.apps.rpg.rules.belief.judging import seen_moves
-    from app.apps.rpg.rules.belief.world import mode
     from app.apps.rpg.rules.people_memory import SAW_PROFANED
 
     mine = [change for change in changes if isinstance(change, MemoryNoted) and change.npc_id == npc_id
@@ -186,7 +182,6 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
     """What the turn's deeds did to each member's bond (``simulation`` as the turn leaves it, after witnessing), and
     what their bond's tier now means: warnings, leaving, the hireling's offer. One reaction a turn is told."""
     from app.apps.rpg.rules.dialogue.profiles import profile_of
-    from app.apps.rpg.rules.party.upkeep import LEFT_WAITING
 
     deeds = deeds_in(simulation, changes)
     seen = witnesses(changes)
@@ -269,7 +264,6 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
             said = [f"{name} is tiring of waiting for you." if waited
                     else f"Word reaches you that {name}, waiting where you left them, is losing patience with you."]
         lines += said
-    from app.apps.rpg.rules.party.pairs import lapsed, pair_deeds
 
     leaving = {change.npc_id for change in made if isinstance(change, CompanionLeft)}
     staying = {key: move for key, move in judgements.items() if key[0] not in leaving}
@@ -304,16 +298,12 @@ def party_deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *
 
 def _member_spoke_in_talk(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> bool:
     """Whether the turn's joined conversation gave its added line to a companion (``ConversationJoined.also_by``)."""
-    from app.apps.rpg.foundation.state.changes import ConversationJoined
-
     members = {_s(row.get("npc_id")) for row in active_members(simulation)}
     return any(isinstance(change, ConversationJoined) and change.also_by and change.also_by in members
                for change in changes)
 
 
 def _interjection(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> tuple[PartyReacted, str] | None:
-    from app.apps.rpg.rules.party.voice import interjection
-
     leaving = {change.npc_id for change in changes if isinstance(change, CompanionLeft)}
     spoke = interjection(simulation, changes)
     return None if spoke is None or spoke[0].npc_id in leaving else spoke
@@ -326,8 +316,6 @@ def _scene_waits(simulation: Mapping[str, Any], changes: Sequence[StateChange]) 
 
 
 def _banter(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, turn: int) -> tuple[PartyReacted, str] | None:
-    from app.apps.rpg.rules.party.voice import banter
-
     leaving = {change.npc_id for change in changes if isinstance(change, CompanionLeft)}
     talk = banter(simulation, changes, turn_key=str(turn))
     return None if talk is None or {talk[0].npc_id, talk[0].with_id} & leaving else talk
@@ -378,7 +366,6 @@ def member_gift(simulation: Mapping[str, Any], npc_id: str, item: Mapping[str, A
     shared with the item's name or description), once a day; else nothing, so gifts are no way to buy a bond."""
     from app.apps.rpg.rules.dialogue.profiles import profile_of
     from app.apps.rpg.rules.people_memory import GIFT, memories_of, today
-    from app.apps.rpg.rules.secrets import meaning_words
 
     item_id = _s(item.get("item_id") or item.get("id"))
     known = next((_d(row) for row in _l(_d(_sections.world_model_of(simulation)).get("items"))

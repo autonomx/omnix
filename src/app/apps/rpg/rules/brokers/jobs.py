@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, coin_book as _book
 from app.apps.rpg.foundation.state import broker_book as B
 from app.apps.rpg.foundation.state.changes import (
     BoardLapsed,
@@ -25,15 +25,28 @@ from app.apps.rpg.foundation.state.changes import (
     QuestStatusChanged,
     StateChange,
 )
-from app.apps.rpg.rules import broker_ladder as L
+from app.apps.rpg.rules import broker_ladder as L, pressures, routines
 from app.apps.rpg.rules.brokers import members as M
 from app.apps.rpg.rules.brokers import opportunities as O
 from app.apps.rpg.foundation.state import broker_record as S
 from app.apps.rpg.rules import broker_world as W
+from app.apps.rpg.rules.brokers.money import cut_of, cut_percent
+from app.apps.rpg.rules.brokers.stories import claim_story
+from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
 from app.apps.rpg.rules.dice import check_label
-from app.apps.rpg.foundation.state.reads import person_name as _name
+from app.apps.rpg.foundation.state.reads import person_name as _name, quest_rows
 from app.apps.rpg.foundation.state.reads import place_name as _place
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.economy import hauling, market_trade, story
+from app.apps.rpg.rules.economy.hauling import forfeited, taken
+from app.apps.rpg.rules.economy.livelihood import bounty_payer, payer_for_place
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.interactions.gear_items import copper_of
+from app.apps.rpg.rules.intrigue.quests import taken_in
+from app.apps.rpg.rules.intrigue.reading import whom_of
+from app.apps.rpg.rules.player.requests import MAX_ACTIVE_STORIES, STORY_LIMIT, active_stories
+from app.apps.rpg.rules.pressures import plural
+from app.apps.rpg.rules.quest.progress import giver_failed
 
 REPORTED = ("authored", "master", "pressure")  # the sources whose last step is the broker's report (section 8)
 PAY_BASE_MEALS = 30
@@ -156,8 +169,6 @@ def _summary(simulation: Mapping[str, Any], condition: Mapping[str, Any], *, pla
         whom = _name(simulation, _s(condition.get("target"))) if condition.get("target") else "them"
         return said.format(whom) + (f" at {_place(simulation, place)}" if place else "")
     if kind == "defeat":  # the creature by its name, and how many, as a pressure's hunt says it
-        from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
-        from app.apps.rpg.rules.pressures import plural
 
         creature = _s(_d(campaign_creature_definition(simulation, subject)).get("name"))
         count = max(1, int(condition.get("count") or 1))
@@ -179,9 +190,6 @@ def report_step(row: Mapping[str, Any], job_id: str) -> dict[str, Any]:
 def build(simulation: Mapping[str, Any], row: Mapping[str, Any], opportunity: Mapping[str, Any], job_id: str,
           quest_id: str, keeper: str) -> tuple[dict[str, Any], str] | str:
     """The quest a job makes, by its source's own builder, and who offers it; a refusal's reason when it can't."""
-    from app.apps.rpg.rules import pressures
-    from app.apps.rpg.rules.economy.livelihood import bounty_payer, payer_for_place
-
     facts = _d(opportunity.get("facts"))
     source = _s(opportunity.get("source"))
     index = job_grade(row, opportunity)
@@ -233,16 +241,12 @@ def build(simulation: Mapping[str, Any], row: Mapping[str, Any], opportunity: Ma
                  "steps": steps, "giver_id": keeper, "reward": _reward(pay), **({"payer": payer} if payer else {})}
         return quest, keeper
     if source == "shortage":
-        from app.apps.rpg.rules.economy import story
-
         client = story.shortage_giver(simulation, _s(facts.get("group")), _people_of(simulation, _s(facts.get("market"))))
         if not client:
             return "There is no one there to hand the goods to."
         return {**story.shortage_quest(simulation, {**facts, "opportunity_id": opportunity.get("id")}, client,
                                        quest_id), "offered_at_minute": now}, client
     if source == "haul":
-        from app.apps.rpg.rules.economy import hauling
-
         client = _client(simulation, _s(facts.get("market")), hauling.GIVERS) or keeper
         return {**hauling.haul_quest(simulation, {**facts, "opportunity_id": opportunity.get("id")}, client,
                                      quest_id), "offered_at_minute": now}, client
@@ -274,10 +278,6 @@ def build(simulation: Mapping[str, Any], row: Mapping[str, Any], opportunity: Ma
 def offer_of(simulation: Mapping[str, Any], row: Mapping[str, Any], job: Mapping[str, Any]) -> tuple[str, str]:
     """What a listing asks and what it pays, in words, as its board says them: its written notice, else its source's
     own; its pay, with the broker's cut (section 10). "" for what its source does not say before it is taken."""
-    from app.apps.rpg.rules.brokers.money import cut_percent
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.interactions.gear_items import copper_of
-
     opportunity = S.opportunity(simulation, _s(job.get("opportunity_id")))
     facts = _d(opportunity.get("facts"))
     keeper = W.keeper_here(simulation, row) or next(iter(W.keepers(row)), "")
@@ -302,11 +302,6 @@ def take(simulation: Mapping[str, Any], broker_id: str, job_id: str,
          document: Mapping[str, Any] | None = None) -> M.Done:
     """Taking a job through a broker, in one resolution, all or nothing (section 8). ``document``: the campaign, for
     a story's fold (its check reads the whole campaign)."""
-    from app.apps.rpg.rules.intrigue.quests import taken_in
-    from app.apps.rpg.rules.intrigue.reading import whom_of
-    from app.apps.rpg.rules.player.requests import MAX_ACTIVE_STORIES, active_stories
-    from app.apps.rpg.foundation.state.reads import quest_rows
-
     row = W.broker(simulation, broker_id)
     job = S.listings(simulation, broker_id).get(job_id)
     if not row or not job:
@@ -339,8 +334,6 @@ def take(simulation: Mapping[str, Any], broker_id: str, job_id: str,
     if held(simulation, broker_id) >= (L.can_hold(hero) if member else 1):
         return M.refused(f"You hold as many {W.word(row, 'jobs')} from {title} as your {W.word(row, 'grade')} allows.")
     if opportunity.get("source") == "story" and active_stories(quest_rows(simulation)) >= MAX_ACTIVE_STORIES:
-        from app.apps.rpg.rules.player.requests import STORY_LIMIT
-
         return M.refused(STORY_LIMIT)
     keeper = W.keeper_here(simulation, row) or next(iter(W.keepers(row)), "")
     quest_id = quest_id_for(opportunity_id)
@@ -359,8 +352,6 @@ def take(simulation: Mapping[str, Any], broker_id: str, job_id: str,
     block = {"broker_id": broker_id, "job_id": job_id, "grade": grade, "source": source,
              "quiet": facts.get("quiet") is True, "open": as_anybody, "test": test}
     if source == "story":
-        from app.apps.rpg.rules.brokers.stories import claim_story
-
         made = claim_story(document if document is not None else {"simulation_state": dict(simulation)}, row,
                            opportunity, quest_id, keeper, block)
         if isinstance(made, str):  # a refused fold refuses the claim and the story is gone (section 7)
@@ -381,8 +372,6 @@ def take(simulation: Mapping[str, Any], broker_id: str, job_id: str,
     extra: list[StateChange] = []
     said = []
     if source == "haul":
-        from app.apps.rpg.rules.economy.hauling import taken
-
         extra, why = taken(simulation, quest)
         if not extra:
             return M.refused(why)
@@ -399,7 +388,6 @@ def _by_message(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[s
     keeper, with a ledger, in a street they were nowhere near."""
     if W.channel(row) != "message":
         return []
-    from app.apps.rpg.rules import routines
 
     at, present = routines.present_now(simulation)
     if at == routines.hero_location(simulation) and any(npc in present for npc in W.keepers(row)):
@@ -437,11 +425,6 @@ def owed(simulation: Mapping[str, Any], broker_id: str) -> list[str]:
 
 def collect(simulation: Mapping[str, Any], broker_id: str, job_id: str) -> M.Done:
     """What a broke payer owed, collected later at a keeper: what it holds now, less the cut (section 10)."""
-    from app.apps.rpg.foundation.state import coin_book as _book
-    from app.apps.rpg.rules.brokers.money import cut_of
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.economy.trade import coins
-
     row = W.broker(simulation, broker_id)
     job = S.taken(simulation).get(job_id) or {}
     due = int(job.get("owed") or 0)
@@ -470,9 +453,6 @@ def collect(simulation: Mapping[str, Any], broker_id: str, job_id: str) -> M.Don
 def withdraw(simulation: Mapping[str, Any], job_id: str, job: Mapping[str, Any], why: str) -> list[StateChange]:
     """A job withdrawn by a fall or an expulsion (Q-311): the quest failed, its giver's regard once, its end recorded,
     and a haul's surety forfeit on the same turn (section 8)."""
-    from app.apps.rpg.rules.economy.hauling import forfeited
-    from app.apps.rpg.rules.quest.progress import giver_failed
-
     quest = S.quest_of(simulation, _s(job.get("quest_id")))
     broker_id = _s(job.get("broker_id"))
     return [JobWithdrawn(broker_id=broker_id, job_id=job_id, why="expelled" if why == "expelled" else "fell"),

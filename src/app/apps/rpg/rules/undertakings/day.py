@@ -15,13 +15,21 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state.changes import SettlementWoke, StateChange
+from app.apps.rpg.foundation.state.changes import SettlementWoke, StateChange, TroubleBegan, TroubleSettled
 from app.apps.rpg.foundation.state import causes_book as causes
-from app.apps.rpg.rules.undertakings import choose as C
+from app.apps.rpg.foundation.state.trial import Trial
+from app.apps.rpg.rules.aspirations.day import after_undertaking
+from app.apps.rpg.rules.crime.others import tick, watch_day
+from app.apps.rpg.rules.life_stories import road
+from app.apps.rpg.rules.undertakings import choose as C, leaves
 from app.apps.rpg.rules.undertakings import ending
 from app.apps.rpg.rules.undertakings import steps as S
 from app.apps.rpg.rules.undertakings import troubles as T
 from app.apps.rpg.foundation.state.undertakings_book import live
+from app.apps.rpg.rules.undertakings.doubts import acted_day, told_day
+from app.apps.rpg.rules.undertakings.kinds.search import lost
+from app.apps.rpg.rules.undertakings.settled_life import begun_day as begun, may_live
+from app.apps.rpg.rules.undertakings.window import due
 
 
 def wake(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
@@ -35,11 +43,8 @@ def wake(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 def troubles_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """The troubles time settles today, what the road ends or brings (``life_stories/road.py``), then ordinary life's,
     a settlement at a time."""
-    from app.apps.rpg.foundation.state.changes import TroubleBegan, TroubleSettled
-    from app.apps.rpg.rules.life_stories import road
     from app.apps.rpg.rules.settings import undertakings as setting
     from app.apps.rpg.rules.undertakings.people import never_picked, residents
-    from app.apps.rpg.rules.undertakings.settled_life import may_live
 
     out = T.lapses(simulation, day)
     if setting(simulation) == "off":
@@ -54,15 +59,12 @@ def troubles_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     fit, settled = fit - taken, settled - taken  # one new trouble a person a day
     for settlement in C.active(simulation):
         out += T.ordinary(simulation, day, settlement, list(people.get(settlement) or ()), fit=fit, settled=settled)
-    from app.apps.rpg.rules.undertakings.kinds.search import lost
 
     return [*out, *lost(simulation, day, pending=sum(isinstance(change, TroubleBegan) for change in out))]
 
 
 def begun_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """What those who have come to lead a settled life were in the middle of (``settled_life.begun_day``)."""
-    from app.apps.rpg.rules.undertakings.settled_life import begun_day as begun
-
     return begun(simulation, day)
 
 
@@ -80,8 +82,6 @@ def settle_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     other settled one ends (``ending.over``), so nobody is kept busy by a plan that is over.
     Each is read on the world as the ones before it left it (a trial fold): two settles never both take a teacher's
     last place or settle one trouble."""
-    from app.apps.rpg.foundation.state.trial import Trial
-
     out: list[StateChange] = []
     trial = Trial(simulation)
     for undertaking_id in list(live(simulation)):
@@ -94,7 +94,6 @@ def settle_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
         if not row.get("end"):
             made = module.settled(now, row, day)
             if _s(_d(row.get("why")).get("aspiration")) and made:  # begun for what someone wants from life
-                from app.apps.rpg.rules.aspirations.day import after_undertaking
 
                 made = [*made, *after_undertaking(now, row, made, day)]
         else:
@@ -111,9 +110,7 @@ def left_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """What the troubles that have just ended leave behind them (``leaves.left_day``), for those an ordinary trouble may
     fall to."""
     from app.apps.rpg.rules.settings import undertakings as setting
-    from app.apps.rpg.rules.undertakings import leaves
     from app.apps.rpg.rules.undertakings.people import never_picked, residents
-    from app.apps.rpg.rules.undertakings.settled_life import may_live
 
     if setting(simulation) == "off" or not leaves.ended_lately(simulation, day):
         return []
@@ -124,8 +121,6 @@ def left_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
 def law_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """The watch's day with other people's acts (``crime/others.watch_day``)."""
-    from app.apps.rpg.rules.crime.others import watch_day
-
     return watch_day(simulation, day)
 
 
@@ -145,30 +140,22 @@ def steps_due(simulation: Mapping[str, Any], *, before: int, after: int) -> list
 
 def window_due(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[int, str] | None:
     """The first window whose minute falls in the piece, if any (``window.settle`` each, one at a time)."""
-    from app.apps.rpg.rules.undertakings.window import due
-
     found = due(simulation, before, after)
     return found[0] if found else None
 
 
 def others_due(simulation: Mapping[str, Any], *, before: int, after: int) -> list[StateChange]:
     """Other people's acts in the piece: the reports and hushes their noticers decided, a box found robbed."""
-    from app.apps.rpg.rules.crime.others import tick
-
     return tick(simulation, before, after)
 
 
 def doubts_told(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """What members told each other of the hero the day before (``doubts.told_day``)."""
-    from app.apps.rpg.rules.undertakings.doubts import told_day
-
     return told_day(simulation, day)
 
 
 def doubts_acted(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """What they do about it, a step a day at most (``doubts.acted_day``)."""
-    from app.apps.rpg.rules.undertakings.doubts import acted_day
-
     return acted_day(simulation, day)
 
 

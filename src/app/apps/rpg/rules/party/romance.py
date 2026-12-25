@@ -40,27 +40,29 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, kinship
 from app.apps.rpg.foundation.state.affection import affection_held, gained_today, romance_held
 from app.apps.rpg.foundation.state.bond import DEVOTED, FRIEND, at_least
 from app.apps.rpg.foundation.state.changes import (
-    AffectionChanged,
-    CompanionLeft,
-    DialogueExchanged,
-    MannerLanded,
-    QuestStatusChanged,
-    QuestStepCompleted,
-    RegardChanged,
-    MemoryNoted,
-    PairRegardChanged,
-    PartyReacted,
-    RomanceEnded,
-    RomanceScene,
-    RomanceStageChanged,
-    StateChange,
+    AffectionChanged, CompanionFlagged, CompanionLeft, DialogueExchanged, MannerLanded, MemoryNoted,
+    PairRegardChanged, PartyReacted, QuestStatusChanged, QuestStepCompleted, RegardChanged, RomanceEnded,
+    RomanceScene, RomanceStageChanged, StateChange,
 )
+from app.apps.rpg.foundation.state.kin import of_their_blood, vow_refused
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.dialogue.profiles import is_exclusive, open_to_romance
+from app.apps.rpg.rules.intrigue.as_seen import show_first
+from app.apps.rpg.rules.party.deeds import BREAKING_DEED, CAP_DOWN, DEED as DEED_BOND, STANDALONE, _home, _tiered
+from app.apps.rpg.rules.party.join import home
+from app.apps.rpg.rules.party.pairs import regard
+from app.apps.rpg.rules.party.stories import authored, whose
+from app.apps.rpg.rules.party.voice import occasion
+from app.apps.rpg.rules.people_memory import IMPORTANCE, SAW_ROMANCE, memories_of, memory_id, today
 from app.apps.rpg.rules.player.requests import RequestOutcome
 from app.apps.rpg.foundation.state.party_book import active_members, held_members, member, person
+from app.apps.rpg.rules.quest.layers import served
+from app.apps.rpg.rules.quest.story import generation_on
+from app.apps.rpg.rules.settings import memory_per_person, romance_on
 
 FLIRT, TALK, FIGHT, GIFT, DEED = "flirt", "talk", "fight", "gift", "deed"
 STORY_STEP, STORY_END, STORY_ABANDONED = "story_step", "story_end", "story_abandoned"
@@ -85,17 +87,13 @@ def _relation(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 
 def _personal(simulation: Mapping[str, Any]) -> dict[str, str]:
     """Each personal story in the log, by quest id: whose it is."""
-    from app.apps.rpg.rules.party.stories import whose
-
     quests = [_d(row) for row in _d(_sections.quest_state_of(simulation)).get("quests") or ()]
     return {_s(row.get("quest_id") or row.get("id")): npc_id for row in quests if (npc_id := whose(simulation, row))}
 
 
 def sources(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> dict[str, list[tuple[str, int]]]:
     """What the turn's committed changes offer each person's affection, before the caps: (source, move) in order."""
-    from app.apps.rpg.rules.party.deeds import DEED as DEED_BOND
     from app.apps.rpg.rules.party.members import bond
-    from app.apps.rpg.rules.quest.layers import served
 
     members = {_s(row.get("npc_id")) for row in active_members(simulation)}
     flirted = {change.npc_id: change for change in changes
@@ -150,8 +148,6 @@ def _affection(simulation: Mapping[str, Any], npc_id: str) -> int:
 
 
 def _today(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules.people_memory import today
-
     return today(simulation)
 
 
@@ -162,9 +158,6 @@ def _story_behind(simulation: Mapping[str, Any], npc_id: str) -> str:
     """Why a vow waits on their own story, or "" when it doesn't: their story ended and not abandoned (it may have
     failed), or none can exist for them (no author's, or one ruled out by what happened, and the author left the game
     master's stories off) and they have been ``together`` 30 days."""
-    from app.apps.rpg.rules.party.stories import authored, whose
-    from app.apps.rpg.rules.quest.story import generation_on
-
     quests = [_d(row) for row in _d(_sections.quest_state_of(simulation)).get("quests") or ()
               if whose(simulation, _d(row)) == npc_id]
     if any(_s(row.get("status")) in _BEHIND for row in quests):
@@ -180,8 +173,6 @@ def _story_behind(simulation: Mapping[str, Any], npc_id: str) -> str:
 def wed_elsewhere(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether the hero is wed to someone other than ``npc_id``: a wed hero courts no one past ``interested``
     (family.md, section 6, Q-381)."""
-    from app.apps.rpg.foundation.state import kinship
-
     partner = kinship.current_partner(simulation, kinship.HERO)
     return bool(partner) and partner != npc_id and kinship.partner_tie(
         simulation, kinship.HERO, partner).get("state") == "wed"
@@ -191,8 +182,7 @@ def _could_grow(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether a romance with the hero can grow in ``npc_id`` at all: open to one by their profile, no child or youth
     (family.md, 4), and none of the hero's own family."""
     from app.apps.rpg.foundation.state.kinship import is_minor
-    from app.apps.rpg.rules.dialogue.profiles import open_to_romance, profile_of
-    from app.apps.rpg.foundation.state.kin import of_their_blood
+    from app.apps.rpg.rules.dialogue.profiles import profile_of
 
     return (open_to_romance(profile_of(simulation, npc_id)) and not is_minor(simulation, npc_id)
             and not of_their_blood(simulation, npc_id))
@@ -201,10 +191,8 @@ def _could_grow(simulation: Mapping[str, Any], npc_id: str) -> bool:
 def ask(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     """The hero asks ``npc_id`` for more (the ``romance`` reading's ``ask``): courting from ``interested``, a vow from
     ``together``. Code decides: yes, or not yet with the reason."""
-    from app.apps.rpg.rules.dialogue.profiles import open_to_romance, profile_of
-    from app.apps.rpg.foundation.state.kin import of_their_blood, vow_refused
+    from app.apps.rpg.rules.dialogue.profiles import profile_of
     from app.apps.rpg.rules.party.members import bond
-    from app.apps.rpg.rules.settings import romance_on
 
     name = _name(simulation, npc_id)
     if not romance_on(simulation):
@@ -261,7 +249,6 @@ def _ending(simulation: Mapping[str, Any], npc_id: str, *, by: str, reason: str,
             leaving: set[str] | None = None, bond_moved: int = 0) -> tuple[list[StateChange], list[str]]:
     """A romance ended: it cannot start again for 30 days; a member whose bond is below ``friend`` leaves (with
     ``bond_moved``, this step's own bond moves, not yet in ``simulation``)."""
-    from app.apps.rpg.rules.party.join import home
     from app.apps.rpg.rules.party.members import bond
 
     name, day = _name(simulation, npc_id), _today(simulation)
@@ -282,8 +269,6 @@ def part(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     """The hero ends a romance with ``npc_id`` (the ``romance`` reading's ``part``): one at ``courting`` or more.
     Someone only drawn to the hero has no romance to end (``interested`` is not one), and nothing begins or ends
     while romance is off."""
-    from app.apps.rpg.rules.settings import romance_on
-
     name = _name(simulation, npc_id)
     if not romance_on(simulation):
         return RequestOutcome(lines=["Romance is off in this campaign's settings."], refused=True, minutes=0)
@@ -307,8 +292,6 @@ def scene_due(simulation: Mapping[str, Any], changes: Sequence[StateChange],
     at affection 60 and bond ``friend`` (their scene makes them ``together``). ``moved``: this turn's affection
     moves, not yet in ``simulation``."""
     from app.apps.rpg.rules.party.members import bond
-    from app.apps.rpg.rules.party.voice import occasion
-    from app.apps.rpg.rules.settings import romance_on
 
     if not romance_on(simulation) or not occasion(changes):
         return None
@@ -334,8 +317,6 @@ _SCENE_ABOUT = {"courting": "a quiet moment alone with the hero, new to courting
 
 def _scene(simulation: Mapping[str, Any], changes: Sequence[StateChange], day: int) -> tuple[list[StateChange], list[str]]:
     """The pending scene, as the turn's one party speaker; it waits when a member already spoke this turn."""
-    from app.apps.rpg.rules.party.voice import occasion
-
     if any(isinstance(change, PartyReacted) and change.npc_id for change in changes):
         return [], []
     due = scene_due(simulation, changes)  # as party_deeds decided it (this turn's affection counts from the next)
@@ -387,13 +368,7 @@ def _jealousy(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
     """What exclusive partners there learned of another romance this turn, each thing paid for once: the changes,
     the affection and the bond it cost each, and what is told. One who takes the hero for somebody else sees somebody
     else's courting; one who had seen through the look says so now."""
-    from app.apps.rpg.rules.intrigue.as_seen import show_first
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.dialogue.profiles import is_exclusive, profile_of
-    from app.apps.rpg.rules.party.deeds import CAP_DOWN, DEED as DEED_BOND, STANDALONE
-    from app.apps.rpg.rules.party.pairs import regard
-    from app.apps.rpg.rules.people_memory import IMPORTANCE, SAW_ROMANCE, memories_of, memory_id
-    from app.apps.rpg.rules.settings import memory_per_person
+    from app.apps.rpg.rules.dialogue.profiles import profile_of
 
     seen = _seen(simulation, changes, day)
     if not seen:
@@ -455,9 +430,7 @@ def told(simulation: Mapping[str, Any], npc_id: str) -> str:
     """Where a romance with the hero stands, as the line's writer and the narrator are told it (party.md, 10): the
     stage and for how long, what last moved them, whether they'd want to be the only one and have seen the hero with
     someone else; an ending within its 30 days. Never a number. Empty when there is nothing, or romance is off."""
-    from app.apps.rpg.rules.dialogue.profiles import is_exclusive, profile_of
-    from app.apps.rpg.rules.people_memory import SAW_ROMANCE, memories_of
-    from app.apps.rpg.rules.settings import romance_on
+    from app.apps.rpg.rules.dialogue.profiles import profile_of
 
     if not romance_on(simulation):
         return ""
@@ -488,9 +461,6 @@ def romance_consequences(simulation: Mapping[str, Any], changes: Sequence[StateC
     saw of another romance; then the stages that follow from them: interest come or gone, and a romance ended by
     falling affection or a breaking deed. ``whom``: whom each took the hero for (stealth-and-intrigue.md, 7): nobody
     grows fonder or colder of the hero by what they think somebody else did."""
-    from app.apps.rpg.rules.party.deeds import BREAKING_DEED
-    from app.apps.rpg.rules.settings import romance_on
-
     if not romance_on(simulation):
         return [], []
     day = _today(simulation)
@@ -558,8 +528,6 @@ def _bond_tiers(simulation: Mapping[str, Any], bonds: Mapping[str, int], leaving
                 revision: int) -> tuple[list[StateChange], list[str]]:
     """What jealousy's bond moves mean for each member's tier, as ``party_deeds`` reads a turn's (that step has run):
     a warning, or leaving."""
-    from app.apps.rpg.rules.party.deeds import _home, _tiered
-    from app.apps.rpg.foundation.state.changes import CompanionFlagged
     from app.apps.rpg.rules.party.members import bond
 
     made: list[StateChange] = []

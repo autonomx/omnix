@@ -35,10 +35,13 @@ from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state import social_book as B
 from app.apps.rpg.foundation.state.changes import PrivateHeard, StateChange
 from app.apps.rpg.foundation.state.quest_layers import ASKED
+from app.apps.rpg.rules.quest.minding import word_stands, words
 from app.apps.rpg.rules.social import ties
 from app.apps.rpg.foundation.state.social_book import heard_by
 from app.apps.rpg.foundation.state.causes_book import brought
 from app.apps.rpg.foundation.state.undertakings_book import live
+from app.apps.rpg.rules.undertakings import troubles as T
+from app.apps.rpg.rules.undertakings.troubles import troubles
 
 KEPT_DAYS = 30
 DETAILS = ("hour", "place", "name")  # the order they drop out in
@@ -103,7 +106,6 @@ def _own(simulation: Mapping[str, Any], teller: str, day: int) -> list[dict[str,
                 found.append({"about": f"{undertaking_id}:{_s(step.get('step'))}", "what": "seen",
                               "subject": _s(step.get("who")), "need": 1, "knows": list(DETAILS), "sure": "saw",
                               "place": _s(step.get("at")), "hour": int(step.get("from") or 0)})
-    from app.apps.rpg.rules.quest.minding import words
 
     return found + words(simulation, teller)
 
@@ -137,8 +139,6 @@ def involved(record: Mapping[str, Any], item: Mapping[str, Any]) -> set[str]:
 def worth(simulation: Mapping[str, Any], teller: str, listener: str, day: int) -> list[dict[str, Any]]:
     """What ``teller`` would tell ``listener`` now, best first: never about the listener, a child, or anyone telling it
     would harm; never more than the teller's openness allows; nothing the listener already has as surely."""
-    from app.apps.rpg.rules.undertakings.troubles import troubles
-
     openness = tells_to(simulation, teller, listener)
     if not openness or listener in K.minors(simulation) or teller in K.minors(simulation):
         return []
@@ -165,7 +165,6 @@ def worth(simulation: Mapping[str, Any], teller: str, listener: str, day: int) -
 def _open_matter(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
     """About a plan under way, an unsolved crime or an open trouble."""
     from app.apps.rpg.rules.crime.others import acts
-    from app.apps.rpg.rules.undertakings.troubles import troubles
 
     about = _s(row.get("about"))
     if about.startswith("undertaking:"):
@@ -179,7 +178,6 @@ def _open_matter(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
 def settled(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
     """The matter is settled or no longer on record."""
     from app.apps.rpg.rules.crime.others import acts
-    from app.apps.rpg.rules.undertakings.troubles import troubles
 
     about, what = _s(row.get("about")), _s(row.get("what"))
     if what == "fallen_out":
@@ -188,7 +186,6 @@ def settled(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
     if about.startswith("undertaking:"):
         return ":".join(about.split(":")[:3]) not in live(simulation)
     if about.startswith(ASKED):  # the hero asking a question somebody minds (deep-quests.md, 2)
-        from app.apps.rpg.rules.quest.minding import word_stands
 
         return not word_stands(simulation, about)
     if about.startswith("act:"):
@@ -257,8 +254,6 @@ ROAD_BEHIND = ", now that the roads choke trade"  # life-stories.md, section 5: 
 
 def roads(simulation: Mapping[str, Any]) -> set[str]:
     """The troubles the road is behind."""
-    from app.apps.rpg.rules.undertakings.troubles import troubles
-
     return {key for key, row in troubles(simulation).items() if brought(row)}
 
 
@@ -287,8 +282,6 @@ def statement(item: Mapping[str, Any], names: Mapping[str, str], by: str = "",
 
 def quarrel_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     """The two a row heard says have fallen out, by one name; '' for a row about anything else."""
-    from app.apps.rpg.rules.undertakings import troubles as T
-
     about, what = _s(row.get("about")), _s(row.get("what"))
     if what == "fallen_out" and "|" in about:
         return B.key(*about.split("|", 1))
@@ -298,8 +291,6 @@ def quarrel_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
 def _lately_over(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> bool:
     """Of a trouble settled these last ``KEPT_DAYS``, while it is on record; of two who fell out, while a quarrel of
     theirs is open, or the last of them ended in that time."""
-    from app.apps.rpg.rules.undertakings import troubles as T
-
     trouble = _d(T.troubles(simulation).get(_s(row.get("about"))))
     pair = quarrel_of(simulation, row)
     if pair:

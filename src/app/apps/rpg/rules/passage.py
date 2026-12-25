@@ -17,8 +17,15 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import PurseChanged, StateChange, TripClosed
+from app.apps.rpg.rules import weather
+from app.apps.rpg.rules.economy.carrying import worth
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.economy_figures import LOAD_WORTH_DOUBLES
+from app.apps.rpg.rules.lines import LINE_PREFIX, routes_of
+from app.apps.rpg.rules.pressures import dangerous
 from app.apps.rpg.rules.ways import K, WALKABLE, half_up, ways_of
 from app.apps.rpg.foundation.state.reads import hero_place_kept as _hero_at
+from app.apps.rpg.rules.wayside import DANGER_WEIGHT, SETTING_OF, region_of, usable
 
 OVERNIGHT, INTERRUPTED, HELD = "overnight", "interrupted", "held"
 REJOIN_MINUTES = 30  # an interrupted trip waits this long after its event ended
@@ -69,8 +76,7 @@ def stale(simulation: Mapping[str, Any], now: int) -> str:
 def closed(simulation: Mapping[str, Any], reason: str) -> tuple[list[StateChange], list[str]]:
     """The open trip closed for ``reason``: a held trip the hero gave up or left refunded the unused share from the
     line's holder; any other kept by the line."""
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.lines import LINE_PREFIX, line_of
+    from app.apps.rpg.rules.lines import line_of
 
     trip = trip_of(simulation)
     if not trip:
@@ -111,14 +117,9 @@ def decided(simulation: Mapping[str, Any], line: Mapping[str, Any], legs: Sequen
     those edges (at most three), less the line's guards, doubled in a dangerous region, weighed by what the hero
     carries; a fellow passenger the wayside's traveller chance by the whole moving time, none when the destination's
     deck has no traveller. One roll decides which, if either; a second, where."""
-    from app.apps.rpg.rules import weather
     from app.apps.rpg.rules.fight_core import deterministic_roll
-    from app.apps.rpg.rules.economy.carrying import worth
-    from app.apps.rpg.rules.economy_figures import LOAD_WORTH_DOUBLES
-    from app.apps.rpg.rules.lines import routes_of
-    from app.apps.rpg.rules.pressures import dangerous
     from app.apps.rpg.rules.settings import amount
-    from app.apps.rpg.rules.wayside import BASE_CHANCE, DANGER_WEIGHT, SETTING_OF, region_of, usable
+    from app.apps.rpg.rules.wayside import BASE_CHANCE
 
     routes = routes_of(_d(_sections.world_model_of(simulation)))
     eligible: list[tuple[int, int, int, str]] = []  # (leg, edge, moving minutes, region)

@@ -17,9 +17,14 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.crafts import trades as T
 from app.apps.rpg.rules import economy_figures as F
+from app.apps.rpg.rules.crafts.materials import carried_of, count_of
+from app.apps.rpg.rules.crafts.stands import borne
 from app.apps.rpg.rules.economy import market_trade
-from app.apps.rpg.rules.interactions import gear
+from app.apps.rpg.rules.interactions import ammunition, gear
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.rules.interactions.gear_items import (
+    cheapest_offer, definition, hero_level, instance_row, value_of,
+)
 
 FORGE, WORKBENCH, TABLE, HEARTH = "forge", "workbench", "table", "hearth"
 STATIONS = (FORGE, WORKBENCH, TABLE, HEARTH)
@@ -89,7 +94,6 @@ def group_base(simulation: Mapping[str, Any], group: str) -> int:
                    if _s(_d(good).get("group")) == group), 0)
     if traded:
         return max(1, traded)
-    from app.apps.rpg.rules.crafts.stands import borne
 
     return _i(F.BASE.get(group)) if borne(simulation, group) else 0
 
@@ -102,8 +106,6 @@ def _units(cost: int, shares: Mapping[str, int], bases: Mapping[str, int]) -> di
 def _bundles(simulation: Mapping[str, Any], shots: Any, base: int, asked: int) -> tuple[int, int]:
     """(how many bundles one making is, their worth): the number asked if its whole units cost no more than it is
     worth, else the next that does, up to ten or down; (0, 0) when none pays for a unit."""
-    from app.apps.rpg.rules.interactions import ammunition
-
     def worth(count: int) -> int:
         return ammunition.worth(simulation, shots, shots.bundle * count)
 
@@ -117,18 +119,12 @@ def _bundles(simulation: Mapping[str, Any], shots: Any, base: int, asked: int) -
 
 def item_worth(simulation: Mapping[str, Any], definition_id: str) -> int:
     """What one of an exact input is worth: the carried ones' own value (the cheapest), else as it would be made now."""
-    from app.apps.rpg.rules.interactions.gear_items import value_of
-    from app.apps.rpg.rules.crafts.materials import carried_of
-
     held = carried_of(simulation, definition_id)
     return min((value_of(simulation, row) for row in held), default=0) or value_of(simulation, {"item_id": definition_id})
 
 
 def items_worth(simulation: Mapping[str, Any], items: Mapping[str, int]) -> int:
     """What the exact inputs that would go are worth, piece by piece (5.1)."""
-    from app.apps.rpg.rules.interactions.gear_items import value_of
-    from app.apps.rpg.rules.crafts.materials import carried_of, count_of
-
     total = 0
     for definition_id, wanted in items.items():
         for row in carried_of(simulation, definition_id):
@@ -141,9 +137,6 @@ def items_worth(simulation: Mapping[str, Any], items: Mapping[str, int]) -> int:
 def ingredients(simulation: Mapping[str, Any], definition_id: str) -> dict[str, Any]:
     """What a definition is made from without the sizes: its ``groups`` and exact ``items``, its trade, its rarity and
     what it asks of the hero; {} for a thing nobody makes. The question ``knowing.attainable`` asks of many things."""
-    from app.apps.rpg.rules.interactions import ammunition
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     row = definition(simulation, definition_id)
     derived, own = _d(row.get("gear")), named(simulation, definition_id)
     if not row or derived.get("unique") is True or is_writing(row):
@@ -163,8 +156,6 @@ def ingredients(simulation: Mapping[str, Any], definition_id: str) -> dict[str, 
 
 def shots_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> Any:
     """The type of shots a resolved definition is; None for none the world has."""
-    from app.apps.rpg.rules.interactions import ammunition
-
     return ammunition.types_of(simulation).get(_s(row.get("ammunition")).casefold()
                                                or ammunition.named_type(simulation, row))
 
@@ -194,9 +185,6 @@ def recipe(simulation: Mapping[str, Any], definition_id: str, *, number: int = 0
     """The recipe for ``definition_id`` at the hero's level: its row, trade, rarity, station, hours, what comes out
     (``count`` of it, ``bundles`` for shots) and its worth, the units of each group, the exact items, and what it asks
     of the hero (``level``, ``pattern``); {"refused": why} when it can't be made."""
-    from app.apps.rpg.rules.interactions import ammunition
-    from app.apps.rpg.rules.interactions.gear_items import cheapest_offer, definition, hero_level, instance_row
-
     row = definition(simulation, definition_id)
     if not row:
         return {"refused": "You know of no such thing to make."}
@@ -256,9 +244,6 @@ def makeable(simulation: Mapping[str, Any]) -> list[str]:
 
 
 def is_makeable(simulation: Mapping[str, Any], definition_id: str) -> bool:
-    from app.apps.rpg.rules.interactions import ammunition
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     row = definition(simulation, definition_id)
     if not row or _d(row.get("gear")).get("unique") is True or is_writing(row):
         return False

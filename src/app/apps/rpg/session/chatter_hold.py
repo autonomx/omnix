@@ -6,11 +6,13 @@ own watcher, which sees the lock. ``chatter_waits`` also holds the second lock f
 """
 from __future__ import annotations
 
+import logging
 import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
 from app.runtime.cancellation import CancellationToken
+from app.apps.rpg.session.persistence.turn_order import keep_chatter_waiting
 
 _WRITING: dict[str, set[CancellationToken]] = {}
 _LOCK = threading.Lock()
@@ -40,15 +42,12 @@ def stop_chatter(session_id: str) -> None:
         try:
             token.cancel()
         except Exception:  # noqa: BLE001 - what it would have said is thrown away in any case
-            import logging
 
             logging.getLogger(__name__).warning("rpg_chatter_not_stopped session=%s", session_id, exc_info=True)
 
 
 def keep_chatter_away(session_id: str) -> Callable[[], None]:
     """Stop chatter and keep any from starting until the returned function is called, from any thread."""
-    from app.apps.rpg.session.persistence.turn_order import keep_chatter_waiting
-
     stop_chatter(session_id)
     return keep_chatter_waiting(session_id)
 

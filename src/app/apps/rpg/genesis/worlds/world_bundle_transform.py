@@ -4,6 +4,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping
 
+from app.apps.rpg.foundation.core.seasons import SEASON_ORDER
+from app.apps.rpg.rules.environment.calendar import CalendarError, world_calendar
+from app.apps.rpg.rules.environment.climates import CLIMATE_PROFILES, CONTROLLED, ClimateError, world_climates
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, with_grid_definition_hashes
 
 from .contracts import (
@@ -209,10 +212,6 @@ def check_world_weather(canon: Mapping[str, Any], topology: Mapping[str, Any] | 
     (weather-and-seasons.md, 2.7 and 2.9): a calendar that does not add up, a climate not in the built-ins' shape, a
     region naming an unknown climate, or a road shut in a season that is not one, stops the import, every problem
     named."""
-    from app.apps.rpg.foundation.core.seasons import SEASON_ORDER
-    from app.apps.rpg.rules.environment.calendar import CalendarError, world_calendar
-    from app.apps.rpg.rules.environment.climates import CLIMATE_PROFILES, CONTROLLED, ClimateError, world_climates
-
     shut = sorted(f"{_record(route).get('id') or '?'}={_record(route).get('closed_in')!r}"
                   for route in _record(topology).get("routes") or () if "closed_in" in _record(route)
                   and not (isinstance(_record(route)["closed_in"], list)

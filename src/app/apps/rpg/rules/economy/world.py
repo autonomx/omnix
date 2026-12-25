@@ -43,10 +43,12 @@ from collections.abc import Mapping
 from copy import deepcopy
 from typing import Any
 
+from app.apps.rpg.foundation.core.seasons import calendar_figures, day_of_year_for
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import EconomyAdvanced, StateChange
+from app.apps.rpg.rules.belief.days import festival_markets
 from app.apps.rpg.rules.economy import caravans, quotes
 from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy import events as _events
@@ -59,6 +61,9 @@ from app.apps.rpg.rules.economy.works import RAISE, Grounds, open_rows
 from app.apps.rpg.rules.economy.works_day import Works
 from app.apps.rpg.foundation.state import politics_book as _politics
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.rules.health.outbreaks import open_ones
+from app.apps.rpg.rules.nature.course import events_of
+from app.apps.rpg.rules.places.grounds import grounds
 
 MINUTES_PER_DAY = 24 * 60
 
@@ -269,8 +274,6 @@ class _Day(Obligations, Works, Growth):
         return bought
 
     def year_days(self) -> int:
-        from app.apps.rpg.foundation.core.seasons import calendar_figures
-
         return _int(calendar_figures(self.model)["days_per_year"])
 
     def tax_k(self, market: str) -> int:
@@ -662,8 +665,6 @@ class _Day(Obligations, Works, Growth):
     def fair(self, day: int, notable: list[dict[str, Any]]) -> None:
         """A fair opening today brings goods not made in its region from outside (section 11): its retail holders
         buy each up to its share, at the wholesale share, within their cash; the coin leaves the world."""
-        from app.apps.rpg.foundation.core.seasons import calendar_figures, day_of_year_for
-
         figures = calendar_figures(self.model)
         of_year = day_of_year_for(day, days_per_year=figures["days_per_year"], opening_day=figures["opening_day"])[1]
         for fair in _l(self.model.get("fairs")):
@@ -822,8 +823,6 @@ def _changed(before: Mapping[str, Any], after: Mapping[str, Any], part: str) -> 
 
 def _festivals(simulation: Mapping[str, Any], model: Mapping[str, Any], first: int, last: int) -> dict[int, list[str]]:
     """The markets keeping a festival on each day from ``first`` to ``last`` (belief-and-culture.md, 8)."""
-    from app.apps.rpg.rules.belief.days import festival_markets
-
     markets = sorted(_d(model.get("settlements")))
     found = {day: festival_markets(simulation, markets, day) for day in range(first, last + 1)} if markets else {}
     return {day: rows for day, rows in found.items() if rows}
@@ -855,11 +854,7 @@ def economy_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tu
     if not model:
         return [], []
     world_model = _d(_sections.world_model_of(simulation))
-    from app.apps.rpg.rules.health.outbreaks import open_ones
     from app.apps.rpg.rules.settings import amount
-
-    from app.apps.rpg.rules.nature.course import events_of
-    from app.apps.rpg.rules.places.grounds import grounds
 
     disasters = events_of(simulation)
     pressures = [row for row in _events.pressures_of(simulation)

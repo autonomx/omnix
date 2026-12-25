@@ -22,6 +22,9 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import permits as _permits
+from app.apps.rpg.rules.eras import era_of
+from app.apps.rpg.rules.lines import resolved as resolved_lines
+from app.apps.rpg.rules.pricing import median_meal
 
 K = 1000
 ROLES = ("mount", "pack", "wagon", "vehicle")
@@ -201,9 +204,6 @@ def resolved(world: Mapping[str, Any], world_model: Mapping[str, Any], *, legacy
     rides (the world's own, else its era kit's, the world's renames and removals applied) with their money in whole
     copper at the world's meal, its storage fees and its tank fuel; ``legacy`` adds today's two carriers (a running
     campaign's upgrade). Deterministic: the same world gives the same definitions."""
-    from app.apps.rpg.rules.pricing import median_meal
-    from app.apps.rpg.rules.eras import era_of
-
     authored = _d(world.get("travel")) or _d(world_model.get("travel_authored"))
     era = era_of({**dict(world), "travel": authored})
     kit = KITS[era]
@@ -255,8 +255,6 @@ def resolved(world: Mapping[str, Any], world_model: Mapping[str, Any], *, legacy
 
 
 def _lines(authored: Mapping[str, Any], world_model: Mapping[str, Any], meal: int, roles: Any) -> list[dict[str, Any]]:
-    from app.apps.rpg.rules.lines import resolved as resolved_lines
-
     kept = [_d(line) for line in _l(authored.get("lines")) if _s(_d(line).get("role")) in set(roles)]
     return resolved_lines({"lines": kept}, world_model, meal)
 

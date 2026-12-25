@@ -30,11 +30,19 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
-from app.apps.rpg.rules.quest import layers as L
-from app.apps.rpg.rules import spots
+from app.apps.rpg.rules.interactions.gear_cards import named as named_item
+from app.apps.rpg.rules.interactions.gear_items import definition_id_of
+from app.apps.rpg.rules.people_memory import MAX_TEXT, today
+from app.apps.rpg.rules.player import progression
+from app.apps.rpg.rules.player.requests import no_room
+from app.apps.rpg.rules.quest import arrival, layers as L
+from app.apps.rpg.rules import routines, spots
 from app.apps.rpg.foundation.state.reads import people_of as _people
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.foundation.state.bond import own_trust as trust_of
+from app.apps.rpg.rules.quest.deeper import kept_short
+from app.apps.rpg.rules.quest.progress import giver_thanks
+from app.apps.rpg.rules.settings import memory_per_person
 
 MINUTES = 10  # a matter settled is a talk, not a day
 NOBODY_KNOWS_MORE = "Nobody you've found knows more."
@@ -60,10 +68,6 @@ def _name(simulation: Mapping[str, Any], npc_id: str) -> str:
 def paid(simulation: Mapping[str, Any], quest: Mapping[str, Any], profile: str) -> tuple[list[StateChange], list[str]]:
     """The quest's one payment, by its ending's profile: ``full``, ``experience``, ``none`` or ``half``. A quest pays
     once; a giver who is gone or set against the hero gives nothing, and the experience comes all the same."""
-    from app.apps.rpg.rules.interactions.gear_cards import named as named_item
-    from app.apps.rpg.rules.player import progression
-    from app.apps.rpg.rules.quest import arrival
-
     if profile not in {"full", "experience", "half"} or quest.get("paid"):
         return [], []
     quest_id, half = L.quest_id_of(quest), profile == "half"
@@ -84,8 +88,6 @@ def paid(simulation: Mapping[str, Any], quest: Mapping[str, Any], profile: str) 
 def finished(simulation: Mapping[str, Any], quest: Mapping[str, Any], *, served: bool) -> list[StateChange]:
     """A quest that finishes for the first time: its one ``completed``, and its giver's thanks when they were served
     and are there to give them."""
-    from app.apps.rpg.rules.quest.progress import giver_thanks
-
     if L.ever_finished(quest):
         return []
     return [QuestStatusChanged(quest_id=L.quest_id_of(quest), status="completed"),
@@ -107,9 +109,6 @@ def _effects(simulation: Mapping[str, Any], quest: Mapping[str, Any], outcome: M
              cause: str, label: str) -> list[StateChange]:
     """What an ending does to the people it names, for those who are there to feel it. Whoever thinks better or worse
     of the hero for it remembers why, whether or not its author wrote them a line for it."""
-    from app.apps.rpg.rules.people_memory import MAX_TEXT, today
-    from app.apps.rpg.rules.settings import memory_per_person
-
     changes: list[StateChange] = []
     for n, effect in enumerate(map(_d, _l(outcome.get("effects")))):
         for kind in ("regard", "learns", "forgets", "remembers"):
@@ -156,7 +155,6 @@ def _cant(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mappin
     if why in _NOT_NOW:
         return _s(ending.get("lacking")) if why == "show" and _s(ending.get("lacking")) else _NOT_NOW[why]
     needs = _d(ending.get("needs"))
-    from app.apps.rpg.rules import routines
 
     if why == "trust":
         who = next(npc for npc, least in _d(needs.get("regard")).items() if trust_of(simulation, npc) < int(least))
@@ -169,7 +167,6 @@ def _cant(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mappin
 def _by_a_stranger(simulation: Mapping[str, Any], ending: Mapping[str, Any]) -> str:
     """Why nobody an ending is told to will hear it from whoever they take the hero for ("" when they would): a deep
     quest is between them and the hero (stealth-and-intrigue.md, 7)."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.intrigue.gate import only_knows
 
     needs, present = _d(ending.get("needs")), routines.present_now(simulation)[1]
@@ -225,8 +222,6 @@ def settle(simulation: Mapping[str, Any], quest_id: str, layer_id: str, ending_i
 
 def _given_up(simulation: Mapping[str, Any], ending: Mapping[str, Any]) -> list[StateChange]:
     """The things an ending parts with, out of the hero's hands: whichever way its check fell."""
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
-
     rows = [spots.thing(simulation, _s(key)) for key in _l(ending.get("gives_up"))]
     return [ItemRemoved(item_id=_s(row.get("item_id") or row.get("id")), quantity=1, act="gave",
                         definition_id=definition_id_of(row)) for where, row in rows if where == "carried"]
@@ -251,9 +246,6 @@ def take_up(simulation: Mapping[str, Any], quest_id: str, layer_id: str = "") ->
     """What never added up under a layer, followed: the hero's own act, from the log's button, by asking somebody about
     it, or by searching where it points. The next question then opens. With no layer that can come of it, it says so and
     changes nothing."""
-    from app.apps.rpg.rules.player.requests import no_room
-    from app.apps.rpg.rules.quest.deeper import kept_short
-
     quest = L.quest_named(simulation, quest_id)
     ends = L.loose_ends(quest)
     layer = next((row for row in ends if not layer_id or _s(row.get("id")) == layer_id), {})

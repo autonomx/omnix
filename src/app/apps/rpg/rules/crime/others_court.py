@@ -18,8 +18,12 @@ from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import OtherDoerMoved, StateChange
-from app.apps.rpg.rules.crime import court as C
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.crime import court as C, perjury
 from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.crime.court_moves import OFF, STRICT
+from app.apps.rpg.rules.intrigue.state import worn
+from app.apps.rpg.rules.routines import gone
 
 DAY = L.MINUTES_PER_DAY
 WAIT = 3  # days from the cells to the hearing
@@ -45,8 +49,6 @@ def _waiting(simulation: Mapping[str, Any]) -> list[tuple[dict[str, Any], str, d
 
 def against(simulation: Mapping[str, Any], act: Mapping[str, Any], npc: str) -> int:
     """The points against them before anybody speaks: the hero's table over the watch's evidence."""
-    from app.apps.rpg.rules.routines import gone
-
     pieces = [piece for piece in map(_d, _l(act.get("evidence"))) if piece.get("found") and npc in _d(piece.get("points"))]
     kinds = {_s(piece.get("kind")) for piece in pieces}
     in_the_act = any(_s(_d(seen).get("decision")) == "arrest" for seen in _l(act.get("seen"))) or (
@@ -60,7 +62,6 @@ def against(simulation: Mapping[str, Any], act: Mapping[str, Any], npc: str) -> 
 def _defence(simulation: Mapping[str, Any], act: Mapping[str, Any], npc: str, day: int) -> int:
     """What their own plain words do to the points: a d20 at 13, by the bands of a speech."""
     from app.apps.rpg.rules.checks import band_of
-    from app.apps.rpg.rules.crime.court_moves import OFF
 
     seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
     natural = rng_for(seed, day, "court:defence", stable_sub_index(f"{_s(act.get('id'))}:{npc}")).randrange(20) + 1
@@ -113,9 +114,6 @@ def attending(simulation: Mapping[str, Any], minute: int) -> dict[str, str]:
 
 def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     """The hero's word at a hearing here now, about somebody they saw do it; nobody is heard who hides who they are."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.intrigue.state import worn
-
     here = routines.hero_location(simulation)
     out: list[tuple[str, str]] = []
     for act, npc, doer, court in _sitting(simulation, L.now(simulation)):
@@ -131,8 +129,6 @@ def speak(simulation: Mapping[str, Any], choice: str, *, turn_key: str
           ) -> tuple[list[StateChange], list[str], tuple[dict[str, Any], ...]]:
     """One of ``choices``: (its changes, what is told, its rolls)."""
     from app.apps.rpg.rules.checks import check
-    from app.apps.rpg.rules.crime import perjury
-    from app.apps.rpg.rules.crime.court_moves import STRICT
     from app.apps.rpg.rules.crime.others import acts
 
     side, _, key = choice.partition(":")

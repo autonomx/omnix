@@ -21,9 +21,13 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
+from app.apps.rpg.rules import routines, survival
+from app.apps.rpg.rules.economy.market_trade import household_of_person
+from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.health.effects import abed, healing_share
 from app.apps.rpg.rules.party.members import WAITING_BOND_AFTER
 from app.apps.rpg.foundation.state.party_book import active_members, all_members, held_members, waiting_members
+from app.apps.rpg.rules.places.rooms import guests
 
 WAGE_REASON = "wage:"  # a wage's purse change: "wage:<npc id>"
 UNPAID_LEAVES_AT = 2  # missed days in a row
@@ -42,9 +46,7 @@ def wage_owed(simulation: Mapping[str, Any], npc_id: str) -> int:
 def pay_what_is_owed(simulation: Mapping[str, Any], npc_id: str) -> tuple[list[StateChange], list[str]]:
     """The hero makes good a missed wage. The warning says they won't go another day without it, and "here are the
     twelve credits I owe you" was answered that nothing is owed: the bond lost stays lost, the warning is answered."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.economy.market_trade import household_of_person
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     owed = wage_owed(simulation, npc_id)
     name = next((_s(row.get("name")) for row in all_members(simulation) if _s(row.get("npc_id")) == npc_id), "") or npc_id
@@ -58,11 +60,8 @@ def pay_what_is_owed(simulation: Mapping[str, Any], npc_id: str) -> tuple[list[S
 
 def party_upkeep(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[list[StateChange], list[str]]:
     """Wages for each day from the one after ``before`` to the one ``after`` is in (campaign minutes)."""
-    from app.apps.rpg.rules import routines, survival
-    from app.apps.rpg.rules.economy.trade import coins, purse
-    from app.apps.rpg.rules.economy.market_trade import household_of_person
+    from app.apps.rpg.rules.economy.trade import purse
     from app.apps.rpg.rules.party.join import home
-    from app.apps.rpg.rules.places.rooms import guests
 
     changes: list[StateChange] = []
     lines: list[str] = []

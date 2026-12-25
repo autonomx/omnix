@@ -35,6 +35,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as B
@@ -50,14 +51,25 @@ from app.apps.rpg.foundation.state.changes import (
     StrongboxTaken,
     TroubleBegan,
 )
-from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.acquaintance import NONE
+from app.apps.rpg.rules.crime import chest, law as L, places as P
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.foundation.state.reads import seed_of as _seed
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.world_view import world_view
 from app.apps.rpg.foundation.state.settlements import settlement_of
-from app.apps.rpg.foundation.state.undertakings_book import live
+from app.apps.rpg.foundation.state.undertakings_book import BENTS_MOST, TROUBLES_OPEN, live, pot_of
 from app.apps.rpg.foundation.state.social_book import leads
+from app.apps.rpg.rules.crime.others_court import findings, heard_on
+from app.apps.rpg.rules.crime.record import SEVERITY
+from app.apps.rpg.rules.crime.scene import other_scene
+from app.apps.rpg.rules.crime.strongbox import account, contents, filled
+from app.apps.rpg.rules.dialogue.profiles import has_profile
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.homes import room_for
+from app.apps.rpg.rules.intrigue.captives import is_held, led
+from app.apps.rpg.rules.undertakings.bent import kept, on_bent
 
 DAY = L.MINUTES_PER_DAY
 DIFFICULTY, MOST_WITNESSES, NIGHT = 13, 4, -2  # as the hero's (crime/steal.difficulty)
@@ -85,8 +97,6 @@ def acts(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 
 def stay_days(kind: str) -> int:
     """How long the cells hold someone, by the act's severity (Q-694): 1 or 2, a week; 3, two; more, thirty days."""
-    from app.apps.rpg.rules.crime.record import SEVERITY
-
     severity = SEVERITY.get(kind, 2)
     return 7 if severity <= 2 else 14 if severity == 3 else 30
 
@@ -128,7 +138,6 @@ def wanted_terms(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 def _band(simulation: Mapping[str, Any], scene: N.Scene, *, skill: int, key: str, day: int) -> tuple[str, int]:
     """A d20 and a skill against the hero's difficulty: 13, one more for each person awake there beyond the first (at
     most four), two less at night; the bands by margin as ``checks``'."""
-    from app.apps.rpg.foundation.core.d20 import roll_d20
     from app.apps.rpg.rules.checks import band_of
 
     level = DIFFICULTY + min(MOST_WITNESSES, max(0, len(scene.present.witnesses) - 1)) + NIGHT * scene.cover // 2
@@ -151,8 +160,6 @@ def skill_of(simulation: Mapping[str, Any], doer: str, steps: Sequence[Mapping[s
 
 def _looks_at(simulation: Mapping[str, Any], place: str, owner: str, minute: int) -> int:
     """When the box is next looked at: its owner's next hour there, else eight in the morning (a market's)."""
-    from app.apps.rpg.rules import routines
-
     schedule = routines.days_of(simulation).get(owner) or [] if owner else []
     for later in range(minute + 60 - minute % 60, minute + 2 * DAY, 60):
         if schedule and _s(routines.step_at(schedule, later).get("location_id")) == place:
@@ -162,17 +169,13 @@ def _looks_at(simulation: Mapping[str, Any], place: str, owner: str, minute: int
 
 
 def _knows(simulation: Mapping[str, Any], npc: str, doers: Sequence[str], cover: int) -> dict[str, str]:
-    from app.apps.rpg.rules.acquaintance import NONE, knows
+    from app.apps.rpg.rules.acquaintance import knows
 
     return {doer: how for doer in doers if (how := knows(simulation, npc, doer, cover=cover)) != NONE}
 
 
 def _kept(simulation: Mapping[str, Any], people: Sequence[str]) -> list[StateChange]:
     """Those whose bent just decided something: their character kept, while there is room (Q-695)."""
-    from app.apps.rpg.foundation.state.undertakings_book import BENTS_MOST
-    from app.apps.rpg.rules.dialogue.profiles import has_profile
-    from app.apps.rpg.rules.undertakings.bent import kept, on_bent
-
     held, known = kept(simulation), on_bent(simulation)
     new = sorted({npc for npc in people if npc not in known and not has_profile(simulation, npc)})
     new = new[:max(0, BENTS_MOST - len(held))]
@@ -183,12 +186,6 @@ def commit(simulation: Mapping[str, Any], *, act_id: str, undertaking: Mapping[s
            since: int, skill: int, kind: str = "theft") -> tuple[list[StateChange], int, str]:
     """A burglary of the strongbox at ``place`` at ``minute``: (its changes, the coin taken, its band). ``kind``
     ``sabotage``: the place's goods or works spoiled, nothing taken, and the one it lands on finds it at once."""
-    from app.apps.rpg.rules.crime import chest
-    from app.apps.rpg.rules.crime import places as P
-    from app.apps.rpg.rules.crime.scene import other_scene
-    from app.apps.rpg.rules.crime.strongbox import account, contents, filled
-    from app.apps.rpg.rules.economy import market_trade
-
     doers = [_s(_d(member).get("npc_id")) for member in _l(undertaking.get("members"))
              if _d(member).get("in") is not False]
     leader, day = doers[0], minute // DAY
@@ -215,7 +212,6 @@ def commit(simulation: Mapping[str, Any], *, act_id: str, undertaking: Mapping[s
         haul = 0
     goods = {}
     if (haul and pot) or (kind == "sabotage" and band in N.DONE_BANDS):  # a haul of the stall's goods, or spoiled
-        from app.apps.rpg.rules.homes import room_for
 
         market, definition, units = stock_at(simulation, source)
         if kind == "theft":  # no more than they can keep
@@ -251,9 +247,6 @@ HAUL_MOST = 3  # units of one good a burglary carries off, or a sabotage spoils 
 
 def stock_at(simulation: Mapping[str, Any], holder: str) -> tuple[str, str, int]:
     """(market, definition, units) of what a stall holds most of, at most ``HAUL_MOST``; ('', '', 0) for none."""
-    from app.apps.rpg.foundation.state import coin_book as B
-    from app.apps.rpg.rules.economy import market_trade
-
     book = market_trade.book_of(simulation)
     if not holder or B.part_of(book, holder) != B.HOLDERS:
         return "", "", 0
@@ -271,10 +264,6 @@ def caught_waiting(simulation: Mapping[str, Any], *, act_id: str, undertaking: M
                    minute: int, since: int, told_day: int) -> list[StateChange]:
     """The watch waiting where and when the hero told it (undertakings.md, section 9): those who come are taken in
     the act, nothing taken, the hero's word (``told``) the piece that brought them there."""
-    from app.apps.rpg.rules.crime import places as P
-    from app.apps.rpg.rules.crime.scene import other_scene
-    from app.apps.rpg.rules.crime.strongbox import account
-
     doers = [_s(_d(member).get("npc_id")) for member in _l(undertaking.get("members"))
              if _d(member).get("in") is not False]
     if not doers:
@@ -297,10 +286,6 @@ def stopped_by_hero(simulation: Mapping[str, Any], *, act_id: str, undertaking: 
                     minute: int, since: int) -> list[StateChange]:
     """Stopped in the act by the hero lying in wait (undertakings.md, section 11): nothing taken, and nothing the
     watch knows of until the hero tells it, when what the hero saw is a piece of the case (``moves.inform``)."""
-    from app.apps.rpg.rules.crime import places as P
-    from app.apps.rpg.rules.crime.scene import other_scene
-    from app.apps.rpg.rules.crime.strongbox import account
-
     doers = [_s(_d(member).get("npc_id")) for member in _l(undertaking.get("members"))
              if _d(member).get("in") is not False]
     if not doers:
@@ -322,8 +307,6 @@ def _witness(row: Mapping[str, Any], day: int) -> dict[str, Any]:
 
 
 def _held(simulation: Mapping[str, Any], act: Mapping[str, Any], npc: str, day: int) -> OtherDoerMoved:
-    from app.apps.rpg.rules.crime.others_court import heard_on
-
     jail, _ = L.jail_for(_world(simulation), _s(act.get("law_id")), _s(act.get("place_id")))
     return OtherDoerMoved(act_id=_s(act.get("id")), npc_id=npc, state="held", place_id=jail or _s(act.get("place_id")),
                           until=day + stay_days(_s(act.get("kind"))), day=day, hearing=heard_on(simulation, act, day))
@@ -333,7 +316,6 @@ def _held(simulation: Mapping[str, Any], act: Mapping[str, Any], npc: str, day: 
 
 def _wronged(simulation: Mapping[str, Any], act: Mapping[str, Any], day: int, made: int) -> list[StateChange]:
     """The one robbed has a trouble, when there is one and room for it."""
-    from app.apps.rpg.foundation.state.undertakings_book import TROUBLES_OPEN
     from app.apps.rpg.rules.undertakings.troubles import open_of
 
     victim = _s(act.get("victim"))
@@ -347,9 +329,6 @@ def _wronged(simulation: Mapping[str, Any], act: Mapping[str, Any], day: int, ma
 def _paid_from_pot(simulation: Mapping[str, Any], act: Mapping[str, Any], to: str, amount: int, why: str,
                    spent: dict[str, int]) -> list[StateChange]:
     """Coin from the act's undertaking's pot, as far as it holds it."""
-    from app.apps.rpg.foundation.state.undertakings_book import pot_of
-    from app.apps.rpg.rules.economy import market_trade
-
     pot = pot_of(_s(act.get("undertaking"))) if _s(act.get("undertaking")) else ""
     book = market_trade.book_of(simulation)
     if not pot or not to or not B.part_of(book, pot):
@@ -363,8 +342,6 @@ def _paid_from_pot(simulation: Mapping[str, Any], act: Mapping[str, Any], to: st
 
 def tick(simulation: Mapping[str, Any], before: int, after: int) -> list[StateChange]:
     """What falls due in ``(before, after]``: the reports and hushes noticers decided, and boxes looked at."""
-    from app.apps.rpg.rules.economy import market_trade
-
     out: list[StateChange] = []
     spent: dict[str, int] = {}
     made = 0
@@ -412,7 +389,7 @@ def _watched(simulation: Mapping[str, Any], law_id: str, place: str) -> bool:
 
 def _pieces(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[dict[str, Any]]:
     """What there is for the watch to find, in the order it goes: those who saw it, those who saw a step, a tool."""
-    from app.apps.rpg.rules.acquaintance import NONE, knows
+    from app.apps.rpg.rules.acquaintance import knows
 
     tried = {(_s(piece.get("kind")), _s(piece.get("source"))) for piece in _l(row.get("evidence"))}
     found: list[dict[str, Any]] = []
@@ -463,8 +440,6 @@ def _charged(row: Mapping[str, Any], evidence: Sequence[Mapping[str, Any]]) -> l
 def hideout(simulation: Mapping[str, Any], act: Mapping[str, Any], npc: str, day: int) -> str:
     """Where someone charged runs to: a real place within two days' road, with no settlement, no watch and nobody
     whose day brings them there, chosen by the seed; "" for none, and then they don't run."""
-    from app.apps.rpg.rules.crime import chest
-
     world = _world(simulation)
     start = _s(act.get("place_id"))
     places = []
@@ -504,8 +479,6 @@ def _taken(simulation: Mapping[str, Any], row: Mapping[str, Any], npc: str, day:
 
 def _returned(simulation: Mapping[str, Any], row: Mapping[str, Any], spent: dict[str, int]) -> list[StateChange]:
     """What the watch finds in the pot goes back where it came from."""
-    from app.apps.rpg.rules.economy import market_trade
-
     source = _s(row.get("from"))
     to = market_trade.payee(simulation, source, B.households_of(settlement_of(_world(simulation),
                                                                                _s(row.get("place_id"))))) \
@@ -516,9 +489,6 @@ def _returned(simulation: Mapping[str, Any], row: Mapping[str, Any], spent: dict
 def _work_case(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int, spent: dict[str, int]
                ) -> list[StateChange]:
     """One day's work on one case: a piece looked for, perhaps lost to a corrupt watch, and any charge it makes."""
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.intrigue.captives import is_held
-
     act_id, law_id = _s(row.get("id")), _s(row.get("law_id"))
     pieces = _pieces(simulation, row)
     evidence = [_d(piece) for piece in _l(row.get("evidence"))]
@@ -555,7 +525,6 @@ def _doers_day(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) 
     a quest needs them)."""
     from app.apps.rpg.rules.crime.wanted import escort
     from app.apps.rpg.rules.direction import protected
-    from app.apps.rpg.rules.intrigue.captives import led
 
     out: list[StateChange] = []
     act_id = _s(row.get("id"))
@@ -577,8 +546,6 @@ def watch_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """The law's day with other people's acts: each watch works on its oldest reported case; the cells release; the
     sought are dropped in time; a case whose every doer is accounted for is settled, and one nobody can charge is
     closed after its days."""
-    from app.apps.rpg.rules.crime.others_court import findings
-
     out: list[StateChange] = findings(simulation, day)
     spent: dict[str, int] = {}
     worked: set[str] = set()

@@ -15,10 +15,15 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import CompanionOrdered, CompanionReturned, StateChange
-from app.apps.rpg.rules import routines
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules import ability_use, lines, routines
+from app.apps.rpg.rules.economy.staples import settlements
 from app.apps.rpg.rules.health import healers
 from app.apps.rpg.rules.health.effects import abed
+from app.apps.rpg.rules.lines import lines_of
 from app.apps.rpg.rules.mechanics import MECHANICS
+from app.apps.rpg.rules.settings import party_size as limit
+from app.apps.rpg.session.turn.passage_ride import line_choices, reached_by_line
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.foundation.state.reads import fighting as _fighting
 from app.apps.rpg.foundation.state.reads import place_name as _name
@@ -26,6 +31,11 @@ from app.apps.rpg.foundation.state.reads import simulation_of as _simulation
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.place_condition import out_of_use
 from app.apps.rpg.foundation.state.party_book import active_members, ORDERS, waiting_members
+from app.apps.rpg.session.turn.suggestions import card
+from app.apps.rpg.session.turn.travel import _camps, _means, _starts
+from app.apps.rpg.session.turn.travel_means import clock_minute_of
+from app.apps.rpg.session.turn.travel_search import Memo, soonest
+from app.apps.rpg.world.travel_graph import travel_graph_for_state
 
 ABED = "You are gravely ill. You can rest, eat and drink, talk and be cared for, and no more."
 _CHECKS = frozenset({"climb", "search"})
@@ -66,15 +76,11 @@ def _companions_abed(simulation: Mapping[str, Any], *, waiting: bool) -> list[di
 def _together(document: Mapping[str, Any]) -> Mapping[str, Any]:
     """The document with the companions at grave who wait here back with the hero, as the journey to help brings them:
     what it takes, its fare included, is reckoned for all who go."""
-    from app.apps.rpg.foundation.state.reducer import reduce
-
     bring = _returned(_simulation(document))
     return reduce(dict(document), bring)[0] if bring else document
 
 
 def _returned(simulation: Mapping[str, Any]) -> list[StateChange]:
-    from app.apps.rpg.rules.settings import party_size as limit
-
     ill = _companions_abed(simulation, waiting=True)
     most = max(limit(simulation), len(active_members(simulation)) + len(ill))
     return [CompanionReturned(npc_id=_s(row.get("npc_id")), limit=most) for row in ill]
@@ -94,14 +100,6 @@ def nearest(document: Mapping[str, Any], *, healer: bool) -> Way:
 
 def _soonest_way(document: Mapping[str, Any], *, healer: bool) -> Way:
     """``nearest`` for the party as the document has it."""
-    from app.apps.rpg.rules.economy.staples import settlements
-    from app.apps.rpg.rules.lines import lines_of
-    from app.apps.rpg.session.turn.passage_ride import reached_by_line
-    from app.apps.rpg.session.turn.travel import _camps, _means, _starts
-    from app.apps.rpg.session.turn.travel_means import clock_minute_of
-    from app.apps.rpg.session.turn.travel_search import Memo, soonest
-    from app.apps.rpg.world.travel_graph import travel_graph_for_state
-
     simulation = _simulation(document)
     here = routines.hero_location(simulation)
     home = _settlement(simulation, here)
@@ -184,8 +182,6 @@ def may_go(document: Mapping[str, Any], target: str) -> bool:
 
 def _exerting(document: Mapping[str, Any], planned: PlannedAction) -> bool:
     if planned.mechanic == "ability":
-        from app.apps.rpg.rules import ability_use
-
         ability = ability_use.find(document, planned.target_id)
         return ability is not None and ability_use.in_fight(ability).strikes
     return (MECHANICS[planned.mechanic].exerts or (planned.mechanic == "fight" and planned.reason not in _NOT_A_FIGHT)
@@ -274,8 +270,6 @@ def moved_along(document: Mapping[str, Any], target: str, at: int) -> tuple[list
 
 def cards(document: Mapping[str, Any]) -> list[Any] | None:
     """The roads a grave illness leaves open, as cards, instead of every road out; ``None`` when nothing holds the hero."""
-    from app.apps.rpg.session.turn.suggestions import card
-
     way = way_open(document)
     if way is None or way.free:
         return None
@@ -290,9 +284,6 @@ def cards(document: Mapping[str, Any]) -> list[Any] | None:
 
 def _line_cards(document: Mapping[str, Any], way: Way) -> list[Any]:
     """The lines from here to where a way leads, as cards, priced for all who go and naming the ill they take or leave."""
-    from app.apps.rpg.rules import lines
-    from app.apps.rpg.session.turn.passage_ride import line_choices
-
     simulation = _simulation(document)
     stops = sorted({_s(stop) for line in lines.lines_of(simulation) for stop in _l(line.get("stops"))
                     if way.settlement and _settlement(simulation, _s(stop)) == way.settlement})
@@ -308,8 +299,6 @@ def _names(rows: Sequence[Mapping[str, Any]]) -> str:
 
 def help_cards(document: Mapping[str, Any]) -> list[Any]:
     """Taking a companion at grave who waits here to a healer: in this settlement, else the journey to one."""
-    from app.apps.rpg.session.turn.suggestions import card
-
     simulation = _simulation(document)
     ill = [] if _fighting(simulation) else _companions_abed(simulation, waiting=True)
     here = routines.hero_location(simulation)

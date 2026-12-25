@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy import events as _events
+from app.apps.rpg.rules.economy.markets import economy_of
 from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules import political_kits as K
 from app.apps.rpg.foundation.state import politics_book as S
@@ -39,8 +40,6 @@ UNREST_PENALTY, UNREST_MOST, OCCUPIED_PENALTY = 5, 3, 15
 
 
 def _model(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.economy.markets import economy_of
-
     return _d(economy_of(_d(_sections.world_model_of(simulation))))
 
 

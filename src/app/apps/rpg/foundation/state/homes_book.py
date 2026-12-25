@@ -13,6 +13,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state.changes import GoodsHeld, HomeMoved
 
 LIVING, GOODS = "living", "goods"
 LIVING_MOST = 200
@@ -32,8 +33,6 @@ def part_of(part: Mapping[str, Any] | None) -> dict[str, Any]:
 
 
 def apply(part: Mapping[str, Any] | None, change: Any) -> dict[str, Any]:
-    from app.apps.rpg.foundation.state.changes import GoodsHeld, HomeMoved
-
     out = part_of(part)
     if isinstance(change, HomeMoved):
         living = out[LIVING]

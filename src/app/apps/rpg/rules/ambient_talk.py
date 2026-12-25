@@ -26,12 +26,14 @@ from dataclasses import replace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, social_book as SB, word_book as S
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import (
     ConversationClosed, ConversationHeard, ConversationJoined, DialogueExchanged, KnowledgeShared, LeadNoted,
     PartyReacted, StateChange,
 )
+from app.apps.rpg.foundation.state.reducer import talk_record
+from app.apps.rpg.rules import routines
 from .ambient_talk_topics import (
     log_row, move_at, named_in, pair_topic, private_topics as private_topics, READERS,
     reputation_topics as reputation_topics, roll_for, Topic, conversation_id, CONVERSATION_MINUTES, deed_words,
@@ -40,6 +42,18 @@ from .ambient_talk_topics import (
     small_statement as small_statement, STARVED_AFTER, TELLABLE, tellable, tellable_memories, tone_of as tone_of,
     worries as worries,
 )
+from app.apps.rpg.rules.consequences import names_a_secret_here
+from app.apps.rpg.rules.dialogue.plan import common_knowledge
+from app.apps.rpg.rules.dialogue.scene import part_of_day
+from app.apps.rpg.rules.intrigue.hiding import concealed
+from app.apps.rpg.rules.intrigue.overhearing import hear
+from app.apps.rpg.rules.party.voice import occasion
+from app.apps.rpg.rules.quest.leads import note_lead
+from app.apps.rpg.rules.quest.story import leads
+from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.rules.rumours import tell
+from app.apps.rpg.rules.settings import settings
+from app.apps.rpg.rules.social import telling
 
 
 # -- the plan ------------------------------------------------------------------------------------------------------
@@ -47,8 +61,6 @@ from .ambient_talk_topics import (
 
 def _common(simulation: Mapping[str, Any], speaker: str, topics: Sequence[str]) -> list[str]:
     """Common knowledge a speaker may use (``plan.common_knowledge``): of the place, and of what the topic names."""
-    from app.apps.rpg.rules.dialogue.plan import common_knowledge
-
     world = _d(_sections.world_model_of(simulation))
     found = []
     for row in common_knowledge(world, tuple(dict.fromkeys(topic for topic in topics if topic)), speaker,
@@ -234,17 +246,12 @@ def _ordered_kinds(available: Sequence[str], passed: Mapping[str, Any]) -> list[
 
 def _hearing(simulation: Mapping[str, Any], topic: Topic, lead: str, *, revision: int) -> tuple[list[StateChange], str]:
     """What the conversation gives the hero, heard in the turn (section 4), and the lead noted, if any."""
-    from app.apps.rpg.rules.quest.leads import note_lead
-    from app.apps.rpg.rules.rumours import tell
-
     if topic.kind == "hook":
         shared = KnowledgeShared(npc_id=lead, fact_id=topic.about)
         noted = note_lead(simulation, lead, [shared], pledge=False, topics=(), revision=revision)
         lead_id = next((change.lead_id for change in noted if isinstance(change, LeadNoted)), "")
         return [shared, *noted], lead_id
     if topic.kind == "news":
-        from app.apps.rpg.foundation.state import word_book as S
-
         word = _d(S.words(simulation).get(_s(topic.row.get("word_id"))))
         if not word:
             return [], ""
@@ -253,10 +260,6 @@ def _hearing(simulation: Mapping[str, Any], topic: Topic, lead: str, *, revision
     if topic.kind == "undertaking":
         return list(topic.row.get("changes") or ()), ""
     if topic.kind == "private":
-        from app.apps.rpg.foundation.state import social_book as SB
-        from app.apps.rpg.rules.intrigue.hiding import concealed
-        from app.apps.rpg.rules.social import telling
-
         item, day, key = _d(topic.row.get("item")), int(topic.row.get("day") or 0), f"talk:{revision}:{topic.key}"
         listener = next((one for one in topic.pair if one != lead), "")
         # The one told comes to know it too, where they have room for it (Q-737); the hero, overhearing
@@ -271,10 +274,6 @@ def conversations(simulation: Mapping[str, Any], changes: Sequence[StateChange],
     """The conversation step, last of a turn's consequences (section 8): threads closed, the turn's banter made a
     thread, or an ambient conversation within the hero's earshot, with what it gives the hero. Nothing in a
     world-tick turn. ``simulation`` is as the turn leaves it; it says nothing to the scene."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.consequences import names_a_secret_here
-    from app.apps.rpg.rules.party.voice import occasion
-
     if not player:
         return [], []
     here = routines.hero_location(simulation)
@@ -344,7 +343,6 @@ def conversations(simulation: Mapping[str, Any], changes: Sequence[StateChange],
                 continue
             said_now: list[str] = []
             if kind == "guarded":  # the roll first: only a talk that was won holds what is said in it
-                from app.apps.rpg.rules.intrigue.overhearing import hear
 
                 fact = topic.row["fact"]
                 got = hear(simulation, fact, turn_key=f"talk:{revision}:{topic.key}", revision=revision)
@@ -367,8 +365,6 @@ def conversations(simulation: Mapping[str, Any], changes: Sequence[StateChange],
 
 def guarded_talk(simulation: Mapping[str, Any], fact: Any, heard: Any, *, revision: int) -> list[StateChange]:
     """The conversation the hero listened to from hiding: a thread like any other (``finding.listen``)."""
-    from app.apps.rpg.rules import routines
-
     here, minute = routines.hero_location(simulation), routines.clock(simulation)
     topic = guarded_topic(fact, won=heard.won)
     topic.row["place"] = here
@@ -386,8 +382,6 @@ def joinable(simulation: Mapping[str, Any], conversation_id: str, addressee: str
     """Why the hero can't join the conversation now, with ``addressee`` one of its speakers; "" when they can. It is
     checked when the turn runs, not when the button was shown: the thread still open, the hero still at its place,
     both speakers still there, awake and eligible, and no fight on."""
-    from app.apps.rpg.rules import routines
-
     row = open_threads(simulation).get(conversation_id)
     if row is None or _lapsed(simulation, row):
         return "That conversation is over."
@@ -448,9 +442,6 @@ def joining(simulation: Mapping[str, Any], conversation_id: str, addressee: str,
     """What the addressee's line writer is told of the conversation the hero joins (section 6), in two parts kept
     apart: ``their_own`` (what they may say in their own right) and ``heard_here`` (the other's, as theirs); and, for
     the other speaker's one added line, the same two parts for them. Empty when it can't be joined."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.dialogue.scene import part_of_day
-
     row = open_threads(simulation).get(conversation_id)
     if row is None:
         return {}
@@ -473,8 +464,6 @@ def marks(simulation: Mapping[str, Any], record: Mapping[str, Any]) -> dict[str,
     """A conversation's marks as they stand now, re-read from their owners (section 4): ``work`` while its pointer's
     quest is still offerable by its owner and not yet offered; ``lead`` and its status (pending, made a story,
     lapsed) when a lead was noted."""
-    from app.apps.rpg.rules.quest.story import leads
-
     pointer, lead_id = _s(record.get("pointer")), _s(record.get("lead"))
     owner = _s(log_row(simulation, pointer).get("giver_id")) or _s(record.get("lead_speaker"))
     work = bool(pointer) and any(pointer_live(simulation, npc, pointer)
@@ -502,9 +491,6 @@ def view(simulation: Mapping[str, Any], record: Mapping[str, Any]) -> dict[str, 
 
 def threads_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The open threads at the hero's place, earliest first (section 5)."""
-    from app.apps.rpg.foundation.state.reducer import talk_record
-    from app.apps.rpg.rules.routines import hero_location
-
     here = hero_location(simulation)
     rows = sorted(((key, row) for key, row in open_threads(simulation).items()
                    if _s(row.get("place")) == here and not _lapsed(simulation, row)),
@@ -523,8 +509,6 @@ def overheard(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 def shown(simulation: Mapping[str, Any]) -> bool:
     """Whether the strip shows: while either "Talk around you" or "Companion talk" is on (section 7)."""
-    from app.apps.rpg.rules.settings import settings
-
     chosen = settings(simulation)
     return chosen.get("ambient_talk", "off") != "off" or chosen.get("banter", "off") != "off"
 

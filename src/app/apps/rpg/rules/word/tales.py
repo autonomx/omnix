@@ -27,13 +27,17 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import BoastTried, PurseChanged, StateChange
+from app.apps.rpg.rules.ecology import master_beaten, master_region
+from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.intrigue import fame as F
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.rules.routines import is_wild, present_now
 from app.apps.rpg.rules.word import records as R
 from app.apps.rpg.foundation.state import word_book as S
 from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
 from app.apps.rpg.foundation.state.settlements import land_of, region_holding as region_of, settlement_of
+from app.apps.rpg.rules.word.reputation import crier_word, exposed_day, reputation
 
 PREFIX = "word:"
 MINUTES = 15
@@ -51,8 +55,6 @@ class Told(RuleOutcome):
 def _here(simulation: Mapping[str, Any]) -> tuple[str, str]:
     """Where the hero is and the settlement whose people would hear them; no settlement out in the wild with nobody
     by, where there is no one to tell."""
-    from app.apps.rpg.rules.routines import is_wild, present_now
-
     place, people = present_now(simulation)
     if is_wild(simulation, place) and not people:
         return place, ""
@@ -174,8 +176,6 @@ def _check(simulation: Mapping[str, Any], kind: str, level: str, turn_key: str) 
 def _lie_level(simulation: Mapping[str, Any], settlement: str, day: int, witnesses: list[str]) -> str:
     """A lie's difficulty (section 9): hard where a witness of the truth is here today, very hard where the hero is
     known here as a liar, moderate otherwise."""
-    from app.apps.rpg.rules.word.reputation import reputation
-
     whose = F.seen_from(F.goes_as(simulation, settlement))
     if "liar" in reputation(simulation, settlement, day, whose)["traits"]:
         return "very_hard"
@@ -276,8 +276,6 @@ def _carry(simulation: Mapping[str, Any], row: Mapping[str, Any], *, settlement:
         return Told(lines=["They've heard that one."], refused=True)
     mine = S.about_hero(row)
     if row.get("true") is False:
-        from app.apps.rpg.rules.word.reputation import exposed_day
-
         if exposed_day(simulation, word_id, settlement, day) is not None:
             return Told(lines=["They know that tale for a lie here."], refused=True)
         sent = R.transmit(simulation, word_id, kind="retold", origin=settlement, day=day, weight=_first_weight(row),
@@ -302,8 +300,6 @@ def _crier_name(simulation: Mapping[str, Any], *, bare: bool = False, start: boo
     """What the world calls its crier (section 12), as the crier these lines speak of: "the crier" ("a feed booster"
     is "the feed booster"; a name with no article stays as written), or ``bare``, without its article; ``start``
     begins a sentence (only its first letter raised)."""
-    from app.apps.rpg.rules.word.reputation import crier_word
-
     name = crier_word(simulation)
     article = next((word for word in ("the ", "a ", "an ") if name.casefold().startswith(word)), "")
     name = name[len(article):] if bare else f"the {name[len(article):]}" if article else name
@@ -312,7 +308,7 @@ def _crier_name(simulation: Mapping[str, Any], *, bare: bool = False, start: boo
 
 def _crier(simulation: Mapping[str, Any], row: Mapping[str, Any], *, settlement: str, day: int,
            turn_key: str) -> Told:
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     word_id = _s(row.get("id"))
     if not _reached(row, settlement, day) or not _has_crier(simulation, settlement):
@@ -336,7 +332,6 @@ def _crier(simulation: Mapping[str, Any], row: Mapping[str, Any], *, settlement:
 def _home(simulation: Mapping[str, Any], subject: str) -> str:
     """A made-up deed's subject's home settlement (section 7): where a person lives; a region master's or a creature
     boss's region's first settlement; a place's own."""
-    from app.apps.rpg.rules.ecology import master_region
     from app.apps.rpg.rules.word.reputation import person_settlement
 
     world = T.world_of(simulation)
@@ -362,8 +357,6 @@ def _known_subject(simulation: Mapping[str, Any], subject: str) -> bool:
 def tale(simulation: Mapping[str, Any], act_name: str, subject: str, *, settlement: str, day: int,
          turn_key: str) -> Told:
     """A made-up deed, held to what code can check (section 9)."""
-    from app.apps.rpg.rules.ecology import master_beaten
-
     words = S.words(simulation)
     if act_name not in R.HERO_ACTS or act_name in {"lied", "fought"}:
         return Told(lines=["That isn't a deed people would tell of."], refused=True)
@@ -426,8 +419,6 @@ def _lie(simulation: Mapping[str, Any], word_id: str, *, act: str, subjects: lis
     """A lie told (section 9): one word per story; told again where it hasn't reached is a ``retold`` transmission,
     refused where it has arrived or is exposed; a ``deceive`` check; passed, released here at ``near``; failed, made but
     never released, and exposed here."""
-    from app.apps.rpg.rules.word.reputation import exposed_day
-
     existing = S.word(simulation, word_id)
     if existing:
         if exposed_day(simulation, word_id, settlement, day) is not None:
@@ -457,8 +448,6 @@ def _lie(simulation: Mapping[str, Any], word_id: str, *, act: str, subjects: lis
 
 def tale_choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     """Made-up deeds the scene can name (section 9): beating a region's master, or a notable person met."""
-    from app.apps.rpg.rules.ecology import master_region
-
     _, settlement = _here(simulation)
     if not settlement:
         return []

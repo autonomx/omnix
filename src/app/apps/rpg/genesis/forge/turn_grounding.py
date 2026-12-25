@@ -8,6 +8,8 @@ from collections import OrderedDict
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
+from app.apps.rpg.foundation.core.determinism import stable_json
+from app.apps.rpg.foundation.state import access as sections
 from app.apps.rpg.narration.narrative_engine import (
     CampaignBibleSnapshot,
     EvidenceRecord,
@@ -20,6 +22,7 @@ from .npc_lore_sync import sync_encountered_npc_lore
 from .runtime_lore_store import ensure_turn_scene_lore
 from .turn_canon_snapshot import select_complete_turn_snapshot
 from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
+from app.apps.rpg.rules.routines import hero_location
 
 logger = logging.getLogger(__name__)
 
@@ -208,12 +211,10 @@ def _scene_lore(session: Mapping[str, Any], loaded: Any, portable: Any,
     never game state; its entries are frozen records."""
     if not getattr(loaded, "content_hash", "") or (portable is not None and not getattr(portable, "content_hash", "")):
         return select_complete_turn_snapshot(loaded, portable, target_entity_ids)  # no canon hash to key it by
-    from app.apps.rpg.foundation.state import access as sections
-    from app.apps.rpg.rules.routines import clock, hero_location
+    from app.apps.rpg.rules.routines import clock
 
     simulation = _mapping(sections.simulation_state_of(session))
     place, hour = hero_location(simulation), clock(simulation) // 60 % 24
-    from app.apps.rpg.foundation.core.determinism import stable_json
 
     # What changes the evidence: whose campaign, both canons (their hashes and revisions), what of it is discovered
     # (the projection's discovery state, which a discovery write changes without the hash), the scene's entries.

@@ -20,8 +20,17 @@ from app.apps.rpg.foundation.model_records import attach_kept, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Proposal
+from app.apps.rpg.narration.game_master.direction_call import _palette
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
+from app.apps.rpg.rules.checks import CHECK_KINDS
+from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
+from app.apps.rpg.rules.contracts import secrets_held
+from app.apps.rpg.rules.ecology import lives_in_region
+from app.apps.rpg.rules.places.telling import place_read
+from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.rules.secrets import for_the_model
 from app.apps.rpg.rules.unfound import open_places
+from app.apps.rpg.rules.wayside import MOST_CARDS, checked_card, creatures_live_in, drawn, land_wrong, region_of
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -52,8 +61,7 @@ _PROMPT = prompt_template(
 def regions_wanting(document: Mapping[str, Any]) -> dict[str, dict[str, int]]:
     """The regions next to the hero (their own, then those its roads reach) whose deck lacks an encounter of a kind
     the settings bring, and what each lacks."""
-    from app.apps.rpg.rules.routines import hero_location
-    from app.apps.rpg.rules.wayside import region_of, wanted
+    from app.apps.rpg.rules.wayside import wanted
 
     simulation = _d(_sections.simulation_state_of(document))
     world = _d(_sections.world_model_of(simulation))
@@ -82,7 +90,7 @@ def _parse(raw: str) -> list[dict[str, Any]] | None:
 def checked(document: Mapping[str, Any], region_id: str, rows: list[dict[str, Any]]
             ) -> tuple[list[dict[str, Any]], list[str]]:
     """The cards that pass code's checks, within what the region lacks, and why the others did not."""
-    from app.apps.rpg.rules.wayside import MOST_CARDS, checked_card, creatures_live_in, land_wrong, wanted
+    from app.apps.rpg.rules.wayside import wanted
 
     simulation = _d(_sections.simulation_state_of(document))
     lacks = wanted(simulation, region_id)
@@ -114,11 +122,7 @@ def cast(session_id: str, document: Mapping[str, Any], region_id: str, *, revisi
     """Ask the game master for ``region_id``'s encounters, check what it casts, and store what passes as proposals."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
     from app.apps.rpg.foundation.persistence.rpg_proposal_repository import record_proposals
-    from app.apps.rpg.narration.game_master.direction_call import _palette
-    from app.apps.rpg.rules.checks import CHECK_KINDS
-    from app.apps.rpg.rules.contracts import secrets_held
-    from app.apps.rpg.rules.secrets import for_the_model
-    from app.apps.rpg.rules.wayside import drawn, wanted
+    from app.apps.rpg.rules.wayside import wanted
 
     gateway = build_app_llm_gateway()
     if gateway is None:
@@ -129,12 +133,9 @@ def cast(session_id: str, document: Mapping[str, Any], region_id: str, *, revisi
         return {"proposed": 0, "dropped": [], "reason": "the region's deck holds what it wants"}
     world = _d(_sections.world_model_of(simulation))
     secrets = list(secrets_held(world.get("npcs")))
-    from app.apps.rpg.rules.places.telling import place_read
 
     places = {place_id: place_read(simulation, place_id, row)
               for place_id, row in open_places(world).items() if _s(row.get("region_id")) == region_id}
-    from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
-    from app.apps.rpg.rules.ecology import lives_in_region
 
     palette = _palette(simulation)
     palette = {**palette,  # only the creatures that live somewhere in the region (enemies.md, 2)

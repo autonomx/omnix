@@ -23,6 +23,8 @@ from app.apps.rpg.foundation.state.changes import (
 
 from app.apps.rpg.foundation.state import belief_record as S
 from . import world as W
+from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.rules.survival import kept_rite_gained
 
 MINUTES_PER_DAY = 1440
 CHOSEN = frozenset({"act", "counter"})  # how the hero ate by their own choice (survival's ``by`` mark)
@@ -52,14 +54,10 @@ def done_penance(penance: Mapping[str, Any], day: int) -> list[StateChange]:
 
 def rite_effect(simulation: Mapping[str, Any], creed_id: str, *, now: int) -> list[StateChange]:
     """The rite's effect (Q-473): +1 to the creed's ``rite_effect`` check kind for a day, survival's own family."""
-    from app.apps.rpg.rules.survival import kept_rite_gained
-
     return kept_rite_gained(simulation, _s(W.creed(simulation, creed_id).get("rite_effect")), now=now)
 
 
 def _arrival(simulation: Mapping[str, Any], day: int, now: int) -> tuple[list[StateChange], list[str]]:
-    from app.apps.rpg.rules.routines import hero_location
-
     pilgrimage = S.pilgrimage(simulation)
     deadline = pilgrimage.get("deadline")
     if (not pilgrimage or hero_location(simulation) != _s(pilgrimage.get("destination"))
@@ -97,8 +95,6 @@ def _fast(simulation: Mapping[str, Any], changes: Sequence[StateChange], start: 
 
 
 def _sanctuary(simulation: Mapping[str, Any], changes: Sequence[StateChange], now: int) -> tuple[list[StateChange], list[str]]:
-    from app.apps.rpg.rules.routines import hero_location
-
     place = _s(S.sanctuary(simulation).get("place"))
     if not place:
         return [], []

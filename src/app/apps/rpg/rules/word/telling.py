@@ -16,6 +16,7 @@ from typing import Any
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.politics_book import polity
 from app.apps.rpg.rules.intrigue import fame as F
 from app.apps.rpg.foundation.state import word_book as S
 from app.apps.rpg.rules.wording import in_sentence
@@ -147,7 +148,6 @@ def _name(simulation: Mapping[str, Any], who: str) -> str:
         return _s(creature.get("name"))
     if named := _region_named(world, who):
         return named
-    from app.apps.rpg.foundation.state.politics_book import polity
 
     return _s(polity(simulation, who).get("name")) or who.rsplit(":", 1)[-1].replace("_", " ").replace("-", " ")
 

@@ -31,6 +31,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import political_kits as K
 from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.rules.politics import works_matter
+from app.apps.rpg.rules.politics.anathema import DEVOUT_LEAN, ISSUE as FAITH
 from app.apps.rpg.rules.politics.issues import PROPOSALS
 from app.apps.rpg.foundation.safe_values import whole as _int
 
@@ -49,8 +50,6 @@ class Outcome:
 
 
 def _lean(row: Mapping[str, Any], proposal: str, issue: str, private: bool = True, unwritten: int = 0) -> int:
-    from app.apps.rpg.rules.politics.anathema import DEVOUT_LEAN, ISSUE as FAITH
-
     leanings, stances = _d(row.get("leanings")), _d(row.get("stances" if private else "public"))
     # a devout bloc leans toward acting on the faith issue where it authors no stance (belief-and-culture.md, 10.2)
     value = leanings.get(proposal, stances.get(issue, DEVOUT_LEAN if issue == FAITH and row.get("devout") is True

@@ -13,14 +13,26 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import CombatAdvanced, StateChange, TimeAdvanced, TurnCounted, WorldTicked
 from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules import ability_use
+from app.apps.rpg.rules.combat.fight import Command, Opening, open_fight
+from app.apps.rpg.rules.combat.fighters import person_in_fight
+from app.apps.rpg.rules.combat.shots import is_thrown
 from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.crime.trespass import entry
+from app.apps.rpg.rules.ecology import hero_level
+from app.apps.rpg.rules.interactions.items import bomb_of
 from app.apps.rpg.rules.intrigue import following, free_ways, hiding
+from app.apps.rpg.rules.intrigue.moves import act
 from app.apps.rpg.rules.mechanics import MECHANICS
+from app.apps.rpg.rules.routines import hero_location
 from app.apps.rpg.session.turn.acts.law import crime_reaction, trespassed
 from app.apps.rpg.session.turn.acts.road import journey
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.foundation.state.reads import simulation_of as _simulation
 from app.apps.rpg.session.turn.resolved import came_to, done_in, MINUTES_PER_TICK, next_turn, refuse, Resolution, timed_changes
+from app.apps.rpg.session.turn.travel import resolve_travel
+from app.apps.rpg.session.turn.world_tick import _environment
+from app.apps.rpg.world.environment_time import advance_environment_time
 
 PLAIN_SIGHT = "Nobody knows you followed, but there is nothing here to hide behind: you stand in plain sight."
 
@@ -41,14 +53,11 @@ def stays_hidden(session: Mapping[str, Any], planned: PlannedAction) -> bool:
     if planned.mechanic == "undertaking":
         return planned.reason == "listen"
     if planned.mechanic == "ability" and planned.second_target_id:
-        from app.apps.rpg.rules import ability_use
-
         ability = ability_use.find(session, planned.target_id)
         effect = ability_use.in_fight(ability) if ability is not None else None
         return effect is not None and bool(effect.strikes or effect.aimed)
     if planned.mechanic == "use_item" and planned.second_target_id:
-        from app.apps.rpg.rules.combat.shots import is_thrown
-        from app.apps.rpg.rules.interactions.items import bomb_of, inventory_items
+        from app.apps.rpg.rules.interactions.items import inventory_items
 
         simulation = _simulation(session)
         item = next((row for row in inventory_items(simulation) if _s(row.get("item_id")) == planned.target_id), None)
@@ -73,7 +82,6 @@ def arrive_hidden(session: Mapping[str, Any], went: Resolution, planned: Planned
     """A journey sneaked into a place anybody may be in: the hero arrives hidden, if there is anywhere to hide."""
     if went.refused or planned.entering != "sneak":
         return went
-    from app.apps.rpg.rules.routines import hero_location
 
     arrived = _simulation(reduce(dict(session), went.changes)[0])
     if hero_location(arrived) != goal or _d(_sections.combat_state_of(arrived)).get("active") is True:
@@ -93,7 +101,6 @@ def stealth(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
         return _free(session, planned.target_id)
     if planned.target_id.startswith(following.PREFIX):
         return _follow(session, planned.target_id.removeprefix(following.PREFIX))
-    from app.apps.rpg.rules.intrigue.moves import act
 
     count = next_turn(session).turn_count
     done = act(_simulation(session), planned.target_id, turn_key=f"turn:{count}", turn=count)
@@ -121,9 +128,6 @@ def _free(session: Mapping[str, Any], target_id: str) -> Resolution:
 
 def _captors_fight(session: Mapping[str, Any], tried: free_ways.Freeing, *, turn_key: str
                    ) -> tuple[list[StateChange], list[str], int]:
-    from app.apps.rpg.rules.combat.fight import Command, Opening, open_fight
-    from app.apps.rpg.rules.combat.fighters import person_in_fight
-    from app.apps.rpg.rules.ecology import hero_level
     from app.apps.rpg.rules.wayside import band_rank
 
     simulation = _simulation(reduce(dict(session), tried.changes)[0])
@@ -137,9 +141,6 @@ def _captors_fight(session: Mapping[str, Any], tried: free_ways.Freeing, *, turn
 def _later(session: Mapping[str, Any], minutes: int) -> dict[str, Any]:
     """The campaign with its clock that much later: what the road is judged on, never a change of the turn's own (the
     tick moves the clock)."""
-    from app.apps.rpg.session.turn.world_tick import _environment
-    from app.apps.rpg.world.environment_time import advance_environment_time
-
     environment = _environment(session)
     return reduce(dict(session), [WorldTicked(
         simulation={"environment": advance_environment_time(environment, elapsed_minutes=minutes)},
@@ -147,9 +148,6 @@ def _later(session: Mapping[str, Any], minutes: int) -> dict[str, Any]:
 
 
 def _follow(session: Mapping[str, Any], npc_id: str) -> Resolution:
-    from app.apps.rpg.rules.crime.trespass import entry
-    from app.apps.rpg.session.turn.travel import resolve_travel
-
     simulation = _simulation(session)
     leg = following.follow(simulation, npc_id, turn_key=f"turn:{next_turn(session).turn_count}")
     if leg.refused:
@@ -186,8 +184,6 @@ def _arrived_behind(waited: Mapping[str, Any], went: Resolution, leg: following.
                     ) -> Resolution:
     """How the hero stands where they followed somebody to: hidden at the band they followed at, where one can hide;
     those already there look as they do at anyone hiding."""
-    from app.apps.rpg.rules.routines import hero_location
-
     arrived = _simulation(reduce(dict(waited), went.changes)[0])
     if hero_location(arrived) != leg.place_id:
         return replace(went, lines=[*went.lines, f"You have lost sight of {name}."])

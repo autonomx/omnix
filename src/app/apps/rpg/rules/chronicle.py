@@ -20,11 +20,21 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import StateChange
-from app.apps.rpg.rules.later import WORD as LANDED
+from app.apps.rpg.foundation.state import (
+    access as _sections, changes as c, coin_book, kinship as K, politics_book as P, word_book as S,
+)
+from app.apps.rpg.foundation.state.changes import (
+    LaterFactSet, LaterFactSettled, RevisionRestored, StateChange, WordHeard, WordMade,
+)
+from app.apps.rpg.rules.economy import events
+from app.apps.rpg.rules.later import HERO, WORD as LANDED, rows_waiting
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.world_view import world_view
+from app.apps.rpg.rules.politics.war import wars
+from app.apps.rpg.rules.word.records import day_of, minute_of
+from app.apps.rpg.rules.word.telling import plain
+from app.apps.rpg.rules.word.travel import unit
+from app.apps.rpg.rules.word.world import sitting_line
 
 # the ids of the hero's lies, and of an old win of theirs told again, whose day is the telling's (``word/tales.py``)
 TOLD_ONLY = ("tale:", "claim:", "own:")
@@ -42,14 +52,10 @@ def _name(simulation: Mapping[str, Any], npc: str) -> str:
 
 
 def _settlement(simulation: Mapping[str, Any], place: str) -> str:
-    from app.apps.rpg.rules.word.travel import unit
-
     return unit(_world(simulation), place) if place else ""
 
 
 def _clock(simulation: Mapping[str, Any]) -> tuple[int, int]:
-    from app.apps.rpg.rules.word.records import day_of, minute_of
-
     return day_of(simulation), minute_of(simulation)
 
 
@@ -69,8 +75,6 @@ def _release_weight(word: Mapping[str, Any]) -> int:
 
 
 def _made(changes: Sequence[StateChange]) -> dict[str, dict[str, Any]]:
-    from app.apps.rpg.foundation.state.changes import WordMade
-
     return {_s(_d(change.word).get("id")): _d(change.word) for change in changes if isinstance(change, WordMade)}
 
 
@@ -78,8 +82,6 @@ def _word_text(simulation: Mapping[str, Any], word: Mapping[str, Any]) -> str:
     """What happened, from its word: its own line, else the deed told plainly. An office's
     line calls the hero "the stranger", so theirs is told plainly too. A crime of theirs only found out later names
     no one: nobody saw who."""
-    from app.apps.rpg.rules.word.telling import plain
-
     act, actor, text = (_s(word.get(key)) for key in ("act", "actor", "text"))
     hero = actor in HERO_IDS
     if text and not (hero and act in ("took_office", "lost_office")):
@@ -114,9 +116,6 @@ def _words(simulation: Mapping[str, Any], changes: Sequence[StateChange], seen: 
 
 def _family(simulation: Mapping[str, Any], changes: Sequence[StateChange], seen: set[str],
             there: set[str]) -> list[dict[str, Any]]:
-    from app.apps.rpg.foundation.state import changes as c
-    from app.apps.rpg.foundation.state import kinship as K
-
     rows = []
     for change in changes:
         if isinstance(change, (c.PersonFinished, c.CompanionDied, c.PersonDied)):
@@ -159,11 +158,6 @@ def _family(simulation: Mapping[str, Any], changes: Sequence[StateChange], seen:
 
 def _politics(before: Mapping[str, Any], simulation: Mapping[str, Any], changes: Sequence[StateChange],
               there: set[str]) -> list[dict[str, Any]]:
-    from app.apps.rpg.foundation.state import changes as c
-    from app.apps.rpg.foundation.state import politics_book as P
-    from app.apps.rpg.rules.politics.war import wars
-    from app.apps.rpg.rules.word.world import sitting_line
-
     made = _made(changes)
 
     def polity_name(polity_id: str) -> str:
@@ -213,8 +207,6 @@ def _politics(before: Mapping[str, Any], simulation: Mapping[str, Any], changes:
 
 
 def _quests(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> list[dict[str, Any]]:
-    from app.apps.rpg.foundation.state import changes as c
-
     quests = {_s(_d(row).get("quest_id")): _d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))}
     rows = []
     for change in changes:
@@ -238,9 +230,6 @@ def _quests(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> li
 
 
 def _economy(before: Mapping[str, Any], simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    from app.apps.rpg.foundation.state import coin_book
-    from app.apps.rpg.rules.economy import events
-
     def under_way(document: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
         day, _ = _clock(document)
         # a flood or a wildfire is told by its word, where that is heard (living-nature.md, 4.3)
@@ -264,9 +253,6 @@ def _landed(before: Mapping[str, Any], simulation: Mapping[str, Any], changes: S
             ) -> list[dict[str, Any]]:
     """What came of a deed on its day (delayed-consequences.md, section 3): a landing with a line, under the day it
     landed, with why. Told at places, it is known once its word is heard; told to the hero, at once."""
-    from app.apps.rpg.foundation.state.changes import LaterFactSet, LaterFactSettled
-    from app.apps.rpg.rules.later import HERO, rows_waiting
-
     waited = {identity: (row.get("told"), row.get("because"), row.get("told_at")) for identity, row in rows_waiting(before)}
     waited.update({change.row_id: (change.told, change.because, change.told_at) for change in changes
                    if isinstance(change, LaterFactSet)})
@@ -289,8 +275,6 @@ def select(before: Mapping[str, Any], simulation: Mapping[str, Any], changes: Se
     """The turn's chronicle rows, in order: events, then words. ``before``: the turn-start simulation; ``simulation``:
     as the turn leaves it; ``seen_taken``: the hero's presence was captured before the world's tick (never on a
     world tick's own turn). A rewind or a restore is no event: it makes none (Q-459, Q-462)."""
-    from app.apps.rpg.foundation.state.changes import RevisionRestored, WordHeard, WordMade
-
     if any(isinstance(change, RevisionRestored) for change in changes):
         return []
     seen = {_s(_d(change.word).get("id")) for change in changes
@@ -306,8 +290,6 @@ def as_read(simulation: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) ->
     """Stored rows as every reader takes them, those of the first build put right: the hero's deed was stored as "a
     stranger", their office as "The stranger ...", and a lie or an old win told again as an event. A row keeps its act and
     subjects, which is enough to tell the deed; those ``TOLD_ONLY`` are left out."""
-    from app.apps.rpg.rules.word.telling import plain
-
     read = []
     for row in rows:
         word_id, text = _s(row.get("word_id")), _s(row.get("text"))
@@ -323,9 +305,6 @@ def as_read(simulation: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) ->
 def as_the_world_knows(simulation: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """Rows for the game master, whose proposals people speak and act on: an offence of the hero's that no telling names
     them for is told with no doer. The hero's own words are never dropped, so the word says who has been named."""
-    from app.apps.rpg.foundation.state import word_book as S
-    from app.apps.rpg.rules.word.telling import plain
-
     out = []
     for row in rows:
         word_id, text = _s(row.get("word_id")), _s(row.get("text"))

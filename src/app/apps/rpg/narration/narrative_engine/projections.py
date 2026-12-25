@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
 
+from app.apps.rpg.narration.lore_links import spoken_spans
 from .authority import BeatKind, BeatPurpose
 from .contracts import CanonicalNarrativeResponse, NarrativeBlock, ordered_blocks
 from .renderer import CanonicalNarrativeRenderer, in_scene, render_block_text
@@ -71,8 +72,6 @@ def with_also(scene: str, npc: dict[str, Any]) -> tuple[str, list[dict[str, Any]
     """A person's answer as one scene, and, in a conversation joined, the other speaker's one added line after it
     (ambient-talk.md, 6): the scene's text and its quotes, the answer's all its speaker's, the added line's its own
     speaker's (their tint and voice), never in the answer's spans."""
-    from app.apps.rpg.narration.lore_links import spoken_spans
-
     speaker_id = str(npc.get("speaker_id") or "")
     quotes = spoken_spans(scene, speaker_id)
     also = npc.get("also") if isinstance(npc.get("also"), dict) else {}
@@ -91,8 +90,6 @@ def scene_metadata(scene: str, speaker_id: str, words: str,
                    quotes: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """A person's answer as one scene, for its canonical block (scene-prose.md, 2): every quoted part theirs, unless
     ``quotes`` says otherwise (a conversation joined: ``with_also``)."""
-    from app.apps.rpg.narration.lore_links import spoken_spans
-
     return {"source": SCENE_SOURCE, "scene": True,
             "quotes": quotes if quotes is not None else spoken_spans(scene, speaker_id), "words": words}
 
@@ -119,8 +116,6 @@ def _told(blocks: tuple[NarrativeBlock, ...]) -> tuple[str, list[dict[str, Any]]
 def scene_visible_response(scene: str, npc: dict[str, Any], aftermath: str = "") -> dict[str, Any]:
     """What a person's answer in one scene shows (scene-prose.md, 2): the scene as the narration with its quotes
     marked to the speaker, their words as a message shown inside it, and what the exchange led to after it."""
-    from app.apps.rpg.narration.lore_links import spoken_spans
-
     speaker_id = str(npc.get("speaker_id") or "")
     messages: list[dict[str, Any]] = [{"kind": "npc_dialogue", "speaker": str(npc.get("speaker") or "NPC"),
                                        "speaker_id": speaker_id, "text": str(npc.get("line") or ""),

@@ -10,16 +10,16 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.rules.settings import social
 from app.apps.rpg.rules.social import ties
+from app.apps.rpg.rules.social.meetings import plan
+from app.apps.rpg.rules.social.telling import forgotten
+from app.apps.rpg.rules.social.together import came_of_folded
 
 
 def ended(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """At the turn-over into ``day``: what came of the day that ends (its meetings and chance encounters), then the
     ties that fade."""
-    from app.apps.rpg.rules.settings import social
-    from app.apps.rpg.rules.social.telling import forgotten
-    from app.apps.rpg.rules.social.together import came_of_folded
-
     if not social(simulation):
         return []
     came, now = came_of_folded(simulation, day - 1) if day > 0 else ([], simulation)
@@ -29,8 +29,6 @@ def ended(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
 def begun(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """The new day's meetings, after undertakings have planned theirs (their steps rank above a meeting)."""
-    from app.apps.rpg.rules.social.meetings import plan
-
     return plan(simulation, day)
 
 

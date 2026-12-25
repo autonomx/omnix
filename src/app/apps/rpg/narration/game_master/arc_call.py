@@ -19,6 +19,7 @@ from typing import Any
 from app.apps.rpg.foundation.model_records import attach_outcome, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.quest_layers import layered, layers_of, loose_state
 from app.apps.rpg.narration.game_master.story_call import (
     STORY_MAX_TOKENS,
     STORY_TIMEOUT_SECONDS,
@@ -32,10 +33,18 @@ from app.apps.rpg.narration.game_master.story_call import (
 )
 from app.apps.rpg.narration.game_master.chronicle_digest import RULE as CHRONICLE_RULE, with_chronicle
 from app.apps.rpg.narration.world_data import ECONOMY_RULE, RULE as WORLD_DATA_RULE, world_prompt
+from app.apps.rpg.rules import story_moves as moves
+from app.apps.rpg.rules.arc.growth import settled_ending
 from app.apps.rpg.rules.arc.view import public_record
 from app.apps.rpg.foundation.state import arc_book as _threads
 from app.apps.rpg.rules.arc.acts import ACT_LIMITS, HISTORY_TOPICS, act_givers
-from app.apps.rpg.rules.quest.story import MAX_CONDITIONS, MAX_STAGES, MIN_STAGES, PERCENT_MOST, SHARES
+from app.apps.rpg.rules.consequences import world_facts
+from app.apps.rpg.rules.direction import standing
+from app.apps.rpg.rules.party.stories import open_story
+from app.apps.rpg.rules.quest.story import (
+    MAX_CONDITIONS, MAX_STAGES, MIN_STAGES, PERCENT_MOST, SHARES, public_row, revealed_fact,
+)
+from app.apps.rpg.rules.secrets import for_the_model
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -241,8 +250,6 @@ def _bounded_record(record: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def _others(simulation: Mapping[str, Any], thread_id: str) -> list[dict[str, Any]]:
     """The other unresolved threads as a writer may see them (section 2's table): public record, id, scope, facts'
     names, and a sleeper's condition; never their unrevealed parts, notes or ground."""
-    from app.apps.rpg.rules.consequences import world_facts
-
     facts = world_facts(simulation)
     seen = []
     for row in _threads.unresolved(simulation):
@@ -263,8 +270,6 @@ def _others(simulation: Mapping[str, Any], thread_id: str) -> list[dict[str, Any
 def _came_out(quest: Mapping[str, Any] | None, facts: Mapping[str, Any]) -> dict[str, str]:
     """An earlier act's hidden truth, once its reveal has told the hero (``story.revealed_fact`` holds): what the
     next acts build on. Before that it stays the keeper's secret, and the writer is not shown it here."""
-    from app.apps.rpg.rules.quest.story import revealed_fact
-
     quest = _d(quest)
     held = _d(facts.get(revealed_fact(_s(quest.get("quest_id"))))) if _s(quest.get("quest_id")) else {}
     return {"came_out": _s(quest.get("truth"))} if held.get("value") is True and _s(quest.get("truth")) else {}
@@ -272,8 +277,6 @@ def _came_out(quest: Mapping[str, Any] | None, facts: Mapping[str, Any]) -> dict
 
 def thread_view(simulation: Mapping[str, Any], row: Mapping[str, Any], *, act: int = 0) -> dict[str, Any]:
     """The thread as its own writer sees it: everything, notes included (section 2's table)."""
-    from app.apps.rpg.rules.consequences import world_facts
-
     rank = _threads.rank(row.get("scope"))
     quests = {_s(_d(quest).get("quest_id")): _d(quest)
               for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests"))}
@@ -319,15 +322,12 @@ def _givers(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, 
 
 
 def _directions(simulation: Mapping[str, Any]) -> list[str]:
-    from app.apps.rpg.rules.direction import standing
-
     return [_s(_d(row).get("text")) for row in standing(simulation) if _s(_d(row).get("text"))]
 
 
 @model_call("gm_story_thread")
 def _ask(template: Any, document: Mapping[str, Any], data: dict[str, Any], *, temperature: float = 0.8) -> dict[str, Any]:
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
-    from app.apps.rpg.rules.secrets import for_the_model
 
     gateway = build_app_llm_gateway()
     if gateway is None:
@@ -353,9 +353,6 @@ def _wanted(document: Mapping[str, Any], thread_id: str, job: str, revision: int
 
 def _personal(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """A companion's own story under way (party.md, 7), which the act may weave in: its public row only."""
-    from app.apps.rpg.rules.party.stories import open_story
-    from app.apps.rpg.rules.quest.story import public_row
-
     quest = open_story(simulation)
     shown = public_row(quest) if quest is not None and _s(quest.get("status")) != "held" else None
     if not shown:
@@ -423,7 +420,6 @@ def write_start(session_id: str, document: Mapping[str, Any], thread_id: str, re
 def write_move(session_id: str, document: Mapping[str, Any], thread_id: str, revision: int) -> dict[str, Any]:
     """A force move (``gm_arc_move``); a failed call is recorded as a move that did not come."""
     from app.apps.rpg.rules.direction import protected
-    from app.apps.rpg.rules import story_moves as moves
 
     simulation = _d(_sections.simulation_state_of(document))
     row = _threads.thread(simulation, thread_id)
@@ -469,10 +465,6 @@ def write_sequel(session_id: str, document: Mapping[str, Any], thread_id: str, r
 
 def write_growth(session_id: str, document: Mapping[str, Any], thread_id: str, revision: int) -> dict[str, Any]:
     """Whether a finished story grows into a thread (``gm_thread_grow``)."""
-    from app.apps.rpg.foundation.state.quest_layers import layered, layers_of, loose_state
-    from app.apps.rpg.rules.arc.growth import settled_ending
-    from app.apps.rpg.rules.quest.story import public_row
-
     simulation = _d(_sections.simulation_state_of(document))
     asked = _d(_d(_threads.arc_of(simulation).get("growing")).get(thread_id))
     if not asked or int(asked.get("revision") or 0) != revision:

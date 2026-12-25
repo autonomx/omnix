@@ -10,11 +10,10 @@ from typing import Any
 
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.party_book import active_members
+from app.apps.rpg.rules.party.pairs import baseline, key
 
 
 def upgrade_party_voice(document: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.party.pairs import baseline, key
-
     simulation = _sections.simulation_state_of(document)
     player = _sections.player_state_of(simulation) if isinstance(simulation, dict) else None
     party = _sections.party_state_of(player) if isinstance(player, dict) else None

@@ -8,9 +8,10 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.rules.economy import market_trade, works as W
-from app.apps.rpg.rules.places import condition as C
+from app.apps.rpg.rules.places import condition as C, standing
 from app.apps.rpg.foundation.state.settlements import settlement_at
 from app.apps.rpg.foundation.state.place_condition import building_of, place_name
+from app.apps.rpg.rules.routines import hero_location
 
 RECENT_DAYS = 30  # how long a work that ended is still spoken of
 AT_WORK = range(7, 18)  # the hours of a day hands are at a building
@@ -102,8 +103,7 @@ def stands(simulation: Mapping[str, Any], place_id: str) -> str:
 def of_settlement(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The public works of the settlement the hero is in: ``stands`` (each by ``name``, with ``out_of_use`` for one whose
     place can't be used) and the one ``open``; {} where there is none. Nothing of the council's book."""
-    from app.apps.rpg.rules.places import public_works, standing
-    from app.apps.rpg.rules.routines import hero_location
+    from app.apps.rpg.rules.places import public_works
 
     town = settlement_at(simulation, hero_location(simulation))
     if not town:
@@ -134,7 +134,7 @@ def paid_by_hero(simulation: Mapping[str, Any]) -> list[str]:
 def spoken_of(simulation: Mapping[str, Any]) -> dict[str, tuple[bool, bool]]:
     """The places with a work open or ended in the last thirty days: whether it is done, and whether the hero can know
     how it stands: it is theirs, they are in its settlement, or word of its end reached them."""
-    from app.apps.rpg.rules.routines import clock, hero_location
+    from app.apps.rpg.rules.routines import clock
     from app.apps.rpg.foundation.state.word_book import heard
 
     book = market_trade.book_of(simulation)

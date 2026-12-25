@@ -9,7 +9,9 @@ from typing import Any, Iterable, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import intrigue_book as B
-from app.apps.rpg.rules.intrigue import state as S
+from app.apps.rpg.rules.intrigue import seen_as as As, state as S
+from app.apps.rpg.rules.intrigue.seen_as import seen_as
+from app.apps.rpg.rules.quest.marks import open_way
 
 # mechanic -> the acts of it a fooled person won't deal in, for each whose row answers ``part``
 REFUSED: dict[str, frozenset[str]] = {
@@ -69,8 +71,6 @@ def _person(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 
 def fooled(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """``seen_as.fooled``, after one lookup for a hero nobody can take for somebody else."""
-    from app.apps.rpg.rules.intrigue import seen_as as As
-
     return bool(npc_id) and As.disguised(simulation) and bool(_person(simulation, npc_id)) and As.fooled(
         simulation, npc_id)
 
@@ -78,8 +78,6 @@ def fooled(simulation: Mapping[str, Any], npc_id: str) -> bool:
 def known_first(simulation: Mapping[str, Any], npc_ids: Iterable[str]) -> list[str]:
     """The same people in the same order, those who take the hero for somebody else after the rest: what a finder that
     may choose among several goes by."""
-    from app.apps.rpg.rules.intrigue import seen_as as As
-
     people = list(npc_ids)
     if not As.disguised(simulation):
         return people
@@ -88,8 +86,6 @@ def known_first(simulation: Mapping[str, Any], npc_ids: Iterable[str]) -> list[s
 
 def called(simulation: Mapping[str, Any], npc_id: str) -> str:
     """What a fooled person calls whoever they take the hero for: "Tam", "a masked stranger"."""
-    from app.apps.rpg.rules.intrigue.seen_as import seen_as
-
     whom = seen_as(simulation, npc_id)
     return whom.name or (S.words(simulation, whom.look) if whom.look not in ("", B.FACE) else "") or "a stranger"
 
@@ -106,7 +102,6 @@ def joins(simulation: Mapping[str, Any], subject: str) -> bool:
     """Whether what is asked of a person is that they join the hero: the ask to join, or a way of a quest by which they
     do. No check, no coin and no gift brings them to somebody who isn't there."""
     from app.apps.rpg.rules.party.join import RECRUIT_SUBJECT
-    from app.apps.rpg.rules.quest.marks import open_way
 
     if not subject or subject == RECRUIT_SUBJECT:
         return bool(subject)

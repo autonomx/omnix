@@ -3,6 +3,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Mapping, cast
 
+from app.apps.rpg.genesis.creation_progress import (
+    attach_creation_metadata, build_creation_job, build_creation_progress_snapshot,
+)
 from .bootstrap import bootstrap_session_from_compiled_genesis
 from .compiler import compile_campaign_genesis
 from .contract import CampaignGenesisContract
@@ -11,6 +14,8 @@ from .legacy_adapter import (
     attach_genesis_to_created_session,
 )
 from app.apps.rpg.foundation.safe_values import dict_copy as _safe_dict
+from app.apps.rpg.genesis.forge.wizard_world import opening_document
+from app.apps.rpg.genesis.worlds.builtin_worlds import launch_starter
 
 if TYPE_CHECKING:
     from app.apps.rpg.genesis.contracts import CampaignSessions
@@ -99,11 +104,6 @@ def _result_from_unsaved_session(session: dict[str, Any]) -> dict[str, Any]:
 def _attach_creation_progress(result: dict[str, Any], *, error: str = "") -> dict[str, Any]:
     """The creation's job and progress as the play screen reads them, on the result and its session."""
     session_id = str(result.get("session_id") or "")
-    from app.apps.rpg.genesis.creation_progress import (
-        attach_creation_metadata,
-        build_creation_job,
-        build_creation_progress_snapshot,
-    )
 
     status = "completed" if not error and result.get("ok") is True else "failed"
     job = build_creation_job(session_id=session_id, status=cast(Any, status), error=error)
@@ -147,8 +147,6 @@ def _launch_in_starter_world(
 ) -> dict[str, Any]:
     """No World Forge: the wizard's hero sets out in the starter world, from its opening for the chosen starting
     place and hook (roadmap §4.4: every campaign plays from a world), with the genesis the wizard made attached."""
-    from app.apps.rpg.genesis.worlds.builtin_worlds import launch_starter
-
     def with_genesis(session: dict[str, Any]) -> dict[str, Any]:
         built = {"ok": True, "session_id": str(_safe_dict(session.get("manifest")).get("session_id") or ""),
                  "session": session}
@@ -173,7 +171,6 @@ def launch_wizard_opening(
 ) -> dict[str, Any]:
     """World Forge on: the wizard's hero sets out from an opening of the world made for the campaign (roadmap §4.4,
     ``wizard_world.py``), under the campaign id the wizard gave the player, with the genesis it made attached."""
-    from app.apps.rpg.genesis.forge.wizard_world import opening_document
     from app.apps.rpg.genesis.worlds.published_launch import launch_published_scenario
 
     def with_genesis(session: dict[str, Any]) -> dict[str, Any]:

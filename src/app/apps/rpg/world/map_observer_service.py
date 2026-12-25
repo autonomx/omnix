@@ -6,9 +6,11 @@ from typing import Any
 from app.security.tenant_context import current_tenant
 from app.persistence.unit_of_work import unit_of_work
 
+from app.apps.rpg.rules.combat import aims, fight_perks
 from app.apps.rpg.world.map_actor_footprints import actor_footprint_cells
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
 from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot
+from app.apps.rpg.world.tactical_field import field_of
 from app.apps.rpg.world.tactical_spatial import fighters_on_grid, grid_turn_summary, people_on_grid
 from app.apps.rpg.world.map_observer_runtime import (
     ObserverMapKnowledge,
@@ -107,9 +109,6 @@ def _shown(turn: dict[str, Any], projection: dict[str, Any], definition: GridMap
     """The turn and the projection as the grid shows them: on the hero's turn in a fight on this map, with the squares
     and the foes their points get to and the party to be ordered (``TacticalField.choices``), of those the hero has
     seen, and their powers to aim; ``aiming``: with where that one of them may go (fight-tactics.md, 15)."""
-    from app.apps.rpg.rules.combat import aims, fight_perks
-    from app.apps.rpg.world.tactical_field import field_of
-
     simulation, runtime = dict(state.get("simulation_state") or {}), dict(state.get("runtime_state") or {})
     shown = _with_foes(projection, definition, snapshot, simulation, runtime)
     tactical = turn["tactical"]

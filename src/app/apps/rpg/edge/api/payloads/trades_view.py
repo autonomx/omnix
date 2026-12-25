@@ -16,7 +16,10 @@ from app.apps.rpg.rules.crafts import (
     acts, apart, knowing, making, materials as M, patterns as P, special, stands, teachers, trades as T,
 )
 from app.apps.rpg.rules.crafts.knowing import Seen
+from app.apps.rpg.rules.crafts.recipes import STATIONS
 from app.apps.rpg.rules.economy import crafting
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.interactions.gear_items import definition
 
 FAMILY = "craft"
 
@@ -80,8 +83,6 @@ def _action(label: str, command: str, card: Mapping[str, Any], why: str = "") ->
 # --- the trades the hero has -------------------------------------------------------------------------------------
 
 def _trade(simulation: Mapping[str, Any], trade: str, row: Mapping[str, Any], seen: Seen, turn: int) -> dict[str, Any]:
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     level, word, piece = _s(row.get("level")), T.word(simulation, trade), _s(row.get("masterpiece"))
     on_the_way = level == C.ABLE and trade != T.MASONRY
     ways = _ways(simulation, trade, seen, turn) if level != C.MASTER and trade != T.MASONRY and not row.get("master_met") else []
@@ -104,8 +105,6 @@ def _taught_by(simulation: Mapping[str, Any], trade: str, seen: Seen) -> list[di
 def _ways(simulation: Mapping[str, Any], trade: str, seen: Seen, turn: int) -> list[dict[str, Any]]:
     """By which of the three ways the hero knows the last of a trade can be learned (3.2): a master they know, a named
     work they know of, their own work."""
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     found: list[dict[str, Any]] = []
     for row in _taught_by(simulation, trade, seen):
         if row["level"] == C.MASTER:
@@ -181,8 +180,6 @@ def _specials(simulation: Mapping[str, Any], plan: Mapping[str, Any], marks: Map
 
 def _stations(simulation: Mapping[str, Any], seen: Seen) -> dict[str, list[str]]:
     """Where the hero has seen each kind of station: the places they were in where somebody rents it, by name."""
-    from app.apps.rpg.rules.crafts.recipes import STATIONS
-
     world = _d(_sections.world_model_of(simulation))
     places, found = _d(world.get("locations")), {station: [] for station in STATIONS}
     for provider in map(_d, _d(world.get("providers")).values()):
@@ -198,8 +195,6 @@ def _stations(simulation: Mapping[str, Any], seen: Seen) -> dict[str, list[str]]
 
 def _known_of(simulation: Mapping[str, Any], names: list[str], seen: Seen) -> list[dict[str, Any]]:
     """Things of a trade the hero knows of and has no pattern for, with where they know it could come from."""
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     held, carried = T.patterns(simulation), {M.definition_of(item): item for item in M.pack(simulation)}
     rows = []
     for one in names:
@@ -252,13 +247,11 @@ def _lessons(simulation: Mapping[str, Any], turn: int) -> list[dict[str, Any]]:
 
 def _told(simulation: Mapping[str, Any], cost: int) -> str:
     """A price in the world's own money; "" for nothing."""
-    from app.apps.rpg.rules.economy.trade import coins
-
     return coins(cost, simulation) if cost else ""
 
 
 def _too_dear(simulation: Mapping[str, Any], cost: int) -> str:
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     held = purse(simulation)
     return f"It costs {coins(cost, simulation)}, and you have {coins(held, simulation)}." if held < cost else ""

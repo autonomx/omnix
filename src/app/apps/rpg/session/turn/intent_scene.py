@@ -4,7 +4,16 @@ import re
 from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.economy import market_trade, property as holdings
 from app.apps.rpg.rules.intent.reading import SceneView
+from app.apps.rpg.rules.party.orders import POWER
+from app.apps.rpg.rules.party.paths import choices as member_choices
+from app.apps.rpg.rules.player import tree as growth_tree
+from app.apps.rpg.rules.player.progression import ATTRIBUTES
+from app.apps.rpg.rules.player.services import service_choices
+from app.apps.rpg.rules.powers import learning
+from app.apps.rpg.rules.rides import place_of
+from app.apps.rpg.session.turn.crafts import LISTED
 from app.apps.rpg.session.turn.naming import (
     named_in as _named_in,
     words_of as _words,
@@ -21,8 +30,6 @@ _LEFT_OUT = {"place": 1, "item": 4, "offer": 5}  # by kind, the first to go last
 def _of_trades(scene: SceneView, text: str) -> frozenset[int]:
     """Which things of the trades the model is shown, by their place in the scene: those that share a word with the
     line, then the others, ``LISTED`` in all (professions.md, 12)."""
-    from app.apps.rpg.session.turn.crafts import LISTED
-
     said = set(re.findall(r"\w{3,}", text.casefold()))
     rows = [(not said & set(re.findall(r"\w{3,}", " ".join(entity.names).casefold())), index)
             for index, entity in enumerate(scene.entities) if entity.trade]
@@ -92,7 +99,7 @@ def _hero_rows(simulation: Mapping[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.foundation.state.kin import kin_of
     from app.apps.rpg.rules.lines import line_of
     from app.apps.rpg.rules.passage import trip_of
-    from app.apps.rpg.rules.rides import definition_of, place_of, ride_id_of, ride_rows
+    from app.apps.rpg.rules.rides import definition_of, ride_id_of, ride_rows
 
     places = _d(_d(_sections.world_model_of(simulation)).get("locations"))
     out: dict[str, Any] = {}
@@ -118,7 +125,6 @@ def _hero_rows(simulation: Mapping[str, Any]) -> dict[str, Any]:
            if row.get("close")]
     if kin:
         out["kin"] = kin[:12]
-    from app.apps.rpg.rules.party.orders import POWER
 
     theirs = [{"who": _s(row.get("npc_id")), "power": _s(power.get("name")), "order": f"{POWER}{_s(power.get('ability_id'))}"}
               for row in active_members(simulation) for power in held(simulation, _s(row.get("npc_id")))]
@@ -143,13 +149,6 @@ def _level_choices(simulation: Mapping[str, Any], document: Mapping[str, Any]) -
     """What the hero's growth offers a reading to name (ability-trees.md): with points waiting, each skill's next
     rank, each ability not yet known and each attribute (the rule says what one still needs); and the services
     someone here could do (an augment installed or removed, a respec, a power taught)."""
-    from app.apps.rpg.rules.player import tree as growth_tree
-    from app.apps.rpg.rules.player.progression import ATTRIBUTES
-    from app.apps.rpg.rules.player.services import service_choices
-
-    from app.apps.rpg.rules.party.paths import choices as member_choices
-    from app.apps.rpg.rules.powers import learning
-
     player = _d(_sections.player_state_of(simulation))
     state = _d(document.get("state"))
     tree = _d(state.get("ability_tree"))
@@ -167,8 +166,6 @@ def _level_choices(simulation: Mapping[str, Any], document: Mapping[str, Any]) -
 
 def _all_growth(document: Mapping[str, Any]) -> list[str]:
     """Every skill and ability of the hero's tree as a choice, whether or not a point waits to be spent."""
-    from app.apps.rpg.rules.player import tree as growth_tree
-
     skills = _d(_d(_sections.player_state_of(_d(_sections.simulation_state_of(document)))).get("skills"))
     abilities = growth_tree.abilities(_d(_d(document.get("state")).get("ability_tree")))
     return [*(f"skill:{skill_id}" for skill_id in skills), *(f"ability:{ability_id}" for ability_id in abilities)]
@@ -177,8 +174,6 @@ def _all_growth(document: Mapping[str, Any]) -> list[str]:
 def choice_names(document: Mapping[str, Any], choices: list[str]) -> dict[str, str]:
     """What a growth choice is called, where its id does not say it: the player says the name ("Forensic Overlay" was
     asked back about, its id being another word)."""
-    from app.apps.rpg.rules.player import tree as growth_tree
-
     abilities = growth_tree.abilities(_d(_d(document.get("state")).get("ability_tree")))
     names = {}
     for choice in choices:
@@ -214,8 +209,6 @@ def _each_named(document: Mapping[str, Any], choices: list[str], text: str) -> s
 
 def _choices_said(document: Mapping[str, Any], choices: list[str], text: str) -> dict[str, tuple[int, int]]:
     """The growth choices a line says by name: each one's place in the line's words, and its length."""
-    from app.apps.rpg.rules.player import tree as growth_tree
-
     skills = _d(_d(_sections.player_state_of(_d(_sections.simulation_state_of(document)))).get("skills"))
     abilities = growth_tree.abilities(_d(_d(document.get("state")).get("ability_tree")))
     said = f" {' '.join(re.findall(r'[a-z0-9]+', text.casefold()))} "
@@ -231,8 +224,6 @@ def _choices_said(document: Mapping[str, Any], choices: list[str], text: str) ->
 
 def _towns_named(simulation: dict[str, Any], text: str) -> list[str]:
     """The settlements a line names, by market id."""
-    from app.apps.rpg.rules.economy import market_trade
-
     said = f" {_words(text)} "
     return [str(market) for market in _d(market_trade.model_of(simulation).get("settlements"))
             if (name := _words(market_trade.market_name(simulation, str(market)).removeprefix("the "))) and f" {name} " in said]
@@ -241,8 +232,6 @@ def _towns_named(simulation: dict[str, Any], text: str) -> list[str]:
 def _town_meant(simulation: dict[str, Any], scene: SceneView, text: str) -> str:
     """The place a journey goes to when the line names a town or a district rather than one of its places ("the Sump
     Levels"), or the hero's own room or house across the country: the place of it they come to first; "" otherwise."""
-    from app.apps.rpg.rules.economy import market_trade, property as holdings
-
     if any(entity.kind == "place" and _named_in(entity, f" {_words(text)} ") for entity in scene.entities):
         return ""
     named = _towns_named(simulation, text)

@@ -21,12 +21,16 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules import economy_figures as F
+from app.apps.rpg.foundation.state import access as _sections, coin_book as _book
+from app.apps.rpg.rules import economy_figures as F, routines
 from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.authorities import MARKET, market_authority_set, nearest_policy
+from app.apps.rpg.rules.economy import quotes
+from app.apps.rpg.rules.places.condition import closed_holders
+from app.apps.rpg.rules.places.standing import with_public_works
+from app.apps.rpg.rules.word.travel import unit
 
 TAX_STEPS = {"none": 0, "light": 500, "usual": 1000, "heavy": 1500, "crushing": 2000}  # thousandths of the derived
 GUARD_STEPS = ("down", "usual", "up")
@@ -118,7 +122,6 @@ def quarantined(simulation: Mapping[str, Any], day: int | None = None) -> frozen
                if _int(_d(row).get("quarantine")) > 0}
     if not decreed:
         return frozenset()
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.health import outbreaks
 
     today = routines.clock(simulation) // (24 * 60) if day is None else day
@@ -128,8 +131,6 @@ def quarantined(simulation: Mapping[str, Any], day: int | None = None) -> frozen
 
 def quarantine_at(simulation: Mapping[str, Any], place: str, day: int | None = None) -> bool:
     """Whether the settlement ``place`` is in is shut."""
-    from app.apps.rpg.rules.word.travel import unit
-
     return unit(_d(_sections.world_model_of(simulation)), place) in quarantined(simulation, day)
 
 
@@ -155,10 +156,6 @@ _CLOSED = {"deals": [], "makes": "", "share": {}, "positions": 0, "wage": 0, "up
 
 
 def _with_closed(simulation: Mapping[str, Any], model: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.foundation.state import coin_book as _book
-    from app.apps.rpg.rules.economy import quotes
-    from app.apps.rpg.rules.places.condition import closed_holders
-
     closed = closed_holders(simulation)
     if not closed:
         return model
@@ -176,7 +173,6 @@ def effective_model(simulation: Mapping[str, Any], model: dict[str, Any], day: i
     can't be used closed, what the public works standing on ``day`` do to it (10.1), and today's laws over it all
     (section 8); ``model`` itself where nothing overlays it."""
     from app.apps.rpg.rules.economy.growth import with_growth
-    from app.apps.rpg.rules.places.standing import with_public_works
 
     if not model:
         return model

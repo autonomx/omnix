@@ -13,8 +13,9 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 
-from . import world as W
+from . import creeds as C, world as W
 from app.apps.rpg.foundation.state.settlements import settlement_at
+from app.apps.rpg.rules.homes import moved_to
 
 
 def _annual_today(calendar: Mapping[str, Any], rows: Any, day: int) -> list[dict[str, Any]]:
@@ -112,9 +113,6 @@ def at_service(simulation: Mapping[str, Any], person: str, services: Any) -> str
     a settlement with no observance place of the creed (its believers keep their day)."""
     if not services:
         return ""
-    from app.apps.rpg.rules.homes import moved_to
-
-    from . import creeds as C
 
     creed_id, devotion = C.belief_of(simulation, person)
     if not creed_id or creed_id not in services or devotion not in SERVICE_DEVOTIONS:
@@ -127,7 +125,6 @@ def stall_shut(simulation: Mapping[str, Any], person: str, day: int) -> bool:
     their creed. Others trade."""
     if not person or not W.creeds(simulation):
         return False
-    from . import creeds as C
 
     creed_id, devotion = C.belief_of(simulation, person)
     return bool(creed_id) and devotion != "none" and no_work_today(simulation, creed_id, day)

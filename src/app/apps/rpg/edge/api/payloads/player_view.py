@@ -9,9 +9,60 @@ carries what the screen shows that the rules decide: who is ``here`` and how pre
 from __future__ import annotations
 
 from typing import Any, Mapping
-from app.apps.rpg.foundation.safe_values import safe_mapping as _mapping
+from app.apps.rpg.edge.api.payloads.finds_view import read_card, with_finds
+from app.apps.rpg.edge.api.payloads.health_view import ailing, with_shown_bodies, with_shown_sheet
+from app.apps.rpg.edge.api.payloads.places_view import with_places
+from app.apps.rpg.edge.api.payloads.trades_view import pack_cards
+from app.apps.rpg.foundation.safe_values import (
+    safe_dict as _d, safe_list as _l, safe_mapping as _mapping, safe_str as _s,
+)
+from app.apps.rpg.foundation.state import (
+    access as sections, access as _sections, politics_book as S, word_book as W,
+)
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.party_book import member
+from app.apps.rpg.foundation.state.witnesses import shown_journal
+from app.apps.rpg.rules import held_abilities, routines, spots, survival, weather
+from app.apps.rpg.rules.arc.view import stories_view
+from app.apps.rpg.rules.brokers.view import brokers_view
+from app.apps.rpg.rules.character.telling import since
+from app.apps.rpg.rules.combat.offers import ammunition_view
+from app.apps.rpg.rules.combat.told import fight_told
+from app.apps.rpg.rules.conduct.telling import card as character_card
+from app.apps.rpg.rules.contracts import memories_shown, secrets_held
+from app.apps.rpg.rules.creature_kinds import kind_of
+from app.apps.rpg.rules.crime.court_card import hearing_card
+from app.apps.rpg.rules.crime.law import today
+from app.apps.rpg.rules.dialogue import asks as asking
+from app.apps.rpg.rules.dialogue.profiles import told
+from app.apps.rpg.rules.ecology import year_said
+from app.apps.rpg.rules.economy import carrying
+from app.apps.rpg.rules.economy.trade import carried, coins
+from app.apps.rpg.rules.family.card import family_card
+from app.apps.rpg.rules.finds import was_read
+from app.apps.rpg.rules.interactions.gear_cards import card, sheet
+from app.apps.rpg.rules.interactions.gear_items import definition_id_of
+from app.apps.rpg.rules.interactions.items import is_worn, pack_actions, use_of
+from app.apps.rpg.rules.intrigue.captives import unknown_place
+from app.apps.rpg.rules.intrigue.captives_card import captives_card, help_card
+from app.apps.rpg.rules.intrigue.view import hidden_card, on_card
+from app.apps.rpg.rules.life_stories.card import cards as life_stories
+from app.apps.rpg.rules.party.member_powers import open_to
+from app.apps.rpg.rules.places.scenery import scene_of
+from app.apps.rpg.rules.politics import posts
+from app.apps.rpg.rules.politics.card import court_cards, polity_card, war_cards
+from app.apps.rpg.rules.quest.story import public_rows as redacted
+from app.apps.rpg.rules.survival import need_level, nourishment
+from app.apps.rpg.rules.undertakings.beside import by_person
+from app.apps.rpg.rules.undertakings.card import cards
+from app.apps.rpg.rules.undertakings.peacing import notes
+from app.apps.rpg.rules.undertakings.view import FIGHT_PRIVATE
+from app.apps.rpg.rules.word import travel as T
+from app.apps.rpg.rules.word.records import day_of
+from app.apps.rpg.rules.word.reputation import heard_here, level_word, reputation, told_of_hero, trait_word
+from app.apps.rpg.session.survival_persistence import current_survival
+from app.apps.rpg.session.turn.animals import panel_card
+from app.apps.rpg.world.looks import campaign_style, creature_look, hero_look, item_look, person_look
 
 SIMULATION_VIEW = frozenset({
     "player_state", "survival", "climate_survival", "combat_state", "quest_state", "present_npc_state",
@@ -32,7 +83,7 @@ _PLAYER_PRIVATE = frozenset({"progression_log", "animal", "handling"})  # the la
 def _runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
     """The runtime state the play screen reads, without who was there and who missed what (conduct-and-character.md,
     step 1b): that a guard noticed nothing is not for the player to read."""
-    from app.apps.rpg.foundation.state.witnesses import shown_journal, without
+    from app.apps.rpg.foundation.state.witnesses import without
 
     view = {key: value for key, value in runtime.items() if key in RUNTIME_VIEW}
     if isinstance(view.get("recent_interactions"), list):
@@ -45,8 +96,6 @@ def _runtime_view(runtime: Mapping[str, Any]) -> dict[str, Any]:
 def _without_unknown_places(player: dict[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The hero's row without where a companion who was carried off is, until the hero knows it
     (stealth-and-intrigue.md, section 15)."""
-    from app.apps.rpg.rules.intrigue.captives import unknown_place
-
     unknown, party = unknown_place(simulation), player.get("party_state")
     if not unknown or not isinstance(party, Mapping):
         return player
@@ -61,9 +110,6 @@ def player_session_view(session: Any) -> Any:
         return session
     simulation = raw_simulation_state if isinstance(raw_simulation_state := session.get("simulation_state"), Mapping) else {}
     runtime = raw_runtime_state if isinstance(raw_runtime_state := session.get("runtime_state"), Mapping) else {}
-    from app.apps.rpg.edge.api.payloads.health_view import with_shown_bodies, with_shown_sheet
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.world.looks import campaign_style
 
     style = campaign_style(session)  # how people, creatures and items look (looks.md)
     view = {key: value for key, value in session.items() if key not in _PRIVATE_TOP}
@@ -78,8 +124,6 @@ def player_session_view(session: Any) -> Any:
     view["simulation_state"] = _with_fighter_looks(view["simulation_state"], _hero_sheet(session, simulation),
                                                    simulation, style)
     view["simulation_state"] = with_shown_bodies(simulation, view["simulation_state"])
-    from app.apps.rpg.rules.combat.told import fight_told
-    from app.apps.rpg.rules.undertakings.view import FIGHT_PRIVATE
 
     fight = view["simulation_state"].get("combat_state")
     if isinstance(fight, Mapping):  # which look the watch wants, and the one a foe was let go by, stay the law's own
@@ -106,12 +150,10 @@ def player_session_view(session: Any) -> Any:
     politics = _politics(simulation)
     if politics:
         view["politics"] = politics
-    from app.apps.rpg.rules.family.card import family_card
 
     family = family_card(simulation)  # the household and the family acts (family.md, sections 12 and 17)
     if family:
         view["family_card"] = family
-    from app.apps.rpg.rules.conduct.telling import card as character_card
 
     character = character_card(simulation)  # what the hero's own deeds say of them (conduct-and-character.md, 4)
     if character:
@@ -121,8 +163,6 @@ def player_session_view(session: Any) -> Any:
     guise = guise_card(simulation)  # the look worn and the false name in use (stealth-and-intrigue.md, 18)
     if guise:
         view["guise"] = guise
-    from app.apps.rpg.rules.crime.court_card import hearing_card
-    from app.apps.rpg.rules.intrigue.view import hidden_card
 
     hidden = hidden_card(simulation)  # out of everybody's sight, and how well
     if hidden:
@@ -130,7 +170,6 @@ def player_session_view(session: Any) -> Any:
     hearing = hearing_card(simulation)  # the hearing set for the hero, or going on (section 13)
     if hearing:
         view["hearing"] = hearing
-    from app.apps.rpg.rules.intrigue.captives_card import captives_card, help_card
 
     taken = captives_card(simulation)  # those held, as far as the hero knows (section 18)
     if taken:
@@ -138,7 +177,6 @@ def player_session_view(session: Any) -> Any:
     came = help_card(simulation)  # who came by the cells, and what they brought
     if came:
         view["help"] = came
-    from app.apps.rpg.session.turn.animals import panel_card
 
     animal = panel_card(session)  # the animal that follows the hero, and what it can be told (living-nature.md, 8)
     if animal:
@@ -146,28 +184,22 @@ def player_session_view(session: Any) -> Any:
     reputation = _reputation(simulation)
     if reputation:
         view["reputation"] = reputation
-    from app.apps.rpg.rules.undertakings.card import cards
 
     known = cards(simulation)  # what the world's people are up to, as far as the hero knows (undertakings.md, 12)
     if known:
         view["undertakings"] = known
-    from app.apps.rpg.rules.undertakings.beside import by_person
 
     beside = by_person(simulation)  # what the hero could do for what somebody here wants (life-stories-next.md, 3)
     if beside:
         view["person_moves"] = beside
-    from app.apps.rpg.rules.undertakings.peacing import notes
 
     between = notes(simulation)  # how what the hero does between two people at odds stands (the same, 4)
     if between:
         view["person_notes"] = between
-    from app.apps.rpg.edge.api.payloads.places_view import with_places
-    from app.apps.rpg.rules.life_stories.card import cards as life_stories
 
     lives = life_stories(simulation)  # whose story the hero follows, and whose they could (life-stories.md, 2)
     if lives:
         view["life_stories"] = lives
-    from app.apps.rpg.edge.api.payloads.finds_view import with_finds
 
     return _without_marks(with_finds(session, simulation, with_places(session, simulation, view)), simulation)
 
@@ -175,8 +207,6 @@ def player_session_view(session: Any) -> Any:
 def _without_marks(view: dict[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The view with nothing in it that says which thing holds a clue, nor what lies in a spot the hero hasn't
     searched (deep-quests.md, 6)."""
-    from app.apps.rpg.rules import spots
-
     ground = view["simulation_state"].get("world_items")
     if isinstance(ground, Mapping) and isinstance(ground.get("by_location"), Mapping):
         view["simulation_state"]["world_items"] = {**ground, "by_location": spots.shown_ground(simulation)}
@@ -191,12 +221,6 @@ def _reputation(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     settlement the hero has been to that has heard of them, here first, with its level and what the hero is known for
     in words and up to two things said, as hearsay; ``here`` marks the hero's own settlement, the line on the place's
     card (build step 3). Never a number. [] where no one has heard of them."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.foundation.state import word_book as W
-    from app.apps.rpg.rules.word import travel as T
-    from app.apps.rpg.rules.word.records import day_of
-    from app.apps.rpg.rules.word.reputation import level_word, reputation, told_of_hero, trait_word
-
     if not W.words(simulation):
         return []
     world = T.world_of(simulation)
@@ -222,12 +246,6 @@ def _reputation(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 def _politics(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """Who governs where the hero stands, and for a hero who rules or is at war, the court and war cards, with
     what each post they hold is (politics.md, section 21); {} in a world that keeps no politics."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime.law import today
-    from app.apps.rpg.rules.politics import posts
-    from app.apps.rpg.foundation.state import politics_book as S
-    from app.apps.rpg.rules.politics.card import court_cards, polity_card, war_cards
-
     if not S.has_politics(simulation):
         return {}
     world = _mapping(simulation.get("world_model"))
@@ -253,12 +271,6 @@ def _bestiary(simulation: Mapping[str, Any], style: str = "village") -> list[dic
     (looks.md), where it was met and where it goes with the year, the ranks met, how many beaten, its weakness once
     learned, how it fights once seen (fight-tactics.md, 15), what it resisted and what it left. No numbers, and nothing the hero has not seen; the
     record itself (``ecology``) and the definitions stay private."""
-    from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules.creature_kinds import kind_of
-    from app.apps.rpg.rules.ecology import year_said
-    from app.apps.rpg.world.looks import creature_look
-
     record = _d(_d(_sections.ecology_of(simulation)).get("bestiary"))
     creatures = _d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures"))
     regions = {_s(_d(row).get("region_id")): _s(_d(row).get("region_name"))
@@ -286,9 +298,8 @@ def _bestiary(simulation: Mapping[str, Any], style: str = "village") -> list[dic
 
 def _purse(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The hero's coin as the play screen says it, in the world's money (world-economy.md, 3)."""
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
-    from app.apps.rpg.rules.economy import carrying
     from app.apps.rpg.rules.economy.market_trade import active, today
 
     total = purse(simulation)
@@ -302,9 +313,6 @@ def _redact_quests(view: dict[str, Any], simulation: Mapping[str, Any], session:
     """Both copies of the quest log, a game master's story as its player may see it: held ones left out, and of the
     rest only the stages done and the current one by its ways' labels (dynamic-quests.md, 4). A deep quest shows its
     log, with what can be done about it now (deep-quests.md, 4)."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules.quest.story import public_rows as redacted
-
     played = _sections.played_turns_of(session)
 
     def public_rows(rows: Any) -> list[Any]:
@@ -320,15 +328,11 @@ def _redact_quests(view: dict[str, Any], simulation: Mapping[str, Any], session:
 
 def _brokers(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The broker cards: the brokers of paid work the hero knows, their board and standing (guilds-and-fixers.md, 17)."""
-    from app.apps.rpg.rules.brokers.view import brokers_view
-
     return brokers_view(simulation)
 
 
 def _stories(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The story threads' cards: the revealed ones, only as far as the hero knows them (main-story.md, 4)."""
-    from app.apps.rpg.rules.arc.view import stories_view
-
     return stories_view(simulation)
 
 
@@ -336,12 +340,6 @@ def _here(simulation: Mapping[str, Any], style: str = "village") -> dict[str, li
     """Who is here and where the paths lead, by name: what looking around tells the hero, and no more of the world.
     ``talk_to`` names the same people with their ids and looks (looks.md), for the play screen to say a line to one of
     them, and what each remembers of the hero."""
-    from app.apps.rpg.foundation.state import access as sections
-    from app.apps.rpg.edge.api.payloads.health_view import ailing
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.intrigue.view import on_card
-    from app.apps.rpg.world.looks import person_look
-
     raw_world = sections.world_model_of(simulation)
     world = raw_world if isinstance(raw_world, Mapping) else {}
     people = _people(simulation)
@@ -359,8 +357,6 @@ def _here(simulation: Mapping[str, Any], style: str = "village") -> dict[str, li
 
 def _people(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """Every person the world knows, by id: the index under the world model's own records."""
-    from app.apps.rpg.foundation.state import access as sections
-
     raw_world = sections.world_model_of(simulation)
     raw_index = sections.npc_index_of(simulation)
     raw_people = raw_world.get("npcs") if isinstance(raw_world, Mapping) else None
@@ -371,8 +367,6 @@ def _people(simulation: Mapping[str, Any]) -> dict[str, Any]:
 def _person_look_of(people: Mapping[str, Any], npc_id: str, fallback: Mapping[str, Any], style: str) -> dict[str, Any]:
     """A person's look (looks.md) from their world record, keyed by their id so they look the same everywhere; their
     card's own words when the world has no record of them."""
-    from app.apps.rpg.world.looks import person_look
-
     person = people.get(npc_id)
     return person_look(person if isinstance(person, Mapping) else fallback, key=npc_id, style=style)
 
@@ -393,7 +387,6 @@ def _with_powers_to_learn(state: Mapping[str, Any], simulation: Mapping[str, Any
     party, tree = state.get("party"), _mapping(state.get("ability_tree"))
     if not isinstance(party, list) or not any(isinstance(row, Mapping) and row.get("learn") for row in party):
         return dict(state)
-    from app.apps.rpg.rules.party.member_powers import open_to
     from app.apps.rpg.rules.powers.contract import told
 
     def offered(row: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -414,8 +407,6 @@ def _hero_sheet(document: Mapping[str, Any], simulation: Mapping[str, Any]) -> d
 
 def _with_hero_look(state: Mapping[str, Any], simulation: Mapping[str, Any], style: str) -> dict[str, Any]:
     """The sheet, the hero with their look (looks.md), for their portrait. The stored sheet is left as it is."""
-    from app.apps.rpg.world.looks import hero_look
-
     player = state.get("player")
     if not isinstance(player, Mapping) or not player.get("name"):
         return dict(state)
@@ -427,11 +418,6 @@ def _with_fighter_looks(shown: Mapping[str, Any], hero: Mapping[str, Any], simul
                         style: str) -> dict[str, Any]:
     """The fight, each fighter with their look (looks.md): a creature's by its definition, keyed as its bestiary row
     so it looks the same there; a member's as on their card; the hero's as on theirs."""
-    from app.apps.rpg.foundation.safe_values import safe_dict as _d
-    from app.apps.rpg.foundation.state import access as sections
-    from app.apps.rpg.rules.creature_kinds import kind_of
-    from app.apps.rpg.world.looks import creature_look, hero_look
-
     combat = shown.get("combat_state")
     participants = combat.get("participants") if isinstance(combat, Mapping) else None
     if not isinstance(participants, Mapping) or not participants:
@@ -458,10 +444,8 @@ def _asks(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     """What the person asks of the hero, for their card (real-people.md, 2, Q-135): each open ask with its price, the
     reading its Pay button sends and why it can't be paid now, and the checks that may meet it; a met ask that waits,
     as ready. Never a difficulty or a number the rules weigh."""
-    from app.apps.rpg.rules.dialogue import asks as asking
     from app.apps.rpg.rules.dialogue.disposition import conversation_ended
-    from app.apps.rpg.rules.economy.trade import carried, coins, purse
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
+    from app.apps.rpg.rules.economy.trade import purse
 
     closed = conversation_ended(simulation, npc_id)
     rows = []
@@ -512,11 +496,6 @@ def _like(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     """"What they're like" (real-people.md, 5, Q-134): the profile in words, for a section the player opens; never a
     number, a weight or a secret, and nothing for a person with no profile yet. ``changed``: since when they are
     other than they were, once the hero has noticed (conduct-and-character.md, 6), with a profile or without."""
-    from app.apps.rpg.foundation.state import access as sections
-    from app.apps.rpg.rules.character.telling import since
-    from app.apps.rpg.rules.contracts import secrets_held
-    from app.apps.rpg.rules.dialogue.profiles import told
-
     world = sections.world_model_of(simulation)
     people = world.get("npcs") if isinstance(world, Mapping) else {}
     like = told(simulation, npc_id, list(secrets_held(people)))
@@ -529,8 +508,6 @@ def _like(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 def _heard_of_you(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     """What a person here has heard of the hero, for their card (news-and-reputation.md, build step 6): up to two
     things said where they are, as hearsay ("has heard you beat the Red Hand"); none where no one has heard of them."""
-    from app.apps.rpg.rules.word.reputation import heard_here
-
     said = heard_here(simulation, npc_id).get("hearsay") or []
     return {"heard_of_you": [str(line) for line in said][:2]} if said else {}
 
@@ -539,8 +516,6 @@ def _remembers(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     """What a person here remembers of the hero, by day, newest first, for their card (Q-75): each memory's day and
     words, and a promise's standing. None when they remember nothing. A memory never names a secret of theirs
     (memory.md)."""
-    from app.apps.rpg.rules.contracts import memories_shown
-
     rows = [{"id": str(row.get("memory_id") or ""), "day": int(row.get("day") or 1), "text": str(row.get("text") or ""),
              **({"promise": str(row.get("status") or "open")} if row.get("kind") == "promised" else {})}
             for _, row in sorted(enumerate(memories_shown(simulation, npc_id)), reverse=True,
@@ -550,9 +525,6 @@ def _remembers(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 
 def _needs(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """Hunger, thirst and fatigue as the survival rules keep them, each with its level, and the most pressing level."""
-    from app.apps.rpg.rules.survival import need_level
-    from app.apps.rpg.session.survival_persistence import current_survival
-
     survival = current_survival(simulation)
     values = {need: int(survival[need]) for need in ("hunger", "thirst", "fatigue")}
     return {**{need: {"value": value, "level": need_level(value)} for need, value in values.items()},
@@ -563,10 +535,6 @@ def _body(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The body over time as the play screen shows it (needs.md): the water carried, the timed effects with the
     minutes left, the attribute points going without has worn, the fatigue penalty, and how far each need has gone
     without, in words."""
-    from app.apps.rpg.rules import routines, survival
-
-    from app.apps.rpg.rules import held_abilities
-
     body = survival.body_of(simulation)
     now = routines.clock(simulation)
     skins = survival.waterskins(simulation)
@@ -586,15 +554,11 @@ def _body(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 def _gear_sheet(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The totals fights and checks use, and where each comes from (gear-and-items.md section 9)."""
-    from app.apps.rpg.rules.interactions.gear_cards import sheet
-
     return sheet(simulation)
 
 
 def _ammunition(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """What the weapon in hand has left to shoot (ammunition.md, 9); {} for one that uses nothing up."""
-    from app.apps.rpg.rules.combat.offers import ammunition_view
-
     return ammunition_view(simulation, _mapping(simulation.get("combat_state")))
 
 
@@ -603,14 +567,6 @@ def _with_pack_actions(state: Mapping[str, Any], simulation: Mapping[str, Any],
     """The sheet, each carried thing with what the item rules let the hero do with it, whether it is worn, its card
     (gear-and-items.md section 9), its look (looks.md) and the cards of the acts of a trade it is good for
     (professions.md, 10.3): the play screen offers those actions and no others."""
-    from app.apps.rpg.edge.api.payloads.finds_view import read_card
-    from app.apps.rpg.edge.api.payloads.trades_view import pack_cards
-    from app.apps.rpg.rules.finds import was_read
-    from app.apps.rpg.rules.interactions.gear_cards import card
-    from app.apps.rpg.rules.interactions.items import is_worn, pack_actions, use_of
-    from app.apps.rpg.rules.survival import nourishment
-    from app.apps.rpg.world.looks import item_look
-
     player = state.get("player")
     if not isinstance(player, Mapping) or not isinstance(player.get("inventory"), list):
         return dict(state)
@@ -641,9 +597,6 @@ def _with_pack_actions(state: Mapping[str, Any], simulation: Mapping[str, Any],
 
 def _scene(simulation: Mapping[str, Any], style: str) -> dict[str, Any]:
     """What the hero's place looks like now, drawn behind the story as on the title (opening-screen.md, 2.4)."""
-    from app.apps.rpg.rules.places.scenery import scene_of
-    from app.apps.rpg.rules import weather
-
     place = weather.hero_place(simulation)
     return {"place_id": place, "style": style, "scene": scene_of(simulation, place, style=style).as_row()} if place else {}
 

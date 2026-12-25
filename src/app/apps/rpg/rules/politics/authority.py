@@ -15,11 +15,15 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state.changes import AuthorityChanged, WarMoved
+from app.apps.rpg.foundation.state.coin_book import treasury_of
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.settlements import region_holding, settlement_of
 from app.apps.rpg.foundation.state.authorities import (
     CUSTOMS, LAW, MARKET, SOVEREIGN, law_authority_of, market_authority_of, occupier_of, overlaid, sovereign_of,
 )
+from app.apps.rpg.rules.economy.laws import treasury_of_faction
+from app.apps.rpg.rules.economy.markets import economy_of
 
 # Which authority may set each policy (section 4): the market's rates and rules by the market authority, customs by
 # the customs authority, the watch's size by the sovereign (the town pays it), strictness and curfew by the law.
@@ -35,7 +39,6 @@ def customs_authority_of(simulation: Mapping[str, Any], region: str) -> str:
     found, value = overlaid(simulation, [region], CUSTOMS)
     if found:
         return value
-    from app.apps.rpg.rules.economy.markets import economy_of
 
     rows = [_d(row) for row in _l(economy_of(_world(simulation)).get("laws"))
             if _s(_d(row).get("kind")) == "customs" and _s(_d(row).get("region")) == region]
@@ -62,8 +65,6 @@ def may_set(simulation: Mapping[str, Any], polity_id: str, policy: str, place: s
 
 
 def treasury_of_polity(polity_id: str) -> str:
-    from app.apps.rpg.rules.economy.laws import treasury_of_faction
-
     return treasury_of_faction(polity_id)
 
 
@@ -71,8 +72,6 @@ def revenue_recipient(simulation: Mapping[str, Any], kind: str, place: str) -> s
     """The account a kind of revenue at ``place`` goes to (section 4): market tax and licence fees to the
     settlement's treasury, as today; customs to the customs authority's treasury; fines to the law's treasury (the
     economy sinks them where that account doesn't exist); dues to the sovereign's treasury."""
-    from app.apps.rpg.foundation.state.coin_book import treasury_of
-
     world = _world(simulation)
     if kind in ("market_tax", "licence"):
         return treasury_of(settlement_of(world, place) or place)
@@ -112,8 +111,6 @@ def watch_taken(simulation: Mapping[str, Any], place: str, polity_id: str) -> di
 def won(simulation: Mapping[str, Any], place: str, polity_id: str, takes: tuple[str, ...], day: int) -> list[Any]:
     """Ground won without a war (a sale, a grant, a revocation, a secession, a founding): the authorities taken, and
     the watch where the law is. An occupied place's law and watch stay the occupier's until the war ends."""
-    from app.apps.rpg.foundation.state.changes import AuthorityChanged, WarMoved
-
     takes = tuple(kind for kind in takes if kind != LAW) if occupier_of(simulation, place) else takes
     out: list[Any] = [AuthorityChanged(scope=place, authority=taken(takes, polity_id))]
     watch = watch_taken(simulation, place, polity_id) if LAW in takes else {}

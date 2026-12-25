@@ -15,9 +15,10 @@ from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, aspirations_book as A
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state import life_stories_book as B
+from app.apps.rpg.rules.aspirations.nature import settlement_of
 from app.apps.rpg.rules.life_stories import bearing as M
 from app.apps.rpg.rules.life_stories import events as E
 from app.apps.rpg.rules.life_stories import picture
@@ -113,8 +114,6 @@ class _Stories:
 def _wishes(simulation: Mapping[str, Any]) -> None:
     """A need that has had nobody begins to count on the day of the upgrade: else everyone in an older campaign would
     find nobody on one day."""
-    from app.apps.rpg.foundation.state import aspirations_book as A
-
     part = _sections.aspirations_of(simulation)
     if isinstance(part, dict) and A.FROM not in part:
         kept = dict(part)
@@ -125,9 +124,6 @@ def _wishes(simulation: Mapping[str, Any]) -> None:
 def _lessons(simulation: Mapping[str, Any]) -> None:
     """Lessons break off when one of the two moves home, by where they lived when they began. An older lesson was always
     in the town both lived in: where it is held says which, also when one of them has moved since."""
-    from app.apps.rpg.foundation.state import aspirations_book as A
-    from app.apps.rpg.rules.aspirations.nature import settlement_of
-
     world = _d(_sections.world_model_of(simulation))
     for row in _d(_d(_sections.aspirations_of(simulation)).get(A.LESSONS)).values():
         if isinstance(row, dict) and "homes" not in row:

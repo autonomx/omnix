@@ -19,8 +19,11 @@ from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.apps.rpg.foundation.core.wayside_spots import route_id_of
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.rest import NIGHT_MINUTES
+from app.apps.rpg.rules.ways import WALKABLE, edge_minutes
 from app.apps.rpg.world.travel_graph import WALKING, TravelEdge, road_open
 
 MOST_LABELS = 20000  # a guard: no world's map needs nearly this many
@@ -62,8 +65,6 @@ class Found:
 
 
 def routes_by_id(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
-    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
-
     found: dict[str, dict[str, Any]] = {}
     for route in _l(_d(_sections.world_model_of(simulation)).get("routes")):
         row = _d(route)
@@ -76,7 +77,6 @@ def project(march: int, awake: int, *, camps: bool) -> tuple[int, int]:
     """(elapsed minutes, awake minutes after) for ``march`` minutes of road from ``awake``, by the walk's rule
     (``travel.walk``): stops of at most four hours, a camp of a night once awake sixteen hours with more than four
     hours of road left. ``camps`` False (needs off): the road is only its time."""
-    from app.apps.rpg.rules.rest import NIGHT_MINUTES
     from app.apps.rpg.session.turn.travel import CAMP_AFTER, LAST_PUSH, STOP
 
     if not camps:
@@ -98,8 +98,6 @@ def edge_time(simulation: Mapping[str, Any], edge: TravelEdge, minute: int, mean
               routes: Mapping[str, Mapping[str, Any]], events: str = "known") -> tuple[int, Any]:
     """An edge's minutes by the one formula for ``means`` at ``minute``, memoised. A plan reckons with the roads the
     hero knows to be slow (``events``, living-nature.md 4.3)."""
-    from app.apps.rpg.rules.ways import WALKABLE, edge_minutes
-
     means = means.at(edge)
     way = next((way for way in (*WALKABLE, *edge.ways) if way in edge.ways and way in means.ways), edge.ways[0])
     pace = means.pace_on(way)  # the means' pace on that way (a track's already in it, ``ways.track_pace``)

@@ -18,6 +18,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Proposal
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
+from app.apps.rpg.rules.places.telling import place_read
+from app.apps.rpg.rules.population import is_light
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -47,7 +49,6 @@ def deepen(session_id: str, document: Mapping[str, Any], npc_id: str, *, revisio
     """Ask the game master to make a light person full, and store the answer as a proposal for the next turn."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
     from app.apps.rpg.foundation.persistence.rpg_proposal_repository import record_proposals
-    from app.apps.rpg.rules.population import is_light
 
     simulation = _d(_sections.simulation_state_of(document))
     if not is_light(simulation, npc_id):
@@ -58,7 +59,6 @@ def deepen(session_id: str, document: Mapping[str, Any], npc_id: str, *, revisio
     world = _d(_sections.world_model_of(simulation))
     person = _d(_d(world.get("npcs")).get(npc_id))
     place_id = _s(person.get("location_id"))
-    from app.apps.rpg.rules.places.telling import place_read
 
     place = place_read(simulation, place_id, _d(world.get("locations")).get(place_id))
     context = {"PERSON": {key: person.get(key) for key in ("name", "role", "description", "household")},

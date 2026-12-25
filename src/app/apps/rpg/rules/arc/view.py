@@ -29,6 +29,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.foundation.state import arc_book as _threads
+from app.apps.rpg.rules.arc.choices import offered
 
 _SHOWN_PARTS = ("premise", "question")
 
@@ -77,8 +78,6 @@ def _player_record(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> lis
 
 def card(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
     """A revealed thread's card under Stories (section 4)."""
-    from app.apps.rpg.rules.arc.choices import offered
-
     throughline, known = _d(row.get("throughline")), _threads.revealed(row)
     status = _s(row.get("status"))
     shown: dict[str, Any] = {
@@ -110,8 +109,6 @@ def _offer(row: Mapping[str, Any]) -> dict[str, Any]:
 def _waiting(row: Mapping[str, Any]) -> dict[str, Any]:
     """A hidden thread that offers a choice (Retry and Let it go, or a sequel's Begin and Decline): only that a story
     waits on the game master, and nothing more of it (section 3)."""
-    from app.apps.rpg.rules.arc.choices import offered
-
     return {"id": _s(row.get("id")), "main": row.get("main") is True, "status": "waiting", "waiting": True,
             "title": "", "record": [], "choices": offered(row), **_offer(row)}
 
@@ -119,8 +116,6 @@ def _waiting(row: Mapping[str, Any]) -> dict[str, Any]:
 def stories_view(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The player's Stories: each revealed thread's card, the main thread first, and a bare "a story waits" for a
     hidden thread that offers a choice, so no choice is out of the player's reach; no candidate."""
-    from app.apps.rpg.rules.arc.choices import offered
-
     rows = sorted(_threads.threads(simulation), key=lambda row: row.get("main") is not True)
     return [card(simulation, row) if _threads.is_shown(row) else _waiting(row)
             for row in rows if _threads.is_shown(row) or offered(row)]

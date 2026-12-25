@@ -9,8 +9,12 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import intrigue_book as B
 from app.apps.rpg.foundation.state.changes import GuiseDropped, GuiseLooked, GuiseMade, StateChange
+from app.apps.rpg.rules.crime.law import law_at, today, world_of
+from app.apps.rpg.rules.crime.notice import named
+from app.apps.rpg.rules.crime.reach import here_now
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.looks import Looked, written
+from app.apps.rpg.rules.routines import present_now
 
 ASKS = "\"Take that off your face. I'll see who I'm talking to.\""
 
@@ -21,11 +25,6 @@ def covered(simulation: Mapping[str, Any]) -> bool:
 
 def asked(simulation: Mapping[str, Any], applied: Iterable[StateChange]) -> tuple[list[StateChange], list[str]]:
     """The turn's step: the guards on duty where the hero stands now, who can see them."""
-    from app.apps.rpg.rules.crime.law import law_at, today, world_of
-    from app.apps.rpg.rules.crime.notice import named
-    from app.apps.rpg.rules.crime.reach import here_now
-    from app.apps.rpg.rules.routines import present_now
-
     worn, part = S.worn(simulation), S.part_of(simulation)
     if not worn or _d(part.get("hidden")).get("place_id") or _d(_sections.combat_state_of(simulation)).get("active") is True:
         return [], []
@@ -60,10 +59,6 @@ def asked(simulation: Mapping[str, Any], applied: Iterable[StateChange]) -> tupl
 
 def waiting(simulation: Mapping[str, Any]) -> bool:
     """Whether a guard here has asked the hero today to show their face, and still waits for it."""
-    from app.apps.rpg.rules.crime.law import law_at, today
-    from app.apps.rpg.rules.crime.reach import here_now
-    from app.apps.rpg.rules.routines import present_now
-
     worn, law_id = S.worn(simulation), law_at(simulation)
     if not worn or not law_id or _d(S.part_of(simulation).get("hidden")).get("place_id"):
         return False

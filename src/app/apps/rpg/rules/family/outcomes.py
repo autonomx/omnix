@@ -20,10 +20,14 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.family_book import DEATH_CHANGES
 from app.apps.rpg.foundation.state.changes import (
-    ConflictResolved, ConflictTold, HoldingChanged, KinTied, KinUntied, MarriageAsked, RebandedTold, RomanceEnded,
-    RomanceStageChanged, StateChange,
+    ConflictResolved, ConflictTold, HoldingChanged, KinTied, KinUntied, MarriageAsked, RebandedTold,
+    RegardChanged, RomanceEnded, RomanceStageChanged, StateChange,
 )
 from app.apps.rpg.foundation.state.kin import conflicts
+from app.apps.rpg.rules.family.acts import end_marriage
+from app.apps.rpg.rules.family.home import home_lost, home_of
+from app.apps.rpg.rules.family.news import estates, heard_memories, news_of, word_passing
+from app.apps.rpg.rules.family.scenes import scenes
 
 
 def couple_tie(npc_id: str, day: int) -> dict[str, Any]:
@@ -42,7 +46,6 @@ def family_consequences(simulation: Mapping[str, Any], changes: Sequence[StateCh
     """The turn's family changes (``simulation`` as romance's step leaves it) and their lines: kin's word passed, the
     turn's news sent and the estates of the dead (both read before a death's ties end, which follow), landed news
     heard, then the ties romance's vows and endings make. ``whom``: whom each took the hero for (intrigue's reading)."""
-    from app.apps.rpg.rules.family.news import estates, heard_memories, news_of, word_passing
     from app.apps.rpg.rules.party.romance import stage_of
 
     passed = word_passing(simulation, changes)
@@ -84,7 +87,6 @@ def family_consequences(simulation: Mapping[str, Any], changes: Sequence[StateCh
     lost = _home_lost(simulation, changes, lines)
     made += lost
     made += in_laws(simulation, changes)
-    from app.apps.rpg.rules.family.scenes import scenes
 
     if not lost:  # a home lost this turn is no home to rest at (it would be set again from the turn's start)
         together, said = scenes(simulation, changes)  # home rests, family scenes, gifts (sections 7, 8)
@@ -125,8 +127,6 @@ IN_LAW_REASONS = frozenset({"in_law", "kin_word", "kin_killed", "kin_attacked", 
 def in_laws(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> list[StateChange]:
     """How the hero treats a spouse moves their kin (section 9, Q-391): a breach of the spouse's trust moves each
     in-law's by half, toward zero; a breaking deed against the spouse is their request to end the marriage."""
-    from app.apps.rpg.foundation.state.changes import RegardChanged
-
     spouse = K.current_partner(simulation, K.HERO)
     if not spouse or _s(K.partner_tie(simulation, K.HERO, spouse).get("state")) != "wed":
         return []
@@ -152,14 +152,11 @@ def _marriage_asked(simulation: Mapping[str, Any], change: RomanceEnded, tie: Ma
         if change.npc_id in _d(K.family_of(simulation).get("requests")):
             return []
         return [MarriageAsked(npc_id=change.npc_id, day=change.day, why=change.reason)]
-    from app.apps.rpg.rules.family.acts import end_marriage
 
     return list(end_marriage(simulation, change.npc_id, with_romance=False).changes)
 
 
 def _home_lost(simulation: Mapping[str, Any], changes: Sequence[StateChange], lines: list[str]) -> list[StateChange]:
-    from app.apps.rpg.rules.family.home import home_lost, home_of
-
     holding = _s(home_of(simulation).get("holding_id"))
     for change in changes:
         if (isinstance(change, HoldingChanged) and holding and change.holding_id == holding

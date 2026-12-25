@@ -35,10 +35,14 @@ from app.apps.rpg.foundation.state.changes import (
     TradeRemembered,
     YieldedSettled,
 )
+from app.apps.rpg.rules.crime.law import law_of_guard, world_of
 from app.apps.rpg.rules.intrigue import state as S
-from app.apps.rpg.rules.intrigue.reading import THE_HERO, Reading, Taken, in_look, read, went
+from app.apps.rpg.rules.intrigue.looks import _put_out
+from app.apps.rpg.rules.intrigue.reading import Reading, THE_HERO, Taken, heard, in_look, read, went
 from app.apps.rpg.foundation.state.reads import person_name as _name
 from app.apps.rpg.foundation.state.bond import held_back
+from app.apps.rpg.rules.intrigue.seen_as import knows_whom
+from app.apps.rpg.rules.people_memory import HERO, QUEST_DONE, memory_per_person, today
 
 SEEN_NOW, HEROS_OWN, QUESTS_END = "seen_now", "heros_own", "quests_end"
 DONE = "completed"
@@ -129,8 +133,6 @@ def dealt_with(simulation: Mapping[str, Any], npc_id: str, look: str, name: str 
 
 def _found_out(simulation: Mapping[str, Any], npc_id: str, whom: Taken, *, quiet: bool) -> MemoryNoted:
     """What they remember, once, of having learnt who it was; kept to themself, it is marked as they knew it."""
-    from app.apps.rpg.rules.people_memory import HERO, memory_per_person, today
-
     words = _words(simulation, whom)
     words = words if whom.name else re.sub(r"^an? ", "the ", words)
     return MemoryNoted(npc_id=npc_id, memory_id=f"memory:found_out:{npc_id}:{whom.look}"[:200], day=today(simulation),
@@ -155,7 +157,7 @@ def shown(simulation: Mapping[str, Any], npc_id: str, *, loss: int = 0) -> list[
     """What belongs to the moment they let the hero see that they know (section 7, "Showing it"): it is told on their
     looks, the open memory of finding out takes the place of the kept one, and what they kept back is written out.
     ``loss``: what finding out just now costs."""
-    from app.apps.rpg.rules.people_memory import memories_kept, today
+    from app.apps.rpg.rules.people_memory import memories_kept
 
     out: list[StateChange] = []
     looks = _unshown(simulation, npc_id)
@@ -179,7 +181,6 @@ def _learnt(simulation: Mapping[str, Any], change: GuiseLooked) -> list[StateCha
             simulation, change.npc_id) else []
     if not dealt_with(simulation, change.npc_id, change.look, change.name):
         return []
-    from app.apps.rpg.rules.intrigue.reading import heard
 
     taken = S.taken(simulation, change.npc_id)
     trust = int(taken.get("trust") or 0) if _s(taken.get("look")) == change.look else 0
@@ -225,8 +226,6 @@ def _mark(simulation: Mapping[str, Any], change: StateChange, reading: Reading) 
             return change
         return change.model_copy(update={"guise": {**whom.guise, "words": S.words(simulation, whom.look)}, "held": whom.knew})
     if isinstance(change, MemoryNoted):
-        from app.apps.rpg.rules.people_memory import HERO, QUEST_DONE
-
         settled = change.kind == "promised" and change.status in ("kept", "broken")  # as it was made
         if change.guise or settled or change.kind == "heard" or change.event == FOUND_OUT:
             return change
@@ -245,8 +244,6 @@ def _mark(simulation: Mapping[str, Any], change: StateChange, reading: Reading) 
     elif isinstance(change, AskMet):
         npc = _s(_d(_d(_sections.npc_asks_of(simulation)).get(change.ask_id)).get("npc_id"))
     elif isinstance(change, QuestOffered) and change.npc_id in reading.present:
-        from app.apps.rpg.rules.intrigue.seen_as import knows_whom
-
         npc = "" if knows_whom(simulation, change.npc_id) else change.npc_id
     look = went(simulation, npc) if npc and not change.look else {}
     return change.model_copy(update={"look": look}) if look else change
@@ -332,8 +329,6 @@ def _update(simulation: Mapping[str, Any], change: GuiseLooked | TakenFor, readi
 
 def _with_room(simulation: Mapping[str, Any], changes: list[StateChange]) -> list[StateChange]:
     """``changes`` with the rows put out that make room for a guise's new acquaintances (section 16)."""
-    from app.apps.rpg.rules.intrigue.looks import _put_out
-
     old = _d(S.part_of(simulation).get("taken"))
     new = {change.npc_id for change in changes if isinstance(change, RegardChanged) and change.guise and not change.held
            and change.npc_id not in old}
@@ -356,8 +351,6 @@ def names_heard(simulation: Mapping[str, Any]) -> list[StateChange]:
     """Whoever takes the hero for a look whose name is out where they live, or with the watch they serve: they learn
     that it was the hero (section 7, "Being found out"), and keep it until they meet. What it does to them is
     ``as_seen``'s."""
-    from app.apps.rpg.rules.crime.law import law_of_guard, world_of
-    from app.apps.rpg.rules.people_memory import today
     from app.apps.rpg.rules.word.reputation import person_settlement
 
     out: list[StateChange] = []

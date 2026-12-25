@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping
 
+from app.apps.rpg.rules.rolls import EDGES, shown
+
 # A check's band, and an attack's result, as the dice say them.
 RESULTS = frozenset({"strong", "success", "cost", "failure", "hit", "miss", "critical", ""})
 
@@ -34,8 +36,6 @@ def die(label: str, natural: int, *, bonus: int = 0, against: int | None = None,
     which edge the roll had and why, and the die not kept (edge-reactions-and-sustain.md, 2.3).
     ``notes``: what the hero's perks did to it, a line each; left out when none acted (perks-and-styles.md, 8).
     ``contested``: ``against`` is somebody else's throw (leisure.md, 2.1), so the offer doesn't say it."""
-    from app.apps.rpg.rules.rolls import EDGES, shown
-
     return {"label": label, "low": int(low), "high": int(high), "natural": int(natural), "bonus": int(bonus),
             "total": int(natural) + int(bonus), "against": None if against is None else int(against),
             "against_label": against_label if against is not None else "", "result": result if result in RESULTS else "",

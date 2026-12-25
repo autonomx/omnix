@@ -35,7 +35,23 @@ from app.apps.rpg.foundation.state.changes import (
     QuestStepCompleted,
     StateChange,
 )
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.brokers.floor import wage as worker_wage
+from app.apps.rpg.rules.combat.fighters import member_health, member_level
+from app.apps.rpg.rules.dialogue import asks
+from app.apps.rpg.rules.dialogue.disposition import Subject, check_difficulty, decide, favour_wanted, sells
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.health.effects import abed
+from app.apps.rpg.rules.intrigue import captives
+from app.apps.rpg.rules.intrigue.as_seen import show_first
+from app.apps.rpg.rules.intrigue.quests import takes_for_another
+from app.apps.rpg.rules.party.deeds import joined_bond, shielded
 from app.apps.rpg.rules.party.members import FRIEND
+from app.apps.rpg.rules.people_memory import (
+    ATTACKED, GIFT, QUEST_DONE, SAW_ATTACK, SAW_KILLING, THREATENED, memories_of, today,
+)
+from app.apps.rpg.rules.pricing import median_meal
+from app.apps.rpg.rules.quest.marks import open_ways, way_marks
 from app.apps.rpg.rules.settings import party_size as limit
 from app.apps.rpg.foundation.state.party_book import active_members, all_members, held_members, member, person
 from app.apps.rpg.rules.player.requests import RequestOutcome
@@ -66,8 +82,6 @@ REFUSALS = {  # why they won't, for the narrator and the line writer (they say i
 
 def recruit_subject() -> Any:
     """Joining the hero, as the disposition reads it."""
-    from app.apps.rpg.rules.dialogue.disposition import Subject
-
     return Subject(kind="recruit", subject=RECRUIT_SUBJECT, weight=RECRUIT_WEIGHT, about="joining your party")
 
 
@@ -80,8 +94,6 @@ def _name(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 def _routine_place(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, str]:
     """Where their day has them now, and doing what, by their routine alone (("", "") with none)."""
-    from app.apps.rpg.rules import routines
-
     world = _d(_sections.world_model_of(simulation))
     schedule = routines.days_of(simulation).get(npc_id) or []  # their day as it is now, a new job's included
     now = routines.step_index_at(schedule, routines.clock(simulation))
@@ -98,7 +110,6 @@ def home(simulation: Mapping[str, Any], npc_id: str) -> str:
 def ties(simulation: Mapping[str, Any], npc_id: str) -> int:
     """What keeps them in place (party.md, 1): a seller at their stall, a guard on duty, someone with a household they
     shield at this place."""
-    from app.apps.rpg.rules.dialogue.disposition import sells
     from app.apps.rpg.rules.dialogue.profiles import profile_of
 
     found = 1 if sells(simulation, npc_id) else 0
@@ -115,8 +126,6 @@ def ties(simulation: Mapping[str, Any], npc_id: str) -> int:
 
 def helped(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether the hero helped them: a gift they remember, or a quest done for them."""
-    from app.apps.rpg.rules.people_memory import GIFT, QUEST_DONE, memories_of
-
     return any(_s(row.get("event")) in {GIFT, QUEST_DONE} for row in memories_of(simulation, npc_id))
 
 
@@ -129,8 +138,6 @@ def recruit_points(simulation: Mapping[str, Any], npc_id: str) -> int:
 def _needed_here(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether the current step of one of the hero's running quests needs them where they are: a way through talking
     to them, in a guise or not, or giving to them. Giving a quest alone doesn't tie them: the hero who took it up can take them along."""
-    from app.apps.rpg.rules.quest.marks import open_ways
-
     return any(_s(condition.get("talk")) == npc_id
                or (bool(condition.get("give") or condition.get("guise")) and _s(condition.get("target")) == npc_id)
                for way in open_ways(simulation) for condition in way.conditions)
@@ -140,8 +147,6 @@ def _after_that(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """The hero attacked or threatened them, as they remember it; or attacked or finished someone they shield in
     their sight in the last 30 days (a member who left over it can be asked again after that: party.md, 6)."""
     from app.apps.rpg.rules.dialogue.profiles import profile_of
-    from app.apps.rpg.rules.party.deeds import shielded
-    from app.apps.rpg.rules.people_memory import ATTACKED, SAW_ATTACK, SAW_KILLING, THREATENED, memories_of, today
 
     shields = shields_of(simulation, npc_id, profile_of(simulation, npc_id).shields)
     now = today(simulation)
@@ -153,8 +158,6 @@ def _after_that(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 def refusal(simulation: Mapping[str, Any], npc_id: str) -> str:
     """The party's own refusal, before any willingness (party.md, 1), or "": the first that holds."""
-    from app.apps.rpg.rules.intrigue import captives
-
     if npc_id in captives.held(simulation):  # nobody walks out of a cell by joining (stealth-and-intrigue.md, 15)
         return "held"
     if _needed_here(simulation, npc_id):
@@ -180,9 +183,7 @@ def join_level(simulation: Mapping[str, Any]) -> int:
 def wage(simulation: Mapping[str, Any], npc_id: str) -> int:
     """A day's wage in copper: ``greed x (1 + level // 4)`` meals, at least one, at the world's meal price; a broker's
     worker's by their grade (guilds-and-fixers.md, 11)."""
-    from app.apps.rpg.rules.brokers.floor import wage as worker_wage
     from app.apps.rpg.rules.dialogue.profiles import profile_of
-    from app.apps.rpg.rules.pricing import median_meal
 
     meals = max(1, profile_of(simulation, npc_id).trait("greed") * (1 + join_level(simulation) // 4))
     return worker_wage(simulation, npc_id, meals * median_meal(_d(_sections.world_model_of(simulation))))
@@ -191,7 +192,6 @@ def wage(simulation: Mapping[str, Any], npc_id: str) -> int:
 def recruit_terms(simulation: Mapping[str, Any], npc_id: str, *, waives: bool = False) -> dict[str, Any]:
     """What they ask to join: the first day's wage, their favour item, or a persuade check aimed at the ask; never
     "buy first". ``waives``: a willing person's wage, which the check waives (at +2 difficulty for greed 5)."""
-    from app.apps.rpg.rules.dialogue.disposition import favour_wanted, check_difficulty
     from app.apps.rpg.rules.dialogue.profiles import profile_of
 
     profile = profile_of(simulation, npc_id)
@@ -213,10 +213,6 @@ def recruit_terms(simulation: Mapping[str, Any], npc_id: str, *, waives: bool = 
 def joined(simulation: Mapping[str, Any], npc_id: str, *, kind: str = "companion", pay: int = 0,
            joined_for: str = "") -> CompanionJoined:
     """The join of ``npc_id``, as a companion or as a hireling at ``pay`` a day."""
-    from app.apps.rpg.rules import routines
-
-    from app.apps.rpg.rules.combat.fighters import member_health, member_level
-
     found = person(simulation, npc_id)
     hired = kind == "hireling"
     level = member_level(int(_d(_sections.player_state_of(simulation)).get("level") or 1))
@@ -235,9 +231,6 @@ def _greedy(simulation: Mapping[str, Any], npc_id: str) -> bool:
 def bonded(simulation: Mapping[str, Any], change: CompanionJoined) -> list[StateChange]:
     """A join, and the once-only move it adds to their trust (party.md, 2): a story recruit's for a quest. Somebody
     the hero was leading out travels as one of the party from now on."""
-    from app.apps.rpg.rules.intrigue import captives
-    from app.apps.rpg.rules.party.deeds import joined_bond
-
     led = [CaptiveLed()] if captives.led(simulation) == change.npc_id else []
     return [change, *led, joined_bond(change.npc_id, change.name, kind=change.kind, story=bool(change.joined_for))]
 
@@ -258,9 +251,6 @@ def _comes(simulation: Mapping[str, Any], npc_id: str, *, met: Mapping[str, Any]
 
 def join(simulation: Mapping[str, Any], npc_id: str, *, revision: int = 0) -> RequestOutcome:
     """The hero asks ``npc_id`` to join (party.md, 1)."""
-    from app.apps.rpg.rules.dialogue import asks
-    from app.apps.rpg.rules.dialogue.disposition import decide
-
     name = _name(simulation, npc_id)
     present = set(_l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids")))
     row = member(simulation, npc_id)
@@ -323,8 +313,6 @@ def _refused(name: str, why: str) -> RequestOutcome:
 def _asking(simulation: Mapping[str, Any], name: str, row: Mapping[str, Any],
             made: list[StateChange]) -> RequestOutcome:
     """Their terms, said in the world's own money: what coin buys is a day of theirs, and the next is a wage too."""
-    from app.apps.rpg.rules.economy.trade import coins
-
     ways = _d(row.get("ways"))
     wage_said = f"{coins(int(ways.get('wage') or ways.get('coin') or 0), simulation)} a day"
     if ways.get("waives"):
@@ -344,7 +332,6 @@ def leave(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
         return RequestOutcome(lines=[f"{name} is not in your party."], refused=True, minutes=0)
     if npc_id in held_members(simulation):  # nobody leaves while held (stealth-and-intrigue.md, 15)
         return RequestOutcome(lines=[f"{name} is held."], refused=True, minutes=0)
-    from app.apps.rpg.rules.health.effects import abed
 
     if abed(simulation, npc_id):  # disease-and-medicine.md, section 8
         return RequestOutcome(lines=[f"{name} is gravely ill: you can't send them away like this. They could wait here, "
@@ -366,12 +353,6 @@ def recruits_met(simulation: Mapping[str, Any], applied: Sequence[StateChange],
     the favour item given to the person. Each is met, and its person comes if the party has room and nobody holds them
     (else the ask waits, met, for the next time the hero asks). One ask met once; by the order of the turn's changes. Nobody comes with
     somebody they take for a stranger: the ask stays open (stealth-and-intrigue.md, 7)."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.dialogue import asks
-    from app.apps.rpg.rules.intrigue import captives
-    from app.apps.rpg.rules.intrigue.as_seen import show_first
-    from app.apps.rpg.rules.intrigue.quests import takes_for_another
-
     now = routines.clock(simulation)
     found: list[tuple[str, str]] = []
     for change in applied:
@@ -412,9 +393,6 @@ def join_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChan
     """What the turn's quests mean for the party (``simulation`` as the turn leaves it): a step done through a way
     that ``joins`` someone brings them as a story recruit; a quest ended sends home its story recruits who aren't
     friends by now (``story_done``)."""
-    from app.apps.rpg.rules.intrigue import captives
-    from app.apps.rpg.rules.intrigue.as_seen import show_first
-
     changes: list[StateChange] = []
     lines: list[str] = []
     room = _room(simulation)
@@ -447,8 +425,6 @@ def join_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChan
 
 def _joins(simulation: Mapping[str, Any], change: QuestStepCompleted) -> str:
     """The person whom the way a step was done through ``joins`` to the party, or ""."""
-    from app.apps.rpg.rules.quest.marks import way_marks
-
     for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
         if _s(quest.get("quest_id") or quest.get("id")) != change.quest_id:
             continue

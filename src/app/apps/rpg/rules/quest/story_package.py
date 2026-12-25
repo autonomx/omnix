@@ -5,16 +5,27 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
+from itertools import product
 
 from app.apps.rpg.foundation.state.reads import campaign_key
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.foundation.state.changes import (
     FactEffectsAdded, GoalAdded, InventionAdded, KnowledgeAdded, LeadUsed, QuestAdded, SecretAdded, StateChange,
 )
-from app.apps.rpg.rules import later
+from app.apps.rpg.rules import inventions, later
 from app.apps.rpg.rules import story_moves as moves
+from app.apps.rpg.rules.budgets import budget
+from app.apps.rpg.rules.consequences import names_a_secret_here
+from app.apps.rpg.rules.dialogue.profiles import checked_profile
+from app.apps.rpg.rules.direction import allows, counted, needed_by
+from app.apps.rpg.rules.hero_knowledge import world_entries
+from app.apps.rpg.rules.inventions import known_names, texts_in
+from app.apps.rpg.rules.quest.marks import NEEDS, marks_problem, people_named
+from app.apps.rpg.rules.secrets import names_a_secret
+from app.apps.rpg.rules.whose_place import closed_providers
 from app.apps.rpg.rules.wording import to_the_player
 
 MINUTES_PER_DAY = 24 * 60
@@ -86,8 +97,6 @@ class Package:
 
     def __init__(self, document: Mapping[str, Any], quest_id: str, limits: Limits = STORY_LIMITS,
                  exempt_secret: str = "") -> None:
-        from app.apps.rpg.rules.hero_knowledge import world_entries
-
         self.limits = limits
         self.exempt_secret = exempt_secret  # an author's own world secret, the story's truth (Q-39)
         self.document = document
@@ -99,8 +108,6 @@ class Package:
         self.held = {str(fact): _d(row) for fact, row in _d(_sections.world_facts_of(self.simulation)).items()}
 
     def new_id(self, key: str, name: str, family: str) -> str:
-        from app.apps.rpg.rules.inventions import known_names
-
         if not key or not name or len(name) > 120:
             raise Refused(f"a new {family} needs a key and a name")
         entry_id = f"gm:{self.campaign}:{slug(name)}"
@@ -302,8 +309,6 @@ def _way_marks(package: Package, way: Mapping[str, Any], conditions: list[dict[s
     """A way's marks (real-people.md, 3), checked by the rule publication uses (``marks_problem``): what it needs of
     the one person it talks to, how much, whether it is arranged or someone of an earlier step sent the hero, its
     item's price, and whom it bears on."""
-    from app.apps.rpg.rules.quest.marks import NEEDS, marks_problem
-
     marks: dict[str, Any] = {}
     needs = _s(way.get("needs"))
     if needs:
@@ -371,7 +376,6 @@ def checked_stages(package: Package, rows: Sequence[Any], *, chapter: int, act: 
     ``told`` and ``sets``; more, ``any_of`` them, each so. ``act``: a story thread's act (main-story.md, 3)."""
     if not MIN_STAGES <= len(rows) <= MAX_STAGES:
         raise Refused(f"a chapter has {MIN_STAGES} to {MAX_STAGES} stages")
-    from app.apps.rpg.rules.quest.marks import people_named
 
     stages = []
     earlier: set[str] = set()  # who the ways of the stages before name: whom a way may say sent the hero
@@ -417,15 +421,10 @@ def checked_stages(package: Package, rows: Sequence[Any], *, chapter: int, act: 
 
 
 def texts_of(value: Any) -> list[str]:
-    from app.apps.rpg.rules.inventions import texts_in
-
     return [text for text in texts_in(value) if text]
 
 
 def refuse_secrets(package: Package, texts: Sequence[str], *, truth: str = "") -> None:
-    from app.apps.rpg.rules.consequences import names_a_secret_here
-    from app.apps.rpg.rules.secrets import names_a_secret
-
     for text in texts:
         if names_a_secret_here(package.simulation, text, except_secret=package.exempt_secret):
             raise Refused("it names a secret of the world's")
@@ -456,9 +455,6 @@ def _road_order(package: Package, rows: list[dict[str, Any]], ids: list[str]) ->
 def checked_entries(package: Package, raw: Mapping[str, Any]) -> list[InventionAdded]:
     """The package's new places, people, items and creatures, in that order, each checked as an invention is
     (``rules/inventions.py``) against the campaign with the package's earlier entries in it."""
-    from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
-    from app.apps.rpg.rules import inventions
-
     allowed = package.limits
     limits = {"places": allowed.places, "people": allowed.people, "items": allowed.items, "creatures": allowed.creatures}
     rows = {family: [_d(row) for row in _l(raw.get(family))] for family in limits}
@@ -517,7 +513,6 @@ def _new_profile(package: Package, simulation: Mapping[str, Any], name: str, raw
     """A new person's profile (real-people.md, 1), checked as an author's is; a stamped package's person without one
     that stands is refused, an older package's is played at 3."""
     from app.apps.rpg.rules.contracts import secrets_held
-    from app.apps.rpg.rules.dialogue.profiles import checked_profile
 
     world = _d(_sections.world_model_of(simulation))
     raw = _d(raw)
@@ -570,8 +565,6 @@ def _shielded(package: Package, value: Any) -> str:
 
 
 def checked_knowledge(package: Package, rows: Sequence[Any], truth: str) -> dict[str, list[dict[str, Any]]]:
-    from app.apps.rpg.rules.budgets import budget
-
     if len(rows) > package.limits.knowledge:
         raise Refused(f"at most {package.limits.knowledge} things people know")
     level = max(1, int(_d(_sections.player_state_of(package.simulation)).get("level") or 1))
@@ -668,7 +661,6 @@ def act_effect(package: Package, effect: Mapping[str, Any]) -> dict[str, Any] | 
         days = row.get("days")
         if days is not None and not (isinstance(days, int) and 1 <= days <= 90):
             raise Refused("a free offer lasts 1 to 90 days")
-        from app.apps.rpg.rules.whose_place import closed_providers
 
         if _s(row.get("provider")) in closed_providers(package.simulation):
             raise Refused(f"{_s(row.get('provider'))!r} gives nothing: their place is shut or a ruin")
@@ -757,8 +749,6 @@ def endings_reachable(quest_id: str, stages: Sequence[Mapping[str, Any]], opposi
     each story fact its ``when`` reads is set to that value by a way or an opposition beat, and no two of them only by
     different ways of one stage, of which the hero takes one. The engine's own facts (revealed, ending) are set in
     play; a world's fact is the world's to change."""
-    from itertools import product
-
     origins: dict[tuple[str, Any], set[tuple[int, int] | None]] = {}
     for index, stage in enumerate(stages):
         for number, way in enumerate([stage] if "all_of" in stage else map(_d, _l(stage.get("any_of")))):
@@ -787,8 +777,6 @@ def endings_reachable(quest_id: str, stages: Sequence[Mapping[str, Any]], opposi
 
 def _reward(simulation: Mapping[str, Any], raw: Any) -> dict[str, Any]:
     """What a story pays, within the hero's level's budget."""
-    from app.apps.rpg.rules.budgets import budget
-
     level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
     reward, rewards = _d(raw), budget(simulation, level).quest_reward
     xp, copper = int(reward.get("xp") or 0), int(reward.get("copper") or reward.get("coin") or 0)
@@ -806,7 +794,6 @@ def _lead_quest_id(document: Mapping[str, Any], lead_id: str) -> str:
 
 def _check_package(document: Mapping[str, Any], lead_id: str, lead: Mapping[str, Any],
                    raw: Mapping[str, Any]) -> list[StateChange]:
-    from app.apps.rpg.rules.direction import allows, counted, needed_by
     from app.apps.rpg.rules.routines import clock
 
     simulation = _d(_sections.simulation_state_of(document))

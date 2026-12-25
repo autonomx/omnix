@@ -11,6 +11,8 @@ from collections.abc import Iterable, Mapping
 from typing import Any, Literal, get_args
 
 from app.apps.rpg.foundation.safe_values import safe_list as _l, safe_str as _s
+from app.apps.rpg.rules.budgets import MAX_LEVEL
+from app.apps.rpg.rules.creature_kinds import DEFAULT_KIND, KIND_TABLE
 
 Rank = Literal["young", "normal", "elder", "alpha", "champion", "boss"]
 RANKS: tuple[str, ...] = get_args(Rank)
@@ -64,8 +66,6 @@ def rank_of(row: Mapping[str, Any]) -> str:
 def rank_levels(rank: str, low: int, high: int) -> tuple[int, int]:
     """A rank's part of a creature's levels (section 8): young the lowest third, elder the upper half, alpha the top,
     a champion the top up to two above it (within the world's levels); the whole range when the part is empty."""
-    from app.apps.rpg.rules.budgets import MAX_LEVEL
-
     span = high - low + 1
     if rank == "young" and span // 3:
         return low, low + span // 3 - 1
@@ -133,8 +133,6 @@ def ranked(numbers: Mapping[str, Any], rank: str, affixes: Iterable[str] = ()) -
 
 def rank_name(name: str, rank: str, kind: str) -> str:
     """A rank shown in a creature's name with its kind's rank words (Q-189): Young Wolf, Elder Wolf, Alpha Wolf."""
-    from app.apps.rpg.rules.creature_kinds import DEFAULT_KIND, KIND_TABLE
-
     words = KIND_TABLE.get(kind, KIND_TABLE[DEFAULT_KIND])["ranks"]
     word = {"young": words[0], "elder": words[1], "alpha": words[2]}.get(rank, "")
     return f"{word} {name}" if word else name

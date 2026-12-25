@@ -12,10 +12,13 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, kinship as K
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleBegan, TroubleSettled
+from app.apps.rpg.foundation.state.undertakings_book import TROUBLES_OPEN
+from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.undertakings.kinds import talk as T
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.undertakings.troubles import troubles
 
 KIND = "search"
 ANSWERS = ("missing",)
@@ -41,9 +44,6 @@ def _act_of(simulation: Mapping[str, Any], missing: str) -> dict[str, Any]:
 
 def who_could_know(simulation: Mapping[str, Any], missing: str) -> list[str]:
     """Those who saw them taken, then the watch that holds them, living, never the one missing."""
-    from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.rules.crime import law as L
-
     act = _act_of(simulation, missing)
     seen = [_s(_d(row).get("npc_id")) for row in _l(act.get("seen"))]
     world = _d(_sections.world_model_of(simulation))
@@ -72,8 +72,6 @@ follows = T.follows
 
 
 def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: int) -> list[StateChange]:
-    from app.apps.rpg.foundation.state import kinship as K
-
     if T.failed(undertaking):
         return T.ended(undertaking, today, "failed", {"step": T.failed(undertaking)})
     if not T.done(undertaking):
@@ -97,10 +95,8 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
 def lost(simulation: Mapping[str, Any], day: int, pending: int = 0) -> list[StateChange]:
     """The day's ``missing`` troubles: close kin in another settlement of someone in the cells; and those settled
     because the one missing is free again or dead."""
-    from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.foundation.state.undertakings_book import TROUBLES_OPEN
     from app.apps.rpg.rules.crime.others import acts, held_now
-    from app.apps.rpg.rules.undertakings.troubles import open_of, troubles
+    from app.apps.rpg.rules.undertakings.troubles import open_of
     from app.apps.rpg.rules.word.reputation import person_settlement
 
     held = held_now(simulation, day)

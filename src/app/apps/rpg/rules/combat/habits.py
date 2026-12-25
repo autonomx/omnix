@@ -12,6 +12,8 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat import distance
+from app.apps.rpg.rules.combat.tactics import guards_by_calling
+from app.apps.rpg.rules.creature_kinds import archetype_of
 
 HABITS = ("press", "surround", "hold", "keep_away")
 BY_ARCHETYPE = {"brute": "press", "striker": "press", "skirmisher": "surround", "swarm": "surround", "guardian": "hold",
@@ -28,8 +30,6 @@ def moves_of(row: Mapping[str, Any]) -> str:
 def of_creature(definition: Mapping[str, Any]) -> dict[str, Any]:
     """A creature's habit as it is made, and where it comes from: its author's word, else its archetype's; and its size,
     its reach and its pace (section 9), as its author gave them."""
-    from app.apps.rpg.rules.creature_kinds import archetype_of
-
     own, archetype = _s(definition.get("moves")), archetype_of(definition)
     body = {key: definition[key] for key in ("size", "reach", "pace") if definition.get(key)}
     if own in HABITS:
@@ -40,8 +40,6 @@ def of_creature(definition: Mapping[str, Any]) -> dict[str, Any]:
 def of_person(person: Mapping[str, Any], *, foe: bool) -> dict[str, str]:
     """A person's: their author's word; else one who shoots keeps away, and of the foes one whose calling is to guard
     holds."""
-    from app.apps.rpg.rules.combat.tactics import guards_by_calling
-
     own = _s(person.get("moves"))
     if own in HABITS:
         return {"moves": own, "moves_from": _AUTHOR}

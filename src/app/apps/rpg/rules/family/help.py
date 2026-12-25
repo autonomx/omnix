@@ -15,9 +15,13 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, coin_book
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import HelpGiven, MarketGoodsMoved, StateChange
+from app.apps.rpg.rules import economy_figures as F, routines, survival
+from app.apps.rpg.rules.acquaintance import settlement_of
+from app.apps.rpg.rules.economy import market_trade, quotes
+from app.apps.rpg.rules.intrigue.gate import fooled
 from app.apps.rpg.rules.player.requests import RequestOutcome
 from app.apps.rpg.rules.rest_hours import DARK_MINUTE, LIGHT_MINUTE
 from app.apps.rpg.foundation.state.reads import clock as _now
@@ -25,6 +29,8 @@ from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.place_condition import out_of_use, place_name
 from app.apps.rpg.foundation.state.settlements import settlement_here
 from app.apps.rpg.foundation.state.bond import own_trust as trust_of
+from app.apps.rpg.rules.routines import hero_location, present_now
+from app.apps.rpg.rules.whose_place import building
 
 FRIEND = 75  # trust, the game's own measure of a friend
 MEAL_KCAL = 2500  # a travel ration's worth, a day's food in town
@@ -49,8 +55,6 @@ def night_of(minute: int) -> int:
 def close_to(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether somebody is close enough to the hero to help, and not against them. One who takes the hero for somebody else
     has nobody of theirs in front of them (stealth-and-intrigue.md, 7)."""
-    from app.apps.rpg.rules.intrigue.gate import fooled
-
     if npc_id not in K.people(simulation) or not K.alive(simulation, npc_id) or K.is_minor(simulation, npc_id) \
             or fooled(simulation, npc_id):
         return False
@@ -60,17 +64,12 @@ def close_to(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 def lives_here(simulation: Mapping[str, Any], npc_id: str) -> str:
     """The settlement the hero stands in when it is the giver's own, else ""."""
-    from app.apps.rpg.rules.acquaintance import settlement_of
-
     here = settlement_here(simulation)
     return here if here and here == settlement_of(simulation, npc_id) else ""
 
 
 def _sleeping(simulation: Mapping[str, Any]) -> dict[str, str]:
     """The building each person's day has them asleep in."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.whose_place import building
-
     world, found = _world(simulation), dict[str, str]()
     for npc_id, day in routines.days_of(simulation).items():
         for step in day or ():
@@ -130,10 +129,6 @@ def home_of(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 def _food(simulation: Mapping[str, Any], settlement: str) -> tuple[MarketGoodsMoved | None, str]:
     """The meal's food bought by the settlement's households from who holds it here, or why it can't be."""
-    from app.apps.rpg.foundation.state import coin_book
-    from app.apps.rpg.rules import economy_figures as F
-    from app.apps.rpg.rules.economy import market_trade, quotes
-
     if not market_trade.active(simulation):
         return None, ""  # a campaign that keeps no economy: nothing to pay or to draw from
     model, work = market_trade.model_of(simulation), dict(market_trade.book_of(simulation))
@@ -167,7 +162,7 @@ def _no(line: str) -> RequestOutcome:
 def _unwilling(simulation: Mapping[str, Any], npc_id: str) -> str:
     """Why a person gives the hero nothing at all, or ""."""
     from app.apps.rpg.rules.crime.notice import asleep
-    from app.apps.rpg.rules.routines import companions, present_now
+    from app.apps.rpg.rules.routines import companions
 
     name = name_of(simulation, npc_id)
     if npc_id not in present_now(simulation)[1] and npc_id not in companions(simulation):
@@ -196,8 +191,6 @@ def meal_refused(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 def meal(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     """A day's plain food, eaten there and never carried off."""
-    from app.apps.rpg.rules import survival
-
     if why := meal_refused(simulation, npc_id):
         return _no(why)
     if int(survival.body_of(simulation)["hunger"]) <= 0:
@@ -240,7 +233,7 @@ def bed_here(simulation: Mapping[str, Any]) -> tuple[dict[str, Any], HelpGiven |
     """The bed somebody close to the hero gives them in the home they stand in, now that they lie down for the night, as
     ``rules/rest.py`` has a room, and what records it; ``({}, None)`` where there is none. Whoever gives it is there,
     asleep or not."""
-    from app.apps.rpg.rules.routines import hero_location, whereabouts
+    from app.apps.rpg.rules.routines import whereabouts
 
     now, here = _now(simulation), hero_location(simulation)
     if not here or not dark(now):

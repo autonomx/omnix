@@ -23,13 +23,21 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, coin_book
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.foundation.state.changes import (
     CareChanged, CarerPaid, CarerRemoved, ChildBorn, ClosenessChanged, HomeLost, HouseholdOwed, MarriageAsked,
     MarriageEnded, MilestoneReached, PersonProfiled, PurseChanged, RegardChanged, StateChange, StrainCounted,
 )
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules.belief.cultures import family_custom
+from app.apps.rpg.rules.dialogue.profiles import PLAIN, TRAITS
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.economy.property import HELD, day_wage
+from app.apps.rpg.rules.family.matches import ended
+from app.apps.rpg.rules.family.scenes import children_at_home
+from app.apps.rpg.rules.party.romance import PAST, ending
 from app.apps.rpg.rules.wording import sentence
 from app.apps.rpg.foundation.state.reads import hero_location as _hero_at
 from app.apps.rpg.foundation.state.reads import seed_of as _seed
@@ -109,7 +117,7 @@ def _born_home(simulation: Mapping[str, Any], row: Mapping[str, Any], other: str
 def child_profile(simulation: Mapping[str, Any], child: str, parents: Sequence[str], day: int) -> dict[str, Any]:
     """A born child's temper and interests (section 8): each trait the parents' mean, moved a step by a seeded roll
     (``family:temper``), from the profiles' closed lists; an interest or two of the parents'. Never romance."""
-    from app.apps.rpg.rules.dialogue.profiles import PLAIN, TRAITS, profile_of
+    from app.apps.rpg.rules.dialogue.profiles import profile_of
 
     rng = rng_for(_seed(simulation), day, "family:temper", stable_sub_index(child))
     profiles = [profile_of(simulation, parent) for parent in parents if parent != K.HERO]
@@ -278,9 +286,6 @@ def _residents(simulation: Mapping[str, Any]) -> tuple[int, int]:
 
 def household_day(simulation: Mapping[str, Any], day: int) -> tuple[list[StateChange], list[str]]:
     """The household's week, on the world's week day: paid where the purse holds it, else owed (section 7)."""
-    from app.apps.rpg.foundation.state import coin_book
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.economy.property import day_wage
     from app.apps.rpg.rules.economy.trade import purse
 
     home = home_of(simulation)
@@ -313,8 +318,6 @@ ABSENCE_FLOOR = 50  # closeness below this falls a point a week while the hero i
 def wages_day(simulation: Mapping[str, Any], day: int) -> tuple[list[StateChange], list[str]]:
     """Each paid carer's week, on the world's week day, from the purse; a carer unpaid 14 days running quits, and
     only that carer (section 8). A named carer who died leaves the set."""
-    from app.apps.rpg.foundation.state import coin_book
-    from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.economy.trade import purse
 
     carers = _d(K.family_of(simulation).get("carers"))
@@ -386,8 +389,6 @@ def strain_day(simulation: Mapping[str, Any], day: int) -> tuple[list[StateChang
 
 def absence_day(simulation: Mapping[str, Any], day: int) -> tuple[list[StateChange], list[str]]:
     """The hero away more than a season: each child at home below 50 closeness a point further away, once a week."""
-    from app.apps.rpg.rules.family.scenes import children_at_home
-
     last = home_of(simulation).get("last_home_day")
     if not isinstance(last, int):
         return [], []
@@ -411,17 +412,14 @@ def requests_day(simulation: Mapping[str, Any], day: int) -> tuple[list[StateCha
         tie = K.partner_tie(simulation, K.HERO, npc_id)
         if tie.get("state") != "wed" or int(_d(row).get("day") or 0) >= day:
             continue
-        from app.apps.rpg.rules.belief.cultures import family_custom
 
         separated = family_custom(simulation, K.HERO, "marriages_end") is False
         made.append(MarriageEnded(tie_id=_s(tie.get("id")), day=day, by="them", separated=separated))
         if not separated:
-            from app.apps.rpg.rules.family.matches import ended
-
             made += ended(simulation, tie)
         lines.append(f"{_name(simulation, npc_id)} has ended your marriage." if not separated else
                      f"{_name(simulation, npc_id)} has left you: separated, still married by their custom.")
-        from app.apps.rpg.rules.party.romance import PAST, ending, stage_of
+        from app.apps.rpg.rules.party.romance import stage_of
 
         if stage_of(simulation, npc_id) in PAST:  # the romance ends with it, as the hero's own ending does
             over, said = ending(simulation, npc_id, by="them", reason="marriage_ended")
@@ -469,7 +467,7 @@ def home_lost(simulation: Mapping[str, Any], day: int, why: str) -> tuple[list[S
 
 def home_ended(simulation: Mapping[str, Any]) -> str:
     """Why the home's holding has ended, by property's own record ("" while it holds)."""
-    from app.apps.rpg.rules.economy.property import HELD, holdings
+    from app.apps.rpg.rules.economy.property import holdings
 
     home = home_of(simulation)
     holding = _s(home.get("holding_id"))
@@ -482,8 +480,6 @@ def home_ended(simulation: Mapping[str, Any]) -> str:
 def home_day(simulation: Mapping[str, Any], day: int) -> tuple[list[StateChange], list[str]]:
     """The household's part of family's day rule, in order: births, then care, milestones, requests and the
     week's expenses; a home whose holding ended is lost first."""
-    from app.apps.rpg.foundation.state.reducer import reduce
-
     made: list[StateChange] = []
     lines: list[str] = []
     why = home_ended(simulation)

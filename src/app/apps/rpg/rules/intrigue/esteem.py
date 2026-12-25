@@ -8,6 +8,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import intrigue_book as B
+from app.apps.rpg.rules.consequences import standing_with
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.seen_as import Seen, THE_HERO, coat_known, disguised, seen_as
 from app.apps.rpg.foundation.state.bond import own_trust, shown_trust
@@ -33,7 +34,6 @@ def trust_met(simulation: Mapping[str, Any], npc_id: str) -> int:
 def standing_met(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, int] | None:
     """The group a person answers for and its standing with whoever they take the hero for: a stranger's, or one of
     their own's in dress that passes for it."""
-    from app.apps.rpg.rules.consequences import standing_with
     from app.apps.rpg.rules.intrigue.guise import passes_for
 
     group = standing_with(simulation, npc_id)
@@ -64,7 +64,6 @@ def of_the_guise(whom: Seen, row: Mapping[str, Any]) -> bool:
 def shown_to_hero(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, list[dict[str, Any]]]:
     """How they take the hero and what they remember of them, for the browser (section 7): the same whatever a guise has
     done, and whether or not they have quietly seen through one."""
-    from app.apps.rpg.rules.consequences import standing_with
     from app.apps.rpg.rules.dialogue.plan import stance_of
     from app.apps.rpg.rules.people_memory import memories_shown
 

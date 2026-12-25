@@ -20,6 +20,8 @@ from app.apps.rpg.foundation.state.world_view import WorldView
 from app.apps.rpg.rules import permits
 from app.apps.rpg.rules.crime import forbidden, law as L
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.pricing import median_meal
+from app.apps.rpg.rules.rides import half_up
 
 OFFICES = "licence_offices"  # in the world model: a watch row's place -> the settlement whose office sells its licences
 NONE = "none"
@@ -54,8 +56,6 @@ def for_sale(simulation: Mapping[str, Any], settlement: str) -> list[dict[str, A
     sold = [place for place, sid in sorted(_d(_d(_sections.world_model_of(simulation)).get(OFFICES)).items()) if sid == settlement]
     if not sold:
         return []
-    from app.apps.rpg.rules.pricing import median_meal
-    from app.apps.rpg.rules.rides import half_up
 
     rows = {_s(row.get("location_id")): row for row in L.rows(world)}
     out = []

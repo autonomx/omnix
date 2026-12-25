@@ -13,14 +13,21 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, kinship as K
 from app.apps.rpg.foundation.state import aspirations_book as B
 from app.apps.rpg.foundation.state.changes import AspirationMoved, StateChange, UndertakingSettled
+from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.aspirations import kinds as A
 from app.apps.rpg.rules.aspirations import lessons as L
 from app.apps.rpg.rules.aspirations import nature as N
 from app.apps.rpg.rules.aspirations import trades as T
 from app.apps.rpg.rules.aspirations import turns
+from app.apps.rpg.rules.aspirations.wish_steps import stepped
+from app.apps.rpg.rules.economy import ventures
+from app.apps.rpg.rules.occupation import jobs_of
+from app.apps.rpg.rules.settings import ambitions
+from app.apps.rpg.rules.social import ties
+from app.apps.rpg.rules.undertakings.settled_life import settled_lives
 
 DAY = 1440
 WORKED_DAYS = 30
@@ -53,9 +60,6 @@ def lessons_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
 def _at_work(simulation: Mapping[str, Any], npc_id: str, day: int) -> bool:
     """Whether they were at their job for at least half its hours on the day that ended (two looks, one needed)."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.occupation import jobs_of
-
     row = _d(jobs_of(simulation).get(npc_id))
     start, end = (list(_l(row.get("hours"))) + [8, 17])[:2]
     if not row or int(end) <= int(start):
@@ -67,8 +71,6 @@ def _at_work(simulation: Mapping[str, Any], npc_id: str, day: int) -> bool:
 
 
 def reached(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], day: int) -> bool:
-    from app.apps.rpg.rules.economy import ventures
-
     wants, of = _s(row.get("wants")), _d(row.get("of"))
     if wants == "learn_trade":
         return T.able(simulation, npc_id, _s(of.get("trade")))
@@ -93,7 +95,6 @@ def _after(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], d
     if N.roll(simulation, "more", f"{npc_id}|{_s(row.get('id'))}", day).randrange(MORE_IN) != 0:
         return []
     settlement = N.settlement_of(simulation, npc_id)
-    from app.apps.rpg.rules.settings import ambitions
 
     if not ambitions(simulation) or not A.settlement_due(simulation, settlement, day):
         return []
@@ -115,10 +116,6 @@ def _after(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], d
 
 
 def lives_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
-    from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.rules.social import ties
-    from app.apps.rpg.rules.undertakings.settled_life import settled_lives
-
     settled = settled_lives(simulation)
     out: list[StateChange] = []
     for npc_id, row in rows(simulation).items():
@@ -167,7 +164,7 @@ def after_undertaking(simulation: Mapping[str, Any], undertaking: Mapping[str, A
                       day: int) -> list[StateChange]:
     """An undertaking for an aspiration settled: a failed way goes into ``tried``; peace made reaches it. That
     they were refused, or that it worked, is a step of the wish (life-stories-next.md, section 3)."""
-    from app.apps.rpg.rules.aspirations.wish_steps import refused, stepped
+    from app.apps.rpg.rules.aspirations.wish_steps import refused
 
     why = _d(undertaking.get("why"))
     aspiration = _s(why.get("aspiration"))

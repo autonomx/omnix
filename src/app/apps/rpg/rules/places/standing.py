@@ -19,7 +19,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, coin_book as _book, places_book as B
-from app.apps.rpg.rules import economy_figures as F
+from app.apps.rpg.rules import economy_figures as F, routines
 from app.apps.rpg.rules.economy import routes as _routes
 from app.apps.rpg.rules.economy import works as W
 from app.apps.rpg.rules.economy.markets import economy_of
@@ -79,8 +79,6 @@ def _same(simulation: Mapping[str, Any], settlement: str) -> set[str]:
 
 
 def _today(simulation: Mapping[str, Any], day: int | None) -> int:
-    from app.apps.rpg.rules import routines
-
     return routines.clock(simulation) // C.DAY if day is None else day
 
 

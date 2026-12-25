@@ -21,6 +21,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
+from app.apps.rpg.foundation.state.proposals import Folded
 from app.apps.rpg.foundation.state.reads import campaign_key
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
@@ -40,11 +41,17 @@ from app.apps.rpg.foundation.state.changes import (
     SecretAdded,
     StateChange,
 )
+from app.apps.rpg.rules.arc.clock import stalled
+from app.apps.rpg.rules.budgets import budget
+from app.apps.rpg.rules.consequences import fact_effects, moved_people
+from app.apps.rpg.rules.hero_knowledge import world_entries
 from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 from app.apps.rpg.foundation.state import arc_book as _threads
 from app.apps.rpg.rules import story_moves as moves
+from app.apps.rpg.rules.places.authored import section_of
 from app.apps.rpg.rules.quest import story as _story
 from app.apps.rpg.rules.quest import story_package as _package
+from app.apps.rpg.rules.routines import hero_location
 
 ACT_LIMITS = _story.Limits(creatures=0)  # an act invents no creature: it names one of the bestiary's (Q-87)
 NOTES_MOST = 3  # the loose ends an act leaves (section 2)
@@ -149,9 +156,6 @@ def effect_scope(simulation: Mapping[str, Any], effect: Mapping[str, Any], epic:
 def fact_scope(simulation: Mapping[str, Any], fact: str, value: Any, epic: set[str]) -> int:
     """A fact is judged by what reads it (section 2b): the highest scope among the fact effects, the world's and the
     packages', whose ``when`` it could satisfy; an epic fact is Epic."""
-    from app.apps.rpg.rules.consequences import fact_effects
-    from app.apps.rpg.rules.places.authored import section_of
-
     if fact in epic:
         return _threads.rank("epic")
     found = _threads.rank("personal")
@@ -200,8 +204,6 @@ def _cast(giver: str, keeper: str, entries: Sequence[InventionAdded], opposition
 def story_cast(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> tuple[list[str], list[str]]:
     """A story quest's cast and places, as its row and the world hold them (for weaving and growing, sections 5 and
     7): its giver, keeper, the people its ways read, its opposition, and the people it made."""
-    from app.apps.rpg.rules.hero_knowledge import world_entries
-
     quest_id = _s(quest.get("quest_id"))
     stages = [_d(step) for step in _l(quest.get("steps"))]
     people = [_s(quest.get("giver_id")), _s(quest.get("keeper_id"))]
@@ -245,8 +247,6 @@ def _changed_people(changes: Sequence[StateChange], effects: Sequence[Mapping[st
 # -- the routes (Q-122) -------------------------------------------------------------------------------------------
 
 def _whereabouts(simulation: Mapping[str, Any], entries: Sequence[InventionAdded]) -> dict[str, str]:
-    from app.apps.rpg.rules.consequences import moved_people
-
     world = _d(_sections.world_model_of(simulation))
     found = {str(npc_id): _s(_d(row).get("location_id")) for npc_id, row in _d(world.get("npcs")).items()}
     for routine in map(_d, _l(world.get("routines"))):
@@ -574,7 +574,6 @@ def _sender(simulation: Mapping[str, Any]) -> Callable[[str, Sequence[InventionA
     """Whether the hero can be sent to a place: one they know, or one in their region that is not kept from them (a
     hidden place until found, EV-10); a new place lies in the region its roads lead to."""
     from app.apps.rpg.rules.hero_knowledge import known_entries
-    from app.apps.rpg.rules.routines import hero_location
 
     locations = _d(_d(_sections.world_model_of(simulation)).get("locations"))
     here = _s(_d(locations.get(hero_location(simulation))).get("region_id"))
@@ -621,7 +620,6 @@ def check_act(document: Mapping[str, Any], row: Mapping[str, Any], raw: Mapping[
               revision: int, replaces: bool = False, throughline: Mapping[str, Any] | None = None) -> list[StateChange]:
     """An act of ``row``'s thread, checked all or nothing: the changes that fold it in, ``held`` until its giver is
     with the hero."""
-    from app.apps.rpg.rules.budgets import budget
     from app.apps.rpg.rules.consequences import group_members
     from app.apps.rpg.rules.routines import clock
 
@@ -820,8 +818,7 @@ def _wanted(row: Mapping[str, Any], job: str) -> dict[str, Any]:
 def fold_act(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A thread's next act (``gm_arc_act``): for the act the thread waits for, from this timeline (its revision is
     the one the thread asked at), checked all or nothing; a failed job's record stalls the thread (section 3)."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
-    from app.apps.rpg.rules.arc.clock import stalled
+    from app.apps.rpg.foundation.state.proposals import refused
 
     simulation = _d(_sections.simulation_state_of(document))
     row = _threads.thread(simulation, _s(payload.get("thread_id")))
@@ -877,8 +874,7 @@ def check_throughline(simulation: Mapping[str, Any], raw: Mapping[str, Any]) -> 
 def fold_start(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A premise's first call (``gm_arc_start``): the throughline and act 1, folded together (``ArcFormed``), for the
     forming thread that asked, from this timeline; a failed call stalls it as an act job's does (section 1)."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
-    from app.apps.rpg.rules.arc.clock import stalled
+    from app.apps.rpg.foundation.state.proposals import refused
 
     simulation = _d(_sections.simulation_state_of(document))
     row = _threads.thread(simulation, _s(payload.get("thread_id")))

@@ -30,10 +30,29 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.foundation.state.changes import (
-    ChallengerMet, EncounterAdvanced, EncounterEnded, EncounterOpened, HpChanged, PresenceChanged, QuestOffered,
-    RegardChanged, StateChange, TradeRemembered, TripEventResolved,
+    ChallengerMet, EncounterAdvanced, EncounterEnded, EncounterOpened, HpChanged, PresenceChanged, PurseChanged,
+    QuestOffered, RegardChanged, StateChange, TradeRemembered, TripEventResolved,
 )
-from app.apps.rpg.rules import routines
+from app.apps.rpg.rules import routines, weather
+from app.apps.rpg.rules.checks import DIFFICULTIES
+from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition, instantiate_campaign_creature
+from app.apps.rpg.rules.combat.fight import Command, Opening, open_fight
+from app.apps.rpg.rules.combat.fighters import ALLY, person_in_fight
+from app.apps.rpg.rules.economy.caravans import on_the_road, rescued
+from app.apps.rpg.rules.economy.carrying import worth
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.economy_figures import K, LOAD_WORTH_DOUBLES
+from app.apps.rpg.rules.fight_core import combat_seed
+from app.apps.rpg.rules.intrigue.captives import keeping
+from app.apps.rpg.rules.nature import situations
+from app.apps.rpg.rules.nature.animals import keeps_watch
+from app.apps.rpg.rules.player import progression
+from app.apps.rpg.rules.population import offer_row, price_for
+from app.apps.rpg.rules.powers.wards import camp_warded
+from app.apps.rpg.rules.pressures import dangerous
+from app.apps.rpg.rules.pricing import staple_price
+from app.apps.rpg.rules.ways import half_up
+from app.apps.rpg.rules.word.brought import traveller_tells
 from app.apps.rpg.rules.wording import whole_sentences
 from app.apps.rpg.foundation.state.reads import hero_level, people_of
 from .wayside_cards import (
@@ -75,8 +94,6 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] | Non
     An encounter the hero walked away from does not stand in the way: the turn ends it (``passed``) before this one
     opens. A flood or a wildfire brings its own first, at a settlement's edge too (living-nature.md, 4.5)."""
     from app.apps.rpg.rules.fight_core import deterministic_roll
-    from app.apps.rpg.rules.nature import situations
-    from app.apps.rpg.rules.pressures import dangerous
     from app.apps.rpg.rules.settings import amount
 
     here = routines.hero_location(simulation)
@@ -101,12 +118,9 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] | Non
     cards = [card for card in usable(simulation, region) if not (sheltered and _s(card.get("kind")) == "hostile")]
     if not cards:
         return None
-    from app.apps.rpg.rules.economy.carrying import worth
-    from app.apps.rpg.rules.economy_figures import K, LOAD_WORTH_DOUBLES
 
     roll = deterministic_roll(f"wayside|{here}|{turn_key}", 1, 100)
     edge, danger = 0, dangerous(simulation, region)
-    from app.apps.rpg.rules import weather
 
     sky = weather.here(simulation, here) if weather.scale(simulation) != "off" else None  # who is out (2.3)
     laden_k = K + min(K, worth(simulation) * K // LOAD_WORTH_DOUBLES)  # a loaded hero is a target (world-economy.md)
@@ -137,7 +151,6 @@ def _camp_chance(simulation: Mapping[str, Any]) -> tuple[dict[str, Any], int]:
     """The hostile band that could come at a camp here tonight and its chance in a hundred; ({}, 0) for none: only in
     the wild, with no encounter or fight here, at half the road's hostile chance by the ``camp_encounters`` setting
     (doubled in a dangerous region, as on the road)."""
-    from app.apps.rpg.rules.pressures import dangerous
     from app.apps.rpg.rules.settings import amount
 
     here = routines.hero_location(simulation)
@@ -150,7 +163,6 @@ def _camp_chance(simulation: Mapping[str, Any]) -> tuple[dict[str, Any], int]:
         return {}, 0
     chance = BASE_CHANCE["hostile"] * amount(simulation, "camp_encounters") // 100 // CAMP_SHARE
     chance *= DANGER_WEIGHT if dangerous(simulation, region) else 1
-    from app.apps.rpg.rules import weather
 
     if weather.scale(simulation) != "off":  # a storm keeps some bands in (weather-and-seasons.md, 2.3)
         chance = weather.wayside(simulation, weather.here(simulation, here), "hostile").of(chance)
@@ -162,8 +174,6 @@ def camp_due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] 
     of its chance; a ward worked on the camp halves that, never to nothing (powers.md, 10), and so does an animal that
     keeps watch, once for both (living-nature.md, 5.4)."""
     from app.apps.rpg.rules.fight_core import deterministic_roll
-    from app.apps.rpg.rules.nature.animals import keeps_watch
-    from app.apps.rpg.rules.powers.wards import camp_warded
 
     card, chance = _camp_chance(simulation)
     here = routines.hero_location(simulation)
@@ -175,7 +185,7 @@ def camp_due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] 
 def band_within(simulation: Mapping[str, Any], hours: int, *, turn_key: str) -> dict[str, Any] | None:
     """The hostile band that comes upon hours spent awake at work in the wild (powers.md, 10), or ``None``: a camp's own
     chance, by the hours' share of a night of eight."""
-    from app.apps.rpg.rules.fight_core import combat_seed, deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
 
     card, chance = _camp_chance(simulation)
     seed = combat_seed({}, "power:band", _s(_sections.rng_seed_of(simulation)), turn_key, routines.hero_location(simulation))
@@ -185,8 +195,6 @@ def band_within(simulation: Mapping[str, Any], hours: int, *, turn_key: str) -> 
 def toll_for(simulation: Mapping[str, Any]) -> int:
     """What a band asks to let the hero pass (Q-90): a fifth of their purse and of the trade goods' worth they carry,
     within two and forty of the world's meals."""
-    from app.apps.rpg.rules.economy.carrying import worth
-    from app.apps.rpg.rules.pricing import staple_price
     from app.apps.rpg.rules.economy.trade import purse
 
     meal = staple_price(_sections.world_model_of(simulation) or {}, "meal")
@@ -211,8 +219,6 @@ def _row(encounter_id: str, npc_id: str, person: Mapping[str, Any], here: str) -
 
 def _seller(simulation: Mapping[str, Any], npc_id: str, person: Mapping[str, Any], here: str) -> dict[str, Any]:
     """A travelling seller's stall where they stand, and their wares at the world's prices (never the model's)."""
-    from app.apps.rpg.rules.population import offer_row, price_for
-
     world = _d(_sections.world_model_of(simulation))
     offers = [offer_row(npc_id, _s(person.get("name")), here,
                         {"name": sale["name"], "kind": sale["kind"], "description": sale.get("description", ""),
@@ -232,10 +238,6 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
     a ready watch) starts with no foe beside it (combat.md, part 3). A traveller tells the hero the word of the
     settlement they come from: the one the journey heads for (``toward``), else the nearest (living-world.md,
     section 3, Q-448). The changes, what the narrator is told, and the fight's minutes."""
-    from app.apps.rpg.rules.combat.fight import Opening, open_fight
-    from app.apps.rpg.rules.combat.fighters import person_in_fight
-    from app.apps.rpg.rules.nature import situations
-
     here = routines.hero_location(simulation)
     card_id = _s(card.get("card_id"))
     encounter_id = f"{card_id}@{turn_key}"
@@ -290,7 +292,6 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
         met = open_fight(simulation, Opening(band=band, toll=toll, surprised=surprised, seen_first=seen_first), turn_key=turn_key)
         if met is not None and not met.refused:
             encounter["combat_id"] = _s(_d(_sections.combat_state_of(met.report)).get("encounter_id"))
-            from app.apps.rpg.rules.economy.trade import coins
 
             lines += [*([f"They want {coins(toll, simulation)} to let you pass."] if toll else []), *met.lines]
             changes, minutes = list(met.changes), met.minutes
@@ -300,8 +301,6 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
         *(situations.opened(simulation, card) if card.get("nature") else []),
         PresenceChanged(location_id=here, present_npc_ids=tuple(dict.fromkeys([*present, *encounter["strangers"]])))]
     if shape == "traveller" and persons:
-        from app.apps.rpg.rules.word.brought import traveller_tells
-
         heard, news = traveller_tells(simulation, place=here, toward=toward)
         opened += heard
         lines += [f"They bring word: {line}" for line in news]
@@ -311,8 +310,6 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
 def _caravan_side(simulation: Mapping[str, Any], sides: Sequence[Mapping[str, Any]], region: str) -> dict[str, Any]:
     """Others' fight of people against creatures, on a road a caravan of the world's economy travels today: the
     people are that caravan (world-economy.md, section 10), with its real load and destination. {} otherwise."""
-    from app.apps.rpg.rules.economy.caravans import on_the_road
-
     people = [index for index, side in enumerate(sides) if _l(side.get("strangers"))]
     if len(sides) != 2 or len(people) != 1 or not _s(sides[1 - people[0]].get("creature_id")):
         return {}
@@ -360,8 +357,6 @@ def act(simulation: Mapping[str, Any], choice: str, target_id: str = "", *, turn
 
 def _side_struck(simulation: Mapping[str, Any], sides: list[dict[str, Any]], target_id: str) -> int | None:
     """The side of others' fight ``target_id`` stands on: one of its people, or its creature."""
-    from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
-
     if not target_id:
         return None
     for index, side in enumerate(sides):
@@ -395,10 +390,6 @@ def _join(simulation: Mapping[str, Any], encounter: dict[str, Any], target_id: s
           against: bool = False) -> Acted:
     """Joining one side of others' fight (aimed at one of them, or ``against`` one of the other side's): the other
     side becomes the hero's foes, the side helped fights beside them."""
-    from app.apps.rpg.rules.combat.campaign_mechanics import instantiate_campaign_creature
-    from app.apps.rpg.rules.combat.fight import Command, Opening, open_fight
-    from app.apps.rpg.rules.combat.fighters import ALLY, person_in_fight
-
     if encounter.get("joined") is not None:
         return Acted([], ["You have joined that fight already."], refused=True)
     sides = [_d(side) for side in _l(encounter.get("sides"))]
@@ -440,8 +431,6 @@ def _join(simulation: Mapping[str, Any], encounter: dict[str, Any], target_id: s
 def _talkable(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """Others' fight under way where the hero stands, no side joined and no fight of the hero's, that words could
     end: both sides are people, or creatures that speak (enemies.md). {} otherwise."""
-    from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
-
     def speaks(side: Mapping[str, Any]) -> bool:
         return bool(_l(side.get("strangers"))) or _d(
             campaign_creature_definition(simulation, _s(side.get("creature_id")))).get("speaks") is True
@@ -502,9 +491,6 @@ def under_way(simulation: Mapping[str, Any]) -> list[str]:
 
 def _strength(simulation: Mapping[str, Any], side: Mapping[str, Any]) -> int:
     """A side's strength in a fight the hero stands aside from: its fighters' health times their blows."""
-    from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
-    from app.apps.rpg.rules.combat.fighters import person_in_fight
-
     if _l(side.get("strangers")):
         rows = [person_in_fight(npc_id, _d(people_of(simulation).get(npc_id))) for npc_id in _l(side.get("strangers"))]
     else:
@@ -536,9 +522,8 @@ def _try(simulation: Mapping[str, Any], encounter: dict[str, Any], *, turn_key: 
     """Trying what the situation asks: a check at a moderate difficulty; done, the one in trouble is helped (they
     think better of the hero, and remember it), and what a flood or a wildfire would have done is lessened; failed, a
     hazard hurts. One the hero has let run past its time ends untried."""
-    from app.apps.rpg.rules.checks import DIFFICULTIES, check
+    from app.apps.rpg.rules.checks import check
     from app.apps.rpg.rules.fight_core import deterministic_roll
-    from app.apps.rpg.rules.nature import situations
 
     if not situations.still(simulation, encounter):
         ended, said = end(simulation, encounter, "passed")
@@ -599,9 +584,6 @@ def open_holdup(simulation: Mapping[str, Any], line: Mapping[str, Any], trip: Ma
                 turn_key: str) -> tuple[list[StateChange], list[str]]:
     """A band stopping the line where the hero stands (its trip's hold-up): the band, and the line's guards made as
     people while it lasts; no fight yet, its toll asked. ([], []) when the region's deck has no band now."""
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.ways import half_up
-
     card = holdup_card(simulation, region_id)
     if card is None:
         return [], []
@@ -633,9 +615,8 @@ def open_holdup(simulation: Mapping[str, Any], line: Mapping[str, Any], trip: Ma
 def _holdup_aside(simulation: Mapping[str, Any], encounter: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
     """The guards against the band, the hero standing aside: the guards win at the line's guards share on a seeded
     roll; else the band takes its toll in coin, what the purse holds of it. Goods are never taken."""
-    from app.apps.rpg.foundation.state.changes import PurseChanged
     from app.apps.rpg.rules.fight_core import deterministic_roll
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     roll = deterministic_roll(f"passage|{_s(encounter.get('trip_id'))}|aside", 1, 1000)
     if roll <= int(encounter.get("line_guards") or 0):
@@ -649,10 +630,7 @@ def _holdup_aside(simulation: Mapping[str, Any], encounter: Mapping[str, Any]) -
 
 def _holdup(simulation: Mapping[str, Any], encounter: dict[str, Any], choice: str, *, turn_key: str) -> Acted:
     """The hero's choice at a hold-up: pay, stand aside (or go on: the same), or help the guards (strike the band)."""
-    from app.apps.rpg.foundation.state.changes import PurseChanged
-    from app.apps.rpg.rules.combat.fight import Command, Opening, open_fight
-    from app.apps.rpg.rules.combat.fighters import ALLY, person_in_fight
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     now = routines.clock(simulation)
     if choice == "pay":
@@ -706,8 +684,6 @@ def kept(simulation: Mapping[str, Any], encounter: Mapping[str, Any]) -> list[st
     """The strangers something notable passed between with the hero (Q-86): helped, traded with, spared, one who
     gave the hero a quest or was offered one by them, one who joined the party or holds one of it; the rest leave the
     world."""
-    from app.apps.rpg.rules.intrigue.captives import keeping
-
     strangers = [_s(npc) for npc in _l(encounter.get("strangers"))]
     notable = {*map(_s, _l(encounter.get("helped"))), *map(_s, _l(encounter.get("traded"))),
                *_spared(simulation, encounter), *routines.companions(simulation), *keeping(simulation)}
@@ -773,8 +749,6 @@ def settle(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tup
         return changes, lines
     if (fight_over and encounter.get("joined") is not None and _s(encounter.get("shape")) == "skirmish"
             and _s(combat.get("ended_reason")) == "enemy_side_defeated"):
-        from app.apps.rpg.rules.player import progression
-
         side = _d(_l(encounter.get("sides"))[int(encounter["joined"])])
         helped = [_s(npc) for npc in _l(side.get("strangers"))]
         changes += [RegardChanged(npc_id=npc_id, name=person_name(simulation, npc_id), delta=HELPED_REGARD, reason="helped")
@@ -788,8 +762,6 @@ def settle(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tup
         changes.append(EncounterAdvanced(encounter=encounter))
         caravan = _d(encounter.get("caravan"))
         if caravan and caravan.get("side") == int(encounter["joined"]):
-            from app.apps.rpg.rules.economy.caravans import rescued
-
             saved, said = rescued(simulation, _s(caravan.get("caravan_id")))
             changes += saved
             lines += said

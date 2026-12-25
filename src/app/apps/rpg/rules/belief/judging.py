@@ -15,10 +15,13 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import MemoryNoted, RegardChanged, StateChange, TabooBroken
 
+from app.apps.rpg.rules import routines
 from . import creeds as C
 from . import cultures as U
 from . import world as W
 from app.apps.rpg.foundation.state.party_book import person
+from app.apps.rpg.rules.party.deeds import deed_of, judged
+from app.apps.rpg.rules.people_memory import SAW_DEED, SAW_PROFANED
 
 COLUMNS = ("lax", "observant", "devout", "zealous")
 TABLE = {  # what was seen: a move by column (integers, no rounding)
@@ -69,8 +72,6 @@ def profaned_move(simulation: Mapping[str, Any], npc_id: str, change: TabooBroke
 
 def deed_move(simulation: Mapping[str, Any], npc_id: str, deed: str, *, strict: bool) -> int:
     """A deed as a witness's creed's tenets alone judge it (its sign), in their devotion's column."""
-    from app.apps.rpg.rules.party.deeds import judged
-
     creed_id, devotion = C.belief_of(simulation, npc_id)
     if not creed_id:
         return 0
@@ -82,9 +83,6 @@ def deed_move(simulation: Mapping[str, Any], npc_id: str, deed: str, *, strict: 
 
 def seen_moves(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, strict: bool) -> dict[str, int]:
     """Each witness's strongest move from the turn's ``profaned`` and ``saw_deed`` memories, by person."""
-    from app.apps.rpg.rules.party.deeds import deed_of
-    from app.apps.rpg.rules.people_memory import SAW_DEED, SAW_PROFANED
-
     acts = {change.act: change for change in changes if isinstance(change, TabooBroken)}
     moves: dict[str, list[int]] = {}
     for change in changes:
@@ -102,8 +100,6 @@ def seen_moves(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
 def judging(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> tuple[list[StateChange], list[str]]:
     """One ``RegardChanged`` (reason ``creed``) a witness not of the party a turn: the strongest move; none in Light
     or in a world with no creed and no culture."""
-    from app.apps.rpg.rules import routines
-
     if not W.any_belief(simulation) or not W.judging_on(simulation):
         return [], []
     party = set(routines.companions(simulation)) | set(routines.with_hero(simulation))

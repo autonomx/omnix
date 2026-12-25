@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 from typing import Any, Mapping
 from urllib.request import urlopen
 
+from app.apps.rpg.foundation.provider_access import provider_for
 from app.apps.rpg.genesis.forge.world_forge_default import ReferenceSafeWorldForgeGenerator
 from app.apps.rpg.genesis.forge.world_forge_deterministic import DeterministicWorldForgeGenerator
 from app.apps.rpg.genesis.forge.world_forge_generation import WorldForgeTopicGenerator
@@ -223,7 +224,6 @@ def build_world_forge_generator_from_settings(
         max_retries=0,
         lmstudio_schema_fallback=False,
     )
-    from app.apps.rpg.foundation.provider_access import provider_for
 
     provider = None
     try:

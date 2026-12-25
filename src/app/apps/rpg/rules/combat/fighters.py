@@ -8,12 +8,16 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules import rolls, routines
-from app.apps.rpg.rules.player import tree as growth_tree
+from app.apps.rpg.rules.interactions import gear, gear_items
+from app.apps.rpg.rules.interactions.gear_properties import combat_of, resists_of
+from app.apps.rpg.rules.player import progression, tree as growth_tree
 from app.apps.rpg.rules.fight_core import (
     participant,
 )
-from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats, worn_snapshots
-from app.apps.rpg.rules.survival import attribute_modifier, boost
+from app.apps.rpg.rules.interactions.equipment_runtime import (
+    item_equipment, project_equipment_stats, worn_pieces, worn_snapshots,
+)
+from app.apps.rpg.rules.survival import at_worst, attribute_modifier, boost
 from app.apps.rpg.rules.party.paths import hit_bonus
 
 from app.apps.rpg.rules.combat import distance, habits
@@ -98,8 +102,6 @@ def _calling_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, int]:
 def member_accuracy(simulation: Mapping[str, Any], npc_id: str) -> int:
     """What a companion is rolled to hit with, whatever they hold: their calling's, their levels' as the hero's
     (party.md, 5), their path's hit picks, less one with a need at its worst (party.md, 4)."""
-    from app.apps.rpg.rules.survival import at_worst
-
     row = member(simulation, npc_id) or {}
     levels = (max(1, int(row.get("level") or 1)) - 1) // MEMBER_HIT_EVERY
     return (_calling_of(simulation, npc_id)["accuracy_bonus"] + levels + hit_bonus(row)
@@ -109,8 +111,6 @@ def member_accuracy(simulation: Mapping[str, Any], npc_id: str) -> int:
 def common_blade(simulation: Mapping[str, Any], level: int) -> tuple[int, int]:
     """The least and the most a common blade of the hero's world rolls at a level: what a power with no weapon in it does
     a share of (powers.md, 4)."""
-    from app.apps.rpg.rules.interactions import gear, gear_items
-
     blade = gear.numbers("blade", level, gear.position("common"), gear_items.band_of(simulation))
     return int(blade["damage_min"]), int(blade["damage_max"])
 
@@ -139,10 +139,6 @@ def blow_price(simulation: Mapping[str, Any], actor_id: str = "player") -> int:
 def taking(simulation: Mapping[str, Any], actor_id: str) -> dict[str, Any]:
     """How one of the party stands to the kinds of harm (``rules/powers/harm``), as part of their row in a fight: halved
     by what they wear (professions.md, 5.3); the hero with augments a machine, to signal alone. {} for nothing."""
-    from app.apps.rpg.rules.player import progression
-    from app.apps.rpg.rules.interactions.equipment_runtime import worn_pieces
-    from app.apps.rpg.rules.interactions.gear_properties import resists_of
-
     halved = sorted({kind for piece in worn_pieces(simulation, actor_id) for kind in resists_of(_d(piece.get("bonuses")))})
     machine = actor_id == "player" and bool(progression.growth_of(hero_of(simulation))["augments"])
     harm = {**({"machine": True} if machine else {}), **({"resists": halved} if halved else {})}
@@ -159,8 +155,6 @@ def rearmed(simulation: Mapping[str, Any], combat: dict[str, Any]) -> None:
 
 def worn_armor(companion: Mapping[str, Any]) -> int:
     """The armour a member wears (party.md, 5), from their own things; reading it writes nothing."""
-    from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
-
     inventory = _d(companion.get("inventory"))
     held = {_s(_d(item).get("item_id")): _d(item) for item in _l(inventory.get("items"))}
     return sum(int(_d(item_equipment(held[_s(item_id)], max(1, int(companion.get("level") or 1)))
@@ -231,8 +225,6 @@ def _member_weapon(member: Mapping[str, Any]) -> dict[str, Any]:
 
 def member_shoots(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether a member of the party holds a weapon that shoots."""
-    from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
-
     weapon = _member_weapon(_d(member(simulation, npc_id)))
     tags = {*map(_s, _l(weapon.get("tags"))), *map(_s, _l(item_equipment(weapon).get("tags")))} if weapon else set()
     return "ranged" in tags or bool(set(_s(weapon.get("name")).casefold().split()) & {"bow", "crossbow", "sling"})
@@ -274,8 +266,6 @@ def hero_parts(simulation: Mapping[str, Any]) -> dict[str, list[tuple[str, int]]
     accuracy and what adds to the weapon's damage on each strike, and the defence, initiative and armour a fight
     starts with. A running boost is not among them: it counts while it runs (``survival.boost``). Parts that add
     nothing are left out."""
-    from app.apps.rpg.rules.interactions.gear_properties import combat_of
-
     pieces = [_d(piece) for piece in _l(project_equipment_stats(dict(simulation), actor_id="player").get("equipped_items"))]
 
     def worn(key: str) -> list[tuple[str, int]]:

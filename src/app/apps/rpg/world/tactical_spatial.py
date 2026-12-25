@@ -10,6 +10,11 @@ from typing import Any, Literal, Mapping
 
 from pydantic import Field
 
+from app.apps.rpg.rules import action_points as points
+from app.apps.rpg.rules.combat.distance import for_the_hero, gets_to, hero_weapon, in_the_fight, melee_reach
+from app.apps.rpg.rules.combat.hero_acts import shot_range
+from app.apps.rpg.rules.combat.offers import ammunition_view, blow_now
+from app.apps.rpg.rules.fight_core import living_enemy_ids
 from app.apps.rpg.world.map_actor_footprints import actor_footprint_cells
 from app.apps.rpg.world.map_effective_geometry import effective_is_walkable, effective_terrain_rule
 from app.apps.rpg.world.map_grid_contracts import GridActorPlacement, GridMapDefinition, GridPoint
@@ -17,7 +22,7 @@ from app.apps.rpg.world.map_grid_ground import DROP, WATER, ground_code
 from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot, FrozenRuntimeModel
 from app.apps.rpg.world.map_observer_runtime import has_line_of_sight
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.combat import distance
+from app.apps.rpg.rules.combat import distance, fight_perks, hero_turn, leftovers
 
 
 CoverLevel = Literal["none", "half", "full"]
@@ -74,8 +79,6 @@ def _people_names(simulation_state: Mapping[str, Any]) -> dict[str, str]:
 
 def _locked(participants: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The squares each prepared power will strike when its turn comes, whoever prepares it (powers.md, 7)."""
-    from app.apps.rpg.rules.combat.distance import in_the_fight
-
     return [{"actor_id": str(actor_id), "name": str(kept.get("name") or ""), "cells": [list(cell) for cell in kept["squares"]]}
             for actor_id, row in participants.items() if isinstance(row, Mapping) and in_the_fight(row)
             and isinstance(kept := row.get("preparing"), Mapping) and kept.get("squares")]
@@ -84,8 +87,6 @@ def _locked(participants: Mapping[str, Any]) -> list[dict[str, Any]]:
 def _ground(combat: Mapping[str, Any]) -> list[dict[str, Any]]:
     """What powers left lying in the fight (fight-tactics.md, 12): its squares, a barrier's health as a word, and the
     rounds it has left, the one under way among them."""
-    from app.apps.rpg.rules.combat import leftovers
-
     now = int(combat.get("round") or 1)
     return [{"id": str(row.get("id") or ""), "kind": str(row.get("kind") or ""), "name": str(row.get("name") or ""),
              "cells": [list(cell) for cell in leftovers.cells(row)], "health": leftovers.health_word(row) if row.get("health_max") else "",
@@ -95,13 +96,6 @@ def _ground(combat: Mapping[str, Any]) -> list[dict[str, Any]]:
 def grid_turn_summary(simulation_state: Mapping[str, Any], campaign_id: str, observer_actor_id: str) -> dict[str, Any]:
     """What the player's grid shows of the fight: whose turn it is, the hero's points left and what things cost, who can
     be struck; and, fight or not, the names of the people it may show (``actor_names``)."""
-    from app.apps.rpg.rules.combat import fight_perks, hero_turn
-    from app.apps.rpg.rules import action_points as points
-    from app.apps.rpg.rules.combat.distance import for_the_hero, gets_to, hero_weapon, melee_reach
-    from app.apps.rpg.rules.fight_core import living_enemy_ids
-    from app.apps.rpg.rules.combat.offers import ammunition_view, blow_now
-    from app.apps.rpg.rules.combat.hero_acts import shot_range
-
     combat = _sections.combat_state_of(simulation_state) if isinstance(_sections.combat_state_of(simulation_state), Mapping) else {}
     names = _people_names(simulation_state)
     if not combat or combat.get("active") is not True:

@@ -11,9 +11,17 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, kinship, word_book as S
 from app.apps.rpg.foundation.state import crafts_book as C
-from app.apps.rpg.rules.crafts import trades as T
+from app.apps.rpg.foundation.state.changes import (
+    HandsUsed, ItemAdded, ItemImproved, ItemRemoved, PatternLearned, PieceMade, TradeChanged, TradeRemembered,
+)
+from app.apps.rpg.rules.crafts import materials as M, trades as T
+from app.apps.rpg.rules.interactions import gear
+from app.apps.rpg.rules.interactions.gear_items import definition
+from app.apps.rpg.rules.intrigue.quests import takes_for_another
+from app.apps.rpg.rules.word import records
+from app.apps.rpg.rules.word.telling import telling
 
 EVENT = "craft:"  # a memory's event, with the trade after it
 
@@ -23,8 +31,6 @@ def _able(simulation: Mapping[str, Any], trade: str) -> bool:
 
 
 def _above_common(rarity: Any) -> bool:
-    from app.apps.rpg.rules.interactions import gear
-
     return _s(rarity) in gear.RARITIES[1:]
 
 
@@ -46,9 +52,6 @@ def remembers(simulation: Mapping[str, Any], npc_id: str, trade: str) -> bool:
 def told_here(simulation: Mapping[str, Any], trade: str) -> bool:
     """Whether the word that the hero made a master's piece of the trade has come to this settlement and names them."""
     from app.apps.rpg.rules.economy.market_trade import market_here
-    from app.apps.rpg.rules.word import records
-    from app.apps.rpg.foundation.state import word_book as S
-    from app.apps.rpg.rules.word.telling import telling
 
     here = market_here(simulation)
     if not here:
@@ -61,22 +64,16 @@ def told_here(simulation: Mapping[str, Any], trade: str) -> bool:
 
 def knows_craft(simulation: Mapping[str, Any], npc_id: str, trade: str) -> bool:
     """Whether somebody here knows that the hero is able in a trade: by a memory, or by word that has come here."""
-    from app.apps.rpg.rules.intrigue.quests import takes_for_another
-
     return remembers(simulation, npc_id, trade) or (
         told_here(simulation, trade) and not takes_for_another(simulation, npc_id))
 
 
 def _name(simulation: Mapping[str, Any], definition_id: str) -> str:
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     return _s(definition(simulation, definition_id).get("name")) or "piece"
 
 
 def _good(simulation: Mapping[str, Any], definition_id: str) -> str:
     """The trade of a piece above common that the hero has made before; ``""`` for any other."""
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     if definition_id not in _d(T.part(simulation).get(C.MADE)):
         return ""
     row = definition(simulation, definition_id)
@@ -85,9 +82,6 @@ def _good(simulation: Mapping[str, Any], definition_id: str) -> str:
 
 def _worked(simulation: Mapping[str, Any], changes: Sequence[Any]) -> list[tuple[str, str]]:
     """(the trade, what was seen) of the turn's work by the hero's own hands on a piece above common."""
-    from app.apps.rpg.foundation.state.changes import HandsUsed, ItemAdded, ItemImproved, PieceMade
-    from app.apps.rpg.rules.crafts import materials as M
-
     if not any(isinstance(change, HandsUsed) for change in changes):
         return []
     made = {change.definition_id for change in changes if isinstance(change, PieceMade)}
@@ -105,7 +99,6 @@ def _worked(simulation: Mapping[str, Any], changes: Sequence[Any]) -> list[tuple
 def _keeper(simulation: Mapping[str, Any], provider_id: str) -> str:
     """Who stands at a counter now and saw what was sold there: whoever runs a stall kept for a child, whom the keeper
     who moved away handed it to, else its own keeper."""
-    from app.apps.rpg.foundation.state import kinship
     from app.apps.rpg.rules.occupation import handed
 
     if (kept := kinship.kept_stall(simulation, provider_id)) is not None:
@@ -117,8 +110,6 @@ def _keeper(simulation: Mapping[str, Any], provider_id: str) -> str:
 def witnessed(simulation: Mapping[str, Any], changes: Sequence[Any], there: Sequence[str]) -> list[tuple[str, str, str]]:
     """(who, the trade, what they remember) of the turn's changes, for a hero who is able or better in the trade now;
     ``there``: who was there and awake. One who knows it already keeps the memory they have."""
-    from app.apps.rpg.foundation.state.changes import ItemRemoved, PatternLearned, TradeChanged, TradeRemembered
-
     if not any(_able(simulation, trade) for trade in T.held(simulation)):
         return []
     found: list[tuple[str, str, str]] = [(npc_id, trade, text) for trade, text in _worked(simulation, changes)

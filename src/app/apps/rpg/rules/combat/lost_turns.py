@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.rules.combat import afflictions
+from app.apps.rpg.rules.combat import afflictions, foe_powers
 from app.apps.rpg.rules.fight_conditions import actor_has_condition
 from app.apps.rpg.rules.fight_core import participant
 
@@ -29,7 +29,6 @@ def reel(combat: dict[str, Any], foe_id: str) -> bool:
         return False
     foe["loses_turn"] = True
     foe["reeling_until"] = int(combat.get("round") or 1) + 1
-    from app.apps.rpg.rules.combat import foe_powers
 
     foe_powers.broke(combat, foe_id, "reeling")  # and whatever it was preparing is lost (powers.md, 7)
     return True

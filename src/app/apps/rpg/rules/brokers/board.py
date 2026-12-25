@@ -24,11 +24,18 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     WordsDue,
 )
-from app.apps.rpg.rules import broker_ladder as L
+from app.apps.rpg.foundation.state.word_book import words
+from app.apps.rpg.rules import broker_ladder as L, pressures
 from app.apps.rpg.rules.brokers import opportunities as O
 from app.apps.rpg.rules import broker_perks as P
 from app.apps.rpg.foundation.state import broker_record as S
 from app.apps.rpg.rules import broker_world as W
+from app.apps.rpg.rules.brokers.jobs import job_grade, offer_of, plain_title, title_of
+from app.apps.rpg.rules.brokers.stories import brief_subject, size_for
+from app.apps.rpg.rules.crime import wanted
+from app.apps.rpg.rules.ecology import master_beaten
+from app.apps.rpg.rules.routines import gone
+from app.apps.rpg.rules.word.records import told as told_word
 
 MINUTES_PER_DAY = 24 * 60
 BASE_SLOTS, MOST_SLOTS, MOST_PREVIEWS = 3, 8, 2
@@ -69,8 +76,6 @@ def _window(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> int:
 
 
 def _job(row: Mapping[str, Any], opportunity: Mapping[str, Any], day: int) -> dict[str, Any]:
-    from app.apps.rpg.rules.brokers.jobs import job_grade
-
     broker_id = _s(row.get("id"))
     return {"job_id": B.job_id_of(broker_id, _s(opportunity.get("id"))), "opportunity_id": _s(opportunity.get("id")),
             "grade": L.grade_id(row, job_grade(row, opportunity)), "source": _s(opportunity.get("source")),
@@ -93,8 +98,6 @@ def filled(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> B
     """A board's refill for ``day``: its empty slots filled by the broker's source weights among opportunities in the
     hero's grade window (one below, at, one above; 30/50/20 among grades present), and up to two locked previews of
     work two or more grades above. None when nothing changes."""
-    from app.apps.rpg.rules.brokers.jobs import job_grade
-
     broker_id = _s(row.get("id"))
     listed = S.listings(simulation, broker_id)
     open_now = [job for job in listed.values() if not job.get("taken")]
@@ -134,7 +137,6 @@ def filled(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> B
     # them again among the day's gathered work
     registering = [{key: value for key, value in opportunity.items() if key != "state"}
                    for opportunity in new if not S.opportunity(simulation, _s(opportunity.get("id")))]
-    from app.apps.rpg.rules.brokers.jobs import plain_title
 
     titles = {_s(opportunity.get("id")): plain_title(simulation, row, opportunity) for _, opportunity in graded
               if _s(opportunity.get("id")) in previews}
@@ -148,20 +150,12 @@ def _source_holds(simulation: Mapping[str, Any], opportunity: Mapping[str, Any])
     facts = _d(opportunity.get("facts"))
     source = _s(opportunity.get("source"))
     if source == "wanted":
-        from app.apps.rpg.rules.crime import wanted
-
         return _s(facts.get("npc_id")) in set(wanted.wanted(simulation))
     if source == "person":
-        from app.apps.rpg.rules.routines import gone
-
         return not gone(simulation, _s(facts.get("npc_id")))
     if source == "master":
-        from app.apps.rpg.rules.ecology import master_beaten
-
         return not master_beaten(simulation, _s(facts.get("creature_id")))
     if source == "pressure":
-        from app.apps.rpg.rules import pressures
-
         return pressures.pressure_holds(simulation, _s(facts.get("pressure_id")))
     return True
 
@@ -254,7 +248,6 @@ def _brief(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> l
     if any(opportunity.get("source") == "story" and opportunity.get("broker_id") == broker_id
            and opportunity.get("state") == B.OPEN for opportunity in S.opportunities(simulation).values()):
         return []
-    from app.apps.rpg.rules.brokers.stories import brief_subject, size_for
 
     subject = brief_subject(simulation, row, day)
     if not subject:
@@ -305,10 +298,6 @@ def floor_talk(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int, 
     """The floor talks (section 11): word at the broker's places of one served region's pressure or master the board
     does not list yet, once each, so a hero there hears what the board will soon carry. A message broker has no
     floor."""
-    from app.apps.rpg.rules.brokers.jobs import plain_title
-    from app.apps.rpg.rules.word.records import told as told_word
-    from app.apps.rpg.foundation.state.word_book import words
-
     places = [_s(place) for place in _l(row.get("location_ids")) if _s(place)]
     if not places or W.channel(row) == "message":
         return []
@@ -372,8 +361,6 @@ def first_board(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int)
 
 def board_view(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
     """What the board shows: its listings with their titles, grades and state, and the locked previews."""
-    from app.apps.rpg.rules.brokers.jobs import offer_of, plain_title, title_of
-
     broker_id = _s(row.get("id"))
     board = S.board(simulation, broker_id)
     jobs = []

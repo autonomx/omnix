@@ -16,11 +16,17 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, word_book as state
 from app.apps.rpg.foundation.state.changes import PersonRead, PlaceRead, StateChange
 from app.apps.rpg.rules import rolls
 from app.apps.rpg.foundation.state.reads import hero_location as _here
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.aspirations.view import known, words
+from app.apps.rpg.rules.ecology import chosen_here, definitions
+from app.apps.rpg.rules.exploration import hidden_here, huntable, next_danger, site_found
+from app.apps.rpg.rules.routines import is_wild, present_now
+from app.apps.rpg.rules.word import records, travel
+from app.apps.rpg.rules.word.records import day_of
 
 HELP = 2  # what tracks add to the next hunt, and a want to the next try with them
 HIDDEN = frozenset({"hidden_route", "hidden_context"})
@@ -39,8 +45,6 @@ class Found:
 
 
 def _day(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules.word.records import day_of
-
     return day_of(simulation)
 
 
@@ -94,8 +98,6 @@ def wants_used(simulation: Mapping[str, Any], kind: str, npc_id: str) -> list[St
 
 
 def _hidden(simulation: Mapping[str, Any]) -> Found:
-    from app.apps.rpg.rules.exploration import hidden_here, site_found
-
     hidden = hidden_here(simulation)
     if not hidden:
         return Found(lines=["Nothing is hidden here."], nothing=True)
@@ -108,8 +110,6 @@ def _hidden(simulation: Mapping[str, Any]) -> Found:
 
 
 def _danger(simulation: Mapping[str, Any]) -> Found:
-    from app.apps.rpg.rules.exploration import next_danger
-
     room = next_danger(simulation)
     if not room:
         return Found(lines=["No danger waits further on here."], nothing=True)
@@ -122,9 +122,6 @@ def _danger(simulation: Mapping[str, Any]) -> Found:
 
 def _tracks(simulation: Mapping[str, Any], turn_key: str) -> Found:
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
-    from app.apps.rpg.rules.ecology import chosen_here, definitions
-    from app.apps.rpg.rules.exploration import huntable
-    from app.apps.rpg.rules.routines import is_wild
 
     here = _here(simulation)
     living = huntable(simulation, here) if is_wild(simulation, here) else []
@@ -143,9 +140,6 @@ def _tracks(simulation: Mapping[str, Any], turn_key: str) -> Found:
 
 
 def _word(simulation: Mapping[str, Any]) -> Found:
-    from app.apps.rpg.rules.word import records, travel
-    from app.apps.rpg.foundation.state import word_book as state
-
     here = _here(simulation)
     settlement = settlement_of(travel.world_of(simulation), here)
     day = _day(simulation)
@@ -161,7 +155,7 @@ def _word(simulation: Mapping[str, Any]) -> Found:
 
 
 def _wants(simulation: Mapping[str, Any], npc_id: str) -> Found:
-    from app.apps.rpg.rules.aspirations.view import goals_told, known, words
+    from app.apps.rpg.rules.aspirations.view import goals_told
 
     if not npc_id:
         return Found(refused="Whom do you mean? It needs someone here.")
@@ -180,8 +174,6 @@ def _wants(simulation: Mapping[str, Any], npc_id: str) -> Found:
 def someone_here(document: Mapping[str, Any], named: str) -> str:
     """The person a power that reads someone is for: the one named, else the one being talked with, else the only one
     here; "" when that is nobody present."""
-    from app.apps.rpg.rules.routines import present_now
-
     simulation = _d(_sections.simulation_state_of(document))
     present = present_now(simulation)[1]
     if named:

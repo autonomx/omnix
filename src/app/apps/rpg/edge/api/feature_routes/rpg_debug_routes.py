@@ -20,6 +20,7 @@ from app.apps.rpg.edge.api.route_contracts import (
     RpgOperationsResponse,
 )
 from app.apps.rpg.edge.api.web_contracts import documented
+from app.apps.rpg.session.persistence.turn_metrics import operations
 
 class _TypedRequestModel(_TypedRequestBaseModel):
     model_config = _TypedRequestConfigDict(extra="allow", populate_by_name=True)
@@ -49,8 +50,6 @@ def register_rpg_debug_routes(router: APIRouter, state) -> None:
     @router.get("/api/rpg/operations", tags=["rpg-debug"], responses=documented(RpgOperationsResponse))
     def rpg_operations(days: int = Query(default=14, ge=1, le=90)) -> dict[str, Any]:
         """The workspace's turns by day (RQ-8.4): failure and degraded rates, latency per turn class, model calls."""
-        from app.apps.rpg.session.persistence.turn_metrics import operations
-
         return {"ok": True, "days": operations(days)}
 
     @router.post("/api/rpg/debug/event", tags=["rpg-debug"], responses=documented(RpgDebugClientEventResponse))

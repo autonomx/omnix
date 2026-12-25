@@ -13,7 +13,9 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import OtherActMoved, StateChange, TroubleBegan, TroubleSettled
+from app.apps.rpg.rules.crime.others import charged, pieces
 from app.apps.rpg.rules.undertakings.kinds import talk as T
 
 KIND = "investigate"
@@ -45,9 +47,6 @@ def _act(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> dict[str,
 
 def begun(simulation: Mapping[str, Any], *, npc_id: str, trouble: Mapping[str, Any], settlement: str, day: int,
           trade: tuple[str, list[str]], undertaking_id: str) -> dict[str, Any] | None:
-    from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.rules.crime.others import pieces
-
     act = _act(simulation, trouble)
     if not act:
         return None
@@ -69,9 +68,6 @@ follows = T.follows
 
 
 def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: int) -> list[StateChange]:
-    from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.rules.crime.others import charged, pieces
-
     if T.failed(undertaking):
         return T.ended(undertaking, today, "failed", {"step": T.failed(undertaking)})
     if not T.done(undertaking):

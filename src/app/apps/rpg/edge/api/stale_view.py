@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from app.apps.rpg.edge.api.payloads.player_view import player_session_view
+
 STALE_MESSAGES = {
     "stale_tactical_campaign_revision": "The fight moved on since your view of it. Here is how it stands now: "
                                         "choose again.",
@@ -22,7 +24,6 @@ def stale_refusal(session_id: str, detail: Mapping[str, Any]) -> dict[str, Any]:
     error = str(detail.get("error") or "")
     if error not in STALE_MESSAGES:
         return dict(detail)
-    from app.apps.rpg.edge.api.payloads.player_view import player_session_view
     from app.apps.rpg.session.service import load_session
 
     session = load_session(session_id) or {}

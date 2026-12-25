@@ -17,6 +17,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import arc_book as threads, politics_book as politics
 from app.apps.rpg.foundation.state.changes import MemberChanged, StateChange, StepTaken, UndertakingSettled
 from app.apps.rpg.foundation.state.undertakings_book import live
 
@@ -27,7 +28,6 @@ CAUSE = "settled_life"  # why a plan of theirs was dropped
 
 def seated(simulation: Mapping[str, Any]) -> set[str]:
     """Whoever sits on a council or chairs it, or acts for someone who does."""
-    from app.apps.rpg.foundation.state import politics_book as politics
     from app.apps.rpg.rules.politics.sitting import SEAT_KINDS
 
     return {politics.acting(_d(office)) for polity in politics.polities(simulation).values()
@@ -36,8 +36,6 @@ def seated(simulation: Mapping[str, Any]) -> set[str]:
 
 def settled_lives(simulation: Mapping[str, Any]) -> set[str]:
     """Everyone in either group, whatever else may keep them out."""
-    from app.apps.rpg.foundation.state import arc_book as threads
-
     return (seated(simulation) | threads.kept_people(simulation)) - {"", "hero"}
 
 

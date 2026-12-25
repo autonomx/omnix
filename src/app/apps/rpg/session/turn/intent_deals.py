@@ -10,6 +10,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.currency import coin_words_pattern
 from app.apps.rpg.rules.dialogue.plan import WORTH
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, SceneView
 from app.apps.rpg.session.turn.intent_prompt import TRUSTED
@@ -26,8 +27,6 @@ _NO_THING = re.compile(r"\b(?:coins?|money|cash|price|deal|bargain|sum|pay(?:men
 def wanted_unsold(simulation: dict[str, Any], readings: list[IntentCandidate], text: str, here: set[str]) -> IntentCandidate | None:
     """"I'll give you my rain cloak for a warm scarf", to someone who sells no scarf, sold the cloak for coin: an
     exchange for a thing nobody here was read as selling is an offer put to them, who say what they have for it."""
-    from app.apps.rpg.rules.currency import coin_words_pattern
-
     wanted = _WANTS_THING.search(text) if _SWAPS.search(text) else None
     deal = next((row for row in readings if row.family in {"sell", "give"} and row.target_id and row.second_target_id in here), None)
     if deal is None or wanted is None or any(row.family == "buy" for row in readings) or _NO_THING.search(wanted[1]) or re.search(
@@ -97,8 +96,6 @@ _MONEY = re.compile(r"\b(?:\d+|money|cash|coins?|silvers?|golds?|coppers?|credit
 
 def _coin(simulation: Mapping[str, Any], words: str) -> bool:
     """Whether these words speak of money: a number, or a coin of any world's or of this one's."""
-    from app.apps.rpg.rules.currency import coin_words_pattern
-
     return bool(_MONEY.search(words) or re.search(
         rf"\b(?:{coin_words_pattern(_sections.world_model_of(simulation))})s?\b", words, re.I))
 

@@ -24,8 +24,13 @@ from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import MemberChanged, StateChange, StepPlanned, StepTaken
-from app.apps.rpg.rules import undertaking_figures as F
+from app.apps.rpg.rules import meeting_places as M, routines, undertaking_figures as F
 from app.apps.rpg.foundation.state.undertakings_book import live
+from app.apps.rpg.rules.belief import days as _days
+from app.apps.rpg.rules.crime.scene import awake_at
+from app.apps.rpg.rules.undertakings.finding import signs
+from app.apps.rpg.rules.undertakings.peace import meetings_of
+from app.apps.rpg.rules.undertakings.settled_life import settled_lives
 
 MINUTES_PER_DAY = 1440
 PLAN_DAYS = 7  # how far ahead a step is looked for
@@ -101,8 +106,6 @@ def reserved_at(simulation: Mapping[str, Any], minute: int) -> dict[str, Reserve
 def _peace_holds(simulation: Mapping[str, Any], minute: int, found: dict[str, Reserved]) -> None:
     """The hour the hero named for two people at odds holds both, as a meeting does (life-stories-next.md, section
     4)."""
-    from app.apps.rpg.rules.undertakings.peace import meetings_of
-
     for name, pair, meeting in meetings_of(simulation):
         leave, start, end, back = _span(meeting)
         if not leave <= minute < back:
@@ -120,7 +123,6 @@ def taken_hours(simulation: Mapping[str, Any], npc_id: str, day: int) -> set[int
     from app.apps.rpg.rules.aspirations.lessons import hours_taken
 
     hours = hours_taken(simulation, npc_id, day)
-    from app.apps.rpg.rules.undertakings.peace import meetings_of
 
     held = [step for row in live(simulation).values() for step in map(_d, _l(row.get("steps")))
             if npc_id in (_s(step.get("who")), _s(step.get("with"))) and _s(step.get("state")) == "planned"]
@@ -133,8 +135,6 @@ def taken_hours(simulation: Mapping[str, Any], npc_id: str, day: int) -> set[int
 
 
 def _service_hours(simulation: Mapping[str, Any], npc_id: str, day: int) -> set[int]:
-    from app.apps.rpg.rules.belief import days as _days
-
     hours = set()
     for hour in range(24):
         minute = day * MINUTES_PER_DAY + hour * 60 + 30
@@ -146,9 +146,6 @@ def _service_hours(simulation: Mapping[str, Any], npc_id: str, day: int) -> set[
 
 def _place_at(simulation: Mapping[str, Any], npc_id: str, hour: int, settlement: str) -> str:
     """Where their day has them at ``hour``, as the ways count it."""
-    from app.apps.rpg.rules import meeting_places as M
-    from app.apps.rpg.rules import routines
-
     schedule = routines.days_of(simulation).get(npc_id) or []
     place = _s(routines.step_at(schedule, hour * 60 + 30).get("location_id"))
     if not place:
@@ -167,7 +164,6 @@ class _Free:
 
 
 def _free(simulation: Mapping[str, Any], npc_id: str) -> _Free:
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.occupation import free_hours, work_of
 
     has_day = bool(routines.days_of(simulation).get(npc_id))
@@ -183,8 +179,6 @@ def _ways(simulation: Mapping[str, Any], npc_id: str, place: str, hour: int, set
           unfree: frozenset[int]) -> dict[str, int] | None:
     """The way there and back for an hour at ``place``, or None when it is out of reach or falls in their work, a
     service or another step."""
-    from app.apps.rpg.rules import meeting_places as M
-
     there = M.way(simulation, _place_at(simulation, npc_id, (hour - 1) % 24, settlement), place)
     back = M.way(simulation, place, _place_at(simulation, npc_id, (hour + 1) % 24, settlement))
     if there is None or back is None or there > F.MEETING_REACH or back > F.MEETING_REACH:
@@ -217,9 +211,6 @@ def plan(simulation: Mapping[str, Any], npc_id: str, place: str, first_day: int,
 
 def _awake_at(simulation: Mapping[str, Any], places: list[str], minute: int) -> dict[str, int]:
     """How many are awake at each of ``places`` at ``minute``."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime.scene import awake_at
-
     counts = {place: 0 for place in places}
     for npc, where in routines.whereabouts(simulation, minute).items():
         if where.location_id in counts and awake_at(simulation, npc, minute):
@@ -322,9 +313,6 @@ def take(simulation: Mapping[str, Any], undertaking_id: str, step: Mapping[str, 
          ) -> list[StateChange]:
     """What became of a step at its last minute: done where they were there for it, else missed and planned once more,
     and failed on the second miss."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.undertakings.settled_life import settled_lives
-
     undertaking = live(simulation).get(undertaking_id) or {}
     minute = int(step.get("to") or 0) - 1
     if _s(step.get("does")) == "recruit" and _s(step.get("with")) in settled_lives(simulation):
@@ -342,8 +330,6 @@ def take(simulation: Mapping[str, Any], undertaking_id: str, step: Mapping[str, 
                                              minute=minute, gave=gave(step, undertaking), seen_by=tuple(seen),
                                              hero_saw=hero_saw)]
         if hero_saw:
-            from app.apps.rpg.rules.undertakings.finding import signs
-
             done += signs(simulation, undertaking_id, step, minute)
         if _s(step.get("does")) == "recruit" and _s(step.get("with")):
             done.append(MemberChanged(undertaking_id=undertaking_id, npc_id=_s(step.get("with")), role="partner",

@@ -4,8 +4,18 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Mapping
 
-from app.apps.rpg.rules.intrigue import state as S
+from app.apps.rpg.rules.crime import law as L, notice as N
+from app.apps.rpg.rules.crime.cells_ways import EVIDENCE
+from app.apps.rpg.rules.crime.dealings import choices as law_choices
+from app.apps.rpg.rules.crime.others_court import SPEAK_AGAINST, SPEAK_FOR
+from app.apps.rpg.rules.crime.visiting import may_ask
+from app.apps.rpg.rules.intrigue import free_ways, state as S
+from app.apps.rpg.rules.intrigue.freeing import name_of
+from app.apps.rpg.rules.intrigue.guise import OFF, PREFIX
+from app.apps.rpg.rules.intrigue.hiding import HIDE, OUT, concealed, may_try
 from app.apps.rpg.rules.intrigue.moves import choices
+from app.apps.rpg.rules.intrigue.uncover import waiting
+from app.apps.rpg.session.turn.suggestions import card
 
 if TYPE_CHECKING:
     from app.apps.rpg.session.turn.suggestions import Suggestion
@@ -21,10 +31,6 @@ def _said(words: str) -> str:
 
 def asked_cards(simulation: Mapping[str, Any]) -> list[Suggestion]:
     """The answer to a guard who has told a hooded stranger to show their face: before anything else."""
-    from app.apps.rpg.rules.intrigue.guise import OFF
-    from app.apps.rpg.rules.intrigue.uncover import waiting
-    from app.apps.rpg.session.turn.suggestions import card
-
     if not waiting(simulation):
         return []
     return [card("Show your face", "I show my face.", "stealth", OFF)]
@@ -33,10 +39,7 @@ def asked_cards(simulation: Mapping[str, Any]) -> list[Suggestion]:
 def law_cards(simulation: Mapping[str, Any], *, held: bool) -> list[Suggestion]:
     """What the hero can do in the cells and before the court (``held``); or, free, on the day of a hearing: give
     themself up, or say what they saw; at a jail, the evidence chest."""
-    from app.apps.rpg.rules.crime.cells_ways import EVIDENCE
-    from app.apps.rpg.rules.crime.dealings import PREFIX, choices as law_choices
-    from app.apps.rpg.rules.crime.others_court import SPEAK_AGAINST, SPEAK_FOR
-    from app.apps.rpg.session.turn.suggestions import card
+    from app.apps.rpg.rules.crime.dealings import PREFIX
 
     def words(choice: str, name: str) -> str:
         return f"{name} (a roll)" if choice.removeprefix(PREFIX).startswith(ROLLED) else name
@@ -48,10 +51,6 @@ def law_cards(simulation: Mapping[str, Any], *, held: bool) -> list[Suggestion]:
 
 def stealth_cards(simulation: Mapping[str, Any]) -> list[Suggestion]:
     """The look to take off and those the pack holds; hiding, and what a hidden hero can do."""
-    from app.apps.rpg.rules.intrigue.guise import OFF, PREFIX
-    from app.apps.rpg.rules.intrigue.uncover import waiting
-    from app.apps.rpg.session.turn.suggestions import card
-
     offered = choices(simulation)
     cards = [card("Take off the guise", "I take off the guise.", "stealth", OFF, group="more")
              ] if S.worn(simulation) and not waiting(simulation) else []
@@ -62,11 +61,6 @@ def stealth_cards(simulation: Mapping[str, Any]) -> list[Suggestion]:
 
 def _held(simulation: Mapping[str, Any], offered: list[tuple[str, str]]) -> list[Suggestion]:
     """Somebody held here: to see them, where a guard would let the hero in, and every way to get them out."""
-    from app.apps.rpg.rules.crime.visiting import may_ask
-    from app.apps.rpg.rules.intrigue import free_ways
-    from app.apps.rpg.rules.intrigue.freeing import name_of
-    from app.apps.rpg.session.turn.suggestions import card
-
     def rolled(choice: str) -> str:
         return " (a roll)" if choice.removeprefix(free_ways.PREFIX).partition("|")[0] in free_ways.ROLLED else ""
 
@@ -78,11 +72,6 @@ def _held(simulation: Mapping[str, Any], offered: list[tuple[str, str]]) -> list
 
 def _hiding(simulation: Mapping[str, Any]) -> list[Suggestion]:
     """Out of hiding, or a blow from it; into it, where there is somebody to hide from and somewhere to do it."""
-    from app.apps.rpg.rules.crime import law as L
-    from app.apps.rpg.rules.crime import notice as N
-    from app.apps.rpg.rules.intrigue.hiding import HIDE, OUT, concealed, may_try
-    from app.apps.rpg.session.turn.suggestions import card
-
     awake = N.present(simulation).awake
     if concealed(simulation) is None:
         return [card("Try to hide here (a roll)", "I hide here.", "stealth", HIDE, group="more")

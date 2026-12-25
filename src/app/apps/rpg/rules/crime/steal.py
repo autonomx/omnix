@@ -17,21 +17,27 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import (
-    ActCommitted,
-    HushAsked,
-    ItemAdded,
-    MarketGoodsMoved,
-    PocketTried,
-    PurseChanged,
-    StateChange,
+    ActCommitted, HushAsked, ItemAdded, ItemPickedUp, MarketGoodsMoved, PocketTried, PurseChanged, StateChange,
     StockTaken,
 )
+from app.apps.rpg.foundation.state.coin_book import cash_of
 from app.apps.rpg.foundation.state.reads import people_of
 from app.apps.rpg.foundation.state.world_view import WorldView
-from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules import routines, spots
+from app.apps.rpg.rules.belief.days import crowd as gathering
+from app.apps.rpg.rules.crime import law as L, places as P
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import record as R
+from app.apps.rpg.rules.crime.reach import alert
+from app.apps.rpg.rules.crime.strongbox import take
+from app.apps.rpg.rules.economy import carrying, market_trade, quotes
+from app.apps.rpg.rules.economy.trade import bought_items, coins, copper
+from app.apps.rpg.rules.economy.wares import providers_here
+from app.apps.rpg.rules.interactions import ammunition
+from app.apps.rpg.rules.interactions.gear_items import definition_id_of
+from app.apps.rpg.rules.nature.sold import sells_animal
 from app.apps.rpg.rules.outcome import SeenOutcome
+from app.apps.rpg.rules.routines import gone
 
 MINUTES = 5
 DIFFICULTY = 13  # moderate (section 7)
@@ -88,9 +94,6 @@ def difficulty(simulation: Mapping[str, Any], who: N.Present, *, pocket: bool, c
 
 def crowd(simulation: Mapping[str, Any]) -> str:
     """The gathering where the hero stands now, by its day's name, else "" (``rules/belief/days.crowd``)."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.belief.days import crowd as gathering
-
     return gathering(simulation, routines.hero_location(simulation), L.now(simulation))
 
 
@@ -109,9 +112,6 @@ def _check(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, leve
 
 def pocket(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str, n: int = 0) -> Stolen:
     """A try at a person's purse: coin only, one try a day (Q-256)."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.routines import gone
-    from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.fight_core import deterministic_roll
 
     world = L.world_of(simulation)
@@ -148,8 +148,6 @@ def pocket(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str, n: int 
             value = max(1, value // 2)
         account = market_trade.household_of_person(simulation, npc_id, "") if market_trade.active(simulation) else ""
         if account:
-            from app.apps.rpg.foundation.state.coin_book import cash_of
-
             value = min(value, cash_of(market_trade.book_of(simulation), account))
         if value > 0:
             changes.append(PurseChanged(delta_copper=value, reason=f"stolen from {name}",
@@ -167,13 +165,11 @@ def pocket(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str, n: int 
 
 
 def _coins(simulation: Mapping[str, Any], amount: int) -> str:
-    from app.apps.rpg.rules.economy.trade import coins
-
     return coins(amount, simulation)
 
 
 def _stall_match(simulation: Mapping[str, Any], target_id: str) -> tuple[dict[str, Any], dict[str, Any]] | None:
-    from app.apps.rpg.rules.economy.wares import offers_of, providers_here
+    from app.apps.rpg.rules.economy.wares import offers_of
 
     for provider in providers_here(simulation):
         for offer in offers_of(simulation, provider):
@@ -185,10 +181,7 @@ def _stall_match(simulation: Mapping[str, Any], target_id: str) -> tuple[dict[st
 
 def stall(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: int = 0) -> Stolen:
     """A thing taken from a stall: one unit of a seller's goods, a marked instance made as buying makes one."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.economy import market_trade, quotes
-    from app.apps.rpg.rules.economy.trade import bought_items, copper, price_of, stock_left
-    from app.apps.rpg.rules.nature.sold import sells_animal
+    from app.apps.rpg.rules.economy.trade import price_of, stock_left
 
     match = _stall_match(simulation, target_id)
     if match is None:
@@ -214,8 +207,6 @@ def stall(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: in
             return _refused(f"{label} is all gone.")
         value = price_of(simulation, provider, offer)[0]
     if definition:
-        from app.apps.rpg.rules.economy import carrying
-
         good = {"definition_id": definition, "name": label}
         if not carrying.fits(simulation, good, 1):  # asked before the roll (professions.md, 8.4)
             return _refused(carrying.no_room(simulation, good))
@@ -304,8 +295,6 @@ def react(simulation: Mapping[str, Any], act: ActCommitted, decisions: tuple[dic
     offence (once); an arrest opens when a guard of the law noticed, or a call found guards on duty; a hot victim's
     ``attack`` opens their fight; a greedy onlooker asks a hush. Everything else waits for the law's tick.
     ``in_a_fight``: the act opened a fight, so the watch steps in only once it is over."""
-    from app.apps.rpg.rules.crime.reach import alert
-
     world, what = L.world_of(simulation), "the attack" if in_a_fight else "it"
     changes: list[StateChange] = []
     lines: list[str] = []
@@ -352,8 +341,6 @@ def _attended(simulation: Mapping[str, Any], target_id: str, owner: str, *, turn
               ) -> tuple[N.Present, str, list[StateChange], list[str], tuple[dict[str, Any], ...]]:
     """Who is there for a theft of a place's things, and the action check's band: rolled when anyone is awake there,
     else a clean take."""
-    from app.apps.rpg.rules import routines
-
     who = N.present(simulation, owner if owner in routines.present_now(simulation)[1] else "")
     if not who.awake:
         return who, "strong", [], [], ()
@@ -364,10 +351,6 @@ def _attended(simulation: Mapping[str, Any], target_id: str, owner: str, *, turn
 
 def strongbox(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: int = 0) -> Stolen:
     """Everything in a strongbox where the hero stands, once its lock is open (section 6)."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime import places as P
-    from app.apps.rpg.rules.crime.strongbox import take
-
     here = routines.hero_location(simulation)
     world = L.world_of(simulation)
     if P.strongbox_place(target_id) != here or not P.has_strongbox_at(simulation, here):
@@ -397,8 +380,6 @@ def owned_floor_thing(simulation: Mapping[str, Any], item_id: str) -> dict[str, 
 
 def _owned_thing(simulation: Mapping[str, Any], item_id: str) -> tuple[str, dict[str, Any], str]:
     """The place whose ground holds it, its row, and whose it is."""
-    from app.apps.rpg.rules import spots
-
     for place, row in spots.within_reach(simulation) if item_id else ():
         if _s(row.get("item_id") or row.get("id") or row.get("name")) == item_id:
             owner = spots.owner_of_thing(simulation, place, row)
@@ -409,13 +390,9 @@ def _owned_thing(simulation: Mapping[str, Any], item_id: str) -> tuple[str, dict
 
 def floor(simulation: Mapping[str, Any], item_id: str, *, turn_key: str, n: int = 0) -> Stolen:
     """A thing taken from an owned place's floor: moved into the pack under its own marked id (section 6)."""
-    from app.apps.rpg.foundation.state.changes import ItemPickedUp
-    from app.apps.rpg.rules import routines
-
     kept, row, owner = _owned_thing(simulation, item_id)
     if not row:
         return _refused("Nothing like that lies here to take.")
-    from app.apps.rpg.rules.economy import carrying
 
     there = int(row.get("qty", row.get("quantity", 1)) or 1)
     count = carrying.fits(simulation, row, there)  # trade goods take room (professions.md, 8.4)
@@ -433,8 +410,6 @@ def floor(simulation: Mapping[str, Any], item_id: str, *, turn_key: str, n: int 
         marks = {"stolen_from": here, "stolen_owner": owner, "act_id": act_id}
         changes.append(ItemPickedUp(item_id=item_id, quantity=count, location_id=kept, new_item_id=new_id,
                                     marks=marks))
-        from app.apps.rpg.rules.interactions import ammunition
-        from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 
         shots = ammunition.type_of(simulation, row)
         good = carrying.good_of(simulation, definition_id_of(row))  # a trade good is worth its base price
@@ -453,8 +428,6 @@ def floor(simulation: Mapping[str, Any], item_id: str, *, turn_key: str, n: int 
 def steal(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: int = 0) -> Stolen:
     """A ``steal`` aimed at a person (their pocket), a strongbox, a thing on an owned floor, or a thing on offer here
     (a stall)."""
-    from app.apps.rpg.rules import routines
-
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
         return _refused("Not in the middle of a fight.")
     if not target_id:

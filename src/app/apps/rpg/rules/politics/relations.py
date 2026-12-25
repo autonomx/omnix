@@ -33,8 +33,12 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.foundation.state.changes import DiplomacyMoved, DuesClosed, DuesOpened, StateChange
-from app.apps.rpg.rules.politics import authority as A
+from app.apps.rpg.foundation.state.changes import (
+    DiplomacyMoved, DuesClosed, DuesOpened, PolityFounded, StateChange, TreasuryRequested, WarMoved,
+)
+from app.apps.rpg.rules.economy.events import season_length
+from app.apps.rpg.rules.economy.markets import economy_of
+from app.apps.rpg.rules.politics import authority as A, polities as P
 from app.apps.rpg.rules import political_kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.foundation.state import politics_book as S
@@ -42,6 +46,8 @@ from app.apps.rpg.foundation.safe_values import pair_key as key
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.settlements import region_holding
 from app.apps.rpg.foundation.state.authorities import sovereign_of
+from app.apps.rpg.rules.pricing import median_meal
+from app.apps.rpg.rules.settings import settings
 
 PEACE, ALLY, RIVAL, EMBARGO, WAR = "peace", "ally", "rival", "embargo", "war"
 LOYALTY_START, APPEASED = 50, 15
@@ -92,8 +98,6 @@ def neighbours(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
 
 def power(simulation: Mapping[str, Any], polity_id: str) -> int:
     """Its levy's capacity (forces come in step 8): its ground's households ÷ 4."""
-    from app.apps.rpg.rules.economy.markets import economy_of
-
     settlements = _d(economy_of(_d(_sections.world_model_of(simulation))).get("settlements"))
     return sum(_int(_d(settlements.get(sid)).get("households")) for sid in G.ground_settlements(simulation, polity_id)) // 4
 
@@ -148,8 +152,6 @@ def bringable(simulation: Mapping[str, Any], polity_id: str, proposal: str, targ
         if not target or target == polity_id:
             return False
     if proposal == "war":
-        from app.apps.rpg.rules.settings import settings
-
         pressing = signals(simulation, polity_id)[0]
         at = WAR_AT.get(settings(simulation).get("politics", "usual"), 60)
         return state_of(simulation, polity_id, target) != WAR and max(
@@ -189,10 +191,6 @@ def _for_sale(simulation: Mapping[str, Any], buyer: str, seller: str) -> str:
 
 def worth(simulation: Mapping[str, Any], settlement: str) -> int:
     """A settlement's sovereignty's price: a season of its households' meals."""
-    from app.apps.rpg.rules.economy.events import season_length
-    from app.apps.rpg.rules.economy.markets import economy_of
-    from app.apps.rpg.rules.pricing import median_meal
-
     world = _d(_sections.world_model_of(simulation))
     model = economy_of(world)
     households = _int(_d(_d(model.get("settlements")).get(settlement)).get("households"))
@@ -280,9 +278,6 @@ def granted(simulation: Mapping[str, Any], liege: str, holder: str, settlement: 
     """The ``grant`` move (section 8): ground given to a holder, who rules it as a runtime vassal polity of the
     liege's kit, under a vassalage owing dues; [] where the liege isn't sovereign there, may not grant, or the
     campaign keeps as many runtime polities as it may."""
-    from app.apps.rpg.foundation.state.changes import PolityFounded, TreasuryRequested
-    from app.apps.rpg.rules.politics import polities as P
-
     kit = _kit(simulation, liege)
     if "grant" not in kit.moves or sovereign_of(simulation, settlement) != liege or not P.may_make(simulation):
         return []
@@ -334,8 +329,6 @@ def _accepts(simulation: Mapping[str, Any], offer: Mapping[str, Any]) -> bool:
 
 def ransoms(simulation: Mapping[str, Any], captor: str, day: int) -> list[StateChange]:
     """The captor's sitting offers each captive it holds back to their polity, priced by rank (section 16)."""
-    from app.apps.rpg.rules.pricing import median_meal
-
     meal = max(1, median_meal(_d(_sections.world_model_of(simulation))))
     offers = S.part(simulation, S.OFFERS)
     made: dict[str, dict[str, Any] | None] = {}
@@ -398,8 +391,6 @@ def answer(simulation: Mapping[str, Any], polity_id: str, day: int) -> tuple[lis
         elif kind == "peace":
             out += _peace_terms(simulation, offer_id, offer, day)
         elif kind == "ransom":
-            from app.apps.rpg.foundation.state.changes import WarMoved
-
             out += [DiplomacyMoved(polity_id=polity_id, day=day, offers={offer_id: None}, obligations={
                         f"ransom:{_s(offer.get('person'))}:{day + 1}": {
                             "kind": "transfer", "payer": A.treasury_of_polity(polity_id),

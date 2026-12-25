@@ -17,10 +17,17 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections, pronouns
 from app.apps.rpg.foundation.state.left_behind import turns_told
 from app.apps.rpg.foundation.state.witnesses import TOLD_GUISE, WITNESSED
+from app.apps.rpg.narration.chosen_response import chosen_responses
+from app.apps.rpg.narration.narrative_engine.projections import canonical_consumer_bundle
+from app.apps.rpg.rules import ability_use, routines, weather
 from app.apps.rpg.rules.combat.alike import told_apart, which_one
+from app.apps.rpg.rules.contests import told
 from app.apps.rpg.rules.dialogue.reach import here_told
-from app.apps.rpg.rules.dialogue.scene import SMALL_TALK
+from app.apps.rpg.rules.dialogue.scene import SMALL_TALK, part_of_day
+from app.apps.rpg.rules.interactions.equipment_runtime import worn_pieces
 from app.apps.rpg.rules.noticing import may_have
+from app.apps.rpg.rules.places.condition import described
+from app.apps.rpg.rules.routines import hero_location
 from app.apps.rpg.rules.wording import health_words
 
 logger = logging.getLogger(__name__)
@@ -67,8 +74,6 @@ def told_before(session: Mapping[str, Any], interaction_id: str = "", people: It
     of who may have them, and of told turns alone: the game's own plain lines hold no details. One that told the hero why
     something came about, or of a hero taken for another, is left out for the narrator too: they are warned of such a
     telling only while it is among the last ``SO_FAR`` (``told_why``)."""
-    from app.apps.rpg.rules.routines import hero_location
-
     here = hero_location(_d(_sections.simulation_state_of(session)))
     rows = _heard(_before(session, interaction_id)[:-SO_FAR], people, True)
     nearest = sorted(reversed(rows), key=lambda row: not here or row.get("place_id") != here)[:BEFORE_THAT_READ]
@@ -102,8 +107,6 @@ def worn_details(session: Mapping[str, Any], interaction_id: str = "", people: I
     the last ten alone counted, each came back as soon as it was off the list. By the same rule as ``scene_so_far`` of
     who may have them. A thing is one of the two words after "the", "his" and the like ("a wet cloth"), outside what is
     said; a name is none."""
-    from app.apps.rpg.rules.routines import hero_location
-
     simulation = _d(_sections.simulation_state_of(session))
     here = hero_location(simulation)
     rows = [row for row in _heard(_before(session, interaction_id), people, to_a_person)
@@ -186,9 +189,6 @@ def _tellings(session: Mapping[str, Any], rows: list[Mapping[str, Any]]) -> dict
     if not campaign_id or not wanted:
         return {}
     try:
-        from app.apps.rpg.narration.chosen_response import chosen_responses
-        from app.apps.rpg.narration.narrative_engine.projections import canonical_consumer_bundle
-
         return {turn_id: _d(canonical_consumer_bundle(response).get("visible_response"))
                 for turn_id, response in chosen_responses(campaign_id, wanted).items()}
     except Exception:  # presentation context only: a turn without it is still narrated
@@ -225,10 +225,6 @@ def moment(simulation: Mapping[str, Any], setup: Mapping[str, Any] | None = None
     fits them: no sun at midnight, no wind in a cellar, no ale and tallow in a nightclub of 2099. Of the place, what it
     is at first sight: the first paragraph of its description, for the later ones may tell what the hero doesn't
     know."""
-    from app.apps.rpg.rules import routines, weather
-    from app.apps.rpg.rules.dialogue.scene import part_of_day
-    from app.apps.rpg.rules.places.condition import described
-
     here = routines.hero_location(simulation)
     row = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(here))
     first = _s(row.get("description")).strip().split("\n\n", 1)[0]
@@ -236,7 +232,6 @@ def moment(simulation: Mapping[str, Any], setup: Mapping[str, Any] | None = None
     looks = described(simulation, here, looks)  # and how it is now (building-and-places.md, 3.1)
     place = {key: value for key, value in (("name", _s(row.get("name"))), ("what_it_is", looks)) if value}
     world = ", ".join(text for key in ("genre", "tone") if (text := _s(_d(setup).get(key)).strip()))[:PLACE_CHARS]
-    from app.apps.rpg.rules.contests import told
 
     today = " ".join(told(simulation))  # a contest at the fair, and who won it only if the hero saw it (leisure.md, 4)
     return {"part_of_day": part_of_day(routines.clock(simulation)), "indoors": weather.sheltered(simulation, here),
@@ -314,9 +309,6 @@ def _hurt(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
 def fighting_with(session: Mapping[str, Any], outcome: str) -> dict[str, Any]:
     """What the hero fights with, for the writer: the weapons in their hands, and each ability of theirs the outcome
     names with what it is, so an ability called a needle is not told as a needle gun."""
-    from app.apps.rpg.rules import ability_use
-    from app.apps.rpg.rules.interactions.equipment_runtime import worn_pieces
-
     simulation = _d(_sections.simulation_state_of(session))
     said = f" {_plain(outcome)} "
     held = [piece["name"] for piece in worn_pieces(simulation) if "hand" in piece["slot"] and piece["name"]]

@@ -23,7 +23,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.safe_values import safe_list as _l
 from app.apps.rpg.foundation.safe_values import safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, places_book
 from app.apps.rpg.foundation.state.changes import (
     ActCommitted,
     ActNoticed,
@@ -139,6 +139,12 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.foundation.state.coin_book import POT_PREFIX
 from app.apps.rpg.foundation.state.facts_book import known_as_it_is
 from app.apps.rpg.foundation.state.word_book import heard, words
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.combat.told import fight_told
+from app.apps.rpg.rules.economy import works
+from app.apps.rpg.rules.intrigue.captives import missed, unknown_place
+from app.apps.rpg.rules.places.works_told import is_heros
+from app.apps.rpg.rules.unfound import still_hidden
 
 # Every change this plan adds, and whether the report carries it: ``UndertakingLearned`` and ``HeroPartChanged`` are
 # sent, as the hero has them; the rest are not, what members hold against the hero least of all. The payload test
@@ -176,8 +182,6 @@ SENT: tuple[type, ...] = (UndertakingLearned, HeroPartChanged, AspirationLearned
 
 
 def _here(document: Mapping[str, Any] | None) -> str:
-    from app.apps.rpg.rules import routines
-
     return routines.hero_location(_d(_sections.simulation_state_of(_d(document)))) if document else ""
 
 
@@ -200,9 +204,6 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
                and _holds_news(change.word)} | {word_id for document in (before, after) for word_id, word in words(
                    _d(_sections.simulation_state_of(_d(document)))).items() if _holds_news(word)}
     unheard = {word_id for word_id in unheard if not heard(told, word_id)}
-    from app.apps.rpg.rules.combat.told import fight_told
-    from app.apps.rpg.rules.intrigue.captives import unknown_place
-    from app.apps.rpg.rules.unfound import still_hidden
 
     unknown = unknown_place(told) | unknown_place(_d(_sections.simulation_state_of(_d(before))))
     out: list[StateChange] = []
@@ -284,9 +285,7 @@ def _work_known(change: BuildingOpened | BuildingGiven | BuildingRevised | Build
                 before: Mapping[str, Any] | None, after: Mapping[str, Any] | None) -> bool:
     """Whether the report tells of a building work: the hero's own, or one in the settlement they are in
     (building-and-places.md, section 14)."""
-    from app.apps.rpg.rules.economy import works
     from app.apps.rpg.rules.economy.market_trade import book_of, market_here
-    from app.apps.rpg.rules.places.works_told import is_heros
 
     told = [_d(_sections.simulation_state_of(_d(document))) for document in (after, before) if document]
     row = next((found for simulation in told if (found := works.rows(book_of(simulation)).get(change.work_id))), {})
@@ -296,7 +295,6 @@ def _work_known(change: BuildingOpened | BuildingGiven | BuildingRevised | Build
 def _place_known(change: PlaceRaised | PlaceCleared, before: Mapping[str, Any] | None,
                  after: Mapping[str, Any] | None) -> bool:
     """Whether the report tells that a building went up or came down: the hero's own, or in the settlement they are in."""
-    from app.apps.rpg.foundation.state import places_book
     from app.apps.rpg.rules.economy.market_trade import market_here
     from app.apps.rpg.rules.economy.property import holdings
 
@@ -323,7 +321,6 @@ def _of_a_captive(change: CaptiveTaken | CaptiveTold, before: Mapping[str, Any] 
     the party and wasn't there to be seen taken (stealth-and-intrigue.md, section 16)."""
     if isinstance(change, CaptiveTold):
         return change if change.known else change.model_copy(update={"place_id": ""})
-    from app.apps.rpg.rules import routines
 
     simulation = _d(_sections.simulation_state_of(_d(before)))
     if change.npc_id not in {*routines.companions(simulation), *routines.present_now(simulation)[1],
@@ -336,8 +333,6 @@ def _of_one_unseen(change: PersonDied | CaptiveFreed, places: set[str], before: 
                    ) -> list[StateChange]:
     """Somebody held out of the hero's knowledge who died or got away: nothing of one the hero doesn't know to be held,
     and never where it was, but for what happened where the hero is."""
-    from app.apps.rpg.rules.intrigue.captives import missed
-
     key = "place" if isinstance(change, PersonDied) else "place_id"
     if getattr(change, key) in places:
         return [change]

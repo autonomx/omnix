@@ -8,14 +8,20 @@ there is better than the best the hero has heard, the most notable first, then t
 """
 from __future__ import annotations
 
+import hashlib
 import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, word_book as S
 from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.foundation.state.proposals import Folded
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.consequences import names_a_secret_here
+from app.apps.rpg.rules.direction import allows, counted
+from app.apps.rpg.rules.word import records as R, telling as Tl, travel as T
 
 NEWS = "news"  # the topic a line asks a person for what is going about
 TOLD_AT_ONCE = 2  # the words one answer or one purchase tells
@@ -24,8 +30,6 @@ GM_WEIGHT_MOST = 3  # the most a game master's rumour may weigh (section 10)
 
 def rumours(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The words going about, oldest first."""
-    from app.apps.rpg.foundation.state import word_book as S
-
     return sorted(S.words(simulation).values(), key=lambda row: (int(row.get("day") or 0), _s(row.get("id"))))
 
 
@@ -33,11 +37,6 @@ def news_here(simulation: Mapping[str, Any], place_id: str) -> list[dict[str, An
     """What someone of ``place_id`` tells when asked for news: the word that has reached their settlement (a place in
     none shares the nearest's) whose telling there is better than the best the hero has heard, in band or in naming,
     the most notable first, then the newest, at most ``TOLD_AT_ONCE``. Each row is the word with ``settlement``."""
-    from app.apps.rpg.rules.word import records as R
-    from app.apps.rpg.foundation.state import word_book as S
-    from app.apps.rpg.rules.word import telling as Tl
-    from app.apps.rpg.rules.word import travel as T
-
     world = T.world_of(simulation)
     settlement = settlement_of(world, place_id) or T.nearest_settlement(simulation, place_id)[0]
     if not settlement:
@@ -72,11 +71,6 @@ def asked_of_news(text: str) -> bool:
 def news_told(simulation: Mapping[str, Any]) -> list[str]:
     """What the hero has heard, the newest first, asked of no one, and who here could tell more: news itself is had by
     asking somebody."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.word import records as R
-    from app.apps.rpg.foundation.state import word_book as S
-    from app.apps.rpg.rules.word import telling as Tl
-
     day, heard = R.day_of(simulation), []
     for word_id, row in S.words(simulation).items():
         got = S.heard(simulation, word_id)
@@ -97,8 +91,6 @@ def tell(simulation: Mapping[str, Any], rows: Iterable[Mapping[str, Any]], *,
     """The hero hears each of ``rows`` (``news_here``'s) at its settlement: a better telling heard, the facts its band
     carries known; and its words. ``source`` is how: ``paid`` for information bought, ``overheard`` for talk around
     the hero (ambient-talk.md, 4), else asked."""
-    from app.apps.rpg.rules.word import records as R
-
     day = R.day_of(simulation)
     changes: list[StateChange] = []
     lines: list[str] = []
@@ -118,12 +110,7 @@ def tell(simulation: Mapping[str, Any], rows: Iterable[Mapping[str, Any]], *,
 def fold_rumour(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """Word the game master sends about (EV-0; section 10): its line, at one of the world's places, at weight 1 or the
     weight it gives (at most 3); it names no secret; within the day's limit."""
-    import hashlib
-
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
-    from app.apps.rpg.rules.consequences import names_a_secret_here
-    from app.apps.rpg.rules.direction import allows, counted
-    from app.apps.rpg.rules.word import records as R
+    from app.apps.rpg.foundation.state.proposals import refused
 
     simulation = _d(_sections.simulation_state_of(document))
     place, text = _s(payload.get("location_id")), _s(payload.get("told"))

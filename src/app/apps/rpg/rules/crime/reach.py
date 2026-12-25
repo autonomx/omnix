@@ -31,8 +31,13 @@ from app.apps.rpg.foundation.state.changes import (
     WatchAlerted,
     WatchArrived,
 )
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.combat.fighters import person_in_fight
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.intrigue.arrests import who_stops
+from app.apps.rpg.rules.intrigue.tie import unknown_in
+from app.apps.rpg.rules.places import standing
 
 TICK = 10  # an alert's guards take one tick at least
 
@@ -42,10 +47,8 @@ def on_duty(simulation: Mapping[str, Any], law_id: str, place_id: str, *, leave_
     """The law's watch members of the place's settlement on duty now, nearest first by route minutes from where their
     day has them (ties to the lower id), up to the band's size: (minutes, npc_id). From a watch house they are there
     in seven tenths of the time (building-and-places.md, 10.1)."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.notice import asleep
     from app.apps.rpg.rules.direction import protected
-    from app.apps.rpg.rules.places import standing
     from app.apps.rpg.rules.wayside import band_size
 
     world = L.world_of(simulation)
@@ -77,8 +80,6 @@ def on_duty(simulation: Mapping[str, Any], law_id: str, place_id: str, *, leave_
 
 def here_now(simulation: Mapping[str, Any], law_id: str, *, leave_out: Sequence[str] = ()) -> list[str]:
     """The law's guards on duty who are at the hero's place now."""
-    from app.apps.rpg.rules import routines
-
     here = routines.hero_location(simulation)
     return [npc for minutes, npc in on_duty(simulation, law_id, here, leave_out=leave_out) if minutes == 0]
 
@@ -87,8 +88,6 @@ def alert(simulation: Mapping[str, Any], law_id: str, incident_id: str, *, turn_
           leave_out: Sequence[str] = ()) -> tuple[list[StateChange], list[str], list[str]]:
     """A call for the watch at the hero's place: (the alert's changes, its lines, the guards already here, who arrest
     now). Nothing when no guard of the law is on duty in the settlement."""
-    from app.apps.rpg.rules import routines
-
     here = routines.hero_location(simulation)
     found = on_duty(simulation, law_id, here, leave_out=leave_out)
     if not found:
@@ -108,8 +107,6 @@ def alerts_due(simulation: Mapping[str, Any], *, after: int, pending: Sequence[S
     """The tick's part (it opens nothing): alerts whose guards have arrived, placed at the place with a pending arrest
     when the hero is there, else closed; pending arrests for places the hero has left, or from another day, closed.
     Those standing there are the tick's own (``pending``: people who came and went this tick), else the present."""
-    from app.apps.rpg.rules import routines
-
     section = L.state(simulation)
     here = routines.hero_location(simulation)
     world = L.world_of(simulation)
@@ -144,21 +141,16 @@ def alerts_due(simulation: Mapping[str, Any], *, after: int, pending: Sequence[S
 
 
 def pending_here(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules import routines
-
     return _d(_d(L.state(simulation).get(LB.PENDING)).get(routines.hero_location(simulation)))
 
 
 def stop_due(simulation: Mapping[str, Any]) -> tuple[str, list[str]]:
     """A wanted hero met by the watch (section 9): the law of the place, when word of an open offence has reached it,
     a guard of the law is here on duty, and no stop was made here today: (law_id, guards); ("", []) for none."""
-    from app.apps.rpg.rules import routines
-
     here = routines.hero_location(simulation)
     law_id = L.law_at(simulation, here)
     if not law_id or _d(L.state(simulation).get(LB.STOPS)).get(here) == L.today(simulation):
         return "", []
-    from app.apps.rpg.rules.intrigue.tie import unknown_in
 
     wanted = L.legal_status(simulation, law_id, known_at=here).warrant == "wanted"
     disguised = unknown_in(simulation, law_id)
@@ -166,7 +158,6 @@ def stop_due(simulation: Mapping[str, Any]) -> tuple[str, list[str]]:
         return "", []
     guards = here_now(simulation, law_id)
     if guards and disguised:  # each of them looks (stealth-and-intrigue.md, 8)
-        from app.apps.rpg.rules.intrigue.arrests import who_stops
 
         guards = who_stops(simulation, law_id, here, guards, wanted=wanted)
     return (law_id, guards) if guards else ("", [])
@@ -178,7 +169,6 @@ def hostile_attack(simulation: Mapping[str, Any], law_id: str, guards: Sequence[
     the look it attacks, with no name for who wears it (stealth-and-intrigue.md, 8.1).
     ``settled``: who yielded and is settled already by the same answer (``fight``)."""
     from app.apps.rpg.rules.combat.fight import Opening, open_fight
-    from app.apps.rpg.rules.combat.fighters import person_in_fight
     from app.apps.rpg.rules.wayside import band_rank
 
     people = people_of(simulation)
@@ -198,7 +188,6 @@ def hostile_attack(simulation: Mapping[str, Any], law_id: str, guards: Sequence[
 def law_first(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[list[StateChange], list[str], int] | None:
     """What the law opens before the hero's action, at the hero's place: a pending arrest, else a wanted hero's stop.
     None when nothing does (or a fight is on)."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.arrest import open_arrest
 
     if _d(_sections.combat_state_of(simulation)).get("active") is True:
@@ -227,7 +216,6 @@ def law_first(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[list[Sta
     if not law_id:
         return None
     stopped: list[StateChange] = [StopMade(place_id=here, day=L.today(simulation))]
-    from app.apps.rpg.rules.intrigue.tie import unknown_in
 
     masked = unknown_in(simulation, law_id)  # the arrest reads for itself whom it stops, and how
     if not masked and L.legal_status(simulation, law_id, known_at=here).watch == "hostile":

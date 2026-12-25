@@ -5,6 +5,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
+from app.apps.rpg.foundation.state import access as _sections, kinship
 
 
 def offered(world_model: Mapping[str, Any]) -> Iterable[tuple[str, dict[str, Any], dict[str, Any]]]:
@@ -17,8 +18,6 @@ def offered(world_model: Mapping[str, Any]) -> Iterable[tuple[str, dict[str, Any
 
 def seller_gone(simulation: Mapping[str, Any], who: str) -> bool:
     """Whether a seller is dead and nobody keeps their stall."""
-    from app.apps.rpg.foundation.state import access as _sections, kinship
-
     person = _d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(who))
     return person.get("dead") is True and not _d(kinship.kept_stall(simulation, who)).get("runner")
 

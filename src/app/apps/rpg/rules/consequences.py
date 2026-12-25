@@ -33,7 +33,7 @@ section, or ``members`` on the group) answer for it in conversation.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, facts_book
@@ -53,12 +53,15 @@ from app.apps.rpg.foundation.state.changes import (
     StockTaken,
     TradeRemembered,
 )
+from app.apps.rpg.foundation.state.proposals import Folded
 from app.apps.rpg.rules import later
 from app.apps.rpg.rules.deeds import deed_facts
 from app.apps.rpg.foundation.state.place_condition import any_hurt
+from app.apps.rpg.rules.direction import allows, counted
+from app.apps.rpg.rules.quest import layers
+from app.apps.rpg.rules.quest.layers import endings_of, layer_named
+from app.apps.rpg.rules.secrets import names_a_secret
 
-if TYPE_CHECKING:
-    from app.apps.rpg.foundation.state.proposals import Folded
 
 BANDS = STANDING_BANDS
 # How a group is said to look on the hero, by band.
@@ -202,8 +205,6 @@ def quest_shut(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> bool:
 def _askable(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> bool:
     """Whether a deep quest's first question can still be answered: nobody sends the hero after one that can't
     (deep-quests.md, 2). Every other quest can be asked."""
-    from app.apps.rpg.rules.quest import layers
-
     rows = layers.layers_of(quest)
     return not rows or bool(rows[0].get("state")) or layers.answerable(simulation, quest, rows[0])
 
@@ -256,8 +257,6 @@ def _sets_of_way(quest: Mapping[str, Any], step_id: str, branch: int | None) -> 
 def _layer_sets(quest: Mapping[str, Any], change: LayerSettled | EndingShut | QuestionLetLie) -> tuple[list[dict[str, Any]], str]:
     """What a deep quest's ending writes, one whose check failed by its failure's outcome, or a question let lie; the
     world's own closing of one writes nothing. Their lines were told where they happened (deep-quests.md, 8)."""
-    from app.apps.rpg.rules.quest.layers import endings_of, layer_named
-
     layer = layer_named(quest, change.layer_id)
     if isinstance(change, QuestionLetLie):
         fact = "" if change.by_world else _s(_d(layer.get("let_lie")).get("fact"))
@@ -442,9 +441,8 @@ def fold_fact(document: Mapping[str, Any], payload: Mapping[str, Any]) -> "Folde
     """A fact the game master proposes (EV-0), or a consequence brought forward: folded in when its id is a fact's,
     it contradicts no fact that holds (by id and value), it is no fact or line proposed before, and its line names no
     secret; within the day's limit. One with ``after_days`` waits for its day (delayed-consequences.md, section 6)."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
+    from app.apps.rpg.foundation.state.proposals import refused
     from app.apps.rpg.rules import later_game_master
-    from app.apps.rpg.rules.direction import allows, counted
 
     simulation = _d(_sections.simulation_state_of(document))
     fact_id, told = _s(payload.get("fact")), _s(payload.get("told"))
@@ -478,8 +476,7 @@ def fold_fact(document: Mapping[str, Any], payload: Mapping[str, Any]) -> "Folde
 
 def fold_complication(document: Mapping[str, Any], payload: Mapping[str, Any]) -> "Folded":
     """A complication in the current scene (EV-0): a fact with its line, one a scene, within the day's limit."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
-    from app.apps.rpg.rules.direction import allows, counted
+    from app.apps.rpg.foundation.state.proposals import refused
     from app.apps.rpg.rules.routines import hero_location
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -501,7 +498,6 @@ def names_a_secret_here(simulation: Mapping[str, Any], text: str, *, except_secr
     """Whether ``text`` tells a secret one of the world's people keeps (but ``except_secret``: an author's story
     about that secret, Q-39)."""
     from app.apps.rpg.rules.contracts import secrets_held
-    from app.apps.rpg.rules.secrets import names_a_secret
 
     held = [secret for secret in secrets_held(_d(_sections.world_model_of(simulation)).get("npcs"))
             if not except_secret or secret != except_secret]

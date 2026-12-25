@@ -23,16 +23,21 @@ from app.apps.rpg.foundation.state.changes import (
     WorkDone,
 )
 from app.apps.rpg.rules.crafts import trades
-from app.apps.rpg.rules.economy import carrying, livelihood, market_trade, quotes, works as W
+from app.apps.rpg.rules.crime import wanted
+from app.apps.rpg.rules.economy import carrying, laws, livelihood, market_trade, quotes, works as W
 from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.currency import read, say
-from app.apps.rpg.rules.places import condition as C, grounds, works
+from app.apps.rpg.rules.interactions.gear_items import definition_id_of
+from app.apps.rpg.rules.places import condition as C, grounds, works, works_told
 from app.apps.rpg.rules import whose_place
 from app.apps.rpg.rules.places.authored import place_row
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.foundation.state.settlements import settlement_at
 from app.apps.rpg.foundation.state.place_condition import any_hurt, building_of, condition_of, conditions, place_name
+from app.apps.rpg.rules.places.known import known_condition
+from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.rules.word.travel import nearest_settlement
 
 PREFIX = "build:"
 WORK, GIVE, STOP, MEND = f"{PREFIX}work:", f"{PREFIX}give:", f"{PREFIX}stop:", f"{PREFIX}repair:"
@@ -64,16 +69,12 @@ def refused_with(line: str, cards: tuple[Card, ...] = ()) -> Outcome:
 
 # -- what is at hand --------------------------------------------------------------------------------------------------
 def _is_at(simulation: Mapping[str, Any], place_id: str) -> bool:
-    from app.apps.rpg.rules.routines import hero_location
-
     here = hero_location(simulation)
     return bool(place_id) and bool(here) and place_id in (here, building_of(simulation, here))
 
 
 def building_here(simulation: Mapping[str, Any]) -> str:
     """The building the hero is in, or in a room of; "" outside."""
-    from app.apps.rpg.rules.routines import hero_location
-
     here = hero_location(simulation)
     return (building_of(simulation, here) or (here if whose_place.is_building(simulation, here) else "")) if here else ""
 
@@ -120,8 +121,6 @@ def name_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
 
 def mendable(simulation: Mapping[str, Any]) -> list[str]:
     """The places at hand the hero knows to be hurt and nobody is mending yet, that they can order the repair of."""
-    from app.apps.rpg.rules.places.known import known_condition
-
     if not any_hurt(simulation) or not market_trade.active(simulation):
         return []
     book = market_trade.book_of(simulation)
@@ -167,8 +166,6 @@ def to_be_done(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The work at hand, as the player's screen lists it (section 14): what it is and how far, who pays, what is still
     lacking in coin and goods, and what can be pressed; then the hurt places nobody is mending. Never what a council
     holds."""
-    from app.apps.rpg.rules.places import works_told
-
     out = []
     for key, row in here(simulation).items():
         name, lacks = name_of(simulation, row), W.lacks(row)
@@ -262,8 +259,6 @@ def _coin(simulation: Mapping[str, Any], key: str, row: Mapping[str, Any], money
 # -- goods ------------------------------------------------------------------------------------------------------------
 def _good(simulation: Mapping[str, Any], row: Mapping[str, Any], item: Mapping[str, Any]) -> tuple[str, str, int]:
     """The good a thing in the pack is, its group and its worth to the work; all empty when no work uses it."""
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
-
     good = definition_id_of(item)
     traded = carrying.good_of(simulation, good)  # what no market of the world trades may still be gathered and built with
     group = _s(traded.get("group"))
@@ -279,8 +274,6 @@ def _held(item: Mapping[str, Any]) -> int:
 
 def _price(simulation: Mapping[str, Any], row: Mapping[str, Any], good: str, base: int, units: int) -> int:
     """What the work pays for goods: what it would pay a seller here today, and never more than its ceiling."""
-    from app.apps.rpg.rules.economy import laws
-
     model, book, market = market_trade.model_of(simulation), market_trade.book_of(simulation), _s(row.get("settlement"))
     ceiling = W.CEILING_K * base * units // F.K
     holders = quotes.retail_holders(model, market, good)
@@ -323,7 +316,6 @@ def _goods(simulation: Mapping[str, Any], key: str, row: Mapping[str, Any], item
            unpaid: bool) -> Outcome:
     from app.apps.rpg.rules.crime import goods as stolen
     from app.apps.rpg.rules.interactions.items import inventory_items, pools_after_leaving
-    from app.apps.rpg.rules.routines import hero_location
 
     item = next((one for one in inventory_items(simulation) if _s(one.get("item_id") or one.get("id")) == item_id), None)
     if item is None:
@@ -374,9 +366,6 @@ def _goods(simulation: Mapping[str, Any], key: str, row: Mapping[str, Any], item
 # -- a repair ordered, a work given up --------------------------------------------------------------------------------
 def _nobody_to_ask(simulation: Mapping[str, Any], place_id: str) -> str:
     """The dead owner of a place, whose word is needed to work on it; "" when somebody can say yes."""
-    from app.apps.rpg.rules.crime import wanted
-    from app.apps.rpg.rules import whose_place
-
     world = C.world_of(simulation)
     owner = whose_place.owner_of(world, place_id)
     others = [who for who in whose_place.household(world, place_id) if not wanted.dead(simulation, who)]
@@ -387,8 +376,6 @@ def _nobody_to_ask(simulation: Mapping[str, Any], place_id: str) -> str:
 
 def _market_for(simulation: Mapping[str, Any], place_id: str) -> tuple[str, bool]:
     """The settlement a place's repair is done from, and whether the place lies outside any."""
-    from app.apps.rpg.rules.word.travel import nearest_settlement
-
     model = market_trade.model_of(simulation)
     town = settlement_at(simulation, place_id)
     own = grounds.market_of(model, town) if town else ""

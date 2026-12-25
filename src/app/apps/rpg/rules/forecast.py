@@ -17,8 +17,12 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import CheckResolved
 from app.apps.rpg.rules import rolls, weather
+from app.apps.rpg.rules.checks import retried
 from app.apps.rpg.rules.dice import die
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.rules.player import progression, tree as growth_tree
+from app.apps.rpg.rules.settings import check_shift
+from app.apps.rpg.rules.survival import attribute_modifier
 
 KIND = "forecast"  # its row among the hero's checks
 DIFFICULTY = 10
@@ -36,12 +40,6 @@ class Forecast(RuleOutcome):
 
 def forecast(simulation: Mapping[str, Any]) -> Forecast:
     """The hero reads the sky where they stand (their region's, sheltered or not)."""
-    from app.apps.rpg.rules.checks import retried
-    from app.apps.rpg.rules.player import progression
-    from app.apps.rpg.rules.player import tree as growth_tree
-    from app.apps.rpg.rules.settings import check_shift
-    from app.apps.rpg.rules.survival import attribute_modifier
-
     place = weather.hero_place(simulation)
     region = weather.region_of(simulation, place)
     if weather.controlled_place(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(place))) or \

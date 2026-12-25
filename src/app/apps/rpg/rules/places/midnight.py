@@ -12,6 +12,7 @@ from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules.economy import market_trade, works as W
+from app.apps.rpg.rules.economy.property import holding_at
 from app.apps.rpg.rules.places import clearing, condition as C, raising
 from app.apps.rpg.rules.routines import hero_location
 from app.apps.rpg.foundation.state.place_condition import place_name
@@ -62,7 +63,6 @@ def take_down(simulation: Mapping[str, Any], day: int, *, hero_at: str | None = 
               ) -> tuple[dict[str, Any], list[StateChange], list[str]]:
     """The buildings whose clearing is done, today or before, whoever ordered it. One with somebody or something in the
     way stands until a midnight that finds it empty, and the hero is told so once."""
-    from app.apps.rpg.rules.economy.property import holding_at
     from app.apps.rpg.rules.places.works import poorer
 
     after = dict(simulation)

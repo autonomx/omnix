@@ -14,12 +14,17 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, kinship as K, life_stories_book as stories
 from app.apps.rpg.foundation.state import aspirations_book as B
 from app.apps.rpg.foundation.state.changes import ChangesSeen, SettlementLeft, StateChange
 from app.apps.rpg.foundation.state.world_view import world_view
 from app.apps.rpg.foundation.state.settlements import settlement_here, settlement_of
 from app.apps.rpg.foundation.state.aspirations_book import lessons
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.aspirations import view
+from app.apps.rpg.rules.homes import living
+from app.apps.rpg.rules.occupation import jobs_of
+from app.apps.rpg.rules.social.view import heard_of
 
 AWAY_DAYS = 14
 ORDER = ("own_place", "other_work", "gone", "moved", "pupil")
@@ -48,8 +53,6 @@ def _changed(simulation: Mapping[str, Any], settlement: str, since: int, met: se
 
 def _waiting(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The turning points of the hero's life stories they haven't heard of, the oldest first."""
-    from app.apps.rpg.foundation.state import life_stories_book as stories
-
     book = stories.part_of(_sections.life_stories_of(simulation))
     rows = [_d(event) for story in [*stories.stories(book), *book[stories.OVER]] for event in _l(story.get("events"))]
     return sorted((row for row in rows if not row.get("learned")),
@@ -59,9 +62,6 @@ def _waiting(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 def _moved_away(simulation: Mapping[str, Any], settlement: str, since: int, met: set[str],
                 waits: list[dict[str, Any]]) -> list[tuple[str, str, int]]:
     """Who left this settlement for good, once each. The game keeps the latest home alone, a life story each move."""
-    from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.rules.homes import living
-
     homes = living(simulation)
     left = [(npc, int(row.get("since") or 0)) for npc, row in homes.items()
             if _s(row.get("from")) == settlement and int(row.get("since") or 0) > since]
@@ -76,9 +76,6 @@ def _moved_away(simulation: Mapping[str, Any], settlement: str, since: int, met:
 
 def _new_here(simulation: Mapping[str, Any], settlement: str, since: int, met: set[str],
               waits: list[dict[str, Any]]) -> list[tuple[str, str, int]]:
-    from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.rules.occupation import jobs_of
-
     world = _d(_sections.world_model_of(simulation))
     work = {(_s(row.get("of")), int(row.get("day") or 0)) for row in waits if row.get("kind") == "work"}
     found: list[tuple[str, str, int]] = []
@@ -148,8 +145,6 @@ def _name(simulation: Mapping[str, Any], npc: str) -> str:
 
 def line(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     """What the hero sees, in plain words from code."""
-    from app.apps.rpg.rules.occupation import jobs_of
-
     npc = _s(row.get("npc_id"))
     name = _name(simulation, npc)
     job = _d(jobs_of(simulation).get(npc))
@@ -172,9 +167,6 @@ def line(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
 
 def moved(before: Mapping[str, Any], after: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
     """A turn that took the hero out of a settlement, into one, or from one to another: (changes, lines seen)."""
-    from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.rules import routines
-
     was, now = settlement_here(before), settlement_here(after)
     if was == now:
         return [], []
@@ -192,8 +184,6 @@ def moved(before: Mapping[str, Any], after: Mapping[str, Any]) -> tuple[list[Sta
 
 def since_you_met(simulation: Mapping[str, Any], npc: str) -> list[dict[str, Any]]:
     """Up to six turns in their life the hero knows of, newest first: ``{"day", "text", "how"}``."""
-    from app.apps.rpg.rules.aspirations import view
-
     rows: list[dict[str, Any]] = []
     for one in _l(_d(_known(simulation).get("seen")).get(npc)):
         text = line(simulation, {"npc_id": npc, "what": _d(one).get("what"), "settlement": _d(one).get("settlement")})
@@ -204,7 +194,6 @@ def since_you_met(simulation: Mapping[str, Any], npc: str) -> list[dict[str, Any
     if told and wish:
         rows.append({"day": int(told.get("day") or 0), "text": f"{_name(simulation, npc)} wants "
                      f"{view.words(simulation, wish)}.", "how": _s(told.get("how")) or "told"})
-    from app.apps.rpg.rules.social.view import heard_of
 
     rows += heard_of(simulation, npc)  # what the hero heard of them since (social-life.md, step 4)
     return sorted(rows, key=lambda row: (-row["day"], row["text"]))[:CARD_MOST]

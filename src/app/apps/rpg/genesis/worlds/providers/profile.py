@@ -15,6 +15,7 @@ from app.providers.structured import (
     StructuredOutputGateway,
     StructuredRetryBudget,
 )
+from app.apps.rpg.foundation.provider_access import provider_for
 from app.apps.rpg.genesis.forge.world_forge_profile_generation import (
     GenreProfileGenerator,
     HeuristicWorldLocalProfileGenerator,
@@ -402,7 +403,6 @@ def build_genre_profile_generator_from_settings(
         provider=provider_id,
         model=model_id,
     )
-    from app.apps.rpg.foundation.provider_access import provider_for
 
     provider = None
     try:

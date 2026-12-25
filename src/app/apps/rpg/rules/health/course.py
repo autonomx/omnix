@@ -12,6 +12,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.d20 import deterministic_roll
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state.kinship import year_days
 from app.apps.rpg.rules.illness_kits import DAY, KITS, MOST_CHANCE, SPREADS, kit
 
 ILLNESS, IMMUNE = "illness", "immune"
@@ -165,8 +166,6 @@ def dies(actor_id: str, course: Mapping[str, Any], day: int, chance: int) -> boo
 
 def immunity(simulation: Mapping[str, Any], course: Mapping[str, Any]) -> dict[str, Any]:
     """What an illness that is over leaves: a year of the world's calendar without it (Q-488)."""
-    from app.apps.rpg.foundation.state.kinship import year_days
-
     return {"kind": IMMUNE, "illness": _s(course.get("illness")),
             "until": int(course.get("ends") or 0) + year_days(simulation) * DAY}
 

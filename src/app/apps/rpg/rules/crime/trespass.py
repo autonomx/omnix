@@ -30,11 +30,14 @@ from app.apps.rpg.foundation.state.changes import (
     WatchArrived,
 )
 from app.apps.rpg.foundation.state.world_view import WorldView
-from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.crime import law as L, steal as S
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import places as P
-from app.apps.rpg.rules import whose_place
+from app.apps.rpg.rules import routines, whose_place
 from app.apps.rpg.rules.crime import record as R
+from app.apps.rpg.rules.crime.reach import alert
+from app.apps.rpg.rules.intrigue import claims, doors, looks, marks, uncover
+from app.apps.rpg.rules.intrigue.claims import vouched
 from app.apps.rpg.rules.outcome import SeenOutcome
 from app.apps.rpg.foundation.state.place_condition import condition_of
 from app.apps.rpg.rules.powers import wards
@@ -74,8 +77,6 @@ def entry(simulation: Mapping[str, Any], place_id: str, *, entering: str = "", a
     journey gets there) asks it of a shop shut by then, though open now. A dress worn that counts there may pass, its
     lock not asked (stealth-and-intrigue.md, 4): whoever keeps the place looks when the hero comes to its door, which
     is the journey's part; ``dressed`` False leaves the coat out."""
-    from app.apps.rpg.rules.intrigue import doors
-
     world = L.world_of(simulation)
     condition = condition_of(simulation, place_id)
     closing = (arrives is not None and whose_place.access(world, place_id) == "shop" and condition not in OUT_OF_USE
@@ -102,8 +103,6 @@ def entry(simulation: Mapping[str, Any], place_id: str, *, entering: str = "", a
 
 def leaving(simulation: Mapping[str, Any], target_id: str = "") -> list[StateChange]:
     """The visit ends when the hero goes anywhere else (``target_id``), or stands somewhere else already."""
-    from app.apps.rpg.rules import routines
-
     current = visit(simulation)
     if not current:
         return []
@@ -147,10 +146,7 @@ def _name(world: Mapping[str, Any], npc_id: str) -> str:
 def entered(simulation: Mapping[str, Any], place_id: str, *, entering: str, turn_key: str) -> Entered:
     """The hero, now standing in ``place_id`` where they may not be: the sneak rolled (when they sneak), the act
     written with whoever noticed and what each decided, the visit kept. On the state the journey left."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.checks import check
-    from app.apps.rpg.rules.crime import steal as S
-    from app.apps.rpg.rules.intrigue import marks, uncover
 
     world = L.world_of(simulation)
     law_id = L.law_at(simulation, place_id)
@@ -202,10 +198,6 @@ def entered(simulation: Mapping[str, Any], place_id: str, *, entering: str, turn
 def guised(simulation: Mapping[str, Any], place_id: str, *, turn_key: str) -> Entered:
     """The hero let in by their dress, or by a claim believed (``claim``: by whom; stealth-and-intrigue.md, 4 and 6): the act is an impersonation nobody has noticed, and
     the visit's manner ``guised``. The looks that let them in are the journey's."""
-    from app.apps.rpg.rules.crime import steal as S
-    from app.apps.rpg.rules.intrigue import marks
-    from app.apps.rpg.rules.intrigue.claims import vouched
-
     world = L.world_of(simulation)
     who = N.present(simulation, "")
     believer = vouched(simulation, place_id)
@@ -221,8 +213,6 @@ def guised(simulation: Mapping[str, Any], place_id: str, *, turn_key: str) -> En
 
 def sneaked(simulation: Mapping[str, Any], band: str) -> list[StateChange]:
     """A new sneak while the hero stays sets the visit's band: hidden on a success, open on a failure."""
-    from app.apps.rpg.rules import routines
-
     current = visit(simulation)
     if not current or _s(current.get("place_id")) != routines.hero_location(simulation):
         return []
@@ -235,8 +225,6 @@ def staying(simulation: Mapping[str, Any], *, before: int, after: int, turn: int
     moved, each noticing (always, for an open visit; else at the visit's band) and deciding once. A guard who notices
     leaves a pending arrest for the hero's next turn; a call raises the watch; one of the household asks the hero to
     leave. Whoever comes to a hero hidden there looks once, as they come in."""
-    from app.apps.rpg.rules import routines
-
     current = visit(simulation)
     place_id = _s(current.get("place_id"))
     if not current or place_id != routines.hero_location(simulation):
@@ -270,9 +258,6 @@ def found_by(simulation: Mapping[str, Any], current: Mapping[str, Any], people: 
     """What each of ``people`` makes of the hero on their visit (``current``): one hidden is noticed at the visit's
     band, one in a coat is looked at, and whoever notices the trespass decides once. ``coming``: they came to the
     place just now; else they were there, and the hero came out in front of them."""
-    from app.apps.rpg.rules.crime.reach import alert
-    from app.apps.rpg.rules.intrigue import claims, looks, marks, uncover
-
     act = LB.act(L.state(simulation), _s(current.get("act_id")))
     world, after = L.world_of(simulation), minute
     place_id, law_id, owner = _s(current.get("place_id")), _s(act.get("law_id")), _s(act.get("victim_id"))
@@ -346,8 +331,6 @@ def opened(simulation: Mapping[str, Any], current: Mapping[str, Any]) -> dict[st
 
 def still_there(simulation: Mapping[str, Any], *, turn: int, going_to: str = "") -> tuple[list[StateChange], list[str]]:
     """Asked to leave, and still there on a later turn (not going now): the one who asked reports it."""
-    from app.apps.rpg.rules import routines
-
     current = visit(simulation)
     place_id = _s(current.get("place_id"))
     if (not current.get("warned") or int(current.get("warned_turn") or 0) >= turn

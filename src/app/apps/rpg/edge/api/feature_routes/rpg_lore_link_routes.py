@@ -20,6 +20,10 @@ from app.apps.rpg.edge.api.web_contracts import (
     RpgLoreLinkablesResponse,
     documented,
 )
+from app.apps.rpg.foundation.state import access as sections
+from app.apps.rpg.genesis.worlds.item_description_authoring import described_item
+from app.apps.rpg.narration.lore_links import entry_view, linkable
+from app.apps.rpg.session.persistence.session_records import _context
 
 _ROUTE_SENTINEL = "_omnix_rpg_lore_link_routes_registered"
 
@@ -35,7 +39,7 @@ def _document(session_id: str) -> dict[str, Any]:
 
 def _named_lately(session_id: str, entry_id: str) -> bool:
     """Whether a response named ``entry_id`` and the hero hears of it by the next turn (a pending ``heard_of``)."""
-    from app.apps.rpg.session.persistence.session_records import _context, _database
+    from app.apps.rpg.session.persistence.session_records import _database
     from app.persistence.unit_of_work import unit_of_work
 
     database = _database()
@@ -53,9 +57,6 @@ def register_rpg_lore_link_routes(router: APIRouter, state) -> None:
     @router.get("/api/rpg/sessions/{session_id}/lore/linkable", tags=["rpg-session"],
                 responses=documented(RpgLoreLinkablesResponse))
     def rpg_lore_linkable(session_id: str) -> dict[str, Any]:
-        from app.apps.rpg.foundation.state import access as sections
-        from app.apps.rpg.narration.lore_links import linkable
-
         from app.apps.rpg.rules.hero_knowledge import known_entries
 
         simulation = sections.simulation_state_of(_document(session_id)) or {}
@@ -68,8 +69,6 @@ def register_rpg_lore_link_routes(router: APIRouter, state) -> None:
     @router.get("/api/rpg/sessions/{session_id}/lore/entries/{entry_id:path}", tags=["rpg-session"],
                 responses=documented(RpgLoreEntryResponse))
     def rpg_lore_entry(session_id: str, entry_id: str) -> dict[str, Any]:
-        from app.apps.rpg.foundation.state import access as sections
-        from app.apps.rpg.narration.lore_links import entry_view
         from app.apps.rpg.rules.hero_knowledge import known_entries
 
         document = _document(session_id)
@@ -86,8 +85,6 @@ def register_rpg_lore_link_routes(router: APIRouter, state) -> None:
                 responses=documented(RpgItemDescriptionResponse))
     def rpg_item_description(session_id: str, item_id: str) -> dict[str, Any]:
         """A thing the hero carries or knows of, described: as written, or ``pending`` while the model writes it."""
-        from app.apps.rpg.genesis.worlds.item_description_authoring import described_item
-
         text, pending = described_item(_document(session_id), item_id)
         return {"ok": True, "session_id": session_id, "item_id": item_id, "description": text, "pending": pending}
 

@@ -14,6 +14,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.rules.life_claims import SENTENCE, counts
 from app.apps.rpg.rules.nature.known import about, believed
 from app.apps.rpg.rules.nature.land import FLOOD, WILDFIRE, places
+from app.apps.rpg.rules.weather import hero_place
 
 _WATER = r"(?:river|stream|creek|brook|canal|tide|sea|lake|water|waters|harbou?r)"
 _LOW = r"(?:road|track|path|lane|street|streets|field|fields|meadow|meadows|ford|bridge|quay|quays|docks?|valley|lowlands?|underpass)"
@@ -37,8 +38,6 @@ def telling(simulation: Mapping[str, Any]) -> list[str]:
 def facts(simulation: Mapping[str, Any]) -> dict[str, bool]:
     """Which kinds the hero knows of, wherever they are, and those the world's own words have at this place for good: a
     drowned quarter's streets are under water every day."""
-    from app.apps.rpg.rules.weather import hero_place
-
     row = _d(places(simulation).get(hero_place(simulation)))
     written = " ".join(value for value in (*row.values(), *_d(row.get("properties")).values()) if isinstance(value, str))
     known = {held.kind for held in believed(simulation)}

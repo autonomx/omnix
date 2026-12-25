@@ -17,11 +17,15 @@ from itertools import combinations
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, arc_book as threads, kinship as K
 from app.apps.rpg.foundation.state.changes import KnowledgeShared, LeadNoted, Overheard, StateChange
+from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.foundation.safe_values import pair_key
+from app.apps.rpg.rules.quest.leads import note_lead
+from app.apps.rpg.rules.routines import hero_location, with_hero
+from app.apps.rpg.rules.secrets import names_a_secret, secrets_held
 
 DIFFICULTY = {"when_trusted": 13, "never": 16}  # by how it is guarded; one of them cautious makes it harder
 CAUTIOUS, CAUTIOUS_FROM = 2, 4
@@ -79,9 +83,6 @@ def _guarded(world: Mapping[str, Any]) -> dict[str, dict[str, dict[str, Any]]]:
 
 def _kept_back(simulation: Mapping[str, Any], text: str, pair: tuple[str, str]) -> bool:
     """Whether it tells a secret of anybody but the two, or a name a thread of the story hasn't brought out."""
-    from app.apps.rpg.foundation.state import arc_book as threads
-    from app.apps.rpg.rules.secrets import names_a_secret, secrets_held
-
     others = {npc: row for npc, row in _d(L.world_of(simulation).get("npcs")).items() if npc not in pair}
     return names_a_secret(text, secrets_held(others)) or any(
         threads.names_in(text, threads.unrevealed_names(simulation, row)) for row in threads.unresolved(simulation))
@@ -91,9 +92,7 @@ def shared(simulation: Mapping[str, Any], people: Sequence[str], *, present: fro
            ) -> list[Shared]:
     """What any two of ``people`` (awake, and none of the hero's party) could be heard speaking of now, one for each
     pair, by who they are: nothing about somebody in ``present`` but the two."""
-    from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules.ambient_talk_topics import named_in, people_named
-    from app.apps.rpg.rules.routines import with_hero
 
     world = _d(_sections.world_model_of(simulation))
     held = _guarded(world)
@@ -128,7 +127,7 @@ def shared(simulation: Mapping[str, Any], people: Sequence[str], *, present: fro
 
 def between(simulation: Mapping[str, Any], speakers: Sequence[str]) -> Shared | None:
     """What these two could be heard speaking of now, by a hero hidden from them; None for nothing."""
-    from app.apps.rpg.rules import ambient_talk, routines
+    from app.apps.rpg.rules import ambient_talk
     from app.apps.rpg.rules.intrigue.hiding import concealed
 
     if len(set(speakers)) != 2 or concealed(simulation) is None:
@@ -144,8 +143,6 @@ def hear(simulation: Mapping[str, Any], fact: Shared, *, turn_key: str, revision
     """The hero listens to the two from hiding: the roll decides whether the fact is theirs."""
     from app.apps.rpg.rules.checks import check
     from app.apps.rpg.rules.crime.notice import named
-    from app.apps.rpg.rules.quest.leads import note_lead
-    from app.apps.rpg.rules.routines import hero_location
     from app.apps.rpg.rules.undertakings.bent import character_of
 
     careful = any(character_of(simulation, npc).trait("caution") >= CAUTIOUS_FROM for npc in fact.pair)

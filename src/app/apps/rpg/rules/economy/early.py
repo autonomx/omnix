@@ -18,6 +18,11 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.health.sick import off_work
+from app.apps.rpg.rules.homes import moved_to
+from app.apps.rpg.rules.intrigue import captives
+from app.apps.rpg.rules.occupation import handed_from, jobs_of
+from app.apps.rpg.rules.routines import HOME, step_at, steps_from_hours, usual_days
 
 SHORT_DAYS = 30  # how long a keeper goes on as before
 EARLIER = 2  # hours a day
@@ -27,8 +32,7 @@ LEAST_OPEN = 4  # hours a day it is open whatever happens
 def _counter(simulation: Mapping[str, Any], npc_id: str) -> str:
     """The place someone keeps a counter at now: the stall they opened, the counter handed on to them, or the one the
     world gave them unless they have moved away from it or taken other work; ``""`` for none."""
-    from app.apps.rpg.rules.homes import moved_to
-    from app.apps.rpg.rules.occupation import handed_from, jobs_of, trades_from
+    from app.apps.rpg.rules.occupation import trades_from
 
     world = _d(_sections.world_model_of(simulation))
     job = _d(jobs_of(simulation).get(npc_id))
@@ -43,8 +47,6 @@ def _counter(simulation: Mapping[str, Any], npc_id: str) -> str:
 def closing(simulation: Mapping[str, Any], days: Mapping[str, Sequence[Any]] | None = None) -> dict[str, dict[str, str]]:
     """Who shuts early today: ``{npc: {"place", "trouble"}}``, the counter's place and the shortage it is for. One whose
     day has no hour to spare isn't among them. ``days`` are ``routines.usual_days``, when the caller has them."""
-    from app.apps.rpg.rules.routines import usual_days
-
     rows = [row for row in map(_d, _d(_d(_sections.undertakings_of(simulation)).get("troubles")).values())
             if row.get("state") == "open" and row.get("kind") == "short"]
     if not rows:
@@ -64,8 +66,6 @@ def closing(simulation: Mapping[str, Any], days: Mapping[str, Sequence[Any]] | N
 
 
 def _slots(schedule: Sequence[Any]) -> list[dict[str, Any]]:
-    from app.apps.rpg.rules.routines import step_at
-
     return [step_at(list(schedule), hour * 60) for hour in range(24)]
 
 
@@ -104,8 +104,6 @@ def night(schedule: Sequence[Any], place: str) -> tuple[int, int] | None:
 
 def shortened(schedule: Sequence[Any], place: str) -> list[Any]:
     """A keeper's day with those hours at home, but for an hour of duty, which isn't given up for a shut counter."""
-    from app.apps.rpg.rules.routines import HOME, steps_from_hours
-
     gone = cut(schedule, place)
     if not gone:
         return list(schedule)
@@ -118,7 +116,7 @@ def shortened(schedule: Sequence[Any], place: str) -> list[Any]:
 def shut_now(simulation: Mapping[str, Any]) -> dict[str, int]:
     """Who has shut their counter for the night, among those who shut early, and the hour each opens it again. Nothing
     is sold there until then, whoever is about."""
-    from app.apps.rpg.rules.routines import clock, usual_days
+    from app.apps.rpg.rules.routines import clock
 
     rows = closing(simulation)
     days = usual_days(simulation) if rows else {}
@@ -132,9 +130,6 @@ def shut_now(simulation: Mapping[str, Any]) -> dict[str, int]:
 
 def kept_from_it(simulation: Mapping[str, Any], keeper: str) -> bool:
     """Whether a keeper is ill in bed or held, so that their day doesn't say when they are at the counter next."""
-    from app.apps.rpg.rules.health.sick import off_work
-    from app.apps.rpg.rules.intrigue import captives
-
     return keeper in captives.held(simulation) or keeper in off_work(simulation, K.today(simulation))
 
 

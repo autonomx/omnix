@@ -13,10 +13,13 @@ Deterministic and idempotent: past offences add nothing new, and an upgraded doc
 """
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.genesis.worlds.builtin_worlds import BUNDLES_DIR, STARTER, world_source
+from app.apps.rpg.genesis.worlds.world_play_sections import Watch, sleep_state
 
 LAW = "law"
 SMUGGLING = "smuggling"
@@ -79,10 +82,6 @@ _PLAY_SECTION_BUNDLES = ("aurelia-echoes-beyond-the-gate", "vesper-9-city-of-bor
 
 
 def _bundle_watch_rows() -> list[dict[str, Any]]:
-    import json
-
-    from app.apps.rpg.genesis.worlds.builtin_worlds import BUNDLES_DIR, STARTER, world_source
-    from app.apps.rpg.genesis.worlds.world_play_sections import Watch
     from app.runtime.paths import resources_root
 
     canon = _d(_d(world_source(STARTER).get("revision")).get("canon"))
@@ -96,8 +95,6 @@ def _bundle_watch_rows() -> list[dict[str, Any]]:
 
 def with_sleep(world: dict[str, Any]) -> dict[str, Any]:
     """Each routine step's ``state``, derived from its activity where it has none."""
-    from app.apps.rpg.genesis.worlds.world_play_sections import sleep_state
-
     routines = []
     changed = False
     for routine in _l(world.get("routines")):

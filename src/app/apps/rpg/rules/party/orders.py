@@ -9,10 +9,14 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import CompanionOrdered, CompanionReturned
 from app.apps.rpg.foundation.state.member_path import POWER_PICK
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.combat import afflictions, companion_powers, summoning
 from app.apps.rpg.rules.combat.distance import on_the_grid
 from app.apps.rpg.rules.combat.fighters import member_shoots
+from app.apps.rpg.rules.combat.hero_acts import called, meant
 from app.apps.rpg.rules.fight_core import living_enemy_ids
 from app.apps.rpg.rules.health.effects import abed
+from app.apps.rpg.rules.party import member_powers
+from app.apps.rpg.rules.powers import leavings, things
 from app.apps.rpg.rules.settings import party_size as limit
 from app.apps.rpg.foundation.state.party_book import active_members, held_members, member, ORDERS, powers_of
 from app.apps.rpg.rules.player.requests import RequestOutcome
@@ -99,7 +103,6 @@ def _ordered(simulation: Mapping[str, Any], npc_id: str, stance: str, *, target:
             [f"{name} will hang back{'' if foes else ' in a fight'} and keep away from the foes, striking only one who attacks them."],
             minutes=0)
     if foes and target not in foes:  # named by its kind, as the scene lists it
-        from app.apps.rpg.rules.combat.hero_acts import meant
 
         target = next(iter(meant(fight, target)), target)
     if stance.startswith(POWER):
@@ -108,7 +111,6 @@ def _ordered(simulation: Mapping[str, Any], npc_id: str, stance: str, *, target:
     if on_map and stance == "flank" and member_shoots(simulation, npc_id):
         return RequestOutcome([], [f"{name} fights from afar: there is no going round for them."], refused=True, minutes=0)
     if on_map and stance == "flank" and target in foes:  # round the one named, for as long as they stand
-        from app.apps.rpg.rules.combat.hero_acts import called
 
         foe = called(fight, target)
         return RequestOutcome([CompanionOrdered(npc_id=npc_id, order=ORDERS[stance], stance=stance, target=target,
@@ -160,8 +162,6 @@ def _guarding(fight: Mapping[str, Any], name: str, ward: str, on_map: bool) -> s
 def _hold(fight: Mapping[str, Any], npc_id: str, name: str, ground: Any, cell: tuple[int, int] | None, unplaced: bool
           ) -> RequestOutcome:
     """A square of the map held until another order or the fight's end (fight-tactics.md, 8), or why it can't be."""
-    from app.apps.rpg.rules.combat.hero_acts import called
-
     row = _d(_d(fight.get("participants")).get(npc_id))
     stands = tuple(map(int, row["cell"])) if row.get("cell") else None
     if stands is None or int(row.get("hp") or 0) <= 0:
@@ -192,11 +192,6 @@ def _use(simulation: Mapping[str, Any], fight: Mapping[str, Any], npc_id: str, n
          target: str, ground: Any = None) -> RequestOutcome:
     """A power of theirs asked for in a fight: used on their next turn, or why it can't be. On the map one that strikes
     must reach from where they stand; one that mends they walk for (fight-tactics.md, 8)."""
-    from app.apps.rpg.rules.combat import afflictions, companion_powers, summoning
-    from app.apps.rpg.rules.combat.hero_acts import called
-    from app.apps.rpg.rules.party import member_powers
-    from app.apps.rpg.rules.powers import leavings, things
-
     def refused(line: str) -> RequestOutcome:
         return RequestOutcome([], [line], refused=True, minutes=0)
 
@@ -251,9 +246,6 @@ def _shields(simulation: Mapping[str, Any], fight: Mapping[str, Any], npc_id: st
              ground: Any) -> RequestOutcome:
     """A companion told to raise a barrier: before the hero, or whoever of the party the words name, or against a foe they
     name (fight-tactics.md, 12). Why it can't stand there, where it can't."""
-    from app.apps.rpg.rules.combat import companion_powers
-    from app.apps.rpg.rules.combat.hero_acts import called
-
     foe = target if target in set(living_enemy_ids(dict(fight))) else ""
     ward = "you" if foe or target in {"", "player"} else name if target == npc_id else called(fight, target)
     power = _s(use.ability.get("name"))

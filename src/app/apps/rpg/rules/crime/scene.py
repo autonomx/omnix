@@ -15,6 +15,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state.reads import people_of
 from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 
@@ -23,8 +24,6 @@ KIN, AGAINST = 50, -50
 
 def awake_at(simulation: Mapping[str, Any], npc_id: str, minute: int) -> bool:
     """Whether their own day (``routines.days_of``: their work taken since among it) has them awake at ``minute``."""
-    from app.apps.rpg.rules import routines
-
     return _s(routines.step_at(routines.days_of(simulation).get(npc_id) or [], minute).get("state")) != "asleep"
 
 
@@ -42,8 +41,6 @@ def regard(simulation: Mapping[str, Any], npc_id: str, doer: str) -> int:
 def there(simulation: Mapping[str, Any], place: str, minute: int, *, since: int | None = None
           ) -> list[str]:
     """Who ``whereabouts`` puts at ``place`` at ``minute``, by id; never the hero's party, who are with the hero."""
-    from app.apps.rpg.rules import routines
-
     party = set(routines.with_hero(simulation))
     found = routines.whereabouts(simulation, minute, since=since)
     return sorted(npc for npc, where in found.items() if where.location_id == place and npc not in party)

@@ -9,6 +9,11 @@ from app.apps.rpg.foundation.safe_values import clean_text
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import currency as _currency
 from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
+from app.apps.rpg.rules.economy.story import market_words
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.family.safety import minor_names
+from app.apps.rpg.rules.health.claims import facts, telling
+from app.apps.rpg.rules.nature import animal_told
 
 
 def _world_money(session: Mapping[str, Any]) -> dict[str, Any]:
@@ -24,7 +29,7 @@ def _purse_left(result: Mapping[str, Any]) -> dict[str, Any]:
     """What the hero has left after a trade, so its telling never has them spend their last coin when they didn't."""
     if clean_text(_mapping(result.get("resolved_result") or result.get("result")).get("action_type")) != "trade":
         return {}
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     simulation = _sections.simulation_state_of(_mapping(result.get("session")))
     return {"purse_left": coins(purse(simulation), simulation)} if simulation else {}
@@ -33,8 +38,6 @@ def _purse_left(result: Mapping[str, Any]) -> dict[str, Any]:
 def _market_words(session: Mapping[str, Any]) -> dict[str, Any]:
     """What the market the hero stands in is short of, has plenty of and holds steady, for the claim check
     (world-economy.md, 17); nothing outside a market."""
-    from app.apps.rpg.rules.economy.story import market_words
-
     words = market_words(_sections.simulation_state_of(session))
     return {"market_words": words} if words else {}
 
@@ -51,8 +54,6 @@ def _life_facts(session: Mapping[str, Any]) -> dict[str, Any]:
 def _health(session: Mapping[str, Any]) -> dict[str, Any]:
     """The party's conditions and the place's outbreak for the writer, and who is ill or over it for the claim check
     (disease-and-medicine.md, section 9)."""
-    from app.apps.rpg.rules.health.claims import facts, telling
-
     simulation = _mapping(_sections.simulation_state_of(session))
     told = telling(simulation)
     return {"health_facts": facts(simulation), **({"health_told": told} if told else {})}
@@ -62,7 +63,6 @@ def _nature(session: Mapping[str, Any]) -> dict[str, Any]:
     """What the hero knows of the floods and wildfires about them, for the writer, and which kinds they know of at all,
     for the claim check (living-nature.md, section 7). Never the record: it holds the whole course. And the animal that
     follows the hero, told the same two ways."""
-    from app.apps.rpg.rules.nature import animal_told
     from app.apps.rpg.rules.nature.claims import facts, telling
 
     simulation = _mapping(_sections.simulation_state_of(session))
@@ -104,7 +104,5 @@ def _games(session: Mapping[str, Any]) -> dict[str, Any]:
 def _minor_names(session: Mapping[str, Any]) -> dict[str, Any]:
     """The names of the campaign's children and youths, for the claim check that refuses claimed harm to them
     (family.md, section 4, Q-387)."""
-    from app.apps.rpg.rules.family.safety import minor_names
-
     names = minor_names(_sections.simulation_state_of(session))
     return {"minor_names": names} if names else {}

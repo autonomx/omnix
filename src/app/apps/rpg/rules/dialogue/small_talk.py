@@ -22,6 +22,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import SmallTalkMark
 from app.apps.rpg.foundation.state.left_behind import as_before, turns_told
 from app.apps.rpg.rules.dialogue.scene import exchanges_shown
+from app.apps.rpg.rules.intrigue.rows import same_one
 from app.apps.rpg.rules.noticing import may_have
 from app.apps.rpg.rules.hero_knowledge import known_entries, world_entries
 
@@ -93,8 +94,6 @@ def shown_to(simulation: Mapping[str, Any], runtime: Mapping[str, Any], speaker_
     """What ``speaker_id``'s writer is shown of small talk. ``overheard``: the conversation this turn joins, its shown
     ``lines`` alone. ``turns``: how many of the last interactions are shown as they were told. ``also_id``: whose
     added line the same call writes. By the scene's own rule: what they were there for (``dialogue/scene.py``)."""
-    from app.apps.rpg.rules.intrigue.rows import same_one
-
     here, earlier = exchanges_shown(simulation, speaker_id, also_id)
     listeners = [person for person in (speaker_id, also_id) if person]
     rows = [(row["npc_id"], row) for row in [*earlier, *here]]

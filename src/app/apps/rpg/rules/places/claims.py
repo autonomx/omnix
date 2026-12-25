@@ -19,6 +19,7 @@ from app.apps.rpg.rules.life_claims import NAME_LEAST
 from app.apps.rpg.rules.places import condition as C
 from app.apps.rpg.rules.places.known import known_condition
 from app.apps.rpg.foundation.state.place_condition import conditions
+from app.apps.rpg.rules.places.works_told import spoken_of
 
 RUINED, BOARDED, HURT, OPEN, WHOLE, DONE, UNDONE = "ruined", "boarded", "hurt", "open", "whole", "done", "undone"
 SAYS = {RUINED: "in ruins", BOARDED: "out of use", HURT: "damaged", OPEN: "open", WHOLE: "whole again",
@@ -30,8 +31,6 @@ _MAY = {B.SOUND: {OPEN, WHOLE}, B.DAMAGED: {OPEN, HURT}, B.SHUT: {BOARDED, HURT}
 def _works(simulation: Mapping[str, Any]) -> dict[str, set[str]]:
     """What may be said of the work on each place that has one open or lately ended: nothing of one the hero can't
     know of."""
-    from app.apps.rpg.rules.places.works_told import spoken_of
-
     return {place: ({DONE, WHOLE} if done else {UNDONE}) if knows else set()
             for place, (done, knows) in spoken_of(simulation).items()}
 

@@ -12,13 +12,19 @@ from collections.abc import Mapping, Sequence
 from typing import Any, NamedTuple
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, politics_book as S
 from app.apps.rpg.foundation.state import coin_book as _book, places_book as B
-from app.apps.rpg.rules.economy import market_trade, works as W
-from app.apps.rpg.rules.places import condition as C, grounds
+from app.apps.rpg.foundation.state.changes import standing_band
+from app.apps.rpg.rules.crime import law
+from app.apps.rpg.rules.economy import market_trade, property as own, works as W
+from app.apps.rpg.rules.intrigue import gate
+from app.apps.rpg.rules.intrigue.gate import known_first
+from app.apps.rpg.rules.places import condition as C, grounds, serving
 from app.apps.rpg.rules.places.authored import DISTRICT, PLOTS, section_of, size_of
 from app.apps.rpg.foundation.state.authorities import sovereign_of
 from app.apps.rpg.foundation.state.place_condition import building_of, out_of_use, place_name
+from app.apps.rpg.rules.politics.acts import holders_here
+from app.apps.rpg.rules.routines import hero_location, present_now
 
 BUILDS = {"house": W.HOUSE, "workshop": W.WORKSHOP, "stall": W.STALL}  # what the hero can have built
 PLOT_SHARE = 5  # a plot costs a fifth of what that kind of building is bought for there
@@ -90,8 +96,6 @@ def free(simulation: Mapping[str, Any], settlement: str, lots: Lots) -> list[Plo
 
 
 def price_of(simulation: Mapping[str, Any], kind: str, market: str) -> int:
-    from app.apps.rpg.rules.economy import property as own
-
     return max(1, own.price_of(simulation, kind, market) // PLOT_SHARE)
 
 
@@ -110,8 +114,6 @@ def being_built(simulation: Mapping[str, Any], kind: str, market: str) -> str:
 
 # -- who is asked, and what they say ----------------------------------------------------------------------------------
 def _in_council_house(simulation: Mapping[str, Any], houses: list[str]) -> str:
-    from app.apps.rpg.rules.routines import hero_location
-
     here = hero_location(simulation)
     return next((house for house in houses if house in (here, building_of(simulation, here))), "")
 
@@ -120,10 +122,6 @@ def asked_of(simulation: Mapping[str, Any], market: str) -> tuple[str, str]:
     """Who can be asked for a plot where the hero stands, by name, and their id where it is a person; ("", "") for
     nobody: at a council house, the council; an office holder of whoever rules, wherever they meet; anybody of the
     settlement when it has no council house that can be used. Of several, one who takes the hero for the hero first."""
-    from app.apps.rpg.rules.intrigue.gate import known_first
-    from app.apps.rpg.rules.places import serving
-    from app.apps.rpg.rules.politics.acts import holders_here
-    from app.apps.rpg.rules.routines import present_now
     from app.apps.rpg.rules.word.reputation import person_settlement
 
     if not market:
@@ -145,8 +143,6 @@ def asked_of(simulation: Mapping[str, Any], market: str) -> tuple[str, str]:
 def only_knows(simulation: Mapping[str, Any], market: str) -> str:
     """Why whoever would be asked there won't sell a plot or take a gift: they take the hero for somebody else
     (stealth-and-intrigue.md, section 7). "" for a council, whose deed is in the hero's own name."""
-    from app.apps.rpg.rules.intrigue import gate
-
     return gate.only_knows(simulation, asked_of(simulation, market)[1])
 
 
@@ -166,10 +162,6 @@ def barred(simulation: Mapping[str, Any], market: str, *, gift: bool = False) ->
 
 
 def _why_barred(simulation: Mapping[str, Any], market: str) -> str:
-    from app.apps.rpg.foundation.state.changes import standing_band
-    from app.apps.rpg.rules.crime import law
-    from app.apps.rpg.foundation.state import politics_book as S
-
     law_id = law.law_at(simulation, market)
     if law.legal_status(simulation, law_id).warrant == "wanted":
         return "wanted"
@@ -195,8 +187,6 @@ def refusal(simulation: Mapping[str, Any], market: str, lots: Lots) -> str:
 
 def kind_refusal(simulation: Mapping[str, Any], market: str, kind: str) -> str:
     """Why the hero can't have one of this kind built there: one of a kind in a settlement."""
-    from app.apps.rpg.rules.economy import property as own
-
     if own.owns(simulation, kind, market):
         return f"You own {own.NAMES[kind]} here already."
     return f"You are having {own.NAMES[kind]} built here already." if being_built(simulation, kind, market) else ""

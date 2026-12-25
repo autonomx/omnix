@@ -13,8 +13,10 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import places_book as B
 from app.apps.rpg.foundation.state.changes import PlaceRaised, StateChange
+from app.apps.rpg.rules.meeting_places import anchor_of
 from app.apps.rpg.rules.places import condition as C
 from app.apps.rpg.foundation.state.place_condition import place_name
+from app.apps.rpg.rules.places.standing import WALL, name_of
 
 NAME_MOST, WORDS_MOST = 60, 200
 PLAYER = "player"  # ``owner_id`` of the hero's own places
@@ -53,8 +55,6 @@ def name_for(simulation: Mapping[str, Any], kind: str, asked: str = "") -> str:
 
 def taken_names(simulation: Mapping[str, Any], settlement: str) -> set[str]:
     """The names no new place of a settlement can have: a road is filed under the name of the place it leads to."""
-    from app.apps.rpg.rules.meeting_places import anchor_of
-
     anchor = anchor_of(simulation, settlement)
     row = _d(_d(C.world_of(simulation).get("locations")).get(anchor))
     return {*map(str, _d(row.get("exits"))), _s(row.get("name")).casefold()} - {""}
@@ -73,8 +73,6 @@ def raised(simulation: Mapping[str, Any], *, kind: str, settlement: str, name: s
            also_taken: Iterable[str] = ()) -> PlaceRaised | None:
     """The change that puts a new building in a settlement, beside its anchor; None where there is nothing to put it
     beside. ``ahead``: how many places are raised before it in the same go, whose names are ``also_taken``."""
-    from app.apps.rpg.rules.meeting_places import anchor_of
-
     world = C.world_of(simulation)
     locations = _d(world.get("locations"))
     anchor = anchor_of(simulation, settlement)
@@ -113,8 +111,6 @@ def finished(simulation: Mapping[str, Any], work_id: str, row: Mapping[str, Any]
 
 def public_name(simulation: Mapping[str, Any], settlement: str, kind: str) -> str:
     """What a public work's place is called when nobody named it: "Aldermoor Granary"; a wall's is its gatehouse."""
-    from app.apps.rpg.rules.places.standing import WALL, name_of
-
     what = "gatehouse" if kind == WALL else name_of(simulation, kind)
     town = place_name(simulation, settlement)
     return words_of(f"{town} {what[:1].upper()}{what[1:]}" if town else f"The {what}", NAME_MOST)

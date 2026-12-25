@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import logging
+import threading
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
@@ -11,26 +13,56 @@ from typing import Any, cast
 from fastapi import HTTPException, Request
 from fastapi.responses import Response
 
+from app.apps.rpg.edge.api.payloads.contest_view import with_contest
 from app.apps.rpg.edge.api.traced_response import build_traced_json_response
 from app.apps.rpg.foundation import turn_stream
+from app.apps.rpg.foundation.llm_priority import foreground_rpg_llm_priority
+from app.apps.rpg.foundation.model_calls import counting_model_calls, current_model_calls, current_model_failures
+from app.apps.rpg.foundation.model_records import recording_turn, settle_turn
 from app.apps.rpg.foundation.performance_trace import (
     attach_rpg_result_timing,
     rpg_pipeline_span,
     rpg_pipeline_trace,
 )
-from app.apps.rpg.narration.presentation.turn_response import build_turn_response_v2
+from app.apps.rpg.foundation.persistence.rpg_session_save_policy import rpg_session_save_policy
+from app.apps.rpg.genesis.forge.launch_readiness import CampaignLaunchBlockedError, require_campaign_launch_ready
+from app.apps.rpg.narration.lore_links import (
+    linked_entries, links_to, propose_heard_of, taken, taken_quotes, with_links,
+)
+from app.apps.rpg.narration.narration_drafts import narration_draft_context
+from app.apps.rpg.narration.narration_style import narration_style_scope
+from app.apps.rpg.narration.narrative_delivery import deferred_public_turn_payload
+from app.apps.rpg.narration.narrative_engine import DeliveryMode
+from app.apps.rpg.narration.presentation.turn_outcome import build_turn_outcome
+from app.apps.rpg.narration.presentation.turn_response import (
+    attach_turn_outcome, build_turn_response_v2, build_visible_response,
+)
 from app.apps.rpg.foundation.response_trace_headers import finalize_rpg_trace_headers
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.dialogue.small_talk import LinksOf, links_of
+from app.apps.rpg.session import pipeline
+from app.apps.rpg.session.around_you import around_you
+from app.apps.rpg.session.chatter_hold import keep_chatter_away, stop_chatter
+from app.apps.rpg.session.committed_narration import (
+    NarrationRefused, narrate_committed_turn, narrate_turn_after_commit,
+)
+from app.apps.rpg.session.deferred_narration_guard import canonical_presentation_follows_context
 from app.apps.rpg.session.jobs.foreground_context import new_submission_id
+from app.apps.rpg.session.jobs.foreground_turn import execute_foreground_turn
+from app.apps.rpg.session.narration_takes import keep_first_telling
+from app.apps.rpg.session.persistence.turn_metrics import record_turn_metric
+from app.apps.rpg.session.persistence.turn_order import TurnInProgress, campaign_turn
+from app.apps.rpg.session.turn.narration_timing import narrating_after_commit
 from app.apps.rpg.session.turn.request import TurnKind, TurnRequest
 from app.apps.rpg.foundation.state.reads import campaign_ended
+from app.apps.rpg.session.turn.roll_offer import offered_turn, roll_first_scope
+from app.apps.rpg.session.turn.run import keeping_turn_start
+from app.apps.rpg.session.turn_budget import TurnBudgetExceeded, require_turn_budget
 
 logger = logging.getLogger(__name__)
 
 
 def _foreground_delivery_mode(request: Request):
-    from app.apps.rpg.narration.narrative_engine import DeliveryMode
-
     value = str(
         request.headers.get("x-omnix-rpg-delivery-mode") or "blocking"
     ).strip().casefold()
@@ -74,9 +106,6 @@ def turn_scope(name: str, request: TurnRequest, *, fields: Mapping[str, Any], tr
     """The scopes a turn runs in, yielding its pipeline trace: one authority snapshot, every model call counted for
     its outcome (RQ-1.3), and with ``drafts`` the narration's draft open under the submission, so the client can
     read it while the turn runs. The prompt inspector's records carry the campaign and, once it commits, the turn."""
-    from app.apps.rpg.foundation.model_calls import counting_model_calls
-    from app.apps.rpg.foundation.model_records import recording_turn
-    from app.apps.rpg.narration.narration_drafts import narration_draft_context
     from app.persistence.authority import authority_snapshot_scope
 
     with (
@@ -139,7 +168,6 @@ def submit_rpg_turn(
 ) -> dict[str, Any]:
     """A turn submitted from inside Omnix (Hermes, RQ-1.6): the turn route's steps without HTTP, keyed by
     ``submission_id`` like the play screen's. A refused turn returns its detail, with ``status_code``."""
-    from app.apps.rpg.narration.narrative_engine import DeliveryMode
     from app.persistence.errors import RevisionConflict
 
     turn = turn_request(session_id=session_id, command=command, submission_id=submission_id, action=action)
@@ -192,8 +220,6 @@ def _execute_foreground_rpg_turn(
         "delivery_mode": delivery_mode.value,
         "submission_id": turn.submission_id,
     }
-    from app.apps.rpg.narration.narration_style import narration_style_scope
-    from app.apps.rpg.session.turn.roll_offer import roll_first_scope
 
     # How much the storyteller writes, the player's setting (storytelling.md, 2): presentation only. Whether the
     # player rolls their own dice (dice.md): a roll of their choosing is offered before it is made.
@@ -221,9 +247,6 @@ def _execute_foreground_rpg_turn(
 def run_rpg_turn(turn: TurnRequest, delivery: TurnDelivery) -> dict[str, Any]:
     """One player turn (``_run_rpg_turn``), recorded for the operations view (RQ-8.4): a turn the game refuses (a
     4xx) is no failure; one that breaks is recorded as failed and raised."""
-    from app.apps.rpg.foundation.model_calls import current_model_failures
-    from app.apps.rpg.session.chatter_hold import stop_chatter
-    from app.apps.rpg.session.persistence.turn_metrics import record_turn_metric
     from app.persistence.errors import RevisionConflict
 
     stop_chatter(turn.session_id)  # small talk makes way for the player first (npc-chatter.md, 8)
@@ -263,15 +286,10 @@ def _run_rpg_turn(turn: TurnRequest, delivery: TurnDelivery) -> dict[str, Any]:
     events reach ``foundation/turn_stream.py`` (RQ-6.2).
     """
     session_id, command, submission_id = turn.session_id, turn.text, turn.submission_id
-    from app.apps.rpg.narration.lore_links import taken, taken_quotes
 
     taken()  # no lore mark of an earlier response in this context links this one (EV-12)
     taken_quotes()  # nor voices its quotes (EV-13)
     with rpg_pipeline_span("turn.campaign_genesis_gate") as span:
-        from app.apps.rpg.genesis.forge.launch_readiness import (
-            CampaignLaunchBlockedError,
-            require_campaign_launch_ready,
-        )
         launch_session = _launch_gate_session(session_id)
         if not launch_session:
             raise HTTPException(
@@ -320,8 +338,6 @@ def _run_rpg_turn(turn: TurnRequest, delivery: TurnDelivery) -> dict[str, Any]:
             )
 
     with rpg_pipeline_span("turn.budget_gate") as span:
-        from app.apps.rpg.session.turn_budget import TurnBudgetExceeded, require_turn_budget
-
         try:
             require_turn_budget()
         except TurnBudgetExceeded as exc:
@@ -338,14 +354,6 @@ def _run_rpg_turn(turn: TurnRequest, delivery: TurnDelivery) -> dict[str, Any]:
                 },
                 headers={"Retry-After": str(exc.retry_after_seconds)},
             ) from exc
-
-    from app.apps.rpg.session import pipeline
-    from app.apps.rpg.foundation.llm_priority import foreground_rpg_llm_priority
-    from app.apps.rpg.foundation.model_records import settle_turn
-    from app.apps.rpg.session.jobs.foreground_turn import execute_foreground_turn
-    from app.apps.rpg.session.deferred_narration_guard import canonical_presentation_follows_context
-    from app.apps.rpg.session.turn.narration_timing import narrating_after_commit
-    from app.apps.rpg.session.turn.run import keeping_turn_start
 
     # One turn of the campaign at a time, in arrival order (RQ-1.4): a second tab's turn waits for this one
     # and then runs on the state it left, instead of being refused.
@@ -381,8 +389,6 @@ def _run_rpg_turn(turn: TurnRequest, delivery: TurnDelivery) -> dict[str, Any]:
             # The pipeline loaded it (upgraded first if stored at an older version, RQ-1.1); else it is read here.
             before_document = turn_start.get("document") or _turn_start_document(session_id)
 
-        from app.apps.rpg.session.turn.roll_offer import offered_turn
-
         if offered_turn(result):
             # A roll the player makes themselves (dice.md): offered, nothing committed, no turn taken.
             return {"ok": True, "contract_version": "rpg_turn_response_v2", "session_id": session_id,
@@ -411,7 +417,6 @@ def _run_rpg_turn(turn: TurnRequest, delivery: TurnDelivery) -> dict[str, Any]:
             turn_stream.publish(stream, "outcome", {"outcome": payload.get("outcome")})
             _narrate_after_commit(result, turn)
             return payload
-        from app.apps.rpg.session.committed_narration import NarrationRefused, narrate_committed_turn
 
         try:
             result = narrate_committed_turn(result, session_id=session_id, command=command,
@@ -490,13 +495,9 @@ def _respond(result: dict[str, Any], turn: TurnRequest, delivery: TurnDelivery, 
         payload["turn_presentation_response_id"] = result.get(
             "turn_presentation_response_id"
         )
-        from app.apps.rpg.narration.narrative_delivery import deferred_public_turn_payload
 
         payload = deferred_public_turn_payload(payload)
         payload["degraded_stage_count"] = len(result.get("degraded_stages") or ())
-        from app.apps.rpg.foundation.model_calls import current_model_calls
-        from app.apps.rpg.narration.presentation.turn_outcome import build_turn_outcome
-        from app.apps.rpg.narration.presentation.turn_response import attach_turn_outcome
 
         outcome = build_turn_outcome(
             result,
@@ -512,13 +513,10 @@ def _respond(result: dict[str, Any], turn: TurnRequest, delivery: TurnDelivery, 
             payload["visible_response"] = _linked(payload["visible_response"], session_id, session,
                                                   revision=result.get("state_revision"),
                                                   kept=result.get("linked_entry_ids"))
-        from app.apps.rpg.edge.api.payloads.contest_view import with_contest
-        from app.apps.rpg.session.around_you import around_you
 
         # The "Around you" strip (ambient-talk.md, 5): the open threads at the hero's place, with their lines, and the
         # fair's contest (leisure.md, 5).
         payload["around_you"] = with_contest(around_you(session_id, session or {}), session or {})
-        from app.apps.rpg.foundation.model_calls import current_model_failures
 
         if current_model_failures():
             # The provider was down or too slow: the game told the turn plainly, and the player is told why.
@@ -549,9 +547,6 @@ def _linked(visible: dict[str, Any], session_id: str, document: Any, *, revision
     """The visible response with its lore links, worked out on its final text (EV-12); and the entries it named that
     the hero did not know, proposed as heard of for the next turn (EV-11). ``kept``: a resubmitted turn's, the entries
     its first telling linked: they alone are linked and proposed, whichever telling it shows. Never fails the turn."""
-    from app.apps.rpg.narration.lore_links import links_to, propose_heard_of, taken, with_links
-    from app.apps.rpg.rules.dialogue.small_talk import LinksOf, links_of
-
     try:
         if not (visible.get("narration") or visible.get("messages")):
             return visible
@@ -567,7 +562,6 @@ def _linked(visible: dict[str, Any], session_id: str, document: Any, *, revision
         return visible
     finally:
         taken()  # the response's marks are used up, whatever came of them
-        from app.apps.rpg.narration.lore_links import taken_quotes
 
         taken_quotes()
 
@@ -582,19 +576,10 @@ def _narrate_after_commit(result: dict[str, Any], turn: TurnRequest) -> None:
     """Narrate a committed turn beside the request: the writer's drafts reach the stream, and the response is
     inserted with no campaign save; if it fails, the turn stands and the stream says so. Called while the turn still
     holds its lock, so chatter finds one of the two held until the story is told."""
-    import contextvars
-    import threading
-
-    from app.apps.rpg.session.chatter_hold import keep_chatter_away
-
     session_id, submission_id = turn.session_id, turn.submission_id
     stream = turn_stream.stream_key(session_id, submission_id)
 
     def narrate() -> None:
-        from app.apps.rpg.foundation.model_records import settle_turn
-        from app.apps.rpg.foundation.persistence.rpg_session_save_policy import rpg_session_save_policy
-        from app.apps.rpg.session.committed_narration import narrate_turn_after_commit
-
         try:
             # The campaign is never saved here (roadmap §4.1 step 10): a session save the narration's grounding
             # asks for is staged, as inside a turn, and nothing commits it.
@@ -602,9 +587,6 @@ def _narrate_after_commit(result: dict[str, Any], turn: TurnRequest) -> None:
                     turn_scope("turn.narration", turn, fields={"submission_id": submission_id}):
                 settle_turn(result.get("interaction_id"), result.get("state_revision"))
                 narrated = narrate_turn_after_commit(result, session_id=session_id, command=turn.text)
-            from app.apps.rpg.narration.lore_links import linked_entries
-            from app.apps.rpg.narration.presentation.turn_response import build_visible_response
-            from app.apps.rpg.session.narration_takes import keep_first_telling
 
             visible = _linked(dict(narrated.result.get("visible_response")
                                    or build_visible_response(narrated.result, turn.text)),
@@ -621,7 +603,6 @@ def _narrate_after_commit(result: dict[str, Any], turn: TurnRequest) -> None:
                 "response_id": canonical.get("response_id") if isinstance(canonical, Mapping) else None})
         except Exception as exc:  # the turn has committed: its narration failing is told, not raised
             logger.warning("rpg_turn_narration_after_commit_failed session=%s", session_id, exc_info=True)
-            from app.apps.rpg.session.persistence.turn_metrics import record_turn_metric
 
             record_turn_metric(campaign_id=session_id, submission_id=submission_id, turn_class="narration",
                                ok=False, error=type(exc).__name__)
@@ -641,8 +622,6 @@ def _narrate_after_commit(result: dict[str, Any], turn: TurnRequest) -> None:
 
 @contextmanager
 def _wait_for_campaign_turn(session_id: str) -> Iterator[None]:
-    from app.apps.rpg.session.persistence.turn_order import TurnInProgress, campaign_turn
-
     try:
         with campaign_turn(session_id):
             yield

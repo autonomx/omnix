@@ -25,7 +25,10 @@ from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleBegan
 from app.apps.rpg.foundation.state import causes_book as causes
+from app.apps.rpg.foundation.state.undertakings_book import TROUBLES_OPEN
 from app.apps.rpg.rules import undertaking_figures as F
+from app.apps.rpg.rules.life_stories.events import leader_of
+from app.apps.rpg.rules.social import ties
 from app.apps.rpg.rules.undertakings import troubles as T
 
 AFTER = "after"
@@ -38,7 +41,7 @@ def left_over(trouble: Mapping[str, Any]) -> bool:
 
 def _plan(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> tuple[str, str]:
     """The plan that settled it: its kind and who led it, or two empty strings."""
-    from app.apps.rpg.rules.life_stories.events import leader_of, undertaking_of
+    from app.apps.rpg.rules.life_stories.events import undertaking_of
 
     cause = _d(_d(trouble.get("settled")).get("cause"))
     if cause.get("kind") != causes.PLAN:
@@ -49,8 +52,6 @@ def _plan(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> tuple[st
 
 def _neighbour(simulation: Mapping[str, Any], npc_id: str, near: Sequence[str]) -> str:
     """Whom they would borrow from: whoever of their town they are fondest of, ties by id."""
-    from app.apps.rpg.rules.social import ties
-
     asked = [one for one in near if one != npc_id]
     return min(asked, key=lambda one: (-ties.warmth(simulation, npc_id, one), one)) if asked else ""
 
@@ -85,8 +86,6 @@ def left_day(simulation: Mapping[str, Any], day: int, *, people: Mapping[str, Se
              ) -> list[StateChange]:
     """What the troubles that ended since the day before leave. ``people`` are each town's residents, ``may`` those a
     trouble may fall to."""
-    from app.apps.rpg.foundation.state.undertakings_book import TROUBLES_OPEN
-
     record = T.troubles(simulation)
     left = {_s(_d(row.get("cause")).get("trouble")) for row in record.values()}
     busy, room = {_s(row.get("who")) for row in T.open_of(simulation)}, TROUBLES_OPEN - len(T.open_of(simulation))

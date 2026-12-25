@@ -33,9 +33,16 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
+from app.apps.rpg.rules.consequences import quest_open, quest_shut, world_facts
+from app.apps.rpg.rules.direction import allows
+from app.apps.rpg.rules.party.join import home
 from app.apps.rpg.rules.party.members import bond
 from app.apps.rpg.foundation.state.party_book import active_members, all_members, held_members, member, person
 from app.apps.rpg.rules.quest.layers import served
+from app.apps.rpg.rules.quest.leads import lead_id
+from app.apps.rpg.rules.quest.story import (
+    STORIES_PER_DAY, ending_fact, generation_on, leads, pending_lead, stories_today,
+)
 from app.apps.rpg.rules.routines import MINUTES_PER_DAY
 from app.apps.rpg.foundation.state.reads import quest_rows as _logged
 
@@ -70,15 +77,12 @@ def open_story(simulation: Mapping[str, Any]) -> dict[str, Any] | None:
 
 
 def _lead_open(simulation: Mapping[str, Any]) -> bool:
-    from app.apps.rpg.rules.quest.story import leads
-
     return any(_s(row.get("kind")) == PERSONAL and _s(row.get("status")) == "pending" for row in leads(simulation).values())
 
 
 def had_story(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether they have had their story: one in the log (however it went), or a lead for it written or pending. A
     lead whose job failed is tried again on a later day."""
-    from app.apps.rpg.rules.quest.story import leads
     from app.apps.rpg.rules.routines import clock
 
     if any(whose(simulation, row) == npc_id for row in _logged(simulation)):
@@ -92,8 +96,6 @@ def had_story(simulation: Mapping[str, Any], npc_id: str) -> bool:
 def authored(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, dict[str, Any]] | None:
     """Their author's story: the world's quest their ``personal_story`` names, not in the log yet. None once what
     happened has ruled it out: another may be written for them then."""
-    from app.apps.rpg.rules.consequences import quest_shut
-
     quest_id = _s(person(simulation, npc_id).get("personal_story"))
     quest = _d(_d(_d(_sections.world_model_of(simulation)).get("quests")).get(quest_id))
     if not quest_id or not quest or any(quest_id in (_s(row.get("quest_id")), _s(row.get("id"))) for row in _logged(simulation)):
@@ -106,9 +108,6 @@ def authored(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, dict[str,
 def _ending_member(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> str:
     """What the ending taken says of the member: an ending's ``member`` (a written story), else the quest's own (an
     author's)."""
-    from app.apps.rpg.rules.consequences import world_facts
-    from app.apps.rpg.rules.quest.story import ending_fact
-
     taken = _s(_d(world_facts(simulation).get(ending_fact(_s(quest.get("quest_id"))))).get("value"))
     ending = next((_d(row) for row in _l(quest.get("endings")) if _s(_d(row).get("key")) == taken), {})
     return _s(ending.get("member") or quest.get("member"))
@@ -155,8 +154,6 @@ def _what_then(simulation: Mapping[str, Any], quest: Mapping[str, Any], row: Map
     npc_id = personal_of(quest)
     name = _s(row.get("name")) or npc_id
     if _ending_member(simulation, quest) == STAYS_BEHIND:
-        from app.apps.rpg.rules.party.join import home
-
         return ([CompanionLeft(npc_id=npc_id, reason="their_story", home_id=home(simulation, npc_id))],
                 [f"With their story behind them, {name} stays here, and parts from you as a friend."])
     if _s(row.get("kind")) == "hireling" and row.get("offer_made") is not True:
@@ -168,10 +165,6 @@ def _what_then(simulation: Mapping[str, Any], quest: Mapping[str, Any], row: Map
 def _opening(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
              revision: int) -> tuple[list[StateChange], list[str]]:
     """The first member at ``friend`` with no story yet: their author's, offered, or a lead for the game master's."""
-    from app.apps.rpg.rules.consequences import quest_open
-    from app.apps.rpg.rules.direction import allows
-    from app.apps.rpg.rules.quest.leads import lead_id
-    from app.apps.rpg.rules.quest.story import STORIES_PER_DAY, generation_on, pending_lead, stories_today
     from app.apps.rpg.rules.routines import clock
 
     if open_story(simulation) is not None or _lead_open(simulation):

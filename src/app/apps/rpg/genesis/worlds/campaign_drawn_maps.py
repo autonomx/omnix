@@ -14,6 +14,16 @@ import time
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.state import access as sections
+from app.apps.rpg.foundation.state.sections import MetaSection
+from app.apps.rpg.genesis.worlds.map_interior_authoring import campaign_interior_designs, can_design_places
+from app.apps.rpg.rules.unfound import open_places
+from app.apps.rpg.world.map_atlas_assembler import INTERIOR_PREFIX
+from app.apps.rpg.world.map_drawn import authored_map_ids
+from app.apps.rpg.world.map_grid_contracts import GridActorPlacement, GridMapDefinition, with_grid_definition_hashes
+from app.apps.rpg.world.map_instance_runtime import MapMovementError, arrival_cell, create_map_instance_snapshot
+from app.apps.rpg.world.map_interior_grid import drawn_grid_map_id, interior_grid
+
 _LOGGER = logging.getLogger(__name__)
 
 # The world's own grids by (workspace, campaign, places' map ids): a release's grids change only with a new release and
@@ -31,9 +41,7 @@ def campaign_drawn_maps(session: Mapping[str, Any], *, ask_model: bool = True, w
     ``ask_model``: look whether a model is there to design places (resolving its route may reach the network); the
     turn never does, as the layout is the same either way. ``with_authored``: read the world's own grids of its places
     with an authored map, to draw a site among them from its grid (the map routes; Q-77)."""
-    from app.apps.rpg.foundation.state.sections import MetaSection
     from app.apps.rpg.genesis.worlds.map_atlas_source import campaign_map_inputs
-    from app.apps.rpg.genesis.worlds.map_interior_authoring import can_design_places, campaign_interior_designs
     from app.apps.rpg.world.map_drawn import drawn_maps
 
     try:
@@ -59,12 +67,6 @@ def authored_grids(session: Mapping[str, Any]) -> dict[str, Any]:
     """The world's own grids of the campaign's places with an authored map (``map_id`` on the world's place, not a
     site's room), by place, each at the revision the campaign stands on (its map instance's), else the newest; a grid
     that cannot be read is left out (its site keeps its region's map). Kept a few minutes, per campaign."""
-    from app.apps.rpg.foundation.state import access as sections
-    from app.apps.rpg.foundation.state.sections import MetaSection
-    from app.apps.rpg.rules.unfound import open_places
-    from app.apps.rpg.world.map_drawn import authored_map_ids
-    from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
-
     world = sections.world_model_of(sections.simulation_state_of(session) or {}) or {}
     wanted = tuple(sorted(authored_map_ids(open_places(world) if isinstance(world, Mapping) else None).items()))
     if not wanted:
@@ -105,8 +107,6 @@ def drawn_room(session: Mapping[str, Any], location_id: str) -> Any:
     """The drawn room ``location_id`` is in (a named building's, a venue's, or a venue's room's inside, as it is
     drawn now), or ``None`` where the place's drawn map is no room or the maps cannot be drawn. For the turn: no
     model is asked about (``ask_model=False``)."""
-    from app.apps.rpg.world.map_atlas_assembler import INTERIOR_PREFIX
-
     try:
         maps = campaign_drawn_maps(session, ask_model=False)
         if maps is None or not location_id:
@@ -135,10 +135,6 @@ def free_town_lots(session: Mapping[str, Any], town_id: str, *, homes_last: bool
 def drawn_grid(campaign_id: str, session: Mapping[str, Any], location_id: str) -> Any:
     """The local grid of the drawn room ``location_id`` is in, as its drawing stands (revision 1; the turn numbers a
     later layout), or ``None`` where the place's drawn map is no room (maps.md "One layout", Q-63)."""
-    from app.apps.rpg.world.map_atlas_assembler import INTERIOR_PREFIX
-    from app.apps.rpg.world.map_grid_contracts import with_grid_definition_hashes
-    from app.apps.rpg.world.map_interior_grid import drawn_grid_map_id, interior_grid
-
     manifest = session.get("manifest")
     manifest = manifest if isinstance(manifest, Mapping) else {}
     world_id, world_revision = str(manifest.get("world_id") or ""), int(manifest.get("world_revision") or 0)
@@ -156,8 +152,6 @@ def drawn_opening(campaign_id: str, session: Mapping[str, Any], location_id: str
     """The local map of a campaign that opens in a drawn room (``published_launch``): the room's grid and its first
     instance, the hero at the arrival square inside the door; ``None`` where the opening place is drawn as no room,
     and the launch keeps the place's own grid."""
-    from app.apps.rpg.world.map_grid_contracts import GridActorPlacement
-    from app.apps.rpg.world.map_instance_runtime import MapMovementError, arrival_cell, create_map_instance_snapshot
     from app.apps.rpg.world.tactical_spatial import hero_on_map
 
     try:

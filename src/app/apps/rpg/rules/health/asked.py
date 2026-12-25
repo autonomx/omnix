@@ -12,8 +12,14 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules import illness_kits as kits
+from app.apps.rpg.rules import illness_kits as kits, pressures, routines
+from app.apps.rpg.rules.dialogue.reach import NOT_KNOWN, told
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.health import healers, outbreaks, talk
+from app.apps.rpg.rules.health.effects import HERO
+from app.apps.rpg.rules.health.talk import shows
 from app.apps.rpg.rules.illness_kits import DAY
+from app.apps.rpg.rules.word.telling import name_of
 from app.apps.rpg.rules.wording import in_sentence, sentence
 from app.apps.rpg.foundation.state.settlements import settlement_of
 
@@ -57,7 +63,6 @@ def _bare(name: str) -> str:
 
 def _troubles(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The world's open troubles that are a sickness, as they stand (its pressures of plague)."""
-    from app.apps.rpg.rules import pressures
     from app.apps.rpg.rules.economy.events import pressures_of
 
     ids = {row["pressure_id"] for row in pressures_of(simulation) if row["kind"] == "plague"}
@@ -71,7 +76,6 @@ def _here(simulation: Mapping[str, Any], place: str) -> str:
 
 def _going_round(simulation: Mapping[str, Any], settlement: str) -> list[str]:
     """The illnesses going round a settlement today, by kind, the worst first."""
-    from app.apps.rpg.rules.health import outbreaks
     from app.apps.rpg.rules.routines import clock
 
     return list(dict.fromkeys(_s(row.get("kind")) for row in
@@ -107,17 +111,12 @@ def named(simulation: Mapping[str, Any], text: str, place: str) -> tuple[dict[st
 
 def sickness_told(simulation: Mapping[str, Any]) -> list[str]:
     """Sickness about, asked of no one: who here shows it, what goes round here, and what the city says of it."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.health.talk import shows
-
     here, world = routines.hero_location(simulation), _d(_sections.world_model_of(simulation))
     lines = [f"{_s(_d(_d(world.get('npcs')).get(npc)).get('name')) or 'Someone'} is {said}."
              for npc in routines.present_now(simulation)[1] if (said := shows(simulation, npc))]
     settlement = _here(simulation, here)
     round_here = _going_round(simulation, settlement)
     if round_here:
-        from app.apps.rpg.rules.word.telling import name_of
-
         lines.append(sentence(f"{_and([kits.label(simulation, kind) for kind in round_here])} "
                               f"{'are' if len(round_here) > 1 else 'is'} going round in {in_sentence(name_of(simulation, settlement))}."))
     talk = [f"{_s(row.get('name'))}: {_s(row.get('summary'))}" for row in _troubles(simulation) if _s(row.get("summary"))
@@ -131,10 +130,6 @@ def sickness_told(simulation: Mapping[str, Any]) -> list[str]:
 def healers_told(simulation: Mapping[str, Any]) -> list[str]:
     """Who heals and where, asked of no one: here, else in the settlement (anyone of it would say), else where the hero
     knows of one."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.health import healers
-    from app.apps.rpg.rules.word.telling import name_of
-
     world = _d(_sections.world_model_of(simulation))
     people, places = _d(world.get("npcs")), _d(world.get("locations"))
     here = routines.hero_location(simulation)
@@ -159,8 +154,6 @@ def healers_told(simulation: Mapping[str, Any]) -> list[str]:
 
 def _when(simulation: Mapping[str, Any], npc: str) -> str:
     """When a healer can be had, where it is known: a hero sent to a healer who sleeps was told of an open door."""
-    from app.apps.rpg.rules.dialogue.reach import NOT_KNOWN, told
-
     row = told(simulation, npc)
     said = ["asleep now"] if row.get("now") == "asleep" else []
     if (hours := row.get("service_hours", NOT_KNOWN)) != NOT_KNOWN:
@@ -170,9 +163,6 @@ def _when(simulation: Mapping[str, Any], npc: str) -> str:
 
 def _healers_of(simulation: Mapping[str, Any], settlement: str, but: str = "") -> list[str]:
     """The healers of a settlement and where each is now ("Brother Static, at The Undertone")."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.health import healers
-
     world = _d(_sections.world_model_of(simulation))
     people, places = _d(world.get("npcs")), _d(world.get("locations"))
     at = routines.whereabouts(simulation, routines.clock(simulation))
@@ -185,8 +175,6 @@ def _healers_of(simulation: Mapping[str, Any], settlement: str, but: str = "") -
 def healers_known(simulation: Mapping[str, Any], text: str, speaker_id: str, place: str) -> tuple[dict[str, str], ...]:
     """What one of ``place`` answers when ``text`` asks who heals: themself, and the healers of their own settlement
     (the playtest: a trader knew of nobody, a healer working two lanes off)."""
-    from app.apps.rpg.rules.health import healers
-
     if not asked_of_healers(text):
         return ()
     found = _healers_of(simulation, _here(simulation, place), speaker_id)
@@ -199,10 +187,7 @@ def care_given(simulation: Mapping[str, Any], speaker_id: str) -> tuple[dict[str
     """What a healer who can be asked now does for the hurt and the ill, and what they ask for each (section 6): the
     playtest's healer said that he dressed the sick for nothing, and had no price for a wound. Of a companion who is no
     healer, while the hero is ill or hurt: that they aren't one, and what they can offer."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.health import healers, talk, treat
-    from app.apps.rpg.rules.health.effects import HERO
+    from app.apps.rpg.rules.health import treat
 
     if speaker_id in routines.with_hero(simulation) and not healers.is_healer(simulation, speaker_id) \
             and (talk.shows(simulation, HERO) or talk.hurts(simulation, HERO)):

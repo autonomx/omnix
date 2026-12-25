@@ -8,15 +8,44 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections, kinship as K
+from app.apps.rpg.foundation.state import (
+    access as _sections, kinship as K, law_book as _law, social_book as SB, word_book as W,
+)
 from app.apps.rpg.foundation.state.changes import QUEST_ENDED
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import seed_of as _seed
+from app.apps.rpg.foundation.state.reducer import talk_record
 from app.apps.rpg.foundation.state.world_view import WorldView, world_view
 from app.apps.rpg.foundation.state.settlements import land_of
 from app.apps.rpg.foundation.state.social_book import heard_by
 from app.apps.rpg.foundation.state.party_book import member, relation
 from app.apps.rpg.foundation.state.place_condition import condition_of
+from app.apps.rpg.rules import currency, routines, weather
+from app.apps.rpg.rules.belief.days import day_named
+from app.apps.rpg.rules.consequences import names_a_secret_here
+from app.apps.rpg.rules.contests import to_come
+from app.apps.rpg.rules.dialogue.plan import names_an_amount, offerable
+from app.apps.rpg.rules.dialogue.scene import part_of_day
+from app.apps.rpg.rules.environment.calendar import season_label
+from app.apps.rpg.rules.health.talk import shows
+from app.apps.rpg.rules.hero_knowledge import world_entries
+from app.apps.rpg.rules.intrigue.fame import met
+from app.apps.rpg.rules.intrigue.hiding import concealed
+from app.apps.rpg.rules.intrigue.overhearing import shared
+from app.apps.rpg.rules.nature.signs import talked_of
+from app.apps.rpg.rules.party.pairs import SNIPING, key, regard
+from app.apps.rpg.rules.party.voice import WARM
+from app.apps.rpg.rules.people_memory import memories_met, today
+from app.apps.rpg.rules.places.talk import on_mind
+from app.apps.rpg.rules.rumours import news_here
+from app.apps.rpg.rules.settings import social
+from app.apps.rpg.rules.social import telling
+from app.apps.rpg.rules.survival import NEEDS, NEED_CRITICAL_AT
+from app.apps.rpg.rules.undertakings.finding import said, talk_topics
+from app.apps.rpg.rules.undertakings.troubles import troubles
+from app.apps.rpg.rules.word import records as R
+from app.apps.rpg.rules.word.records import day_of
+from app.apps.rpg.rules.word.reputation import heard_here, reputation
 
 KINDS = ("guarded", "undertaking", "hook", "news", "quest", "worry", "the_hero", "pair", "private", "small_talk")  # Q-435
 LEARN_KINDS = frozenset({"guarded", "hook", "news"})  # the kinds whose ``must_say`` the hero learns
@@ -47,8 +76,6 @@ def open_threads(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 def records(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """Every conversation the document still lists: the open ones (as records) and those in ``heard`` and
     ``recent``; a conversation is displayable only while it is here (section 8, the valid timeline)."""
-    from app.apps.rpg.foundation.state.reducer import talk_record
-
     talk = section(simulation)
     return [*(talk_record(key, row) for key, row in open_threads(simulation).items()),
             *(_d(row) for row in _l(talk.get("heard")) if _d(row)),
@@ -90,8 +117,6 @@ def person_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 
 def _foe(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Someone attacked by whoever they take the hero for now: they do not chat in the hero's hearing (section 3)."""
-    from app.apps.rpg.rules.people_memory import memories_met
-
     return any(_s(_d(row).get("event")) == "attacked" for row in memories_met(simulation, npc_id))
 
 
@@ -112,12 +137,7 @@ class PeopleHere:
 
 
 def people_here(simulation: Mapping[str, Any], place: str, minute: int, *, hearing: str, addressee: str) -> PeopleHere:
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.notice import asleep
-    from app.apps.rpg.rules.hero_knowledge import world_entries
-
-    from app.apps.rpg.foundation.state import law_book as _law
-    from app.apps.rpg.rules.intrigue.hiding import concealed
 
     unseen = concealed(simulation) is not None  # they don't know the hero hears
     world = _d(_sections.world_model_of(simulation))
@@ -171,8 +191,6 @@ def people_named(world: Mapping[str, Any], values: Sequence[Any]) -> frozenset[s
 
 
 def _hooks(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
-    from app.apps.rpg.rules.consequences import names_a_secret_here
-
     world = _d(_sections.world_model_of(simulation))
     found = []
     for npc_id in here.pool:
@@ -193,9 +211,6 @@ def _hooks(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
 
 
 def _news(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
-    from app.apps.rpg.rules.rumours import news_here
-    from app.apps.rpg.rules.word import records as R
-
     if not here.locals:
         return []  # word has a settlement, not a teller: a local of the place tells it
     day = R.day_of(simulation)
@@ -223,8 +238,6 @@ def log_row(simulation: Mapping[str, Any], quest_id: str) -> dict[str, Any]:
 def offerable_ids(simulation: Mapping[str, Any], npc_id: str) -> list[str]:
     """The quests ``npc_id`` would offer the hero if asked and has not offered yet (section 4): ``plan.offerable`` less
     those whose log row names who offered them (offering leaves ``status`` alone)."""
-    from app.apps.rpg.rules.dialogue.plan import offerable
-
     world = _d(_sections.world_model_of(simulation))
     found = []
     for quest in offerable(simulation, world, person_of(simulation, npc_id), npc_id):
@@ -240,9 +253,6 @@ def pointer_live(simulation: Mapping[str, Any], npc_id: str, quest_id: str) -> b
 
 
 def _quests(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
-    from app.apps.rpg.rules.dialogue.plan import names_an_amount, offerable
-    from app.apps.rpg.rules import currency
-
     world = _d(_sections.world_model_of(simulation))
     coins = currency.units(world)
     found: dict[str, Topic] = {}
@@ -274,10 +284,6 @@ def _worry_pointer(simulation: Mapping[str, Any], npc_id: str, goal_id: str) -> 
 
 
 def worries(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
-    from app.apps.rpg.rules.health.talk import shows
-    from app.apps.rpg.rules.places.talk import on_mind
-    from app.apps.rpg.rules.survival import NEED_CRITICAL_AT, NEEDS
-
     world = _d(_sections.world_model_of(simulation))
     found = []
     for npc_id in here.pool:
@@ -348,8 +354,6 @@ def tellable_memories(simulation: Mapping[str, Any], npc_id: str) -> list[dict[s
 
 
 def _days_ago(simulation: Mapping[str, Any], day: int) -> str:
-    from app.apps.rpg.rules.people_memory import today
-
     ago = today(simulation) - int(day)
     return "today" if ago <= 0 else "yesterday" if ago == 1 else f"{ago} days ago"
 
@@ -380,10 +384,7 @@ def reputation_topics(simulation: Mapping[str, Any], here: PeopleHere) -> list[T
     that has heard of them, held by its first local, hearsay in its telling (``heard_here``); after the speakers' own
     memories. Its key moves with the reading, so a changed reputation is talked of again. Whoever its words are about
     is its subjects: never talked of in their hearing (section 3), named in the hearsay or not."""
-    from app.apps.rpg.rules.intrigue.fame import met
-    from app.apps.rpg.foundation.state import word_book as W
-    from app.apps.rpg.rules.word.records import day_of
-    from app.apps.rpg.rules.word.reputation import heard_here, person_settlement, reputation
+    from app.apps.rpg.rules.word.reputation import person_settlement
 
     world = _d(_sections.world_model_of(simulation))
     done: set[str] = set()
@@ -424,8 +425,6 @@ def move_at(simulation: Mapping[str, Any], npc_id: str, deed: str) -> int:
 
 
 def pair_topic(simulation: Mapping[str, Any], first: str, second: str) -> Topic:
-    from app.apps.rpg.rules.party.pairs import key, regard
-
     pair_key = key(first, second)
     split = _split(simulation, pair_key)
     held = regard(simulation, first, second)
@@ -436,16 +435,11 @@ def pair_topic(simulation: Mapping[str, Any], first: str, second: str) -> Topic:
 
 
 def tone_of(held: int) -> str:
-    from app.apps.rpg.rules.party.pairs import SNIPING
-    from app.apps.rpg.rules.party.voice import WARM
-
     return ("they snipe at each other" if held < SNIPING else "they are easy together" if held > WARM
             else "they talk as travellers do")
 
 
 def _pairs(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
-    from app.apps.rpg.rules.party.pairs import key, regard
-
     members = sorted(here.companions)
     pairs = [(first, second) for index, first in enumerate(members) for second in members[index + 1:]]
     pairs.sort(key=lambda pair: (-abs(regard(simulation, *pair)), key(*pair)))
@@ -453,10 +447,6 @@ def _pairs(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
 
 
 def small_statement(simulation: Mapping[str, Any], subject: str, place: str, minute: int) -> str:
-    from app.apps.rpg.rules import weather
-    from app.apps.rpg.rules.dialogue.scene import part_of_day
-    from app.apps.rpg.rules.environment.calendar import season_label
-
     if subject == "weather":
         reading = weather.here(simulation, place, minute)
         sky = reading.sky.replace("_", " ")
@@ -470,13 +460,10 @@ def small_statement(simulation: Mapping[str, Any], subject: str, place: str, min
         role = _s(row.get("role")) or _s(row.get("type"))
         return f"the {role.replace('_', ' ')} is doing its trade" if role else ""
     if subject == "creatures":  # on the move with the season (living-nature.md, 3.6)
-        from app.apps.rpg.rules.nature.signs import talked_of
 
         return talked_of(simulation, place)
-    from app.apps.rpg.rules.belief.days import day_named
 
     kept = day_named(simulation, place, minute // 1440)  # a creed's day or a festival (belief-and-culture.md, 8)
-    from app.apps.rpg.rules.contests import to_come
 
     return (f"it is {part_of_day(minute)}" + (f", and it is {' and '.join(kept)}" if kept else "")
             + (to_come(simulation) if kept else ""))
@@ -497,8 +484,6 @@ def _small_talk(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
 def _undertakings(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
     """Two of a plan's people talking of it where the hero can hear (undertakings.md, section 8): its one fact, or,
     for lawless talk not said in front of strangers, only the two of them lowering their voices."""
-    from app.apps.rpg.rules.undertakings.finding import said, talk_topics
-
     out = []
     for talk in talk_topics(simulation, here.place, here.minute, here.pool):
         out.append(Topic(kind="undertaking", key=f"undertaking:{talk.lead}:{talk.other}:{talk.fact or 'hushed'}",
@@ -516,11 +501,6 @@ def private_topics(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topi
     the other (``telling.worth``, every rule of who tells whom and what is never told), of nobody else in earshot
     (a speaker's own trouble may be told by them), said as code writes it (``telling.statement``), and not what the
     hero has heard already. The hero learns it overheard, one step weaker (``_hearing``)."""
-    from app.apps.rpg.foundation.state import social_book as SB
-    from app.apps.rpg.rules.settings import social
-    from app.apps.rpg.rules.social import telling
-    from app.apps.rpg.rules.undertakings.troubles import troubles
-
     if not social(simulation):
         return []
     names = names_of(simulation)
@@ -558,9 +538,6 @@ def private_topics(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topi
 def _guarded(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
     """What two here keep between them, with nobody near they know of: the hero is hidden (stealth-and-intrigue.md, 12).
     It holds nothing of the fact until the roll is won (``_hearing``)."""
-    from app.apps.rpg.rules.intrigue.hiding import concealed
-    from app.apps.rpg.rules.intrigue.overhearing import shared
-
     if concealed(simulation) is None:
         return []
     return [guarded_topic(fact) for fact in shared(simulation, here.locals, present=frozenset(here.present))]

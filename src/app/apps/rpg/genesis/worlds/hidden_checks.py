@@ -13,6 +13,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import clean_text, safe_dict as _d, safe_list as _l
+from app.apps.rpg.genesis.worlds.published_canon_projection import project_published_canon
 from app.apps.rpg.rules.finds import quests_opened
 from app.apps.rpg.rules.secrets import SECRET_FIELDS, public_canon, secrets_held, without_secrets
 
@@ -153,7 +154,6 @@ def told_early_findings(canon: Mapping[str, Any], topology: Mapping[str, Any]) -
     quests = _waiting_quests(canon)
     if not quests:
         return []
-    from .published_canon_projection import project_published_canon
 
     lore = project_published_canon(canon, campaign_id="check", canon_revision=1, topology=topology)
     rows = [(str(key), _d(row)) for key, row in _d(lore.get("entities")).items()]

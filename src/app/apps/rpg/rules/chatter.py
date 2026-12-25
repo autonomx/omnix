@@ -21,11 +21,32 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, word_book as W
 from app.apps.rpg.foundation.state import kinship as K, pronouns
-from app.apps.rpg.rules import ambient_talk as talk
+from app.apps.rpg.rules import ambient_talk as talk, currency, routines
+from app.apps.rpg.rules.character.telling import line as changed_since
+from app.apps.rpg.rules.contracts import secrets_held
+from app.apps.rpg.rules.crime.goods import owner_of
+from app.apps.rpg.rules.dialogue.disposition import mood
+from app.apps.rpg.rules.dialogue.plan import stance_toward_hero
+from app.apps.rpg.rules.dialogue.profiles import told
+from app.apps.rpg.rules.dialogue.scene import part_of_day
+from app.apps.rpg.rules.finds import withheld as kept
+from app.apps.rpg.rules.health import talk as sick_talk
+from app.apps.rpg.rules.hero_knowledge import world_entries
+from app.apps.rpg.rules.interactions.items import is_worn
+from app.apps.rpg.rules.intrigue.hiding import concealed
+from app.apps.rpg.rules.intrigue.seen_as import seen_as
 from app.apps.rpg.rules.nature import claims as land_claims
+from app.apps.rpg.rules.party.pairs import regard
+from app.apps.rpg.rules.people_memory import today
 from app.apps.rpg.rules.places.condition import described
+from app.apps.rpg.rules.quest.layers import withheld_lines
+from app.apps.rpg.rules.secrets import sayable
+from app.apps.rpg.rules.social import ties
+from app.apps.rpg.rules.undertakings.finding import cue
+from app.apps.rpg.rules.word import telling as Tl
+from app.apps.rpg.rules.word.records import day_of
 from app.apps.rpg.rules.wording import first_sentences
 from app.apps.rpg.foundation.safe_values import pair_key
 from app.apps.rpg.foundation.state.reads import seed_of as _seed
@@ -157,23 +178,17 @@ def _told_facts(simulation: Mapping[str, Any]) -> set[str]:
 
 def _unheard(simulation: Mapping[str, Any]) -> list[str]:
     """The words going about the hero hasn't heard, in their source's own line."""
-    from app.apps.rpg.foundation.state import word_book as W
-
     return [_s(row.get("text")) for word_id, row in W.words(simulation).items()
             if _s(row.get("text")) and not W.heard(simulation, word_id)]
 
 
 def _clues_unfound(simulation: Mapping[str, Any]) -> list[str]:
     """What nobody has told or shown the hero of a deep quest: its clues, its answers and its loose ends."""
-    from app.apps.rpg.rules.quest.layers import withheld_lines
-
     return withheld_lines(simulation)
 
 
 def _finds_kept(simulation: Mapping[str, Any]) -> list[str]:
     """What the hero hasn't read, and the old stories they haven't found out (finds-and-old-stories.md, 8)."""
-    from app.apps.rpg.rules.finds import withheld as kept
-
     return kept(simulation)
 
 
@@ -213,8 +228,6 @@ _KIN_LINE = {"partner": "their partner", "parent": "their parent", "child": "the
 
 def _kin(simulation: Mapping[str, Any], npc_id: str) -> dict[str, str]:
     """Their close family, without anyone the world keeps from the hero: neither who nor that there is one."""
-    from app.apps.rpg.rules.hero_knowledge import world_entries
-
     entries = world_entries(simulation)
     return {other: word for other, word in K.close_kin(simulation, npc_id).items()
             if not any(_d(entries.get(other)).get(kept) is True for kept in ("hidden", "secret"))}
@@ -224,9 +237,6 @@ def to_each_other(simulation: Mapping[str, Any], person: str, other: str, clean:
     """What ``other`` is to ``person`` when the campaign says: family, a fellow companion and how they get on, how
     the two plainly know each other and their manner with each other (social life's ties), or the author's own line;
     nothing otherwise."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.party.pairs import regard
-
     parts = []
     tie = K.close_kin(simulation, person).get(other)
     if tie:
@@ -235,7 +245,6 @@ def to_each_other(simulation: Mapping[str, Any], person: str, other: str, clean:
     if person in members and other in members:
         parts.append(f"they travel together, and {talk.tone_of(regard(simulation, person, other))}")
     else:  # as anyone in the room could see it, never why (social-life.md, section 8)
-        from app.apps.rpg.rules.social import ties
 
         parts += [part for part in (ties.seen_how(simulation, person, other) if not tie else "",
                                     ties.manner(simulation, person, other)) if part]
@@ -249,10 +258,6 @@ def _person_told(simulation: Mapping[str, Any], npc_id: str, other: str, *, name
                  secrets: Iterable[str], minor: bool) -> dict[str, Any]:
     """What the writer is told of one speaker (section 5.1), with everything withheld taken out. With a child or a
     youth in the talk: who they are to each other and how they speak, and nothing they carry about with them."""
-    from app.apps.rpg.rules.character.telling import line as changed_since
-    from app.apps.rpg.rules.dialogue.disposition import mood
-    from app.apps.rpg.rules.dialogue.profiles import told
-
     person = talk.person_of(simulation, npc_id)
     profile = told(simulation, npc_id, list(secrets))
     traits = [_s(trait) for trait in _l(person.get("personality")) if _s(trait)]
@@ -281,8 +286,6 @@ def _person_told(simulation: Mapping[str, Any], npc_id: str, other: str, *, name
 def how_they_speak(simulation: Mapping[str, Any], npc_id: str, other: str, secrets: Iterable[str]) -> dict[str, Any]:
     """How a speaker of the talk that matters sounds (ambient-talk.md; Q-675): their manner or one habit of speech, their
     temperament, what the other is to them, and how they are just now. The same person sounds the same in both kinds."""
-    from app.apps.rpg.rules.secrets import sayable
-
     held = [*secrets, *withheld(simulation)]
     told = _person_told(simulation, npc_id, other, names=talk.names_of(simulation), clean=lambda text: sayable(text, held),
                         secrets=held, minor=any(K.is_minor(simulation, npc) for npc in (npc_id, other)))
@@ -315,8 +318,6 @@ def _something_between(simulation: Mapping[str, Any], first: str, second: str, m
 
 def _both_saw(simulation: Mapping[str, Any], first: str, second: str) -> list[tuple[str, str]]:
     """The hero's deeds both hold as a witnessed memory and would tell in company, lately: (reference, words)."""
-    from app.apps.rpg.rules.people_memory import today
-
     now = today(simulation)
     theirs = {(int(row.get("day") or 0), talk.deed_words(row)) for row in talk.tellable_memories(simulation, second)}
     found = []
@@ -344,9 +345,7 @@ def _own_life(simulation: Mapping[str, Any], here: talk.PeopleHere, npc_id: str,
 def _hero_material(simulation: Mapping[str, Any], pair: tuple[str, str], names: Mapping[str, str], hero: str,
                    clean: Any) -> list[tuple[str, str]]:
     """How each takes the hero, and what the hero wears or wields: never the pack, nor a thing known to be stolen."""
-    from app.apps.rpg.rules.crime.goods import owner_of
-    from app.apps.rpg.rules.dialogue.plan import stance_toward_hero
-    from app.apps.rpg.rules.interactions.items import inventory_items, is_worn
+    from app.apps.rpg.rules.interactions.items import inventory_items
 
     worn = [clean(_s(item.get("name"))) for item in inventory_items(simulation)
             if is_worn(simulation, item) and not owner_of(item)]
@@ -358,10 +357,6 @@ def _hero_material(simulation: Mapping[str, Any], pair: tuple[str, str], names: 
 def _old_news(simulation: Mapping[str, Any], pair: tuple[str, str], clean: Any) -> list[tuple[str, str]]:
     """What the hero already knows: a fact one of the two holds that someone told them, and word marked as heard. The
     hero's own deeds aren't among them, nor a fact not freely shared."""
-    from app.apps.rpg.foundation.state import word_book as W
-    from app.apps.rpg.rules.word import telling as Tl
-    from app.apps.rpg.rules.word.records import day_of
-
     told = _told_facts(simulation)
     found = [(f"fact:{_s(_d(fact).get('fact_id'))}", _s(_d(fact).get("text")))
              for entry in _l(_d(_sections.world_model_of(simulation)).get("knowledge"))
@@ -420,8 +415,6 @@ def choose(simulation: Mapping[str, Any], *, recent: Sequence[Mapping[str, Any]]
     """The next conversation here. ``recent``: the campaign's kept conversations, oldest first, each with
     ``speakers``, ``place_id``, ``subject``, ``about``, ``thread``, ``minor`` and ``lines``. ``number`` seeds it, so a
     test can repeat it. ``pair`` and ``subject`` fix the choice (the evaluation's)."""
-    from app.apps.rpg.rules import routines
-
     place, minute = routines.hero_location(simulation), routines.clock(simulation)
     still = {_s(key) for key, left in resting.items() if int(left or 0) > 0}
     left = rested(resting)
@@ -471,13 +464,6 @@ def _least_heard(simulation: Mapping[str, Any], free: Sequence[tuple[str, str]],
 
 def _made(simulation: Mapping[str, Any], here: talk.PeopleHere, two: tuple[str, str], kept: Sequence[Mapping[str, Any]],
           rng: Any, *, going_on: Mapping[str, Any] | None = None, subject: str = "") -> ChatterPlan:
-    from app.apps.rpg.rules.contracts import secrets_held
-    from app.apps.rpg.rules.dialogue.scene import part_of_day
-    from app.apps.rpg.rules import currency
-    from app.apps.rpg.rules.health import talk as sick_talk
-    from app.apps.rpg.rules.intrigue.hiding import concealed
-    from app.apps.rpg.rules.secrets import sayable
-
     world = _d(_sections.world_model_of(simulation))
     names = talk.names_of(simulation)
     secrets = tuple(dict.fromkeys(secret for secret in secrets_held(world.get("npcs")) if secret))
@@ -545,15 +531,11 @@ def _made(simulation: Mapping[str, Any], here: talk.PeopleHere, two: tuple[str, 
 
 
 def _cue(simulation: Mapping[str, Any], pair: tuple[str, str]) -> str:
-    from app.apps.rpg.rules.undertakings.finding import cue
-
     return cue(simulation, pair)
 
 
 def _hero_called(simulation: Mapping[str, Any], pair: tuple[str, str]) -> tuple[str, tuple[str, ...]]:
     """What the two call the hero between themselves (their name only when both have heard it), and every name theirs."""
-    from app.apps.rpg.rules.intrigue.seen_as import seen_as
-
     player = _d(_sections.player_state_of(simulation))
     name = _s(player.get("name"))
     knowing = {_s(npc) for npc in _l(_d(_sections.dialogue_of(simulation)).get("knows_hero_name"))}

@@ -31,12 +31,15 @@ from app.apps.rpg.foundation.state.changes import (
     VentureOpened,
     WorkChanged,
 )
-from app.apps.rpg.rules import economy_figures as EF
-from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules import economy_figures as EF, routines
+from app.apps.rpg.rules.economy import laws as _laws, market_trade
 from app.apps.rpg.rules import undertaking_figures as F
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.undertakings_book import live, stake_of
+from app.apps.rpg.rules.economy.markets import MARKET_KIND, market_offer
+from app.apps.rpg.rules.occupation import guessed_step, jobs_of, marked
+from app.apps.rpg.rules.places import standing
 
 RETAIL = "retail"
 
@@ -64,7 +67,6 @@ def sum_for(simulation: Mapping[str, Any], settlement: str) -> int:
 def pitch_day(simulation: Mapping[str, Any], settlement: str) -> int:
     """A pitch's rent a day: a stall's upkeep, as a hero's stall pays it; a third less under a market hall's roof."""
     from app.apps.rpg.rules.economy.property import STALL, price_of
-    from app.apps.rpg.rules.places import standing
 
     week = max(1, market_trade.week(simulation))
     rent = max(1, EF.share(price_of(simulation, STALL, settlement), EF.UPKEEP_WEEK_K) // week)
@@ -86,8 +88,6 @@ def taken(simulation: Mapping[str, Any], settlement: str, *, exclude: str = "") 
 def trades(simulation: Mapping[str, Any], settlement: str) -> list[tuple[str, list[str]]]:
     """The groups a new stall could take up here, by name: what its households buy, held by no monopoly, and no
     person's stall's yet."""
-    from app.apps.rpg.rules.economy import laws as _laws
-
     model = market_trade.model_of(simulation)
     place = _place(simulation, settlement)
     demand = _d(place.get("demand_k"))
@@ -101,7 +101,7 @@ def trades(simulation: Mapping[str, Any], settlement: str) -> list[tuple[str, li
 
 def sells(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether someone already sells: a provider with their id, a shop they trade from, a stall of their own."""
-    from app.apps.rpg.rules.occupation import jobs_of, trades_from
+    from app.apps.rpg.rules.occupation import trades_from
 
     world = _world(simulation)
     return (npc_id in _d(world.get("providers")) or bool(trades_from(world, npc_id))
@@ -110,8 +110,6 @@ def sells(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 def own_stall(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether someone keeps a stall of their own making: a venture's, or a stall they took on as work."""
-    from app.apps.rpg.rules.occupation import jobs_of
-
     return _s(_d(jobs_of(simulation).get(npc_id)).get("what")) == "stall" or npc_id in stalls(simulation)
 
 
@@ -136,8 +134,7 @@ def _keeper_name(simulation: Mapping[str, Any], keeper: str) -> str:
 
 def job_row(simulation: Mapping[str, Any], keeper: str, place: str, day: int, undertaking_id: str) -> dict[str, Any]:
     """The keeper's work from the day it opens: the stall's hours, for themselves, what they left kept."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.occupation import guessed_step, jobs_of, marked, work_of
+    from app.apps.rpg.rules.occupation import work_of
 
     before = work_of(simulation, keeper)
     held = _d(jobs_of(simulation).get(keeper))
@@ -153,8 +150,6 @@ def job_row(simulation: Mapping[str, Any], keeper: str, place: str, day: int, un
 
 def opened(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], day: int) -> list[StateChange]:
     """A venture with everything there opens: its pot the stall's cash, its keeper standing there from now on."""
-    from app.apps.rpg.rules.economy.markets import MARKET_KIND, market_offer
-
     aim = _d(undertaking.get("aim"))
     keeper = next((_s(_d(row).get("npc_id")) for row in _l(undertaking.get("members"))
                    if _s(_d(row).get("role")) == "leader"), "")

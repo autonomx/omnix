@@ -26,6 +26,8 @@ from . import days as D
 from app.apps.rpg.foundation.state import belief_record as S
 from . import world as W
 from app.apps.rpg.foundation.state.reads import hero_location as _hero_place
+from app.apps.rpg.rules.ecology import site_kind_of
+from app.apps.rpg.rules.exploration import room_loot
 
 KILL, VIOLENCE, THEFT = W.SACRED_PLACE_TABOOS
 WORK, BURIAL = "work_on_rest_day", "burial_disturbed"
@@ -82,8 +84,6 @@ def _burial(simulation: Mapping[str, Any], place: str) -> list[tuple[str, str, l
 
 
 def _is_crypt(simulation: Mapping[str, Any], place: str) -> bool:
-    from app.apps.rpg.rules.ecology import site_kind_of
-
     return site_kind_of(simulation, place) == "crypt"
 
 
@@ -149,8 +149,6 @@ def _acts(simulation: Mapping[str, Any], changes: Sequence[StateChange], day: in
                 add(f"theft:{change.act_id}", place, _sacred(simulation, place, (THEFT,)), sacred=True)
                 add(f"theft:{change.act_id}", place, harms_host(change.victim_id, place))
         elif isinstance(change, ItemPickedUp) and _is_crypt(simulation, change.location_id):
-            from app.apps.rpg.rules.exploration import room_loot
-
             site_id, room_id, loot = room_loot(simulation, change.location_id)
             if change.item_id in loot:
                 add(f"room:{site_id}:{room_id}", change.location_id, _burial(simulation, change.location_id))

@@ -12,14 +12,17 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, word_book as W
 from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.rules import illness_kits as kits
+from app.apps.rpg.rules.health.words import told
 from app.apps.rpg.rules.life_claims import NAME_LEAST, counts, ENDS, SENTENCE, name_words
-from app.apps.rpg.rules.health import course as C
+from app.apps.rpg.rules.health import course as C, outbreaks
 from app.apps.rpg.rules.health.effects import HERO, rows_of
 from app.apps.rpg.rules.illness_kits import DAY
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.party_book import all_members
+from app.apps.rpg.rules.routines import hero_location
 
 YOU = "you"
 _ILLNESS = r"(?i:fever|flu|pox|plague|cough|flux|sickness|illness|infection|contagion)"
@@ -33,11 +36,7 @@ _SAID_CURED = re.compile(r"\b(?i:cured?|cures|recover\w*|no longer (?:ill|sick)|
 
 def telling(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """``party`` (who, and how they are, in words) and ``place`` (the outbreak there, as a mood); {} for neither."""
-    from app.apps.rpg.rules.health import outbreaks
-    from app.apps.rpg.rules import illness_kits as kits
-    from app.apps.rpg.rules.health.words import told
-    from app.apps.rpg.rules.routines import clock, hero_location
-    from app.apps.rpg.foundation.state import word_book as W
+    from app.apps.rpg.rules.routines import clock
 
     now, world = clock(simulation), _d(_sections.world_model_of(simulation))
     party = []

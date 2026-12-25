@@ -19,10 +19,17 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import social_book as B
 from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.aspirations.nature import settlement_of
+from app.apps.rpg.rules.social import ties
+from app.apps.rpg.rules.undertaking_figures import MOVE_MINUTES
 from app.apps.rpg.rules.undertakings import peace as P
 from app.apps.rpg.foundation.state.reads import today as _day
 from app.apps.rpg.foundation.state.social_book import heard_by
 from app.apps.rpg.foundation.state.bond import own_trust as trust_of
+from app.apps.rpg.rules.undertakings.finding import _place, facts_of, known_facts, learned, person_name, when_words
+from app.apps.rpg.rules.undertakings.kinds.talk import leader
+from app.apps.rpg.rules.undertakings.moves import Moved, _no
 
 SPEAK_FOR = "speak_for"
 BRING = "bring_together"
@@ -33,8 +40,6 @@ IN_HAND = "in_hand"  # asked for an hour by the hero, they say a go-between is a
 
 
 def _names(simulation: Mapping[str, Any], *people: str) -> list[str]:
-    from app.apps.rpg.rules.undertakings.finding import person_name
-
     return [person_name(simulation, npc) for npc in people]
 
 
@@ -44,16 +49,12 @@ def _sided_lately(row: Mapping[str, Any], day: int) -> bool:
 
 
 def _hour_words(simulation: Mapping[str, Any], meeting: Mapping[str, Any], now: int) -> str:
-    from app.apps.rpg.rules.undertakings.finding import _place, when_words
-
     start = int(meeting.get("from") or 0)
     when = when_words(start, now)
     return f"{when} ({start % P.DAY // 60:02d}:{start % 60:02d}), at {_place(simulation, _s(meeting.get('at')))}"
 
 
 def _knows_plan(simulation: Mapping[str, Any], undertaking_id: str) -> bool:
-    from app.apps.rpg.rules.undertakings.finding import known_facts
-
     return {"who", "what"} <= {_s(fact.get("fact")) for fact in known_facts(simulation, undertaking_id)}
 
 
@@ -74,10 +75,6 @@ def _speaking(simulation: Mapping[str, Any], pair: tuple[str, str], row: Mapping
 
 
 def _bringing(simulation: Mapping[str, Any], row: Mapping[str, Any], here: Collection[str]) -> list[dict[str, Any]]:
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.undertaking_figures import MOVE_MINUTES
-    from app.apps.rpg.rules.undertakings.kinds.talk import leader
-
     attempt = P.as_of(simulation, row, _day(simulation))
     one, other = _s(attempt.get("for")), _s(attempt.get("to"))
     if not attempt or attempt.get("meeting") or not here & {one, other}:
@@ -126,8 +123,6 @@ def _told_by(simulation: Mapping[str, Any], speaker: str, of: str, row: Mapping[
 
 def _passing(simulation: Mapping[str, Any], pair: tuple[str, str], row: Mapping[str, Any], here: Collection[str],
              day: int) -> list[dict[str, Any]]:
-    from app.apps.rpg.rules.social import ties
-
     out = []
     for listener, speaker in (pair, pair[::-1]):
         if listener not in here or row.get("said") or not _told_by(simulation, speaker, listener, row):
@@ -167,9 +162,6 @@ def _days(count: int) -> str:
 
 
 def _note(simulation: Mapping[str, Any], pair: tuple[str, str], row: Mapping[str, Any], day: int) -> str:
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.undertakings.kinds.talk import leader
-
     attempt, sided = P.as_of(simulation, row, day), _d(row.get("sided"))
     if attempt:
         whom, them = _names(simulation, _s(attempt.get("for")), _s(attempt.get("to")))
@@ -217,8 +209,6 @@ def _broken(simulation: Mapping[str, Any], pair: tuple[str, str], day: int) -> l
 def _tells_in_hand(simulation: Mapping[str, Any], plan: Mapping[str, Any], teller: str, day: int
                    ) -> tuple[list[StateChange], str]:
     """Whoever asked for a go-between says that it is in hand, and whose hands."""
-    from app.apps.rpg.rules.undertakings.finding import facts_of, known_facts, learned
-
     uid = _s(plan.get("id"))
     knows = {(_s(fact.get("fact")), _s(fact.get("value"))) for fact in known_facts(simulation, uid)}
     facts = facts_of(simulation, plan)
@@ -229,10 +219,6 @@ def _tells_in_hand(simulation: Mapping[str, Any], plan: Mapping[str, Any], telle
 
 
 def _speak_for(simulation: Mapping[str, Any], listener: str, spoken_for: str, day: int) -> Any:
-    from app.apps.rpg.rules.aspirations.nature import settlement_of
-    from app.apps.rpg.rules.undertakings.kinds.talk import leader
-    from app.apps.rpg.rules.undertakings.moves import Moved, _no
-
     them, whom = _names(simulation, listener, spoken_for)
     row = P.row_of(simulation, listener, spoken_for)
     plan = P.plan_of(simulation, listener, spoken_for)
@@ -254,9 +240,6 @@ def _speak_for(simulation: Mapping[str, Any], listener: str, spoken_for: str, da
 
 
 def _bring(simulation: Mapping[str, Any], pair: tuple[str, str], offer: Mapping[str, Any], day: int) -> Any:
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.undertakings.moves import Moved
-
     row = P.row_of(simulation, *pair)
     attempt = P.as_of(simulation, row, day)
     one, other = _s(attempt.get("for")), _s(attempt.get("to"))
@@ -272,8 +255,6 @@ def _bring(simulation: Mapping[str, Any], pair: tuple[str, str], offer: Mapping[
 
 
 def _take_side(simulation: Mapping[str, Any], pair: tuple[str, str], with_: str, against: str, day: int) -> Any:
-    from app.apps.rpg.rules.undertakings.moves import Moved
-
     row = P.row_of(simulation, *pair)
     over = [*_l(_d(row.get("sided")).get("over")), *(P.quarrels(simulation, *pair) or ["pair"])]
     broken = _broken(simulation, pair, day)
@@ -287,9 +268,6 @@ def _take_side(simulation: Mapping[str, Any], pair: tuple[str, str], with_: str,
 
 
 def _pass_on(simulation: Mapping[str, Any], pair: tuple[str, str], listener: str, speaker: str, day: int) -> Any:
-    from app.apps.rpg.rules.social import ties
-    from app.apps.rpg.rules.undertakings.moves import Moved
-
     row = P.row_of(simulation, *pair)
     told = P.telling_id(_told_by(simulation, speaker, listener, row))
     broken = _broken(simulation, pair, day)
@@ -304,7 +282,6 @@ def _pass_on(simulation: Mapping[str, Any], pair: tuple[str, str], listener: str
 def move(simulation: Mapping[str, Any], name: str, *, trouble_id: str, target: str = "", turn_key: str = "") -> Any:
     from app.apps.rpg.rules.intrigue.gate import only_knows
     from app.apps.rpg.rules.undertakings.giving import _here
-    from app.apps.rpg.rules.undertakings.moves import _no
 
     here = _here(simulation)
     offer = next((row for row in offers(simulation, here=here)

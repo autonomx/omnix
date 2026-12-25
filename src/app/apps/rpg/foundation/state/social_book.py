@@ -25,6 +25,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.safe_values import safe_list as _l
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import MeetingsPlanned, PeaceMoved, PrivateHeard, TieMoved
 
 TIES = "ties"
 TODAY = "today"
@@ -190,13 +191,6 @@ def people_in(rows: Any) -> set[str]:
 
 
 def apply(part: Any, change: Any) -> dict[str, Any]:
-    from app.apps.rpg.foundation.state.changes import (
-        MeetingsPlanned,
-        PeaceMoved,
-        PrivateHeard,
-        TieMoved,
-    )
-
     out = part_of(part)
     if isinstance(change, TieMoved):
         out[TIES] = _tie(out[TIES], change)

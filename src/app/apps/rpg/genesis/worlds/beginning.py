@@ -7,8 +7,33 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Mapping, Sequence
 
+from app.apps.rpg.foundation.state import places_book
+from app.apps.rpg.genesis.worlds.gear_kit import outfitted, starting_pack, with_definitions
+from app.apps.rpg.genesis.worlds.lore_sections import polity_rows
+from app.apps.rpg.genesis.worlds.map_atlas_source import ATLAS_KEY, atlas_inputs_from_revision
+from app.apps.rpg.genesis.worlds.power_kit import with_things
+from app.apps.rpg.genesis.worlds.published_pressures import published_causal_runtime
 from .published_world_setup import bestiary_mechanics, session_world_model
 from app.apps.rpg.foundation.safe_values import mapping_copy as _record
+from app.apps.rpg.rules.belief.world import checked as belief_checked
+from app.apps.rpg.rules.broker_world import households_of, with_default_broker
+from app.apps.rpg.rules.crime.licences import with_offices
+from app.apps.rpg.rules.ecology import kind_habitats, with_bands
+from app.apps.rpg.rules.economy.ammunition_trade import with_ammunition
+from app.apps.rpg.rules.economy.markets import founded
+from app.apps.rpg.rules.economy.staples import with_stalls
+from app.apps.rpg.rules.environment.calendar import CalendarError, world_calendar
+from app.apps.rpg.rules.illness_kits import checked as illnesses_checked
+from app.apps.rpg.rules.loot import all_drop_definitions
+from app.apps.rpg.rules.nature.ranges import nowhere
+from app.apps.rpg.rules.places import authored as buildings_authored, authored
+from app.apps.rpg.rules.player.tree import abilities
+from app.apps.rpg.rules.powers.world import with_powers
+from app.apps.rpg.rules.rides import resolved
+from app.apps.rpg.rules.survival import graded_items
+from app.apps.rpg.rules.unfound import unfound, with_unfound
+from app.apps.rpg.world.map_atlas import LAND_KEY, place_fields, stored_atlas, world_model_graph
+from app.apps.rpg.world.map_hidden import hidden_ground
 
 
 @dataclass(frozen=True)
@@ -27,11 +52,6 @@ def ground_places(world_model: dict[str, Any], revision: Any, world: Mapping[str
     """Each place's ground for the needs (needs.md): from the atlas the world's author adopted, else the one its
     revision carries, else the one its lore implies, kept on the world model's places (rules never read the atlas). The
     wizard's creed choices read their places through it too, so it offers what the launch accepts."""
-    from app.apps.rpg.genesis.worlds.map_atlas_source import ATLAS_KEY, atlas_inputs_from_revision
-    from app.apps.rpg.rules.unfound import unfound
-    from app.apps.rpg.world.map_atlas import LAND_KEY, place_fields, stored_atlas, world_model_graph
-    from app.apps.rpg.world.map_hidden import hidden_ground
-
     published, lore = atlas_inputs_from_revision(
         {"canon": _record(getattr(revision, "canon", None)), "topology": _record(getattr(revision, "topology", None)),
          "blueprint_requirements": list(getattr(revision, "blueprint_requirements", None) or ())},
@@ -51,21 +71,6 @@ def ground_places(world_model: dict[str, Any], revision: Any, world: Mapping[str
 def begun_world(revision: Any, world: Mapping[str, Any], opening: Any, hero: Hero,
                 present_at_start: tuple[str, ...] = ()) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """The world model a campaign begins with, from ``opening`` (a scenario), and the hero's pack in it."""
-    from app.apps.rpg.genesis.worlds.gear_kit import outfitted, starting_pack, with_definitions
-    from app.apps.rpg.genesis.worlds.power_kit import with_things
-    from app.apps.rpg.rules.belief.world import checked as belief_checked
-    from app.apps.rpg.rules.broker_world import households_of, with_default_broker
-    from app.apps.rpg.rules.ecology import with_bands
-    from app.apps.rpg.rules.economy.ammunition_trade import with_ammunition
-    from app.apps.rpg.rules.economy.staples import with_stalls
-    from app.apps.rpg.rules.environment.calendar import CalendarError, world_calendar
-    from app.apps.rpg.rules.illness_kits import checked as illnesses_checked
-    from app.apps.rpg.rules.places import authored as buildings_authored
-    from app.apps.rpg.rules.player.tree import abilities
-    from app.apps.rpg.rules.powers.world import with_powers
-    from app.apps.rpg.rules.survival import graded_items
-    from app.apps.rpg.rules.unfound import with_unfound
-
     world_model = session_world_model(revision, opening, present_at_start=present_at_start)
     ground_places(world_model, revision, world)
     world_model = with_stalls(world_model)  # a provisions stall in every settlement (needs.md, Q-82)
@@ -106,9 +111,6 @@ def begun_world(revision: Any, world: Mapping[str, Any], opening: Any, hero: Her
 
 def begun_ruins(simulation: dict[str, Any], world_model: Mapping[str, Any], environment: Mapping[str, Any]) -> None:
     """The ruins its author wrote, and that the hero knows of them, put into a beginning ``simulation``."""
-    from app.apps.rpg.foundation.state import places_book
-    from app.apps.rpg.rules.places import authored
-
     if world_model.get("place_works"):
         minute = int(_record(environment).get("absolute_minutes") or 0)
         simulation["place_works"] = {**places_book.empty(), **authored.opening(world_model["place_works"], minute)}
@@ -117,17 +119,6 @@ def begun_ruins(simulation: dict[str, Any], world_model: Mapping[str, Any], envi
 def begun_economy(revision: Any, world: Mapping[str, Any], simulation: dict[str, Any], environment: Mapping[str, Any],
                   purse: int = 0) -> None:
     """The world's creatures, what they leave, its rides, offices and markets, put into a beginning ``simulation``."""
-    from app.apps.rpg.genesis.worlds.lore_sections import polity_rows
-    from app.apps.rpg.rules.crime.licences import with_offices
-    from app.apps.rpg.rules.ecology import kind_habitats
-    from app.apps.rpg.rules.economy.markets import founded
-    from app.apps.rpg.rules.loot import all_drop_definitions
-    from app.apps.rpg.rules.nature.ranges import nowhere
-    from app.apps.rpg.rules.rides import resolved
-    from app.apps.rpg.rules.unfound import with_unfound
-
-    from .published_pressures import published_causal_runtime
-
     # The world's creatures fight as themselves, not as the starter town's bandits.
     mechanics = bestiary_mechanics(revision)
     if mechanics:

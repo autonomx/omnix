@@ -11,11 +11,19 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, social_book as B, word_book as W
 from app.apps.rpg.foundation.state.changes import ChangesSeen, StateChange
 from app.apps.rpg.foundation.state import causes_book as causes
+from app.apps.rpg.foundation.state.word_book import records
+from app.apps.rpg.rules.aspirations.view import told_row
+from app.apps.rpg.rules.economy.early import closing
 from app.apps.rpg.rules.life_stories import events as E
 from app.apps.rpg.foundation.state.social_book import heard_by
+from app.apps.rpg.rules.routines import hero_location, step_at, with_hero
+from app.apps.rpg.rules.social import telling
+from app.apps.rpg.rules.social.telling import OVER
+from app.apps.rpg.rules.undertakings.finding import known_facts
+from app.apps.rpg.rules.undertakings.troubles import between, troubles
 
 DID, CARD, HEARD, SAW, TOLD, NOTICED = "did", "card", "heard", "saw", "told", "noticed"
 SEEN_AS = {"own_place": (E.WORK, "stall"), "other_work": (E.WORK, "hand"), "gone": (E.DEATH, "died"),
@@ -25,8 +33,6 @@ WAITING, COULD, NONE = "waiting", "could", "none"
 
 def facts(simulation: Mapping[str, Any], undertaking_id: str) -> list[str]:
     """Which facts of a plan the hero has, by name."""
-    from app.apps.rpg.rules.undertakings.finding import known_facts
-
     return sorted({_s(fact.get("fact")) for fact in known_facts(simulation, undertaking_id)})
 
 
@@ -38,8 +44,6 @@ def named(event: Mapping[str, Any], after: Mapping[str, Any], heard: frozenset[s
     if kind == E.HOURS:  # a shut counter doesn't say what it is shut for
         return _s(event.get("trouble")) in heard
     if kind == E.WISH:
-        from app.apps.rpg.rules.aspirations.view import told_row
-
         return _s(told_row(after, _s((_l(event.get("who")) or [""])[0])).get("aspiration")) == of
     return True
 
@@ -47,8 +51,6 @@ def named(event: Mapping[str, Any], after: Mapping[str, Any], heard: frozenset[s
 def reason_known(event: Mapping[str, Any], after: Mapping[str, Any], heard: frozenset[str]) -> bool:
     """Whether the hero knows what a plan was for without having found it out: they had a hand in it and know the
     trouble it answered, or they know what it was and the wish it was for."""
-    from app.apps.rpg.rules.aspirations.view import told_row
-
     ids = {one for one in _l(event.get("ids")) if one}
     if _d(event.get("hero")).get("sides") and ids & heard:
         return True
@@ -59,9 +61,6 @@ def reason_known(event: Mapping[str, Any], after: Mapping[str, Any], heard: froz
 def people_known(event: Mapping[str, Any], after: Mapping[str, Any], heard: frozenset[str]) -> list[str]:
     """Of those a plan was about, whom the hero knows of: those they learned are in it, and whose trouble they know it
     answers."""
-    from app.apps.rpg.rules.undertakings.finding import known_facts
-    from app.apps.rpg.rules.undertakings.troubles import troubles
-
     uid = _s(event.get("plan") or event.get("of"))
     found = {_s(row.get("value")) for row in known_facts(after, uid) if _s(row.get("fact")) == "who"}
     if "why" in facts(after, uid):
@@ -72,8 +71,6 @@ def people_known(event: Mapping[str, Any], after: Mapping[str, Any], heard: froz
 def _through(event: Mapping[str, Any], after: Mapping[str, Any], undertaking_id: str) -> bool:
     """Whether the plan that ended somebody's trouble, or brought their wish, says so to the hero: they know what it was
     for, or that it was theirs."""
-    from app.apps.rpg.rules.undertakings.finding import known_facts
-
     rows = known_facts(after, undertaking_id)
     whose = _s((_l(event.get("who")) or [""])[0])
     return any(_s(row.get("fact")) == "why" or _s(row.get("fact")) == "who" and _s(row.get("value")) == whose
@@ -81,15 +78,11 @@ def _through(event: Mapping[str, Any], after: Mapping[str, Any], undertaking_id:
 
 
 def _records(simulation: Mapping[str, Any]) -> Mapping[str, Any]:
-    from app.apps.rpg.foundation.state.word_book import records
-
     return records(simulation)
 
 
 def _word_of(simulation: Mapping[str, Any], npc_id: str, acts: Sequence[str], start: str, day: int) -> bool:
     """Whether word of this has reached the hero: a death, or somebody taken up by the law."""
-    from app.apps.rpg.foundation.state import word_book as W
-
     for word_id, row in W.words(simulation).items():
         if npc_id in _l(row.get("subjects")) and (_s(row.get("act")) in acts or word_id.startswith(start)) \
                 and int(row.get("day") or day) >= day and W.heard(simulation, word_id):
@@ -100,10 +93,6 @@ def _word_of(simulation: Mapping[str, Any], npc_id: str, acts: Sequence[str], st
 def _said_over(simulation: Mapping[str, Any], event: Mapping[str, Any]) -> bool:
     """Whether whose trouble it was has told the hero that it is behind them (``undertakings/confiding``). A quarrel is
     behind two: either says it, of whichever side's was on record."""
-    from app.apps.rpg.foundation.state import social_book as B
-    from app.apps.rpg.rules.social import telling
-    from app.apps.rpg.rules.undertakings.troubles import between
-
     if telling.OVER in said_of(simulation, _s(event.get("of"))):
         return True
     if event.get("what") != "quarrel" or not event.get("about"):
@@ -116,8 +105,6 @@ def _said_over(simulation: Mapping[str, Any], event: Mapping[str, Any]) -> bool:
 def maker_known(event: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
     """Whether the hero knows who made the peace that ended a quarrel (``by``): one of the two has told them that it is
     over, or they know that person had a part in the plan for it."""
-    from app.apps.rpg.rules.undertakings.finding import known_facts
-
     if _said_over(after, event):
         return True
     return any(_s(row.get("fact")) == "who" and _s(row.get("value")) == event.get("by")
@@ -126,8 +113,6 @@ def maker_known(event: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
 
 def said_of(simulation: Mapping[str, Any], trouble_id: str) -> set[str]:
     """What the hero has heard said of a trouble: that they have it, that it is over."""
-    from app.apps.rpg.foundation.state import social_book as B
-
     return {_s(row.get("what")) for row in heard_by(simulation, B.HERO) if _s(row.get("about")) == trouble_id}
 
 
@@ -165,8 +150,6 @@ def _noticed(event: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
 def _wish_learned(event: Mapping[str, Any], after: Mapping[str, Any]) -> str:
     """A turn of a wish: the person told of it, the hero had a hand in it, or they know the plan it came from. A step
     of one the hero doesn't know of is never learned."""
-    from app.apps.rpg.rules.aspirations.view import told_row
-
     told = told_row(after, _s((_l(event.get("who")) or [""])[0]))
     knows, n = _s(told.get("aspiration")) == event.get("of"), int(event.get("n") or 0)
     if event.get("how") == "held_up":
@@ -186,8 +169,7 @@ def _wish_learned(event: Mapping[str, Any], after: Mapping[str, Any]) -> str:
 def _stands_at(event: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
     """Whether the hero is where a counter shuts early now, and its keeper lives by their own day: its hours are there to
     see. Of one who travels with the hero, or is held somewhere, nobody sees it."""
-    from app.apps.rpg.rules.economy.early import closing
-    from app.apps.rpg.rules.routines import clock, days_of, hero_location, step_at, whereabouts, with_hero
+    from app.apps.rpg.rules.routines import clock, days_of, whereabouts
 
     of = _s(event.get("of"))
     row = _d(closing(after).get(of))
@@ -255,8 +237,6 @@ def cause_known(event: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
     if cause.get("kind") in (causes.GIFT, causes.LOAN, causes.PEACE):
         return bool(_d(event.get("hero")).get("caused"))
     if cause.get("kind") == causes.ROAD:
-        from app.apps.rpg.rules.social.telling import OVER
-
         said = said_of(after, _s(event.get("of")))
         return OVER in said if event.get("kind") == E.OVER else bool(said - {OVER})
     if cause.get("kind") == causes.TROUBLE:

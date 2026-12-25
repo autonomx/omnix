@@ -19,8 +19,12 @@ from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import ActCommitted, BribeTaken, PurseChanged, RegardChanged, StateChange
 from app.apps.rpg.foundation.state.reads import person_name as _name
+from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.intrigue.marks import before
 from app.apps.rpg.rules.outcome import RuleOutcome
 
 GREEDY = 4
@@ -67,7 +71,7 @@ def price(offence: Mapping[str, Any]) -> int:
 
 def bribe(simulation: Mapping[str, Any], law_id: str, guard_ids: list[str], *, turn_key: str) -> Bribe:
     """The hero's bribe at an arrest by ``guard_ids``."""
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     guard = guard_to_bribe(simulation, law_id, guard_ids)
     if not guard:
@@ -97,8 +101,6 @@ def would_take(simulation: Mapping[str, Any], npc_id: str, *, corrupt: bool, tur
 
 
 def pocketed(simulation: Mapping[str, Any], npc_id: str, cost: int) -> PurseChanged:
-    from app.apps.rpg.rules.economy import market_trade
-
     account = (market_trade.household_of_person(simulation, npc_id, "sink:bribes")
                if market_trade.active(simulation) else "sink:bribes")
     return PurseChanged(delta_copper=-cost, reason="bribe", counterparty=account)
@@ -107,9 +109,6 @@ def pocketed(simulation: Mapping[str, Any], npc_id: str, cost: int) -> PurseChan
 def turned_down(simulation: Mapping[str, Any], law_id: str, npc_id: str, *, turn_key: str
                 ) -> tuple[list[StateChange], str]:
     """The coin refused: a ``bribery`` offence, identified at once, and what they think of the hero for it."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.intrigue.marks import before
-
     act = ActCommitted(act_id=f"act:{turn_key}:bribery", law_id=law_id, kind="bribery",
                        place_id=routines.hero_location(simulation), victim_id=npc_id,
                        companions=routines.with_hero(simulation), outcome="done", day=L.today(simulation),

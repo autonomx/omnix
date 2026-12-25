@@ -15,7 +15,11 @@ from app.apps.rpg.foundation.state.changes import ItemEquipped
 from app.apps.rpg.rules.combat import hero_turn, shots, ways_out
 from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.fighters import blow_price, common_blade, numbers_of
+from app.apps.rpg.rules.combat.offers import item_price
 from app.apps.rpg.rules.fight_core import living_enemy_ids, participant
+from app.apps.rpg.rules.interactions.equipment_runtime import gear_of, item_equipment
+from app.apps.rpg.rules.interactions.gear_items import hero_level
+from app.apps.rpg.rules.interactions.items import bomb_of, equip_item, is_worn
 from app.apps.rpg.rules.powers import harm as harms
 
 OVER_ROUNDS = 5  # the pace is that of the last so many
@@ -87,8 +91,7 @@ def _a_turns_worth(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> 
 
 def stronger_weapon(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> str:
     """The name of the weapon carried that would do clearly more than the one in hand, the best of them; "" for none."""
-    from app.apps.rpg.rules.interactions.equipment_runtime import gear_of, item_equipment
-    from app.apps.rpg.rules.interactions.items import equip_item, inventory_items, is_worn
+    from app.apps.rpg.rules.interactions.items import inventory_items
 
     now, best, name = _a_turns_worth(simulation, combat), 0.0, ""
     for item in inventory_items(simulation):
@@ -108,8 +111,7 @@ def stronger_weapon(simulation: Mapping[str, Any], combat: Mapping[str, Any]) ->
 
 
 def _bomb(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.combat.offers import item_price
-    from app.apps.rpg.rules.interactions.items import bomb_of, inventory_items
+    from app.apps.rpg.rules.interactions.items import inventory_items
 
     carried = [(bomb["damage_min"] + bomb["damage_max"], _s(item.get("name"))) for item in inventory_items(simulation)
                if (bomb := bomb_of(simulation, _s(item.get("item_id")))) and item_price(simulation, item) <= hero_turn.left(combat)]
@@ -119,7 +121,6 @@ def _bomb(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> str:
 def _poorly_armed(simulation: Mapping[str, Any]) -> bool:
     """Whether what is in the hero's hand does less than a common blade of their level would."""
     from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats
-    from app.apps.rpg.rules.interactions.gear_items import hero_level
 
     stats = _d(project_equipment_stats(simulation).get("stats"))
     low, high = common_blade(simulation, hero_level(simulation))

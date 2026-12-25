@@ -14,7 +14,10 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_list as _l
 from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.foundation.state import word_book as S
+from app.apps.rpg.rules.intrigue.state import worn
 from app.apps.rpg.rules.word import travel as T
+from app.apps.rpg.rules.word.records import day_of
+from app.apps.rpg.rules.word.reputation import reputation
 
 SEASON_DAYS = 60  # at most one challenger a season (a season of the default calendar)
 CHANCE = 10  # per cent, at the Normal road-encounters setting, where a challenger may come
@@ -31,9 +34,6 @@ def due(simulation: Mapping[str, Any], here: str, *, turn_key: str) -> dict[str,
     known there as deadly or brave, no challenger met this season, and the seeded roll."""
     from app.apps.rpg.rules.fight_core import deterministic_roll
     from app.apps.rpg.rules.settings import amount
-    from app.apps.rpg.rules.word.records import day_of
-    from app.apps.rpg.rules.intrigue.state import worn
-    from app.apps.rpg.rules.word.reputation import reputation
 
     if not S.words(simulation) or worn(simulation):  # nobody knows them for the one talked of (stealth, 9)
         return None

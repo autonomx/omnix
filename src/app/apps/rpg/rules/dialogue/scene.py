@@ -13,6 +13,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.witnesses import TOLD_GUISE
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.dialogue import reach
+from app.apps.rpg.rules.intrigue.rows import same_one
 from app.apps.rpg.rules.noticing import heard, here_now, may_have
 
 SCENE_TICKS = 8  # exchanges this recent, with someone still here, are this scene's
@@ -59,8 +60,6 @@ def exchanges_shown(simulation: Mapping[str, Any], speaker_id: str,
     when it is among the scene's last ``SCENE_LINES``. Only those they were there for, and ``also_id`` too when the
     same call writes a line of theirs (conduct-and-character.md, step 1b); one left out is not made up for. And only those of
     the one each of them takes the hero for (stealth-and-intrigue.md, 18)."""
-    from app.apps.rpg.rules.intrigue.rows import same_one
-
     listeners = [person for person in (speaker_id, also_id) if person]
     tick = int(simulation.get("tick") or 0)
     present = {_s(npc_id) for npc_id in _l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids"))}

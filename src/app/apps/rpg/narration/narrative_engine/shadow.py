@@ -17,6 +17,7 @@ from .service import NarrativeEngineService
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 from app.apps.rpg.foundation.safe_values import first_text as _first_text
+from app.apps.rpg.rules.places.condition import described
 
 logger = logging.getLogger(__name__)
 
@@ -101,8 +102,6 @@ def _told_of(result: Mapping[str, Any], said: str) -> tuple[str, ...]:
 
 def _as_it_stands(result: Mapping[str, Any], scene: Mapping[str, Any], summary: str) -> str:
     """The scene's description with how the place is now (building-and-places.md, 3.1)."""
-    from app.apps.rpg.rules.places.condition import described
-
     simulation = _mapping(_sections.simulation_state_of(result)
                           or _sections.simulation_state_of(_mapping(result.get("session"))))
     place_id = _first_text(scene.get("location_id"), _mapping(_sections.player_state_of(simulation)).get("location_id"))

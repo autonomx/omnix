@@ -28,10 +28,21 @@ from app.apps.rpg.foundation.state.changes import (
     StakeReturned,
     StateChange,
 )
+from app.apps.rpg.rules import currency, economy_figures as F, meeting_places, routines, whose_place
+from app.apps.rpg.rules.combat.fighters import calling_numbers, skills_of
+from app.apps.rpg.rules.crime.cheat import attempt
+from app.apps.rpg.rules.dialogue.disposition import trust_met
+from app.apps.rpg.rules.dice import die
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.economy.property import home_place
+from app.apps.rpg.rules.economy.wares import coins
 from app.apps.rpg.rules.people_memory import GAME, IMPORTANCE
 from app.apps.rpg.foundation.state.reads import clock as now
 from app.apps.rpg.foundation.state.reads import world_of
 from app.apps.rpg.rules.outcome import SeenOutcome
+from app.apps.rpg.rules.player.tree import hero_effects
+from app.apps.rpg.rules.rolls import attribute_term, term
+from app.apps.rpg.rules.settings import memory_per_person
 from app.apps.rpg.rules.wording import sentence as capital
 from app.apps.rpg.foundation.state.settlements import settlement_at
 
@@ -93,8 +104,6 @@ def seed(simulation: Mapping[str, Any], *parts: Any) -> str:
 
 
 def said(simulation: Mapping[str, Any], amount: int) -> str:
-    from app.apps.rpg.rules.economy.wares import coins
-
     return coins(amount, simulation)
 
 
@@ -141,9 +150,6 @@ def game_named(simulation: Mapping[str, Any], text: str) -> dict[str, Any]:
 def _weapon_hit(simulation: Mapping[str, Any], weapon: str) -> int:
     """The ``hit`` of the hero's best skill whose own words name the game's weapon; 0 without such a skill, whatever
     else they fight with."""
-    from app.apps.rpg.rules.combat.fighters import skills_of
-    from app.apps.rpg.rules.player.tree import hero_effects
-
     named = set(re.findall(r"[a-z]+", weapon.casefold()))
     return max((hero_effects(row).get("hit", 0) for row in (_d(one) for one in skills_of(simulation).values())
                 if _s(row.get("role")) == "weapon"
@@ -157,7 +163,6 @@ def knack(simulation: Mapping[str, Any], who: str, game: Mapping[str, Any]) -> i
 
 def side_of(simulation: Mapping[str, Any], who: str, game: Mapping[str, Any]) -> int:
     """What somebody other than the hero brings to a ``skill`` or ``body`` game (section 2.2)."""
-    from app.apps.rpg.rules.combat.fighters import calling_numbers
     from app.apps.rpg.rules.dialogue.profiles import profile_of
 
     if game.get("kind") == BODY:
@@ -171,8 +176,6 @@ def side_of(simulation: Mapping[str, Any], who: str, game: Mapping[str, Any]) ->
 
 def hero_side(simulation: Mapping[str, Any], game: Mapping[str, Any]) -> tuple[int, int]:
     """The hero's: the attribute the game names, and their skill with its weapon."""
-    from app.apps.rpg.rules.rolls import attribute_term
-
     attribute = _s(game.get("attribute"))
     return (_i(attribute_term(simulation, attribute).get("value")) if attribute else 0,
             _weapon_hit(simulation, _s(game.get("weapon"))) if _s(game.get("weapon")) else 0)
@@ -209,29 +212,22 @@ def highest_stake(simulation: Mapping[str, Any], market: str) -> int:
 
 
 def day_limit(simulation: Mapping[str, Any], market: str) -> int:
-    from app.apps.rpg.rules import economy_figures as F
     from app.apps.rpg.rules.economy.livelihood import hourly_k
 
     return max(1, F.half_up(DAY_HOURS * hourly_k(simulation, market), K))
 
 
 def market_here(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.economy import market_trade
-
     return market_trade.market_here(simulation) if market_trade.active(simulation) else ""
 
 
 def account_of(simulation: Mapping[str, Any], who: str) -> str:
     """The account of the world's economy somebody plays from, "" for one who has none."""
-    from app.apps.rpg.rules.economy import market_trade
-
     account = market_trade.household_of_person(simulation, who, "")
     return account if account and _coins.part_of(market_trade.book_of(simulation), account) else ""
 
 
 def cash_of(simulation: Mapping[str, Any], account: str) -> int:
-    from app.apps.rpg.rules.economy import market_trade
-
     return _coins.cash_of(market_trade.book_of(simulation), account) if account else 0
 
 
@@ -244,7 +240,6 @@ def purse_of(simulation: Mapping[str, Any]) -> int:
 def for_nothing(simulation: Mapping[str, Any], who: str) -> str:
     """Why somebody plays for nothing alone, "" when they would play for coin."""
     from app.apps.rpg.foundation.state.kinship import is_minor
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.settings import coin_wagers
 
     name = name_of(simulation, who)
@@ -297,10 +292,6 @@ def most(simulation: Mapping[str, Any], who: str) -> Most:
 
 def _place_is_open(simulation: Mapping[str, Any], who: str, here: str) -> bool:
     """A public place that is open, or a home that is the hero's or theirs."""
-    from app.apps.rpg.rules import meeting_places
-    from app.apps.rpg.rules import whose_place
-    from app.apps.rpg.rules.economy.property import home_place
-
     world = world_of(simulation)
     if here and (here == home_place(simulation) or who in whose_place.household(world, here)):
         return True
@@ -309,9 +300,7 @@ def _place_is_open(simulation: Mapping[str, Any], who: str, here: str) -> bool:
 
 def not_with(simulation: Mapping[str, Any], who: str) -> str:
     """Why ``who``, who is here, doesn't sit down to a game with the hero now; "" when they do."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.notice import asleep
-    from app.apps.rpg.rules.dialogue.disposition import trust_met
     from app.apps.rpg.rules.occupation import work_of
 
     name, minute, day = name_of(simulation, who), now(simulation), today(simulation)
@@ -353,8 +342,6 @@ def which_game(simulation: Mapping[str, Any], who: str, text: str, stake: int = 
                ) -> dict[str, Any] | Played:
     """The game a line means: the one it names, else the only one played here; else it is asked, for
     the same stake."""
-    from app.apps.rpg.rules import routines
-
     here = games_at(simulation, routines.hero_location(simulation))
     names = [_s(row.get("name")) for row in here]
     listed = f"{', '.join(names[:-1])} or {names[-1]}" if len(names) > 1 else "".join(names)
@@ -373,8 +360,6 @@ def which_game(simulation: Mapping[str, Any], who: str, text: str, stake: int = 
 
 def stake_named(simulation: Mapping[str, Any], money: str) -> int | None:
     """The stake a line names, 0 for none; ``None`` for coin with no sum in it ("a few coins")."""
-    from app.apps.rpg.rules import currency
-
     text = _s(money).strip()
     if not text or text.casefold() in {"nothing", "for nothing", "0", "none", "no coin", "fun", "for fun"}:
         return 0
@@ -405,9 +390,6 @@ def rounds(simulation: Mapping[str, Any], key: tuple[Any, ...], game: Mapping[st
 def dice_of(name: str, game: Mapping[str, Any], thrown: list[tuple[int, int]], edge: Edge) -> tuple[dict[str, Any], ...]:
     """The hero's throws as the screen shows them. ``contested``: the other side's throw is shown with the hero's, not
     before it."""
-    from app.apps.rpg.rules.dice import die
-    from app.apps.rpg.rules.rolls import term
-
     chance = game.get("kind") == CHANCE
     label = capital(_s(game.get("name")))
     return tuple(die(f"{label} · {name}" if len(thrown) == 1 else f"{label} · {name}, round {at + 1}", mine,
@@ -433,8 +415,6 @@ def goodwill_left(simulation: Mapping[str, Any], who: str, day: int) -> tuple[in
 
 def _afterwards(simulation: Mapping[str, Any], who: str, game: Mapping[str, Any], day: int) -> tuple[int, list[StateChange]]:
     """The regard and the memory of the first sitting in seven days (section 2.7)."""
-    from app.apps.rpg.rules.settings import memory_per_person
-
     left, new_week = goodwill_left(simulation, who, day)
     if not new_week:
         return 0, []
@@ -539,8 +519,6 @@ def play(simulation: Mapping[str, Any], who: str, *, game_words: str = "", money
 def _cheat(simulation: Mapping[str, Any], who: str, day: int) -> Any:
     """The one try of the day with ``who``. Its rolls are the day's, as the throws are: a turn taken back and asked again
     goes the same way."""
-    from app.apps.rpg.rules.crime.cheat import attempt
-
     return attempt(simulation, who, turn_key=seed(simulation, "cheat", day, who))
 
 

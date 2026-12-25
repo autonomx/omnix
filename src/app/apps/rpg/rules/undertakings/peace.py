@@ -19,13 +19,22 @@ from collections.abc import Iterator, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, causes_book as causes, kinship as K
 from app.apps.rpg.foundation.state import aspirations_book as A
 from app.apps.rpg.foundation.state import social_book as B
 from app.apps.rpg.foundation.state.changes import PeaceMoved, RegardChanged, StateChange
 from app.apps.rpg.foundation.state.bond import own_trust as trust_of
+from app.apps.rpg.foundation.state.trial import Trial
 from app.apps.rpg.foundation.state.undertakings_book import live
 from app.apps.rpg.foundation.state.social_book import heard_by
+from app.apps.rpg.rules import meeting_places as M, routines
+from app.apps.rpg.rules.aspirations import nature as N
+from app.apps.rpg.rules.aspirations.nature import settlement_of
+from app.apps.rpg.rules.undertakings import need
+from app.apps.rpg.rules.undertakings.finding import person_name
+from app.apps.rpg.rules.undertakings.kinds import make_peace, talk as T
+from app.apps.rpg.rules.undertakings.troubles import troubles
+from app.apps.rpg.rules.whose_place import access
 
 DAY = 1440
 DAYS = 7  # how long whoever was spoken to stays ready, and how long after an hour one of them couldn't come to
@@ -69,8 +78,6 @@ def meetings_of(simulation: Mapping[str, Any]) -> Iterator[tuple[str, list[str],
 def wish_between(simulation: Mapping[str, Any], one: str, other: str) -> dict[str, Any]:
     """What ``one`` wants of ``other``, peace or to be forgiven, while it is neither over nor paused; else {}. One put
     aside stands: they want it still, and peace made answers it."""
-    from app.apps.rpg.rules.aspirations import nature as N
-
     row = N.row_of(simulation, one)
     if (_s(row.get("wants")) not in PEACE_WISHES or _s(_d(row.get("of")).get("with")) != other
             or _s(row.get("state")) in A.ENDED or N.paused(simulation, one)):
@@ -94,10 +101,7 @@ def stands(simulation: Mapping[str, Any], one: str, other: str) -> list[str]:
 def known_pairs(simulation: Mapping[str, Any]) -> dict[str, tuple[str, str]]:
     """The two of each quarrel the hero knows of, of each wish for peace they know of, and of each attempt of theirs,
     while something stands between them."""
-    from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules.aspirations.view import known as wish_known
-    from app.apps.rpg.rules.undertakings import need
-    from app.apps.rpg.rules.undertakings.troubles import troubles
 
     record, found = troubles(simulation), set()
     for trouble in (_d(record.get(name)) for name in need.known(simulation)):
@@ -124,8 +128,6 @@ def known_pairs(simulation: Mapping[str, Any]) -> dict[str, tuple[str, str]]:
 
 def plan_of(simulation: Mapping[str, Any], one: str, other: str) -> dict[str, Any]:
     """A go-between's plan under way for the two, whichever of them asked for it; else {}."""
-    from app.apps.rpg.rules.undertakings.kinds import talk as T
-
     return next((row for row in live(simulation).values() if _s(row.get("kind")) == "make_peace" and not row.get("end")
                  and {T.leader(row), _s(_d(row.get("aim")).get("with"))} == {one, other}), {})
 
@@ -134,9 +136,6 @@ def plan_of(simulation: Mapping[str, Any], one: str, other: str) -> dict[str, An
 
 def _places(simulation: Mapping[str, Any], one: str, other: str, homes: Mapping[str, str]) -> list[str]:
     """Where the two could meet: each one's market, where either works, and where the hero is, if anybody may go in."""
-    from app.apps.rpg.rules import meeting_places as M
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.whose_place import access
     from app.apps.rpg.rules.occupation import work_of
 
     world = _d(_sections.world_model_of(simulation))
@@ -149,8 +148,6 @@ def hours(simulation: Mapping[str, Any], one: str, other: str, *, after: int, la
           ) -> list[dict[str, Any]]:
     """The next hours both have free, ``APART`` from each other, that leave each the time to get there from
     ``after``."""
-    from app.apps.rpg.rules import meeting_places as M
-    from app.apps.rpg.rules.aspirations.nature import settlement_of
     from app.apps.rpg.rules.undertakings.steps import meetings
 
     homes = {npc: settlement_of(simulation, npc) for npc in (one, other)}
@@ -203,8 +200,6 @@ def failed(simulation: Mapping[str, Any], one: str, other: str, turn: str, day: 
 
 
 def regard(simulation: Mapping[str, Any], npc_id: str, delta: int, reason: str) -> RegardChanged:
-    from app.apps.rpg.rules.undertakings.finding import person_name
-
     return RegardChanged(npc_id=npc_id, name=person_name(simulation, npc_id), delta=delta, reason=reason)
 
 
@@ -224,8 +219,6 @@ def standing(trust: int) -> int:
 def _mended(simulation: Mapping[str, Any], one: str, other: str, day: int) -> list[StateChange]:
     """Peace made, by the hero: what a go-between's peace writes, and what either wanted of it reached."""
     from app.apps.rpg.rules.aspirations.day import moved as wish_moved
-    from app.apps.rpg.foundation.state import causes_book as causes
-    from app.apps.rpg.rules.undertakings.kinds import make_peace
 
     wishes = {npc: wish_between(simulation, npc, them) for npc, them in ((one, other), (other, one))}
     amends = [npc for npc, wish in wishes.items() if _s(wish.get("wants")) == "be_forgiven"]
@@ -236,10 +229,6 @@ def _mended(simulation: Mapping[str, Any], one: str, other: str, day: int) -> li
 
 def settle(simulation: Mapping[str, Any], name: str, *, since: int, on_road: bool) -> tuple[list[StateChange], list[str]]:
     """What became of the hour the hero named, at its last minute: the roll, where all three were there."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.undertakings.finding import person_name
-    from app.apps.rpg.rules.undertakings.kinds import make_peace, talk as T
-
     row = rows(simulation).get(name) or {}
     attempt = _d(row.get("try"))
     meeting = _d(attempt.get("meeting"))
@@ -299,9 +288,7 @@ def as_of(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> di
 def _over(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> tuple[list[StateChange], list[str]] | None:
     """The end of an attempt nobody failed: one of the two is dead or lives elsewhere, or nothing stands between them.
     The hero hears that it is over, in the same words each time: why is what they may have no way to know."""
-    from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules.homes import left
-    from app.apps.rpg.rules.undertakings.finding import person_name
 
     attempt = _d(row.get("try"))
     one, other = _s(attempt.get("for")), _s(attempt.get("to"))
@@ -314,8 +301,6 @@ def _over(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> tu
 
 
 def _attempt_day(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> tuple[list[StateChange], list[str]]:
-    from app.apps.rpg.rules.undertakings.finding import person_name
-
     attempt = _d(row.get("try"))
     one, other = _s(attempt.get("for")), _s(attempt.get("to"))
     if over := _over(simulation, row, day):
@@ -342,9 +327,6 @@ def _attempt_day(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int
 def _said_day(simulation: Mapping[str, Any], name: str, row: Mapping[str, Any], day: int
               ) -> tuple[list[StateChange], list[str]]:
     """Whether what the hero passed on comes out, by the day after."""
-    from app.apps.rpg.rules.undertakings.finding import person_name
-    from app.apps.rpg.rules.undertakings.kinds import talk as T
-
     said = _d(row.get("said"))
     by, to, told = _s(said.get("by")), _s(said.get("to")), int(said.get("day") or 0)
     if not said or day <= told:
@@ -381,8 +363,6 @@ def telling_id(row: Mapping[str, Any]) -> str:
 def day_of(simulation: Mapping[str, Any], day: int) -> tuple[list[StateChange], list[str]]:
     """The day's part, a pair at a time: what became of an attempt no hour ends, whether what the hero passed on comes
     out, and what counts no longer."""
-    from app.apps.rpg.foundation.state.trial import Trial
-
     changes: list[StateChange] = []
     lines: list[str] = []
     trial = Trial(simulation)

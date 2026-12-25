@@ -15,12 +15,16 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 
-from app.apps.rpg.foundation.state import belief_record as S
+from app.apps.rpg.foundation.state import (
+    access as _sections, belief_record as S, politics_book as P, word_book as WS,
+)
 from . import world as W
 from app.apps.rpg.foundation.state.law_book import BOUNTY_HUNTERS as HUNTERS
 from app.apps.rpg.foundation.state.authorities import law_authority_of, nearest_policy as _nearest
+from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.rules.wayside import encounter_of
 
 KILL, VIOLENCE, THEFT = W.SACRED_PLACE_TABOOS
 SACRED_KINDS = {"theft": THEFT, "pickpocket": THEFT, "cheat": THEFT, "assault": VIOLENCE, "killing": KILL}
@@ -31,8 +35,6 @@ MINUTES_PER_DAY = 1440
 
 
 def _polity_at(simulation: Mapping[str, Any], place: str) -> dict[str, Any]:
-    from app.apps.rpg.foundation.state import politics_book as P
-
     polity_id = law_authority_of(simulation, place) if P.has_politics(simulation) else ""
     return P.polity(simulation, polity_id) if polity_id else {}
 
@@ -73,8 +75,6 @@ def honours_sanctuary(simulation: Mapping[str, Any], place: str) -> bool:
 
 def sanctuary_held(simulation: Mapping[str, Any], place: str, minute: int) -> bool:
     """Whether the hero is in sanctuary at ``place`` at ``minute`` (the minute the law or an attacker acts)."""
-    from app.apps.rpg.rules.routines import hero_location
-
     row = S.sanctuary(simulation)
     until = row.get("until")
     return (bool(row) and bool(place) and _s(row.get("place")) == place and hero_location(simulation) == place
@@ -83,8 +83,6 @@ def sanctuary_held(simulation: Mapping[str, Any], place: str, minute: int) -> bo
 
 def _hostile_here(simulation: Mapping[str, Any], place: str) -> bool:
     """An open hostile encounter at ``place`` (bandits, bounty hunters, an enemy party; never traders or onlookers)."""
-    from app.apps.rpg.rules.wayside import encounter_of
-
     row = encounter_of(simulation)
     return (bool(row) and _s(row.get("place")) == place
             and (_s(row.get("kind")) in ("hostile", HUNTERS) or _s(row.get("shape")) == "hostile"))
@@ -92,9 +90,6 @@ def _hostile_here(simulation: Mapping[str, Any], place: str) -> bool:
 
 def sanctuary_refused(simulation: Mapping[str, Any], place: str, minute: int) -> str:
     """Why the hero cannot take sanctuary at ``place`` now ("" when they can, section 10.1)."""
-    from app.apps.rpg.foundation.safe_values import safe_dict as _d
-    from app.apps.rpg.foundation.state import access as _sections
-
     if not honours_sanctuary(simulation, place):
         return "This place gives no sanctuary."
     if S.sanctuary(simulation):
@@ -114,8 +109,6 @@ def sanctuary_refused(simulation: Mapping[str, Any], place: str, minute: int) ->
 
 def _profaned_here(simulation: Mapping[str, Any], creed_id: str, place: str) -> bool:
     """An unforgiven ``profaned`` word of the hero's against ``creed_id`` made at ``place``."""
-    from app.apps.rpg.foundation.state import word_book as WS
-
     through = S.forgiven_through(simulation, creed_id)
     for row in WS.words(simulation).values():
         belief = row.get("belief") if isinstance(row, Mapping) else None

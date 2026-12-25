@@ -13,8 +13,11 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state import law_book as _law_book
 from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.rules import routines, weather
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.foundation.state.authorities import curfew_at
+from app.apps.rpg.rules.crime.acts import seen_by_all
+from app.apps.rpg.rules.crime.steal import react
 
 NIGHT_FROM, NIGHT_UNTIL = 22 * 60, 5 * 60  # minutes of the day
 MINUTES_PER_DAY = 24 * 60
@@ -32,10 +35,6 @@ def night_of(minute: int) -> int | None:
 
 def out_after_curfew(simulation: Mapping[str, Any], *, minute: int) -> list[StateChange]:
     """The hero out of doors at ``minute`` where a curfew holds: the act and what it set going, once a night."""
-    from app.apps.rpg.rules import routines, weather
-    from app.apps.rpg.rules.crime.acts import seen_by_all
-    from app.apps.rpg.rules.crime.steal import react
-
     night = night_of(minute)
     here = routines.hero_location(simulation)
     if night is None or night < 0 or not here or not curfew_at(simulation, here):

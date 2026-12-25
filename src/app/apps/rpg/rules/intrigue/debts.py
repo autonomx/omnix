@@ -6,9 +6,13 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.state import intrigue_book as B
 from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.rules.crime.law import law_at
+from app.apps.rpg.rules.crime.reach import here_now
+from app.apps.rpg.rules.crime.record import applied
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue import tie as T
 from app.apps.rpg.rules.intrigue.looks import look, written
+from app.apps.rpg.rules.routines import hero_location, present_now
 
 
 def collects(simulation: Mapping[str, Any]) -> tuple[bool, list[StateChange]]:
@@ -16,9 +20,6 @@ def collects(simulation: Mapping[str, Any]) -> tuple[bool, list[StateChange]]:
     it: the tick may have changed the watch since the turn's own looks."""
     if not S.worn(simulation):
         return True, []
-    from app.apps.rpg.rules.crime.law import law_at
-    from app.apps.rpg.rules.crime.reach import here_now
-    from app.apps.rpg.rules.routines import hero_location, present_now
 
     law_id = law_at(simulation, hero_location(simulation))
     if not law_id:
@@ -38,10 +39,6 @@ def collects(simulation: Mapping[str, Any]) -> tuple[bool, list[StateChange]]:
 
 def named(simulation: Mapping[str, Any], looks: list[StateChange]) -> list[StateChange]:
     """What taking the name down does to a look worn: it is that law's from now on, with its cases."""
-    from app.apps.rpg.rules.crime.law import law_at
-    from app.apps.rpg.rules.crime.record import applied
-    from app.apps.rpg.rules.routines import hero_location
-
     if not S.worn(simulation):
         return []
     law_id = law_at(simulation, hero_location(simulation))

@@ -5,17 +5,13 @@ from __future__ import annotations
 from typing import Any
 
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.player.player_progression_state import ensure_player_progression_state, skills_for_genre
+from app.apps.rpg.session.public_state_bridge import hydrate_simulation_player
 
 
 def hydrate_hero(document: dict[str, Any]) -> dict[str, Any]:
     """The document with the simulation's hero given what the sheet has and it lacks (purse, resources, stats,
     skills, place, name, pack, worn gear, environment, quests), and the progression fields it has from birth."""
-    from app.apps.rpg.rules.player.player_progression_state import (
-        ensure_player_progression_state,
-        skills_for_genre,
-    )
-    from app.apps.rpg.session.public_state_bridge import hydrate_simulation_player
-
     document = hydrate_simulation_player(document)
     simulation = _sections.simulation_state_of(document)
     if isinstance(simulation, dict):

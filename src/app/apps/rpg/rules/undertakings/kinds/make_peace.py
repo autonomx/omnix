@@ -18,6 +18,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleSettled
+from app.apps.rpg.rules.social import ties
 from app.apps.rpg.rules.undertakings.kinds import talk as T
 
 KIND = "make_peace"
@@ -37,7 +38,6 @@ def takes(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> bool:
 
 def between(simulation: Mapping[str, Any], npc_id: str, other: str, settlement: str) -> list[str]:
     """Go-betweens both sides can bear: anyone of the settlement at 0 or warmer from both, and toward both."""
-    from app.apps.rpg.rules.social import ties
     from app.apps.rpg.rules.undertakings.peace import trying
     from app.apps.rpg.rules.undertakings.people import residents
 
@@ -86,7 +86,6 @@ def mended(simulation: Mapping[str, Any], one: str, other: str, today: int, amen
            ) -> list[StateChange]:
     """Peace made: each side below 0 brought up to it, every quarrel between the two behind them, and the wrong
     forgiven of whoever of them asked for that (``amends``)."""
-    from app.apps.rpg.rules.social import ties
     from app.apps.rpg.rules.undertakings.troubles import open_of
 
     out: list[StateChange] = []
@@ -101,15 +100,11 @@ def mended(simulation: Mapping[str, Any], one: str, other: str, today: int, amen
 
 def worse(simulation: Mapping[str, Any], one: str, other: str, today: int) -> list[StateChange]:
     """A talk gone wrong: each a step colder, where the week allows it."""
-    from app.apps.rpg.rules.social import ties
-
     return [change for npc, them in ((one, other), (other, one))
             for change in ties.moved(simulation, npc, them, -1, "make_peace_worse", today)]
 
 
 def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: int) -> list[StateChange]:
-    from app.apps.rpg.rules.social import ties
-
     if T.failed(undertaking):
         return T.ended(undertaking, today, "failed", {"step": T.failed(undertaking)})
     if not T.done(undertaking):

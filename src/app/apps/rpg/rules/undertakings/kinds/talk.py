@@ -14,14 +14,15 @@ from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange, UndertakingEnded, UndertakingSettled
+from app.apps.rpg.rules import meeting_places as M
+from app.apps.rpg.rules.acquaintance import sleeps_in
+from app.apps.rpg.rules.undertakings.troubles import troubles
 
 DAY = 1440
 
 
 def place_for(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> str:
     """Where someone can be talked to: their home if it is a place, else where they work, else the market."""
-    from app.apps.rpg.rules import meeting_places as M
-    from app.apps.rpg.rules.acquaintance import sleeps_in
     from app.apps.rpg.rules.occupation import work_of
 
     work = work_of(simulation, npc_id)
@@ -93,8 +94,6 @@ def leader(undertaking: Mapping[str, Any]) -> str:
 
 
 def trouble_of(simulation: Mapping[str, Any], undertaking: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.undertakings.troubles import troubles
-
     return _d(troubles(simulation).get(_s(_d(undertaking.get("why")).get("trouble"))))
 
 

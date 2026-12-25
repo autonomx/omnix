@@ -23,6 +23,11 @@ from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.authorities import sovereign_of
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.crime.law import today
+from app.apps.rpg.rules.places.authored import PUBLIC_WORKS
+from app.apps.rpg.rules.politics import government
+from app.apps.rpg.rules.politics.day import PROPOSAL_WORDS, matter_words, proposal_words
 
 KEPT = 5
 TEXT_MOST = 600
@@ -38,11 +43,6 @@ def _names(simulation: Mapping[str, Any]) -> dict[str, str]:
 
 def moments(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The decisions and battles from the last day closed that the hero would hear told, by id."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime.law import today
-    from app.apps.rpg.rules.politics import government
-    from app.apps.rpg.rules.politics.day import matter_words, proposal_words
-
     if not S.has_politics(simulation):
         return []
     since = today(simulation) - 1
@@ -76,15 +76,11 @@ def moments(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 def _works() -> list[str]:
     """The public works a telling could name, as it would: "a granary", "an infirmary"."""
-    from app.apps.rpg.rules.places.authored import PUBLIC_WORKS
-
     return [f"{'an' if work.name[0] in 'aeiou' else 'a'} {work.name}" for work in PUBLIC_WORKS.values()]
 
 
 def wrong_claims(text: str, moment: Mapping[str, Any]) -> list[str]:
     """What a telling claims that the moment does not bear out (Q-14, by subject)."""
-    from app.apps.rpg.rules.politics.day import PROPOSAL_WORDS
-
     wrong = []
     if re.search(r"\d", text):
         wrong.append("a number (code sets counts and days)")
@@ -118,7 +114,6 @@ def fold_telling(document: Mapping[str, Any], payload: Mapping[str, Any]) -> Fol
         return refused("its claims: " + "; ".join(wrong))
     record = dict(S.part(simulation, S.HERO))
     told = [row for row in _l(record.get("tellings")) if _s(_d(row).get("moment")) != moment["id"]]
-    from app.apps.rpg.rules.crime.law import today
 
     record["tellings"] = [*told, {"moment": moment["id"], "kind": moment["kind"], "text": text,
                                   "day": today(simulation)}][-KEPT:]

@@ -23,14 +23,38 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import routines, weather
 from app.apps.rpg.rules.arc.clock import arc_day
+from app.apps.rpg.rules.aspirations import day as aspirations
+from app.apps.rpg.rules.aspirations.further import steps_day
+from app.apps.rpg.rules.belief.day import prune as belief_prune, segment as belief_segment
+from app.apps.rpg.rules.brokers.board import brokers_day
+from app.apps.rpg.rules.character.day import character_day
+from app.apps.rpg.rules.crime.curfew import out_after_curfew
+from app.apps.rpg.rules.economy.ventures import look
+from app.apps.rpg.rules.family.news import family_day
+from app.apps.rpg.rules.health.day import segment as health_segment
+from app.apps.rpg.rules.health.outbreaks import daily as health_daily
+from app.apps.rpg.rules.intrigue import captives_day as captivity, hiding, overhearing
+from app.apps.rpg.rules.intrigue.captives import unknown_place
+from app.apps.rpg.rules.intrigue.captives_day import captives_day
+from app.apps.rpg.rules.nature.news import daily as nature_news
+from app.apps.rpg.rules.nature.staying import segment as staying_segment
 from app.apps.rpg.rules.party.upkeep import party_upkeep
 from app.apps.rpg.rules.economy import carrying
 from app.apps.rpg.rules.economy.world import economy_day
 from app.apps.rpg.rules.later import FactPass, landings
 from app.apps.rpg.rules.nature import animals, day as nature
 from app.apps.rpg.rules.nature.course import Ahead
+from app.apps.rpg.rules.passage import lapse
 from app.apps.rpg.rules.places.aftermath import aftermath
+from app.apps.rpg.rules.places.known import learned
+from app.apps.rpg.rules.places.works import places_day
+from app.apps.rpg.rules.social import day as social
+from app.apps.rpg.rules.undertakings import day as undertakings, peace
+from app.apps.rpg.rules.undertakings.finding import noticed
+from app.apps.rpg.rules.undertakings.window import settle
+from app.apps.rpg.rules.word.day import daily as word_daily, segment as word_segment
 from app.apps.rpg.session.causal_turn_runtime import causal_tick
+from app.apps.rpg.session.turn.plots import public_lots
 from app.apps.rpg.world.environment_time import advance_environment_time
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.session.turn.turn_world import TurnWorld
@@ -140,8 +164,6 @@ def causal_hours(simulation: Mapping[str, Any], day: int) -> list[int]:
 
 def _public_lots(work: TurnWorld, made: list[StateChange]) -> None:
     """A lot of the town's map for each public work a council has just opened (building-and-places.md, 10.1)."""
-    from app.apps.rpg.session.turn.plots import public_lots
-
     work.fold(public_lots(work.document, made))
 
 
@@ -163,32 +185,25 @@ def _turn_over(work: TurnWorld, day: int, *, ahead: Ahead, hero_at: str | None =
     revision = int(_sections.state_revision_of(work.runtime) or 0)
     work.fold(*arc_day(work.simulation, before=before, after=after, revision=revision))
     work.fold(*party_upkeep(work.simulation, before=before, after=after))
-    from app.apps.rpg.rules.intrigue.captives_day import captives_day
 
     work.fold(*captives_day(work.simulation, day, hero_at=hero_at))  # who is held, and until when (stealth, 15)
     market_days, told = economy_day(work.simulation, before=before, after=after)
     work.fold(market_days, told)
-    from app.apps.rpg.rules.places.works import places_day
 
     made, said = places_day(work.simulation, day, hero_at=hero_at)  # building-and-places.md, 6.5
     work.fold(made, said)
     _public_lots(work, made)
     work.fold(*aftermath(work.simulation, made, day * routines.MINUTES_PER_DAY, hero_at=hero_at))
     _undertakings_day(work, day)
-    from app.apps.rpg.rules.brokers.board import brokers_day
 
     work.fold(*brokers_day(work.simulation, before=before, after=after))
-    from app.apps.rpg.rules.family.news import family_day
 
     work.fold(*family_day(work.simulation, before=before, after=after))  # kin's news on its day (family.md, 5)
     if market_days:
         work.fold(*carrying.daily(work.simulation, from_day=int(getattr(market_days[0], "from_day", day)), to_day=day))
-    from app.apps.rpg.rules.nature.news import daily as nature_news
-    from app.apps.rpg.rules.word.day import daily as word_daily
 
     work.fold(*nature_news(work.simulation, day=day))  # word of a flood or a fire at its height, or past it (4.3)
     work.fold(*word_daily(work.simulation, day=day))  # releases due, lies exposed, old word dropped (news, 13)
-    from app.apps.rpg.rules.health.outbreaks import daily as health_daily
 
     work.fold(*health_daily(work.simulation, day=day))  # the sick towns' day (disease-and-medicine.md, 10)
     work.lead_on(hero_at)
@@ -198,12 +213,7 @@ def _undertakings_day(work: TurnWorld, day: int) -> None:
     """What the world's people are up to, after the economy's day (undertakings.md, section 14): the watch's day with
     other people's acts, troubles, sums raised, what opens or ends, the stalls' look, who begins something,
     and what members hold against the hero, told on and acted on (section 10)."""
-    from app.apps.rpg.rules.economy.ventures import look
-    from app.apps.rpg.rules.social import day as social
-    from app.apps.rpg.rules.undertakings import day as undertakings
-
     work.fold(social.ended(work.simulation, day))  # what came of the day that ends (social-life.md, section 11)
-    from app.apps.rpg.rules.aspirations import day as aspirations
 
     work.fold(undertakings.begun_day(work.simulation, day))  # first, plans a settled life leaves no place for
     work.fold(aspirations.lessons_day(work.simulation, day))  # then lessons and levels (npc-lives.md, section 10)
@@ -214,17 +224,14 @@ def _undertakings_day(work: TurnWorld, day: int) -> None:
     work.fold(undertakings.settle_day(work.simulation, day))
     work.fold(look(work.simulation, day))
     work.fold(undertakings.left_day(work.simulation, day))  # after what ended today, before anybody chooses
-    from app.apps.rpg.rules.aspirations.further import steps_day
 
     work.fold(steps_day(work.simulation, day))  # wishes nobody at home answers (life-stories-next.md, section 3)
-    from app.apps.rpg.rules.undertakings import peace
 
     work.fold(*peace.day_of(work.simulation, day))  # the hero between two people at odds (the same, section 4)
     work.fold(undertakings.choose_day(work.simulation, day))
     work.fold(undertakings.doubts_told(work.simulation, day))
     work.fold(undertakings.doubts_acted(work.simulation, day))
     work.fold(social.begun(work.simulation, day))  # the new day's meetings, in the hours left (social-life.md, 11)
-    from app.apps.rpg.rules.character.day import character_day
 
     # last, who has become a little other than they were (conduct-and-character.md, 6)
     work.fold(character_day(work.simulation, day))
@@ -233,8 +240,6 @@ def _undertakings_day(work: TurnWorld, day: int) -> None:
 def _peace_hours(work: TurnWorld, start: int, end: int, road_until: int = 0) -> None:
     """The hours the hero named for two people at odds that end in ``(start, end]``, each rolled at its end; before
     ``road_until`` the hero is on the road, so not there."""
-    from app.apps.rpg.rules.undertakings import peace
-
     for name in peace.due(work.simulation, start, end):
         minute = int(peace.rows(work.simulation)[name]["try"]["meeting"]["to"])
         work.fold(*peace.settle(work.simulation, name, since=start, on_road=minute <= road_until))
@@ -244,9 +249,6 @@ def _windows(work: TurnWorld, start: int, end: int, road_until: int = 0) -> None
     """Each window in the piece at its own minute, one at a time on the world as the one before left it
     (undertakings.md, section 11). A window waited on, or put off, moves; one settled leaves the list. Before
     ``road_until`` the hero is on the road, at no place, whatever the turn has recorded as where they arrive."""
-    from app.apps.rpg.rules.undertakings import day as undertakings
-    from app.apps.rpg.rules.undertakings.window import settle
-
     seen: set[tuple[int, str]] = set()
     while (found := undertakings.window_due(work.simulation, before=start, after=end)) is not None:
         if found in seen:  # nothing moved it: never settle the same window twice
@@ -354,46 +356,36 @@ def move_on(
                                         summary={"minutes": segment_end - segment_start})])
         # the law carries out what its witnesses decided, and keeps its week (crime-and-law.md, 7, 8)
         from app.apps.rpg.rules.crime.tick import law_tick
-        from app.apps.rpg.rules.intrigue import hiding, overhearing
-        from app.apps.rpg.rules.passage import lapse
 
         work.fold(*law_tick(work.simulation, before=segment_start, after=segment_end,
                             turn=turn_count, road_until=before + max(0, on_road) if on_road else 0,
                             pending=people))
         # whoever came while the hero hid looks once (stealth-and-intrigue.md, 10)
         work.fold(*hiding.arrivals(work.simulation, before=segment_start, after=segment_end))
-        from app.apps.rpg.rules.intrigue import captives_day as captivity
 
         work.fold(*captivity.let_go(work.simulation, after=segment_end))  # a helper out of a law's cells at eight (14)
         work.fold(overhearing.day_over(work.simulation, minute=segment_end))  # whom they listened to, for the day (12)
-        from app.apps.rpg.rules.undertakings import day as undertakings
 
         work.fold(undertakings.wake(work.simulation, (segment_end - 1) // per_day))  # the hero's settlement (4)
-        from app.apps.rpg.rules.undertakings.finding import noticed
 
         taken = undertakings.steps_due(work.simulation, before=segment_start, after=segment_end)  # (section 11)
         work.fold(taken, noticed(work.simulation, taken))  # what the hero saw of it is told (section 8)
         _windows(work, segment_start, segment_end, road_until=before + max(0, on_road))
         _peace_hours(work, segment_start, segment_end, road_until=before + max(0, on_road))
         work.fold(undertakings.others_due(work.simulation, before=segment_start, after=segment_end))  # others' law
-        from app.apps.rpg.rules.belief.day import segment as belief_segment
 
         work.fold(*belief_segment(work.simulation, before=segment_start, after=segment_end))  # sanctuary, lapses (belief)
-        from app.apps.rpg.rules.crime.curfew import out_after_curfew
 
         work.fold(out_after_curfew(work.simulation, minute=segment_end))  # out under a curfew (politics.md, 8)
-        from app.apps.rpg.rules.word.day import segment as word_segment
 
         work.fold(*word_segment(work.simulation, before=segment_start, after=segment_end))  # held word (news, 13)
         work.fold(*lapse(work.simulation, after=segment_end))  # a stale trip closes (travel-modes.md, section 10)
-        from app.apps.rpg.rules.health.day import segment as health_segment
 
         ill = health_segment(work.simulation, before=segment_start, after=segment_end,  # (disease-and-medicine.md, 10)
                              road_until=before + max(0, on_road), away=away)
         work.fold(ill.changes, ill.lines)
         notices += ill.notices
         grave_from = ill.grave_from if grave_from is None else grave_from
-        from app.apps.rpg.rules.nature.staying import segment as staying_segment
 
         work.fold(*staying_segment(work.simulation, before=segment_start, after=segment_end,  # (living-nature.md, 4.4)
                                    road_until=before + max(0, on_road), away=away))
@@ -409,14 +401,12 @@ def move_on(
             sat, told = close(work.simulation, day=turned - 1, hero_at=hero_at)
             work.fold(sat, told)
             _public_lots(work, sat)
-            from app.apps.rpg.rules.belief.day import prune as belief_prune
 
             work.fold(belief_prune(work.simulation, day=turned))  # the belief section's bounds (belief, 15)
             work.fold([DayBegan(day=turned)])
             _turn_over(work, turned, hero_at=hero_at, ahead=ahead)
             if not away:  # the hero's animal eats, mends and trusts; what they were winning moves on (living-nature.md, 5)
                 work.fold(*animals.day(work.simulation, turned, hero_at=hero_at))
-            from app.apps.rpg.rules.places.known import learned
 
             work.fold(learned(start, work.simulation, work.changes, hero_at))  # (building-and-places.md, 3.5)
     work.fold(*animals.comes_along(work.simulation))  # where the hero's animal is, now the turn's moves are made (5.3)
@@ -424,8 +414,6 @@ def move_on(
     final = work.simulation
     at, present = routines.present_now(final)
     if here_at_start and at == here_at_start == last_at and present != present_at_start:
-        from app.apps.rpg.rules.intrigue.captives import unknown_place
-
         world = _d(_sections.world_model_of(final))
         if any(_d(_d(world.get("npcs")).get(npc)).get("light") is True for npc in present if npc not in present_at_start):
             # Made people written while the hero stood here were here already: they are found, and never arrive

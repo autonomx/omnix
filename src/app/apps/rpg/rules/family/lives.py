@@ -16,6 +16,7 @@ and anyone with a romance stage with the hero. A missing ``marriage`` or ``child
 """
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Mapping, Sequence
 from itertools import combinations
 from typing import Any
@@ -23,14 +24,29 @@ from typing import Any
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.core.seasons import calendar_figures, day_of_year_for
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import (
+    access as _sections, arc_book as threads, coin_book, politics_book as politics,
+)
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.foundation.state.changes import (
-    KinTied, LivesExpected, LivesSeason, PersonBorn, PersonDied, PersonProfiled, StateChange, Wed,
+    KinTied, LivesExpected, LivesNamed, LivesSeason, PersonBorn, PersonDied, PersonProfiled, StateChange, Wed,
 )
+from app.apps.rpg.foundation.state.proposals import Folded
 from app.apps.rpg.foundation.state.reads import seed_of as _seed
+from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules import broker_world as brokers
+from app.apps.rpg.rules.belief.cultures import family_custom, naming_of
+from app.apps.rpg.rules.dialogue.profiles import children_wish, marriage_wish
+from app.apps.rpg.rules.economy import events, market_trade
+from app.apps.rpg.rules.family.home import able_kin, child_profile
+from app.apps.rpg.rules.family.news import estates, news_of
+from app.apps.rpg.rules.health.sick import laid_up
+from app.apps.rpg.rules.population import MAX_COUNT
+from app.apps.rpg.rules.routines import present_now
+from app.apps.rpg.rules.settings import settings
+from app.apps.rpg.rules.story_moves import followed
 
 LIVES = "lives"
 SEASON, EXPECTING = "season", "expecting"
@@ -86,14 +102,10 @@ def lives_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def on(simulation: Mapping[str, Any]) -> bool:
-    from app.apps.rpg.rules.settings import settings
-
     return settings(simulation).get("world_lives") == "on"
 
 
 def activity(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.settings import settings
-
     kept = settings(simulation).get("world_activity")
     return kept if kept in PAIRS else "standard"
 
@@ -117,12 +129,8 @@ def settlements(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
 
 def excluded(simulation: Mapping[str, Any]) -> set[str]:
     """Whom lives never pairs, weds, makes a parent of or takes by age (Q-453)."""
-    from app.apps.rpg.foundation.state import arc_book as threads
-    from app.apps.rpg.rules import broker_world as brokers
     from app.apps.rpg.rules.direction import protected
-    from app.apps.rpg.rules.story_moves import followed
     from app.apps.rpg.rules.party.romance import stage_of
-    from app.apps.rpg.foundation.state import politics_book as politics
 
     found = set(protected(simulation)) | K.minors(simulation) | ({followed(simulation)} - {""})
     found |= threads.kept_people(simulation)
@@ -210,8 +218,6 @@ def _described(simulation: Mapping[str, Any], parents: Sequence[str]) -> str:
 def _orphans_home(simulation: Mapping[str, Any], parents: Sequence[str], settlement: str) -> str:
     """Where a child born to no living parent lives: with the first of the parents' close kin of the settlement who can
     take them in (family's care rule), else in the town's care, at the settlement itself."""
-    from app.apps.rpg.rules.family.home import able_kin
-
     world = _d(_sections.world_model_of(simulation))
     kin = {person for parent in parents for person in K.close_kin(simulation, parent)}
     homes = [_s(_d(K.people(simulation).get(person)).get("location_id")) for person in able_kin(simulation, kin)]
@@ -222,8 +228,6 @@ def births(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """Each world term whose due day has come, born that day (``PersonBorn``, never ``in_play``), whatever the
     setting: its own id, ``parent`` ties by birth to both, the living parent's home (an orphan's, ``_orphans_home``),
     a temper from the parents."""
-    from app.apps.rpg.rules.family.home import child_profile
-
     made: list[StateChange] = []
     taken = set(K.people(simulation))
     for term_id, row in sorted(_d(lives_of(simulation).get(EXPECTING)).items()):
@@ -294,8 +298,6 @@ def _couples(simulation: Mapping[str, Any], people: set[str], out: set[str]) -> 
 
 def _weddings(simulation: Mapping[str, Any], settlement: str, couples: list[tuple[str, dict[str, Any]]], room: int,
               season: Mapping[str, int], day: int, reserved: set[str]) -> list[StateChange]:
-    from app.apps.rpg.rules.dialogue.profiles import marriage_wish
-
     made: list[StateChange] = []
     for tie_id, tie in couples:
         if room <= 0:
@@ -328,12 +330,8 @@ def _children(simulation: Mapping[str, Any], pair: Sequence[str]) -> int:
 
 def _terms(simulation: Mapping[str, Any], settlement: str, couples: list[tuple[str, dict[str, Any]]], room: int,
            people_count: int, open_terms: int, season: Mapping[str, int], day: int) -> list[StateChange]:
-    from app.apps.rpg.rules.dialogue.profiles import children_wish
-    from app.apps.rpg.rules.population import MAX_COUNT
-
     expecting = _d(lives_of(simulation).get(EXPECTING))
     open_ties = {_s(_d(row).get("tie")) for row in expecting.values()}
-    from app.apps.rpg.rules.belief.cultures import family_custom
     made: list[StateChange] = []
     for tie_id, tie in couples:
         if room <= 0 or people_count + open_terms >= MAX_COUNT:
@@ -368,9 +366,6 @@ def age_chance(years: int) -> float:
 
 def _plague(simulation: Mapping[str, Any], settlement: str, day: int) -> bool:
     """Whether an economic ``plague`` under way covers the settlement (its own, its region's, the world's)."""
-    from app.apps.rpg.foundation.state import coin_book
-    from app.apps.rpg.rules.economy import events, market_trade
-
     model = market_trade.economy_of(_d(_sections.world_model_of(simulation)))
     under_way = events.running(_d(_d(_sections.world_economy_of(simulation)).get(coin_book.EVENTS)), day)
     return any(_s(row.get("kind")) == "plague" and events.covers(model, row, settlement) for row in under_way.values())
@@ -380,8 +375,6 @@ def _deaths(simulation: Mapping[str, Any], settlement: str, people: list[str], o
             season: Mapping[str, int], day: int) -> list[StateChange]:
     """The settlement's elders who die of age this season: a birth record (exact or approximate), never anyone
     excluded or with the hero now, a seeded roll at the season's share of the year's chance (doubled by a plague)."""
-    from app.apps.rpg.rules.routines import present_now
-
     here = set(present_now(simulation)[1])
     plague = _plague(simulation, settlement, day)
     made: list[StateChange] = []
@@ -402,8 +395,6 @@ def after_deaths(simulation: Mapping[str, Any], deaths: Sequence[StateChange]) -
     """What a death of age brings in the day rule, in the consequence step's order (Q-456): the estate settled while
     the ties stand, then family's news from the death's own place and day with the dead's ties ended after it.
     ``simulation`` is the day as the deaths leave it."""
-    from app.apps.rpg.rules.family.news import estates, news_of
-
     return [*estates(simulation, deaths), *news_of(simulation, deaths)] if deaths else []
 
 
@@ -422,8 +413,6 @@ def season_turn(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
         return []
     made: list[StateChange] = []
     if on(simulation):
-        from app.apps.rpg.rules.health.sick import laid_up
-
         out = excluded(simulation)
         apart = out | laid_up(simulation, day)  # no match and no wedding for the laid up; age asks nothing of it
         level = activity(simulation)
@@ -445,8 +434,6 @@ def season_turn(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 def lives_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """The two steps, every day: the day's births (reduced first, so the season's turn counts the newborns), then the
     season's turn, and what its deaths of age bring (estates, news, the dead's ties ended)."""
-    from app.apps.rpg.foundation.state.reducer import reduce
-
     born = births(simulation, day)
     if born:
         document, _ = reduce({"simulation_state": dict(simulation)}, list(born))
@@ -473,8 +460,6 @@ def waiting(simulation: Mapping[str, Any]) -> list[str]:
 
 
 def _scripts(text: str) -> set[str]:
-    import unicodedata
-
     return {unicodedata.name(char, "UNKNOWN").split(" ")[0] for char in text if char.isalpha()}
 
 
@@ -523,7 +508,6 @@ def naming_digest(simulation: Mapping[str, Any], child: str) -> dict[str, Any]:
                     if npc_id != child and not _d(other).get("unnamed") and _s(_d(other).get("name"))})
     pool = [name for name in names if name.casefold() not in taken]
     start = stable_sub_index(child) % len(pool) if pool else 0
-    from app.apps.rpg.rules.belief.cultures import naming_of
 
     naming = naming_of(simulation, child)  # the home culture's manner of naming (belief-and-culture.md, 5.2)
     return {"parents": [_s(_d(people.get(parent)).get("name")) for parent in parents if _d(people.get(parent))],
@@ -537,8 +521,7 @@ def naming_digest(simulation: Mapping[str, Any], child: str) -> dict[str, Any]:
 def fold_name(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A world newborn's name from its naming job (``lives_name``): refused unless the child still waits and the
     name passes ``name_refused``."""
-    from app.apps.rpg.foundation.state.changes import LivesNamed
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
+    from app.apps.rpg.foundation.state.proposals import refused
 
     simulation = _d(_sections.simulation_state_of(document))
     child = _s(payload.get("child"))

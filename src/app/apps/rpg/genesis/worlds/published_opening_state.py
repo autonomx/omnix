@@ -3,17 +3,37 @@ from __future__ import annotations
 
 from copy import deepcopy
 from typing import Any, Mapping
+from types import SimpleNamespace
 
+from app.apps.rpg.foundation.state import coin_book, undertakings_book
+from app.apps.rpg.foundation.state.affection import romance_default
 from app.apps.rpg.foundation.state.bond import tier
+from app.apps.rpg.foundation.state.captives_book import apply
 from app.apps.rpg.foundation.state.quest_layers import begun
 from app.apps.rpg.foundation.state.sections import copper_in
 from .beginning import Hero, begun_economy, begun_ruins, begun_world, ground_places
-from .gear_kit import in_hand
+from .gear_kit import in_hand, starting_uniques
+from app.apps.rpg.genesis.worlds.lore_sections import polity_rows
 from .published_world_setup import (
     companion_candidates, creator_setup, location_label, opening_kit, opening_quests,
     picked_starting_items, session_world_model, spot_things,
 )
 from app.apps.rpg.foundation.safe_values import mapping_copy as _record
+from app.apps.rpg.rules import ability_use
+from app.apps.rpg.rules.belief.world import creed_choices
+from app.apps.rpg.rules.combat.fighters import member_health, member_level
+from app.apps.rpg.rules.contracts import gear_of_kind, genre_kind
+from app.apps.rpg.rules.environment.calendar import world_calendar
+from app.apps.rpg.rules.environment.climates import world_climates
+from app.apps.rpg.rules.intrigue.captives_taken import authored
+from app.apps.rpg.rules.player.progression import growth_of
+from app.apps.rpg.rules.politics.polities import from_factions, vassalages_from
+from app.apps.rpg.rules.settings import party_size as limit
+from app.apps.rpg.rules.undertakings.troubles import written
+from app.apps.rpg.rules.weather import climate_of
+from app.apps.rpg.world.environment import DEFAULT_REGION_ID, build_initial_environment_seed_state
+from app.apps.rpg.world.map_world_integration import MapWorldIntegrationError
+from app.apps.rpg.world.npc_evolution_state import apply_npc_evolution_event
 
 
 LAUNCH_TRUST = 50  # a launch member's bond when the opening names none (party.md, 2)
@@ -31,9 +51,6 @@ def _resources_from_kit(resources: Mapping[str, Any], kit: Mapping[str, Any]) ->
 def opening_climate(world_model: Mapping[str, Any], canon: Mapping[str, Any], region: str) -> str:
     """The opening region's climate, as every other region takes its own (weather-and-seasons.md, 2.2 and 2.7): the
     world's word for it, its places' (``controlled`` when every one is), its land's, else the engine's own."""
-    from app.apps.rpg.rules.environment.climates import world_climates
-    from app.apps.rpg.rules.weather import climate_of
-
     return climate_of({"world_model": dict(world_model), "environment": {
         "climates": dict(world_climates(canon.get("climates"))),
         "region_climates": _record(canon.get("region_climates"))}}, region)
@@ -51,10 +68,6 @@ def _opening_environment(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """A live environment (weather, calendar, light) for the opening's own place and region; the world's ``canon``
     gives its own calendar, climates and regions' climates (weather-and-seasons.md, 2.7), checked on import."""
-    from app.apps.rpg.rules.environment.calendar import world_calendar
-    from app.apps.rpg.rules.environment.climates import world_climates
-    from app.apps.rpg.world.environment import DEFAULT_REGION_ID, build_initial_environment_seed_state
-
     state = _record(session.get("state"))
     metadata = _record(state.get("metadata"))
     region_id = str(location.get("region_id") or DEFAULT_REGION_ID)
@@ -118,9 +131,6 @@ def _continue_in_progress(session: dict[str, Any], scenario: Any, world_model: M
         player_state.update(level=level, xp=0, xp_to_next=100 * level)
     party = [str(npc_id) for npc_id in resources.get("party") or () if str(npc_id) in npcs]
     if party:
-        from app.apps.rpg.rules.combat.fighters import member_health, member_level
-        from app.apps.rpg.rules.settings import party_size as limit
-
         location_id = str(scenario.starting_location_id)
         # A launch's members join as companions, with no ask (party.md, 1); their bond is the relation row's trust,
         # one store (party.md, 2): 50 unless the opening's standing says otherwise. Those past the party's size wait
@@ -146,8 +156,6 @@ def _continue_in_progress(session: dict[str, Any], scenario: Any, world_model: M
                            "bond": tier(int(standing[npc_id])), **({"waiting": place} if npc_id in waits else {})}
                           for npc_id in party]
     if standing:
-        from app.apps.rpg.foundation.state.affection import romance_default
-
         simulation["relationship_state"] = {**_record(simulation.get("relationship_state")),
                                             **{npc_id: {"trust": trust, "history": [], "affection": 0,
                                                         "romance": romance_default()}  # party.md, 10
@@ -166,10 +174,6 @@ def grounded_world(revision: Any, world: Mapping[str, Any], start: str = "") -> 
     """The world model as a launch at ``start`` grounds it, before anyone is placed in it: what the wizard, the editor
     and a release's checks read a place's land from. A world whose roads can't be drawn keeps its places ungrounded
     (its launch fails on them anyway)."""
-    from types import SimpleNamespace
-
-    from app.apps.rpg.world.map_world_integration import MapWorldIntegrationError
-
     world_model = session_world_model(revision, SimpleNamespace(starting_location_id=start))
     try:
         ground_places(world_model, revision, world)
@@ -182,8 +186,6 @@ def opening_creeds(revision: Any, start: str, world: Mapping[str, Any]) -> list[
     """The creeds a new hero may hold at an opening (belief-and-culture.md, section 4, Q-471): those held where it
     starts, its world's places grounded as the launch grounds them before anyone is placed in them. The wizard offers
     these and the launch accepts these, one reading for both."""
-    from app.apps.rpg.rules.belief.world import creed_choices
-
     belief = _record(getattr(revision, "canon", None)).get("belief")
     if not belief or not start:
         return []
@@ -213,7 +215,6 @@ def _apply_published_opening_state(
     # The gear the player chose, as the new game keeps it (its metadata; the hero's sheet has the items themselves).
     chosen = bool(_record(state.get("metadata")).get("starter_gear"))
     if not chosen:  # the build's default kit, as the world's kind has it (a world to come: no dagger)
-        from app.apps.rpg.rules.contracts import gear_of_kind, genre_kind
 
         inventory, equipment = gear_of_kind(genre_kind(str(world.get("genre") or "")),
                                             [_record(item) for item in player.get("inventory") or ()],
@@ -245,8 +246,6 @@ def _apply_published_opening_state(
             else:
                 held["quantity"] = int(held.get("quantity") or 1) + 1
         kit = {**kit, "inventory": pack}
-    from app.apps.rpg.rules import ability_use
-    from app.apps.rpg.rules.player.progression import growth_of
 
     world_model, pack = begun_world(revision, world, scenario, Hero(
         pack=kit["inventory"], level=max(1, int(player.get("level") or 1)), tree=_record(state.get("ability_tree")),
@@ -381,7 +380,6 @@ def _apply_published_opening_state(
     simulation = _record(session.get("simulation_state"))
     player_state = _record(simulation.get("player_state"))
     player_state["location_id"] = location_id
-    from app.apps.rpg.genesis.worlds.gear_kit import starting_uniques
 
     uniques = starting_uniques(_record(state.get("player")).get("inventory") or ())
     if uniques:  # a unique the hero sets out with is made (gear-and-items.md section 5)
@@ -416,7 +414,6 @@ def _apply_published_opening_state(
         ground = _record(items.get("by_location"))
         simulation["world_items"] = {**items, "by_location": {
             **ground, **{place: [*(ground.get(place) or ()), *rows] for place, rows in lying.items()}}}
-    from app.apps.rpg.world.npc_evolution_state import apply_npc_evolution_event
 
     for npc_id, trust in companion_candidates(world_model).items():
         apply_npc_evolution_event(
@@ -441,9 +438,6 @@ def _apply_published_opening_state(
 
 def _held(simulation: dict[str, Any], *, minute: int) -> None:
     """Whom the world holds as the campaign opens (stealth-and-intrigue.md, 15): a world with none keeps no section."""
-    from app.apps.rpg.foundation.state.captives_book import apply
-    from app.apps.rpg.rules.intrigue.captives_taken import authored
-
     part = _record(simulation.get("intrigue"))
     for change in authored(_record(simulation.get("world_model")), minute):
         part = apply(part, change)
@@ -470,9 +464,6 @@ def _not_held_elsewhere(session: dict[str, Any]) -> None:
 def _debts(simulation: dict[str, Any], *, day: int) -> None:
     """The debts between the world's people that its author wrote (life-stories.md, section 5). A world with none keeps
     no section."""
-    from app.apps.rpg.foundation.state import undertakings_book
-    from app.apps.rpg.rules.undertakings.troubles import written
-
     for change in written(simulation, day):
         simulation["undertakings"] = undertakings_book.apply(_record(simulation.get("undertakings")), change)
 
@@ -481,10 +472,6 @@ def _politics(simulation: dict[str, Any], canon: Mapping[str, Any], *, day: int)
     """The world's polities (politics.md, sections 5 and 13): its canon factions with a ``polity`` block, their
     vassalages, and each one's treasury opened with its authored subsidy, minted once at the campaign's start. A world
     with none keeps no section, and every reading resolves as it did before politics (Q-340)."""
-    from app.apps.rpg.foundation.state import coin_book
-    from app.apps.rpg.genesis.worlds.lore_sections import polity_rows
-    from app.apps.rpg.rules.politics.polities import from_factions, vassalages_from
-
     factions = polity_rows(canon)
     era = str(_record(_record(simulation.get("world_model")).get("travel")).get("era") or "")
     polities = from_factions(factions, era=era)

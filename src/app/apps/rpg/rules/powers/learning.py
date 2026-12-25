@@ -18,17 +18,31 @@ from collections.abc import Iterable, Mapping
 from typing import Any, NamedTuple
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, word_book as word_state
 from app.apps.rpg.foundation.state.changes import EntryMet, PowerFound, PurseChanged, StateChange
-from app.apps.rpg.rules import routines
+from app.apps.rpg.foundation.state.sections import Purse
+from app.apps.rpg.rules import acquaintance, permits, routines
 from app.apps.rpg.rules.economy import offers as _offers
+from app.apps.rpg.rules.economy.market_trade import payee
+from app.apps.rpg.rules.economy.staples import STAPLES_KIND
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.economy_figures import STALL_PREFIX, is_stall
+from app.apps.rpg.rules.hero_knowledge import world_entries
+from app.apps.rpg.rules.homes import moved_to
+from app.apps.rpg.rules.interactions import gear_items
+from app.apps.rpg.rules.intrigue.gate import known_first
+from app.apps.rpg.rules.places import standing
 from app.apps.rpg.rules.player import tree as growth_tree
-from app.apps.rpg.rules.player.services import ServiceOutcome
+from app.apps.rpg.rules.player.progression import growth_of
+from app.apps.rpg.rules.player.services import ServiceOutcome, purse_of
+from app.apps.rpg.rules.player.tree import ability_cost
 from app.apps.rpg.rules.powers import contract
 from app.apps.rpg.rules.powers.things import DAY
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.party_book import active_members
+from app.apps.rpg.rules.pricing import median_meal
+from app.apps.rpg.rules.rides import half_up
 
 TO_FIND = "to_find"  # in the world model's ``powers``: a row for each power that has to be found
 FIRST_TIER = 2  # tier 1 needs no finding
@@ -93,9 +107,6 @@ def taught(row: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 
 def price(world_model: Mapping[str, Any], tier: int, terms: Mapping[str, Any] | None = None) -> int:
     """What a teacher asks, and what a plain writing costs, in copper: the author's price, else five meals a tier."""
-    from app.apps.rpg.rules.pricing import median_meal
-    from app.apps.rpg.rules.rides import half_up
-
     meals = contract.number(_d(terms).get("price"))
     return max(1, half_up((meals if meals and meals > 0 else MEALS_A_TIER * MEAL_K * max(1, tier)) * max(1, median_meal(world_model)), MEAL_K))
 
@@ -103,8 +114,6 @@ def price(world_model: Mapping[str, Any], tier: int, terms: Mapping[str, Any] | 
 def lesson_price(simulation: Mapping[str, Any], tier: int, terms: Mapping[str, Any] | None = None) -> int:
     """What a teacher asks the hero who is with them: ``price``, four fifths of it where a school stands
     (building-and-places.md, 10.1). A writing costs the same everywhere."""
-    from app.apps.rpg.rules.places import standing
-
     asked = price(_world(simulation), tier, terms)
     schooled = standing.stands_at(simulation, routines.hero_location(simulation), standing.SCHOOL)
     return max(1, -(-asked * LESSON_K // 1000)) if schooled else asked
@@ -126,8 +135,6 @@ def _name(simulation: Mapping[str, Any], npc_id: str) -> str:
 def teacher_here(simulation: Mapping[str, Any], ability_id: str) -> tuple[str, dict[str, Any]]:
     """Who here teaches a power, and their terms; ("", {}) for nobody. One who knows the hero before one who takes them
     for somebody else (stealth-and-intrigue.md, 7)."""
-    from app.apps.rpg.rules.intrigue.gate import known_first
-
     people = _people(_world(simulation))
     for npc_id in known_first(simulation, sorted(routines.present_now(simulation)[1])):
         terms = taught(_d(people.get(npc_id))).get(ability_id)
@@ -144,8 +151,6 @@ def choices(simulation: Mapping[str, Any]) -> list[str]:
 
 def lessons_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """What the tree view shows of the powers taught here: who teaches each, their price and their hours."""
-    from app.apps.rpg.rules.economy.trade import coins
-
     world, out = _world(simulation), []
     for choice in choices(simulation):
         row = to_find(world)[choice.removeprefix("learn:")]
@@ -162,10 +167,7 @@ def _refused(line: str, **detail: Any) -> ServiceOutcome:
 
 def learn(document: Mapping[str, Any], choice: str) -> ServiceOutcome:
     """A power learned from a teacher who is here: their price, and their hours."""
-    from app.apps.rpg.rules.economy.market_trade import payee
-    from app.apps.rpg.rules.economy.trade import coins
     from app.apps.rpg.rules.intrigue.gate import only_knows
-    from app.apps.rpg.rules.player.services import purse_of
 
     simulation = _d(_sections.simulation_state_of(document))
     world, wanted = _world(simulation), _s(choice).removeprefix("learn:").strip()
@@ -201,8 +203,6 @@ def _found(simulation: Mapping[str, Any], ability_id: str) -> PowerFound:
 
 def writing_of(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> list[str]:
     """The powers a carried thing holds in writing, of those its world has to find; [] for anything else."""
-    from app.apps.rpg.rules.interactions import gear_items
-
     rows = to_find(_world(simulation))
     if not rows:
         return []
@@ -222,8 +222,6 @@ def written_of(simulation: Mapping[str, Any], held: Iterable[str]) -> str:
 
 def _to_own(row: Mapping[str, Any]) -> str:
     """What a power found still takes ("a point" was told of one that cost three)."""
-    from app.apps.rpg.rules.player.tree import ability_cost
-
     points = ability_cost(row)
     return f"It takes {'a point' if points == 1 else f'{points} points'} to make it your own."
 
@@ -312,8 +310,6 @@ def ways_to(simulation: Mapping[str, Any], ability_id: str) -> list[Way]:
 
 def _as_it_is(simulation: Mapping[str, Any], way: Way) -> Way:
     """A teacher who moved is found where they live now."""
-    from app.apps.rpg.rules.homes import moved_to
-
     moved = moved_to(simulation, way.who) if way.kind == TEACHER else ""
     return way._replace(place=moved) if moved else way
 
@@ -321,9 +317,6 @@ def _as_it_is(simulation: Mapping[str, Any], way: Way) -> Way:
 def _stall_for(simulation: Mapping[str, Any], ways: list[Way]) -> str:
     """The stall that sells a plain writing once a power's own ways are lost: the nearest to where the last of them was
     that the hero can reach by open roads; near the start for a power its world put nowhere."""
-    from app.apps.rpg.rules import permits
-    from app.apps.rpg.rules.economy_figures import STALL_PREFIX
-
     world = _world(simulation)
     starts = [ways[-1].place] if ways and ways[-1].place else [_s(world.get("start_location_id"))]
     stall = STALL_PREFIX + permits.nearest_settlement(world, starts, permits.open_from_start(world))
@@ -333,8 +326,6 @@ def _stall_for(simulation: Mapping[str, Any], ways: list[Way]) -> str:
 def _lost_today(simulation: Mapping[str, Any], ways: list[Way]) -> bool:
     """Whether a power's last way went only today: its plain writing is for sale from the next dawn. A sale is dated by
     the seller's count, a death by the word of it; one nobody can date is taken as past."""
-    from app.apps.rpg.foundation.state import word_book as word_state
-
     today = routines.clock(simulation) // DAY
     stock, words = _d(_d(simulation.get("trade")).get("stock")), word_state.words(simulation)
     for way in ways:
@@ -357,9 +348,6 @@ def carried(simulation: Mapping[str, Any], ability_id: str) -> bool:
 def for_sale(simulation: Mapping[str, Any], stall: str) -> list[dict[str, Any]]:
     """The plain writings a stall sells now: of each power whose own ways are all lost, and which the party neither
     found nor carries in writing."""
-    from app.apps.rpg.foundation.state.sections import Purse
-    from app.apps.rpg.rules.economy.staples import STAPLES_KIND
-
     world, out = _world(simulation), []
     for ability_id, ways in placed(world).items():
         if found(simulation, ability_id) or any(not _gone(simulation, way) for way in ways):
@@ -389,7 +377,6 @@ def _region(simulation: Mapping[str, Any], place: str) -> str:
 
 
 def _known(simulation: Mapping[str, Any], way: Way) -> bool:
-    from app.apps.rpg.rules.economy_figures import is_stall
     from app.apps.rpg.rules.hero_knowledge import known_entries
 
     known = known_entries(simulation)
@@ -432,8 +419,6 @@ def hint(simulation: Mapping[str, Any], ability_id: str) -> str:
 def topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple[str, str]]:
     """The powers a line may ask somebody about: what they teach, and those the hero has still to find, their own path's
     and the nearest in level first."""
-    from app.apps.rpg.rules.player.progression import growth_of
-
     world = _world(simulation)
     path = _s(growth_of(_d(_sections.player_state_of(simulation))).get("path_id"))
     theirs = taught(_d(_people(world).get(speaker_id)))
@@ -457,9 +442,7 @@ def _any_of(simulation: Mapping[str, Any], speaker_id: str) -> list[str]:
 def told_by(simulation: Mapping[str, Any], speaker_id: str, asked: Iterable[str]) -> tuple[list[dict[str, Any]], list[StateChange]]:
     """What somebody asked about a power knows of finding it, and who the hero has now heard of. Someone who knows the
     teacher or the seller names them; someone who lives in the same region has heard there is one; the rest don't know."""
-    from app.apps.rpg.rules import acquaintance
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.hero_knowledge import known_entries, world_entries
+    from app.apps.rpg.rules.hero_knowledge import known_entries
 
     world, known = _world(simulation), known_entries(simulation)
     said: list[dict[str, Any]] = []

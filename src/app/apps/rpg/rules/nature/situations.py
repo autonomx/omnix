@@ -21,9 +21,15 @@ from app.apps.rpg.foundation.core.d20 import deterministic_roll
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import NatureEventChanged, NatureEventKnown, StateChange
+from app.apps.rpg.rules.economy.events import REGION, SETTLEMENT, place_name
+from app.apps.rpg.rules.inventions import known_names
 from app.apps.rpg.rules.nature import land
 from app.apps.rpg.rules.nature.course import DAY, HEIGHT, SIGN, events_of, stage, taken_at
+from app.apps.rpg.rules.nature.known import known_of, learned
 from app.apps.rpg.rules.nature.land import FLOOD, WILDFIRE
+from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.rules.weather import now
+from app.apps.rpg.rules.whose_place import is_building
 from app.apps.rpg.rules.wording import in_sentence
 
 MOST = 2  # an event's situations, in all
@@ -131,8 +137,6 @@ def _to_spare(simulation: Mapping[str, Any], event: Mapping[str, Any], minute: i
 
 def _name(simulation: Mapping[str, Any], settlement: str) -> str:
     """What a settlement is called: a place's own name, or the district's where a settlement is one; "" for neither."""
-    from app.apps.rpg.rules.economy.events import REGION, SETTLEMENT, place_name
-
     if settlement in land.places(simulation):
         return in_sentence(place_name(simulation, SETTLEMENT, settlement))
     named = place_name(simulation, REGION, settlement)
@@ -170,11 +174,7 @@ def _made(simulation: Mapping[str, Any], event: Mapping[str, Any], card: _Card, 
 
 def due(simulation: Mapping[str, Any]) -> dict[str, Any] | None:
     """What there is to do about an event where the hero has just arrived, or None: one a place, never two alike."""
-    from app.apps.rpg.rules.inventions import known_names
-    from app.apps.rpg.rules.whose_place import is_building
-    from app.apps.rpg.rules.routines import hero_location
     from app.apps.rpg.rules.settings import amount
-    from app.apps.rpg.rules.weather import now
 
     events = [event for event in events_of(simulation) if len(_l(event.get("situations"))) < MOST]
     here = hero_location(simulation)
@@ -206,10 +206,6 @@ def _event(simulation: Mapping[str, Any], event_id: str) -> dict[str, Any] | Non
 
 def opened(simulation: Mapping[str, Any], card: Mapping[str, Any]) -> list[StateChange]:
     """The event has brought this situation, and the hero knows of the event by it."""
-    from app.apps.rpg.rules.nature.known import known_of, learned
-    from app.apps.rpg.rules.routines import hero_location
-    from app.apps.rpg.rules.weather import now
-
     nature = _d(card.get("nature"))
     event = _event(simulation, _s(nature.get("event_id")))
     if event is None:
@@ -226,8 +222,6 @@ def opened(simulation: Mapping[str, Any], card: Mapping[str, Any]) -> list[State
 
 def still(simulation: Mapping[str, Any], encounter: Mapping[str, Any]) -> bool:
     """Whether what the encounter promises can still be done; True for one that is of no event."""
-    from app.apps.rpg.rules.weather import now
-
     nature = _d(encounter.get("nature"))
     if not nature:
         return True

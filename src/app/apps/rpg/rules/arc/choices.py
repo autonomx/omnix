@@ -22,7 +22,10 @@ from app.apps.rpg.foundation.state.changes import (
     ArcStarted,
 )
 from app.apps.rpg.foundation.state import arc_book as _threads
+from app.apps.rpg.foundation.state.proposals import Folded
+from app.apps.rpg.rules.arc.acts import check_throughline
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.rules.quest import story_package as _package
 
 CHOICES = ("retry", "let_go", "begin", "decline")
 
@@ -84,9 +87,7 @@ def choose(simulation: Mapping[str, Any], thread_id: str, choice: str, *, revisi
 def fold_sequel(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """The sequel to an ended main thread (``gm_arc_sequel``, section 6): a full throughline, hidden as any is, and
     an offer that names nothing the hero does not know."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
-    from app.apps.rpg.rules.arc.acts import check_throughline
-    from app.apps.rpg.rules.quest import story_package as _package
+    from app.apps.rpg.foundation.state.proposals import refused
 
     simulation = _d(_sections.simulation_state_of(document))
     row = _threads.thread(simulation, _s(payload.get("thread_id")))

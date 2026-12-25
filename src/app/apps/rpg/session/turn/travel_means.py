@@ -6,11 +6,20 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.core.wayside_spots import route_id_of
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import copy_state, safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules import survival, weather
+from app.apps.rpg.rules.assignment import assign, named_row
+from app.apps.rpg.rules.economy.staples import settlements
 from app.apps.rpg.rules.nature.known import road_line
+from app.apps.rpg.rules.permits import permit_of
 from app.apps.rpg.rules.powers import wards
+from app.apps.rpg.rules.rest import NIGHT_MINUTES, night
+from app.apps.rpg.rules.rides import WAITING, place_of, rides_with_party, travel_of
+from app.apps.rpg.rules.ways import indoors
 from app.apps.rpg.session.turn.planning import PlannedAction
+from app.apps.rpg.session.turn.travel_search import Means, soonest
 from app.apps.rpg.world.map_wayside import wayside_spot
 from app.apps.rpg.world.travel_graph import CLOSED_BY, REQUIRES, WARDED, closed_line, road_open
 from app.apps.rpg.foundation.state import access as _sections
@@ -71,8 +80,6 @@ class Walked:
 def marching_minutes(road_minutes: int) -> int:
     """A road's own walking (needs.md): of each day in its time, the 16 hours that are not the night; a part day is
     walked to at most 16 hours, so a longer road never walks less."""
-    from app.apps.rpg.rules.rest import NIGHT_MINUTES
-
     days, part = divmod(max(0, road_minutes), 1440)
     return max(1, days * (1440 - NIGHT_MINUTES) + min(part, 1440 - NIGHT_MINUTES)) if road_minutes else 0
 
@@ -89,11 +96,6 @@ def walk(document: Mapping[str, Any], *, march: int, now: int, turn_key: str, se
     (``member_activities``: travel-modes.md, section 7). Carried by a line, a night is slept aboard (``sleep``:
     ``room`` in a berth, ``camp`` without one), ``aboard`` under the line's roof when it has one. ``stop_at``: the
     minute the march is stopped at, short of its end (``ill``), needs on or off."""
-    from app.apps.rpg.foundation.safe_values import copy_state
-    from app.apps.rpg.foundation.state.reducer import reduce
-    from app.apps.rpg.rules import survival
-    from app.apps.rpg.rules.rest import NIGHT_MINUTES, night
-
     doc: dict[str, Any] = copy_state(dict(document))  # one copy, its own: each stop is reduced into it in place
     changes: list[StateChange] = []
     used: dict[str, int] = {}
@@ -154,8 +156,6 @@ def walk(document: Mapping[str, Any], *, march: int, now: int, turn_key: str, se
 
 def _fill_here(document: Mapping[str, Any], location_id: str) -> list[StateChange]:
     """Where water is free, setting out: the waterskin filled, and the members with the hero drink their fill."""
-    from app.apps.rpg.rules import survival
-
     simulation = _d(_sections.simulation_state_of(document))
     if not survival.fills_freely(simulation, location_id):
         return []
@@ -165,8 +165,6 @@ def _fill_here(document: Mapping[str, Any], location_id: str) -> list[StateChang
 def _route(world_model: Mapping[str, Any], origin: str, target: str, route_id: str = "") -> dict[str, Any]:
     """The world's route ``route_id`` (travel-modes.md, section 5), else the first between two places ({} when the
     world names none)."""
-    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
-
     rows = [_d(route) for route in _l(world_model.get("routes"))]
     if route_id:
         found = next((row for row in rows if route_id_of(row) == route_id), None)
@@ -232,8 +230,7 @@ def choice_of(planned: PlannedAction, simulation: Mapping[str, Any], current: st
     """The means of ``planned`` (section 11): the action's own (a card, the map), else the line's words
     (``slots.by``) matched to the party's rides by name and role; the reading's guess is not trusted. Unsaid, the
     party's default. A ride named that the party does not have is refused with the reason."""
-    from app.apps.rpg.rules.assignment import named_row
-    from app.apps.rpg.rules.rides import definition_of, ride_id_of, travel_of
+    from app.apps.rpg.rules.rides import definition_of, ride_id_of
 
     leave = planned.ride_act == "leave"
     if planned.means == "walk":
@@ -274,8 +271,7 @@ def choice_of(planned: PlannedAction, simulation: Mapping[str, Any], current: st
 def _party_rides(simulation: Mapping[str, Any], current: str) -> list[dict[str, Any]]:
     """The rides this journey can take (sections 5 and 9): those with the party, and those waiting at the door the
     party went in by (inside, the outer place on the same ground; outside, here), which rejoin on the way out."""
-    from app.apps.rpg.rules.rides import WAITING, place_of, ride_rows, rides_with_party
-    from app.apps.rpg.rules.ways import indoors
+    from app.apps.rpg.rules.rides import ride_rows
 
     rows = list(rides_with_party(simulation))
     world = _d(_sections.world_model_of(simulation))
@@ -299,8 +295,6 @@ def _same_ground(world: Mapping[str, Any], outer: str, inner: str) -> bool:
 
 
 def _assignment(simulation: Mapping[str, Any], current: str, choice: Choice = DEFAULT) -> Any:
-    from app.apps.rpg.rules.assignment import assign
-
     return assign(simulation, ride_id=choice.ride_id, walk=choice.walk, rows=_party_rides(simulation, current))
 
 
@@ -308,11 +302,6 @@ def _means(simulation: Mapping[str, Any], assignment: Any = None, current: str =
     """The means the search moves the party by (travel-modes.md, sections 5 and 6): the ways every member's means can
     take, the slowest member's pace on each, and the party's footing; on foot into and out of buildings and sites'
     rooms, where the rides wait at the door."""
-    from app.apps.rpg.rules import weather
-    from app.apps.rpg.rules.assignment import assign
-    from app.apps.rpg.rules.ways import indoors
-    from app.apps.rpg.session.turn.travel_search import Means
-
     if assignment is None:
         here = current or _s(_d(_sections.player_state_of(simulation)).get("location_id"))
         assignment = _assignment(simulation, here)
@@ -328,8 +317,6 @@ def _means(simulation: Mapping[str, Any], assignment: Any = None, current: str =
 
 
 def _camps(simulation: Mapping[str, Any]) -> tuple[bool, int]:
-    from app.apps.rpg.rules import survival
-
     body = survival.body_of(simulation)
     return body.get("enabled") is not False, int(body.get("awake_minutes") or 0)
 
@@ -338,8 +325,6 @@ def _next_edge(graph: Any, simulation: Mapping[str, Any], current: str, target: 
                memo: Any = None, choice: Choice = DEFAULT) -> Any:
     """The next road on the soonest way from ``current`` to ``target`` (travel-modes.md, section 5), setting out at
     ``minute`` by the party's means; ``None`` when no way is open."""
-    from app.apps.rpg.session.turn.travel_search import soonest
-
     if current == target:
         return None
     camps, awake = _camps(simulation)
@@ -393,9 +378,6 @@ def _closed_on_the_way(graph: Any, simulation: Mapping[str, Any], current: str, 
 
 def _permit_line(simulation: Mapping[str, Any], need: str, name: str) -> str:
     """What the hero is told of a road that needs a permit they do not hold: its name and where it is sold."""
-    from app.apps.rpg.rules.economy.staples import settlements
-    from app.apps.rpg.rules.permits import permit_of
-
     permit = permit_of(simulation, need)
     if not permit:
         return f"The road to {name} needs leave you do not hold."

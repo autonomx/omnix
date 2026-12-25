@@ -23,6 +23,21 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Proposal
 from app.apps.rpg.rules.action_points import BASE, PRICE_LEAST, PRICE_MOST
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
+from app.apps.rpg.rules.combat.distance import PACES, SIZE_WORDS
+from app.apps.rpg.rules.combat.habits import HABITS
+from app.apps.rpg.rules.consequences import names_a_secret_here
+from app.apps.rpg.rules.contracts import secrets_held
+from app.apps.rpg.rules.creature_kinds import ARCHETYPES, KINDS
+from app.apps.rpg.rules.designs import (
+    BEHAVIOURS, TOP_UP_BELOW, WEIGHT_WORDS, designed_type, designs_allowed, kinds_at_band, region_band,
+    region_kinds, region_land, resistible_materials, room_for, wants_top_up,
+)
+from app.apps.rpg.rules.direction import standing
+from app.apps.rpg.rules.ecology import GROUPS, SITE_KINDS, TERRAINS, definitions
+from app.apps.rpg.rules.inventions import invention_id, known_names
+from app.apps.rpg.rules.loot import KIND_PARTS
+from app.apps.rpg.rules.places.telling import place_read
+from app.apps.rpg.rules.secrets import for_the_model
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -58,15 +73,6 @@ _PROMPT = prompt_template(
 
 def design_context(document: Mapping[str, Any], region_id: str) -> dict[str, Any]:
     """What a design call is told of a region: the closed lists, its land and band, the kinds that live there."""
-    from app.apps.rpg.rules.combat.distance import PACES, SIZE_WORDS
-    from app.apps.rpg.rules.combat.habits import HABITS
-    from app.apps.rpg.rules.creature_kinds import ARCHETYPES, KINDS
-    from app.apps.rpg.rules.designs import (
-        BEHAVIOURS, WEIGHT_WORDS, resistible_materials, region_band, region_kinds, region_land,
-    )
-    from app.apps.rpg.rules.ecology import GROUPS, SITE_KINDS, TERRAINS, definitions
-    from app.apps.rpg.rules.loot import KIND_PARTS
-
     simulation = _d(_sections.simulation_state_of(document))
     lands, sites = region_land(simulation, region_id)
     band = region_band(simulation, region_id)
@@ -84,10 +90,6 @@ def design_context(document: Mapping[str, Any], region_id: str) -> dict[str, Any
 def checked_type(document: Mapping[str, Any], region_id: str, row: Mapping[str, Any], names: set[str], *,
                  master: bool = False) -> str:
     """Why a designed type is refused before it is stored, or ``""``: a name, new; no secret; code's checks."""
-    from app.apps.rpg.rules.consequences import names_a_secret_here
-    from app.apps.rpg.rules.designs import designed_type
-    from app.apps.rpg.rules.inventions import invention_id
-
     simulation = _d(_sections.simulation_state_of(document))
     name = _s(row.get("name")).strip()
     if not name or len(name) > 120:
@@ -116,8 +118,6 @@ def regions_wanting(document: Mapping[str, Any]) -> list[str]:
     """The regions next to the hero, already filled in, that want a top-up now, or have room and a standing wish;
     none where the world's author forbids designs."""
     from app.apps.rpg.narration.game_master.area_call import near_regions
-    from app.apps.rpg.rules.designs import designs_allowed, room_for, wants_top_up
-    from app.apps.rpg.rules.direction import standing
 
     simulation = _d(_sections.simulation_state_of(document))
     filled = _d(_sections.area_detail_of(simulation))
@@ -134,11 +134,6 @@ def top_up(session_id: str, document: Mapping[str, Any], region_id: str, *, revi
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
     from app.apps.rpg.foundation.persistence.rpg_proposal_repository import record_proposals
     from app.apps.rpg.narration.game_master.direction_call import _palette
-    from app.apps.rpg.rules.contracts import secrets_held
-    from app.apps.rpg.rules.designs import TOP_UP_BELOW, kinds_at_band, room_for
-    from app.apps.rpg.rules.direction import standing
-    from app.apps.rpg.rules.inventions import known_names
-    from app.apps.rpg.rules.secrets import for_the_model
 
     simulation = _d(_sections.simulation_state_of(document))
     if region_id not in regions_wanting(document):
@@ -150,7 +145,6 @@ def top_up(session_id: str, document: Mapping[str, Any], region_id: str, *, revi
     secrets = list(secrets_held(world.get("npcs")))
     wanted = max(1, min(TOP_UP_MOST, room_for(simulation, region_id),
                         TOP_UP_BELOW - len(kinds_at_band(simulation, region_id))))
-    from app.apps.rpg.rules.places.telling import place_read
 
     places = {place_id: place_read(simulation, place_id, row)
               for place_id, row in _d(world.get("locations")).items() if _s(_d(row).get("region_id")) == region_id

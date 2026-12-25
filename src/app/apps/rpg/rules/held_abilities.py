@@ -17,7 +17,9 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import AbilityEnded, AbilityHeld, EffectGained, EndedBy, StateChange
+from app.apps.rpg.foundation.state.changes import (
+    AbilityEnded, AbilityHeld, DefeatRecorded, EffectGained, EndedBy, RestTaken, StateChange,
+)
 from app.apps.rpg.rules.combat import quickened
 from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.rules import check_kinds
@@ -258,8 +260,6 @@ def lived(simulation: Mapping[str, Any], applied: Iterable[StateChange], *, rest
           counted: bool = True) -> list[StateChange]:
     """What a turn's time ended, on the campaign after it: the hour up, a rest, or a fall outside a fight. ``counted``:
     the turn is among those played already (not while the hero's turn in a fight goes on)."""
-    from app.apps.rpg.foundation.state.changes import DefeatRecorded, RestTaken
-
     now, happened = _now(simulation, None), list(applied)
     changes: list[StateChange] = [ended(_d(row), "ran_out", now=now, on=check)
                                   for check, row in sorted(_d(_held(simulation).get("readied")).items())

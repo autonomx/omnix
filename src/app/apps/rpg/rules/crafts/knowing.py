@@ -12,11 +12,23 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections, crafts_book as C
-from app.apps.rpg.rules.crafts import materials as M, parts, patterns as P, recipes as R, teachers, trades as T
+from app.apps.rpg.foundation.state import access as _sections, crafts_book as C, kinship
+from app.apps.rpg.foundation.state.changes_play import QUEST_TAKEN
+from app.apps.rpg.rules import ecology, routines, spots
+from app.apps.rpg.rules.crafts import (
+    materials as M, parts, patterns as P, recipes as R, stands, teachers, trades as T,
+)
 from app.apps.rpg.foundation.state.reads import hero_location as hero_place, reward_item_id
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.economy import market_trade, offers
+from app.apps.rpg.rules.economy.markets import GOODS_NAMES
+from app.apps.rpg.rules.exploration import cleared_room, site_room
+from app.apps.rpg.rules.hero_knowledge import world_entries
+from app.apps.rpg.rules.interactions.gear_items import definition
+from app.apps.rpg.rules.loot import drop_definitions
+from app.apps.rpg.rules.quest import layers
+from app.apps.rpg.rules.whose_place import ruined_providers
 
 _ORDER = ("common", "uncommon", "rare", "epic", "legendary")
 
@@ -80,7 +92,6 @@ def _places(simulation: Mapping[str, Any], everything: bool) -> set[str]:
 
 
 def _people(simulation: Mapping[str, Any], everything: bool) -> set[str]:
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.hero_knowledge import known_entries
 
     people = _d(_world(simulation).get("npcs"))
@@ -114,9 +125,6 @@ def _sources(simulation: Mapping[str, Any], places: set[str], everything: bool,
 
 
 def _from_offers(simulation: Mapping[str, Any], places: set[str], everything: bool, add: Any, again: set[str]) -> None:
-    from app.apps.rpg.rules.economy import offers
-    from app.apps.rpg.rules.whose_place import ruined_providers
-
     world, towns = _world(simulation), _towns(simulation, places)
     providers, reached, gone = _d(world.get("providers")), {}, ruined_providers(simulation)
     for who, offer, added in offers.offered(world):
@@ -132,8 +140,6 @@ def _from_offers(simulation: Mapping[str, Any], places: set[str], everything: bo
 
 def _from_the_ground(simulation: Mapping[str, Any], places: set[str], everything: bool, add: Any) -> None:
     from app.apps.rpg.rules.economy import property as own
-    from app.apps.rpg.rules.exploration import cleared_room, site_room
-    from app.apps.rpg.rules import spots
 
     kept = {place for place, row in own.holdings(simulation).items() if _s(row.get("state")) == own.HELD}
     for place in sorted(places | kept):
@@ -148,8 +154,6 @@ def _from_the_ground(simulation: Mapping[str, Any], places: set[str], everything
 def _from_finds(simulation: Mapping[str, Any], places: set[str], everything: bool, met: Collection[str], add: Any) -> None:
     """What the author lets a hero come upon while they gather (8.4), and has not been found for good: in play, what
     they have had in their hands before."""
-    from app.apps.rpg.rules.crafts import stands
-
     for place in sorted(places):
         for one in stands.to_be_found(simulation, place):
             if everything or one in met:
@@ -158,9 +162,6 @@ def _from_finds(simulation: Mapping[str, Any], places: set[str], everything: boo
 
 def _leaves(simulation: Mapping[str, Any], kind: str, creature: Mapping[str, Any]) -> dict[str, str]:
     """What a kind of creature can leave: {definition: its name}."""
-    from app.apps.rpg.rules.interactions.gear_items import definition
-    from app.apps.rpg.rules.loot import drop_definitions
-
     out = {one: _s(row.get("name")) for one, row in drop_definitions(kind, creature).items()}
     named = [_s(_d(row).get("item_id")) for row in _l(creature.get("loot"))] + [_s(creature.get("signature"))]
     if shots := _s(creature.get("ammunition")):
@@ -171,8 +172,6 @@ def _leaves(simulation: Mapping[str, Any], kind: str, creature: Mapping[str, Any
 
 
 def _from_creatures(simulation: Mapping[str, Any], everything: bool, add: Any) -> None:
-    from app.apps.rpg.rules import ecology
-
     creatures = _d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures"))
     notes = _d(_d(_sections.ecology_of(simulation)).get("bestiary"))
     for kind in sorted(creatures if everything else set(notes) & set(creatures)):
@@ -185,9 +184,6 @@ def _from_creatures(simulation: Mapping[str, Any], everything: bool, add: Any) -
 
 
 def _from_quests(simulation: Mapping[str, Any], everything: bool, add: Any) -> None:
-    from app.apps.rpg.foundation.state.changes_play import QUEST_TAKEN
-    from app.apps.rpg.rules.quest import layers
-
     for quest in layers.quests(simulation):
         status = _s(quest.get("status"))
         if quest.get("finished") is True or status not in {*QUEST_TAKEN, "available", "offered", *(("held",) if everything else ())}:
@@ -198,10 +194,6 @@ def _from_quests(simulation: Mapping[str, Any], everything: bool, add: Any) -> N
 
 def _grounds(simulation: Mapping[str, Any], places: set[str], everything: bool, sold: Iterable[str]) -> set[str]:
     """The groups of goods that a market the hero has seen trades, or that a ground they have seen bears."""
-    from app.apps.rpg.rules.crafts import stands
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.whose_place import ruined_providers
-
     found = {M.group_of(simulation, one) for one in sold}
     model, towns = market_trade.model_of(simulation), _towns(simulation, places)
     goods = _d(model.get("goods"))
@@ -218,8 +210,6 @@ def _grounds(simulation: Mapping[str, Any], places: set[str], everything: bool, 
 
 
 def _teachers(simulation: Mapping[str, Any], people: set[str]) -> dict[str, list[str]]:
-    from app.apps.rpg.foundation.state import kinship
-
     taught: dict[str, list[str]] = {}
     sold = P.sold_by(simulation)
     npcs = _d(_world(simulation).get("npcs"))
@@ -233,8 +223,6 @@ def _teachers(simulation: Mapping[str, Any], people: set[str]) -> dict[str, list
 
 
 def _writings(simulation: Mapping[str, Any], there: Iterable[str]) -> dict[str, list[str]]:
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     held: dict[str, list[str]] = {}
     read = {M.definition_of(row): row for row in M.pack(simulation) if row.get("teaches_patterns") is not None}
     for one in sorted(there):
@@ -246,7 +234,7 @@ def _writings(simulation: Mapping[str, Any], there: Iterable[str]) -> dict[str, 
 
 def known(simulation: Mapping[str, Any], *, everything: bool = False) -> Seen:
     """What the hero knows of the world as the turn begins; ``everything`` there is, at a release."""
-    from app.apps.rpg.rules.hero_knowledge import known_entries, world_entries
+    from app.apps.rpg.rules.hero_knowledge import known_entries
 
     places, people = _places(simulation, everything), _people(simulation, everything)
     pack: dict[str, int] = {}
@@ -368,8 +356,6 @@ def last_of_its_kind(simulation: Mapping[str, Any], seen: Seen, removed: Mapping
 
 def closed_line(simulation: Mapping[str, Any], trade: str, seen: Seen) -> str:
     """Why there is no way on to master for one who is able, as far as they know (3.2); "" when there is one."""
-    from app.apps.rpg.rules.economy.markets import GOODS_NAMES
-
     if attainable(simulation, trade, seen):
         return ""
     for one in sorted(T.patterns(simulation)):

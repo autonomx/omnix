@@ -16,13 +16,21 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_str as _s
+from app.apps.rpg.foundation.state.changes import ItemAdded, PieceMade, PurseChanged
 from app.apps.rpg.rules import rolls
 from app.apps.rpg.rules.crafts import knowing, materials as M, parts, patterns as P, recipes as R, special, stands, trades as T
 from app.apps.rpg.foundation.state import crafts_book as C
 from app.apps.rpg.rules.crafts.asking import Questions
+from app.apps.rpg.rules.crafts.orders import bound
+from app.apps.rpg.rules.dice import die
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy.livelihood import Outcome, hourly_k
+from app.apps.rpg.rules.economy.trade import coins, paid_to
+from app.apps.rpg.rules.interactions import gear
+from app.apps.rpg.rules.interactions.gear_items import hero_level, instance_row
+from app.apps.rpg.rules.interactions.improving import one_tier
+from app.apps.rpg.rules.settings import check_shift
 
 DIFFICULTY = {"common": "moderate", "uncommon": "moderate", "rare": "hard", "epic": "very_hard", "legendary": "very_hard"}
 MARGIN = 5
@@ -33,7 +41,6 @@ SPOIL = {T.SMITHING: "You'd only spoil good metal.", T.CARPENTRY: "You'd only sp
 def difficulty(simulation: Mapping[str, Any], rarity: str, *, easier: int = 0) -> int:
     """What a try is rolled against; ``easier`` steps down the table (taking apart: one)."""
     from app.apps.rpg.rules.checks import DIFFICULTIES
-    from app.apps.rpg.rules.settings import check_shift
 
     ladder = sorted(DIFFICULTIES.values())
     at = ladder.index(DIFFICULTIES[DIFFICULTY.get(rarity, "moderate")])
@@ -128,7 +135,7 @@ def station_word(station: str) -> str:
 def station_problem(simulation: Mapping[str, Any], name: str, station: str, minutes: int, *, does: str = "is made"
                     ) -> tuple[str, dict[str, Any], bool, int]:
     """(why the hero can't work so long at a station here, who keeps it, whether it is their own, its rent)."""
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     keeper, own = station_for(simulation, station)
     word = station_word(station)
@@ -173,8 +180,6 @@ def plan_key(made: Mapping[str, Any]) -> str:
 
 def plan_told(simulation: Mapping[str, Any], plan: Mapping[str, Any], asked_number: int = 0) -> str:
     """The plan of a piece in words: where, how long, for what coin, out of what, and how it may come out."""
-    from app.apps.rpg.rules.economy.trade import coins
-
     hours = "an hour" if plan["minutes"] == T.HOUR else f"{T.hours_told(plan['minutes'])} hours"
     word = station_word(plan["station"]).split(" ", 1)[1]
     where = (f"at your own {word}" if plan["at_own"] else
@@ -233,8 +238,6 @@ def last_asked(simulation: Mapping[str, Any], asks: Questions, removed: Mapping[
 def _goes_up(simulation: Mapping[str, Any], made: Mapping[str, Any]) -> tuple[str, bool]:
     """(the rarity a brilliant piece has, whether it gets its first improvement with it): never finer than the thing
     itself by a pattern from before the trades (10.1)."""
-    from app.apps.rpg.rules.interactions import gear
-
     rarity = made["rarity"]
     at = gear.RARITIES.index(rarity) if rarity in gear.RARITIES else 0
     better = gear.RARITIES[min(len(gear.RARITIES) - 1, at + 1)]
@@ -246,11 +249,6 @@ def _goes_up(simulation: Mapping[str, Any], made: Mapping[str, Any]) -> tuple[st
 
 def _come_out(simulation: Mapping[str, Any], made: Mapping[str, Any], step: int) -> tuple[Any, str, dict[str, int]]:
     """(the change that adds the piece, how it came out in words, the units its maker did without)."""
-    from app.apps.rpg.foundation.state.changes import ItemAdded
-    from app.apps.rpg.rules.interactions import gear
-    from app.apps.rpg.rules.interactions.gear_items import hero_level, instance_row
-    from app.apps.rpg.rules.interactions.improving import one_tier
-
     used_up = made["shots"] or made["family"] == gear.USED_UP
     rarity, tier, spared, told = made["rarity"], False, {}, ""
     if step > 0:
@@ -279,8 +277,6 @@ def _come_out(simulation: Mapping[str, Any], made: Mapping[str, Any], step: int)
 
 def with_gear(stack: Mapping[str, Any], piece: Mapping[str, Any]) -> dict[str, Any]:
     """A made row with another snapshot: its id goes by what the snapshot holds (gear-and-items.md, 3)."""
-    from app.apps.rpg.rules.interactions import gear
-
     return {**stack, "gear": dict(piece), "item_id": gear.instance_id(piece)}
 
 
@@ -302,8 +298,6 @@ def masterpiece(simulation: Mapping[str, Any], made: Mapping[str, Any], step: in
 
 def practice_of(simulation: Mapping[str, Any], made: Mapping[str, Any], step: int) -> tuple[list[Any], list[str]]:
     """What making a thing does for the hero's trade: (changes, lines)."""
-    from app.apps.rpg.foundation.state.changes import PieceMade
-
     trade = made["trade"]
     if not trade or not (trade in T.held(simulation) or T.free(simulation, trade)):
         return [PieceMade(definition_id=made["id"], counted=False)], []
@@ -320,11 +314,6 @@ def practice_of(simulation: Mapping[str, Any], made: Mapping[str, Any], step: in
 def craft(simulation: Mapping[str, Any], definition_id: str, *, turn_key: str, number: int = 0,
           agreed: Iterable[str] = (), things: tuple[str, ...] = ()) -> Outcome:
     """A thing made at a station here from what the hero carries (section 14 of world-economy.md)."""
-    from app.apps.rpg.foundation.state.changes import PurseChanged
-    from app.apps.rpg.rules.crafts.orders import bound
-    from app.apps.rpg.rules.dice import die
-    from app.apps.rpg.rules.economy.trade import paid_to, coins
-
     plan = considered(simulation, definition_id, number, things)
     if plan["why"]:
         return Outcome(lines=[plan["why"]], refused=True)

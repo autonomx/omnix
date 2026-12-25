@@ -13,6 +13,8 @@ from app.apps.rpg.foundation.safe_values import safe_str as _s
 
 from app.apps.rpg.foundation.state.bond import FRIEND_AT as FRIEND, own_trust
 from app.apps.rpg.foundation.state.party_book import active_members
+from app.apps.rpg.foundation.state.reducer import member_need_words
+from app.apps.rpg.rules.wording import health_words
 
 WAITING_BOND_AFTER = 7  # days a member waits before their bond falls, -1 a day from the eighth (party.md, 2)
 
@@ -26,9 +28,6 @@ def travelling(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     """What a member with the hero knows of the party, for their words: who else is in it, and how each of them stands,
     in words. {} for anyone else. Asked how they were, a companion the hero had just patched up answered as a stranger
     at a counter."""
-    from app.apps.rpg.foundation.state.reducer import member_need_words
-    from app.apps.rpg.rules.wording import health_words
-
     def stands(row: Mapping[str, Any]) -> str:
         return ", ".join(word for word in (health_words(int(row.get("hp") or 0), int(row.get("max_hp") or 0)),
                                            *member_need_words(dict(row))) if word)

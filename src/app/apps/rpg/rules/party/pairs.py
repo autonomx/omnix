@@ -18,11 +18,7 @@ from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
-    CompanionLeft,
-    PairRegardChanged,
-    StateChange,
-    UltimatumAnswered,
-    UltimatumOpened,
+    CompanionLeft, PairRegardChanged, RestTaken, StateChange, UltimatumAnswered, UltimatumOpened,
 )
 from app.apps.rpg.rules.party.members import bond
 from app.apps.rpg.foundation.state.party_book import active_members
@@ -129,7 +125,6 @@ def answer(simulation: Mapping[str, Any], npc_id: str, *, refuse: bool = False) 
 def lapsed(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> tuple[list[StateChange], list[str]]:
     """An open ultimatum at a rest, unanswered, is refused: the one who asked leaves. One whose two are no longer
     both in the party is over, and closed (one told to wait is still in it: waiting puts off no choice)."""
-    from app.apps.rpg.foundation.state.changes import RestTaken
     from app.apps.rpg.rules.routines import companions
 
     open_ = ultimatum(simulation)

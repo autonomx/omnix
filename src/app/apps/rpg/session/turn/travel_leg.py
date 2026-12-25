@@ -5,14 +5,28 @@ import math
 from dataclasses import dataclass, field, replace
 from typing import Any, Mapping, Sequence
 
+from app.apps.rpg.foundation.core.wayside_spots import route_id_of
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
-    LocationChanged, PresenceChanged, StateChange, TimeAdvanced, TurnCounted,
+    LocationChanged, PresenceChanged, RideFuelUsed, RideMarked, RideMoved, RideNightsNoted, StateChange,
+    TimeAdvanced, TurnCounted,
 )
-from app.apps.rpg.rules import routines
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules import routines, survival, weather
+from app.apps.rpg.rules.assignment import HERO, assign
+from app.apps.rpg.rules.crime.trespass import entry
+from app.apps.rpg.rules.economy.carrying import ROAD
+from app.apps.rpg.rules.economy.laws import hero_customs
+from app.apps.rpg.rules.intrigue.doors import at_the_door
+from app.apps.rpg.rules.places.standing import road_minutes
 from app.apps.rpg.rules.player.progression import DISCOVERY_XP
 from app.apps.rpg.rules.nature.roads import GROUND_WAYS, SLOW, slow as slow_roads
+from app.apps.rpg.rules.politics.told import soldiers_here
+from app.apps.rpg.rules.population import crowd_line
 from app.apps.rpg.rules.quest.arrival import arrival_changes
+from app.apps.rpg.rules.rides import BREAKDOWN_HOURS, BROKEN, WAITING, burned, fuel_left, place_of, rides_with_party
+from app.apps.rpg.rules.ways import K, WALKABLE, edge_minutes, half_up, indoors, minutes_of, walking_way
+from app.apps.rpg.session.turn.travel_cards import entry_cards
 from app.apps.rpg.session.turn.world_tick import clock_minute
 from app.apps.rpg.world.map_wayside import STEPS, wayside_id, wayside_spot
 from app.apps.rpg.foundation.state import access as _sections
@@ -38,11 +52,6 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
     far along as the hero came). From a spot on the road, the rest of the way to one of its ends. ``gone``: the
     minutes the turn's earlier roads took (the clock moves only at the turn's world tick). ``door``, on the journey's
     last road: how the hero said they go in, and where they end if whoever keeps the place turns them away."""
-    from app.apps.rpg.foundation.state.reducer import reduce
-    from app.apps.rpg.rules.assignment import HERO, assign
-    from app.apps.rpg.rules.intrigue.doors import at_the_door
-    from app.apps.rpg.rules.ways import indoors
-
     simulation = _d(_sections.simulation_state_of(document))
     world = _d(_sections.world_model_of(simulation))
     locations = _d(world.get("locations"))
@@ -62,8 +71,6 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
         start_end = spot.ends[1] if target == spot.ends[0] else spot.ends[0]
         start = spot.along if start_end == spot.ends[0] else 1 - spot.along
     now = clock_minute(document) + gone  # who is there when the hero arrives, the day gone on by the road's time
-    from app.apps.rpg.rules import weather
-    from app.apps.rpg.rules.ways import edge_minutes
 
     # The road taken (travel-modes.md, section 5): the edge's own route, timed by the one formula at the minute the
     # hero sets out: the time pace, the road's sky (its own region, else its destination's: Q-296) through its ground
@@ -134,7 +141,6 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
     changes += _fill_here(reduce(dict(document), changes)[0], target)
     caught = _rain_on_the_road(reduce(dict(document), changes)[0], under, now, minutes)
     changes += caught
-    from app.apps.rpg.rules.economy.laws import hero_customs
 
     customs, customs_lines = hero_customs(simulation, start_end, target,  # a region's border (world-economy.md, 12)
                                           turn_key=f"{turn_key}:{segment}")
@@ -150,9 +156,6 @@ def _leg(document: Mapping[str, Any], counted: TurnCounted | None, current: str,
     lines += _road_lines(walked.camps, walked.used)
     lines += [*customs_lines, *let_in_lines]
     lines += routines.who_is_here(simulation, present, now + minutes, since=now, hero_at=target)
-    from app.apps.rpg.rules.population import crowd_line
-
-    from app.apps.rpg.rules.politics.told import soldiers_here
 
     lines += [*crowd_line(simulation, target, now + minutes), *soldiers_here(simulation, target)]
     return TravelResolution(changes, [*lines, *quest_lines], minutes=minutes, destination=target,
@@ -171,8 +174,7 @@ class _Driven:
 
 def _fuel_used(simulation: Mapping[str, Any], assignment: Any, minutes: int) -> list[StateChange]:
     """Each powered ride operated for ``minutes`` burns its fuel (section 8)."""
-    from app.apps.rpg.foundation.state.changes import RideFuelUsed
-    from app.apps.rpg.rules.rides import burned, ride_rows
+    from app.apps.rpg.rules.rides import ride_rows
 
     rows = {_s(row.get("item_id")): row for row in ride_rows(simulation)}
     changes: list[StateChange] = []
@@ -193,11 +195,7 @@ def _drive(document: Mapping[str, Any], assignment: Any, choice: Choice, *, rout
     spot at that share (passed, not arrived at; a broken one marked ``broken``), the assignment is made again without
     it, and the party goes on in the same turn, the rides still operated checked again for the rest of the road; with
     no one left to operate a ride that would be left, it stops there."""
-    from app.apps.rpg.foundation.state.changes import RideMarked, RideMoved
-    from app.apps.rpg.foundation.state.reducer import reduce
-    from app.apps.rpg.rules.assignment import HERO
-    from app.apps.rpg.rules.rides import BROKEN, fuel_left, ride_rows
-    from app.apps.rpg.rules.ways import edge_minutes
+    from app.apps.rpg.rules.rides import ride_rows
 
     pieces: list[Walked] = []
     lines: list[str] = []
@@ -273,7 +271,6 @@ def _breakdowns(assignment: Any, march: int, *, turn_key: str, segment: str) -> 
     per mille for ten operated hours, for the road's ``march`` (roll ``breakdown|<item>|<turn>|<road>``, in
     millionths so a short road keeps its share), and where on the road by a second roll."""
     from app.apps.rpg.rules.fight_core import deterministic_roll
-    from app.apps.rpg.rules.rides import BREAKDOWN_HOURS
 
     found = []
     for row in sorted(assignment.operated):
@@ -288,9 +285,6 @@ def _breakdowns(assignment: Any, march: int, *, turn_key: str, segment: str) -> 
 def _nights(assignment: Any, walked: Walked, dropped: Sequence[tuple[str, int]] = ()) -> list[StateChange]:
     """The night ledger (section 9): each ride with the party noted ``road`` for each night camped on the way; a ride
     left on the way (``dropped``: each and the camps before it was left) only for the nights it was still along."""
-    from app.apps.rpg.foundation.state.changes import RideNightsNoted
-    from app.apps.rpg.rules.economy.carrying import ROAD
-
     left = dict(dropped)
     changes: list[StateChange] = []
     for row in assignment.used:
@@ -308,8 +302,6 @@ def _night_day(minute: int) -> int:
 def _verb(assignment: Any) -> str:
     """How the hero went (section 13): riding a mount, driving a wagon or vehicle, carried, or on foot: said, for a
     ninety-minute walk told only as "you travel" was narrated as a long ride."""
-    from app.apps.rpg.rules.assignment import HERO
-
     seat = assignment.seat_of(HERO)
     if seat.how != "operate":
         return "travel" if seat.ride else "walk"
@@ -318,16 +310,13 @@ def _verb(assignment: Any) -> str:
 
 def _way_for(edge: Any, means: Any) -> str:
     """The way an edge is taken by ``means`` (the search's own choice: ``travel_search.edge_time``)."""
-    from app.apps.rpg.rules.ways import WALKABLE
-
     means = means.at(edge)
     return next((way for way in (*WALKABLE, *edge.ways) if way in edge.ways and way in means.ways), edge.ways[0])
 
 
 def _rejoined(simulation: Mapping[str, Any], current: str) -> list[StateChange]:
     """The rides waiting at ``current`` rejoin the party as it moves on from there (section 5), asking no money."""
-    from app.apps.rpg.foundation.state.changes import RideMoved
-    from app.apps.rpg.rules.rides import WAITING, place_of, ride_rows
+    from app.apps.rpg.rules.rides import ride_rows
 
     return [RideMoved(item_id=_s(row.get("item_id")), place="with_party") for row in ride_rows(simulation)
             if place_of(row) == (WAITING, current)]
@@ -336,9 +325,7 @@ def _rejoined(simulation: Mapping[str, Any], current: str) -> list[StateChange]:
 def _brought_round(simulation: Mapping[str, Any], done: Sequence[StateChange], inside: str, step: str) -> list[StateChange]:
     """The rides this journey left at a door, with the party again as it comes out of the building at ``step``: the
     Vesper playthrough's e-bike was left behind at the way in, on a ride that only went through."""
-    from app.apps.rpg.foundation.state.changes import RideMoved
-    from app.apps.rpg.rules.rides import WAITING, place_of, ride_rows
-    from app.apps.rpg.rules.ways import indoors
+    from app.apps.rpg.rules.rides import ride_rows
 
     world = _d(_sections.world_model_of(simulation))
     if not indoors(world, inside) or indoors(world, step):
@@ -351,10 +338,6 @@ def _brought_round(simulation: Mapping[str, Any], done: Sequence[StateChange], i
 def _wait_at_door(simulation: Mapping[str, Any], outside: str, inside: str) -> tuple[list[StateChange], list[str]]:
     """Going into a building or a site's room from outside, the rides with the party wait at the door (section 5),
     without asking: their place ``waiting`` at the outer end."""
-    from app.apps.rpg.foundation.state.changes import RideMoved
-    from app.apps.rpg.rules.rides import rides_with_party
-    from app.apps.rpg.rules.ways import indoors
-
     world = _d(_sections.world_model_of(simulation))
     if not indoors(world, inside) or indoors(world, outside) or wayside_spot(outside) is not None:
         return [], []
@@ -369,22 +352,16 @@ def _wait_at_door(simulation: Mapping[str, Any], outside: str, inside: str) -> t
 
 
 def _route_id(route: Mapping[str, Any]) -> str:
-    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
-
     return route_id_of(route) if route else ""
 
 
 def _walking_way(route: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.ways import walking_way
-
     return walking_way(route) or "road"
 
 
 def _calm_minutes(simulation: Mapping[str, Any], route: Mapping[str, Any], means_k: int) -> int:
     """A road's minutes by the one formula with no weather: what the weather's line compares against."""
-    from app.apps.rpg.rules.places.standing import road_minutes
     from app.apps.rpg.rules.settings import amount
-    from app.apps.rpg.rules.ways import K, half_up, minutes_of
 
     base = road_minutes(simulation, _route_id(route), minutes_of(route)) if minutes_of(route) > 0 else 0
     return max(1, half_up(base * amount(simulation, "time_pace") * means_k, 100 * K)) if base else 0
@@ -394,9 +371,6 @@ def _turned_away(simulation: Mapping[str, Any], looked: Any, body: list[StateCha
                  back: str, minute: int, walked: Walked, ride_lines: list[str]) -> TravelResolution:
     """Refused at the door they were dressed for (stealth-and-intrigue.md, 4): the road's time gone, the looks kept,
     the hero back at ``back``, and never at the place: it counts as no visit."""
-    from app.apps.rpg.rules.crime.trespass import entry
-    from app.apps.rpg.session.turn.travel_cards import entry_cards
-
     stored = routines.hero_location(simulation)
     present = () if wayside_spot(back) is not None else tuple(routines.present_at(simulation, back, minute))
     moved: list[StateChange] = [] if back == stored else [
@@ -416,9 +390,6 @@ def _stopped(document: Mapping[str, Any], counted: TurnCounted | None, body: lis
     ``road`` (its ends, from the one walked from), at its ``wayside_id`` spot, where no one is; a stop in the first
     fortieth of a road from a place is at that place (``wayside_id`` rounds to the nearest twentieth); one in its last
     is at the spot short of the end (the hero has not arrived)."""
-    from app.apps.rpg.foundation.state.reducer import reduce
-    from app.apps.rpg.rules import survival
-
     here = (current if wayside_spot(current) is None and round(along * STEPS) <= 0
             else wayside_id(*road, along, route_id))
     moved: list[StateChange] = []
@@ -447,8 +418,6 @@ def _stopped(document: Mapping[str, Any], counted: TurnCounted | None, body: lis
 def _rain_on_the_road(document: Mapping[str, Any], under: Any, now: int, minutes: int) -> list[StateChange]:
     """A road with an hour or more of rain hard enough to catch fills the waterskin (weather-and-seasons.md, 2.3,
     Q-280); none with Settings → Weather Off."""
-    from app.apps.rpg.rules import survival, weather
-
     simulation = _d(_sections.simulation_state_of(document))
     if (weather.scale(simulation) == "off" or not survival.waterskins(simulation)
             or weather.rain_minutes(simulation, under.region, now, now + minutes) < survival.CATCH_MINUTES):

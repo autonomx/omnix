@@ -14,11 +14,15 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import LayerAdded, LayerWriting, LeadUsed, QuestAdded, StateChange
+from app.apps.rpg.foundation.state.proposals import Folded
 from app.apps.rpg.foundation.state.quest_layers import TAKEN, loose_state, writing_under
+from app.apps.rpg.rules.consequences import names_a_secret_here
+from app.apps.rpg.rules.direction import allows, counted
 from app.apps.rpg.rules.quest import layers as L
 from app.apps.rpg.rules.quest.deeper import kept_short, may_write, written_here
 from app.apps.rpg.rules.quest.story_package import MINUTES_PER_DAY, _lead_quest_id, Refused, _reward, text_of
 from app.apps.rpg.rules.quest.written import check
+from app.apps.rpg.rules.secrets import names_a_secret
 
 _UNREADABLE = (TypeError, ValueError, ArithmeticError, KeyError, AttributeError)  # a draft no rule can read
 
@@ -86,7 +90,7 @@ def read(document: Mapping[str, Any], quest: Mapping[str, Any], draft: Mapping[s
 def fold_layer(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A layer the job wrote (``gm_layer``), kept until its question opens; one it couldn't write, or that no longer
     fits, is a day's failed try."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
+    from app.apps.rpg.foundation.state.proposals import refused
 
     simulation = _d(_sections.simulation_state_of(document))
     quest = L.quest_named(simulation, _s(payload.get("quest_id")))
@@ -133,7 +137,6 @@ def layered_lead(simulation: Mapping[str, Any], lead: Mapping[str, Any]) -> bool
 
 def first(document: Mapping[str, Any], lead_id: str, lead: Mapping[str, Any], raw: Mapping[str, Any]) -> list[StateChange]:
     """A story of one question so far, checked whole like any other (``_check_package``), or ``_Refused``."""
-    from app.apps.rpg.rules.direction import allows, counted
     from app.apps.rpg.rules.routines import clock
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -179,9 +182,6 @@ def read_first(document: Mapping[str, Any], lead_id: str, lead: Mapping[str, Any
 
 
 def _told_early(simulation: Mapping[str, Any], texts: list[str], layer: Mapping[str, Any]) -> None:
-    from app.apps.rpg.rules.consequences import names_a_secret_here
-    from app.apps.rpg.rules.secrets import names_a_secret
-
     if any(names_a_secret(text, [_s(layer.get("answer"))]) for text in texts if text):
         raise Refused("what it opens with tells its answer")
     if any(names_a_secret_here(simulation, text) for text in texts):

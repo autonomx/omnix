@@ -15,6 +15,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import social_book as B
 from app.apps.rpg.foundation.state.changes import (
     StateChange,
     TroubleEased,
@@ -25,6 +26,9 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.undertakings import troubles as T
 from app.apps.rpg.foundation.state.social_book import heard_by
 from app.apps.rpg.foundation.state.undertakings_book import live
+from app.apps.rpg.rules.undertakings.ending import pot_holds
+from app.apps.rpg.rules.undertakings.finding import known as plans, known_facts
+from app.apps.rpg.rules.undertakings.kinds.raise_coin import KIND
 
 COIN = ("owes", "short")  # the troubles coin answers
 NOT_NEEDED = "no_longer_needed"  # why a plan stopped: the road is better, and nobody gave anything
@@ -42,9 +46,6 @@ def unfound(trouble: Mapping[str, Any]) -> int:
 
 
 def still_needed(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules.undertakings.ending import pot_holds
-    from app.apps.rpg.rules.undertakings.kinds.raise_coin import KIND
-
     plan = answering(simulation, trouble)
     raised = pot_holds(simulation, plan) if _s(plan.get("kind")) == KIND else 0
     return max(0, unfound(trouble) - raised)
@@ -54,8 +55,6 @@ def stopped(simulation: Mapping[str, Any], trouble: Mapping[str, Any], cause: Ma
             ) -> list[StateChange]:
     """Whatever plan answers it, over for ``cause``: at once with an empty pot, else when the day's plans are looked at
     (``ending.over``, which says where the pot goes)."""
-    from app.apps.rpg.rules.undertakings.ending import pot_holds
-
     plan = answering(simulation, trouble)
     if not plan:
         return []
@@ -82,9 +81,6 @@ def known(simulation: Mapping[str, Any]) -> set[str]:
     """The troubles the hero knows of: what a plan is for, once they know that, and what they have heard said. A quarrel
     is known for the two: whoever heard of it from one side knows of the other's, and "they have fallen out" is
     enough."""
-    from app.apps.rpg.foundation.state import social_book as B
-    from app.apps.rpg.rules.undertakings.finding import known as plans, known_facts
-
     part = T.section(simulation)
     whys = {_s(key): _s(_d(_d(row).get("why")).get("trouble")) for key, row in _d(part.get("live")).items()}
     whys |= {_s(_d(row).get("id")): _s(_d(_d(row).get("why")).get("trouble")) for row in _l(part.get("ended"))}

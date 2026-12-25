@@ -20,10 +20,13 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import stable_sub_index
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.population import crowd_here
+from app.apps.rpg.rules.routines import hero_location
 from app.apps.rpg.world.map_contracts import MapDefinition, MapMarker, MapObjectDefinition
 from app.apps.rpg.world.map_grid_contracts import GridActorPlacement, GridMapDefinition
 from app.apps.rpg.world.map_raised import RAISED_TAG, base_role
 from app.apps.rpg.world.map_interior_grid import interior_cells
+from app.apps.rpg.world.tactical_spatial import in_the_fight_on_grid
 
 DRIFT = 2  # how many squares a person moves about their spot from turn to turn
 CROWD_PER_FIGURE, MAX_FIGURES = 4, 12  # a place's crowd drawn as unnamed figures (population.md, 3)
@@ -170,8 +173,6 @@ def people_on_drawn_grid(definition: GridMapDefinition, snapshot: Any, simulatio
     """The campaign's grid of a drawn room as everyone stands on it: the people present placed by the room's rule,
     and outside a fight the hero beside the one they talk to (``snapshot``: the map with its actors and the fight's
     foes; the hero is ``hero_id``; ``fight``: read as in a fight or not, else as the campaign is)."""
-    from app.apps.rpg.rules.routines import hero_location
-
     door = definition.metadata.get("door")
     door_cell = (int(door[0]), int(door[1])) if isinstance(door, (list, tuple)) and len(door) == 2 else None
     free = [(x, y) for y in range(definition.height) for x in range(definition.width)
@@ -181,7 +182,6 @@ def people_on_drawn_grid(definition: GridMapDefinition, snapshot: Any, simulatio
         combat = _sections.combat_state_of(simulation)
         fight = isinstance(combat, Mapping) and combat.get("active") is True
     on_map = {actor.actor_id for actor in snapshot.actors}
-    from app.apps.rpg.world.tactical_spatial import in_the_fight_on_grid
 
     away = on_map | in_the_fight_on_grid(simulation)  # whoever fights stands where the fight has them, or nowhere
     places = room_places(str(definition.metadata.get("drawn_from") or definition.map_id), free, simulation,
@@ -238,8 +238,6 @@ def people_at_home(definition: MapDefinition, simulation: Mapping[str, Any], tow
 
 def _crowd_figures(simulation: Mapping[str, Any], location_id: str) -> int:
     """How many unnamed figures stand for the place's crowd now: one for every few people, at most ``MAX_FIGURES``."""
-    from app.apps.rpg.rules.population import crowd_here
-
     from app.apps.rpg.rules.routines import clock
 
     minute = clock(simulation) if isinstance(simulation, Mapping) else 0

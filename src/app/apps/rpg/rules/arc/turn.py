@@ -32,6 +32,10 @@ from app.apps.rpg.foundation.state import arc_book as _threads
 from app.apps.rpg.rules.arc.clock import ground_changes, prologue_over
 from app.apps.rpg.rules.arc.growth import candidate_asked, stories_ended, woven
 from app.apps.rpg.rules.arc.setup import withheld_offers
+from app.apps.rpg.rules.consequences import fact_effects, fact_value, moved_people, world_facts
+from app.apps.rpg.rules.pressures import escalated, last_move_source
+from app.apps.rpg.rules.quest.story import ending_fact
+from app.apps.rpg.rules.routines import hero_location
 
 COMPLETED_GROUND, FAILED_GROUND = -2, 2  # section 3's table
 
@@ -77,9 +81,6 @@ def _reveals(row: Mapping[str, Any], quest: Mapping[str, Any], way: Mapping[str,
 
 
 def _ending(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.consequences import fact_value
-    from app.apps.rpg.rules.quest.story import ending_fact
-
     key = _s(fact_value(simulation, ending_fact(_s(quest.get("quest_id")))))
     return next((_d(row) for row in _l(quest.get("endings")) if _s(_d(row).get("key")) == key), {})
 
@@ -132,10 +133,6 @@ def _act_ended(simulation: Mapping[str, Any], row: Mapping[str, Any], quest: Map
 
 def _woken(simulation: Mapping[str, Any], until: Mapping[str, Any]) -> bool:
     """Whether a sleeping thread's condition holds (section 7)."""
-    from app.apps.rpg.rules.consequences import moved_people, world_facts
-    from app.apps.rpg.rules.pressures import escalated
-    from app.apps.rpg.rules.routines import hero_location
-
     if _s(until.get("fact") or until.get("thread_fact")):
         fact = _s(until.get("fact") or until.get("thread_fact"))
         return _d(world_facts(simulation).get(fact)).get("value", object()) == until.get("value", True)
@@ -152,9 +149,6 @@ def _woken(simulation: Mapping[str, Any], until: Mapping[str, Any]) -> bool:
 def _waking_source(simulation: Mapping[str, Any], until: Mapping[str, Any]) -> str:
     """What last moved a sleeping thread's condition to hold: the fact's writer (a quest, or one of its steps), the
     act behind a pressure's last move, or the effect that moved the person; "" when nothing of a story did."""
-    from app.apps.rpg.rules.consequences import fact_effects, world_facts
-    from app.apps.rpg.rules.pressures import last_move_source
-
     if _s(until.get("pressure")):
         return _s(last_move_source(simulation, _s(until["pressure"])).get("quest_id"))
     if _s(until.get("fact") or until.get("thread_fact")):

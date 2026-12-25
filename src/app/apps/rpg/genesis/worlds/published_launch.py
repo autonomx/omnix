@@ -10,6 +10,17 @@ from app.security.tenant_context import current_tenant
 from app.apps.rpg.foundation.persistence.rpg_campaign_bible_repository import campaign_bible_hash
 from app.persistence.unit_of_work import unit_of_work
 
+from app.apps.rpg.foundation.state import access as sections
+from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
+from app.apps.rpg.genesis.creation_progress import (
+    attach_creation_metadata, build_creation_job, build_creation_progress_snapshot,
+)
+from app.apps.rpg.genesis.worlds.author_main_story import story_canon
+from app.apps.rpg.genesis.worlds.world_bundle import safe_bundle_segment
+from app.apps.rpg.rules.arc.setup import (
+    ArcRefused, MAIN_STORY_KEY, begin_main_story, checked_main_story, clean_premise, for_opening,
+)
+from app.apps.rpg.rules.family.hero_kin import KinRefused, hero_kin
 from app.apps.rpg.rules.player.growth import generic_tree, has_path, seat_state, world_tree
 
 from .author_stories import fold_author_stories
@@ -117,12 +128,6 @@ def _seed(new_game: Mapping[str, Any] | None, world: Mapping[str, Any]) -> int:
 
 
 def _with_completed_creation(session: dict[str, Any], session_id: str) -> dict[str, Any]:
-    from app.apps.rpg.genesis.creation_progress import (
-        attach_creation_metadata,
-        build_creation_job,
-        build_creation_progress_snapshot,
-    )
-
     job = build_creation_job(session_id=session_id, status="completed")
     return attach_creation_metadata(session, job, build_creation_progress_snapshot(session_id=session_id,
                                                                                    status="completed"))
@@ -134,11 +139,6 @@ def _main_story(world: Mapping[str, Any], canon: Mapping[str, Any], new_game: Ma
     world's own arc, checked against the canon it is launched from (one that no longer fits is left out), with the
     launched opening's own first quests where the story names them (Q-144). The world's id qualifies a lore
     opening's scenario on a second import, as ``launch_repair_service._opening_scenario_id`` does."""
-    from app.apps.rpg.rules.arc.setup import MAIN_STORY_KEY, ArcRefused, checked_main_story, clean_premise, for_opening
-
-    from .author_main_story import story_canon
-    from .world_bundle import safe_bundle_segment
-
     premise = clean_premise(dict(new_game or {}).get("main_story_premise"))
     raw = _record(_record(world.get("metadata")).get(MAIN_STORY_KEY))
     if not raw:
@@ -157,10 +157,6 @@ _HERO_KIN_KEYS = ("hero_family", "hero_band")
 def _make_hero_kin(session: dict[str, Any], new_game: Mapping[str, Any] | None) -> dict[str, Any]:
     """The wizard's family step committed as one ``HeroKinMade`` (family.md, section 9, Q-393); a choice that can't be
     made whole refuses the launch with its reason."""
-    from app.apps.rpg.foundation.state import access as sections
-    from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
-    from app.apps.rpg.rules.family.hero_kin import KinRefused, hero_kin
-
     asked = dict(new_game or {})
     choices = asked.get("hero_family")
     choices = choices if isinstance(choices, list) else []
@@ -184,8 +180,6 @@ def _take_hero_creed(session: dict[str, Any], new_game: Mapping[str, Any] | None
     """The wizard's creed for the hero (belief-and-culture.md, section 4, Q-471): one of the creeds held where the
     campaign opens (``opening_creeds``, the wizard's own reading), held from before the campaign, the first entry of
     the hero's creed history; none by default. A creed the start does not hold refuses the launch."""
-    from app.apps.rpg.foundation.state import access as sections
-
     chosen = str(dict(new_game or {}).get("hero_creed") or "").strip()
     if not chosen:
         return session
@@ -215,10 +209,6 @@ def _hero_path(new_game: Mapping[str, Any] | None, world: Mapping[str, Any], *, 
 def _begin_main_story(session: dict[str, Any], *, main_story: Mapping[str, Any] | None, premise: str,
                       withheld: list[str]) -> dict[str, Any]:
     """The main thread begun before the campaign's first save (Q-35's moment), or nothing to begin."""
-    from app.apps.rpg.foundation.state import access as sections
-    from app.apps.rpg.foundation.state.reducer import reduce
-    from app.apps.rpg.rules.arc.setup import begin_main_story
-
     revision = int(sections.state_revision_of(sections.runtime_state_of(session)) or 0)
     changes = begin_main_story(_record(sections.simulation_state_of(session)), main_story=main_story,
                                premise=premise, withheld=withheld, revision=revision)

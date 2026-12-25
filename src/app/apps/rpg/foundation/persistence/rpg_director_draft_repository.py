@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from typing import Any
+from datetime import timezone
 
 from app.persistence.tenant import TenantContext
 
@@ -32,8 +33,6 @@ def _json(value: object, empty: Any) -> Any:
 def _stamp(value: Any) -> str:
     """A claim as text, always in UTC: the job compares it with the one the request stored, and two connections with
     other time zones would write the same instant two ways."""
-    from datetime import timezone
-
     if getattr(value, "tzinfo", None) is not None:
         value = value.astimezone(timezone.utc)
     return value.isoformat() if hasattr(value, "isoformat") else str(value)

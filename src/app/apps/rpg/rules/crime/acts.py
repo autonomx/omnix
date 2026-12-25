@@ -18,9 +18,13 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state.changes import ActCommitted, StateChange
 from app.apps.rpg.foundation.state.world_view import world_view
+from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import record as R
+from app.apps.rpg.rules.crime.arrest import resisted
+from app.apps.rpg.rules.crime.steal import react
+from app.apps.rpg.rules.crime.wanted import lawful_target, wanted_at_all
 
 STRIKES = frozenset({"attack", "ability", "charge", "close_in", "keep_striking", "throw"})
 SEEN_BY_ALL = "failure"  # an act in the open: every notice roll is a certainty (section 7's failure column)
@@ -30,7 +34,6 @@ def seen_by_all(simulation: Mapping[str, Any], *, kind: str, victim_id: str, tur
                 ) -> tuple[ActCommitted, list[dict[str, Any]]]:
     """An act done in the open (an attack, a finishing): everyone present noticed, and each decided (section 7). The
     victim, already in the fight or dead, decides nothing."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.intrigue.marks import marked
 
     here = routines.hero_location(simulation)
@@ -49,9 +52,6 @@ def assault(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) -> tup
     """The hero attacked a person of the world, outside any fight: an ``assault`` where a law holds, and what is told
     of it. A guard of the law who saw it identifies it at once; a call does too. The arrest waits for the fight's end
     (``reach.law_first``)."""
-    from app.apps.rpg.rules.crime.steal import react
-    from app.apps.rpg.rules.crime.wanted import wanted_at_all
-
     if wanted_at_all(simulation, npc_id):  # a law wants them: no assault to bring them down (section 14)
         return [], []
     act, decisions = seen_by_all(simulation, kind="assault", victim_id=npc_id, turn_key=turn_key, n=0)
@@ -64,8 +64,6 @@ def assault(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) -> tup
 def killing(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) -> list[StateChange]:
     """The hero finished a yielded person: a ``killing``; where a law holds and anyone saw it, reported at once (a
     killing is never kept quiet, section 5)."""
-    from app.apps.rpg.rules.crime.wanted import lawful_target
-
     act, _ = seen_by_all(simulation, kind="killing", victim_id=npc_id, turn_key=turn_key, n=1)
     if lawful_target(simulation, npc_id, act.law_id):  # wanted dead or alive by the law here (section 14)
         return []
@@ -86,8 +84,6 @@ def fight_offences(simulation: Mapping[str, Any], combat: dict[str, Any], *, act
     breaking away from the watch is ``resisting``; opening a fight on a person of the world is ``assault``.
     ``attacked`` is the person the hero opened this fight on: none in a fight they started, with a toll band or in a
     road's encounter, which are no one's crime."""
-    from app.apps.rpg.rules.crime.arrest import resisted
-
     if combat.get("charged"):
         return [], []
     law_id = _s(combat.get("law"))

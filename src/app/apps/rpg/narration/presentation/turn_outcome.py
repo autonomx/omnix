@@ -26,6 +26,7 @@ from app.apps.rpg.narration.presentation.outcome_facts import OutcomeFact, Sugge
 from app.apps.rpg.rules.quest.story import public_change
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
+from app.apps.rpg.rules.undertakings.view import reported
 
 TURN_OUTCOME_FORMAT: Final = "rpg_turn_outcome_v1"
 TurnKind = Literal["player_text", "structured_action", "world_tick", "system"]
@@ -156,7 +157,6 @@ def build_turn_outcome(
         changes = parse_changes(planned["changes"])
     else:
         changes = changes_between(before, after) if before is not None and after is not None else []
-    from app.apps.rpg.rules.undertakings.view import reported
 
     # What leaves the server (undertakings.md, section 14): the world's people's doings out, the world's time once,
     # and only the comings and goings where the hero is.

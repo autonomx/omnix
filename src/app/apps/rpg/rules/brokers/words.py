@@ -13,17 +13,18 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import JobWordsWritten, StateChange, WordsRefused
+from app.apps.rpg.foundation.state.proposals import Folded
 from app.apps.rpg.rules import broker_ladder as L
 from app.apps.rpg.foundation.state import broker_record as S
 from app.apps.rpg.rules import broker_world as W
+from app.apps.rpg.rules.brokers.jobs import plain_title
+from app.apps.rpg.rules.brokers.members import today
 
 MOST_TITLE, MOST_NOTICE = 120, 600
 _NUMBER = re.compile(r"\d+")
 
 
 def _facts_text(simulation: Mapping[str, Any], row: Mapping[str, Any], job: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.brokers.jobs import plain_title
-
     opportunity = S.opportunity(simulation, _s(job.get("opportunity_id")))
     return " ".join([plain_title(simulation, row, opportunity), repr(_d(opportunity.get("facts"))),
                      W.name(row), *map(str, W.keepers(row))])
@@ -60,8 +61,7 @@ def checked(simulation: Mapping[str, Any], row: Mapping[str, Any], job: Mapping[
 def fold_job_words(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A ``job_words`` proposal: each listing's words checked and written (``JobWordsWritten``), or refused with the
     reason kept for the next attempt (``WordsRefused``). A listing gone since folds nothing."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
-    from app.apps.rpg.rules.brokers.members import today
+    from app.apps.rpg.foundation.state.proposals import refused
 
     simulation = _d(_sections.simulation_state_of(document))
     broker_id = _s(payload.get("broker_id"))
@@ -86,8 +86,6 @@ def fold_job_words(document: Mapping[str, Any], payload: Mapping[str, Any]):
 def words_prompt(simulation: Mapping[str, Any], broker_id: str) -> dict[str, Any]:
     """What a ``job_words`` job is told: the broker's words and each listing without words, its facts and the last
     refusal's reason."""
-    from app.apps.rpg.rules.brokers.jobs import plain_title
-
     row = W.broker(simulation, broker_id)
     reasons = _d(S.board(simulation, broker_id).get("words_reasons"))
     jobs = []

@@ -14,9 +14,11 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.health_book import PEOPLE
 from app.apps.rpg.rules.health import course as C
+from app.apps.rpg.rules.homes import living, moved_to
 from app.apps.rpg.rules.illness_kits import DAY
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.party_book import all_members
+from app.apps.rpg.rules.unfound import was_found
 
 ILL_IN_BED = "ill in bed"
 _WORST = (C.GRAVE, C.SICK, C.WAITING)
@@ -102,7 +104,6 @@ def counters(simulation: Mapping[str, Any]) -> dict[str, set[str]]:
     """What each of the world's people sells that a settlement can't do without: food, a bed, medicine. A keeper who
     moved away left it to whoever they handed it to, or to nobody."""
     from app.apps.rpg.rules.economy.market_trade import economy_of
-    from app.apps.rpg.rules.homes import living
     from app.apps.rpg.rules.occupation import handed
 
     world = _d(_sections.world_model_of(simulation))
@@ -128,9 +129,7 @@ def counters(simulation: Mapping[str, Any]) -> dict[str, set[str]]:
 def bed_of(simulation: Mapping[str, Any], npc_id: str, schedule: Sequence[Any] = ()) -> str:
     """Where someone ill lies: their home where that is a place of the world, else the place the world bases them; for
     one who has moved town, their work in the new one, else its first place."""
-    from app.apps.rpg.rules.homes import moved_to
     from app.apps.rpg.rules.occupation import work_of
-    from app.apps.rpg.rules.unfound import was_found
     from app.apps.rpg.rules.word.travel import places_of
 
     world = _d(_sections.world_model_of(simulation))

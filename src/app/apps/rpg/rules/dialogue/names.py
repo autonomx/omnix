@@ -15,6 +15,10 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import HeroNameHeard
+from app.apps.rpg.rules.intrigue.reading import heard, whom_of
+from app.apps.rpg.rules.intrigue.seen_as import COVERED, disguised, fooled, seen_as
+from app.apps.rpg.rules.intrigue.state import look_now, looked, words, worn
+from app.apps.rpg.rules.word.reputation import recognizes
 
 # The hero gives their name without spelling it out: "I introduce myself", "I tell her my name".
 _INTRODUCES = re.compile(r"\bintroduc\w*\b|\bmy name\b", re.IGNORECASE)
@@ -73,9 +77,6 @@ def hero_as_known(simulation: Mapping[str, Any], speaker_id: str, hero: Mapping[
     (stealth-and-intrigue.md, 3) knows only that other: the name they were given and what they see. The names list is
     never written here."""
     from app.apps.rpg.foundation.state.kin import kin_of
-    from app.apps.rpg.rules.intrigue.seen_as import COVERED, seen_as
-    from app.apps.rpg.rules.intrigue.state import words
-    from app.apps.rpg.rules.word.reputation import recognizes
 
     seen = seen_as(simulation, speaker_id)
     if seen.fooled:
@@ -97,9 +98,6 @@ def hero_as_known(simulation: Mapping[str, Any], speaker_id: str, hero: Mapping[
 def _given_another(simulation: Mapping[str, Any], speaker_id: str) -> bool:
     """Whether they were given another name for the hero as the hero goes now, believed or not: with a bare face any
     they still keep, though nobody here goes by it."""
-    from app.apps.rpg.rules.intrigue.reading import heard
-    from app.apps.rpg.rules.intrigue.state import look_now, looked, worn
-
     return bool(heard(simulation, speaker_id, look_now(simulation))
                 or not worn(simulation) and looked(simulation, speaker_id, look_now(simulation)).get("names"))
 
@@ -107,10 +105,6 @@ def _given_another(simulation: Mapping[str, Any], speaker_id: str) -> bool:
 def _under_it(simulation: Mapping[str, Any], speaker_id: str) -> dict[str, str]:
     """For somebody who knows the hero under a look or a false name: how the hero goes, and whether they let it show
     (stealth-and-intrigue.md, 18)."""
-    from app.apps.rpg.rules.intrigue.reading import heard, whom_of
-    from app.apps.rpg.rules.intrigue.seen_as import disguised
-    from app.apps.rpg.rules.intrigue.state import look_now, words
-
     if not disguised(simulation):
         return {}
     look = look_now(simulation)
@@ -141,8 +135,6 @@ def hears_hero_name(simulation: Mapping[str, Any], speaker_id: str, name: str, s
     the speaker and everyone present, when either line gives it; ``None`` when no one new does. ``given`` is the name
     the line was read to give: where it is another, only the hero's own name said outright counts. An introduction without a name tells
     nothing to somebody who was given another."""
-    from app.apps.rpg.rules.intrigue.seen_as import disguised, fooled
-
     another = bool(given.strip()) and given.strip().casefold() in said.casefold() and not names_the_hero(given, name)
     outright = names_the_hero(said, name) or names_the_hero(answer, name)
     if not name.strip() or not (outright or not another and gives_the_name(said, name)):

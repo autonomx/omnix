@@ -12,6 +12,9 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.ambient_talk import people_here
+from app.apps.rpg.session.chatter import kept_conversation
 
 OVER = "That conversation is over."
 _OVERHEARD: ContextVar[dict[str, Any]] = ContextVar("RPG_OVERHEARD", default={})
@@ -49,9 +52,6 @@ def join(session: Mapping[str, Any], session_id: str, asked: Mapping[str, Any]) 
 
 def _still_here(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """With the hero, awake and not held: who may talk in passing may still be talked to."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.ambient_talk import people_here
-
     present = _l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids"))
     return npc_id in present and npc_id in people_here(
         simulation, routines.hero_location(simulation), routines.clock(simulation), hearing="room", addressee="").pool
@@ -59,8 +59,6 @@ def _still_here(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 def _read(session_id: str, asked: Mapping[str, Any]) -> dict[str, Any]:
     """The first ``shown`` lines of a kept conversation, each with its speaker's name; {} when it isn't kept."""
-    from app.apps.rpg.session.chatter import kept_conversation
-
     talk = kept_conversation(session_id, int(asked.get("id") or 0))
     return {**talk, "lines": talk["lines"][: max(1, int(asked.get("shown") or 1))]} if talk else {}
 

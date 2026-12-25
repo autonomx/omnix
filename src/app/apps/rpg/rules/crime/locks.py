@@ -13,10 +13,12 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import LockOpened, RegardChanged, StateChange
 from app.apps.rpg.foundation.state.world_view import world_view
-from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.checks import CheckOutcome, lock_difficulty
+from app.apps.rpg.rules.crime import law as L, steal as S
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import places as P
-from app.apps.rpg.rules import whose_place
+from app.apps.rpg.rules import routines, whose_place
+from app.apps.rpg.rules.crime.chest import NAME as CHEST, is_chest
 from app.apps.rpg.rules.outcome import SeenOutcome
 
 OPEN_HOURS = 8  # a lock with no owner to come back stays open this long
@@ -29,8 +31,6 @@ class Picked(SeenOutcome):
 def lock_of(simulation: Mapping[str, Any], target_id: str) -> str:
     """The place whose lock ``target_id`` is, when it is one the hero can reach: a strongbox where the hero stands,
     or the door of a place a road away (or of the place itself, from outside it); "" otherwise."""
-    from app.apps.rpg.rules import routines
-
     here = routines.hero_location(simulation)
     world = L.world_of(simulation)
     boxed = P.strongbox_place(target_id)
@@ -54,8 +54,6 @@ def _until(simulation: Mapping[str, Any], place_id: str) -> int:
 def locks_in_reach(simulation: Mapping[str, Any]) -> list[str]:
     """Every lock the hero could try from here that holds now: the strongbox where they stand, and the doors a road
     away."""
-    from app.apps.rpg.rules import routines
-
     here = routines.hero_location(simulation)
     roads = [{_s(_d(route).get("from")), _s(_d(route).get("to"))} for route in _l(L.world_of(simulation).get("routes"))]
     near = sorted({place for road in roads if here in road for place in road if place and place != here})
@@ -65,14 +63,10 @@ def locks_in_reach(simulation: Mapping[str, Any]) -> list[str]:
 
 def too_hard(simulation: Mapping[str, Any], target_id: str, power: Any) -> bool:
     """Whether a lock is beyond a power (powers.md, 6: ``contract.Power.can_open``)."""
-    from app.apps.rpg.rules.checks import lock_difficulty
-
     return not power.can_open(lock_difficulty(simulation, target_id))
 
 
 def lock_name(simulation: Mapping[str, Any], target_id: str) -> str:
-    from app.apps.rpg.rules.crime.chest import NAME as CHEST, is_chest
-
     boxed = P.strongbox_place(target_id)
     if boxed:
         return CHEST if is_chest(simulation, boxed) else "the strongbox"
@@ -84,9 +78,7 @@ def pick(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, by_pow
     """A try at the lock: the check, the ``break_in`` act with whoever noticed, and the lock opened on a success.
     ``by_power``: the name of a power that opens it (powers.md, 6): it takes the check's place, and whoever is there
     notices as at a success; all else is as for a pick. ``doer``: the companion whose power it was."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.checks import CheckOutcome, check
-    from app.apps.rpg.rules.crime import steal as S
+    from app.apps.rpg.rules.checks import check
 
     place_id = lock_of(simulation, target_id)
     if not place_id:

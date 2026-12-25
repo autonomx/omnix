@@ -54,8 +54,10 @@ from app.apps.rpg.foundation.state.changes import (
     TreasuryRequested,
     WarMoved,
 )
-from app.apps.rpg.rules.politics import authority as A
-from app.apps.rpg.rules import political_kits as K
+from app.apps.rpg.rules.crime import law as L, record as R
+from app.apps.rpg.rules.economy.markets import economy_of
+from app.apps.rpg.rules.politics import authority as A, corporate, polities as P, resistance, war
+from app.apps.rpg.rules import economy_figures as F, political_kits as K, routines
 from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import posts
 from app.apps.rpg.foundation.state import politics_book as S
@@ -66,6 +68,10 @@ from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.reads import hero_level as _level
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.authorities import occupier_of, sovereign_of
+from app.apps.rpg.rules.politics.day import proposal_words
+from app.apps.rpg.rules.politics.relations import granted
+from app.apps.rpg.rules.politics.works_matter import ISSUE as WORKS
+from app.apps.rpg.rules.pricing import median_meal
 
 HERO = "hero"
 SERVE_TRUST, STAND_TRUST, STAND_BLOC = 50, 25, 15
@@ -80,8 +86,6 @@ def trust_with_hero(simulation: Mapping[str, Any], npc: str) -> int:
 
 
 def _here(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules import routines
-
     location = routines.hero_location(simulation)
     return settlement_of(_world(simulation), location) or location
 
@@ -134,10 +138,6 @@ def backing_blocs(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
 
 def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str, str, dict[str, str]]]:
     """The acts of war and government open now: (id, name, what the act needs)."""
-    from app.apps.rpg.rules.politics import war
-    from app.apps.rpg.rules.politics.day import proposal_words
-    from app.apps.rpg.rules.politics.works_matter import ISSUE as WORKS
-
     out: list[tuple[str, str, dict[str, str]]] = []
     here = _here(simulation)
     names = {pid: _s(_d(row).get("name")) or pid for pid, row in S.polities(simulation).items()}
@@ -168,7 +168,6 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
             who = _s(_d(_d(_world(simulation).get("npcs")).get(ruler)).get("name")) or "the ruler"
             out.append((f"politics:grant:{pid}:{fief}", f"Ask {who} for {place} as a fief",
                         {"kind": "grant", "polity": pid, "place": fief, "ruler": ruler}))
-    from app.apps.rpg.rules.politics import corporate
 
     ruled = [pid for pid, _ in rules(simulation)]
     boards = [pid for pid, row in sorted(S.polities(simulation).items()) if pid not in ruled
@@ -227,8 +226,6 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
                         {"kind": "found", "place": here, "kit": kit}))
     from app.apps.rpg.rules.family import matches
 
-    from app.apps.rpg.rules.politics import resistance
-
     out += resistance.acts(simulation, present)
     out += matches.offers(simulation, present)  # the ``marriage`` move: a match (family.md, section 6)
     return out
@@ -237,9 +234,6 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
 def _fief(simulation: Mapping[str, Any], polity_id: str) -> str:
     """The settlement a polity's ruler may grant as a fief: the first of its ground, by id, other than its seat; ""
     where its kit may not grant or the world keeps as many new polities as it may."""
-    from app.apps.rpg.rules.politics import polities as P
-    from app.apps.rpg.rules.politics import war
-
     if not posts.may_grant(S.polity(simulation, polity_id)) or not P.may_make(simulation):
         return ""
     seat = war.seat_of(simulation, polity_id)
@@ -247,8 +241,6 @@ def _fief(simulation: Mapping[str, Any], polity_id: str) -> str:
 
 
 def _economy(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.economy.markets import economy_of
-
     return economy_of(_world(simulation))
 
 
@@ -286,9 +278,7 @@ def _scene(simulation: Mapping[str, Any], turn_key: str) -> tuple[int, list[dict
 
 def founding_blockers(simulation: Mapping[str, Any], place: str, day: int) -> list[str]:
     """What still stands between the hero and founding a polity at ``place`` ([] when nothing does)."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.economy.trade import purse
-    from app.apps.rpg.rules.politics import war
 
     out = []
     holding = _d(hero_record(simulation).get("holding"))
@@ -311,9 +301,6 @@ def founding_blockers(simulation: Mapping[str, Any], place: str, day: int) -> li
 
 def capital(simulation: Mapping[str, Any]) -> int:
     """Eight weeks of a new polity's office pay: a ruler's daily pay, as the political bribe prices it."""
-    from app.apps.rpg.rules import economy_figures as F
-    from app.apps.rpg.rules.pricing import median_meal
-
     daily = max(1, median_meal(_world(simulation))) * 3 * F.WAGE_K["prosperous"] // F.K
     return daily * 2 * 7 * CAPITAL_WEEKS
 
@@ -329,8 +316,6 @@ def _giver(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
 def act(simulation: Mapping[str, Any], need: Mapping[str, str], *, turn_key: str, day: int
         ) -> tuple[list[StateChange], list[str], tuple[dict[str, Any], ...], bool]:
     """One act of war or government: (changes, lines, rolls, refused)."""
-    from app.apps.rpg.rules.politics import war
-
     kind, pid = need.get("kind", ""), need.get("polity", "")
     row = S.polity(simulation, pid) if pid else {}
     record = dict(hero_record(simulation))
@@ -347,8 +332,6 @@ def act(simulation: Mapping[str, Any], need: Mapping[str, str], *, turn_key: str
              f"{' in ' + _s(row.get('name')) if _s(row.get('name')) else ''}. "
              + posts.said(row, need["office"])], (), False
     if kind == "grant":
-        from app.apps.rpg.rules.politics.relations import granted
-
         changes = granted(simulation, pid, HERO, need["place"], day)
         if not changes:
             return [], ["Not now: that ground is not the ruler's to give."], (), True
@@ -395,8 +378,6 @@ def act(simulation: Mapping[str, Any], need: Mapping[str, str], *, turn_key: str
     if kind == "siege":
         return _siege(simulation, need, record, turn_key=turn_key, day=day)
     if kind in ("ambush", "promise"):
-        from app.apps.rpg.rules.politics import resistance
-
         return resistance.act(simulation, need, turn_key=turn_key, day=day)
     if kind == "found":
         return _found(simulation, need, turn_key=turn_key, day=day)
@@ -405,9 +386,6 @@ def act(simulation: Mapping[str, Any], need: Mapping[str, str], *, turn_key: str
 
 def _siege(simulation: Mapping[str, Any], need: Mapping[str, str], record: dict[str, Any], *, turn_key: str,
            day: int) -> tuple[list[StateChange], list[str], tuple[dict[str, Any], ...], bool]:
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime import law as L
-    from app.apps.rpg.rules.crime import record as R
     from app.apps.rpg.rules.intrigue.marks import shown_now
 
     place, act_kind = need["place"], need["act"]
@@ -441,8 +419,6 @@ def _siege(simulation: Mapping[str, Any], need: Mapping[str, str], record: dict[
 
 def _found(simulation: Mapping[str, Any], need: Mapping[str, str], *, turn_key: str, day: int
            ) -> tuple[list[StateChange], list[str], tuple[dict[str, Any], ...], bool]:
-    from app.apps.rpg.rules.politics import polities as P
-
     place, kit_id = need["place"], need["kit"]
     blockers = founding_blockers(simulation, place, day)
     if not P.may_make(simulation):

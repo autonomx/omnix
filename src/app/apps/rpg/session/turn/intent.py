@@ -27,6 +27,8 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.left_behind import turns_told
 from app.apps.rpg.narration.world_data import world_prompt
 from app.apps.rpg.rules.intent.reading import STATUS_TOPICS, SceneView
+from app.apps.rpg.rules.undertakings.card import in_hand
+from app.apps.rpg.session.turn.companion_orders import places_to_hold
 from app.apps.rpg.session.turn.corrections import order
 from app.apps.rpg.session.turn.intent_asked import standing
 from app.apps.rpg.session.turn.intent_corrections import Corrections, named as with_names
@@ -59,7 +61,6 @@ def _just_asked(document: Mapping[str, Any]) -> dict[str, str]:
 def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) -> ModelReading:
     """The intent call's reading of ``text`` in ``scene``, with the second act the line has, if it marked one; no
     reading without a model, or past its time."""
-    from app.apps.rpg.session.turn.companion_orders import places_to_hold
     from app.apps.rpg.session.turn.second_act import with_second
 
     answers: list[str] = []
@@ -77,8 +78,6 @@ def _prompt(document: Mapping[str, Any], simulation: Mapping[str, Any], scene: S
 
     held, template = _hero_rows(simulation), _PROMPT
     if any(entity.kind == "undertaking" for entity in scene.entities):
-        from app.apps.rpg.rules.undertakings.card import in_hand
-
         template = _PLANS_PROMPT
         held.update({"plans": plans} if (plans := in_hand(simulation)) else {})
     context = {"FAMILIES": {family: meaning for family, (meaning, _) in FAMILIES.items()},
@@ -113,7 +112,6 @@ def _read(document: Mapping[str, Any], scene: SceneView, text: str, answers: lis
     """The reading decided on; the model's answer itself is left in ``answers``, and the name of each correction made
     to it in ``fix``."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
-    from app.apps.rpg.session.turn.companion_orders import places_to_hold
 
     gateway = build_app_llm_gateway()
     if gateway is None:

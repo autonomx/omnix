@@ -9,7 +9,9 @@ from typing import Any
 
 from app.apps.rpg.foundation.state.settlements import LAND
 from app.apps.rpg.world.map_atlas import AtlasLore, MapAtlas
+from app.apps.rpg.world.map_drawn import housed_graph
 from app.apps.rpg.world.map_raised import found_row, with_raised
+from app.apps.rpg.world.map_world_integration import region_graph_from_topology
 
 
 def _first_road(row: Mapping[str, Any]) -> str:
@@ -39,9 +41,6 @@ def hidden_ground(atlas: MapAtlas, world_model: Mapping[str, Any], hidden: Mappi
                   lore: AtlasLore, document: Mapping[str, Any] | None = None) -> dict[str, dict[str, str]]:
     """Each hidden place's ``land``, as the maps will lay it. The open places have theirs already, from the atlas
     without these: a hidden venue makes no district of a region where no open one does."""
-    from app.apps.rpg.world.map_drawn import housed_graph
-    from app.apps.rpg.world.map_world_integration import region_graph_from_topology
-
     if not hidden:
         return {}
     added, roads = as_found(hidden)

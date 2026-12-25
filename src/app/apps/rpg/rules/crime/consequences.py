@@ -22,7 +22,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import law_book as LB
+from app.apps.rpg.foundation.state import access as _sections, law_book as LB
 from app.apps.rpg.foundation.state.changes import (
     ActCommitted,
     ActNoticed,
@@ -37,6 +37,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.foundation.state.reads import people_of
 from app.apps.rpg.foundation.state.world_view import world_view
 from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.people_memory import memory_id, memory_per_person, today
 
 STOLE = "stole"
 TRIED_TO_STEAL = "tried_to_steal"
@@ -86,8 +87,6 @@ def _what(simulation: Mapping[str, Any], act: ActCommitted) -> str:
 def crime_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChange], *, revision: int
                        ) -> tuple[list[StateChange], list[str]]:
     """The memories and regard of the turn's crimes, from the committed ``ActCommitted`` and ``ItemsReturned``."""
-    from app.apps.rpg.rules.people_memory import memory_id, memory_per_person, today
-
     people = people_of(simulation)
     keep = memory_per_person(simulation)
     day = today(simulation)
@@ -178,8 +177,6 @@ def crime_consequences(simulation: Mapping[str, Any], applied: Sequence[StateCha
 
 def pardon_of(simulation: Mapping[str, Any], quest_id: str) -> str:
     """The law a quest's completion pardons (its row's ``pardon``, section 11), or ""."""
-    from app.apps.rpg.foundation.state import access as _sections
-
     for row in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
         if _s(row.get("quest_id") or row.get("id")) == quest_id:
             law_id = _s(row.get("pardon"))

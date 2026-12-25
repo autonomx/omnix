@@ -9,12 +9,19 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections, bond, crafts_book as C
+from app.apps.rpg.foundation.state import access as _sections, bond, crafts_book as C, kinship
+from app.apps.rpg.foundation.state.changes import PurseChanged
 from app.apps.rpg.foundation.state.world_view import world_view
+from app.apps.rpg.rules import economy_figures as F, routines
 from app.apps.rpg.rules.aspirations import trades as P
+from app.apps.rpg.rules.aspirations.nature import aspiration_of
 from app.apps.rpg.rules.crafts import trades as T
+from app.apps.rpg.rules.crime.scene import awake_at
+from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.livelihood import Outcome
 from app.apps.rpg.foundation.state.bond import own_trust as trust_of, shown_trust
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.intrigue.gate import known_first
 
 LESSON_MINUTES = 120
 LESSON_WAGES = 2  # times the place's hourly wage, for each hour
@@ -33,10 +40,6 @@ def name(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 def here(simulation: Mapping[str, Any]) -> list[str]:
     """Who is with the hero and awake, those who know them before those who take them for somebody else."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime.scene import awake_at
-    from app.apps.rpg.rules.intrigue.gate import known_first
-
     minute = routines.clock(simulation) % routines.MINUTES_PER_DAY
     return [npc_id for npc_id in known_first(simulation, sorted(routines.present_now(simulation)[1]))
             if person(simulation, npc_id).get("dead") is not True and awake_at(simulation, npc_id, minute)]
@@ -71,8 +74,6 @@ def teaches_nobody(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 def will_teach(simulation: Mapping[str, Any], npc_id: str, trust: int | None = None) -> bool:
     """Whether somebody would teach the hero what they know (3.4); ``trust``: theirs in the hero, when not all of it."""
-    from app.apps.rpg.foundation.state import kinship
-    from app.apps.rpg.rules.aspirations.nature import aspiration_of
     from app.apps.rpg.rules.undertakings.bent import character_of
 
     trust = bond_of(simulation, npc_id) if trust is None else trust
@@ -124,8 +125,6 @@ def had_lesson_today(simulation: Mapping[str, Any]) -> bool:
 
 def price(simulation: Mapping[str, Any], npc_id: str) -> int:
     """What a lesson costs: twice the place's hourly wage for each of its hours; nothing from a friend."""
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules import economy_figures as F
     from app.apps.rpg.rules.economy.livelihood import hourly_k
 
     if is_friend(simulation, npc_id):
@@ -154,9 +153,7 @@ def teaches_something(simulation: Mapping[str, Any], npc_id: str, trade: str) ->
 
 def lesson(simulation: Mapping[str, Any], npc_id: str, trade: str) -> Outcome:
     """Two hours with somebody here who is able in a trade (3.4): their price, one lesson a day, two points."""
-    from app.apps.rpg.foundation.state.changes import PurseChanged
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     def no(line: str) -> Outcome:
         return Outcome(lines=[line], refused=True)

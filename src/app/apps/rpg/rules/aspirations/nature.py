@@ -13,11 +13,15 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, kinship as K
 from app.apps.rpg.foundation.state import aspirations_book as B
-from app.apps.rpg.rules.aspirations import trades as T
+from app.apps.rpg.rules.aspirations import trades as T, travel
 from app.apps.rpg.foundation.state.reads import seed_of as _seed
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.rules.economy import ventures
+from app.apps.rpg.rules.homes import moved_to
+from app.apps.rpg.rules.occupation import handed_from
+from app.apps.rpg.rules.undertakings.settled_life import settled_lives
 
 WANTS_IN = 40  # adults in a hundred who want something (Q-709)
 WEIGHTS = {"learn_trade": 40, "own_place": 25, "better_work": 20, "pass_it_on": 15}
@@ -45,9 +49,7 @@ def mark_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 
 
 def keeps_counter(simulation: Mapping[str, Any], npc_id: str) -> bool:
-    from app.apps.rpg.rules.economy import ventures
-    from app.apps.rpg.rules.homes import moved_to
-    from app.apps.rpg.rules.occupation import handed_from, trades_from
+    from app.apps.rpg.rules.occupation import trades_from
     from app.apps.rpg.foundation.state.settlements import settlement_of
 
     trade = trades_from(_world(simulation), npc_id)
@@ -89,7 +91,6 @@ def open_kinds(simulation: Mapping[str, Any], npc_id: str) -> list[str]:
 
 def excluded(simulation: Mapping[str, Any], npc_id: str, never: Collection[str] | None = None) -> bool:
     """Never anyone undertakings never picks (section 3; ``never``, when a pass has read them already), nor the dead."""
-    from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules.undertakings.people import never_picked
 
     if not K.alive(simulation, npc_id):
@@ -100,15 +101,11 @@ def excluded(simulation: Mapping[str, Any], npc_id: str, never: Collection[str] 
 def paused(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether what they want waits: they lead a settled life, or did until today (life-stories.md, Q-996). It starts
     no plan, is neither reached nor given up, and leads to nothing new; everyone who acts on a wish asks this."""
-    from app.apps.rpg.rules.undertakings.settled_life import settled_lives
-
     return "paused" in row_of(simulation, npc_id) or npc_id in settled_lives(simulation)
 
 
 def nature(simulation: Mapping[str, Any], npc_id: str) -> str:
     """What their nature wants, or '' (content): two draws that never change; which kinds are open is read now."""
-    from app.apps.rpg.foundation.state import kinship as K
-
     if roll(simulation, "wants", npc_id).randrange(100) >= WANTS_IN:
         return ""
     kinds = open_kinds(simulation, npc_id)
@@ -157,7 +154,6 @@ def _passed_on(simulation: Mapping[str, Any], npc_id: str, mine: Collection[str]
     """The trades somebody wants to pass on, and has room for a pupil in, to one who wants to learn no trade in
     particular: those of their own town, else of whoever is near enough to learn from (``travel.fits``)."""
     from app.apps.rpg.rules.aspirations import lessons as L
-    from app.apps.rpg.rules.aspirations import travel
     from app.apps.rpg.rules.undertakings.people import never_picked, residents
 
     if never is None:
@@ -203,8 +199,6 @@ def of_for(simulation: Mapping[str, Any], npc_id: str, wants: str, given: Mappin
             return {}
         return {"way": way, **{key: given[key] for key in ("trade", "from") if key in given}}
     if wants == "own_place":
-        from app.apps.rpg.rules.economy import ventures
-
         open_groups = [group for group, _ in ventures.trades(simulation, settlement)]
         if given.get("goods"):
             return {"goods": given["goods"]} if given["goods"] in open_groups else {}

@@ -18,9 +18,13 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import RoadWatched, StateChange, TroubleBegan, TroubleSettled
+from app.apps.rpg.foundation.state.undertakings_book import ROADS, TROUBLES_OPEN
+from app.apps.rpg.rules import undertaking_figures as F
 from app.apps.rpg.rules.economy.access import choked as is_choked
 from app.apps.rpg.foundation.state.causes_book import brought, ROAD
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.occupation import keepers_at
+from app.apps.rpg.rules.undertakings import choose as C, need, troubles as T
 
 OPEN_DAYS = 7  # how long trade must have been back
 AGAIN_DAYS = 60  # before the same keeper may be short because of it again
@@ -28,8 +32,6 @@ AGAIN_DAYS = 60  # before the same keeper may be short because of it again
 
 def _ends(simulation: Mapping[str, Any], trouble: Mapping[str, Any], day: int) -> list[StateChange]:
     """Today's look at a trouble the road brought."""
-    from app.apps.rpg.rules.undertakings import need
-
     trouble_id, since = _s(trouble.get("id")), trouble.get("road_open")
     choked = is_choked(simulation, _s(_d(trouble.get("cause")).get("place")))
     if choked is None:
@@ -47,8 +49,6 @@ def _ends(simulation: Mapping[str, Any], trouble: Mapping[str, Any], day: int) -
 
 def keepers(simulation: Mapping[str, Any]) -> dict[str, dict[str, str]]:
     """Each settlement's keepers, each with the first place they keep, by id."""
-    from app.apps.rpg.rules.occupation import keepers_at
-
     world = _d(_sections.world_model_of(simulation))
     places = {_s(_d(row).get("location_id")) for row in _d(world.get("providers")).values()} - {""}
     found: dict[str, dict[str, str]] = {}
@@ -62,9 +62,6 @@ def keepers(simulation: Mapping[str, Any]) -> dict[str, dict[str, str]]:
 def _begins(simulation: Mapping[str, Any], day: int, town: str, kept: Mapping[str, str], may: set[str]
             ) -> list[StateChange]:
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
-    from app.apps.rpg.foundation.state.undertakings_book import ROADS
-    from app.apps.rpg.rules import undertaking_figures as F
-    from app.apps.rpg.rules.undertakings import troubles as T
 
     rested = _d(T.section(simulation).get(ROADS))
     burdened = {_s(row.get("who")) for row in T.open_of(simulation)}
@@ -86,10 +83,6 @@ def day_of(simulation: Mapping[str, Any], day: int, *, may: set[str], over: froz
            ) -> list[StateChange]:
     """The road's part of the day's troubles: what it ends (``over`` are settled already today), then on the week's
     turn, who it leaves short. ``may`` are those an ordinary trouble may fall to."""
-    from app.apps.rpg.foundation.state.undertakings_book import TROUBLES_OPEN
-    from app.apps.rpg.rules.undertakings import choose as C
-    from app.apps.rpg.rules.undertakings import troubles as T
-
     out: list[StateChange] = []
     for row in T.open_of(simulation):
         if brought(row) and _s(row.get("id")) not in over:

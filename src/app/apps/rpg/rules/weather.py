@@ -15,18 +15,15 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
-from app.apps.rpg.foundation.core.wayside_spots import wayside_spot
+from app.apps.rpg.foundation.core.wayside_spots import route_id_of, route_of, wayside_spot
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.environment import timeline
 from app.apps.rpg.rules.environment.climates import (
-    CLIMATE_PROFILES,
-    CONTROLLED,
-    DEFAULT_CLIMATE_PROFILE_ID,
-    resolve_climate_profile,
+    CLIMATE_PROFILES, CONTROLLED, DEFAULT_CLIMATE_PROFILE_ID, read_climate_profile, resolve_climate_profile,
 )
 from app.apps.rpg.rules.environment.calendar import derive_calendar_state
 from app.apps.rpg.rules.environment.memory import derive_terrain_condition
@@ -34,6 +31,7 @@ from app.apps.rpg.rules.environment.signals import derive_environment_signals
 from app.apps.rpg.rules.environment.readings import light_level_at, temperature_at
 from app.apps.rpg.foundation.state.reads import places_of as _places
 from app.apps.rpg.foundation.state.place_condition import ruined
+from app.apps.rpg.rules.settings import settings
 
 DEFAULT_REGION_ID = "starting_region"
 
@@ -122,8 +120,6 @@ def region_of(simulation: Mapping[str, Any], place: str) -> str:
 def _spot_road(simulation: Mapping[str, Any], spot: Any) -> dict[str, Any]:
     """The world's route a spot is on: the one its id names (travel-modes.md, section 5), else the first between its
     places ({} when it names none)."""
-    from app.apps.rpg.foundation.core.wayside_spots import route_of
-
     return route_of(_l(_d(_sections.world_model_of(simulation)).get("routes")), spot)
 
 
@@ -261,8 +257,6 @@ def _forage(signal: int) -> str:
 def season_and_daylight(simulation: Mapping[str, Any], place: str = "", minute: int | None = None) -> tuple[str, str]:
     """The season and the daylight (day, dusk, night) at ``place`` and ``minute`` (the hero's, the clock's when not
     given), without the sky: what a creature's ``active_seasons`` and ``active_at`` ask (2.10)."""
-    from app.apps.rpg.rules.environment.climates import read_climate_profile
-
     minute = now(simulation) if minute is None else int(minute)
     climate = climate_of(simulation, region_of(simulation, place or hero_place(simulation)))
     calendar = derive_calendar_state(minute, _d(environment(simulation).get("calendar")))
@@ -383,8 +377,6 @@ class Under:
 
 def at(simulation: Mapping[str, Any], under: Under | None, minute: int) -> Weather:
     """The weather over ``under`` (the hero's place when ``None``) at ``minute``."""
-    from dataclasses import replace
-
     under = under or Under()
     reading = here(simulation, under.place, minute, region=under.region)
     return replace(reading, sheltered=True) if under.sheltered and not reading.sheltered else reading
@@ -433,8 +425,6 @@ class Effect:
 
 def scale(simulation: Mapping[str, Any]) -> str:
     """Settings → Weather: off, mild, normal or harsh (a campaign without it reads Off)."""
-    from app.apps.rpg.rules.settings import settings
-
     return settings(simulation).get("weather", "off")
 
 
@@ -531,7 +521,6 @@ def road_out(simulation: Mapping[str, Any], route: Mapping[str, Any], destinatio
              protects: frozenset[str] = frozenset()) -> tuple[Weather, Effect]:
     """A road set out on toward ``destination`` at ``minute`` (2.3, Q-296): its sky (its own region's, else its
     destination's), and the going that lengthens it. Travel and the play screen's hover both read it here."""
-    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
     from app.apps.rpg.rules.places.standing import eased_roads
 
     reading = at(simulation, Under(place=destination, region=road_region(simulation, route, destination)), minute)
@@ -610,7 +599,6 @@ def protects_of(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> froze
 def protection(simulation: Mapping[str, Any]) -> frozenset[str]:
     """The kinds the hero has (2.3): ``wet`` and ``cold`` from worn pieces; ``footing`` and ``shelter`` from what is
     carried (the game has no feet slot, and a tent is pitched from the pack). Two of a kind don't stack."""
-    from app.apps.rpg.foundation.safe_values import safe_list as _l
     from app.apps.rpg.rules.interactions.equipment_runtime import worn_pieces
 
     player = _d(_sections.player_state_of(simulation))

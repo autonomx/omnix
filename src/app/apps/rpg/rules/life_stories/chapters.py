@@ -17,11 +17,15 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state import life_stories_book as B
+from app.apps.rpg.rules.aspirations.nature import aspiration_of
 from app.apps.rpg.rules.life_stories import bearing as M
 from app.apps.rpg.rules.life_stories import events as E
 from app.apps.rpg.rules.life_stories import opening, picture, ties, who
 from app.apps.rpg.rules.life_stories.learning import CARD
 from app.apps.rpg.rules.life_stories.picture import whom
+from app.apps.rpg.rules.social.telling import OVER, roads as telling_roads
+from app.apps.rpg.rules.undertakings import troubles as T
+from app.apps.rpg.rules.undertakings.need import still_needed
 
 FIRST, NEWS, CLOSING = "first", "news", "closing"
 KEPT_BACK = ("ids", "promised", "because", "why", "known_who", "named", "needs", "fact", "clear", "left",
@@ -55,9 +59,7 @@ def waits(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 def open_things(story: Mapping[str, Any], simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """What it is about, while that is open, whether the hero knows it or not: ``{"what", "id", "known", …}``."""
-    from app.apps.rpg.rules.aspirations.nature import aspiration_of
-    from app.apps.rpg.rules.undertakings import troubles as T
-    from app.apps.rpg.rules.undertakings.need import known, still_needed
+    from app.apps.rpg.rules.undertakings.need import known
 
     npc, concern = _s(story.get("npc_id")), _d(story.get("concern"))
     if not K.alive(simulation, npc):
@@ -85,7 +87,6 @@ def _turns_on(story: Mapping[str, Any], simulation: Mapping[str, Any], told: Seq
     """What the chapter may turn on, of what the hero knows: that they are held, if this chapter tells it, and what the
     story is about. That the road is behind it is there only where somebody has told the hero of it."""
     from app.apps.rpg.rules.life_stories.learning import said_of
-    from app.apps.rpg.rules.social.telling import OVER, roads as telling_roads
 
     found = [one for one in open_things(story, simulation) if one["known"]]
     roads = telling_roads(simulation)
@@ -139,7 +140,6 @@ def told_of(event: Mapping[str, Any]) -> dict[str, Any]:
 
 def _about(story: Mapping[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
     """What the story is about as far as the hero knows: what it has passed on to only once they have heard of that."""
-    from app.apps.rpg.rules.aspirations.nature import aspiration_of
     from app.apps.rpg.rules.undertakings.need import known
 
     concern, npc = _d(story.get("concern")), _s(story.get("npc_id"))

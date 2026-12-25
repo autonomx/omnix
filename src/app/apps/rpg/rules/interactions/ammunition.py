@@ -18,8 +18,10 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import ItemRemoved
+from app.apps.rpg.rules.action_points import PRICE_LEAST, PRICE_MOST
 from app.apps.rpg.rules.interactions import gear, gear_items
 from app.apps.rpg.foundation.state.reads import world_held_by as _world
+from app.apps.rpg.rules.pricing import median_meal
 
 KIND = "ammunition"
 NONE = "none"  # what a weapon's definition says when it needs nothing
@@ -171,8 +173,6 @@ def reload_of(holder: Mapping[str, Any], item: Mapping[str, Any]) -> Any:
 
 def loading_problems(row: Mapping[str, Any]) -> list[str]:
     """Which of ``holds`` and ``reload`` a weapon's definition writes out of their bounds."""
-    from app.apps.rpg.rules.action_points import PRICE_LEAST, PRICE_MOST
-
     bounds = {"holds": (0, HOLDS_MOST), "reload": (PRICE_LEAST, PRICE_MOST)}
     return [key for key, (low, high) in bounds.items() if row.get(key) is not None
             and not (isinstance(row[key], int) and not isinstance(row[key], bool) and low <= row[key] <= high)]
@@ -241,8 +241,6 @@ def used(holder: Mapping[str, Any], type_id: str, shots: int = 1) -> list[ItemRe
 # -- what they are worth ---------------------------------------------------------------------------------------------------
 def bundle_price(holder: Mapping[str, Any], kind: Ammunition) -> int:
     """A bundle's price in copper, before anything moves it: the world's own, else one of its meals."""
-    from app.apps.rpg.rules.pricing import median_meal
-
     return kind.price or median_meal(_world(holder))
 
 

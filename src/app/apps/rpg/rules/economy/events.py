@@ -25,10 +25,18 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.apps.rpg.foundation.core.seasons import calendar_figures
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import EconomicEventStarted
 from app.apps.rpg.foundation.state.coin_book import EVENTS
-from app.apps.rpg.rules import economy_figures as F
+from app.apps.rpg.foundation.state.proposals import Folded
+from app.apps.rpg.rules import economy_figures as F, pressures as _pressures
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.health import outbreaks as _outbreaks
+from app.apps.rpg.rules.nature import proposed as _nature
+from app.apps.rpg.rules.places.causes import may_burn
 
 SETTLEMENT, REGION, WORLD = "settlement", "region", "world"
 ALL = "*"  # an effect on every group
@@ -253,9 +261,6 @@ def fitting(pressure: Mapping[str, Any]) -> str:
 
 def pressures_of(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The world's pressures as they stand (the turn's start): their region, the event they call for and severity."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules import pressures as _pressures
-
     runtime = _pressures.causal_runtime(simulation)
     world_model = _d(_sections.world_model_of(simulation))
     out = []
@@ -280,8 +285,6 @@ def season_starts(model: Mapping[str, Any], day: int) -> str:
 
 def season_length(model: Mapping[str, Any]) -> int:
     """A season's days: the shortest of the world's seasons that has any (six equal parts of the year without)."""
-    from app.apps.rpg.foundation.core.seasons import calendar_figures
-
     return max(1, min((days for days in calendar_figures(model)["season_days"] if days), default=1))
 
 
@@ -341,9 +344,6 @@ def kept(events: Mapping[str, Any], day: int) -> dict[str, dict[str, Any]]:
 
 
 def place_name(simulation: Mapping[str, Any], scope: str, place: str) -> str:
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules.economy import market_trade
-
     world = _d(_sections.world_model_of(simulation))
     if scope == WORLD:
         return "the world"
@@ -361,12 +361,7 @@ def fold_event(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """An economic event the game master proposes (section 17, Q-236): its kind one of the list, its scope fitting and
     its place a settlement or region of the economy, nothing of its kind already there, and none of the game
     master's in the world this week; then it runs as code says."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.foundation.state.changes import EconomicEventStarted
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.health import outbreaks as _outbreaks
-    from app.apps.rpg.rules.nature import proposed as _nature
+    from app.apps.rpg.foundation.state.proposals import refused
     from app.apps.rpg.rules.settings import amount
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -407,7 +402,6 @@ def fold_event(document: Mapping[str, Any], payload: Mapping[str, Any]):
     key, row = record(kind_name, scope, "" if scope == WORLD else place, day + 1, "game_master")
     named = _s(payload.get("building_id"))
     if named and kind_name == "fire" and scope == SETTLEMENT:  # where it starts, if the hero knows of the building
-        from app.apps.rpg.rules.places.causes import may_burn
 
         if may_burn(simulation, place, named):
             row["building"] = named

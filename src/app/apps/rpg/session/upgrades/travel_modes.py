@@ -15,6 +15,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.wayside_spots import WAYSIDE_PREFIX, route_qualified, wayside_spot
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.session.upgrades.travel_rides import upgrade_rides
 
 
 def upgrade_travel_modes(document: dict[str, Any]) -> dict[str, Any]:
@@ -26,7 +27,6 @@ def upgrade_travel_modes(document: dict[str, Any]) -> dict[str, Any]:
     qualified = _qualify(document, routes)
     document.clear()
     document.update(qualified)
-    from app.apps.rpg.session.upgrades.travel_rides import upgrade_rides
 
     return upgrade_rides(document)
 

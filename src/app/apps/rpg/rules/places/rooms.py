@@ -13,6 +13,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import coin_book as _book, places_book as B
 from app.apps.rpg.foundation.state.changes import BuildingOpened, HoldingChanged, StateChange
 from app.apps.rpg.rules.economy import market_trade, works as W
+from app.apps.rpg.rules.economy.property import HELD, OWN, holding_at, usable, within
 from app.apps.rpg.rules.places import clearing, raising
 from app.apps.rpg.rules.places.dealings import (
     FIRST_SHARE,
@@ -84,8 +85,6 @@ def _holdings(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 
 def _in_use(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The hero's holdings that have rooms and can be used."""
-    from app.apps.rpg.rules.economy.property import HELD, OWN, usable
-
     return [row for _, row in sorted(_holdings(simulation).items())
             if row.get("rooms") and row.get("state") == HELD and row.get("tenure") == OWN and usable(simulation, row)]
 
@@ -93,8 +92,6 @@ def _in_use(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 # -- what a room is good for ------------------------------------------------------------------------------------------
 def stations_here(simulation: Mapping[str, Any], market: str) -> set[str]:
     """The crafting stations in the rooms of a building of the hero's they stand in."""
-    from app.apps.rpg.rules.economy.property import within
-
     return {name for row in _in_use(simulation) if _s(row.get("settlement")) == market and within(simulation, row)
             for name in rooms_of(row) if name in STATIONS}
 
@@ -143,8 +140,6 @@ def in_order(simulation: Mapping[str, Any]) -> list[tuple[str, dict[str, Any]]]:
 # -- having one built -------------------------------------------------------------------------------------------------
 def _refusal(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     """Why no room can be added to a holding's building now, "" when one can."""
-    from app.apps.rpg.rules.economy.property import HELD, OWN
-
     place = _s(row.get("place_id"))
     if row.get("state") != HELD or row.get("tenure") != OWN or not raising.is_heros(simulation, place):
         return "That is no building of yours."
@@ -225,8 +220,6 @@ def act(simulation: Mapping[str, Any], target_id: str, *, money: str = "") -> Ou
 def added(simulation: Mapping[str, Any], ended: Mapping[str, Mapping[str, Any]]
           ) -> tuple[list[StateChange], list[str]]:
     """The rooms finished today, on the holdings of their buildings."""
-    from app.apps.rpg.rules.economy.property import holding_at
-
     changes: list[StateChange] = []
     lines: list[str] = []
     for _, work in sorted(ended.items()):

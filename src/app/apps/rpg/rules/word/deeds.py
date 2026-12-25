@@ -16,33 +16,25 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
-    ActCommitted,
-    CaptiveFreed,
-    CombatAdvanced,
-    CombatEnded,
-    CompanionDied,
-    ContestResolved,
-    ItemRemoved,
-    Jailed,
-    MemoryNoted,
-    OfficeFilled,
-    PersonFinished,
-    QuestStatusChanged,
-    StateChange,
-    TradeChanged,
-    TreatmentGiven,
-    YieldedSettled,
+    ActCommitted, CaptiveFreed, CombatAdvanced, CombatEnded, CompanionDied, ContestResolved, CreedLeft,
+    ItemRemoved, Jailed, MemoryNoted, OfficeFilled, PersonFinished, QuestStatusChanged, StateChange,
+    TabooBroken, TradeChanged, TreatmentGiven, YieldedSettled,
 )
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.crime import law as L, record as CR
 from app.apps.rpg.rules.deeds import ROBBING, spared
+from app.apps.rpg.rules.dialogue.names import knows_hero_name
 from app.apps.rpg.rules.intrigue import fame as F
-from app.apps.rpg.rules.intrigue.seen_as import THE_HERO, Seen, seen_in
+from app.apps.rpg.rules.intrigue.seen_as import Seen, THE_HERO, fooled, seen_in
 from app.apps.rpg.rules.intrigue.state import look_now, words
 from app.apps.rpg.rules.noticing import UNNOTICED_KINDS, deciders
 from app.apps.rpg.rules.quest.layers import served
+from app.apps.rpg.rules.quest.progress import given_for_a_quest
 from app.apps.rpg.rules.word import records as R
-from app.apps.rpg.foundation.state import word_book as S
+from app.apps.rpg.foundation.state import access as _sections, law_book as LB, word_book as S
 from app.apps.rpg.rules.word import travel as T
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.word.world import crime_word, family_word, stall_word
 
 HERO = S.HERO
 DESCRIBED = "a stranger"  # the hero, where a telling doesn't name them (looks.md keeps no look for the hero)
@@ -52,7 +44,6 @@ NOT_OFFENCE_WORD = frozenset({"assault", "killing"})  # an attack and a killing 
 def presence(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """Who was present at the resolution's minute, awake by crime's own test, and when: captured in ``run.py`` from the
     document the resolution left, before the world's tick moves anyone (section 3)."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.notice import present
     from app.apps.rpg.rules.intrigue.hiding import concealed
 
@@ -66,8 +57,6 @@ def witnesses(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequ
     """``presence`` for the turn's deeds: as the resolution left it (``after``), but for a turn that carried the hero
     off, out of a fight that ended or to the cells. Its deeds were done where it began (``before``): whoever is where
     the hero wakes saw none of them."""
-    from app.apps.rpg.rules import routines
-
     carried = any(isinstance(change, (CombatEnded, Jailed))
                   or isinstance(change, CombatAdvanced) and _d(change.combat_state).get("active") is False
                   for change in changes)
@@ -95,9 +84,6 @@ def _subject_of(row: Mapping[str, Any]) -> str:
 def _named(simulation: Mapping[str, Any], witnesses: Sequence[str], settlement: str, day: int) -> bool:
     """A release names the hero (section 3) when a witness knew their name, the hero is known or famous at the
     release's settlement, or someone of that settlement has heard the name (the hero gave it there)."""
-    from app.apps.rpg.rules.dialogue.names import knows_hero_name
-    from app.apps.rpg.rules.intrigue.seen_as import fooled
-
     if any(knows_hero_name(simulation, npc) and not fooled(simulation, npc) for npc in witnesses):
         return True
     if settlement and R.hero_known_at(simulation, settlement, day):
@@ -119,7 +105,6 @@ class _Maker:
         self.place = _s(seen.get("place"))
         self.day = int(seen.get("day") or 0)
         self.minute = int(seen.get("minute") or 0)
-        from app.apps.rpg.rules import routines
 
         self.party = set(routines.companions(simulation)) | {HERO}
         self.present = [npc for npc in _l(seen.get("awake")) if _s(npc) not in self.party]
@@ -197,9 +182,6 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
           revision: int = 0) -> tuple[list[StateChange], list[str]]:
     """The turn's deeds as word (the consequence step before the talk), and family's events (``world.family_word``).
     ``seen``: who was present after the resolution (none on the away path, where only a lapsed promise is a deed)."""
-    from app.apps.rpg.rules.crime import record as CR
-    from app.apps.rpg.rules.quest.progress import given_for_a_quest
-
     if not changes:
         return [], []
     maker = _Maker(simulation, seen or {"place": "", "day": R.day_of(simulation), "minute": R.minute_of(simulation),
@@ -293,7 +275,6 @@ def deeds(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, seen
                            held=held if isinstance(held, dict) else None, incident=incident)
     if seen is not None:
         _belief_words(maker, changes)
-    from app.apps.rpg.rules.word.world import crime_word, family_word, stall_word
 
     # family's events as word in the same step (section 10), whoever saw them; a person's stall, and another person's
     # crime with no doer until they are charged (undertakings.md, sections 5 and 7)
@@ -313,7 +294,6 @@ def _belief_words(maker: _Maker, changes: Sequence[StateChange]) -> None:
     """Belief's words (belief-and-culture.md, sections 5.1 and 6.1): one ``profaned`` an act, beside the act's own
     word, carrying every violation's holder, seen by those people's memory noted it for; a ``renounced`` by those
     present. A ``profaned`` record's ``minute`` is what a confession's forgiveness point is read against."""
-    from app.apps.rpg.foundation.state.changes import CreedLeft, TabooBroken
     from app.apps.rpg.rules.people_memory import SAW_PROFANED
 
     for change in changes:
@@ -334,10 +314,6 @@ def _belief_words(maker: _Maker, changes: Sequence[StateChange]) -> None:
 def _held(simulation: Mapping[str, Any], act: ActCommitted) -> dict[str, Any] | str | None:
     """Crime's answer for an offence's word now: held while it can change, ``"struck"`` when no report is due, else
     None (released)."""
-    from app.apps.rpg.rules.crime import record as CR
-    from app.apps.rpg.rules.crime import law as L
-    from app.apps.rpg.foundation.state import law_book as LB
-
     stored = {**(LB.act(L.state(simulation), act.act_id) or act.model_dump()), "act_id": act.act_id}
     if CR.answer_open(simulation, stored):
         return {"act_id": act.act_id}
@@ -345,8 +321,6 @@ def _held(simulation: Mapping[str, Any], act: ActCommitted) -> dict[str, Any] | 
 
 
 def _quest(simulation: Mapping[str, Any], quest_id: str) -> dict[str, Any]:
-    from app.apps.rpg.foundation.state import access as _sections
-
     for row in _l(_d(_sections.quest_state_of(simulation)).get("quests")):
         if _s(_d(row).get("quest_id") or _d(row).get("id")) == quest_id:
             return _d(row)

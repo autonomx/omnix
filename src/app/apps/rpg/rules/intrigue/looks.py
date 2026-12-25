@@ -8,12 +8,18 @@ from typing import Any, Iterable, Mapping
 
 from app.apps.rpg.foundation.core.d20 import deterministic_roll
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import intrigue_book as B
+from app.apps.rpg.foundation.state import intrigue_book as B, word_book as word_state
 from app.apps.rpg.foundation.state.changes import GuiseLooked, StateChange, TakenFor
+from app.apps.rpg.foundation.state.kinship import HERO, grief_of
+from app.apps.rpg.rules.crime.law import law_at, law_of_guard, legal_status, world_of
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.seen_as import Seen, coat_known, knows_whom, seen_as
 from app.apps.rpg.foundation.state.bond import own_trust as trust_of
 from app.apps.rpg.foundation.state.party_book import member, relation
+from app.apps.rpg.rules.people_memory import memories_of, today
+from app.apps.rpg.rules.routines import hero_location, with_hero
+from app.apps.rpg.rules.word.records import day_of
+from app.apps.rpg.rules.word.reputation import level, recognizes
 
 CLOSELY, BY_NAME, BY_SIGHT, BY_DESCRIPTION, NOT_AT_ALL = "closely", "by_name", "by_sight", "by_description", "not_at_all"
 RECOGNISE = frozenset({CLOSELY, BY_NAME, BY_SIGHT})  # what seeing through gives them: they know it is the hero
@@ -47,12 +53,9 @@ class Looked:
 
 def acquaintance(simulation: Mapping[str, Any], npc_id: str) -> str:
     """How well ``npc_id`` knows the hero: the table's row."""
-    from app.apps.rpg.foundation.state.kinship import HERO
     from app.apps.rpg.foundation.state.kin import kin_of
     from app.apps.rpg.rules.party.members import bond
     from app.apps.rpg.rules.party.romance import stage_of
-    from app.apps.rpg.rules.people_memory import memories_of
-    from app.apps.rpg.rules.word.reputation import recognizes
 
     row = relation(simulation, npc_id)
     companion = bool(member(simulation, npc_id)) or any(_d(one).get("leaning") for one in _l(row.get("history")))
@@ -68,11 +71,7 @@ def acquaintance(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 def described(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether a wanted notice, or word of the hero, has come to where ``npc_id`` is."""
-    from app.apps.rpg.rules.crime.law import law_at, legal_status, world_of
-    from app.apps.rpg.rules.routines import hero_location
-    from app.apps.rpg.foundation.state import word_book as word_state
-    from app.apps.rpg.rules.word.records import day_of
-    from app.apps.rpg.rules.word.reputation import level, person_settlement
+    from app.apps.rpg.rules.word.reputation import person_settlement
 
     place = _s(_d(_d(world_of(simulation).get("npcs")).get(npc_id)).get("location_id")) or hero_location(simulation)
     if legal_status(simulation, law_at(simulation, place), known_at=place).warrant == "wanted":
@@ -84,7 +83,6 @@ def described(simulation: Mapping[str, Any], npc_id: str) -> bool:
 def _column(simulation: Mapping[str, Any], look: str, npc_id: str) -> str:
     """The table's column: how well the look holds, one worse beside a companion whom the looker knows closely."""
     from app.apps.rpg.foundation.state.kin import kin_of
-    from app.apps.rpg.rules.routines import with_hero
 
     if look == B.FACE:
         return NAME
@@ -118,16 +116,12 @@ def chance(simulation: Mapping[str, Any], npc_id: str, look: str) -> int:
 def quiet(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether somebody who knows keeps it to themself: trust of 25 or more, and not one of the two things nobody does
     (the hero killed kin of theirs; ``courting`` is asked where a partner sees it)."""
-    from app.apps.rpg.foundation.state.kinship import grief_of
-
     return trust_of(simulation, npc_id) >= QUIET_TRUST and not grief_of(simulation, npc_id).get("angry")
 
 
 def look(simulation: Mapping[str, Any], npc_id: str, *, name: str = "", at: str = "") -> Looked:
     """What ``npc_id`` makes of the hero as they go now; with ``name``, of that name given as the hero's own. A look
     already taken today, or one that lasts, is read. ``at`` is a look other than the one worn (one being put on)."""
-    from app.apps.rpg.rules.people_memory import today
-
     shown = at or S.look_now(simulation)
     if knows_whom(simulation, npc_id):
         return Looked(npc_id, B.KNOWS, quiet=True)
@@ -156,9 +150,6 @@ def look(simulation: Mapping[str, Any], npc_id: str, *, name: str = "", at: str 
 
 def _looks_at_the_face(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """A guard who is wary, and whose law looks for the hero where they are: they stop them, and see who it is."""
-    from app.apps.rpg.rules.crime.law import law_of_guard, legal_status, world_of
-    from app.apps.rpg.rules.routines import hero_location
-
     law_id = law_of_guard(world_of(simulation), npc_id)
     return bool(law_id) and legal_status(simulation, law_id, known_at=hero_location(simulation)).warrant == "wanted"
 
@@ -166,8 +157,6 @@ def _looks_at_the_face(simulation: Mapping[str, Any], npc_id: str) -> bool:
 def written(simulation: Mapping[str, Any], found: Looked, *, name: str = "", at: str = "", told: bool = False
             ) -> list[StateChange]:
     """The changes of a look taken now: what they made of it, and an older false belief gone with it."""
-    from app.apps.rpg.rules.people_memory import today
-
     shown = at or S.look_now(simulation)
     if shown == B.FACE and not name:
         return []
@@ -214,8 +203,6 @@ def _put_out(simulation: Mapping[str, Any], new: int, keep: Iterable[str]) -> li
 def believers(simulation: Mapping[str, Any], fooled: Iterable[str], *, name: str, first: Iterable[str] = ()
               ) -> list[StateChange]:
     """``taken`` rows for the people who believe ``name`` now: at most twenty, those spoken to first, then by id."""
-    from app.apps.rpg.rules.people_memory import today
-
     spoken = list(first)
     order = sorted(set(fooled), key=lambda npc: (npc not in spoken, npc))[:NEW_ROWS_MOST]
     if not order:

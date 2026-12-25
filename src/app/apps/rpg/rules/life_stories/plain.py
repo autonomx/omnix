@@ -16,10 +16,17 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.aspirations_book import WORDS
+from app.apps.rpg.rules.aspirations.nature import aspiration_of
+from app.apps.rpg.rules.aspirations.view import words
+from app.apps.rpg.rules.character.telling import step_words
+from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.life_stories import bearing as M
 from app.apps.rpg.rules.life_stories import chapters as C, opening, part
 from app.apps.rpg.foundation.state import causes_book as causes
 from app.apps.rpg.rules.life_stories import events as E
+from app.apps.rpg.rules.undertakings.card import ENDED, WHY_ENDED
+from app.apps.rpg.rules.undertakings.finding import WHAT
+from app.apps.rpg.rules.undertakings.troubles import troubles
 from app.apps.rpg.rules.wording import sentence as said
 
 SOMEONE = "someone"
@@ -130,8 +137,6 @@ def place(simulation: Mapping[str, Any], place_id: Any) -> str:
 
 
 def coins_of(simulation: Mapping[str, Any], total: Any) -> str:
-    from app.apps.rpg.rules.economy.trade import coins
-
     return coins(int(total or 0), simulation)
 
 
@@ -144,17 +149,12 @@ def _pair(simulation: Mapping[str, Any], kind: Any, one: Any, other: Any, npc_id
 
 
 def _wish(simulation: Mapping[str, Any], wants: Any, of: Any) -> str:
-    from app.apps.rpg.rules.aspirations.view import words
-
     return words(simulation, {"wants": wants, "of": _d(of)}) if wants else ""
 
 
 # -- what happened -----------------------------------------------------------------------------------------------------
 
 def _plan(simulation: Mapping[str, Any], event: Mapping[str, Any]) -> list[str]:
-    from app.apps.rpg.rules.undertakings.card import ENDED, WHY_ENDED
-    from app.apps.rpg.rules.undertakings.finding import WHAT
-
     who, how, end = _l(event.get("who")), _s(event.get("how")), _d(event.get("end"))
     name, what = named(simulation, who[0] if who else ""), {**WHAT, **DOING}.get(_s(event.get("what")), "")
     out = [said(f"{name} had set about {what}." if what else
@@ -229,8 +229,6 @@ def _wished(simulation: Mapping[str, Any], event: Mapping[str, Any], name: str) 
 
 
 def trouble_kind(simulation: Mapping[str, Any], trouble_id: Any) -> str:
-    from app.apps.rpg.rules.undertakings.troubles import troubles
-
     return _s(_d(troubles(simulation).get(_s(trouble_id))).get("kind"))
 
 
@@ -240,8 +238,6 @@ def _death(simulation: Mapping[str, Any], event: Mapping[str, Any], name: str, n
 
 
 def _character(event: Mapping[str, Any], name: str) -> list[str]:
-    from app.apps.rpg.rules.character.telling import step_words
-
     words = step_words(_s(event.get("how")), event.get("was"), event.get("now"))
     return [said(f"{name} is {words} now.") if words else said(f"{name} has changed.")]
 
@@ -289,8 +285,6 @@ def told_lines(simulation: Mapping[str, Any], event: Mapping[str, Any], npc_id: 
 
 def wish_words(simulation: Mapping[str, Any], one: Mapping[str, Any], npc_id: str) -> str:
     """What they want, in words that go after "wants"."""
-    from app.apps.rpg.rules.aspirations.nature import aspiration_of
-
     return _wish(simulation, one.get("wants"), one.get("of") or aspiration_of(simulation, npc_id).get("of"))
 
 

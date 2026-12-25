@@ -17,6 +17,12 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 
 from .world_forge_spatial_routes import signature_way
+from app.apps.rpg.genesis.worlds.published_finds import without_hidden
+from app.apps.rpg.genesis.worlds.published_world_setup import published_locations, published_routes
+from app.apps.rpg.rules.eras import era_of
+from app.apps.rpg.rules.lines import BANDS, band_for, out_of_band, routes_of
+from app.apps.rpg.rules.rides import KITS
+from app.apps.rpg.rules.ways import WALKABLE
 
 JOINED = "route:joined:"  # a road made at a campaign's start to a place left unreached: never the world's own
 DEPARTS = {"forward": 8 * 60, "back": 13 * 60}
@@ -24,8 +30,6 @@ ROLE_BY_WAY = {"water": ("boat", "ship"), "rail": ("rail",), "air": ("air",), "r
 
 
 def _middle(band: Any, way: str) -> int:
-    from app.apps.rpg.rules.lines import band_for
-
     low, high = band_for(band, way)
     return (int(low) + int(high)) // 2
 
@@ -43,8 +47,6 @@ def _name(locations: list[dict[str, Any]], place: str) -> str:
 
 
 def _line(route: Mapping[str, Any], role: str, locations: list[dict[str, Any]]) -> dict[str, Any]:
-    from app.apps.rpg.rules.lines import BANDS
-
     band = BANDS[role]
     way = _s(_l(route.get("ways"))[0]) if _l(route.get("ways")) else "road"
     route_id, origin, target = _s(route.get("id")), _s(route.get("from")), _s(route.get("to"))
@@ -67,13 +69,6 @@ def forged_travel(canon: Mapping[str, Any], topology: Mapping[str, Any], world: 
     """The canon and topology with the world's travel written in: routes with their ways and permits, lines where
     no one can walk or the signature names public transit, and the era. A world whose places name no way or access
     is returned as it was."""
-    from app.apps.rpg.genesis.worlds.published_finds import without_hidden
-    from app.apps.rpg.genesis.worlds.published_world_setup import published_locations, published_routes
-    from app.apps.rpg.rules.eras import era_of
-    from app.apps.rpg.rules.lines import BANDS, out_of_band, routes_of
-    from app.apps.rpg.rules.rides import KITS
-    from app.apps.rpg.rules.ways import WALKABLE
-
     locations = without_hidden(published_locations(canon, dict(topology), ()))
     base = [dict(route) for route in published_routes(SimpleNamespace(topology=topology), canon, locations)
             if not _s(route.get("id")).startswith(JOINED)]

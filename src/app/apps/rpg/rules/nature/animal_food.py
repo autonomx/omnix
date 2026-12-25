@@ -11,6 +11,12 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import ItemRemoved, StateChange
+from app.apps.rpg.rules import ecology, survival
+from app.apps.rpg.rules.creature_kinds import kind_of, levels_of
+from app.apps.rpg.rules.nature import burnt, land, ranges
+from app.apps.rpg.rules.nature.course import events_of, taken_at
+from app.apps.rpg.rules.survival import edible, world_item
+from app.apps.rpg.rules.wording import listed
 
 BOTH, MEAT, PLANTS = "both", "meat", "plants"
 DIETS = (MEAT, PLANTS, BOTH)
@@ -47,8 +53,6 @@ class Whole:
 def in_pack(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> list[Whole]:
     """Every whole item of the pack this kind of animal eats, of what the hero could eat on a journey, the plainest
     first: never a quest's, never spoiled."""
-    from app.apps.rpg.rules.survival import edible, world_item
-
     found = []
     for item, fed in edible(simulation, "hunger"):
         food_of = _s(item.get("food_of") or world_item(simulation, item).get("food_of")) or BOTH
@@ -88,8 +92,6 @@ def used(taken: Sequence[Whole]) -> list[StateChange]:
 
 def named(taken: Sequence[Whole]) -> str:
     """What was eaten, by name: "the Trail Ration", "2 of the Dried Fish and the Apple"."""
-    from app.apps.rpg.rules.wording import listed
-
     return listed([f"{amount} of the {name}" if amount > 1 else f"the {name}" for name, amount in _amounts(taken)])
 
 
@@ -110,10 +112,6 @@ def finds_its_own(simulation: Mapping[str, Any], animal: Mapping[str, Any], defi
     """Whether the land about ``place`` fed it for a day (Q-1064): outdoors and out of any settlement, on ground neither
     burnt lately nor taken by an event. A plant eater wants ground that can be foraged, a meat eater a creature it
     could take. On the road the day was spent outdoors, whatever place it led to."""
-    from app.apps.rpg.rules import survival
-    from app.apps.rpg.rules.nature import burnt, land
-    from app.apps.rpg.rules.nature.course import events_of, taken_at
-
     if not on_road and (land.settlement(simulation, place) or not land.under_sky(simulation, place)):
         return False
     if burnt.growth(simulation, place, minute) == "poorer" or any(
@@ -127,10 +125,6 @@ def finds_its_own(simulation: Mapping[str, Any], animal: Mapping[str, Any], defi
 
 def _prey(simulation: Mapping[str, Any], animal: Mapping[str, Any], definition: Mapping[str, Any], place: str, *,
           on_road: bool) -> bool:
-    from app.apps.rpg.rules import ecology
-    from app.apps.rpg.rules.creature_kinds import kind_of, levels_of
-    from app.apps.rpg.rules.nature import land, ranges
-
     region = land.region_of(simulation, place)
     return any(kind_of(row) in {"beast", "vermin"} and key != _s(animal.get("creature")) and not ecology.is_unique(row)
                and levels_of(row)[0] <= int(animal.get("level") or 1)

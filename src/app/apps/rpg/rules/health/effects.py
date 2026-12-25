@@ -16,6 +16,7 @@ from app.apps.rpg.rules.health.course import GRAVE, RECOVERING, SICK, boundaries
 from app.apps.rpg.rules.health.injuries import INJURIES, WALKS_AT, broken_leg, held, next_mending
 from app.apps.rpg.rules.illness_kits import KITS
 from app.apps.rpg.foundation.state.party_book import member
+from app.apps.rpg.rules.rolls import term
 
 HERO = "player"
 ABED_WALKS_AT = 200
@@ -101,8 +102,6 @@ def cuts(rows: Iterable[Any], start: int, end: int) -> list[int]:
 
 def roll_terms(rows: Iterable[Any], kind: str, now: int) -> list[dict[str, Any]]:
     """What a body's illnesses and injuries take from a roll of ``kind`` (``attack``, or a check's kind)."""
-    from app.apps.rpg.rules.rolls import term
-
     found = []
     for row in rows or ():
         row = _d(row)

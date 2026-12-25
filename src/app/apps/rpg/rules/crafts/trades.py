@@ -17,7 +17,10 @@ from typing import Any, NamedTuple
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import crafts_book as C
-from app.apps.rpg.rules.interactions import gear
+from app.apps.rpg.foundation.state.changes import HandsUsed, TradeChanged
+from app.apps.rpg.rules import economy_figures as F
+from app.apps.rpg.rules.interactions import ammunition, gear, gear_items
+from app.apps.rpg.rules.interactions.gear_items import definition
 
 SMITHING, CARPENTRY, WEAVING, FINE_WORK = "smithing", "carpentry", "weaving", "fine_work"
 HEALING, COOKING, MASONRY = "healing", "cooking", "masonry"
@@ -104,9 +107,6 @@ def trade_of_kind(kind: str) -> str:
 
 def trade_of(simulation: Mapping[str, Any], definition_id: str, row: Mapping[str, Any] | None = None) -> str:
     """The trade that makes a definition; "" for what nobody makes."""
-    from app.apps.rpg.rules.interactions import ammunition
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     row = _d(row if row is not None else definition(simulation, definition_id))
     made = _d(row.get("gear"))
     if _s(made.get("kind")) == ammunition.KIND:
@@ -118,8 +118,6 @@ def trade_of(simulation: Mapping[str, Any], definition_id: str, row: Mapping[str
 
 def fired_by(simulation: Mapping[str, Any], type_id: str) -> set[str]:
     """The kinds of the world's weapons that fire a type of shots."""
-    from app.apps.rpg.rules.interactions import ammunition, gear_items
-
     world = _d(_sections.world_model_of(simulation))
     rows = [*map(_d, _l(world.get("items"))), *map(_d, _d(world.get("item_definitions")).values())]
     ids = sorted({_s(row.get("id")) for row in rows if _s(_d(row.get("gear")).get("kind")) in ammunition.SHOOTING})
@@ -147,7 +145,6 @@ def today(simulation: Mapping[str, Any]) -> int:
 
 def minutes_left(simulation: Mapping[str, Any]) -> int:
     """What is left of the day's ten hours of work, for hire or for oneself (3.5)."""
-    from app.apps.rpg.rules import economy_figures as F
     from app.apps.rpg.rules.economy.livelihood import worked_today
 
     hours = _d(part(simulation).get(C.HOURS))
@@ -178,8 +175,6 @@ def too_long(simulation: Mapping[str, Any], minutes: int) -> str:
 
 def spent(simulation: Mapping[str, Any], minutes: int) -> Any:
     """The hours a try takes, counted whole on the day it is begun."""
-    from app.apps.rpg.foundation.state.changes import HandsUsed
-
     return HandsUsed(day=today(simulation), minutes=max(1, minutes))
 
 
@@ -219,8 +214,6 @@ def practised(simulation: Mapping[str, Any], trade: str, points: int, *, repeat:
               master_met: str = "", masterpiece: str = "", teacher: str = "") -> Progress:
     """The trade after ``points`` of practice, within the day's limit, and what it brought: a trade begun, a level, the
     last of a trade learned alone. No change where nothing was gained and the trade had begun."""
-    from app.apps.rpg.foundation.state.changes import TradeChanged
-
     row = held(simulation).get(trade)
     if row is None and not free(simulation, trade):
         return Progress(None, 0, [])

@@ -19,6 +19,12 @@ from app.apps.rpg.foundation.core.seasons import DEFAULT_DAYS_PER_WEEK, DEFAULT_
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 
 from .world_forge_leisure import contest_word
+from app.apps.rpg.genesis.worlds.lore_sections import lore_location_rows, lore_rows
+from app.apps.rpg.genesis.worlds.published_finds import without_hidden
+from app.apps.rpg.rules.belief import world as W
+from app.apps.rpg.rules.belief.world import checked
+from app.apps.rpg.rules.check_kinds import CHECK_KINDS
+from app.apps.rpg.rules.dialogue.profiles import LEANINGS, STANCES
 
 CHILD_HARM = "harms_a_child"
 _RULES = ("Invent the world's own faiths: never a real-world religion, its gods, scriptures, prophets or names, and no "
@@ -31,8 +37,6 @@ class ForgedBeliefRefused(ValueError):
 
 def culture_contract() -> dict[str, Any]:
     """What the culture architect may write on a culture: how its people live, in closed fields."""
-    from app.apps.rpg.rules.belief import world as W
-
     return {
         "field": "culture",
         "rules": _RULES,
@@ -50,10 +54,6 @@ def culture_contract() -> dict[str, Any]:
 
 def creed_contract() -> dict[str, Any]:
     """What the creeds architect may write on a faith, an ancestor cult, a philosophy or an ideology."""
-    from app.apps.rpg.rules.belief import world as W
-    from app.apps.rpg.rules.dialogue.profiles import LEANINGS, STANCES
-    from app.apps.rpg.rules.check_kinds import CHECK_KINDS
-
     return {
         "field": "creed",
         "rules": _RULES,
@@ -86,12 +86,8 @@ def _days(raw: Any, keys: tuple[str, ...]) -> list[dict[str, Any]]:
 
 
 def _creed(entity: Mapping[str, Any], block: Mapping[str, Any], places: set[str], ids: Mapping[str, str]) -> dict[str, Any]:
-    from app.apps.rpg.rules.belief import world as W
-
     row: dict[str, Any] = {"id": ids[_s(entity.get("id"))], "name": _s(entity.get("name")),
                            "description": _s(block.get("description")) or _s(entity.get("short_summary"))}
-    from app.apps.rpg.rules.dialogue.profiles import LEANINGS, STANCES
-    from app.apps.rpg.rules.check_kinds import CHECK_KINDS
 
     for key in ("followers_called", "secret"):
         if _s(block.get(key)):
@@ -126,8 +122,6 @@ def _creed(entity: Mapping[str, Any], block: Mapping[str, Any], places: set[str]
 
 
 def _culture(entity: Mapping[str, Any], block: Mapping[str, Any], ids: Mapping[str, str]) -> dict[str, Any]:
-    from app.apps.rpg.rules.belief import world as W
-
     row: dict[str, Any] = {"id": ids[_s(entity.get("id"))], "name": _s(entity.get("name")),
                            "description": _s(block.get("description")) or _s(entity.get("short_summary"))}
     for key, allowed in (("hospitality", W.HOSPITALITY), ("outsiders", W.OUTSIDERS), ("naming", W.NAMINGS)):
@@ -145,8 +139,6 @@ def _culture(entity: Mapping[str, Any], block: Mapping[str, Any], ids: Mapping[s
 
 def _settled_shares(held: Mapping[str, int]) -> dict[str, int]:
     """A place's creeds: the six largest (ties by id), scaled down to a thousand thousandths when past it."""
-    from app.apps.rpg.rules.belief import world as W
-
     kept = dict(sorted(held.items(), key=lambda pair: (-pair[1], pair[0]))[:W.MOST_CREEDS_A_PLACE])
     whole = sum(kept.values())
     if whole > W.SHARE_WHOLE:
@@ -196,10 +188,6 @@ def forged_belief(canon: Mapping[str, Any], topology: Mapping[str, Any] | None =
     """The canon with a ``belief`` block gathered from its cultures' ``culture`` and its faiths' ``creed`` blocks, kept
     to what the world holds and passing the import's checks; a canon with neither is returned as it was. Raises
     ``ForgedBeliefRefused`` for words harming a child."""
-    from app.apps.rpg.genesis.worlds.lore_sections import lore_location_rows, lore_rows
-    from app.apps.rpg.genesis.worlds.published_finds import without_hidden
-    from app.apps.rpg.rules.belief.world import checked
-
     entities = canon.get("entities")
     rows = [_d(row) for row in (entities.values() if isinstance(entities, Mapping) else entities or ())]
     creeds = sorted((row for row in rows if _d(row.get("creed")) and _s(row.get("id"))), key=lambda row: _s(row["id"]))

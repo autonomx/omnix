@@ -20,14 +20,23 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state import coin_book as _book
+from app.apps.rpg.foundation.state import access as _sections, coin_book as _book
+from app.apps.rpg.foundation.state.changes import PurseChanged, WorkDone
 from app.apps.rpg.rules import rolls
 from app.apps.rpg.rules import economy_figures as F
+from app.apps.rpg.rules.budgets import budget
+from app.apps.rpg.rules.crafts.trades import HOUR, minutes_left
+from app.apps.rpg.rules.dice import die
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.markets import MAKER
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.rules.economy.routes import neighbours
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.interactions.gear_items import hero_level
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.foundation.state.settlements import land_of
+from app.apps.rpg.rules.settings import check_shift
+from app.apps.rpg.rules.wording import listed
 
 # What a maker of a group is called, as a place to work.
 WORKPLACES = {"food": "growers", "drink": "brewers", "fuel": "fuel makers", "cloth": "weavers", "metal": "metalworkers",
@@ -56,9 +65,6 @@ def hourly_k(simulation: Mapping[str, Any], market: str) -> int:
 
 def within_band(simulation: Mapping[str, Any], wage_k: int) -> int:
     """An hour of a day's wage ``wage_k``, at most what the hero's level earns an hour."""
-    from app.apps.rpg.rules.budgets import budget
-    from app.apps.rpg.rules.interactions.gear_items import hero_level
-
     band = budget(simulation, hero_level(simulation)).quest_reward.copper.high * F.K // F.QUEST_HOURS
     return max(1, min(wage_k // F.WORK_DAY_HOURS, band))
 
@@ -122,9 +128,6 @@ def openings(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 def hands_wanted(simulation: Mapping[str, Any]) -> tuple[str, ...]:
     """Today's openings in words: who takes on hands, how long, at what wage; those with the same terms in one line."""
-    from app.apps.rpg.rules.wording import listed
-    from app.apps.rpg.rules.economy.trade import coins
-
     terms: dict[tuple[int, int], list[str]] = {}
     for row in sorted(openings(simulation), key=lambda row: (-row["hours"], row["employer"])):
         terms.setdefault((row["hours"], row["hourly_k"]), []).append(row["name"])
@@ -145,8 +148,6 @@ def told(simulation: Mapping[str, Any]) -> list[str]:
 
 def hours_left_today(simulation: Mapping[str, Any]) -> int:
     """The whole hours of work left in the hero's day: what a trade took of it counts too (professions.md, 3.5)."""
-    from app.apps.rpg.rules.crafts.trades import HOUR, minutes_left
-
     return minutes_left(simulation) // HOUR
 
 
@@ -160,8 +161,6 @@ def went(simulation: Mapping[str, Any], employer: str, turn_key: str, *skill: Ma
     """How a stretch of work for ``employer`` goes: its rate in thousandths, the roll in words and as its die. ``skill``:
     what else helps the hero's hands there, as a term of the roll."""
     from app.apps.rpg.rules.checks import DIFFICULTIES
-    from app.apps.rpg.rules.dice import die
-    from app.apps.rpg.rules.settings import check_shift
 
     target = DIFFICULTIES["moderate"] + check_shift(simulation)
     natural = rolls.d20(f"work.{employer}|{turn_key}").natural
@@ -178,9 +177,6 @@ def went(simulation: Mapping[str, Any], employer: str, turn_key: str, *skill: Ma
 def work(simulation: Mapping[str, Any], hours: int | None, *, turn_key: str, workplace: str = "") -> Outcome:
     """A stretch of paid work at the opening here with the most hours left (equal ones by employer id), or with the
     ``workplace`` the hero names (``workplace_said``)."""
-    from app.apps.rpg.foundation.state.changes import PurseChanged, WorkDone
-    from app.apps.rpg.rules.economy.trade import coins
-
     if not market_trade.market_here(simulation):
         return Outcome(lines=[NO_WORK_HERE], refused=True)
     left_today = hours_left_today(simulation)
@@ -222,8 +218,6 @@ def bounty_payer(simulation: Mapping[str, Any], giver: str, amount: int) -> tupl
     village keeps no tax: its market town's council pays for the creatures on its roads), else, for a settlement that
     levies no tax and so is never broke, the world's. ("", True) where the campaign keeps no
     economy or the giver is in no settlement: the reward is the world's, as before."""
-    from app.apps.rpg.foundation.state import access as _sections
-
     if not market_trade.active(simulation):
         return "", True
     world = _d(_sections.world_model_of(simulation))
@@ -235,8 +229,6 @@ def bounty_payer(simulation: Mapping[str, Any], giver: str, amount: int) -> tupl
 def payer_for_place(simulation: Mapping[str, Any], location: str, amount: int) -> tuple[str, bool]:
     """``bounty_payer``'s rule for a place rather than a giver (crime-and-law.md, 0c): who pays or keeps ``amount``
     for something at ``location``, and whether it holds it."""
-    from app.apps.rpg.foundation.state import access as _sections
-
     if not market_trade.active(simulation):
         return "", True
     world = _d(_sections.world_model_of(simulation))
@@ -247,7 +239,6 @@ def payer_for_place(simulation: Mapping[str, Any], location: str, amount: int) -
         return "", True
     if _book.cash_of(book, treasury) >= amount:
         return treasury, True
-    from app.apps.rpg.rules.economy.routes import neighbours
 
     model = market_trade.model_of(simulation)
     places = _d(model.get("settlements"))

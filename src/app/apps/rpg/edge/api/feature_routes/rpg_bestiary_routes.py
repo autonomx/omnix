@@ -15,6 +15,11 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict
 
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import access as sections
+from app.apps.rpg.foundation.state.sections import MetaSection
+from app.apps.rpg.genesis.worlds.creature_portrait_authoring import portrait_status, stored_look, wants_portrait
+
 _LOGGER = logging.getLogger(__name__)
 _ROUTE_SENTINEL = "_omnix_rpg_bestiary_routes_registered"
 
@@ -40,16 +45,7 @@ class RpgBestiaryPortraitsResponse(BaseModel):
 def bestiary_portraits(session: Mapping[str, Any], *, request: bool = True) -> dict[str, dict[str, Any]]:
     """The designed looks of the designed creatures the hero has met, by definition id; with ``request``, a design is
     claimed for each that has none and may have one. A design stored as shapes before Q-286 is none."""
-    from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-    from app.apps.rpg.foundation.state import access as sections
-    from app.apps.rpg.foundation.state.sections import MetaSection
-    from app.apps.rpg.genesis.worlds.creature_portrait_authoring import (
-        campaign_portraits,
-        portrait_status,
-        request_portrait,
-        stored_look,
-        wants_portrait,
-    )
+    from app.apps.rpg.genesis.worlds.creature_portrait_authoring import campaign_portraits, request_portrait
     from app.apps.rpg.genesis.worlds.map_atlas_source import campaign_map_inputs
 
     simulation = _d(sections.simulation_state_of(session))

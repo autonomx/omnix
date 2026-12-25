@@ -11,14 +11,17 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.crime import cells
+from app.apps.rpg.rules.crime.cells_ways import BROUGHT, brought
+from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.intrigue import captives
 from app.apps.rpg.foundation.state.party_book import member
+from app.apps.rpg.rules.intrigue.freeing import name_of, place_name
+from app.apps.rpg.rules.quest.progress import hero_ways
 
 
 def _asked_for(simulation: Mapping[str, Any]) -> set[str]:
     """Whom an active quest of the hero's asks to be freed: its own text says by what day."""
-    from app.apps.rpg.rules.quest.progress import hero_ways
-
     found: set[str] = set()
     for quest in map(_d, _l(_d(_sections.quest_state_of(simulation)).get("quests"))):
         steps = [_d(step) for step in _l(quest.get("steps"))]
@@ -32,9 +35,6 @@ def _asked_for(simulation: Mapping[str, Any]) -> set[str]:
 def captives_card(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """Those held whom the hero knows to be: ``name``, ``by``, and the ``price``, ``where`` and ``until`` as far as they
     know them; ``companion`` marks one of the party, whose own card says it."""
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.intrigue.freeing import name_of, place_name
-
     out: list[dict[str, Any]] = []
     asked = None
     for npc_id, row in sorted(captives.rows(simulation).items()):
@@ -66,10 +66,6 @@ def captives_card(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 def help_card(simulation: Mapping[str, Any]) -> dict[str, str]:
     """Who came by the cells and what they brought, while the hero is held; {} otherwise."""
-    from app.apps.rpg.rules.crime import cells
-    from app.apps.rpg.rules.crime.cells_ways import BROUGHT, brought
-    from app.apps.rpg.rules.intrigue.freeing import name_of
-
     row = brought(simulation)
     if not row or not cells.held(simulation):
         return {}

@@ -25,10 +25,18 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import PurseChanged, StateChange, UndertakingLearned, UndertakingSettled
-from app.apps.rpg.foundation.state import causes_book as causes
-from app.apps.rpg.rules import undertaking_figures as F
+from app.apps.rpg.foundation.state import access as _sections, causes_book as causes, coin_book as _book
+from app.apps.rpg.rules import routines, undertaking_figures as F
+from app.apps.rpg.rules.crime.others import stopped_by_hero
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.intrigue.quests import takes_for_another
+from app.apps.rpg.rules.undertakings.accomplice import offence
+from app.apps.rpg.rules.undertakings.card import WHY_ENDED
+from app.apps.rpg.rules.undertakings.finding import known, known_facts, lawless, when_words
 from app.apps.rpg.rules.undertakings.moves import Moved, _At, _name, _no, _place
-from app.apps.rpg.foundation.state.undertakings_book import live
+from app.apps.rpg.foundation.state.undertakings_book import ENDED, live
+from app.apps.rpg.rules.undertakings.troubles import grudge
 
 DAY = 1440
 MOVES = ("be_there", "act", "stop", "take_share", "take_bag")
@@ -58,8 +66,6 @@ def role(row: Mapping[str, Any]) -> str:
 def believed(simulation: Mapping[str, Any], undertaking_id: str) -> tuple[str, int | None]:
     """Where and when the hero believes it is: each fact's latest value, as the hero would tell it (the last told
     of two that disagree, as a false day told by one of them is)."""
-    from app.apps.rpg.rules.undertakings.finding import known_facts
-
     where, when = "", None
     for row in known_facts(simulation, undertaking_id):
         if _s(row.get("fact")) == "where":
@@ -82,10 +88,6 @@ def expected_at(simulation: Mapping[str, Any], now: int) -> int | None:
 
     Belief alone decides it: a plan that has ended without the hero there (its real night passed while they waited
     for a false one) still holds them to the day they were told; only one they saw done or ended is over for them."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.foundation.state.undertakings_book import ENDED
-    from app.apps.rpg.rules.undertakings.finding import known
-
     rows = {_s(_d(row).get("id")): _d(row) for row in _l(_d(_sections.undertakings_of(simulation)).get(ENDED))}
     rows.update(live(simulation))
     found = []
@@ -101,16 +103,12 @@ def expected_at(simulation: Mapping[str, Any], now: int) -> int | None:
 
 def _present(at: _At, place: str) -> list[str]:
     """Its people who are at ``place`` now."""
-    from app.apps.rpg.rules import routines
-
     where = routines.whereabouts(at.simulation, at.minute, since=at.minute)
     return [npc for npc in at.members if getattr(where.get(npc), "location_id", None) == place]
 
 
 def _on(at: _At) -> tuple[dict[str, Any], str]:
     """Its window and place while it is on and the hero is there; ({}, why not) otherwise."""
-    from app.apps.rpg.rules import routines
-
     window = _d(at.row.get("window"))
     if not window or at.row.get("end"):
         return {}, "There is nothing of it left to do."
@@ -130,9 +128,6 @@ DEEDS = {"burgle": "the break-in", "sabotage": "the spoiling of the goods", "rob
 def outcome_line(changes: list[StateChange], at: _At) -> str:
     """What came of it, as the hero who did it with them saw it: what was done, where, by whom, to whom, and what was
     taken. "It is done: 25 credits in the bag" was told as a deal closed and the coin as the hero's already."""
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.undertakings.card import WHY_ENDED
-
     simulation, place = at.simulation, _place(at, _s(_d(at.row.get("window")).get("at")))
     settled = next((change for change in changes if isinstance(change, UndertakingSettled)), None)
     if settled is None:
@@ -154,8 +149,6 @@ def outcome_line(changes: list[StateChange], at: _At) -> str:
 
 def be_there(at: _At) -> Moved:
     """Mean to be there on the day: where and when as the hero knows them. If they are, they lie in wait."""
-    from app.apps.rpg.rules.undertakings.finding import when_words
-
     if at.part == "taking_part":
         return _no("You are in it: they expect you there.")
     if against_hero(at.row):
@@ -190,11 +183,6 @@ def act(at: _At) -> Moved:
 
 def stop(at: _At) -> Moved:
     """Step out and stop them: nothing taken, the hero has seen who, and each of them holds it against the hero."""
-    from app.apps.rpg.rules.crime.others import stopped_by_hero
-    from app.apps.rpg.rules.intrigue.quests import takes_for_another
-    from app.apps.rpg.rules.undertakings.finding import lawless
-    from app.apps.rpg.rules.undertakings.troubles import grudge
-
     if not lawless(at.row) or against_hero(at.row):
         return _no("There is nothing in it to stop.")
     window = _d(at.row.get("window"))
@@ -229,9 +217,6 @@ def _there(at: _At) -> dict[str, Any]:
 
 
 def _pot(at: _At) -> tuple[str, int]:
-    from app.apps.rpg.foundation.state import coin_book as _book
-    from app.apps.rpg.rules.economy import market_trade
-
     pot = _s(at.row.get("pot"))
     book = market_trade.book_of(at.simulation)
     return pot, (_book.cash_of(book, pot) if pot and _book.part_of(book, pot) else 0)
@@ -254,7 +239,6 @@ def _taken(at: _At) -> Moved | None:
 def _crime(at: _At, deed: dict[str, Any]) -> list[StateChange]:
     """Sharing the haul is an offence of its own when telling the watch cleared the rest (accomplice.py)."""
     from app.apps.rpg.rules.crime.others import acts
-    from app.apps.rpg.rules.undertakings.accomplice import offence
 
     act_id = _s(_d(_d(at.row.get("end")).get("cause")).get("act"))
     return offence(at.simulation, at.row, act=acts(at.simulation).get(act_id) or {}, minute=at.minute,
@@ -263,8 +247,6 @@ def _crime(at: _At, deed: dict[str, Any]) -> list[StateChange]:
 
 def take_share(at: _At) -> Moved:
     """Their share, as agreed: what was taken split among those who were there, the hero counted."""
-    from app.apps.rpg.rules.economy.trade import coins
-
     refused = _taken(at)
     if refused is not None:
         return refused
@@ -281,9 +263,6 @@ def take_share(at: _At) -> Moved:
 
 def take_bag(at: _At) -> Moved:
     """All of it: a theft from them, and they know how much there was; each holds their part against the hero."""
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.undertakings.troubles import grudge
-
     refused = _taken(at)
     if refused is not None:
         return refused

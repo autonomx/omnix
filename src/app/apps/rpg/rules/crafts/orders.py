@@ -14,15 +14,29 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.core.determinism import deterministic_rng
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, kinship
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state import crafts_book as C
-from app.apps.rpg.rules.crafts import repute, trades as T
+from app.apps.rpg.foundation.state.changes import (
+    ContractSettled, ContractTaken, MarketGoodsMoved, MemoryNoted, OrderMarked, PurseChanged, QuestOffered,
+    QuestStatusChanged,
+)
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.crafts import knowing, materials as M, patterns as P, repute, trades as T
+from app.apps.rpg.rules.crafts.materials import item_id as id_of, pack
+from app.apps.rpg.rules.crime.wanted import dead
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.foundation.safe_values import whole as _i
 from app.apps.rpg.foundation.state.reads import quest_id_of as _id
 from app.apps.rpg.foundation.state.reads import person_name as _person
+from app.apps.rpg.rules.economy.offers import offered
+from app.apps.rpg.rules.economy.trade import coins, paid_to
+from app.apps.rpg.rules.economy.wares import providers_here
+from app.apps.rpg.rules.interactions import ammunition, gear
+from app.apps.rpg.rules.interactions.gear_items import definition, hero_level, instance_row, value_of
+from app.apps.rpg.rules.settings import memory_per_person
 
 SOURCE = "order"
 MARK = "!"  # between a piece's own id and the order it is for
@@ -63,9 +77,6 @@ def turn(simulation: Mapping[str, Any], *, offering: bool = True, revision: int 
 
 
 def _settled(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
-    from app.apps.rpg.foundation.state.changes import ContractSettled, OrderMarked, QuestStatusChanged
-    from app.apps.rpg.rules.crime.wanted import dead
-
     day, changes, lines = market_trade.today(simulation), [], []
     for quest in _quests(simulation):
         status, row = _s(quest.get("status")), _d(quest.get(SOURCE))
@@ -96,12 +107,6 @@ def _may_offer(simulation: Mapping[str, Any], market: str, day: int) -> bool:
 
 def _shops(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The shops here whose keeper is here in person: ``person``, ``holder`` (its account), ``cash``, ``sells``."""
-    from app.apps.rpg.foundation.state import kinship
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime.wanted import dead
-    from app.apps.rpg.rules.economy.offers import offered
-    from app.apps.rpg.rules.economy.trade import paid_to
-    from app.apps.rpg.rules.economy.wares import providers_here
     from app.apps.rpg.rules.occupation import handed
 
     world, book = _d(_sections.world_model_of(simulation)), market_trade.book_of(simulation)
@@ -126,17 +131,12 @@ def _shops(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def _kind(simulation: Mapping[str, Any], definition_id: str) -> str:
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     return _s(_d(definition(simulation, definition_id).get("gear")).get("kind"))
 
 
 def _wanted(simulation: Mapping[str, Any], shop: Mapping[str, Any], trade: str, seen: Any, market: str) -> list[str]:
     """What the shop could want of the trade: what it sells, or of a kind it sells, that the hero can make or could
     learn to make here, and that can be made of what is to be had."""
-    from app.apps.rpg.rules.crafts import knowing, patterns as P
-    from app.apps.rpg.rules.interactions import ammunition
-    from app.apps.rpg.rules.interactions.gear_items import definition
     from app.apps.rpg.rules.undertakings.people import residents
 
     least = "rare" if T.level(simulation, trade) == C.MASTER else "uncommon"
@@ -155,18 +155,11 @@ def _wanted(simulation: Mapping[str, Any], shop: Mapping[str, Any], trade: str, 
 
 
 def price_of(simulation: Mapping[str, Any], definition_id: str) -> int:
-    from app.apps.rpg.rules.interactions.gear_items import definition, hero_level, instance_row, value_of
-
     piece = instance_row(simulation, definition(simulation, definition_id), level=hero_level(simulation))
     return max(1, value_of(simulation, piece) * PAID_K // 1000)
 
 
 def _offered(simulation: Mapping[str, Any], revision: int) -> tuple[list[Any], list[str]]:
-    from app.apps.rpg.foundation.core.determinism import deterministic_rng
-    from app.apps.rpg.foundation.state.changes import OrderMarked, QuestOffered
-    from app.apps.rpg.rules.crafts import knowing
-    from app.apps.rpg.rules.economy.trade import coins
-
     market, day = market_trade.market_here(simulation), market_trade.today(simulation)
     if not _may_offer(simulation, market, day):
         return [], []
@@ -194,9 +187,7 @@ def _offered(simulation: Mapping[str, Any], revision: int) -> tuple[list[Any], l
 
 def _remembered(simulation: Mapping[str, Any], npc_id: str, trade: str, revision: int) -> list[Any]:
     """The memory of one who had it from word alone, so that they still know it when the word is gone."""
-    from app.apps.rpg.foundation.state.changes import MemoryNoted
     from app.apps.rpg.rules import people_memory as PM
-    from app.apps.rpg.rules.settings import memory_per_person
 
     if repute.remembers(simulation, npc_id, trade):
         return []
@@ -208,10 +199,6 @@ def _remembered(simulation: Mapping[str, Any], npc_id: str, trade: str, revision
 
 def _quest(simulation: Mapping[str, Any], shop: Mapping[str, Any], market: str, day: int, definition_id: str,
            rarity: str, price: int) -> dict[str, Any]:
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     person, named = _person(simulation, shop["person"]), _s(definition(simulation, definition_id).get("name")) or definition_id
     quest_id = f"quest:order:{market}:{definition_id}:{day}"
     summary = f"Make the {named} yourself, {rarity} or better, and give it to {person}"
@@ -231,9 +218,6 @@ def _quest(simulation: Mapping[str, Any], shop: Mapping[str, Any], market: str, 
 def taken(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> tuple[list[Any], str, bool]:
     """(the changes, what is said, whether the order is taken on). No changes: it can't be taken here and the offer
     stands. Changes without its being taken on: the shop hasn't the coin any more, and the offer is over."""
-    from app.apps.rpg.foundation.state.changes import ContractTaken, MarketGoodsMoved, QuestStatusChanged
-    from app.apps.rpg.rules.economy.trade import coins
-
     row, book = _d(quest.get(SOURCE)), market_trade.book_of(simulation)
     contract, holder, price = _s(row.get("contract")), _s(row.get("holder")), _i(row.get("price"))
     person = _person(simulation, _s(row.get("shopkeeper")))
@@ -254,9 +238,6 @@ def taken(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> tuple[list
 
 def delivered(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> tuple[list[Any], str]:
     """The sum that was put aside, to the hero."""
-    from app.apps.rpg.foundation.state.changes import ContractSettled, PurseChanged
-    from app.apps.rpg.rules.economy.trade import coins
-
     account, row = _account(simulation, quest), _d(quest.get(SOURCE))
     if _s(account.get("state")) != "open":
         return [], ""
@@ -279,16 +260,11 @@ def marked(item_id: str, quest_id: str) -> str:
 
 def made_for(simulation: Mapping[str, Any], item_id: str) -> str:
     """The order a carried piece was made for; ``""`` for any other thing."""
-    from app.apps.rpg.rules.crafts.materials import item_id as id_of, pack
-
     return next((_s(row.get("made_for")) for row in pack(simulation) if id_of(row) == item_id), "")
 
 
 def bound(simulation: Mapping[str, Any], added: Any) -> list[Any]:
     """What came out at the bench as the changes that add it: one piece of what is ordered is the order's."""
-    from app.apps.rpg.rules.crafts.materials import pack
-    from app.apps.rpg.rules.interactions import gear
-
     quest = open_order(simulation)
     row, quest_id = _d(quest.get(SOURCE)), _id(quest)
     rarity, least = _s(_d(added.gear).get("rarity")), _s(row.get("rarity"))
@@ -311,8 +287,6 @@ def for_whom(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
 def not_the_order(simulation: Mapping[str, Any], item_id: str, recipient_id: str) -> str | None:
     """Of a thing given to somebody who waits for one like it, but which isn't the order's own piece: the id of that
     piece where it is carried, else ``""``. None for any other gift."""
-    from app.apps.rpg.rules.crafts import materials as M
-
     here = _l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids"))
     recipient_id = recipient_id or (_s(here[0]) if len(here) == 1 else "")  # unnamed, the one person here
     quest = open_order(simulation, _TAKEN)

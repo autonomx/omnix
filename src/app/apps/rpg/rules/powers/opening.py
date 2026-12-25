@@ -7,6 +7,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from app.apps.rpg.rules.crime import locks, places
+from app.apps.rpg.rules.crime.locks import pick
 from app.apps.rpg.rules.outcome import SeenOutcome
 from app.apps.rpg.rules.powers import contract, wards
 
@@ -24,8 +26,6 @@ class Opening:
     @property
     def place(self) -> str:
         """The place it does its work in."""
-        from app.apps.rpg.rules.crime import places
-
         return self.ward.place_id if self.ward is not None else places.strongbox_place(self.lock) or self.lock
 
 
@@ -38,8 +38,6 @@ def opens(power: contract.Power | None) -> bool:
 
 
 def _lock(simulation: Mapping[str, Any], target: str, power: contract.Power) -> tuple[Opening, str]:
-    from app.apps.rpg.rules.crime import locks, places
-
     if target and locks.lock_of(simulation, target) and not places.locked(simulation, target):
         return Opening(), "It isn't locked."
     near = locks.locks_in_reach(simulation)
@@ -76,8 +74,6 @@ def choose(simulation: Mapping[str, Any], target: str, power: contract.Power) ->
 
 def use(simulation: Mapping[str, Any], opening: Opening, power: contract.Power, *, turn_key: str, doer: str = "") -> Opened:
     """It opened: the ``break_in`` that is, with whoever noticed. ``doer``: the companion whose power it was."""
-    from app.apps.rpg.rules.crime.locks import pick
-
     if opening.ward is None:
         picked = pick(simulation, opening.lock, turn_key=turn_key, by_power=power.name, doer=doer)
         return Opened(picked.changes, picked.lines, arrest=picked.arrest, attacker=picked.attacker)

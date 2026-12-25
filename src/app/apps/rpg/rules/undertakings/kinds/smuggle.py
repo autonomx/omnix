@@ -17,9 +17,19 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections, coin_book as B
 from app.apps.rpg.foundation.state.changes import GoodsHeld, MarketGoodsMoved, StateChange, TroubleSettled
+from app.apps.rpg.rules import economy_figures as F
+from app.apps.rpg.rules.crime.chest import stall_of
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.economy.crime import FENCES
+from app.apps.rpg.rules.economy.laws import customs_on, treasury_of_faction
+from app.apps.rpg.rules.homes import goods_of, room_for
 from app.apps.rpg.rules.undertakings.kinds import talk as T
 from app.apps.rpg.foundation.state.settlements import region_holding as region_of
+from app.apps.rpg.rules.undertakings.kinds.rob import _along
+from app.apps.rpg.rules.undertakings.people import unasked
+from app.apps.rpg.rules.undertakings.troubles import troubles
 
 KIND = "smuggle"
 ANSWERS = ("short", "owes")
@@ -32,18 +42,11 @@ def weight(character: Any) -> int:
 
 
 def takes(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> bool:
-    from app.apps.rpg.rules.homes import goods_of
-
     return bool(goods_of(simulation, _s(trouble.get("who"))))
 
 
 def posts_entering(simulation: Mapping[str, Any], settlement: str) -> list[dict[str, Any]]:
     """The customs posts met entering ``settlement``'s region, whose faction's treasury the economy keeps."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.foundation.state import coin_book as B
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.economy.laws import customs_on, treasury_of_faction
-
     region = region_of(_d(_sections.world_model_of(simulation)), settlement)
     book = market_trade.book_of(simulation)
     return [row for row in customs_on(market_trade.model_of(simulation), [region], "") if region
@@ -54,11 +57,8 @@ def dealer(simulation: Mapping[str, Any], place: str, not_of: str = "") -> str:
     """Who buys a forbidden good in ``place``: a resident whose work is outside the law, whom undertakings may take
     for a lawless thing, with a household's coin the economy keeps and not the seller's (``not_of``); first by id, ''
     for none."""
-    from app.apps.rpg.foundation.state import coin_book as B
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.economy.crime import FENCES
     from app.apps.rpg.rules.occupation import role_of
-    from app.apps.rpg.rules.undertakings.people import residents, unasked
+    from app.apps.rpg.rules.undertakings.people import residents
 
     never = unasked(simulation, lawless=True)
     book = market_trade.book_of(simulation)
@@ -70,20 +70,13 @@ def dealer(simulation: Mapping[str, Any], place: str, not_of: str = "") -> str:
 
 def _seller(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> str:
     """The account a smuggler is paid to: theirs, else their settlement's households."""
-    from app.apps.rpg.foundation.state import coin_book as B
-    from app.apps.rpg.rules.economy import market_trade
-
     return market_trade.household_of_person(simulation, npc_id, "") or B.households_of(settlement)
 
 
 def ways(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, str]]:
     """(settlement, good) for each settlement of another region, past a post, with a stall to buy a good they hold
     that its law allows, or a dealer to buy one it bans; the first such good each."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules.crime.chest import stall_of
-    from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.economy.crime import is_contraband
-    from app.apps.rpg.rules.homes import goods_of
 
     held = goods_of(simulation, npc_id)
     world, model = _d(_sections.world_model_of(simulation)), market_trade.model_of(simulation)
@@ -106,8 +99,6 @@ def ways(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tu
 
 def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:
     """(``settlement|good``, [the one who comes along]) for each way, with the first willing companion."""
-    from app.apps.rpg.rules.undertakings.kinds.rob import _along
-
     along = _along(simulation, npc_id, settlement)
     return [(f"{place}|{good}", along[:1]) for place, good in ways(simulation, npc_id, settlement)] if along else []
 
@@ -131,13 +122,8 @@ follows = T.follows
 
 
 def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: int) -> list[StateChange]:
-    from app.apps.rpg.foundation.state import coin_book as B
-    from app.apps.rpg.rules.crime.chest import stall_of
-    from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.economy.crime import is_contraband
-    from app.apps.rpg.rules.homes import goods_of
     from app.apps.rpg.rules.settings import amount
-    from app.apps.rpg.rules.undertakings.troubles import troubles
 
     if T.failed(undertaking):
         return T.ended(undertaking, today, "failed", {"step": T.failed(undertaking)})
@@ -180,11 +166,6 @@ def _to_dealer(simulation: Mapping[str, Any], leader: str, buyer: str, definitio
                today: int) -> list[StateChange]:
     """A forbidden good sold to a dealer: a fence's share of its base worth a unit, from the dealer's household, as
     many as it can pay for and the dealer can keep; nothing between two of one household."""
-    from app.apps.rpg.foundation.state import coin_book as B
-    from app.apps.rpg.rules import economy_figures as F
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.homes import room_for
-
     account = market_trade.household_of_person(simulation, buyer, "")
     if not account or account == to:
         return []

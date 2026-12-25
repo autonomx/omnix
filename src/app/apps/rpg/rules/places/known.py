@@ -10,13 +10,17 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, coin_book, word_book as S
 from app.apps.rpg.foundation.state import places_book as B
 from app.apps.rpg.foundation.state.changes import PlaceConditionKnown, StateChange, WordHeard, WordMade
+from app.apps.rpg.rules.economy import market_trade, works as W
 from app.apps.rpg.rules.places import condition as C
 from app.apps.rpg.rules import whose_place
 from app.apps.rpg.foundation.state.settlements import settlement_at
 from app.apps.rpg.foundation.state.place_condition import any_hurt, building_of, condition_of, row_of
+from app.apps.rpg.rules.places.raising import is_heros
+from app.apps.rpg.rules.places.works_told import paid_by_hero
+from app.apps.rpg.rules.routines import hero_location
 
 TOLD = "place_told"  # a word's field: the place it is about and what became of it
 
@@ -77,7 +81,7 @@ def learned(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequen
     """What the hero has learned of the world's buildings since ``before``, as at most one change. ``hero_at``: where
     they are, ``""`` while they are on the road; asked of the campaign when not given. In this order: where they left,
     the words they heard, the works they pay for, and what they see where they are."""
-    from app.apps.rpg.rules.routines import clock, hero_location
+    from app.apps.rpg.rules.routines import clock
 
     here = hero_location(after) if hero_at is None else hero_at
     was_at = hero_location(before)
@@ -121,7 +125,6 @@ def _told(simulation: Mapping[str, Any], changes: Sequence[StateChange], heard: 
     """The conditions told in the words the hero heard: when it happened, the place, and what became of it."""
     if not heard:
         return []
-    from app.apps.rpg.foundation.state import word_book as S
 
     made = {_s(change.word.get("id")): change.word for change in changes if isinstance(change, WordMade)}
     out = []
@@ -136,18 +139,12 @@ def _told(simulation: Mapping[str, Any], changes: Sequence[StateChange], heard: 
 
 def _paid_for(simulation: Mapping[str, Any]) -> dict[str, str]:
     """The buildings of the works the hero pays for, with how they are: word of those reaches them the same day."""
-    from app.apps.rpg.rules.places.works_told import paid_by_hero
-
     return {place: condition_of(simulation, place) for place in paid_by_hero(simulation)}
 
 
 def known_unseen(simulation: Mapping[str, Any]) -> list[str]:
     """The places the hero knows whether or not they were ever inside (section 8.4): their own buildings, and those of
     the works they pay for, gave to or worked on."""
-    from app.apps.rpg.foundation.state import coin_book
-    from app.apps.rpg.rules.economy import market_trade, works as W
-    from app.apps.rpg.rules.places.raising import is_heros
-
     part = _sections.place_works_of(simulation)
     own = [place for place in B.rows(part, B.RAISED) if is_heros(simulation, place)] if part else []
     works = W.rows(market_trade.book_of(simulation)).values() if market_trade.active(simulation) else ()

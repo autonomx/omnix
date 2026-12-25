@@ -18,11 +18,20 @@ Deterministic and idempotent: a document whose world model has ``travel`` is lef
 """
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
+from app.apps.rpg.genesis.worlds.builtin_worlds import BUNDLES_DIR, STARTER, world_source
+from app.apps.rpg.rules.economy.markets import (
+    ECONOMY, TANK_FUEL, TANK_KIND, carrier_definitions, derive, market_providers, open_lines,
+    permit_definitions, tank_fuel_offers,
+)
+from app.apps.rpg.rules.economy_figures import ANIMALS_PREFIX, HOLDER_PREFIX, PERMITS_PREFIX, VEHICLES_PREFIX
+from app.apps.rpg.rules.lines import routes_of
+from app.apps.rpg.rules.rides import HIRED, LEGACY, RIDE_PREFIX, WITH_PARTY, resolved
 
 RIDE_SELLERS_MINT = f"{_book.MINT}ride_sellers"
 
@@ -38,8 +47,6 @@ def _quantity(row: dict[str, Any]) -> int:
 def split_rows(items: list[Any], number: int) -> tuple[list[Any], int]:
     """The pack's rows with every legacy carrier row turned into rides, a row each, numbered from ``number``; the
     next number."""
-    from app.apps.rpg.rules.rides import HIRED, LEGACY, RIDE_PREFIX, WITH_PARTY
-
     out: list[Any] = []
     for row in items:
         if not isinstance(row, dict):
@@ -61,11 +68,6 @@ def split_rows(items: list[Any], number: int) -> tuple[list[Any], int]:
 
 def _sellers(world: dict[str, Any], simulation: dict[str, Any], genre: str) -> dict[str, Any]:
     """The world model with its ride sellers' holders, providers, offers and definitions derived afresh."""
-    from app.apps.rpg.rules.economy.markets import (
-        ECONOMY, TANK_FUEL, TANK_KIND, carrier_definitions, derive, market_providers, permit_definitions,
-        tank_fuel_offers,
-    )
-    from app.apps.rpg.rules.economy_figures import ANIMALS_PREFIX, HOLDER_PREFIX, PERMITS_PREFIX, VEHICLES_PREFIX
     from app.apps.rpg.rules.interactions.gear_items import derived
 
     if not isinstance(world.get(ECONOMY), dict):
@@ -99,9 +101,6 @@ def _sellers(world: dict[str, Any], simulation: dict[str, Any], genre: str) -> d
 
 def _opened(book: dict[str, Any], world: dict[str, Any]) -> dict[str, Any]:
     """The book with every ride seller it does not hold yet opened through the mint with its working figure."""
-    from app.apps.rpg.rules.economy.markets import ECONOMY
-    from app.apps.rpg.rules.economy_figures import ANIMALS_PREFIX, PERMITS_PREFIX, VEHICLES_PREFIX
-
     for holder, row in sorted(_d(_d(world.get(ECONOMY)).get("holders")).items()):
         if (not str(holder).startswith((ANIMALS_PREFIX, VEHICLES_PREFIX, PERMITS_PREFIX))
                 or _book.part_of(book, str(holder))):
@@ -118,9 +117,6 @@ _PLAY_SECTION_BUNDLES = ("aurelia-echoes-beyond-the-gate", "vesper-9-city-of-bor
 
 
 def _bundle_lines() -> list[dict[str, Any]]:
-    import json
-
-    from app.apps.rpg.genesis.worlds.builtin_worlds import BUNDLES_DIR, STARTER, world_source
     from app.runtime.paths import resources_root
 
     canon = _d(_d(world_source(STARTER).get("revision")).get("canon"))
@@ -135,8 +131,6 @@ def _bundle_lines() -> list[dict[str, Any]]:
 def lines_for(world: dict[str, Any]) -> list[dict[str, Any]]:
     """The shipped worlds' lines this campaign's world can carry: its home and stops are the world's places, every
     road of its legs the world's."""
-    from app.apps.rpg.rules.lines import routes_of
-
     places, routes = _d(world.get("locations")), routes_of(world)
     kept = []
     for line in _bundle_lines():
@@ -149,8 +143,6 @@ def lines_for(world: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def upgrade_rides(document: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.rides import resolved
-
     simulation = _sections.simulation_state_of(document)
     if not isinstance(simulation, dict):
         return document
@@ -166,8 +158,6 @@ def upgrade_rides(document: dict[str, Any]) -> dict[str, Any]:
     simulation["world_model"] = world
     book = _sections.world_economy_of(simulation)
     if isinstance(book, dict) and book:
-        from app.apps.rpg.rules.economy.markets import open_lines
-
         simulation["world_economy"] = open_lines(world, _opened(book, world))
     player = _sections.player_state_of(simulation)
     inventory = _sections.inventory_state_of(player) if isinstance(player, dict) else None

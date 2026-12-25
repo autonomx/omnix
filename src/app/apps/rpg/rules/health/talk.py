@@ -11,15 +11,20 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, word_book as W
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.health_book import PEOPLE, SERVED
+from app.apps.rpg.rules import illness_kits as kits
 from app.apps.rpg.rules.health import course as C
 from app.apps.rpg.rules.health.effects import rows_of
+from app.apps.rpg.rules.health.injuries import INJURIES, open_wound
+from app.apps.rpg.rules.health.words import condition, illness
 from app.apps.rpg.rules.illness_kits import DAY
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.party_book import all_members, member
+from app.apps.rpg.rules.social import ties
+from app.apps.rpg.rules.word.telling import name_of
 
 SHOWN = (C.GRAVE, C.SICK)  # the stages anyone can see, the worst first
 HEALER_NOTES = {"busy": "the healer sent the stranger away today",
@@ -40,8 +45,6 @@ class Sickness:
 def _seen(simulation: Mapping[str, Any], npc_id: str, now: int) -> str:
     """How they are ill, as it shows; "" for well, or not showing. Named only where it is known, or word told of the
     outbreak they have it from."""
-    from app.apps.rpg.rules.health.words import illness
-
     at = [(SHOWN.index(stage), course) for course in C.courses(rows_of(simulation, npc_id))
           if (stage := C.stage(course, now)) in SHOWN]
     if not at:
@@ -62,7 +65,6 @@ def shows(simulation: Mapping[str, Any], npc_id: str, now: int | None = None) ->
 
 def looks_ill(simulation: Mapping[str, Any], npc_id: str) -> str:
     """How someone is ill to one who looks at them: by the illness's name where that is known, and how it shows."""
-    from app.apps.rpg.rules import illness_kits as kits
     from app.apps.rpg.rules.routines import clock
 
     said, now = shows(simulation, npc_id), clock(simulation)
@@ -74,9 +76,6 @@ def looks_ill(simulation: Mapping[str, Any], npc_id: str) -> str:
 def hurts(simulation: Mapping[str, Any], npc_id: str) -> str:
     """How someone is hurt, as they feel it: their wounds and injuries by name, and how much a member has left; "" for
     unhurt. Without it one with cracked ribs says they are only bruised."""
-    from app.apps.rpg.rules.health.injuries import INJURIES, open_wound
-    from app.apps.rpg.rules.health.words import condition
-
     said = []
     for row in rows_of(simulation, npc_id):
         kind = _s(row.get("kind"))
@@ -94,8 +93,6 @@ def hurts(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 
 def _told_of(simulation: Mapping[str, Any], outbreak_id: str) -> bool:
-    from app.apps.rpg.foundation.state import word_book as W
-
     return bool(outbreak_id) and bool(W.heard(simulation, f"outbreak:{outbreak_id}"))
 
 
@@ -115,11 +112,8 @@ def sickness_for(simulation: Mapping[str, Any], pair: Iterable[str], place: str)
     ties'; the settlement's healer's; the outbreak's, once the hero has heard word of it. ``None``: none, or a child or
     a youth is talking."""
     from app.apps.rpg.rules.health import outbreaks
-    from app.apps.rpg.rules import illness_kits as kits
     from app.apps.rpg.rules.health.healers import is_healer
     from app.apps.rpg.rules.routines import clock
-    from app.apps.rpg.rules.social import ties
-    from app.apps.rpg.rules.word.telling import name_of
 
     pair = list(pair)
     if any(K.is_minor(simulation, npc) for npc in pair):
@@ -152,7 +146,6 @@ def _homes(simulation: Mapping[str, Any], npc_id: str) -> set[str]:
 
 def _of(simulation: Mapping[str, Any], npc_id: str, said: str, pair: list[str]) -> Sickness:
     from app.apps.rpg.rules.occupation import role_of
-    from app.apps.rpg.rules.social import ties
 
     row = _d(_d(_world(simulation).get("npcs")).get(npc_id))
     name = _s(row.get("name")) or npc_id

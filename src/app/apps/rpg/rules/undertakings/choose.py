@@ -16,8 +16,14 @@ from typing import Any
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import CharacterKept, StateChange, UndertakingBegan
-from app.apps.rpg.rules import undertaking_figures as F
+from app.apps.rpg.foundation.state.changes import AspirationMoved, CharacterKept, StateChange, UndertakingBegan
+from app.apps.rpg.foundation.state.trial import Trial
+from app.apps.rpg.rules import routines, undertaking_figures as F
+from app.apps.rpg.rules.aspirations.kinds import acting, room as aspiration_room
+from app.apps.rpg.rules.dialogue.profiles import has_profile
+from app.apps.rpg.rules.health.sick import unwell
+from app.apps.rpg.rules.story_moves import followed
+from app.apps.rpg.rules.undertakings.bent import kept, on_bent
 from app.apps.rpg.rules.undertakings.kinds import (
     blackmail,
     burgle,
@@ -39,7 +45,12 @@ from app.apps.rpg.rules.undertakings.kinds import (
     smuggle,
     venture,
 )
-from app.apps.rpg.foundation.state.undertakings_book import busy
+from app.apps.rpg.foundation.state.undertakings_book import BENTS_MOST, busy
+from app.apps.rpg.rules.undertakings.leaves import left_over
+from app.apps.rpg.rules.undertakings.settled_life import MAY, may_live
+from app.apps.rpg.rules.undertakings.troubles import tried, troubles
+from app.apps.rpg.rules.undertakings.waiting import waits
+from app.apps.rpg.rules.word.travel import nearest_settlement
 
 KINDS = {module.KIND: module for module in (blackmail, burgle, collect, courtship, employment, fence, help, investigate,
                                             learn, make_peace, organize, raise_coin, relocate, revenge, rob,
@@ -56,9 +67,6 @@ def active(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def hero_settlement(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.word.travel import nearest_settlement
-
     here = routines.hero_location(simulation)
     return nearest_settlement(simulation, here)[0] if here else ""  # a place outside any: the nearest by road
 
@@ -87,9 +95,7 @@ def _candidates(simulation: Mapping[str, Any], settlement: str, people: list[str
     (``help``). Nor does anybody rest before answering what their last trouble left (``leaves``). Who is in ``settled`` leads a settled life:
     they have the few kinds of it, for a trouble alone."""
     from app.apps.rpg.rules.undertakings.bent import character_of
-    from app.apps.rpg.rules.undertakings.leaves import left_over
-    from app.apps.rpg.rules.undertakings.settled_life import MAY
-    from app.apps.rpg.rules.undertakings.troubles import open_of, tried
+    from app.apps.rpg.rules.undertakings.troubles import open_of
 
     rested = {_s(key): int(value or 0) for key, value in _d(_section(simulation).get("rested")).items()}
     taken = busy(simulation)
@@ -134,7 +140,6 @@ def _candidates(simulation: Mapping[str, Any], settlement: str, people: list[str
         if len(out) == before and not resting and not at_once and npc_id not in settled:
             # a trouble comes first; then what they want from life (npc-lives.md, section 5)
             from app.apps.rpg.rules.aspirations.kinds import candidates
-            from app.apps.rpg.rules.undertakings.waiting import waits
 
             wanted = candidates(simulation, npc_id, settlement, day, KINDS)
             if wanted and waits(simulation, npc_id, day, ill=ill, lawless_never=lawless_never):
@@ -191,8 +196,6 @@ def _first_begun(simulation: Mapping[str, Any], fit: list[tuple], rng: Any, sett
 
     A way that is there on paper may fit no hour: someone whose whole day is spent hours from their town meets nobody in
     it. Then the next is drawn, so that one who can't act doesn't take the town's day from those who can."""
-    from app.apps.rpg.rules.aspirations.kinds import room as aspiration_room
-
     left = list(fit)
     while left:
         at = rng.choices(range(len(left)), weights=[row[0] for row in left])[0]
@@ -209,8 +212,6 @@ def _first_begun(simulation: Mapping[str, Any], fit: list[tuple], rng: Any, sett
 
 def _of_theirs(simulation: Mapping[str, Any], npc_id: str, change: StateChange) -> bool:
     """Whether a plan begun today is theirs, or answers their trouble."""
-    from app.apps.rpg.rules.undertakings.troubles import troubles
-
     if not isinstance(change, UndertakingBegan):
         return False
     row = _d(change.undertaking)
@@ -224,12 +225,8 @@ def choose(simulation: Mapping[str, Any], day: int, residents: Mapping[str, list
     **The followed's own chance** (life-stories.md, section 4): besides their town's roll they have one of their own,
     at the same odds, for a plan about them: their own, a friend's help, or whoever they owe asking for it. It may stand
     one above the town's cap, so it takes nobody's place, and never above the world's."""
-    from app.apps.rpg.rules.story_moves import followed
     from app.apps.rpg.rules.settings import undertakings as setting
-    from app.apps.rpg.rules.undertakings.bent import kept, on_bent
-    from app.apps.rpg.rules.health.sick import unwell
     from app.apps.rpg.rules.undertakings.people import never_picked
-    from app.apps.rpg.rules.undertakings.settled_life import may_live
 
     level = setting(simulation)
     if level not in F.CAPS:
@@ -247,14 +244,10 @@ def choose(simulation: Mapping[str, Any], day: int, residents: Mapping[str, list
     made = int(_section(simulation).get("made") or 0)
     out: list[StateChange] = []
     held, known = kept(simulation), on_bent(simulation)  # who has changed is known, kept or not (Q-850)
-    from app.apps.rpg.foundation.state.undertakings_book import BENTS_MOST
-    from app.apps.rpg.rules.dialogue.profiles import has_profile
 
     if len(held) >= BENTS_MOST:  # no character can be kept: only those already known or kept may begin one
         never = never | {npc for people in residents.values() for npc in people
                          if npc not in known and not has_profile(simulation, npc)}
-    from app.apps.rpg.foundation.state.changes import AspirationMoved
-    from app.apps.rpg.rules.aspirations.kinds import acting
 
     def begin(now: Mapping[str, Any], fit: list[tuple], rng: Any, settlement: str) -> None:
         nonlocal made, room, held
@@ -299,7 +292,6 @@ def choose(simulation: Mapping[str, Any], day: int, residents: Mapping[str, list
     rng = rng_for(seed, day, "undertakings:followed", stable_sub_index(own))
     if len(standing) > F.CAPS[level] or rng.randrange(100) >= F.START_IN[level]:
         return out
-    from app.apps.rpg.foundation.state.trial import Trial
 
     trial = Trial(simulation)  # the world with today's others under way
     trial.fold(out)

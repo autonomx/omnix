@@ -21,8 +21,15 @@ from contextlib import contextmanager
 from typing import Any
 
 from app.apps.rpg.foundation.model_records import model_call
+from app.apps.rpg.foundation.provider_access import provider_for
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.sections import WorldSection
+from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError
+from app.apps.rpg.genesis.worlds.person_profile_authoring import person_digest
+from app.apps.rpg.rules.contracts import for_the_model, secrets_held
+from app.apps.rpg.rules.dialogue.profiles import authored_profile
+from app.apps.rpg.session.voice_cast import speakers
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -34,8 +41,6 @@ Writer = Callable[[list[dict[str, Any]], Mapping[str, Any], str], Mapping[str, A
 
 
 def world_of(document: Mapping[str, Any]) -> str:
-    from app.apps.rpg.foundation.state.sections import WorldSection
-
     return WorldSection.from_document(document).world_id
 
 
@@ -78,8 +83,6 @@ def ask(work: Any, context: Any, session_id: str, document: Mapping[str, Any],
     afresh if it has one, and drop this campaign's own choices for them, so the new voices are heard here once ready.
     ``directions`` (one voice made again, Q-161) are kept with it; None keeps those it has. Returns those queued; the
     caller reads ``asked_at``, commits, then ``enqueue_describe``."""
-    from app.apps.rpg.session.voice_cast import speakers
-
     world_id = world_of(document)
     people = {row["speaker_id"]: row for row in speakers(document)}
     wanted = [people[speaker] for speaker in (speaker_ids if speaker_ids is not None else list(people))
@@ -94,8 +97,6 @@ def ask(work: Any, context: Any, session_id: str, document: Mapping[str, Any],
 
 def wanting(document: Mapping[str, Any], rows: Mapping[str, Mapping[str, Any]]) -> list[dict[str, str]]:
     """The speakers met in the campaign with no voice of the world's asked for yet, or whose last try failed."""
-    from app.apps.rpg.session.voice_cast import speakers
-
     return [row for row in speakers(document)
             if row["speaker_id"] not in rows or _s(_d(rows.get(row["speaker_id"])).get("status")) == "failed"]
 
@@ -158,9 +159,6 @@ def _character(row: Mapping[str, Any], document: Mapping[str, Any] | None) -> di
         return {"key": NARRATOR, "kind": "narrator", "name": "The narrator"}
     if document is None:
         return None
-    from app.apps.rpg.genesis.worlds.person_profile_authoring import person_digest
-    from app.apps.rpg.rules.contracts import for_the_model, secrets_held
-    from app.apps.rpg.rules.dialogue.profiles import authored_profile
 
     simulation = _d(_sections.simulation_state_of(document))
     speaker = row["speaker_id"]
@@ -180,9 +178,8 @@ def _character(row: Mapping[str, Any], document: Mapping[str, Any] | None) -> di
 @model_call("voice_descriptions")
 def model_writer(characters: list[dict[str, Any]], setting: Mapping[str, Any], refused_because: str) -> Mapping[str, Any]:
     """The World Forge route's model describes the voices (as it writes people's profiles, Q-28)."""
-    from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError, resolve_world_forge_route
+    from app.apps.rpg.genesis.worlds.generation_routing import resolve_world_forge_route
     from app.platform.voice.contracts import DesignedVoicesUnavailable, describe_voices_with_model
-    from app.apps.rpg.foundation.provider_access import provider_for
 
     try:
         route = resolve_world_forge_route()

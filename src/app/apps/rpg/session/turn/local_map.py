@@ -16,16 +16,30 @@ someone starts with the hero beside them, where the room showed them.
 """
 from __future__ import annotations
 
+import contextvars
 import logging
 import threading
 from collections.abc import Sequence
 from copy import deepcopy
 from typing import Any, Mapping
+from concurrent.futures import ThreadPoolExecutor
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import CombatAdvanced, LocalMapEntered, StateChange
+from app.apps.rpg.genesis.worlds.campaign_drawn_maps import drawn_grid
 from app.apps.rpg.rules import routines
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.combat.distance import hero_weapon, in_reach, melee_reach, on_the_grid, ranged_item
+from app.apps.rpg.rules.combat.foe_powers import laid
+from app.apps.rpg.rules.combat.others import placed_as
+from app.apps.rpg.world.map_grid_contracts import GridActorPlacement, GridMapDefinition, with_grid_definition_hashes
+from app.apps.rpg.world.map_instance_runtime import (
+    CampaignMapInstanceSnapshot, MapMovementError, MoveActorCommand, arrival_cell, create_map_instance_snapshot,
+    reduce_map_event, resolve_move_command,
+)
+from app.apps.rpg.world.map_interior_grid import same_layout
+from app.apps.rpg.world.map_people import people_on_drawn_grid
+from app.apps.rpg.world.tactical_field import field_of
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +62,6 @@ def map_instance_id_for(session_id: str, map_id: str, revision: int = 1) -> str:
 def _new_instance(session_id: str, location_id: str, map_id: str) -> tuple[Any, Any] | None:
     """The map's definition and a first visit's snapshot of it (the hero at its arrival square), or ``None`` when the
     world draws no grid for the place yet."""
-    from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
     from app.persistence.unit_of_work import unit_of_work
     from app.runtime.tenant_context import current_tenant
 
@@ -64,8 +77,6 @@ def _new_instance(session_id: str, location_id: str, map_id: str) -> tuple[Any, 
 def _arrived(session_id: str, location_id: str, definition: Any, map_instance_id: str,
              cell: tuple[int, int] | None = None) -> tuple[Any, Any] | None:
     """A new instance of ``definition`` with the hero on ``cell`` (else the map's arrival square)."""
-    from app.apps.rpg.world.map_grid_contracts import GridActorPlacement
-    from app.apps.rpg.world.map_instance_runtime import MapMovementError, arrival_cell, create_map_instance_snapshot
     from app.apps.rpg.world.tactical_spatial import hero_on_map
 
     try:
@@ -90,8 +101,6 @@ def _existing(session_id: str, map_instance_id: str) -> tuple[Any, Any] | None:
 def as_left(session_id: str, map_instance_id: str, written: Sequence[Mapping[str, Any]] = ()) -> tuple[Any, Any] | None:
     """A map's definition and snapshot as the turn under way leaves them: ``written`` holds what it has still to commit
     (the instances it made, then the map's events, in their order); with nothing of this map's, as stored."""
-    from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
-    from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot
     from app.persistence.unit_of_work import unit_of_work
     from app.runtime.tenant_context import current_tenant
 
@@ -116,8 +125,6 @@ def as_left(session_id: str, map_instance_id: str, written: Sequence[Mapping[str
 def _drawn_grid(session_id: str, document: Mapping[str, Any], location_id: str) -> Any:
     """The grid of the drawn room ``location_id`` is in, as its drawing stands (revision 1, numbered when stored), or
     ``None`` where the place's drawn map is no room (the launch makes an opening's the same way)."""
-    from app.apps.rpg.genesis.worlds.campaign_drawn_maps import drawn_grid
-
     return drawn_grid(session_id, document, location_id)
 
 
@@ -144,8 +151,6 @@ def _drawn_arrival(session_id: str, here: str, drawn: Any,
     """The instance of a drawn room's grid the hero stands on after this turn: the campaign's newest when its layout
     is the drawing's, else a new revision of it (the hero carried over from the older one, on the same square or the
     nearest open one). The target, its definition and snapshot when read or made, and what the commit writes."""
-    from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, with_grid_definition_hashes
-    from app.apps.rpg.world.map_interior_grid import same_layout
     from app.apps.rpg.world.tactical_spatial import hero_on_map
     from app.persistence.unit_of_work import unit_of_work
     from app.runtime.tenant_context import current_tenant
@@ -182,8 +187,6 @@ def _beside_the_talk(definition: Any, snapshot: Any, document: Mapping[str, Any]
     (maps.md "One layout"), and a fight that begins mid-talk starts there (Q-66, ``why="talk-to-fight"``): the
     snapshot with the hero there, and the move as the map's event (none for an instance this turn makes: it is made
     with the hero there). The grid's square is the hero's, so what they see is seen from beside the one they talk to."""
-    from app.apps.rpg.world.map_instance_runtime import MoveActorCommand, reduce_map_event, resolve_move_command
-    from app.apps.rpg.world.map_people import people_on_drawn_grid
     from app.apps.rpg.world.tactical_spatial import hero_on_map
 
     hero_id = hero_on_map(session_id)
@@ -216,7 +219,6 @@ def _people_turned_foes(definition: Any, snapshot: Any, document: Mapping[str, A
                         session_id: str) -> dict[str, Any]:
     """A fight beginning in a drawn room against someone standing in it: they start on the square they stood on
     (the room's rule, as the hero saw them), not on the first square beside the hero."""
-    from app.apps.rpg.world.map_people import people_on_drawn_grid
     from app.apps.rpg.world.tactical_spatial import hero_on_map
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -231,8 +233,6 @@ def _people_turned_foes(definition: Any, snapshot: Any, document: Mapping[str, A
 
 def _struck_by_hand(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> str:
     """The foe the hero's blow by hand opened the fight on; "" for a shot, an ability or no blow."""
-    from app.apps.rpg.rules.combat.distance import hero_weapon, ranged_item
-
     if ranged_item(hero_weapon(simulation)) or combat.get("thrown"):  # shot at, or the last thing in hand thrown
         return ""
     first = next((row for row in map(_d, _l(combat.get("combat_log"))) if _s(row.get("actor_id")) == "player"
@@ -252,9 +252,6 @@ def prepare_arrival(session_id: str, document: Mapping[str, Any], location_id: s
     travel rule, so the turn finds it read when the hero arrives (evolution roadmap EV-7). Only reads: what the turn
     then does with them is unchanged, and a journey that stops short leaves them unused. A drawn room's own drawing
     is read instead (so the turn finds it drawn)."""
-    import contextvars
-    from concurrent.futures import ThreadPoolExecutor
-
     global _PREPARE
     map_id = _location_map_id(_d(_sections.simulation_state_of(document)), location_id) if location_id else ""
     if not session_id or not map_id:
@@ -314,13 +311,6 @@ def on_the_local_map(
     """The changes that put the campaign on the hero's local map and its foes on the grid, the map instances the turn
     makes (to write with it) and the map's own events (the hero placed for a fight, Q-66). ``moved``: the hero changed
     place this turn; ``pending_map_event``: the hero's walk this turn, not yet written."""
-    from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
-    from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot
-    from app.apps.rpg.rules.combat.distance import hero_weapon, in_reach, melee_reach, on_the_grid
-    from app.apps.rpg.rules.combat.foe_powers import laid
-    from app.apps.rpg.rules.combat.others import placed_as
-    from app.apps.rpg.world.tactical_field import field_of
-
     simulation = _d(_sections.simulation_state_of(document))
     if not _d(_sections.world_model_of(simulation)).get("locations"):
         return [], [], []  # a campaign of no published world has no local maps

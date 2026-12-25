@@ -22,7 +22,15 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.genesis.worlds.author_stories import (
+    WorldNotFound, edited, remove_story, save_story, stories_of, story_fits, trial_document, trial_document_of,
+    world_and_revision,
+)
+from app.apps.rpg.genesis.worlds.lifecycle_service import require_world_writable
+from app.apps.rpg.narration.game_master.director_call import write_draft
+from app.apps.rpg.rules.player.requests import MAX_ACTIVE_STORIES
 from app.apps.rpg.rules.quest import director as _director
+from app.apps.rpg.session.jobs.director_job import enqueue_director
 
 logger = logging.getLogger(__name__)
 
@@ -145,8 +153,6 @@ def start_campaign_draft(campaign_id: str, brief: str, raw_options: Mapping[str,
 def accept_campaign_draft(campaign_id: str, draft_id: str, *, database: Any | None = None) -> dict[str, Any]:
     """The player accepts a ready draft: a ``director_quest`` proposal, keyed by the campaign's revision, that the
     next turn folds (checked again whole then)."""
-    from app.apps.rpg.rules.player.requests import MAX_ACTIVE_STORIES
-
     document = _campaign_document(campaign_id)
     row = _owned(draft_id, "campaign", campaign_id, database)
     if row["status"] != "ready":
@@ -284,8 +290,6 @@ def discard(scope: str, owner_id: str, draft_id: str, *, database: Any | None = 
 def _enqueue(draft_id: str, claim: str, database: Any | None = None) -> None:
     """The writer's job for this claim; when it cannot be queued the draft fails at once (it may be written again),
     rather than waiting as being written for a job that never runs."""
-    from app.apps.rpg.session.jobs.director_job import enqueue_director
-
     try:
         enqueue_director(draft_id, claim)
     except Exception as exc:
@@ -300,15 +304,12 @@ def document_for(row: Mapping[str, Any], *, database: Any | None = None) -> dict
     """What a draft is checked against: its campaign, or a new campaign of its world's latest revision."""
     if row.get("scope") == "campaign":
         return _campaign_document(_s(row.get("owner_id")))
-    from app.apps.rpg.genesis.worlds.author_stories import trial_document
 
     return trial_document(_s(row.get("owner_id")), database=database)
 
 
 def write(draft_id: str, claim: str, *, generate: Any = None, database: Any | None = None) -> dict[str, Any]:
     """The job's body: write and check the draft, then store it ready or failed, while the claim holds."""
-    from app.apps.rpg.narration.game_master.director_call import write_draft
-
     with _work(database) as work:
         row = work.rpg_director_drafts.get(_tenant(), draft_id)
         work.rollback()
@@ -432,7 +433,6 @@ def campaign_drafts(campaign_id: str, *, database: Any | None = None) -> dict[st
         drafts.append(view(row, document, state=state, refusal=refusal))
     stories = {quest_id: story for quest_id, story in
                ((_s(quest.get("quest_id")), _director.whole_story(quest)) for quest in quests.values()) if story}
-    from app.apps.rpg.rules.player.requests import MAX_ACTIVE_STORIES
 
     return {"drafts": drafts, "stories": stories, "under_way": sum(_director.under_way(quest) for quest in _quests(document)),
             "limit": MAX_ACTIVE_STORIES,
@@ -442,8 +442,6 @@ def campaign_drafts(campaign_id: str, *, database: Any | None = None) -> dict[st
 # -- a world's drafts (an author's, in World Forge) ----------------------------------------------------------------
 
 def _require_writable(world_id: str, database: Any | None = None) -> None:
-    from app.apps.rpg.genesis.worlds.lifecycle_service import require_world_writable
-
     with _work(database) as work:
         try:
             require_world_writable(work, _tenant(), world_id)
@@ -458,8 +456,6 @@ def _require_writable(world_id: str, database: Any | None = None) -> None:
 def start_world_draft(world_id: str, brief: str, raw_options: Mapping[str, Any], *,
                       database: Any | None = None, enqueue: bool = True) -> dict[str, Any]:
     """An author's new draft, checked against a new campaign of the world's latest revision."""
-    from app.apps.rpg.genesis.worlds.author_stories import WorldNotFound, trial_document
-
     _require_writable(world_id, database)
     text = _director.clean(brief, _director.MAX_BRIEF)
     if not _director.brief_points(text):
@@ -488,8 +484,6 @@ def edit_world_draft(world_id: str, draft_id: str, edits: list[Mapping[str, Any]
                      database: Any | None = None) -> dict[str, Any]:
     """An author's text edits to a ready draft, kept only when the whole story still passes its checks (binding
     recomputed by code)."""
-    from app.apps.rpg.genesis.worlds.author_stories import WorldNotFound, edited, trial_document
-
     _require_writable(world_id, database)
     row = _owned(draft_id, "world", world_id, database)
     if row["status"] != "ready":
@@ -517,8 +511,6 @@ def edit_world_draft(world_id: str, draft_id: str, edits: list[Mapping[str, Any]
 
 def save_world_draft(world_id: str, draft_id: str, *, database: Any | None = None) -> dict[str, Any]:
     """An author accepts a ready draft: saved into the world (``genesis/worlds/author_stories.save_story``)."""
-    from app.apps.rpg.genesis.worlds.author_stories import WorldNotFound, save_story
-
     _require_writable(world_id, database)
     row = _owned(draft_id, "world", world_id, database)
     if row["status"] != "ready":
@@ -538,8 +530,6 @@ def save_world_draft(world_id: str, draft_id: str, *, database: Any | None = Non
 
 
 def remove_world_story(world_id: str, key: str, *, database: Any | None = None) -> bool:
-    from app.apps.rpg.genesis.worlds.author_stories import WorldNotFound, remove_story
-
     _require_writable(world_id, database)
     try:
         return remove_story(world_id, key, database=database)
@@ -551,14 +541,6 @@ def world_page(world_id: str, *, database: Any | None = None) -> dict[str, Any]:
     """World Forge's Stories page: the saved stories (each with whether it still fits the latest revision), the
     drafts (always open), the world's secrets a story may be about (Q-39), its people (who may give one), and the
     sizes."""
-    from app.apps.rpg.genesis.worlds.author_stories import (
-        WorldNotFound,
-        stories_of,
-        story_fits,
-        trial_document_of,
-        world_and_revision,
-    )
-
     try:
         world, revision = world_and_revision(world_id, database)
     except WorldNotFound as exc:

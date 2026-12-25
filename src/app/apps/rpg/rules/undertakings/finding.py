@@ -29,8 +29,15 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import undertakings_book as book
 from app.apps.rpg.foundation.state.changes import ConversationClosed, DoubtRaised, StateChange, UndertakingLearned
+from app.apps.rpg.rules import meeting_places as M, routines
+from app.apps.rpg.rules.acquaintance import close
+from app.apps.rpg.rules.dialogue.scene import part_of_day
+from app.apps.rpg.rules.intrigue import hiding, overhearing
+from app.apps.rpg.rules.intrigue.hiding import concealed
+from app.apps.rpg.rules.intrigue.overhearing import between
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.foundation.state.undertakings_book import live as rows
+from app.apps.rpg.rules.undertakings.doubts import raised
 
 DAY = 1440
 FACTS = ("who", "what", "where", "when", "why", "how")
@@ -78,8 +85,6 @@ def lawless(row: Mapping[str, Any]) -> bool:
 
 def facts_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, list[str]]:
     """Every fact there is to learn of one undertaking, by fact: its values as code writes them."""
-    from app.apps.rpg.rules import meeting_places as M
-
     aim, window = _d(row.get("aim")), _d(row.get("window"))
     trouble = _d(_d(_d(_sections.undertakings_of(simulation)).get(book.TROUBLES)).get(_s(_d(row.get("why")).get("trouble"))))
     open_step = next((_d(step) for step in _l(row.get("steps")) if _s(_d(step).get("state")) == "planned"), {})
@@ -142,8 +147,6 @@ def _place(simulation: Mapping[str, Any], place_id: str) -> str:
 
 def when_words(minute: int, now: int) -> str:
     """A window's minute as said on the day ``now`` falls in: tonight, tomorrow night, in three days' time at night."""
-    from app.apps.rpg.rules.dialogue.scene import part_of_day
-
     days = minute // DAY - now // DAY
     part = part_of_day(minute)
     late = part in ("deep night", "late night")
@@ -203,8 +206,6 @@ def _careless(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 def _their_own(simulation: Mapping[str, Any], place: str, people: Sequence[str]) -> bool:
     """A place one of them sleeps in."""
-    from app.apps.rpg.rules import routines
-
     return any(_s(_d(step).get("location_id")) == place and _s(_d(step).get("state")) == "asleep"
                for npc in people for step in routines.days_of(simulation).get(npc) or ())
 
@@ -223,8 +224,6 @@ def _speakers(row: Mapping[str, Any], pool: set[str], minute: int) -> tuple[str,
 
 def talk_topics(simulation: Mapping[str, Any], place: str, minute: int, pool: Sequence[str]) -> list[Talk]:
     """What of the world's undertakings the hero could overhear at ``place`` now, by id."""
-    from app.apps.rpg.rules.intrigue.hiding import concealed
-
     day, out = minute // DAY, []
     here = set(pool)
     unseen = concealed(simulation) is not None  # they don't know anybody hears (stealth-and-intrigue.md, 12)
@@ -261,7 +260,7 @@ def _refused(line: str) -> Listened:
 
 def pair_here(simulation: Mapping[str, Any], speakers: Sequence[str]) -> tuple[str, dict[str, Any]] | None:
     """The live undertaking the two share, both at the hero's place."""
-    from app.apps.rpg.rules import ambient_talk, routines
+    from app.apps.rpg.rules import ambient_talk
 
     here = routines.hero_location(simulation)
     pool = set(ambient_talk.people_here(simulation, here, routines.clock(simulation), hearing="room",
@@ -279,9 +278,8 @@ def listen(simulation: Mapping[str, Any], *, conversation_id: str = "", speakers
     """The hero listens closer to two people's talk: a thread's, or the two chatter showed lowering their voices. From
     hiding it is easier, the two may have something else to speak of (``intrigue/overhearing``), and to fail is to
     lose the hiding place (stealth-and-intrigue.md, section 12)."""
-    from app.apps.rpg.rules import ambient_talk, routines
+    from app.apps.rpg.rules import ambient_talk
     from app.apps.rpg.rules.checks import check
-    from app.apps.rpg.rules.intrigue import hiding, overhearing
     from app.apps.rpg.rules.undertakings.bent import character_of
 
     thread = ambient_talk.open_threads(simulation).get(conversation_id) if conversation_id else None
@@ -316,7 +314,6 @@ def listen(simulation: Mapping[str, Any], *, conversation_id: str = "", speakers
         got = [*_who(simulation, undertaking_id, [npc for npc in speakers if npc in members(row)], "listened", lead,
                      day), learned(undertaking_id, fact, value, "listened", source=lead, day=day)]
         return Listened([*tried.changes, *got], [*tried.lines, "You catch a little more of it."], rolls=tried.rolls)
-    from app.apps.rpg.rules.undertakings.doubts import raised
 
     given: list[StateChange] = []
     told, saw = ["They notice you listening, and stop."], list(speakers)
@@ -336,10 +333,6 @@ def listen(simulation: Mapping[str, Any], *, conversation_id: str = "", speakers
 def cue(simulation: Mapping[str, Any], speakers: Sequence[str]) -> str:
     """Chatter's cue for two near the hero who really have something going between them (section 8): code's words,
     which say nothing of what; "" otherwise."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.intrigue.hiding import concealed
-    from app.apps.rpg.rules.intrigue.overhearing import between
-
     minute = routines.clock(simulation)
     unseen = concealed(simulation) is not None
     for row in live(simulation).values():
@@ -353,8 +346,6 @@ def cue(simulation: Mapping[str, Any], speakers: Sequence[str]) -> str:
 def signs(simulation: Mapping[str, Any], undertaking_id: str, step: Mapping[str, Any], minute: int
           ) -> list[StateChange]:
     """What the hero makes of a step they were there for, given those they were there for before."""
-    from app.apps.rpg.rules.acquaintance import close
-
     row = live(simulation).get(undertaking_id) or {}
     who, place, day = _s(step.get("who")), _s(step.get("at")), minute // DAY
     with_ = _s(step.get("with"))

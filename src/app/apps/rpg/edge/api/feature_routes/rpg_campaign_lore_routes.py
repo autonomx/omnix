@@ -8,6 +8,7 @@ from typing import Any, Literal
 from fastapi import HTTPException, Query
 from pydantic import BaseModel, Field
 
+from app.apps.rpg.genesis.forge.async_coordinator import kick_campaign_genesis_worker
 from app.apps.rpg.genesis.forge.campaign_lore_api import (
     LoreDocumentForbidden,
     LoreDocumentNotFound,
@@ -75,10 +76,7 @@ def _session_or_404(session_id: str) -> dict[str, Any]:
 
 
 def _kick_genesis_recovery() -> None:
-    from app.apps.rpg.genesis.forge.async_coordinator import (
-        campaign_genesis_async_enabled,
-        kick_campaign_genesis_worker,
-    )
+    from app.apps.rpg.genesis.forge.async_coordinator import campaign_genesis_async_enabled
 
     if campaign_genesis_async_enabled():
         kick_campaign_genesis_worker(sessions=SESSION_CAMPAIGN_SESSIONS)

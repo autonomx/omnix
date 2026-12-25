@@ -15,10 +15,11 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import QuestionOpened, SightSeen, SpotSearched, StateChange
-from app.apps.rpg.rules import finds
+from app.apps.rpg.rules import finds, routines
 from app.apps.rpg.rules.quest import layers as L
 from app.apps.rpg.rules import spots
 from app.apps.rpg.rules.quest.layer_steps import clue_met
+from app.apps.rpg.rules.quest.settling import take_up
 
 WON = frozenset({"strong", "success", "cost"})
 Found = tuple[list[StateChange], list[str]]
@@ -43,8 +44,6 @@ def _sources(simulation: Mapping[str, Any], kind: str, source_id: str, way: str 
 def _pointed_at(simulation: Mapping[str, Any], source_id: str) -> tuple[list[StateChange], set[str]]:
     """A loose end that points at what is being searched, followed by the search itself while its quest is under way:
     the next question opens first, and its clues can be found by this very search. The layers it opened, by id."""
-    from app.apps.rpg.rules.quest.settling import take_up
-
     changes: list[StateChange] = []
     opened: set[str] = set()
     for quest in L.layered_quests(simulation):
@@ -166,7 +165,6 @@ def look_closely(simulation: Mapping[str, Any], item_id: str) -> Found | None:
             changes.append(met)
             seen.append(_s(source.get("line")) or _s(clue.get("line")))
             lines.append(line)
-    from app.apps.rpg.rules import routines
 
     at = routines.hero_location(simulation) if where == "carried" else where
     text_id, name = _s(row.get("reads")), _s(row.get("name"))

@@ -12,12 +12,21 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.runtime.clock import utc_now
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.genesis.creation_progress import (
+    attach_creation_metadata, build_creation_job, build_creation_progress_snapshot,
+)
+from app.apps.rpg.genesis.worlds.builtin_worlds import launch_preset, launch_starter, presets
 from app.apps.rpg.session.ability_coverage import write_ability_coverage_snapshot
 from app.apps.rpg.rules.player.growth import generic_tree, infer_character_identity, seat_state
 from app.apps.rpg.rules.contracts import settings_preset as preset
 from app.apps.rpg.session.new_game_settings import build_new_game_setup_effects
-from app.apps.rpg.session.service import archive_session, load_session, save_session, save_without_playing
+from app.apps.rpg.session.service import (
+    SESSION_CAMPAIGN_SESSIONS, archive_session, load_session, save_session, save_without_playing,
+)
 from app.apps.rpg.foundation.safe_values import underscored as _normal_key
+from app.apps.rpg.session.upgrades.hero_record import hydrate_hero
+from app.apps.rpg.world.map_world_integration import projected_map_state
 
 NEW_GAME_CONTRACT_VERSION = "rpg_new_game_v1"
 BACKSTORY_MAX_CHARS = 600
@@ -618,11 +627,7 @@ def _setup_payload_with_identity(request: RpgNewGameRequest, identity: dict[str,
 
 
 def _save_created_session(session: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.session.upgrades.hero_record import hydrate_hero
-
     session = hydrate_hero(session)  # the hero's simulation record, from the sheet, once (a turn reads it as stored)
-    from app.apps.rpg.foundation.state.reducer import reduce
-    from app.apps.rpg.world.map_world_integration import projected_map_state
 
     projected = projected_map_state(session)  # the world map the play screen opens on
     if projected is not None:
@@ -659,9 +664,6 @@ def _create_new_game_session_base(request: RpgNewGameRequest) -> dict[str, Any]:
 def create_new_game_session(request: RpgNewGameRequest) -> dict[str, Any]:
     """The classic new game: an opening of the starter world, The Market Road (roadmap §4.4), for the request's
     starting place and opening hook, with the hero as the player made them; in the progress envelope."""
-    from app.apps.rpg.genesis.worlds.builtin_worlds import launch_starter
-    from app.apps.rpg.session.service import SESSION_CAMPAIGN_SESSIONS
-
     hook = _story_option(request, "opening_hook", "")
     return _with_creation_progress(
         lambda: launch_starter(request, sessions=SESSION_CAMPAIGN_SESSIONS, opening_hook=hook))
@@ -682,12 +684,6 @@ def _with_creation_progress(create: Any) -> dict[str, Any]:
     saved a second time just to persist completed progress metadata.  The
     persisted creation-job lookup can synthesize a completed job later.
     """
-    from app.apps.rpg.genesis.creation_progress import (
-        attach_creation_metadata,
-        build_creation_job,
-        build_creation_progress_snapshot,
-    )
-
     timestamp = _utc_now()
     result = create()
     session_id = str(result.get("session_id") or "")
@@ -708,16 +704,11 @@ def _with_creation_progress(create: Any) -> dict[str, Any]:
 
 def list_rpg_presets() -> dict[str, Any]:
     """The campaigns already under way a player can start: the starter world's preset openings (the demo)."""
-    from app.apps.rpg.genesis.worlds.builtin_worlds import presets
-
     return {"ok": True, "presets": presets()}
 
 
 def start_rpg_preset(preset_id: str) -> dict[str, Any]:
     """Start a preset: the starter world's opening that names it, a campaign already under way (roadmap §4.4)."""
-    from app.apps.rpg.genesis.worlds.builtin_worlds import launch_preset, presets
-    from app.apps.rpg.session.service import SESSION_CAMPAIGN_SESSIONS
-
     if preset_id not in {preset["preset_id"] for preset in presets()}:
         return {"ok": False, "error": "unknown_rpg_preset", "preset_id": preset_id}
     return launch_preset(preset_id, sessions=SESSION_CAMPAIGN_SESSIONS)

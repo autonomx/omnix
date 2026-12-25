@@ -30,12 +30,23 @@ from app.apps.rpg.foundation.state.changes import (
     PersonRecovered,
     StateChange,
 )
+from app.apps.rpg.foundation.state.coin_book import CARAVANS
+from app.apps.rpg.rules.acquaintance import size_of
+from app.apps.rpg.rules.consequences import moved_people
+from app.apps.rpg.rules.crime.others import sought_now
 from app.apps.rpg.rules.health import course as C
 from app.apps.rpg.rules.health import injuries as I
 from app.apps.rpg.rules import illness_kits as kits
+from app.apps.rpg.rules.health.effects import HERO as THE_HERO, rows_of
+from app.apps.rpg.rules.health.sick import townspeople
 from app.apps.rpg.rules.illness_kits import DAY, KITS, SPREADS
 from app.apps.rpg.foundation.state.settlements import region_holding as region_of, settlement_of
 from app.apps.rpg.foundation.state.undertakings_book import busy
+from app.apps.rpg.rules.interactions.equipment_runtime import worn_pieces
+from app.apps.rpg.rules.interactions.gear_properties import wards_of
+from app.apps.rpg.rules.places import standing
+from app.apps.rpg.rules.survival import attribute_modifier
+from app.apps.rpg.rules.word.travel import places_of, settlements
 
 RISE, PEAK, WANE = (5, 10), (5, 10), (10, 20)  # days, least and most
 SHARE_K = 50  # of the townspeople fall ill, in thousandths, for each step of severity
@@ -128,8 +139,6 @@ class _Working:
         return dict(sorted(self.part[_book.OUTBREAKS].items()))
 
     def townspeople(self, settlement: str) -> list[str]:
-        from app.apps.rpg.rules.health.sick import townspeople
-
         if self._people is None:
             self._people = townspeople(self.simulation)
         return self._people.get(settlement, [])
@@ -137,8 +146,7 @@ class _Working:
     def kept_from(self, day: int) -> set[str]:
         """Who is no case today: held or hiding, moved by the story, or in an undertaking, which must not break off."""
         if self._kept_from is None:
-            from app.apps.rpg.rules.consequences import moved_people
-            from app.apps.rpg.rules.crime.others import held_now, sought_now
+            from app.apps.rpg.rules.crime.others import held_now
 
             self._kept_from = {*held_now(self.simulation, day), *sought_now(self.simulation),
                                *moved_people(self.simulation), *busy(self.simulation)}
@@ -227,8 +235,6 @@ def case_days(row: Mapping[str, Any]) -> list[int]:
 # -- the day's step ------------------------------------------------------------------------------------------------------
 def _cared_for(simulation: Mapping[str, Any], settlement: str, day: int, chance: int) -> int:
     """A chance to fall ill where an infirmary stands: half of it, never nothing (building-and-places.md, 10.1)."""
-    from app.apps.rpg.rules.places import standing
-
     return -(-chance // 2) if standing.stands(simulation, settlement, standing.INFIRMARY, day) else chance
 
 
@@ -309,8 +315,6 @@ def recovered(simulation: Mapping[str, Any], *, until: int) -> list[StateChange]
 # -- what begins one -----------------------------------------------------------------------------------------------------
 def _grounds(world: Mapping[str, Any]) -> dict[str, str]:
     """Every settlement with a place the campaign knows of, and its region (its own id, where it has none)."""
-    from app.apps.rpg.rules.word.travel import places_of, settlements
-
     locations, found = _d(world.get("locations")), {}
     for settlement in settlements(world):
         places = places_of(world, settlement)
@@ -361,7 +365,6 @@ def _pressures(work: _Working, day: int) -> None:
 def _season(work: _Working, day: int) -> None:
     """The first day of winter or of summer (Q-513)."""
     from app.apps.rpg.foundation.core.seasons import season_on
-    from app.apps.rpg.rules.acquaintance import size_of
 
     calendar = _d(_d(_sections.environment_of(work.simulation)).get("calendar"))
     season = season_on(day, calendar)
@@ -410,8 +413,6 @@ def _spread(work: _Working, source: Mapping[str, Any], settlement: str, begins: 
 
 def _caravans(work: _Working, day: int) -> None:
     """The economy's caravans that reached their destinations since last read, from a sick settlement (Q-498)."""
-    from app.apps.rpg.foundation.state.coin_book import CARAVANS
-
     since = _int(work.part, _book.CARAVANS_THROUGH, day - 1)
     came = [(key, _d(row)) for key, row in sorted(_d(_d(_sections.world_economy_of(work.simulation)).get(CARAVANS)).items())]
     for key, row in sorted(came, key=lambda pair: (_s(pair[1].get("destination")), pair[0])):
@@ -430,7 +431,6 @@ def carried(simulation: Mapping[str, Any], settlement: str, now: int) -> list[St
     """What the hero, ill of a town's outbreak, brings to a settlement they arrive in (section 7, "Spread")."""
     if _on(simulation) <= 0 or not settlement:
         return []
-    from app.apps.rpg.rules.health.effects import rows_of
 
     work = _Working(simulation)
     every = {**work.part[_book.ENDED], **work.part[_book.OUTBREAKS]}
@@ -506,16 +506,10 @@ def chance_k(row: Mapping[str, Any], *, constitution: int = 0, warded: bool = Fa
 
 
 def _constitution(simulation: Mapping[str, Any], actor: str) -> int:
-    from app.apps.rpg.rules.health.effects import HERO as THE_HERO
-    from app.apps.rpg.rules.survival import attribute_modifier
-
     return attribute_modifier(simulation, "constitution") if actor == THE_HERO else 0
 
 
 def _wards(simulation: Mapping[str, Any], actor: str) -> set[str]:
-    from app.apps.rpg.rules.interactions.equipment_runtime import worn_pieces
-    from app.apps.rpg.rules.interactions.gear_properties import wards_of
-
     return {kind for piece in worn_pieces(simulation, actor) for kind in wards_of(_d(piece.get("bonuses")))}
 
 

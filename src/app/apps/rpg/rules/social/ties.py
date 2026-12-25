@@ -23,6 +23,11 @@ from app.apps.rpg.foundation.state import social_book as B
 from app.apps.rpg.foundation.state.changes import StateChange, TieMoved
 from app.apps.rpg.foundation.safe_values import coerced_int as _i
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.acquaintance import settlement_of, size_of, sleeps_in
+from app.apps.rpg.rules.belief.creeds import devotion_of
+from app.apps.rpg.rules.occupation import workmates
+from app.apps.rpg.rules.undertakings.bent import bent_of
 
 WORDS = ("household", "neighbour", "work", "teaching", "faith", "business", "outside_the_law", "regular")
 AUTHORED_MOST = 8
@@ -73,8 +78,6 @@ def _written_line(simulation: Mapping[str, Any], npc_id: str, other: str) -> boo
 # -- how they know each other ----------------------------------------------------------------------------------------
 
 def _home(simulation: Mapping[str, Any], npc_id: str) -> str:
-    from app.apps.rpg.rules.acquaintance import sleeps_in
-
     return sleeps_in(simulation, npc_id)
 
 
@@ -85,8 +88,6 @@ def _household_of(simulation: Mapping[str, Any], npc_id: str) -> str:
 def _block(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> int:
     """The block of homes a household falls in, by the campaign's seed: a household keeps its block for good, so a
     newcomer only ever adds neighbours and never parts two."""
-    from app.apps.rpg.rules.acquaintance import size_of
-
     blocks = NEIGHBOUR_BLOCKS.get(size_of(simulation, settlement), NEIGHBOUR_BLOCKS["town"])
     seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
     return rng_for(seed, 0, "social:block", stable_sub_index(_household_of(simulation, npc_id))).randrange(blocks)
@@ -95,7 +96,7 @@ def _block(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> int:
 def neighbours(simulation: Mapping[str, Any], one: str, other: str) -> bool:
     """Their homes are next to each other: one place (not one household), or, where a home is in no place, the same
     block of their settlement's homes."""
-    from app.apps.rpg.rules.acquaintance import household, settlement_of
+    from app.apps.rpg.rules.acquaintance import household
 
     if household(simulation, one, other):
         return False
@@ -110,8 +111,7 @@ def neighbours(simulation: Mapping[str, Any], one: str, other: str) -> bool:
 
 def _faith(simulation: Mapping[str, Any], one: str, other: str) -> bool:
     """Both keep one creed's services, observant or more, in one settlement."""
-    from app.apps.rpg.rules.acquaintance import settlement_of
-    from app.apps.rpg.rules.belief.creeds import creed_of, devotion_of
+    from app.apps.rpg.rules.belief.creeds import creed_of
 
     creed = creed_of(simulation, one)
     return (bool(creed) and creed == creed_of(simulation, other)
@@ -122,7 +122,6 @@ def _faith(simulation: Mapping[str, Any], one: str, other: str) -> bool:
 
 def _regular(simulation: Mapping[str, Any], one: str, other: str) -> bool:
     """Their daily rounds have both awake in one close place at the same hour (meetings don't count)."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.social.together import close_place
 
     days = routines.days_of(simulation)
@@ -146,7 +145,6 @@ def _regular(simulation: Mapping[str, Any], one: str, other: str) -> bool:
 def how(simulation: Mapping[str, Any], one: str, other: str) -> list[str]:
     """How the two know each other, in ``WORDS`` order: read from what is true, kept in their row, or written."""
     from app.apps.rpg.rules.acquaintance import household
-    from app.apps.rpg.rules.occupation import workmates
 
     found = set(_d(row_of(simulation, one, other).get("kept")))
     found |= set(_d(authored(simulation, one).get(other)).get("how") or ())
@@ -167,8 +165,6 @@ def how(simulation: Mapping[str, Any], one: str, other: str) -> list[str]:
 # -- warmth ----------------------------------------------------------------------------------------------------------
 
 def _rolled(simulation: Mapping[str, Any], one: str, other: str) -> int:
-    from app.apps.rpg.rules.undertakings.bent import bent_of
-
     lean = (bent_of(simulation, one).trait("warmth") - 3) * 5
     seed = int(_sections.rng_seed_of(simulation) or 0) % 2**64
     roll = rng_for(seed, 0, "social:start", stable_sub_index(f"{one}|{other}")).randrange(100)

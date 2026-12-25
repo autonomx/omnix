@@ -24,6 +24,21 @@ from app.apps.rpg.foundation.state.proposals import Proposal
 from app.apps.rpg.narration.game_master.creature_call import POINTS_RULE
 from app.apps.rpg.narration.game_master.chronicle_digest import RULE as CHRONICLE_RULE, with_chronicle
 from app.apps.rpg.narration.world_data import ECONOMY_RULE, RULE as WORLD_DATA_RULE, world_prompt
+from app.apps.rpg.rules import currency, later_game_master, routines, story_moves as moves
+from app.apps.rpg.rules.aspirations.view import text_goals
+from app.apps.rpg.rules.budgets import budget, encounter_fits
+from app.apps.rpg.rules.consequences import names_a_secret_here, world_facts
+from app.apps.rpg.rules.contracts import secrets_held, without_secrets
+from app.apps.rpg.rules.direction import idle_turns, pacing, stall, standing, wishes
+from app.apps.rpg.rules.economy import events, market_trade
+from app.apps.rpg.rules.economy.story import facts, region_here
+from app.apps.rpg.rules.finds import quests_waiting
+from app.apps.rpg.rules.illness_kits import DAY
+from app.apps.rpg.rules.later import today
+from app.apps.rpg.rules.nature.proposed import regions_for
+from app.apps.rpg.rules.places.telling import place_read
+from app.apps.rpg.rules.routines import goals, hero_location, next_beat, present_now
+from app.apps.rpg.rules.secrets import for_the_model, names_a_secret
 from app.apps.rpg.rules.unfound import open_places
 from app.prompts import prompt_template
 from app.apps.rpg.foundation.state.party_book import personal_stories as reserved
@@ -79,8 +94,6 @@ def trigger(result: Mapping[str, Any], document: Mapping[str, Any]) -> str:
     arrived somewhere), a return after time away, a direction given, or a stall: the idle turn that brought their run
     to the world's threshold, or a further multiple of it. Read from the turn's own change, never the stored run: a
     housekeeping turn leaves the run where it stands, and must not ask again."""
-    from app.apps.rpg.rules.direction import idle_turns
-
     pipeline = _d(result.get("turn_pipeline"))
     rows = [_d(row) for row in _l(pipeline.get("changes"))]
     changes = [_s(row.get("type")) for row in rows]
@@ -97,19 +110,10 @@ def trigger(result: Mapping[str, Any], document: Mapping[str, Any]) -> str:
 
 def _palette(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The world as the game master may use it: public canon only, its creatures sized to the hero."""
-    from app.apps.rpg.rules.budgets import encounter_fits
-    from app.apps.rpg.rules.contracts import secrets_held
-    from app.apps.rpg.rules.secrets import for_the_model
-
     world = _d(_sections.world_model_of(simulation))
     secrets = list(secrets_held(world.get("npcs")))
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
     creatures = _d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures"))
-    from app.apps.rpg.rules.aspirations.view import text_goals
-    from app.apps.rpg.rules import currency
-    from app.apps.rpg.rules.finds import quests_waiting
-    from app.apps.rpg.rules.places.telling import place_read
-    from app.apps.rpg.rules.routines import goals, next_beat
 
     # Someone's own story: theirs to ask, at friend (party.md, 7). And what an old story opens, until it does.
     own = reserved(simulation) | quests_waiting(simulation)
@@ -137,12 +141,8 @@ def _palette(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _state(document: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules import later_game_master
-    from app.apps.rpg.rules.consequences import names_a_secret_here, world_facts
-    from app.apps.rpg.rules.direction import protected, stall, wishes
-    from app.apps.rpg.rules import story_moves as moves
-    from app.apps.rpg.rules.later import today
-    from app.apps.rpg.rules.routines import companions, hero_location, present_now
+    from app.apps.rpg.rules.direction import protected
+    from app.apps.rpg.rules.routines import companions
 
     simulation = _d(_sections.simulation_state_of(document))
     turns = _sections.played_turns_of(document)
@@ -174,18 +174,12 @@ def _state(document: Mapping[str, Any]) -> dict[str, Any]:
 
 def _guide(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The author's notes for the game master, as a model may read them: an author's notes may hold secrets."""
-    from app.apps.rpg.rules.contracts import secrets_held
-    from app.apps.rpg.rules.secrets import for_the_model
-
     world = _d(_sections.world_model_of(simulation))
     return _d(for_the_model(_d(world.get("gm_guide")), list(secrets_held(world.get("npcs")))))
 
 
 def _economy(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The economy in the hero's region, as facts (``economy.story.facts``); {} for a campaign that keeps none."""
-    from app.apps.rpg.rules.economy import events, market_trade
-    from app.apps.rpg.rules.economy.story import facts
-
     told = facts(simulation)
     if not told:
         return {}
@@ -196,17 +190,13 @@ def _economy(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 def _land(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
     """The regions where a flood or a wildfire could begin tomorrow, by kind (living-nature.md, 4.5)."""
-    from app.apps.rpg.rules.nature.proposed import regions_for
-
     return regions_for(simulation)
 
 
 def _outbreaks(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The outbreaks where the hero is and in the towns of that region, and how bad each is (1 to 5), as data
     (disease-and-medicine.md, section 9); no key for none."""
-    from app.apps.rpg.rules.economy.story import region_here
     from app.apps.rpg.rules.economy.market_trade import model_of
-    from app.apps.rpg.rules.illness_kits import DAY
     from app.apps.rpg.rules.health.outbreaks import running
     from app.apps.rpg.rules.routines import clock
 
@@ -219,8 +209,6 @@ def _outbreaks(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 def _economic_event_wrong(simulation: Mapping[str, Any], payload: Mapping[str, Any]) -> str:
     """Why a proposed economic event names what the economy lacks ("" when it does not): its kind, its place."""
-    from app.apps.rpg.rules.economy import events, market_trade
-
     places = _d(market_trade.model_of(simulation).get("settlements"))
     regions = {_s(_d(row).get("region")) for row in places.values()}
     if _s(payload.get("kind")) not in events.KINDS:
@@ -265,10 +253,6 @@ def _answers(row: Mapping[str, Any]) -> tuple[str, bool]:
 def _kinds(simulation: Mapping[str, Any]) -> list[str]:
     """The kinds the game master may propose here: no encounter where people live (``encounters.fold_encounter``),
     no economic event in a campaign that keeps no economy (``events.fold_event``), unless the land could bring one."""
-    from app.apps.rpg.rules import routines
-
-    from app.apps.rpg.rules.economy import market_trade
-
     return [kind for kind in KINDS if (kind != "gm_encounter" or routines.is_wild(simulation))
             and (kind != "gm_economic_event" or market_trade.active(simulation) or bool(_land(simulation)))]
 
@@ -277,11 +261,7 @@ def checked(document: Mapping[str, Any], rows: list[dict[str, Any]]) -> tuple[li
     """The proposals that pass code's checks before they are stored, and why the others did not: a kind the record
     folds in, ids that exist, no secret named in any of its text, no protected person moved, and a fact for a later
     day as ``rules/later_game_master.py`` allows it."""
-    from app.apps.rpg.rules import later_game_master
-    from app.apps.rpg.rules.contracts import secrets_held
     from app.apps.rpg.rules.direction import protected
-    from app.apps.rpg.rules import story_moves as moves
-    from app.apps.rpg.rules.secrets import names_a_secret
 
     simulation = _d(_sections.simulation_state_of(document))
     world = _d(_sections.world_model_of(simulation))
@@ -328,8 +308,6 @@ def _direction_outcomes(document: Mapping[str, Any], session_id: str, revision: 
     """For each standing direction the call answered or turned down, what came of it (``gm_direction``, folded after
     the proposals it names): the kept proposals answering it, whether one fulfils it, or why it could not be answered.
     A direction the call left alone gets nothing, unless the call was made for it (the player's newest)."""
-    from app.apps.rpg.rules.contracts import secrets_held, without_secrets
-
     secrets = list(secrets_held(_d(_sections.world_model_of(_sections.simulation_state_of(document))).get("npcs")))
     newest = _s(directions[-1].get("id")) if directions and directed else ""
     outcomes: list[Proposal] = []
@@ -366,10 +344,8 @@ def direct(session_id: str, document: Mapping[str, Any], why: str, *, revision: 
     simulation = _d(_sections.simulation_state_of(document))
     if why == "stall" and not _d(_sections.direction_of(simulation)).get("idle_run"):
         return {"proposed": 0, "dropped": [], "reason": "play moved on"}  # the job waited, and the hero did something
-    from app.apps.rpg.rules.budgets import budget
 
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
-    from app.apps.rpg.rules.direction import pacing, standing
 
     directions = standing(simulation)
     context = {"KINDS": _kinds(simulation), "WORLD": _palette(simulation), "STATE": _state(document),

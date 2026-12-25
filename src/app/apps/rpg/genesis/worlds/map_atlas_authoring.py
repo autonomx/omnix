@@ -21,6 +21,13 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.foundation.model_records import attach_structured, describe_messages, model_call
+from app.apps.rpg.foundation.provider_access import provider_for
+from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError
+from app.apps.rpg.genesis.worlds.lifecycle_service import require_world_writable
+from app.apps.rpg.genesis.worlds.map_interior_authoring import (
+    RedesignRefused, can_design_places, request_interior_design, request_interior_redesign,
+    undo_interior_redesign, world_interior_designs,
+)
 from app.apps.rpg.rules.unfound import unfound
 from app.apps.rpg.world.map_atlas import (
     ART_STYLES,
@@ -37,7 +44,9 @@ from app.apps.rpg.world.map_atlas import (
     checked_atlas,
     derive_atlas,
 )
+from app.apps.rpg.world.map_atlas_assembler import INTERIOR_PREFIX, WORLD_MAP_ID, region_map_id
 from app.apps.rpg.world.map_contracts import MapDefinition
+from app.apps.rpg.world.map_drawn import housed_graph
 from app.apps.rpg.world.map_hidden import as_found
 from app.apps.rpg.world.map_world_integration import (
     WORLD_GRAPH_SCHEMA_VERSION,
@@ -142,13 +151,9 @@ travel times: a place a few minutes from a town, that is a room or a hall, is a 
 def model_proposer(digest: Mapping[str, Any]) -> Mapping[str, Any]:
     """The World Forge's configured model proposes the atlas. Raises ``AtlasProposalUnavailable`` when there is
     no model, or it gave no valid answer."""
-    from app.apps.rpg.genesis.worlds.generation_routing import (
-        WorldForgeRouteUnavailableError,
-        resolve_world_forge_route,
-    )
+    from app.apps.rpg.genesis.worlds.generation_routing import resolve_world_forge_route
     from app.providers.base import ChatMessage
     from app.providers.llm_admission import llm_admission
-    from app.apps.rpg.foundation.provider_access import provider_for
     from app.providers.structured import StructuredOutputGateway, StructuredRetryBudget
     from app.providers.structured.contracts import StructuredContract
 
@@ -305,8 +310,6 @@ def world_terrain_maps(world_id: str, *, database: Any | None = None) -> dict[st
     """The world and region maps the world's campaigns draw from its adopted atlas (from the lore's plan while none is
     adopted), each with its size and the terrain rows a painted backdrop is fitted to (maps.md, "Painted maps";
     Q-302), and the atlas's art style."""
-    from app.apps.rpg.world.map_atlas_assembler import WORLD_MAP_ID, region_map_id
-
     preview = _preview(world_id, "adopted", database)
     if preview is None:
         return {"art_style": "", "maps": []}
@@ -331,8 +334,6 @@ def redesign_world_interior(world_id: str, map_id: str, *, which: str = "proposa
     """The world's author has a building's inside designed again for every campaign of the world that has not
     redesigned it itself, with a note for the designer (Q-16). The design shown stands until the new one is ready.
     Returns the place's id; raises ``InteriorNotInWorld`` or ``RedesignRefused``."""
-    from .map_interior_authoring import request_interior_redesign
-
     preview, location_id = _redesignable(world_id, map_id, which, database)
     request_interior_redesign(
         scope=f"world:{world_id}", location_id=location_id, name=preview.maps.names.place(location_id),
@@ -347,8 +348,6 @@ def undo_world_interior_redesign(world_id: str, map_id: str, *, which: str = "pr
                                  database: Any | None = None) -> str:
     """The design the author's last redesign of a world's place replaced comes back; ``RedesignRefused``
     (``nothing_to_undo``) when there is none."""
-    from .map_interior_authoring import RedesignRefused, undo_interior_redesign
-
     _, location_id = _redesignable(world_id, map_id, which, database)
     if not undo_interior_redesign(scope=f"world:{world_id}", location_id=location_id, database=database):
         raise RedesignRefused("nothing_to_undo")
@@ -366,8 +365,6 @@ def _preview(world_id: str, which: str, database: Any | None) -> _Preview | None
     from app.apps.rpg.world.map_drawn import drawn_maps
     from app.persistence.unit_of_work import unit_of_work
     from app.security.tenant_context import current_tenant
-
-    from .map_interior_authoring import can_design_places
 
     with unit_of_work(database) as work:
         context = current_tenant()
@@ -420,8 +417,6 @@ def _preview_rows(revision: Any, start: str) -> tuple[dict[str, dict[str, Any]],
 
 
 def _world_designs(world_id: str, database: Any | None) -> Any:
-    from .map_interior_authoring import world_interior_designs
-
     try:
         return world_interior_designs(world_id, database=database)
     except Exception:  # noqa: BLE001 - designs are a nicety for the preview, never a reason to fail it
@@ -433,7 +428,6 @@ def _design_when_first_previewed(world_id: str, preview: _Preview, map_id: str, 
     location_id = preview.maps.designable(map_id)
     if not location_id or preview.designs is None or location_id in preview.designs.settled:
         return
-    from .map_interior_authoring import request_interior_design
 
     try:
         request_interior_design(
@@ -446,10 +440,6 @@ def _design_when_first_previewed(world_id: str, preview: _Preview, map_id: str, 
 
 
 def _redesignable(world_id: str, map_id: str, which: str, database: Any | None) -> tuple[_Preview, str]:
-    from app.apps.rpg.world.map_atlas_assembler import INTERIOR_PREFIX
-
-    from .map_interior_authoring import RedesignRefused
-
     preview = _preview(world_id, which, database)
     if preview is None or preview.maps.repository.find(map_id) is None:
         raise InteriorNotInWorld(map_id)
@@ -488,7 +478,6 @@ def _campaign_graph(document: Mapping[str, Any], start: str) -> RpgRegionGraph:
 
     world = session_world_model(SimpleNamespace(**{key: document.get(key) for key in _REVISION_PARTS}),
                                 SimpleNamespace(starting_location_id=start))
-    from app.apps.rpg.world.map_drawn import housed_graph
 
     places = {key: {"name": _mapping(row).get("name"), "region_id": _mapping(row).get("region_id"),
                     "services": list(_mapping(row).get("services") or ())}
@@ -503,7 +492,6 @@ _REVISION_PARTS = ("canon", "topology", "entity_manifest", "world_id", "revision
 
 
 def _write_metadata(world_id: str, change: Callable[[dict[str, Any]], dict[str, Any]], *, database: Any | None) -> None:
-    from app.apps.rpg.genesis.worlds.lifecycle_service import require_world_writable
     from app.persistence.unit_of_work import unit_of_work
     from app.security.tenant_context import current_tenant
 

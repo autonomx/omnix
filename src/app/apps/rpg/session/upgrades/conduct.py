@@ -10,13 +10,12 @@ from __future__ import annotations
 from typing import Any
 
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules import routines
 
 CONDUCT = "conduct"
 
 
 def upgrade_conduct(document: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules import routines
-
     simulation = _sections.simulation_state_of(document)
     if isinstance(simulation, dict) and not isinstance(simulation.get(CONDUCT), dict):
         simulation[CONDUCT] = {"since": routines.clock(simulation) // routines.MINUTES_PER_DAY}

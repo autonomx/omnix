@@ -19,9 +19,14 @@ from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import QuestTimeHeld, StateChange
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.ecology import site_of
+from app.apps.rpg.rules.intrigue.captives import unknown_place
+from app.apps.rpg.rules.lines import lines_of
 from app.apps.rpg.rules.nature import land, roads
 from app.apps.rpg.rules.nature.course import HEIGHT, events_of
 from app.apps.rpg.rules.nature.known import believed, said
+from app.apps.rpg.rules.quest.progress import ANYONE, _holds, hero_ways
+from app.apps.rpg.rules.ways import WALKING, road_open, route_edges
 
 _RUNNING = frozenset({"active", "inactive"})  # the statuses a quest's time runs in (quest/progress.py)
 
@@ -38,8 +43,6 @@ class _Road:
 
 def _line_ways(simulation: Mapping[str, Any]) -> tuple[dict[str, set[str]], set[str]]:
     """The ways the world's lines run each route by, and those its cabs take anywhere."""
-    from app.apps.rpg.rules.lines import lines_of
-
     by_route: dict[str, set[str]] = {}
     anywhere: set[str] = set()
     for line in lines_of(simulation):
@@ -54,9 +57,6 @@ def _line_ways(simulation: Mapping[str, Any]) -> tuple[dict[str, set[str]], set[
 
 def _net(simulation: Mapping[str, Any], minute: int) -> dict[str, list[_Road]]:
     """Every road the hero can take at a minute, events left out, by the place it leaves from."""
-    from app.apps.rpg.rules.ways import WALKING, road_open
-    from app.apps.rpg.rules.ways import route_edges
-
     lines, anywhere = _line_ways(simulation)
     out: dict[str, list[_Road]] = {}
     for edge in route_edges(_d(_sections.world_model_of(simulation))):
@@ -83,8 +83,6 @@ def _reached(net: Mapping[str, list[_Road]], starts: Iterable[str], shut: Iterab
 def _stands_at(simulation: Mapping[str, Any], place: str) -> set[str]:
     """The places on the world's roads by which one is at ``place``: its own, its site's, its settlement's; for a spot
     on a road, both the road's ends."""
-    from app.apps.rpg.rules.ecology import site_of
-
     spot = wayside_spot(place)
     if spot is not None:
         return set(spot.ends)
@@ -94,8 +92,6 @@ def _stands_at(simulation: Mapping[str, Any], place: str) -> set[str]:
 # -- what a step needs ------------------------------------------------------------------------------------------------
 def _person(condition: Mapping[str, Any]) -> str:
     """Whom a condition has the hero come to; "" for one that names nobody."""
-    from app.apps.rpg.rules.quest.progress import ANYONE
-
     if any(condition.get(kind) for kind in ("give", "guise", "check")):
         return _s(condition.get("target"))
     named = _s(condition.get("talk") or condition.get("freed") or condition.get("companion")
@@ -106,9 +102,6 @@ def _person(condition: Mapping[str, Any]) -> str:
 def _places(simulation: Mapping[str, Any], quest: Mapping[str, Any], condition: Mapping[str, Any],
             people: Mapping[str, Any]) -> list[str]:
     """The places a condition can be met at, one of them enough; [] for one that needs none, or that holds already."""
-    from app.apps.rpg.rules.intrigue.captives import unknown_place
-    from app.apps.rpg.rules.quest.progress import _holds
-
     counts = {key: int(value) for key, value in _d(_d(quest.get("progress")).get("counts")).items()}
     if _holds(condition, simulation, (), counts):
         return []
@@ -141,8 +134,6 @@ def _needed(simulation: Mapping[str, Any], quest: Mapping[str, Any], people: Map
             ) -> list[list[set[str]]]:
     """For each way of a quest's step open to this hero, each thing it needs as the places it can be done at. [] when
     some way needs no place, since nothing can hold that step."""
-    from app.apps.rpg.rules.quest.progress import hero_ways
-
     step = _step(quest)
     out = []
     for _, conditions, _told in hero_ways(simulation, step) if step else ():

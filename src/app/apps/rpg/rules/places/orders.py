@@ -14,6 +14,7 @@ from typing import Any
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import BuildingOpened, PurseChanged
 from app.apps.rpg.rules.economy import market_trade, works as W
+from app.apps.rpg.rules.economy.property import holding_at
 from app.apps.rpg.rules.places import bought, clearing, gifts, lying, plots, raising, rooms
 from app.apps.rpg.rules.places.dealings import (
     FIRST_SHARE,
@@ -78,8 +79,6 @@ def clearable(simulation: Mapping[str, Any]) -> list[str]:
 
 
 def _since(simulation: Mapping[str, Any], place_id: str) -> Any:
-    from app.apps.rpg.rules.economy.property import holding_at
-
     return holding_at(simulation, place_id)[1].get("since")
 
 

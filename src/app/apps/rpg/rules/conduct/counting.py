@@ -16,7 +16,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, law_book
 from app.apps.rpg.foundation.state import conduct_book as _book
 from app.apps.rpg.foundation.state.changes import (
     ConductDeed,
@@ -27,10 +27,21 @@ from app.apps.rpg.foundation.state.changes import (
     TroubleEased,
 )
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.combat.yielded import left_standing
+from app.apps.rpg.rules.crime.record import share_of
+from app.apps.rpg.rules.crime.wanted import wanted_at_all
 from app.apps.rpg.rules.deeds import Read, read
 from app.apps.rpg.foundation.state.reads import fighting as _fighting
 from app.apps.rpg.foundation.state.undertakings_book import live
 from app.apps.rpg.foundation.state.party_book import all_members
+from app.apps.rpg.rules.dialogue.asks import payable_asks
+from app.apps.rpg.rules.intrigue.quests import held_off
+from app.apps.rpg.rules.party.stories import whose
+from app.apps.rpg.rules.pricing import staple_price
+from app.apps.rpg.rules.quest.progress import hero_ways
+from app.apps.rpg.rules.settings import your_character
+from app.apps.rpg.rules.undertakings.accomplice import deeds
+from app.apps.rpg.rules.undertakings.troubles import troubles
 
 GREAT_GIFT_MEALS = 10  # a gift worth this many meals is the plain act, not the small one
 CONFESSED_DAYS = 30  # turning oneself in counts once in so many days
@@ -45,8 +56,6 @@ _BROKEN = frozenset({"time", "given_up"})  # the hero's to answer for (Q-805)
 def conduct_moved(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
                   before: Mapping[str, Any] | None = None, player: bool = True) -> tuple[list[StateChange], list[str]]:
     """The turn's ``ConductMoved``, or nothing when it moves nothing. It says nothing."""
-    from app.apps.rpg.rules.settings import your_character
-
     turn = _taken(simulation, changes, before, player)
     turn.forget()
     deeds = turn.deeds if your_character(simulation) else []
@@ -160,9 +169,6 @@ class _Turn:
     def harmless(self, npc_id: str, *, danger: bool | None = None) -> bool:
         """Whether ``npc_id`` is a person of the world who was no danger to the hero and whom no law wants. A danger is
         one left standing in the hero's last fight, unless it was the hero who struck or threatened them first."""
-        from app.apps.rpg.rules.combat.yielded import left_standing
-        from app.apps.rpg.rules.crime.wanted import wanted_at_all
-
         if npc_id not in self.people or wanted_at_all(self.before, npc_id):
             return False
         if npc_id in self.conduct["attacked"] or npc_id in self.struck:
@@ -205,8 +211,6 @@ class _Turn:
 
     def knew(self, change: Any) -> bool:
         """Whether a share of what others took was one of a theft the hero knew for one (undertakings.md, 11)."""
-        from app.apps.rpg.rules.undertakings.accomplice import deeds
-
         row = self.undertaking(change)
         mine = {**change.did, "day": change.day}
         helped = deeds(self.before, row, extra=[mine]) if row else []
@@ -214,9 +218,6 @@ class _Turn:
 
     def gave_back(self, act_id: str, owner: str) -> None:
         """What was given back of one theft this turn, as thousandths of all it took, all its stacks together."""
-        from app.apps.rpg.foundation.state import law_book
-        from app.apps.rpg.rules.crime.record import share_of
-
         act = law_book.act(_d(_sections.law_of(self.simulation)), act_id) or law_book.act(
             _d(_sections.law_of(self.before)), act_id)
         share = sum(share_of(act, item_id, change.quantity, 1000 * 1000)
@@ -234,8 +235,6 @@ class _Turn:
                                and not self.asked_for(change)))
 
     def given(self, npc_id: str, copper: int) -> None:
-        from app.apps.rpg.rules.pricing import staple_price
-
         meal = staple_price(_sections.world_model_of(self.before), "meal")
         if copper >= meal:
             self.add("great_gift" if copper >= GREAT_GIFT_MEALS * meal else "gift", npc_id)
@@ -243,10 +242,6 @@ class _Turn:
     def asked_for(self, change: ItemRemoved) -> bool:
         """Whether it is what an open step of a running quest wants given, or the favour an ask of theirs takes: a
         thing done for something, not a gift."""
-        from app.apps.rpg.rules.dialogue.asks import payable_asks
-        from app.apps.rpg.rules.intrigue.quests import held_off
-        from app.apps.rpg.rules.quest.progress import hero_ways
-
         named = {change.item_id, change.definition_id} - {""}
         if any(_s(_d(_d(row.get("ways")).get("favour")).get("item")) in named
                for row in payable_asks(self.before, change.to_npc) if not held_off(self.before, row)):
@@ -283,8 +278,6 @@ class _Turn:
 
     def story(self, quest_id: str) -> None:
         """A companion's own story, taken on before this turn and seen through with them still along."""
-        from app.apps.rpg.rules.party.stories import whose
-
         npc_id = whose(self.simulation, self.quests.get(quest_id, {}))
         if npc_id and npc_id in _members(self.simulation) and _s(
                 _quests(self.before).get(quest_id, {}).get("status")) in _RUNNING:
@@ -301,8 +294,6 @@ def _quests(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def _troubles(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
-    from app.apps.rpg.rules.undertakings.troubles import troubles
-
     return {_s(key): _d(row) for key, row in _d(troubles(simulation)).items()}
 
 

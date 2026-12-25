@@ -7,9 +7,15 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, intrigue_book as B
+from app.apps.rpg.rules.crime import court
+from app.apps.rpg.rules.crime.court_card import hearing_card
+from app.apps.rpg.rules.crime.law import today
+from app.apps.rpg.rules.dialogue.asks import person_name
 from app.apps.rpg.rules.intrigue import state as S
+from app.apps.rpg.rules.intrigue.names import in_use
 from app.apps.rpg.rules.intrigue.reading import whom_of
 from app.apps.rpg.rules.intrigue.seen_as import disguised
+from app.apps.rpg.rules.noticing import here_now
 
 
 def _as(look: str, name: str) -> str:
@@ -18,8 +24,6 @@ def _as(look: str, name: str) -> str:
 
 def goes_as(simulation: Mapping[str, Any]) -> str:
     """How the hero goes now: "Tam Reeve, a porter", "a hooded stranger", or "" as themself."""
-    from app.apps.rpg.rules.intrigue.names import in_use
-
     look, name = S.words(simulation, S.worn(simulation)), in_use(simulation)
     return _as(look, name) if look or name else ""
 
@@ -27,10 +31,6 @@ def goes_as(simulation: Mapping[str, Any]) -> str:
 def for_the_narrator(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """``goes_as``, ``taken_in`` (each awake person here and whom they take the hero for), ``uneasy`` (who sees that
     something is wrong and not who it is) and the ``hero`` 's own name; {} for a hero who goes as themself."""
-    from app.apps.rpg.rules.crime.law import today
-    from app.apps.rpg.rules.dialogue.asks import person_name
-    from app.apps.rpg.rules.noticing import here_now
-
     if not disguised(simulation):
         return {}
     look, day = S.look_now(simulation), today(simulation)
@@ -51,9 +51,6 @@ def for_the_narrator(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 def before_the_court(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The hero's hearing while it goes on: where, who judges, and the charges with what was read out for each."""
-    from app.apps.rpg.rules.crime import court
-    from app.apps.rpg.rules.crime.court_card import hearing_card
-
     row = court.hearing(simulation)
     if not court.is_open(row):
         return {}

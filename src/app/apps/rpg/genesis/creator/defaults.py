@@ -3,10 +3,7 @@ from __future__ import annotations
 import uuid
 
 from .schema import (
-    ContentBalance,
-    PacingProfile,
-    SafetyConstraint,
-    normalize_world_behavior_config,
+    ContentBalance, PacingProfile, SafetyConstraint, normalize_creator_setup, normalize_world_behavior_config,
 )
 from .default_content import (
     _generate_default_factions,
@@ -651,8 +648,6 @@ def infer_default_opening(setup: dict) -> dict:
 
 def merge_creator_input_with_defaults(payload: dict) -> dict:
     """Normalize schema, backfill defaults only when missing, preserve explicit choices."""
-    from .schema import normalize_creator_setup
-
     result = normalize_creator_setup(dict(payload))
 
     if not result.get("player_role"):

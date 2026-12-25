@@ -31,7 +31,10 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.economy.market_trade import payee
 from app.apps.rpg.rules.economy.trade import coins, copper
+from app.apps.rpg.rules.interactions.gear_items import definition_id_of
+from app.apps.rpg.rules.intrigue.gate import known_first
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as _tree
@@ -64,8 +67,6 @@ def provider_here(simulation: Mapping[str, Any], kinds: list[str], *, only: str 
     world's words: "ripperdoc", "sea witch"): (their id, their name), or ("", ""). One who knows the hero comes before
     one who takes them for somebody else (stealth-and-intrigue.md, 7); then the one the hero ``asked`` comes first, and
     someone of the hero's own party last: "Oren, take my skills apart" was priced by a companion."""
-    from app.apps.rpg.rules.intrigue.gate import known_first
-
     party = {_s(_d(row).get("npc_id")) for row in active_members(simulation)}
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     wanted = [_words(kind) for kind in kinds if _words(kind)]
@@ -101,8 +102,6 @@ def price_to_install(tree: Mapping[str, Any], augment: Mapping[str, Any]) -> int
 
 def _definition_of(player: Mapping[str, Any], item_id: str) -> str:
     """What the carried row ``item_id`` was made from (gear-and-items.md section 3)."""
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
-
     return next((definition_id_of(row) for row in map(_d, _l(_d(_sections.inventory_state_of(player)).get("items")))
                  if _s(row.get("item_id")) == item_id), item_id)
 
@@ -127,8 +126,6 @@ def _augment(tree: Mapping[str, Any], ref: str) -> dict[str, Any]:
 
 def _paid(simulation: Mapping[str, Any], provider_id: str) -> str:
     """The provider's holder, else the sink (world-economy.md, section 4)."""
-    from app.apps.rpg.rules.economy.market_trade import payee
-
     return payee(simulation, provider_id, "sink:service")
 
 

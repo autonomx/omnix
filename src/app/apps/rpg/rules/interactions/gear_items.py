@@ -18,7 +18,11 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import ItemAdded
 from app.apps.rpg.foundation.state.sections import COIN_WORTH, copper_in
-from app.apps.rpg.rules.interactions import gear
+from app.apps.rpg.rules.action_points import PRICE_LEAST, PRICE_MOST
+from app.apps.rpg.rules.budgets import budget
+from app.apps.rpg.rules.economy.markets import GOODS_NAMES, derived_good, plain_good
+from app.apps.rpg.rules.economy.staples import staple_definitions
+from app.apps.rpg.rules.interactions import gear, gear_properties, gear_uses
 from app.apps.rpg.foundation.state.reads import hero_level
 from app.apps.rpg.foundation.state.reads import world_held_by as _world
 
@@ -50,8 +54,6 @@ def words_of(world: Mapping[str, Any]) -> dict[str, Any]:
 def derived(world: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
     """A definition's kind, rarity, whether it is unique, its own level, its properties (each with where it came
     from) and its material, read once (sections 5 and 10)."""
-    from app.apps.rpg.rules.interactions import gear_properties
-
     words = words_of(world)
     equipment = _d(row.get("equipment"))
     found = gear.classify(_s(row.get("name")), type_word=_s(row.get("type") or row.get("category")),
@@ -86,7 +88,6 @@ def derived(world: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
         out["material"] = props.material
     if props.dropped:
         out["dropped"] = list(props.dropped)
-    from app.apps.rpg.rules.interactions import gear_uses
 
     use = gear_uses.derive(kind=found.kind, name=_s(row.get("name")),
                            effect=_s(row.get("effect") or row.get("description")), authored=row.get("use"))
@@ -98,8 +99,6 @@ def derived(world: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
 def authored_points(row: Mapping[str, Any]) -> int | None:
     """What an item's author wrote as its price in points (``points``); None when they wrote none, or none that can
     be one (``price_problem``)."""
-    from app.apps.rpg.rules.action_points import PRICE_LEAST, PRICE_MOST
-
     value = row.get("points")
     return value if isinstance(value, int) and not isinstance(value, bool) and PRICE_LEAST <= value <= PRICE_MOST else None
 
@@ -108,8 +107,6 @@ def price_problem(row: Mapping[str, Any], *, owed: bool) -> str:
     """What is wrong with an item's price in points (action-points.md, 3): one outside the bounds, or none on a weapon
     or a thing to use where one is ``owed`` (a world that says its things name their prices; whatever is designed in
     play). "" for nothing. ``row`` is a resolved definition, its ``gear`` derived."""
-    from app.apps.rpg.rules.action_points import PRICE_LEAST, PRICE_MOST
-
     if row.get("points") is not None and authored_points(row) is None:
         return f"its points are a whole number from {PRICE_LEAST} to {PRICE_MOST}"
     if owed and authored_points(row) is None and gear.owes_price(_s(_d(row.get("gear")).get("kind"))):
@@ -146,7 +143,6 @@ def definition(holder: Mapping[str, Any], definition_id: str, fallback: Mapping[
     if row is None:
         row = _d(_d(world.get("item_definitions")).get(definition_id)) or None
     if row is None:  # the engine's staples, for a campaign whose world model has not been given them
-        from app.apps.rpg.rules.economy.staples import staple_definitions
 
         row = staple_definitions().get(definition_id)
     if row is None and definition_id.startswith("ammo:"):  # a type's shots, likewise
@@ -154,7 +150,6 @@ def definition(holder: Mapping[str, Any], definition_id: str, fallback: Mapping[
 
         row = definitions(world).get(definition_id)
     if row is None and definition_id.startswith("goods:"):  # a good of the ground that no market trades
-        from app.apps.rpg.rules.economy.markets import GOODS_NAMES, derived_good, plain_good
 
         group = definition_id.removeprefix("goods:")
         row = plain_good(derived_good(group)) if group in GOODS_NAMES else None
@@ -167,8 +162,6 @@ def definition(holder: Mapping[str, Any], definition_id: str, fallback: Mapping[
 
 def band_of(holder: Mapping[str, Any]):
     """The budget's item bands, as the world's table or the derived one has them (``rules/budgets.py``)."""
-    from app.apps.rpg.rules.budgets import budget
-
     world = _world(holder)
     probe = {"world_model": world}
     return lambda level, slot: budget(probe, level).items[slot or "tool"]

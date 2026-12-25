@@ -15,6 +15,13 @@ from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.rules import routines
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.dialogue import disposition
+from app.apps.rpg.rules.dialogue.disposition import sells
+from app.apps.rpg.rules.intrigue.captives import unknown_place
+from app.apps.rpg.rules.intrigue.rows import same_one
+from app.apps.rpg.rules.quest.layers import layered
+from app.apps.rpg.rules.quest.marks import open_ways
+from app.apps.rpg.rules.weather import sheltered
 
 NOT_KNOWN = "not known"
 SERVICES_TOLD = 3  # the services of one place told of, at most
@@ -22,8 +29,6 @@ SERVICES_TOLD = 3  # the services of one place told of, at most
 
 def _counter(simulation: Mapping[str, Any], npc_id: str) -> str:
     """The place someone sells or serves at; "" for one who does neither."""
-    from app.apps.rpg.rules.dialogue.disposition import sells
-
     provider = _d(_d(_world(simulation).get("providers")).get(npc_id))
     return _s(provider.get("location_id")) if provider and sells(simulation, npc_id) else ""
 
@@ -67,7 +72,6 @@ def told(simulation: Mapping[str, Any], npc_id: str, *, knower: str = "") -> dic
     in a town that isn't theirs they don't know. {} for nobody of the world, and for the dead."""
     from app.apps.rpg.foundation.state.kinship import alive
     from app.apps.rpg.rules.crime.notice import asleep
-    from app.apps.rpg.rules.intrigue.captives import unknown_place
 
     world = _world(simulation)
     if npc_id not in _d(world.get("npcs")) or not alive(simulation, npc_id):
@@ -114,8 +118,6 @@ def here_told(simulation: Mapping[str, Any], npc_ids: Iterable[str]) -> list[dic
 def standing_in(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """Where the talk takes place, and whether under a roof: a person away from their own work answered as if they
     stood in it, and one on open docks as if in a room."""
-    from app.apps.rpg.rules.weather import sheltered
-
     place = routines.hero_location(simulation)
     row = _d(_d(_world(simulation).get("locations")).get(place))
     if not _s(row.get("name")):
@@ -127,11 +129,6 @@ def not_settled(simulation: Mapping[str, Any], speaker_id: str, settled: Iterabl
     """What is still open between the hero and this person in the hero's running quests: each step that names them and
     isn't done, with what of it they still hold back. They spoke of an ending as agreed that still needed more of
     their trust. ``settled``: the quests whose step this very line does."""
-    from app.apps.rpg.rules.dialogue import disposition
-    from app.apps.rpg.rules.intrigue.rows import same_one
-    from app.apps.rpg.rules.quest.layers import layered
-    from app.apps.rpg.rules.quest.marks import open_ways
-
     done: set[str] = set(settled)
     rows: dict[str, dict[str, str]] = {}
     for way in open_ways(simulation):

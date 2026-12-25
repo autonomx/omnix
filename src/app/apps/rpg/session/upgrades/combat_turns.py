@@ -17,6 +17,10 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules import action_points as points
+from app.apps.rpg.rules.combat import hero_turn
+from app.apps.rpg.rules.combat.lost_turns import from_the_old_note
+from app.apps.rpg.rules.interactions import gear, gear_items
 
 
 def upgrade_combat_turns(document: dict[str, Any]) -> dict[str, Any]:
@@ -31,10 +35,6 @@ def upgrade_combat_turns(document: dict[str, Any]) -> dict[str, Any]:
 
 
 def _fight(simulation: dict[str, Any], combat: dict[str, Any]) -> None:
-    from app.apps.rpg.rules.combat import hero_turn
-    from app.apps.rpg.rules import action_points as points
-    from app.apps.rpg.rules.combat.lost_turns import from_the_old_note
-
     from_the_old_note(combat)
     combat.pop("tactical_state", None)  # the grid's movement budget: points are what a step costs now
     fighting = combat.get("active") is True
@@ -55,8 +55,6 @@ def _fight(simulation: dict[str, Any], combat: dict[str, Any]) -> None:
 
 
 def _weapons(document: dict[str, Any], simulation: dict[str, Any]) -> None:
-    from app.apps.rpg.rules.interactions import gear, gear_items
-
     band_of = gear_items.band_of(simulation)
     for snap in _snapshots(document):
         kind = gear.kind_of(_s(snap.get("kind")))

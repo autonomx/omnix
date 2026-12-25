@@ -9,12 +9,16 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.apps.rpg.foundation.core.wayside_spots import wayside_spot
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import BeastHandled, StateChange
 from app.apps.rpg.rules import ecology
+from app.apps.rpg.rules.creature_kinds import DEFAULT_KIND, matched_kind
+from app.apps.rpg.rules.fight_core import living_enemy_ids, participant
 from app.apps.rpg.rules.nature import animal_food as food
 from app.apps.rpg.foundation.state.reads import hero_place_kept as place_kept
+from app.apps.rpg.rules.wording import in_sentence, listed
 
 KIND = "handle"  # the check
 MINUTES = 60
@@ -44,8 +48,6 @@ class Try:
 def told_a_beast(definition: Mapping[str, Any]) -> bool:
     """Whether something told that this creature is a beast (5.1): its author, or a word of its name or tags. The kind
     that stands for "no word fits" isn't enough."""
-    from app.apps.rpg.rules.creature_kinds import DEFAULT_KIND, matched_kind
-
     if _s(definition.get("kind")) not in {DEFAULT_KIND, ""}:
         return False
     if definition.get("tame") is True or definition.get("kind_told") is True:
@@ -78,7 +80,6 @@ def willing(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> dict[st
     """The foe of an open meeting that may be handled ({} for none): no blow struck; not in a site's room, which only
     a defeat or a flight clears; passing, scavenging, found by a hunt, or a young one alone; never one at bay. Of
     several, the lowest in level, then by id."""
-    from app.apps.rpg.rules.fight_core import living_enemy_ids, participant
     from app.apps.rpg.rules.combat.ways_out import blooded
 
     if combat.get("active") is not True or _s(combat.get("room")) or _s(combat.get("law")) or blooded(combat):
@@ -99,8 +100,6 @@ def willing(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> dict[st
 def near_it(simulation: Mapping[str, Any]) -> bool:
     """Whether the hero is where the beast they are winning keeps: at its place; for one met on a road, at that spot or
     at either end of the road."""
-    from app.apps.rpg.foundation.core.wayside_spots import wayside_spot
-
     place, here = _s(attempt(simulation).get("place_id")), place_kept(simulation)
     spot = wayside_spot(place)
     return bool(place) and (here == place or (spot is not None and here in spot.ends))
@@ -108,9 +107,7 @@ def near_it(simulation: Mapping[str, Any]) -> bool:
 
 def place_said(simulation: Mapping[str, Any]) -> str:
     """The place it keeps near, inside a sentence."""
-    from app.apps.rpg.foundation.core.wayside_spots import wayside_spot
     from app.apps.rpg.rules.nature.land import places
-    from app.apps.rpg.rules.wording import in_sentence, listed
 
     place = _s(attempt(simulation).get("place_id"))
     spot = wayside_spot(place)

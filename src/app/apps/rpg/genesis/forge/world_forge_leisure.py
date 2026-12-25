@@ -18,6 +18,9 @@ from typing import Any
 from pydantic import ValidationError
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.genesis.worlds.play_sections_leisure import WorldGame
+from app.apps.rpg.rules.leisure import CHANCE, KINDS
+from app.apps.rpg.rules.player.tree import ATTRIBUTES
 
 GAMES_LEAST, GAMES_MOST = 3, 5  # what a forged world is asked for, and what it keeps
 CONTEST = "contest"
@@ -25,9 +28,6 @@ CONTEST = "contest"
 
 def games_contract() -> dict[str, Any]:
     """What the ordinary-life architect may write on a culture: the games its people play."""
-    from app.apps.rpg.rules.leisure import KINDS
-    from app.apps.rpg.rules.player.tree import ATTRIBUTES
-
     return {
         "field": "games",
         "rules": (f"Name {GAMES_LEAST} to {GAMES_MOST} games for the whole world, in the world's own words, shared out "
@@ -54,9 +54,6 @@ def contest_word(festival: Mapping[str, Any]) -> dict[str, dict[str, str]]:
 
 
 def _game(raw: Any) -> dict[str, Any] | None:
-    from app.apps.rpg.genesis.worlds.play_sections_leisure import WorldGame
-    from app.apps.rpg.rules.leisure import CHANCE
-
     row = _d(raw)
     name, kind = " ".join(_s(row.get("name")).split()), _s(row.get("kind"))
     try:
@@ -70,8 +67,6 @@ def _game(raw: Any) -> dict[str, Any] | None:
 def forged_games(canon: Mapping[str, Any]) -> dict[str, Any]:
     """The canon with the ``games`` its cultures named and a contest at every festival of its belief block. Games the
     canon already lists stand as they are, and nothing is added to them. Reads what ``forged_belief`` gathered."""
-    from app.apps.rpg.rules.leisure import CHANCE
-
     entities = canon.get("entities")
     rows = [_d(row) for row in (entities.values() if isinstance(entities, Mapping) else entities or ())]
     by_name: dict[str, list[dict[str, Any]]] = {}  # a culture's own games, by its name: the belief block's ids differ

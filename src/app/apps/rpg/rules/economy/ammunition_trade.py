@@ -14,6 +14,8 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import ItemRemoved, PurseChanged, StateChange, TradeRemembered
 from app.apps.rpg.foundation.state.sections import Purse
+from app.apps.rpg.rules.ability_use import needs_a_shooter
+from app.apps.rpg.rules.economy import trade
 from app.apps.rpg.rules.economy.staples import STAPLES_KIND
 from app.apps.rpg.rules.economy_figures import is_stall
 from app.apps.rpg.rules.interactions import ammunition, gear_items
@@ -61,8 +63,6 @@ def weapon_on_sale(world: Mapping[str, Any]) -> bool:
 
 def needed(world: Mapping[str, Any], abilities: Iterable[Mapping[str, Any]]) -> bool:
     """Whether an ability of the world's tree needs a shooting weapon that no one there sells."""
-    from app.apps.rpg.rules.ability_use import needs_a_shooter
-
     return any(needs_a_shooter(row) for row in abilities) and not weapon_on_sale(world)
 
 
@@ -135,8 +135,6 @@ def sold(simulation: Mapping[str, Any], item: Mapping[str, Any], kind: ammunitio
     """Whole bundles of one stack of shots sold to ``shop`` (``TradeOutcome``): the count named in shots rounded down,
     one bundle when none is named. Each pays half a bundle's price, rounded down, and never more than half of what the
     stall here asks now, nor of the cheapest bundle asked anywhere."""
-    from app.apps.rpg.rules.economy import trade
-
     buyer, held = _s(shop.get("provider_name")), ammunition.quantity(item)
     wanted = 1 if quantity is None else quantity if bundles else quantity // kind.bundle
     count = min(wanted, held // kind.bundle, trade.MOST_AT_ONCE)

@@ -14,8 +14,13 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import BriefRefused, QuestAdded, QuestStatusChanged, StateChange, StoryPrepared
 from app.apps.rpg.foundation.state import broker_record as S
+from app.apps.rpg.foundation.state.proposals import Folded
 from app.apps.rpg.rules import broker_world as W
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.brokers import opportunities as O
+from app.apps.rpg.rules.ecology import master_beaten
+from app.apps.rpg.rules.pressures import pressure_regions
+from app.apps.rpg.rules.quest.director import Refused, check_director, reward_for
 
 LONG_FROM_TOP = 2  # the top two grades write a long story; epic is never used (section 7)
 
@@ -27,14 +32,10 @@ def size_for(row: Mapping[str, Any], grade_index: int) -> str:
 def brief_subject(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> str:
     """What a brief is about, by a seeded roll: a pressure, a master or a hireable goal of the broker's area, else
     the broker's own trade."""
-    from app.apps.rpg.rules.brokers import opportunities as O
-    from app.apps.rpg.rules.ecology import master_beaten
-
     world = _d(_sections.world_model_of(simulation))
     regions = set(W.served_regions(simulation, row))
     served = set(W.served(simulation, row))
     subjects: list[str] = []
-    from app.apps.rpg.rules.pressures import pressure_regions
 
     subjects += [f"pressure:{pressure_id}" for pressure_id, region in pressure_regions(simulation) if region in regions]
     for region in sorted(regions):
@@ -65,8 +66,7 @@ def fold_broker_story(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A ``broker_story`` proposal (section 7): the draft checked against the campaign as it is, and kept on a new
     story opportunity (``StoryPrepared``); a draft the check refuses clears the brief and keeps the reason
     (``BriefRefused``), folded, so the next brief's prompt has it. A brief no longer pending folds nothing."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
-    from app.apps.rpg.rules.quest.director import Refused, check_director
+    from app.apps.rpg.foundation.state.proposals import refused
 
     simulation = _d(_sections.simulation_state_of(document))
     broker_id, brief_id = _s(payload.get("broker_id")), _s(payload.get("brief_id"))
@@ -90,8 +90,6 @@ def claim_story(document: Mapping[str, Any], row: Mapping[str, Any], opportunity
     """The claim's fold (section 7): the prepared draft re-checked against the campaign as it is now and folded with
     ``director="broker"``, its row carrying the broker block and paid at the hero's level, then made active. A
     refusal's reason when the check refuses it (the caller makes the opportunity gone)."""
-    from app.apps.rpg.rules.quest.director import Refused, check_director, reward_for
-
     simulation = _d(_sections.simulation_state_of(document))
     draft = _d(opportunity.get("draft"))
     if not draft:

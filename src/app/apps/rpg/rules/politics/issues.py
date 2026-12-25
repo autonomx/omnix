@@ -30,7 +30,10 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.rules import economy_figures as F
+from app.apps.rpg.rules import economy_figures as F, settings
+from app.apps.rpg.rules.economy.markets import economy_of
+from app.apps.rpg.rules.economy.routes import creature_pressures
+from app.apps.rpg.rules.health import outbreaks
 from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules import political_kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
@@ -43,6 +46,10 @@ from app.apps.rpg.foundation.state.politics_book import watch_rows
 from app.apps.rpg.foundation.state.authorities import (
     CUSTOMS, LAW, MARKET, SOVEREIGN, law_authority_of, market_authority_of, sovereign_of,
 )
+from app.apps.rpg.rules.politics.anathema import signal as faith_signal
+from app.apps.rpg.rules.powers import contract, world
+from app.apps.rpg.rules.pricing import median_meal
+from app.apps.rpg.rules.word.travel import unit
 
 ISSUES = ("scarcity", "crime", "beasts", "treasury", "trade", "security", "ambition", "loyalty", "order", "faith",
           "sickness")
@@ -125,9 +132,6 @@ def _regions(simulation: Mapping[str, Any], places: list[str]) -> set[str]:
 
 def relief_daily(simulation: Mapping[str, Any], places: list[str]) -> dict[str, int]:
     """A day's relief for each settlement's households, in copper."""
-    from app.apps.rpg.rules.economy.markets import economy_of
-    from app.apps.rpg.rules.pricing import median_meal
-
     settlements = _d(economy_of(_world(simulation)).get("settlements"))
     meal = max(1, median_meal(_world(simulation)))
     return {sid: max(1, _int(_d(settlements.get(sid)).get("households")) * meal * RELIEF_MEAL_K // F.K) for sid in places}
@@ -146,8 +150,6 @@ def weekly_obligations(simulation: Mapping[str, Any], polity_id: str) -> int:
 def signals(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str, int]:
     """Each issue's pressure, 0 to 100, in the polity's ground."""
     from app.apps.rpg.rules.economy.events import pressures_of
-    from app.apps.rpg.rules.economy.markets import economy_of
-    from app.apps.rpg.rules.economy.routes import creature_pressures
 
     places = G.ground_settlements(simulation, polity_id)
     regions = _regions(simulation, places)
@@ -166,7 +168,6 @@ def signals(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str
     trade = 60 if embargoed or "trade" in R.signals(simulation, polity_id)[1] else 0
     unrest = G.unrest_at(simulation, day)
     order = 50 * sum(1 for row in unrest.values() if _s(row.get("place")) in set(places) | regions)
-    from app.apps.rpg.rules.politics.anathema import signal as faith_signal
 
     found = {"scarcity": scarcity, "crime": crime, "beasts": beasts, "treasury": treasury, "trade": trade,
              "order": order, "faith": faith_signal(simulation, polity_id, day)[0],
@@ -178,7 +179,6 @@ def settlement_signals(simulation: Mapping[str, Any], settlement: str, day: int)
     """Scarcity, crime, beasts and order for one settlement, 0 to 100, by ``signals``' formulas: what its council
     raises a public work about (building-and-places.md, 10.2)."""
     from app.apps.rpg.rules.economy.events import pressures_of
-    from app.apps.rpg.rules.economy.routes import creature_pressures
 
     regions = _regions(simulation, [settlement])
     found = {"scarcity": 10 * max(G.short_staples(simulation, settlement).values(), default=0),
@@ -193,8 +193,6 @@ def settlement_signals(simulation: Mapping[str, Any], settlement: str, day: int)
 
 def sickness(simulation: Mapping[str, Any], polity_id: str, day: int) -> int:
     """20 × the severity of the worst outbreak open where the polity keeps the law and no quarantine holds yet."""
-    from app.apps.rpg.rules import settings
-    from app.apps.rpg.rules.health import outbreaks
     from app.apps.rpg.rules.politics.effective import quarantined
 
     rows = list(outbreaks.running(simulation, day).values())
@@ -206,8 +204,6 @@ def sickness(simulation: Mapping[str, Any], polity_id: str, day: int) -> int:
 
 def law_settlements(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
     """The settlements whose law it keeps, by id (a place in none stands for itself)."""
-    from app.apps.rpg.rules.word.travel import unit
-
     world = _world(simulation)
     return sorted({unit(world, place) for place in law_places(simulation, polity_id)})
 
@@ -246,8 +242,6 @@ def affordable(simulation: Mapping[str, Any], polity_id: str, proposal: Proposal
 def distrusted(simulation: Mapping[str, Any], polity_id: str) -> str:
     """The one source of power a polity distrusts, by its author's word; "" for one the world doesn't use, or one written
     before a source said how it is come by (a campaign that began then gains no such law)."""
-    from app.apps.rpg.rules.powers import contract, world
-
     source = _s(S.polity(simulation, polity_id).get("distrusts"))
     row = world.source(simulation, source) if source else {}
     return source if any(key in row for key in contract.SOURCE_FIELDS) else ""
@@ -333,7 +327,6 @@ def matter(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str,
         return {}
     names = ranked(simulation, polity_id, best, targets.get(best, ""))
     if best == "faith":  # the faith matter brings the one proposal its signal names, aimed at its subject
-        from app.apps.rpg.rules.politics.anathema import signal as faith_signal
 
         _, proposal, subject = faith_signal(simulation, polity_id, day)
         names = [name for name in names if name == proposal]

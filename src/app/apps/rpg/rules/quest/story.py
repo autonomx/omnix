@@ -20,23 +20,17 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.arc_book import thread
 from app.apps.rpg.foundation.state.changes import (
-    FactEffectsAdded,
-    FactSet,
-    GoalAdded,
-    InventionAdded,
-    KnowledgeAdded,
-    KnowledgeShared,
-    LeadUsed,
-    QuestAdded,
-    QuestChapterAdded,
-    QuestOffered,
-    QuestStatusChanged,
-    SecretAdded,
-    SecretRevealed,
-    StateChange,
+    BeatAdvanced, ConversationHeard, DialogueExchanged, FactClaimed, FactEffectsAdded, FactSet, GoalAdded,
+    InventionAdded, KnowledgeAdded, KnowledgeShared, LeadUsed, QuestAdded, QuestChapterAdded, QuestOffered,
+    QuestStatusChanged, QuestStepCompleted, RevisionRestored, SecretAdded, SecretRevealed, StateChange,
 )
+from app.apps.rpg.foundation.state.proposals import Folded
 from app.apps.rpg.rules import later
+from app.apps.rpg.rules.consequences import moved_people, world_facts
+from app.apps.rpg.rules.intrigue.quests import takes_for_another
+from app.apps.rpg.rules.quest.layers import layered
 from app.apps.rpg.rules.quest.story_package import (
     _check_package, ACT_BY_WORD_DAYS, CHAPTER_DAYS, checked_stages, ending_fact,
     endings_reachable as endings_reachable, fact_value as fact_value, HELD_DAYS, LEAD_DAYS, Limits as Limits,
@@ -47,6 +41,7 @@ from app.apps.rpg.rules.quest.story_package import (
     story_fact as story_fact, texts_of,
 )
 from app.apps.rpg.foundation.state.party_book import held_members
+from app.apps.rpg.rules.routines import present_now
 _PUBLIC_KEYS = ("quest_id", "id", "title", "objective", "description", "premise", "status", "giver_id", "offered_by",
                 "tier", "story", "archived", "reward", "rewards", "chapter", "accepted_at_minute", "offered_at_minute",
                 "ended_at_minute", "awaiting_since_minute", "places", "giver_name", "director", "sealed", "personal_of")
@@ -89,7 +84,7 @@ def _facts_hold(when: Mapping[str, Any], facts: Mapping[str, Mapping[str, Any]])
 def fold_story(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A story the job wrote for a lead (``gm_story``), checked and folded in all or nothing, or refused; a failed
     job's record only uses the lead up (section 1)."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
+    from app.apps.rpg.foundation.state.proposals import refused
 
     simulation = _d(_sections.simulation_state_of(document))
     lead_id = _s(payload.get("lead_id"))
@@ -128,7 +123,7 @@ def fold_story(document: Mapping[str, Any], payload: Mapping[str, Any]):
 def fold_chapter(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A story's next chapter (``gm_chapter``): the next number, for a story waiting for it, its stages checked as
     a package's (section 5)."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
+    from app.apps.rpg.foundation.state.proposals import refused
 
     simulation = _d(_sections.simulation_state_of(document))
     quest_id, chapter = _s(payload.get("quest_id")), int(payload.get("chapter") or 0)
@@ -199,13 +194,10 @@ def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange],
     unoffered); an offer untaken for a day expired; a story whose next chapter has not come in a day ended as its
     facts select; a lead whose story never came lapsed. An act, or a quest that opens to the hero alone, stays held while
     its giver takes the hero for somebody else (stealth-and-intrigue.md, 7)."""
-    from app.apps.rpg.rules.consequences import world_facts
     from app.apps.rpg.rules.intrigue.as_seen import show_first
-    from app.apps.rpg.rules.intrigue.quests import takes_for_another
     from app.apps.rpg.rules.quest.arrival import rewarder
-    from app.apps.rpg.rules.quest.layers import layered
     from app.apps.rpg.rules.quest.progress import QuestNotice, giver_thanks
-    from app.apps.rpg.rules.routines import clock, present_now
+    from app.apps.rpg.rules.routines import clock
 
     now = clock(simulation)
     changes: list[StateChange] = []
@@ -274,16 +266,12 @@ def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange],
 def _thread_ended(simulation: Mapping[str, Any], thread_id: str) -> str:
     """How an act's thread ending ends the act still open (main-story.md, 4 and 7): "failed" when its force won,
     "expired" when the thread faded or merged; "" while it runs, or when it ended by its own finale."""
-    from app.apps.rpg.foundation.state.arc_book import thread
-
     status = _s(_d(thread(simulation, thread_id)).get("status"))
     return "failed" if status == "lost" else "expired" if status in {"faded", "merged"} else ""
 
 
 def _where(simulation: Mapping[str, Any], npc_id: str) -> str:
     """Where a person keeps, as a notice says it (" in Starfall Village"); "" when nowhere the world names."""
-    from app.apps.rpg.rules.consequences import moved_people
-
     world = _d(_sections.world_model_of(simulation))
     moved = moved_people(simulation).get(npc_id)
     place = moved[0] if moved else _s(_d(_d(world.get("npcs")).get(npc_id)).get("location_id"))
@@ -313,7 +301,6 @@ def public_row(row: Mapping[str, Any], simulation: Mapping[str, Any] | None = No
 
 def _public_row(row: Mapping[str, Any], simulation: Mapping[str, Any] | None, *, played: int) -> dict[str, Any] | None:
     from app.apps.rpg.rules.quest import log
-    from app.apps.rpg.rules.quest.layers import layered
 
     if layered(row) and row.get("status") != "held":
         return log.row(row, simulation, played=played)
@@ -381,10 +368,6 @@ def public_change(change: StateChange) -> StateChange:
     """A change as a turn's report may carry it (section 4): a story's private changes by their type and ids only;
     what the hero hasn't heard of without what it says;
     every other change as it is."""
-    from app.apps.rpg.foundation.state.changes import (
-        BeatAdvanced, ConversationHeard, DialogueExchanged, FactClaimed, QuestOffered, QuestStepCompleted,
-        RevisionRestored,
-    )
     from app.apps.rpg.rules.quest import log
 
     # Which way of a step it was goes unsaid: a number with a gap before it would tell of a way the author marked with

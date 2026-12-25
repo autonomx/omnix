@@ -11,6 +11,9 @@ from types import SimpleNamespace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.genesis.forge.world_forge_professions import MAKINGS_DROPPED
+from app.apps.rpg.genesis.worlds.published_opening_state import _opening_environment
+from app.apps.rpg.genesis.worlds.published_world_setup import opening_kit, world_quest_row
 from app.apps.rpg.rules.aspirations import trades as craft
 from app.apps.rpg.rules.crafts import acts, knowing, patterns as P, recipes as R, teachers, trades as T
 
@@ -19,6 +22,10 @@ from .lore_sections import lore_rows
 from .profession_checks import measured, ranges
 from .published_finds import without_hidden
 from .published_places import published_locations
+from app.apps.rpg.rules.economy.crafting import rents
+from app.apps.rpg.rules.environment.calendar import CalendarError
+from app.apps.rpg.rules.interactions.gear_items import definition
+from app.apps.rpg.world.map_world_integration import MapWorldIntegrationError
 
 UNREAD = "play_section_professions_unread:professions:world"
 _FINER = ("uncommon", "rare", "epic", "legendary")
@@ -45,11 +52,6 @@ def _opening(world: Mapping[str, Any], revision: Any, openings: Iterable[Any]) -
 
 def begun(revision: Any, world: Mapping[str, Any], openings: Sequence[Any], tree: Mapping[str, Any]) -> dict[str, Any]:
     """The draft's world as a campaign that has just begun, as much of it as the trades ask about."""
-    from app.apps.rpg.rules.environment.calendar import CalendarError
-
-    from .published_opening_state import _opening_environment
-    from .published_world_setup import opening_kit, world_quest_row
-
     canon, opening = dict(revision.canon), _opening(world, revision, openings)
     start = _s(opening.starting_location_id)
     world_model, _pack = begun_world(revision, world, opening, Hero(tree=tree))
@@ -88,8 +90,6 @@ def _recipes(simulation: Mapping[str, Any], seen: knowing.Seen, could: set[str])
 
 def _taught(simulation: Mapping[str, Any], seen: knowing.Seen) -> list[str]:
     """The things a person or a writing is said to teach the making of that nobody has to learn or can make."""
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     taught = [row for who in sorted(seen.people) for row in P.rows_of(teachers.person(simulation, who).get("teaches_patterns"))]
     taught += [row for one in sorted(seen.all_ids()) for row in P.rows_of(definition(simulation, one).get("teaches_patterns"))]
     return [_note("teaches_no_pattern", one) for one in dict.fromkeys(_s(row["item_id"]) for row in taught)
@@ -119,14 +119,10 @@ def _trade(simulation: Mapping[str, Any], trade: str, seen: knowing.Seen, things
 
 
 def _named_work(simulation: Mapping[str, Any], trade: str, seen: knowing.Seen) -> bool:
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     return any(acts.named_work(simulation, definition(simulation, one)) == trade for one in seen.all_ids())
 
 
 def _stations(simulation: Mapping[str, Any], things: Iterable[str]) -> list[str]:
-    from app.apps.rpg.rules.economy.crafting import rents
-
     providers = [_d(row) for row in _d(_d(simulation.get("world_model")).get("providers")).values()]
     needed = {R.recipe(simulation, one).get("station") for one in things} - {None, ""}
     return [_note("station_nobody", station) for station in sorted(needed)
@@ -145,9 +141,6 @@ def _lived_by(simulation: Mapping[str, Any], seen: knowing.Seen) -> list[str]:
 def dropped_notes(revision: Any, sections: Any) -> list[str]:
     """The makings World Forge proposed for a world it wrote and publication left out, each with the check's word for
     why; none for a thing that has a recipe by now, or a writing that teaches something by now."""
-    from app.apps.rpg.genesis.forge.world_forge_professions import MAKINGS_DROPPED
-    from app.apps.rpg.genesis.worlds.lore_sections import lore_rows
-
     made = {recipe.makes.item_id for recipe in sections.professions.recipes}
     teach = {_s(row.get("id")) for row in lore_rows(_d(revision.canon), "items") if row.get("teaches_patterns")}
     rows = [_s(row) for row in _l(_d(getattr(revision, "provenance", None)).get(MAKINGS_DROPPED))]
@@ -159,8 +152,6 @@ def dropped_notes(revision: Any, sections: Any) -> list[str]:
 def professions_notes(revision: Any, world: Mapping[str, Any], openings: Sequence[Any],
                       tree: Mapping[str, Any]) -> list[str]:
     """``revision`` with the draft's canon; ``openings``, the world's that can be started; ``tree``, its heroes' own."""
-    from app.apps.rpg.world.map_world_integration import MapWorldIntegrationError
-
     try:
         simulation = begun(revision, world, openings, tree)
     except MapWorldIntegrationError:

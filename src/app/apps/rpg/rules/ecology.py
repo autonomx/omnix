@@ -17,11 +17,19 @@ from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from typing import Any, Literal, get_args
 
+from app.apps.rpg.foundation.core.seasons import SEASON_ORDER
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.reads import places_of as _locations
 from app.apps.rpg.foundation.state.reads import hero_level
 from app.apps.rpg.foundation.state.settlements import land_of
+from app.apps.rpg.rules import ranks
+from app.apps.rpg.rules.budgets import MAX_LEVEL, budget
+from app.apps.rpg.rules.creature_kinds import kind_of, levels_of, usual_habitats
+from app.apps.rpg.rules.environment.calendar import season_label
+from app.apps.rpg.rules.ranks import LOWERED, RANKS, rank_levels
+from app.apps.rpg.rules.routines import hero_location, is_wild, visited
+from app.apps.rpg.rules.weather import environment, season_and_daylight
 
 Terrain = Literal["road", "fields", "forest", "jungle", "hills", "mountain", "snow", "volcanic", "swamp", "desert",
                   "coast", "water", "underground", "ruin"]
@@ -194,8 +202,6 @@ ACTIVE_AT = ("day", "night")
 
 def active_of(definition: Mapping[str, Any]) -> tuple[frozenset[str], frozenset[str]]:
     """A definition's ``active_seasons`` and ``active_at`` (day, night) (weather-and-seasons.md, 2.10); empty: always."""
-    from app.apps.rpg.foundation.core.seasons import SEASON_ORDER
-
     return (frozenset(_s(row) for row in _l(definition.get("active_seasons")) if _s(row) in SEASON_ORDER),
             frozenset(_s(row) for row in _l(definition.get("active_at")) if _s(row) in ACTIVE_AT))
 
@@ -208,7 +214,6 @@ def is_active(simulation: Mapping[str, Any], definition: Mapping[str, Any], loca
     seasons, hours = active_of(definition)
     if not seasons and not hours:
         return True
-    from app.apps.rpg.rules.weather import season_and_daylight
 
     season, daylight = season_and_daylight(simulation, location_id, minute)
     if seasons and season not in seasons:
@@ -267,7 +272,6 @@ def _grounds_said(simulation: Mapping[str, Any], grounds: Iterable[Any]) -> str:
 def _regions_said(simulation: Mapping[str, Any], regions: Iterable[str]) -> str:
     """The names of the regions among these where the hero knows a place."""
     from app.apps.rpg.rules.hero_knowledge import known_entries
-    from app.apps.rpg.rules.routines import visited
 
     known, among = {*visited(simulation), *known_entries(simulation)}, set(regions)
     names = sorted({_s(_d(row).get("region_name")) for place, row in _locations(simulation).items()
@@ -288,9 +292,7 @@ def toward(simulation: Mapping[str, Any], old: Any, new: Any) -> str:
 def other_seasons(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> list[tuple[str, str]]:
     """Where a creature goes in the seasons it isn't in its grounds of today: ("in winter", "the fields") for each of
     its other grounds that can be said, in the year's order; no more than one of them names over three seasons."""
-    from app.apps.rpg.rules.environment.calendar import season_label
     from app.apps.rpg.rules.nature import ranges
-    from app.apps.rpg.rules.weather import environment
 
     now, calendar = ranges.today(simulation, definition), dict(_d(environment(simulation).get("calendar")))
     seasons: dict[Any, list[str]] = {}
@@ -322,7 +324,6 @@ def whereabouts(simulation: Mapping[str, Any], definition: Mapping[str, Any]) ->
     creature they have met, where it goes in the other seasons too (living-nature.md, 3.5)."""
     from app.apps.rpg.rules.hero_knowledge import known_entries
     from app.apps.rpg.rules.nature.ranges import lives_today
-    from app.apps.rpg.rules.routines import hero_location, is_wild, visited
 
     if definition.get("bred") is True:  # living-nature.md, 9
         return "It is bred and sold, and none of its kind runs wild."
@@ -419,15 +420,11 @@ def definitions(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 
 def danger_high(simulation: Mapping[str, Any], level: int | None = None) -> int:
     """The danger budget of a hero of ``level`` (the hero's, by default): ``rules/budgets``'s ``danger.high``."""
-    from app.apps.rpg.rules.budgets import budget
-
     return budget(simulation, level or hero_level(simulation)).danger.high
 
 
 def toughness(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> float:
     """A definition's health against the middle of its written level's creature band, between 0.5 and 2."""
-    from app.apps.rpg.rules.budgets import budget
-
     band = budget(simulation, max(1, int(definition.get("level") or 1))).creature.hp
     middle = max(1.0, (band.low + band.high) / 2)
     return max(TOUGHNESS[0], min(TOUGHNESS[1], int(definition.get("hp") or middle) / middle))
@@ -462,8 +459,6 @@ def derived_bands(world_model: Mapping[str, Any]) -> dict[str, dict[str, int]]:
     """Each region's danger band (section 7), derived once from the world model's roads, hidden places included:
     the regions nearest the opening that have wild places are 1 to 3, each further step of regions 2 higher at both
     ends, within the world's levels. A region no road reaches has none."""
-    from app.apps.rpg.rules.budgets import MAX_LEVEL
-
     locations = _d(world_model.get("locations"))
     region = {str(key): _s(_d(row).get("region_id")) for key, row in locations.items()}
     homes = {_s(_d(person).get("location_id")) for person in _d(world_model.get("npcs")).values()
@@ -510,7 +505,6 @@ def kind_habitats(simulation: Mapping[str, Any]) -> dict[str, dict[str, list[str
     terrains of the regions the world itself places it in (those it keeps to, and those its pressures send it into);
     for one that names some and lives nowhere in such a region, its own with that region's terrains. Either way a
     creature a world already puts somewhere still lives there. Definitions left as they are are not listed."""
-    from app.apps.rpg.rules.creature_kinds import kind_of, usual_habitats
     from app.apps.rpg.rules.pressures import creature_regions
 
     sent = creature_regions(simulation)
@@ -574,9 +568,6 @@ def level_for(simulation: Mapping[str, Any], definition: Mapping[str, Any], loca
     """The level a creature is met at (section 7): the hero's (or ``start``), clamped into its region's band, nudged
     a seeded 0 or one step back toward the hero when the clamp moved it (Q-187), then into the creature's own range,
     which always wins, and its rank's part of it (section 8)."""
-    from app.apps.rpg.rules.creature_kinds import levels_of
-    from app.apps.rpg.rules.ranks import rank_levels
-
     level = start if start is not None else hero_level(simulation)
     band = band_of(simulation, location_id)
     if band and calm_here(simulation, location_id):  # its master fallen: met at the bottom of the band
@@ -612,9 +603,6 @@ def _lowest_level(simulation: Mapping[str, Any], place: str) -> int:
 def _cheapest(simulation: Mapping[str, Any], definition_id: str, place: str) -> float:
     """The cost of the cheapest composition of a creature here: one, at the lowest level and rank it may be met at
     here (a unique one has no rank but its own; an authored family member, the rank it is written as)."""
-    from app.apps.rpg.rules.creature_kinds import levels_of
-    from app.apps.rpg.rules.ranks import RANKS, rank_levels
-
     definition = definitions(simulation).get(definition_id, {})
     written = _s(definition.get("rank"))
     rank = "normal" if is_unique(definition) else written if written in RANKS else "young"
@@ -721,7 +709,6 @@ def compose_encounter(simulation: Mapping[str, Any], *, place: str, purpose: str
         chosen = chosen_here(simulation, place, rng, among)
     if not chosen:
         return None
-    from app.apps.rpg.rules import ranks
 
     definition = rows[chosen]
     unique = is_unique(definition)
@@ -761,9 +748,6 @@ def _fitted(simulation: Mapping[str, Any], member: dict[str, Any], definition: M
     """A creature met lowered to fit the budget (sections 7 and 8): its rank first, highest first, at its new rank's
     part of its levels; then, while above ``limit`` (the budget, or one rank's step over it for the nearest when
     nothing fits), a level at a time, not below its range."""
-    from app.apps.rpg.rules.creature_kinds import levels_of
-    from app.apps.rpg.rules.ranks import LOWERED
-
     budget = danger_high(simulation)
     while member_cost(simulation, member) > budget and member["rank"] in LOWERED and not definition.get("rank"):
         rank = LOWERED[member["rank"]]
@@ -780,8 +764,6 @@ def _champion(simulation: Mapping[str, Any], member: dict[str, Any], definition:
     range and two above, lowered a level at a time (not below its lowest) until it fits twice the budget, with two
     affixes and its name; ``None`` when not rolled or it never fits."""
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
-    from app.apps.rpg.rules import ranks
-    from app.apps.rpg.rules.creature_kinds import levels_of
     from app.apps.rpg.rules.settings import amount
 
     chance = 10_000 * amount(simulation, "road_encounters") // (100 * ranks.CHAMPION_ODDS)

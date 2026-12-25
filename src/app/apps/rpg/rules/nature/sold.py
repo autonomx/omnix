@@ -14,6 +14,7 @@ from app.apps.rpg.foundation.state.changes import AnimalJoined, StateChange
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules import ecology
 from app.apps.rpg.rules.nature import winning
+from app.apps.rpg.rules.nature.course import DAY
 
 TYPE = "animal"  # an offer's item of this kind walks off beside the hero, never in the pack
 
@@ -60,7 +61,6 @@ def refused(simulation: Mapping[str, Any], offer: Mapping[str, Any]) -> str:
 
 def bought(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> list[StateChange]:
     from app.apps.rpg.rules.nature import animals
-    from app.apps.rpg.rules.nature.course import DAY
     from app.apps.rpg.rules.routines import clock
 
     kind = winning.definition_of(simulation, _s(item.get("item_id")))

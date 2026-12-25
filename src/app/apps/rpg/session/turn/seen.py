@@ -16,9 +16,12 @@ from app.apps.rpg.foundation.state.changes import (
     TakenFor,
 )
 from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules.aspirations.back import moved
 from app.apps.rpg.rules.intrigue.as_seen import as_seen, read
 from app.apps.rpg.rules.intrigue.reading import Reading
 from app.apps.rpg.rules.nature.course import events_of
+from app.apps.rpg.rules.nature.known import seen
+from app.apps.rpg.rules.nature.signs import on_arriving
 
 
 def first_seen(session: Mapping[str, Any], changes: Sequence[StateChange]) -> tuple[list[StateChange] | None, Reading]:
@@ -56,10 +59,6 @@ def came_and_went(session: Mapping[str, Any], document: Mapping[str, Any], learn
     """What a hero who came somewhere this turn is shown there: what had changed among the people they met
     (npc-lives.md, 8), a flood or a wildfire (living-nature.md, 4.4), and creatures on the move (the same, 3.6). ``learned``: what they
     learned on the way of an event written only now."""
-    from app.apps.rpg.rules.aspirations.back import moved
-    from app.apps.rpg.rules.nature.known import seen
-    from app.apps.rpg.rules.nature.signs import on_arriving
-
     before, after = _d(_sections.simulation_state_of(session)), _d(_sections.simulation_state_of(document))
     back, lines = moved(before, after)
     written = {event["id"] for event in events_of(after)}

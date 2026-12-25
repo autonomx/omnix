@@ -6,12 +6,14 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_mapping as _mapping
+from app.apps.rpg.rules.health.course import ILLNESS, stage
+from app.apps.rpg.rules.health.effects import HERO, rows_of
+from app.apps.rpg.rules.health.talk import shows
+from app.apps.rpg.rules.health.words import condition
 
 
 def shown_conditions(simulation: Mapping[str, Any], rows: Any) -> list[dict[str, Any]]:
     """A body's conditions as rows of ``kind``, ``label`` and, for an illness, its ``stage`` now."""
-    from app.apps.rpg.rules.health.course import ILLNESS, stage
-    from app.apps.rpg.rules.health.words import condition
     from app.apps.rpg.rules.routines import clock
 
     now, found = clock(simulation), []
@@ -49,8 +51,6 @@ def with_shown_bodies(simulation: Mapping[str, Any], shown: Mapping[str, Any]) -
 
 def with_shown_sheet(simulation: Mapping[str, Any], state: Mapping[str, Any]) -> dict[str, Any]:
     """The sheet with the hero's and each member's conditions as they show; a member's come from the party's own row."""
-    from app.apps.rpg.rules.health.effects import HERO, rows_of
-
     view = dict(state)
     if isinstance(player := view.get("player"), Mapping):
         view["player"] = {**player, "conditions": shown_conditions(simulation, list(rows_of(simulation, HERO)))}
@@ -63,8 +63,6 @@ def with_shown_sheet(simulation: Mapping[str, Any], state: Mapping[str, Any]) ->
 
 def ailing(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     """How someone is ill, as anyone could see it, for their card."""
-    from app.apps.rpg.rules.health.talk import shows
-
     said = shows(simulation, npc_id)
     return {"ailing": said} if said else {}
 

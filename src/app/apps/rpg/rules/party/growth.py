@@ -9,14 +9,13 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state.changes import CompanionLevelled, StateChange
 from app.apps.rpg.foundation.state.party_book import all_members, person
+from app.apps.rpg.rules.combat.fighters import member_health, member_level
+from app.apps.rpg.rules.party.paths import on_rising
 
 
 def levelled(simulation: Mapping[str, Any], hero_level: int) -> tuple[list[StateChange], list[str]]:
     """Each member brought up to the hero's level less one (``fight.member_level``), on the hero's rise to
     ``hero_level``: their most health grows by their calling's table, the rise added to what they have."""
-    from app.apps.rpg.rules.combat.fighters import member_health, member_level
-    from app.apps.rpg.rules.party.paths import on_rising
-
     level = member_level(hero_level)
     changes: list[StateChange] = []
     names: list[str] = []

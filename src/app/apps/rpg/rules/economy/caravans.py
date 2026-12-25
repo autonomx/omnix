@@ -32,11 +32,14 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.rules.economy import quotes
+from app.apps.rpg.foundation.state import access as _sections, coin_book as _book
+from app.apps.rpg.foundation.state.changes import CaravanSpared, PurseChanged
+from app.apps.rpg.rules.economy import events as _events, quotes
 from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy import laws as _laws
-from app.apps.rpg.rules.economy.markets import MAKER
+from app.apps.rpg.rules.economy.markets import MAKER, STALL_NAMES, economy_of
+from app.apps.rpg.rules.economy.story import NEWS
+from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.economy_figures import HOLDER_PREFIX
 from app.apps.rpg.rules.economy.routes import other_end
 from app.apps.rpg.foundation.safe_values import whole as _int
@@ -187,8 +190,6 @@ def _word(run: "_Day", origin: str, refs: Mapping[str, int]) -> dict[str, Any]:
 
 def _heard(run: "_Day", market: str, origin: str, news: Mapping[str, Any], seen: int, owner: str, day: int) -> None:
     """The word a caravan brought, kept at ``market`` (the freshest from each market), the forgotten dropped."""
-    from app.apps.rpg.rules.economy.story import NEWS
-
     word = run.book.setdefault(_book.COUNTERS, {}).setdefault(NEWS, {})
     here = {key: row for key, row in _d(word.get(market)).items() if day - _int(_d(row).get("day")) <= F.NEWS_KEPT_DAYS}
     if seen >= _int(_d(here.get(origin)).get("day")):
@@ -198,9 +199,6 @@ def _heard(run: "_Day", market: str, origin: str, news: Mapping[str, Any], seen:
 
 def _teller(owner: str) -> str:
     """Who tells a caravan's word: its owner, as a stranger would know them."""
-    from app.apps.rpg.rules.economy.markets import STALL_NAMES
-    from app.apps.rpg.rules.economy_figures import HOLDER_PREFIX
-
     if owner.startswith(HOLDER_PREFIX):
         group = owner.rsplit(":", 1)[-1]
         return f"a carter for the {STALL_NAMES.get(group, 'market').casefold()}"
@@ -244,8 +242,6 @@ def _caravan_id(run: "_Day", owner: str, origin: str, destination: str, day: int
 def _shut(run: "_Day", route: Mapping[str, Any], day: int) -> bool:
     """A route a law or a trade war closes to caravans: an embargo between its ends' factions, or a trade war in a
     region one end is in and the other not (section 11)."""
-    from app.apps.rpg.rules.economy import events as _events
-
     a, b = _s(route.get("a")), _s(route.get("b"))
     if _laws.embargoed(run.model, a, b):
         return True
@@ -447,9 +443,6 @@ def _buy_load(run: "_Day", owner: str, origin: str, definition: str, units: int,
 def on_the_road(simulation: Mapping[str, Any], region: str) -> tuple[str, dict[str, Any]]:
     """A caravan under way on a route through ``region`` (the first by id), and its record; ("", {}) when none: the
     one a hero on that road may come upon, set upon (encounters.md's "caravan set upon", section 10)."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules.economy.markets import economy_of
-
     routes = _d(economy_of(_d(_sections.world_model_of(simulation))).get("routes"))
     for caravan_id, row in under_way(_d(_sections.world_economy_of(simulation))).items():
         if region and region in _l(_d(routes.get(_s(row.get("route")))).get("regions")) \
@@ -461,10 +454,6 @@ def on_the_road(simulation: Mapping[str, Any], region: str) -> tuple[str, dict[s
 def rescued(simulation: Mapping[str, Any], caravan_id: str) -> tuple[list[Any], list[str]]:
     """A caravan the hero saved: its loss no longer falls, and its owner pays a tenth of its load's cost from what it
     holds (section 10's "helping it ... earns ... a reward from their account")."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.foundation.state.changes import CaravanSpared, PurseChanged
-    from app.apps.rpg.rules.economy.trade import coins
-
     book = _d(_sections.world_economy_of(simulation))
     row = _d(_d(book.get(_book.CARAVANS)).get(caravan_id))
     if _s(row.get("state")) not in UNDER_WAY or row.get("spared") is True:

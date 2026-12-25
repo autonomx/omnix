@@ -26,6 +26,7 @@ from app.apps.rpg.rules.combat.fighters import ALLY, blow_price, power_dice, pow
 from app.apps.rpg.rules.combat.others import settle
 from app.apps.rpg.rules.combat.tactics import guard_of
 from app.apps.rpg.rules.combat.walking import goes, strikes_early
+from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
 from app.apps.rpg.rules.interactions.gear import kind_of
 from app.apps.rpg.rules.dice import die
 from app.apps.rpg.rules.powers import harm, risk
@@ -216,8 +217,6 @@ NONE_IN_REACH = "No foe stands within your reach: close in on one, charge it, or
 
 def shot_range(simulation: Mapping[str, Any]) -> int:
     """How many squares the weapon in hand shoots; 0 for one that names no range."""
-    from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
-
     raw = _d(item_equipment(dict(distance.hero_weapon(simulation))).get("stats")).get("range")
     return int(raw) if isinstance(raw, int) and not isinstance(raw, bool) and raw > 1 else 0
 

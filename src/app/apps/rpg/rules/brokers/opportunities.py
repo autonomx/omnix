@@ -15,10 +15,16 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import broker_book as B
 from app.apps.rpg.foundation.state.changes import OpportunityClaimed, QuestArchived, QuestStatusChanged, StateChange
 from app.apps.rpg.foundation.state import broker_record as S
-from app.apps.rpg.rules import broker_world as W
+from app.apps.rpg.rules import broker_ladder as L, broker_world as W, pressures
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.broker_record import LIVE
+from app.apps.rpg.rules.brokers.members import meal
+from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
+from app.apps.rpg.rules.crime import law as crime_law, wanted
+from app.apps.rpg.rules.ecology import master_beaten
+from app.apps.rpg.rules.economy import hauling, market_trade, story
 from app.apps.rpg.rules.economy.market_trade import person_account
+from app.apps.rpg.rules.routines import gone
 
 # How long a listing lasts by source, in days (section 7); haul and shortage by their own expiry, a pressure and a
 # hireable goal while they hold.
@@ -75,8 +81,6 @@ def _opportunity(source: str, subject: str, number: int, level: int, settlement:
 def open_authored(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> list[dict[str, Any]]:
     """A broker's authored job templates (section 7): one opportunity per template at a time; a test template only
     while its grade's promotion waits on its test (or, for joining, to a non-member)."""
-    from app.apps.rpg.rules import broker_ladder as L
-
     broker_id = _s(row.get("id"))
     live = live_subjects(simulation)
     out = []
@@ -103,8 +107,6 @@ def open_authored(simulation: Mapping[str, Any], row: Mapping[str, Any], day: in
 
 def open_pressures(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> list[dict[str, Any]]:
     """A pressure's hunt in a served region (``pressures.open_hunts``: one hunt open in the whole world)."""
-    from app.apps.rpg.rules import pressures
-
     regions = set(W.served_regions(simulation, row))
     out: list[dict[str, Any]] = []
     for hunt in pressures.open_hunts(simulation, day):
@@ -119,8 +121,6 @@ def open_pressures(simulation: Mapping[str, Any], row: Mapping[str, Any], day: i
 
 
 def creature_level(simulation: Mapping[str, Any], creature_id: str) -> int:
-    from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
-
     creature = _d(campaign_creature_definition(simulation, creature_id))
     levels = _d(creature.get("levels"))
     high = levels.get("high") if isinstance(levels.get("high"), int) else None
@@ -129,9 +129,6 @@ def creature_level(simulation: Mapping[str, Any], creature_id: str) -> int:
 
 def open_masters(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> list[dict[str, Any]]:
     """A served region's master, not beaten (``ecology.master_beaten``): a master is beaten once, for good."""
-    from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
-    from app.apps.rpg.rules.ecology import master_beaten
-
     world = _d(_sections.world_model_of(simulation))
     live = live_subjects(simulation)
     out = []
@@ -156,16 +153,11 @@ def open_masters(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int
 
 def market_settlements(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[str]:
     """The served settlements that keep a market."""
-    from app.apps.rpg.rules.economy import market_trade
-
     places = _d(market_trade.model_of(simulation).get("settlements"))
     return [settlement for settlement in W.served(simulation, row) if settlement in places]
 
 
 def open_shortages(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> list[dict[str, Any]]:
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.economy import story
-
     if not market_trade.active(simulation):
         return []
     out = []
@@ -182,8 +174,6 @@ def open_shortages(simulation: Mapping[str, Any], row: Mapping[str, Any], day: i
 
 def open_hauls(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> list[dict[str, Any]]:
     """A haul is listed only by a board in the seller's settlement: the cargo is loaded at taking (section 7)."""
-    from app.apps.rpg.rules.economy import hauling, market_trade
-
     if not market_trade.active(simulation) or W.channel(row) == "message":
         return []
     world = _d(_sections.world_model_of(simulation))
@@ -203,8 +193,6 @@ def open_hauls(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) 
 
 def open_wanted(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> list[dict[str, Any]]:
     """A wanted person of a law in the served settlements (crime-and-law.md, 14)."""
-    from app.apps.rpg.rules.crime import law as crime_law, wanted
-
     world = _d(_sections.world_model_of(simulation))
     served = set(W.served(simulation, row))
     live = live_subjects(simulation)
@@ -249,9 +237,6 @@ def hire_level(simulation: Mapping[str, Any], hire: Mapping[str, Any]) -> int:
 def open_people(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> list[dict[str, Any]]:
     """Hireable goals (Q-320) of people in the served settlements: open while the person is in the world and the
     subject is not closed; listed while they can pay."""
-    from app.apps.rpg.rules.routines import gone
-    from app.apps.rpg.rules.brokers.members import meal
-
     world = _d(_sections.world_model_of(simulation))
     served = set(W.served(simulation, row))
     live = live_subjects(simulation)

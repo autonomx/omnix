@@ -12,13 +12,16 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, word_book as WS
 from app.apps.rpg.foundation.state import kinship as K
 
 from . import creeds as C
 from . import cultures as U
 from app.apps.rpg.foundation.state import belief_record as St
 from . import world as W
+from app.apps.rpg.rules.intrigue.esteem import seen
+from app.apps.rpg.rules.word.reputation import PROFANE as PROFANE_TRAIT, reputation, sign_by
+from app.apps.rpg.rules.word.telling import arrived
 
 HEARD_CAP = 2  # what was heard there, judged by the tenets: -2..+2
 PROFANED_CAP, STRICT_PROFANED_CAP = 3, 5  # profanation's points, at most
@@ -33,9 +36,6 @@ PROFANED, RENOUNCED = "profaned", "renounced"
 
 def _heard(simulation: Mapping[str, Any], settlement: str, day: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Word's reputation of the hero at ``settlement`` and the records that have arrived there and still count."""
-    from app.apps.rpg.foundation.state import word_book as WS
-    from app.apps.rpg.rules.word.reputation import reputation
-
     read = reputation(simulation, settlement, day)
     rows = WS.words(simulation)
     return read, [rows[_s(item.get("word_id"))] for item in read["words"] if _s(item.get("word_id")) in rows]
@@ -56,8 +56,6 @@ def _within(day: int, last: int | None) -> bool:
 
 def points(simulation: Mapping[str, Any], creed_id: str, settlement: str, day: int) -> int:
     """The creed's points at ``settlement`` on ``day`` (section 7.4)."""
-    from app.apps.rpg.rules.word.reputation import PROFANE as PROFANE_TRAIT, sign_by
-
     read, arrived = _heard(simulation, settlement, day)
     tenets = W.tenets(simulation, creed_id)
     # the ``profane`` trait is profanation's own line below, against the creed it offended and forgiven by it: never
@@ -85,8 +83,6 @@ def _anathema(simulation: Mapping[str, Any], creed_id: str, settlement: str, day
     rows = _d(_d(_sections.politics_of(simulation)).get("anathemas"))
     words = {_s(row.get("word")) for row in map(_d, rows.values())
              if _s(row.get("subject")) == K.HERO and _s(row.get("creed")) == creed_id}
-    from app.apps.rpg.foundation.state import word_book as WS
-    from app.apps.rpg.rules.word.telling import arrived
 
     return any(word and arrived(WS.word(simulation, word), settlement, day) for word in sorted(words))
 
@@ -144,7 +140,6 @@ def willingness_terms(simulation: Mapping[str, Any], npc_id: str, day: int | Non
     0 in a world with no creed and no culture."""
     if not W.any_belief(simulation):
         return 0
-    from app.apps.rpg.rules.intrigue.esteem import seen
 
     if seen(simulation, npc_id).fooled:  # a creed has no standing with somebody nobody has met: outsiders alone
         return U.outsiders_term(simulation, npc_id)

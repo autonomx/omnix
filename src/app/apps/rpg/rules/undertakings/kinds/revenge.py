@@ -34,9 +34,14 @@ from app.apps.rpg.foundation.state.changes import (
     UndertakingSettled,
 )
 from app.apps.rpg.foundation.state.undertakings_book import live, pot_of
-from app.apps.rpg.rules import undertaking_figures as F
+from app.apps.rpg.rules import meeting_places as M, routines, undertaking_figures as F
 from app.apps.rpg.foundation.state.reads import seed_of as _seed
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.intrigue.as_seen import show_first
+from app.apps.rpg.rules.undertakings.finding import known, known_facts, person_name
+from app.apps.rpg.rules.undertakings.steps import plan
+from app.apps.rpg.rules.undertakings.troubles import troubles
+from app.apps.rpg.rules.word import records as R
 
 KIND = "revenge"
 ANSWERS = ("wronged",)
@@ -68,8 +73,6 @@ def takes(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> bool:
 
 def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:
     """Where people gather in their settlement, to be told."""
-    from app.apps.rpg.rules import meeting_places as M
-
     anchor = M.anchor_of(simulation, settlement)
     return [(anchor, [])] if anchor else []
 
@@ -77,9 +80,6 @@ def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[t
 def begun(simulation: Mapping[str, Any], *, npc_id: str, trouble: Mapping[str, Any], settlement: str, day: int,
           trade: tuple[str, list[str]], undertaking_id: str) -> dict[str, Any] | None:
     """Its record: a step asking around about the hero, then an hour where people gather, a few days on."""
-    from app.apps.rpg.rules import meeting_places as M
-    from app.apps.rpg.rules.undertakings.steps import plan
-
     place, _ = trade
     asking_at = next(iter(M.public_places(simulation, settlement)), place)
     asked = plan(simulation, npc_id, asking_at, day + 1, settlement)
@@ -113,15 +113,11 @@ def follows(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
 
 def _signed(simulation: Mapping[str, Any], undertaking_id: str, day: int) -> bool:
     """The hero has had word of it, on a day before ``day``."""
-    from app.apps.rpg.rules.undertakings.finding import known_facts
-
     return any(_s(row.get("fact")) == "who" and int(row.get("day") or 0) < day
                for row in known_facts(simulation, undertaking_id))
 
 
 def _trouble(simulation: Mapping[str, Any], undertaking: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.undertakings.troubles import troubles
-
     return _d(troubles(simulation).get(_s(_d(undertaking.get("why")).get("trouble"))))
 
 
@@ -129,8 +125,6 @@ def at_window(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], min
               hero: str = "") -> list[StateChange]:
     """The hero's name blackened where people gather, once the hero has had word of it; put off a day while they
     haven't, and cooled after a few days of that."""
-    from app.apps.rpg.rules.word import records as R
-
     undertaking_id = _s(undertaking.get("id"))
     window = _d(undertaking.get("window"))
     day = minute // DAY
@@ -169,10 +163,6 @@ def warned(simulation: Mapping[str, Any], applied: Sequence[StateChange] = (),
            whom: Any = None) -> tuple[list[StateChange], list[str]]:
     """The sign (section 10): once its asking around is done, word of it reaches the hero after their turn, wherever
     they are, and they know who and what. Once."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.intrigue.as_seen import show_first
-    from app.apps.rpg.rules.undertakings.finding import known, person_name
-
     day = routines.clock(simulation) // DAY
     knows = known(simulation)
     out: list[StateChange] = []

@@ -18,6 +18,7 @@ from typing import Any, Callable
 
 from app.config.env import env_str as _env_str
 from app.apps.rpg.foundation.performance_trace import rpg_pipeline_span
+from app.apps.rpg.foundation.persistence.foreground_submissions import default_postgres_foreground_submission_store
 from app.apps.rpg.session.foreground_turn_record import build_foreground_turn_record
 from app.apps.rpg.session.jobs.foreground_context import (
     DIRECT_RPG_SUBMISSION_ID,
@@ -25,6 +26,7 @@ from app.apps.rpg.session.jobs.foreground_context import (
     foreground_claim,
     new_submission_id,
 )
+from app.apps.rpg.session.jobs.foreground_submission_store import InMemoryForegroundSubmissionStore
 
 
 def default_submission_store() -> Any:
@@ -32,12 +34,7 @@ def default_submission_store() -> Any:
     from app.persistence.runtime import uses_postgresql_runtime
 
     if uses_postgresql_runtime():
-        from app.apps.rpg.foundation.persistence.foreground_submissions import (
-            default_postgres_foreground_submission_store,
-        )
-
         return default_postgres_foreground_submission_store()
-    from app.apps.rpg.session.jobs.foreground_submission_store import InMemoryForegroundSubmissionStore
 
     return InMemoryForegroundSubmissionStore(None)
 

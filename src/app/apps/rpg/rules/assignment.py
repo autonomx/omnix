@@ -22,6 +22,11 @@ from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.party_book import active_members
+from app.apps.rpg.rules import weather
+from app.apps.rpg.rules.health import effects
+from app.apps.rpg.rules.rides import fuel_left, rides_with_party
+from app.apps.rpg.rules.ways import track_pace
+from app.apps.rpg.rules.weather import protects_of
 
 K = 1000
 HERO = "hero"
@@ -91,8 +96,6 @@ class Assignment:
 
     def pace_on(self, way: str) -> int:
         """The party's pace on ``way`` in thousandths (×1 walking): the slowest member's or ride's (Q-327)."""
-        from app.apps.rpg.rules.ways import track_pace
-
         def on(pace: int) -> int:
             return track_pace(pace) if way == "track" else pace
 
@@ -145,8 +148,6 @@ class Assignment:
 
 
 def _ride_rows(simulation: Mapping[str, Any], rows: Sequence[Mapping[str, Any]] | None) -> list[dict[str, Any]]:
-    from app.apps.rpg.rules.rides import rides_with_party
-
     return [_d(row) for row in (rows if rows is not None else rides_with_party(simulation))]
 
 
@@ -161,8 +162,6 @@ def named_row(rows: Sequence[Mapping[str, Any]], ride_id: str) -> dict[str, Any]
 
 def member_footing(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
     """Whether a member has footing: from the gear the hero lent them (party.md, section 5)."""
-    from app.apps.rpg.rules.weather import protects_of
-
     inventory = _d(row.get("inventory"))
     return any("footing" in protects_of(simulation, _d(item)) for item in _l(inventory.get("items")))
 
@@ -172,7 +171,6 @@ def assign(simulation: Mapping[str, Any], *, ride_id: str = "", walk: bool = Fal
            ) -> Assignment:
     """The party's assignment (section 6). ``rows``: the rides with the party (``rides_with_party`` when None);
     ``members``: the members travelling with the hero (``active_members`` when None)."""
-    from app.apps.rpg.rules import weather
     from app.apps.rpg.rules.rides import definition_of, ride_id_of
 
     rides = _ride_rows(simulation, rows)
@@ -185,14 +183,10 @@ def assign(simulation: Mapping[str, Any], *, ride_id: str = "", walk: bool = Fal
     order = [HERO, *(_s(row.get("npc_id")) for row in party if _s(row.get("npc_id")))]
     display = {_s(row.get("npc_id")): _s(row.get("name")) or _s(row.get("npc_id")) for row in party}
 
-    from app.apps.rpg.rules.health import effects
-
     slowed = {member: percent for member in order if (percent := effects.walks_at(simulation, member)) > 100}
 
     def role(row_id: str) -> str:
         return _s(figures[row_id].get("role"))
-
-    from app.apps.rpg.rules.rides import fuel_left
 
     by_id = {_s(row.get("item_id")): row for row in rides}
     empties = frozenset(row for row in by_id if fuel_left(by_id[row], figures[row]) == 0)

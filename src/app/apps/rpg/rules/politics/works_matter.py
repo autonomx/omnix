@@ -20,6 +20,12 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.foundation.state.authorities import market_authority_of
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.economy.markets import economy_of
+from app.apps.rpg.rules.places import public_works as P
+from app.apps.rpg.rules.places.standing import name_of
+from app.apps.rpg.rules.politics.issues import ISSUES
+from app.apps.rpg.rules.politics.legitimacy import ground_settlements
 
 ISSUE = "works"  # the matter's issue and its one proposal
 NOT_NOW = "no longer possible"
@@ -29,8 +35,6 @@ WARLORD = "warlord"
 
 
 def _model(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.economy import market_trade
-
     return dict(market_trade.model_of(simulation)) if market_trade.active(simulation) else {}
 
 
@@ -42,8 +46,6 @@ def parsed(target: Any) -> tuple[str, str]:
 
 def pressed(simulation: Mapping[str, Any], polity_id: str) -> str:
     """The issue the polity decided on last, among the decisions kept (60 days); "" for none."""
-    from app.apps.rpg.rules.politics.issues import ISSUES
-
     rows = [_d(row) for row in S.part(simulation, S.DECISIONS).values()
             if _s(_d(row).get("polity")) == polity_id and _s(_d(row).get("issue")) in ISSUES]
     return _s(max(rows, key=lambda row: int(row.get("day") or 0))["issue"]) if rows else ""
@@ -51,8 +53,6 @@ def pressed(simulation: Mapping[str, Any], polity_id: str) -> str:
 
 def matter(simulation: Mapping[str, Any], polity_id: str, day: int, best: str) -> dict[str, Any]:
     """The matter of works a sitting of ``polity_id`` has, {} for none. ``best``: the issue that presses most."""
-    from app.apps.rpg.rules.places import public_works as P
-
     row = S.polity(simulation, polity_id)
     if P.develop_k(simulation) <= 0 or row.get("petition") or row.get("people_petition"):
         return {}
@@ -71,15 +71,11 @@ def matter(simulation: Mapping[str, Any], polity_id: str, day: int, best: str) -
 
 
 def _ground(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
-    from app.apps.rpg.rules.politics.legitimacy import ground_settlements
-
     return [sid for sid in ground_settlements(simulation, polity_id) if market_authority_of(simulation, sid) == polity_id]
 
 
 def refusal(simulation: Mapping[str, Any], polity_id: str, target: Any, day: int) -> str:
     """Why the work can't be opened now, "" when it can: ``TREASURY``, or "changed" for anything else."""
-    from app.apps.rpg.rules.places import public_works as P
-
     settlement, kind = parsed(target)
     model = _model(simulation)
     if not model or P.develop_k(simulation) <= 0 or settlement not in _ground(simulation, polity_id) or \
@@ -98,8 +94,6 @@ def lean(polity: Mapping[str, Any], proposal: str) -> int:
 
 # -- its words -------------------------------------------------------------------------------------------------------
 def _named(simulation: Mapping[str, Any], target: Any) -> str:
-    from app.apps.rpg.rules.places.standing import name_of
-
     settlement, kind = parsed(target)
     name = name_of(simulation, kind)
     article = "" if name.casefold().startswith(("the ", "a ", "an ")) else "an " if name[:1].casefold() in "aeiou" else "a "
@@ -107,8 +101,6 @@ def _named(simulation: Mapping[str, Any], target: Any) -> str:
 
 
 def _place(simulation: Mapping[str, Any], settlement: str) -> str:
-    from app.apps.rpg.rules.economy.markets import economy_of
-
     world = _d(_sections.world_model_of(simulation))
     row = _d(_d(world.get("locations")).get(settlement)) or \
         _d(_d(economy_of(world).get("settlements")).get(settlement))

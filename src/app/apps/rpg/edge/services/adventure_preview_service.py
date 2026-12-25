@@ -8,6 +8,7 @@ from app.apps.rpg.genesis.creator.defaults import (
     infer_default_opening,
     list_setup_templates,
 )
+from app.apps.rpg.genesis.creator.presenters import CreatorStatePresenter
 from app.apps.rpg.genesis.creator.schema import AdventureSetup
 from app.apps.rpg.genesis.creator.validation import (
     validate_adventure_setup_payload,
@@ -448,8 +449,6 @@ def preview_setup(payload: dict[str, Any]) -> dict[str, Any]:
     then resolves the starting context so the frontend can show "Opening in:
     <location>, Present: <actors>".
     """
-    from app.apps.rpg.genesis.creator.presenters import CreatorStatePresenter
-
     data = apply_adventure_defaults(dict(payload))
     validation = validate_adventure_setup_payload(data)
     semantics = validate_adventure_setup_semantics(data)

@@ -6,6 +6,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.intrigue.rows import same_one
 
 DEALINGS_TOLD = 3  # the most of the hero's past trades with someone that their line's writer is told
 
@@ -14,8 +15,6 @@ def dealings_with(simulation: Mapping[str, Any], provider_id: str, *, met: bool 
     """The hero's last trades with ``provider_id`` from the campaign's ledger (``TradeRemembered``), oldest first, as
     their line's writer is told them: "the hero bought 2 × Healing Potion from them for 6 silver". ``met``: those with
     the one they take the hero for now (stealth-and-intrigue.md, 18), not all the hero knows of."""
-    from app.apps.rpg.rules.intrigue.rows import same_one
-
     rows = [_d(row) for row in _l(_d(simulation.get("trade")).get("ledger"))
             if _s(_d(row).get("provider_id")) == provider_id and _s(_d(row).get("what"))
             and (not met or same_one(simulation, provider_id, _d(row)))]

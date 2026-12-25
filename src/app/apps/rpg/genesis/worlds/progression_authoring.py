@@ -21,6 +21,10 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.apps.rpg.foundation.model_records import attach_structured, describe_conversation, model_call
+from app.apps.rpg.foundation.provider_access import provider_for
+from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError
+from app.apps.rpg.genesis.worlds.lifecycle_service import require_world_writable
+from app.apps.rpg.genesis.worlds.map_atlas_source import atlas_inputs_from_revision
 from app.apps.rpg.rules.action_points import ABILITY_LEAST, BASE, FULL, MOST_FROM_DEXTERITY, PRICE_MOST
 from app.apps.rpg.rules import perks
 from app.apps.rpg.rules.player import perk_check, styles, tree as _tree
@@ -189,7 +193,6 @@ def lore_digest(world: Mapping[str, Any], document: Mapping[str, Any]) -> dict[s
     """What the model is shown: the world's title, genre, tone and overview, its places, and the kinds of people
     who live there (roles only: no names, no secrets), its creeds, and the creatures a power could call (those that call
     none themselves: fight-tactics.md, 13), with the vocabulary."""
-    from app.apps.rpg.genesis.worlds.map_atlas_source import atlas_inputs_from_revision
     from app.apps.rpg.genesis.worlds.published_world_setup import session_world_model
 
     _, lore = atlas_inputs_from_revision(document, genre=_text(world.get("genre")))
@@ -214,10 +217,9 @@ def lore_digest(world: Mapping[str, Any], document: Mapping[str, Any]) -> dict[s
 def model_drafter(conversation: list[dict[str, str]]) -> Mapping[str, Any]:
     """The World Forge route's model answers the conversation. Raises ``TreeProposalUnavailable`` when there is no
     model, or no answer."""
-    from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError, resolve_world_forge_route
+    from app.apps.rpg.genesis.worlds.generation_routing import resolve_world_forge_route
     from app.providers.base import ChatMessage
     from app.providers.llm_admission import llm_admission
-    from app.apps.rpg.foundation.provider_access import provider_for
     from app.providers.structured import StructuredOutputGateway, StructuredRetryBudget
     from app.providers.structured.contracts import StructuredContract
 
@@ -398,7 +400,6 @@ def _inputs(world_id: str, database: Any | None) -> tuple[Mapping[str, Any], Map
 
 
 def _write_metadata(world_id: str, change: Callable[[dict[str, Any]], dict[str, Any]], *, database: Any | None) -> None:
-    from app.apps.rpg.genesis.worlds.lifecycle_service import require_world_writable
     from app.persistence.unit_of_work import unit_of_work
     from app.security.tenant_context import current_tenant
 

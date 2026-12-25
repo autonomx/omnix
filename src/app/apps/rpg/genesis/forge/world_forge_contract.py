@@ -9,6 +9,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Literal, Mapping, cast
 
+from app.apps.rpg.genesis.forge.world_forge_profile_generation import (
+    normalize_genre_key, resolve_or_generate_genre_profile,
+)
+
 
 WorldGenerationDepth = Literal["quick", "standard", "epic"]
 
@@ -374,10 +378,6 @@ def build_campaign_topic_graph(  # type: ignore[no-redef]  # wraps the definitio
     """Use genre profiles for non-fantasy fallbacks while preserving fantasy parity."""
 
     requested_genre = str(genre or campaign_template or "classic_fantasy")
-    from .world_forge_profile_generation import (
-        normalize_genre_key,
-        resolve_or_generate_genre_profile,
-    )
 
     normalized = normalize_genre_key(requested_genre)
     if "fantasy" in normalized or normalized in {

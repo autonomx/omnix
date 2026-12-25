@@ -27,6 +27,10 @@ from app.apps.rpg.foundation.state.changes import (
     TreatmentGiven,
 )
 from app.apps.rpg.rules import checks, routines
+from app.apps.rpg.rules.crime import cells
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.economy.property import day_wage
+from app.apps.rpg.rules.economy.trade import TRUSTED, coins
 from app.apps.rpg.rules.health import course as C
 from app.apps.rpg.rules.health import healers, injuries, words
 from app.apps.rpg.rules import illness_kits as kits
@@ -35,8 +39,12 @@ from app.apps.rpg.rules.illness_kits import DAY
 from app.apps.rpg.rules.health.sick import off_work
 from app.apps.rpg.rules.health.supplies import BANDAGE, REMEDY, SPLINT, remedy_key, stall_remedies
 from app.apps.rpg.foundation.state.reads import person_name as _name
+from app.apps.rpg.rules.interactions import items
+from app.apps.rpg.rules.interactions.gear_items import definition_id_of
+from app.apps.rpg.rules.intrigue.gate import fooled
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.places import standing
 
 DRESS, SET, NURSE, DOSE, EXAMINE = "dress", "set", "nurse", "dose", "examine"
 TREATMENTS = (DRESS, SET, NURSE, DOSE, EXAMINE)
@@ -229,8 +237,6 @@ def _aim(simulation: _Row, who: _Patient, treatment: str, ailment: str, now: int
 
 
 def _infirmary(simulation: _Row) -> int:
-    from app.apps.rpg.rules.places import standing
-
     return INFIRMARY if standing.stands_at(simulation, routines.hero_location(simulation), standing.INFIRMARY) else 0
 
 
@@ -326,22 +332,16 @@ def _worked(who: _Patient, treatment: str, target: _Row, well: bool, now: int) -
 # -- the hero's own hands ----------------------------------------------------------------------------------------------
 def carried(simulation: _Row, kind: str) -> list[dict[str, Any]]:
     """The supplies of a kind in the hero's pack."""
-    from app.apps.rpg.rules.interactions import items
-
     return [item for item in items.inventory_items(simulation) if items.kind_of(simulation, item) == kind]
 
 
 def spent_item(item: _Row) -> ItemRemoved:
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
-
     return ItemRemoved(item_id=_s(item.get("item_id") or item.get("id") or item.get("name")), quantity=1,
                        definition_id=definition_id_of(item))
 
 
 def made_for(simulation: _Row, item: _Row) -> str:
     """The kind a remedy is made for, "" for a plain one."""
-    from app.apps.rpg.rules.interactions import items
-
     return _s(items.use_of(simulation, item).get("effect")).partition(":")[2]
 
 
@@ -452,9 +452,7 @@ def _remedies(simulation: _Row) -> dict[str, int]:
 def pressed(simulation: _Row, healer: str) -> bool:
     """Whether the healer has an outbreak on their hands and the hero is a stranger to them (section 6)."""
     from app.apps.rpg.rules.belief.creeds import creed_of
-    from app.apps.rpg.rules.economy.trade import TRUSTED
     from app.apps.rpg.rules.intrigue.esteem import trust_met
-    from app.apps.rpg.rules.intrigue.gate import fooled
 
     settlement, today = _settlement(simulation), routines.clock(simulation) // DAY
     rows = [_d(row) for row in _d(_d(_sections.health_of(simulation)).get(B.OUTBREAKS)).values()]
@@ -472,8 +470,6 @@ def pressed(simulation: _Row, healer: str) -> bool:
 def fee(simulation: _Row, healer: str, treatment: str) -> int:
     """What a healer asks for a treatment now, in coin; a dose's is what a remedy costs where they are, the look
     included (``examine``'s when none is given, or none is sold here)."""
-    from app.apps.rpg.rules.economy.property import day_wage
-
     wage = day_wage(simulation, _settlement(simulation))
     asked = max(_remedies(simulation).values(), default=wage) if treatment == DOSE else WAGES[treatment] * wage
     return asked * (2 if pressed(simulation, healer) else 1)
@@ -481,8 +477,6 @@ def fee(simulation: _Row, healer: str, treatment: str) -> int:
 
 def may_ask(simulation: _Row, healer: str) -> str:
     """Why someone can't be asked to treat anyone; "" for a healer who is here and at work."""
-    from app.apps.rpg.rules.crime import cells
-
     if healer not in here(simulation):
         return "They are not here to ask."
     if not healers.is_healer(simulation, healer):
@@ -527,7 +521,7 @@ class _Asked:
 
     def barred(self, cost: int) -> Treated | None:
         """Why the healer won't start: too busy with the sick, or the hero can't pay."""
-        from app.apps.rpg.rules.economy.trade import coins, purse
+        from app.apps.rpg.rules.economy.trade import purse
 
         served = _served(self.simulation, self.healer, self.now)
         if int(served.get("times") or 0) >= 1 and pressed(self.simulation, self.healer):
@@ -537,8 +531,6 @@ class _Asked:
         return None
 
     def paid(self, cost: int, supply: str = "") -> list[StateChange]:
-        from app.apps.rpg.rules.economy import market_trade
-
         sink = "sink:healing"
         account = (market_trade.household_of_person(self.simulation, self.healer, sink)
                    if market_trade.active(self.simulation) else sink)
@@ -546,8 +538,6 @@ class _Asked:
                 HealthNoted(healer_id=self.healer, day=self.now // DAY, times=1, supply=supply, minute=self.now)]
 
     def told_paid(self, cost: int) -> str:
-        from app.apps.rpg.rules.economy.trade import coins
-
         return f"You pay {self.name} {coins(cost, self.simulation)}."
 
     def roll(self, treatment: str, difficulty: int) -> tuple[str, str]:

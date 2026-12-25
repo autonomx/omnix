@@ -17,9 +17,9 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat import quickened
-from app.apps.rpg.rules import action_points as points
+from app.apps.rpg.rules import action_points as points, settings, survival
 from app.apps.rpg.rules.illness_kits import KITS
-from app.apps.rpg.rules.interactions import gear, gear_properties
+from app.apps.rpg.rules.interactions import ammunition, gear, gear_properties
 from app.apps.rpg.rules.interactions.equipment_runtime import (
     BARE_HANDS, FOCUS_MANA, TOOL_HELPS, gear_of, project_equipment_stats, tool_help, worn_pieces,
 )
@@ -272,8 +272,6 @@ def shots_text(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
     """What a weapon shoots and how many the hero has (ammunition.md, 9): "Arrows · 14", marked low at a few; that it
     needs none; "" for one that doesn't shoot, or where shots aren't counted."""
     from app.apps.rpg.rules.combat import shots
-    from app.apps.rpg.rules import settings
-    from app.apps.rpg.rules.interactions import ammunition
 
     if not settings.ammunition_counted(simulation) or _s(_d(item.get("gear")).get("kind")) not in ammunition.SHOOTING:
         return ""
@@ -346,7 +344,6 @@ def sheet(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The totals fights and checks use and where each comes from (section 9): the fight's own sums
     (``fight.hero_parts``) with the boosts running now, and what gear adds to each check (worn properties, the best
     carried tool, a running boost, and armour's cost to sneaking)."""
-    from app.apps.rpg.rules import survival
     from app.apps.rpg.rules.combat import hero_turn
     from app.apps.rpg.rules.combat.fighters import hero_parts
 

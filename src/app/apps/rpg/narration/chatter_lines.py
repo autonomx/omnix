@@ -9,6 +9,7 @@ silence: it is never asked for again, and never replaced by a ready-made line.
 """
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
@@ -19,8 +20,10 @@ from app.apps.rpg.narration.talk_lines import without_directions, words
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, labelled_prompt
 from app.apps.rpg.rules.chatter import ChatterPlan
 from app.apps.rpg.rules.currency import MEDIEVAL
+from app.apps.rpg.rules.dialogue.plan import names_an_amount
 from app.apps.rpg.rules.nature.claims import claimed as land_claimed
 from app.apps.rpg.rules.nature.land import FLOOD, WILDFIRE
+from app.apps.rpg.rules.secrets import meaning_words, names_a_secret
 from app.prompts import prompt_template
 
 PROMPT_VERSION = "4"
@@ -109,8 +112,6 @@ def _cuts(told: dict[str, Any]):
 
 def told_of(plan: ChatterPlan) -> dict[str, Any]:
     """The writer's material, cut to size."""
-    import json
-
     told = _told(plan)
     room = PROMPT_MOST - len(_PROMPT.text) - len(SYSTEM.text)
     for cut in _cuts(told):
@@ -294,8 +295,6 @@ class _Names:
 
 def _given(plan: ChatterPlan) -> set[str]:
     """Every word the writer was handed: what a line may name."""
-    import json
-
     held = json.dumps(_told(plan), ensure_ascii=False)
     plain = {word.casefold() for word in re.findall(r"[A-Za-z][A-Za-z'’-]*", held)}
     return plain | words(held)
@@ -359,8 +358,6 @@ def _tells(plan: ChatterPlan, lines: Sequence[Mapping[str, str]], held: Iterable
     """Whether the lines together tell one of ``held``: two people can tell between them what neither says whole. Half
     of its words within three lines, or three of its longer ones anywhere when they are a third of it, their own
     names aside. (Three of any long statement's words turn up in ordinary talk: measured on 424 conversations.)"""
-    from app.apps.rpg.rules.secrets import meaning_words
-
     names = set().union(*(meaning_words(name) for name in plan.names.values())) if plan.names else set()
     wanted = [found for text in held if len(found := meaning_words(text) - names) >= 4]
     spoken = [meaning_words(_s(line.get("text"))) for line in lines]
@@ -374,9 +371,6 @@ def _tells(plan: ChatterPlan, lines: Sequence[Mapping[str, str]], held: Iterable
 def check(plan: ChatterPlan, lines: Sequence[Mapping[str, str]], *, world: Mapping[str, Any],
           finish_reason: str = "") -> str:
     """Why the conversation may not be shown, as ``rule: detail`` (the evaluation counts by rule), or "" when it may."""
-    from app.apps.rpg.rules.dialogue.plan import names_an_amount
-    from app.apps.rpg.rules.secrets import names_a_secret
-
     if _s(finish_reason) in {"length", "max_tokens"}:
         return "form: cut off at its limit"
     if not MIN_LINES <= len(lines) <= MAX_LINES:

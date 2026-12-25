@@ -14,6 +14,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.sections import Purse
+from app.apps.rpg.rules.interactions import gear
 from app.apps.rpg.rules.pricing import staple_price
 from app.apps.rpg.rules.survival import FORAGED_FOOD, SIZES_KCAL, SIZES_ML, WATERSKIN
 from app.apps.rpg.foundation.state.settlements import LAND
@@ -91,7 +92,7 @@ def settlements(world_model: Mapping[str, Any]) -> dict[str, str]:
 
 
 def _is_worn(world_model: Mapping[str, Any], item: Mapping[str, Any]) -> bool:
-    from app.apps.rpg.rules.interactions import gear, gear_items
+    from app.apps.rpg.rules.interactions import gear_items
 
     row = {**item, **gear_items.definition(world_model, _s(item.get("item_id")), fallback=item)}
     kind = _s(_d(row.get("gear")).get("kind")) or _s(gear_items.derived(world_model, row).get("kind"))

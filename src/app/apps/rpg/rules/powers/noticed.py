@@ -8,18 +8,18 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.crime import forbidden
+from app.apps.rpg.rules.crime.steal import Reaction
 from app.apps.rpg.rules.fight_core import participant
 from app.apps.rpg.rules.powers import contract, trail, wards
 from app.apps.rpg.rules.powers.trail import Use
 from app.apps.rpg.foundation.state.party_book import powers_of
+from app.apps.rpg.rules.routines import hero_location
 
 
 def after(simulation: Mapping[str, Any], uses: Sequence[Use], *, fighting: bool = False, who: Any = None) -> Any:
     """The changes, lines, arrest and attacker (the law's ``Reaction``) after a turn's uses. ``who``: those there to notice,
     where that isn't whoever is there now (a working's, as it began)."""
-    from app.apps.rpg.rules.crime import forbidden
-    from app.apps.rpg.rules.crime.steal import Reaction
-
     left, told = trail.left(simulation, uses)
     saw, felt = wards.saw_powers(simulation, uses, left)
     law = forbidden.used(simulation, uses, fighting=fighting, who=who)
@@ -29,8 +29,6 @@ def after(simulation: Mapping[str, Any], uses: Sequence[Use], *, fighting: bool 
 def in_fight(simulation: Mapping[str, Any], combat: Mapping[str, Any], hero: contract.Power | None) -> list[Use]:
     """The powers the party used in a turn of a fight, read from the fight's log: ``simulation`` as it stood before, the
     fight as it stands after, and the hero's power, if they used one. What foes use is nobody's offence."""
-    from app.apps.rpg.rules.routines import hero_location
-
     before = _d(_sections.combat_state_of(simulation))
     start = len(_l(before.get("combat_log"))) if before.get("active") is True else 0
     rows = [_d(row) for row in _l(combat.get("combat_log"))[start:]]

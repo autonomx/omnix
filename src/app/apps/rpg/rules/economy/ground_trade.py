@@ -11,8 +11,13 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import ItemRemoved, PurseChanged, TradeRemembered
 from app.apps.rpg.rules import economy_figures as F
-from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.economy import laws, market_trade, trade
+from app.apps.rpg.rules.economy.carrying import good_of
+from app.apps.rpg.rules.economy.markets import MARKET_KIND
+from app.apps.rpg.rules.economy_figures import PERMITS_PREFIX
+from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 
 _BUYS_BACK = frozenset({"goods", "material"})
 
@@ -24,8 +29,6 @@ def _buys(shop: Mapping[str, Any]) -> bool:
 
 def _buyers(simulation: Mapping[str, Any]) -> list[list[dict[str, Any]]]:
     """Who here would buy it, in the order they are asked: the shops that take goods back, then the market's stalls."""
-    from app.apps.rpg.rules.economy.markets import MARKET_KIND
-    from app.apps.rpg.rules.economy_figures import PERMITS_PREFIX
     from app.apps.rpg.rules.economy.trade import sellers_here
 
     here = sellers_here(simulation)
@@ -36,11 +39,6 @@ def _buyers(simulation: Mapping[str, Any]) -> list[list[dict[str, Any]]]:
 
 def sold(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id: str, quantity: int | None) -> Any:
     """The sale of a trade good the world's markets don't know (``TradeOutcome``); None for what is no trade good."""
-    from app.apps.rpg.foundation.state.changes import ItemRemoved, PurseChanged, TradeRemembered
-    from app.apps.rpg.rules.economy import laws, trade
-    from app.apps.rpg.rules.economy.carrying import good_of
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
-
     definition = definition_id_of(item)
     good = good_of(simulation, definition)
     if not good:

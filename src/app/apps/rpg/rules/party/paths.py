@@ -15,6 +15,7 @@ from app.apps.rpg.foundation.state.member_path import PICKS, POWER_PICK, pick_co
 from app.apps.rpg.rules.callings import HELPS, calling
 from app.apps.rpg.foundation.state.party_book import active_members, member
 from app.apps.rpg.rules.party.member_powers import open_to
+from app.apps.rpg.rules.player.progression import Growth
 from app.apps.rpg.rules.powers.contract import told
 
 PICK_WORDS = {"hit": "+1 to hit", "health": "+2 most health", "check": "+1 on the checks they help with"}
@@ -65,8 +66,6 @@ def _asked(value: str) -> tuple[str, str]:
 def pick(simulation: Mapping[str, Any], value: str, tree: Mapping[str, Any]):
     """The player's pick for a member (``<npc_id>:<pick>``, ``<npc_id>:power:<ability id>`` or ``<npc_id>:let``), as the
     growth rule's result."""
-    from app.apps.rpg.rules.player.progression import Growth
-
     npc_id, what = _asked(value)
     row = member(simulation, npc_id)
     if row is None or row not in active_members(simulation):

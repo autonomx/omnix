@@ -12,7 +12,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, politics_book as P
 from app.apps.rpg.foundation.state.changes import (
     CompanionDied,
     FactLearned,
@@ -24,8 +24,10 @@ from app.apps.rpg.foundation.state.changes import (
     WordMade,
     WordTransmitted,
 )
+from app.apps.rpg.rules.ecology import master_region
 from app.apps.rpg.rules.intrigue import fame as F
 from app.apps.rpg.foundation.state import word_book as S
+from app.apps.rpg.rules.routines import MINUTES_PER_DAY, hero_location
 from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
 from app.apps.rpg.foundation.state.reads import clock as minute_of
@@ -52,7 +54,7 @@ CROWD = 5  # onlookers for the crowd's +1 (section 4)
 
 
 def day_of(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules.routines import MINUTES_PER_DAY, clock
+    from app.apps.rpg.rules.routines import clock
 
     return clock(simulation) // MINUTES_PER_DAY
 
@@ -70,7 +72,6 @@ def notable(simulation: Mapping[str, Any], subject: str) -> bool:
     if person:
         if person.get("notable") is True or _s(person.get("title")):
             return True
-        from app.apps.rpg.foundation.state import politics_book as P
 
         for row in P.polities(simulation).values():
             if any(_s(_d(office).get("holder")) == subject for office in _d(_d(row).get("offices")).values()):
@@ -92,8 +93,6 @@ def creature_rank(simulation: Mapping[str, Any], kind: str) -> str:
 
 def master(simulation: Mapping[str, Any], subject: str) -> bool:
     """A region's master (``ecology.master_region``)."""
-    from app.apps.rpg.rules.ecology import master_region
-
     return bool(subject) and bool(master_region(simulation, subject))
 
 
@@ -253,7 +252,6 @@ def told(simulation: Mapping[str, Any], word_id: str, text: str, places: Iterabl
     changes: list[StateChange] = [made(row, sent, due=due)]
     if not hero_hears:
         return changes, []
-    from app.apps.rpg.rules.routines import hero_location
 
     here = hero_location(simulation) if hero_at is None else hero_at
     if here not in places:

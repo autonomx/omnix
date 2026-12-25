@@ -14,7 +14,8 @@ from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.foundation.state.places_book import RUINED
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import places as P
-from app.apps.rpg.rules import whose_place
+from app.apps.rpg.rules import routines, whose_place
+from app.apps.rpg.rules.crime.notice import named
 from app.apps.rpg.rules.intrigue import guise as G
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.claims import takes_it_so, vouched
@@ -93,7 +94,6 @@ def keepers(simulation: Mapping[str, Any], place_id: str) -> set[str]:
 
 
 def awake_keepers(simulation: Mapping[str, Any], place_id: str, minute: int, *, since: int | None = None) -> list[str]:
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.notice import asleep
 
     world, party, keep = L.world_of(simulation), set(routines.with_hero(simulation)), keepers(simulation, place_id)
@@ -105,7 +105,6 @@ def at_the_door(simulation: Mapping[str, Any], place_id: str, *, entering: str =
                 since: int | None = None) -> Door | None:
     """What the dress worn does at the door of ``place_id`` at ``minute``; None where nobody is asked: the hero may be
     there, says how they go in, or wears nothing the door knows."""
-    from app.apps.rpg.rules.crime.notice import named
     from app.apps.rpg.rules.crime.trespass import entry
 
     if entering in SAID or not _asked(simulation, place_id, minute):

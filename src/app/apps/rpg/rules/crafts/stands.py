@@ -10,9 +10,21 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.core.determinism import deterministic_rng
+from app.apps.rpg.foundation.core.seasons import SEASON_ORDER, calendar_figures
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import crafts_book as C
+from app.apps.rpg.foundation.state.changes import ItemDropped, StandWorked
+from app.apps.rpg.rules import economy_figures as F, rolls, routines, weather
 from app.apps.rpg.rules.crafts import materials as M, trades as T
+from app.apps.rpg.rules.dice import die
+from app.apps.rpg.rules.economy import carrying, market_trade
+from app.apps.rpg.rules.economy.carrying import fits, good_of
+from app.apps.rpg.rules.economy.livelihood import Outcome
+from app.apps.rpg.rules.interactions.gear_items import definition, make
+from app.apps.rpg.rules.nature import burnt
+from app.apps.rpg.rules.settings import check_shift
+from app.apps.rpg.rules.survival import BUILDINGS, ground_word
 from app.apps.rpg.rules.unfound import open_places
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.settlements import land_of
@@ -55,8 +67,6 @@ def _land(simulation: Mapping[str, Any], place_id: str) -> dict[str, Any]:
 def ground_of(land: Mapping[str, Any]) -> str:
     """The kind of ground a place is, read as the forage table reads it (``survival.forage_table``): "" in a settlement
     or a building, and for what bears nothing."""
-    from app.apps.rpg.rules.survival import BUILDINGS, ground_word
-
     if land.get("settlement") or _s(land.get("kind")) in BUILDINGS:
         return ""
     site = _s(land.get("site"))
@@ -101,8 +111,7 @@ def _come_back(simulation: Mapping[str, Any], group: str, since: int, until: int
         return 0
     if group != "medicine":
         return A_DAY[group] * days
-    from app.apps.rpg.foundation.core.seasons import SEASON_ORDER, calendar_figures, season_on
-    from app.apps.rpg.rules import weather
+    from app.apps.rpg.foundation.core.seasons import season_on
 
     calendar = _d(weather.environment(simulation).get("calendar"))
     figures = calendar_figures(calendar)
@@ -148,8 +157,6 @@ def _name(simulation: Mapping[str, Any], group: str) -> str:
 
 
 def _base(simulation: Mapping[str, Any], group: str) -> int:
-    from app.apps.rpg.rules.economy.carrying import good_of
-
     return _i(good_of(simulation, M.good_for(simulation, group)[0]).get("base"))
 
 
@@ -166,8 +173,6 @@ def best(simulation: Mapping[str, Any], place_id: str) -> str:
 
 def where_told(simulation: Mapping[str, Any], group: str) -> str:
     """Where a good comes from, for a hero who lacks it: a market where one trades it, else the ground that bears it."""
-    from app.apps.rpg.rules.economy import market_trade
-
     goods = _d(market_trade.model_of(simulation).get("goods")).values()
     if any(_s(_d(row).get("group")) == group for row in goods):
         return "The market sells them."
@@ -179,15 +184,11 @@ def where_told(simulation: Mapping[str, Any], group: str) -> str:
 # --- a go ----------------------------------------------------------------------------------------------------------
 
 def has_light(simulation: Mapping[str, Any]) -> bool:
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     return any(_s(_d(row.get("gear") or definition(simulation, M.definition_of(row)).get("gear")).get("kind")) == "light"
                for row in M.pack(simulation))
 
 
 def _too_dark(simulation: Mapping[str, Any], place_id: str, now: int) -> str:
-    from app.apps.rpg.rules import weather
-
     if _s(_land(simulation, place_id).get("site")) in DARK:
         return "" if has_light(simulation) else "It is pitch dark in there: you need a light to look by."
     if weather.season_and_daylight(simulation, place_id, now)[1] in {"day", "dusk"}:
@@ -197,16 +198,11 @@ def _too_dark(simulation: Mapping[str, Any], place_id: str, now: int) -> str:
 
 def room(simulation: Mapping[str, Any], group: str) -> int:
     """How many units of a good the hero has room for, said before a go (8.2)."""
-    from app.apps.rpg.rules.economy.carrying import fits
-
     return fits(simulation, _row(simulation, group), 999)
 
 
 def refusal(simulation: Mapping[str, Any], place_id: str, good: str, now: int) -> tuple[str, str]:
     """(the good a go here is for, why there can't be one now or "")."""
-    from app.apps.rpg.rules.economy import carrying
-    from app.apps.rpg.rules import economy_figures as F
-
     rich = _rich(simulation, place_id)
     if not rich:
         return "", "There is nothing here to gather but what you could forage; goods are cut in a forest, or dug at a mine."
@@ -236,14 +232,7 @@ def _found(group: str, level: str, strong: bool) -> int:
 
 def gather(simulation: Mapping[str, Any], good: str = "", *, turn_key: str, now: int) -> Any:
     """One go at the ground where the hero stands: two hours, and a Wisdom check with the trade that gathers the good."""
-    from app.apps.rpg.rules import rolls, routines, weather
     from app.apps.rpg.rules.checks import DIFFICULTIES
-    from app.apps.rpg.rules.dice import die
-    from app.apps.rpg.rules.economy import carrying
-    from app.apps.rpg.rules import economy_figures as F
-    from app.apps.rpg.rules.economy.livelihood import Outcome
-    from app.apps.rpg.rules.nature import burnt
-    from app.apps.rpg.rules.settings import check_shift
 
     here = routines.hero_location(simulation)
     group, why = refusal(simulation, here, good, now)
@@ -296,8 +285,6 @@ def gather(simulation: Mapping[str, Any], good: str = "", *, turn_key: str, now:
 def _worked(simulation: Mapping[str, Any], place_id: str, group: str, taken: int, *, besides: bool = False) -> Any:
     """The stand after ``taken`` units; the place's other rows that are full again go with it, unless it is what was
     found ``besides`` (the go's own row says so)."""
-    from app.apps.rpg.foundation.state.changes import StandWorked
-
     day, rich = T.today(simulation), _rich(simulation, place_id)
     ground = _ground_id(simulation, place_id)
     rows = _d(_d(T.part(simulation).get(C.STANDS)).get(ground))
@@ -313,8 +300,6 @@ def _worked(simulation: Mapping[str, Any], place_id: str, group: str, taken: int
 def _listed(simulation: Mapping[str, Any], place_id: str) -> tuple[str, list[dict[str, Any]]]:
     """(where its list is written, the author's things still to be found) for a place: its own list, else its site's,
     else its ground's."""
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     gone = set(_l(T.part(simulation).get(C.FINDS)))
     rows = _authored(simulation, "finds")
     land = _land(simulation, place_id)
@@ -336,10 +321,6 @@ def _find(simulation: Mapping[str, Any], place_id: str, asked: str, *, turn_key:
           ) -> tuple[list[Any], list[str], str]:
     """The one thing more of a natural 20 (8.4): (its changes, what is said, its mark when it is there once).
     ``taken``: the bulk the go itself took up."""
-    from app.apps.rpg.foundation.core.determinism import deterministic_rng
-    from app.apps.rpg.foundation.state.changes import ItemDropped
-    from app.apps.rpg.rules.economy import carrying
-    from app.apps.rpg.rules.interactions.gear_items import make
     from app.apps.rpg.rules.interactions.items import kept_where_laid
 
     where, things = _listed(simulation, place_id)

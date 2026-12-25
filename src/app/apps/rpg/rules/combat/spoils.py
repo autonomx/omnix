@@ -14,10 +14,13 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import EcologyAdvanced, PurseChanged, StateChange
-from app.apps.rpg.rules import loot, routines
+from app.apps.rpg.rules import ecology, loot, routines
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
+from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.fight_core import deterministic_roll, participant
 from app.apps.rpg.rules.interactions import ammunition
+from app.apps.rpg.rules.interactions.gear_cards import named
+from app.apps.rpg.rules.interactions.gear_items import make, unmade
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.ranks import GROUP_FACTOR, encounter_experience, rank_of
 
@@ -52,8 +55,6 @@ def spoils(simulation: Mapping[str, Any], combat: Mapping[str, Any]
         copper += coin
         dropped_by += [(item_id, quantity, _s(row.get("name")) or "the fallen", _s(row.get("definition_id")),
                         int(row.get("level") or 0)) for item_id, quantity in found]
-    from app.apps.rpg.rules.interactions.gear_cards import named
-    from app.apps.rpg.rules.interactions.gear_items import make, unmade
 
     drops: dict[str, list[str]] = {}
     uniques: set[str] = set()
@@ -80,7 +81,6 @@ def spoils(simulation: Mapping[str, Any], combat: Mapping[str, Any]
     copper = round(copper * GROUP_FACTOR[min(len(fallen), len(GROUP_FACTOR) - 1)])  # one encounter's coin
     if copper > 0:
         changes.append(PurseChanged(delta_copper=copper, reason="loot", counterparty="mint:loot"))
-        from app.apps.rpg.rules.economy.trade import coins
 
         lines.append(f"You find {coins(copper, simulation)} on the fallen.")
     return changes, lines, drops
@@ -88,8 +88,6 @@ def spoils(simulation: Mapping[str, Any], combat: Mapping[str, Any]
 
 def seen(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> dict[str, Any]:
     """A creature met, as the bestiary notes it: its rank, and the region and ground it was met in."""
-    from app.apps.rpg.rules import ecology
-
     here = routines.hero_location(simulation)
     region = ecology.region_of_place(simulation, ecology.site_of(simulation, here)) or ecology.region_of_place(
         simulation, here)
@@ -107,8 +105,6 @@ def beaten(simulation: Mapping[str, Any], combat: Mapping[str, Any], drops: Mapp
             ) -> list[StateChange]:
     """A won fight in the bestiary (each kind beaten, and what it left), and a region's master fallen: gone, and its
     region calm (enemies.md, 10 and 13b)."""
-    from app.apps.rpg.rules import ecology
-
     notes: dict[str, dict[str, Any]] = {}
     for row in _creatures(combat):
         if int(row.get("hp") or 0) <= 0:

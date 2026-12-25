@@ -9,18 +9,23 @@ day's list (``day``) the companions whose tally is one-sided enough; ``told`` is
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import character_book as B
 from app.apps.rpg.foundation.state import conduct_book as C
+from app.apps.rpg.foundation.state.bond import FRIEND, at_least
 from app.apps.rpg.foundation.state.changes import CompanionSaw, CompanionTally, StateChange
 from app.apps.rpg.rules.character import now as N
 from app.apps.rpg.rules.character import table as T
 from app.apps.rpg.foundation.state.party_book import active_members, all_members
+from app.apps.rpg.rules.character.day import Candidate
+from app.apps.rpg.rules.character.telling import leaning_words
+from app.apps.rpg.rules.conduct.counting import counted
+from app.apps.rpg.rules.party.deeds import witnesses
+from app.apps.rpg.rules.routines import MINUTES_PER_DAY
+from app.apps.rpg.rules.settings import people_change
 
-if TYPE_CHECKING:
-    from app.apps.rpg.rules.character.day import Candidate
 
 SCALES = (C.MERCY, C.HONESTY, C.LOYALTY)
 # What a member saw, as the party's rule names it, for each kind of deed the conduct table weighs. What nobody but the
@@ -49,10 +54,6 @@ def company(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, be
             player: bool) -> tuple[list[StateChange], list[str]]:
     """The turn's ``CompanionSaw``, or nothing: what each member saw, and the tallies of whoever is a member no more,
     or was changed already. With *People can change* Off every tally goes. It says nothing."""
-    from app.apps.rpg.rules.conduct.counting import counted
-    from app.apps.rpg.rules.party.deeds import witnesses
-    from app.apps.rpg.rules.settings import people_change
-
     part = N.part(simulation)
     swayed = set(map(_s, _l(part.get(B.SWAYED))))
     on = people_change(simulation) != "off"
@@ -79,10 +80,7 @@ def ready(simulation: Mapping[str, Any], day: int) -> list[Candidate]:
     """The companions whose tally says something today: with the hero long enough, a friend, never changed by it, and
     eight deeds seen on one scale, three in four the same way. On a scale where they lean as the hero acts already
     there is nothing to change."""
-    from app.apps.rpg.foundation.state.bond import FRIEND, at_least
-    from app.apps.rpg.rules.character.day import Candidate
     from app.apps.rpg.rules.party.members import bond
-    from app.apps.rpg.rules.routines import MINUTES_PER_DAY
 
     part = N.part(simulation)
     seen, swayed = _d(part.get(B.SEEN)), set(map(_s, _l(part.get(B.SWAYED))))
@@ -112,8 +110,6 @@ def _towards(tally: Mapping[str, Any]) -> list[N.Move]:
 def told(simulation: Mapping[str, Any], npc_id: str, day: int) -> str:
     """What a member has to say at camp of how the road with the hero has changed them, or "". It is about them; how
     the hero acts isn't said."""
-    from app.apps.rpg.rules.character.telling import leaning_words
-
     last = _d(next(iter(_l(N.row_of(simulation, npc_id).get("last"))), None))
     if _d(last.get("because")).get("event") != T.EXAMPLE or day - int(last.get("day") or 0) > _TOLD_DAYS:
         return ""

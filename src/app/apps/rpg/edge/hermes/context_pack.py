@@ -5,6 +5,8 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import string_text
 from app.apps.rpg.foundation.safe_values import dict_copy as _mapping
 from app.apps.rpg.foundation.safe_values import list_copy as _list
+from app.apps.rpg.rules.quest.story import public_rows
+from app.apps.rpg.rules.spots import unmarked
 
 SOURCE = "hermes_rpg_context_pack"
 DEFAULT_ITEM_LIMIT = 8
@@ -31,8 +33,6 @@ def _stable_player_stats(state: dict[str, Any]) -> dict[str, Any]:
 
 def _unmarked(rows: Any) -> Any:
     """What the hero carries, with nothing in it saying that a quest's clue is in a thing (deep-quests.md, 6)."""
-    from app.apps.rpg.rules.spots import unmarked
-
     return unmarked(rows)
 
 
@@ -62,8 +62,6 @@ def build_hermes_rpg_context_pack(
     def _live_quests(rows: Any) -> Any:
         """The quests the hero pursues now, a game master's story redacted (dynamic-quests.md, 4): offered, under
         way or waiting for a chapter; not held, set aside, ended or archived."""
-        from app.apps.rpg.rules.quest.story import public_rows
-
         if not isinstance(rows, list):
             return rows
         return [row for row in public_rows(rows) if not isinstance(row, Mapping)

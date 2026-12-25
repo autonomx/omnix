@@ -5,7 +5,9 @@ refuses it rather than drop what it can't read. Pure.
 from __future__ import annotations
 
 from typing import Any, Mapping
+from types import SimpleNamespace
 
+from app.apps.rpg.genesis.worlds.published_world_setup import bestiary_mechanics
 from app.apps.rpg.rules.combat.distance import PACES, REACHES, SIZE_WORDS, SIZES, ranged_foe
 from app.apps.rpg.rules.combat.habits import HABITS
 from app.apps.rpg.rules.combat.tactics import TACTICS
@@ -44,10 +46,6 @@ def names_moves(creature: Any) -> bool:
 
 def fight_notes(canon: Mapping[str, Any], sections: WorldPlaySections) -> list[str]:
     """A creature three squares wide that is met only where there is no room for it: it goes stooping."""
-    from types import SimpleNamespace
-
-    from .published_world_setup import bestiary_mechanics
-
     found: list[str] = []
     for creature_id, row in bestiary_mechanics(SimpleNamespace(canon=canon, revision=1)).get("creatures", {}).items():
         lives = _mapping(row.get("habitats")) or row

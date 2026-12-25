@@ -32,6 +32,10 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.safe_values import safe_list as _l
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import (
+    AspirationLearned, AspirationMoved, ChangesSeen, LessonsAgreed, LessonsCounted, LessonsEnded,
+    SettlementLeft, TradeLevelMoved,
+)
 
 PEOPLE = "people"
 TRADES = "trades"
@@ -226,17 +230,6 @@ def _agreed(out: dict[str, Any], change: Any) -> None:
 
 
 def apply(part: Any, change: Any) -> dict[str, Any]:
-    from app.apps.rpg.foundation.state.changes import (
-        AspirationLearned,
-        AspirationMoved,
-        ChangesSeen,
-        LessonsAgreed,
-        LessonsCounted,
-        LessonsEnded,
-        SettlementLeft,
-        TradeLevelMoved,
-    )
-
     out = part_of(part)
     if isinstance(change, AspirationMoved):
         _moved(out, change)

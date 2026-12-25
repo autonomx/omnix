@@ -7,15 +7,18 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.core.seasons import calendar_figures
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import BuildingOpened, HoldingChanged, StateChange
 from app.apps.rpg.rules.economy import market_trade, works as W
+from app.apps.rpg.rules.economy.property import holding_at
 from app.apps.rpg.rules.places import clearing, condition as C, grounds, raising
 from app.apps.rpg.rules.places.dealings import MINUTES, PREFIX, Outcome, place_at_hand, refused_with
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.settlements import settlement_at
 from app.apps.rpg.foundation.state.place_condition import any_hurt, conditions, place_name, row_of, ruined
+from app.apps.rpg.rules.word import records as R, travel as T
 
 KEEP = f"{PREFIX}keep:"
 WARNED_DAYS = 30
@@ -23,8 +26,6 @@ WARNED_DAYS = 30
 
 def _ruins(simulation: Mapping[str, Any]) -> list[tuple[str, str, dict[str, Any], int]]:
     """The hero's ruins nobody works on: the place, its holding, and the day since when it lies like that."""
-    from app.apps.rpg.rules.economy.property import holding_at
-
     if not any_hurt(simulation) or not market_trade.active(simulation):
         return []
     out = []
@@ -44,8 +45,6 @@ def _ruins(simulation: Mapping[str, Any]) -> list[tuple[str, str, dict[str, Any]
 
 
 def _year(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.foundation.core.seasons import calendar_figures
-
     return _int(calendar_figures(market_trade.model_of(simulation))["days_per_year"])
 
 
@@ -65,8 +64,6 @@ def keepable(simulation: Mapping[str, Any]) -> list[str]:
 
 def keep(simulation: Mapping[str, Any], place_id: str) -> Outcome:
     """``build:keep:<place>``: another year for a ruin."""
-    from app.apps.rpg.rules.economy.property import holding_at
-
     key, row = holding_at(simulation, place_id)
     if not key or not ruined(simulation, place_id):
         return refused_with("That is no ruin of yours.")
@@ -81,9 +78,6 @@ def keep(simulation: Mapping[str, Any], place_id: str) -> Outcome:
 def ruins_day(simulation: Mapping[str, Any], day: int, number: int) -> tuple[list[StateChange], list[str]]:
     """What a midnight makes of the hero's ruins: word a month before, and the clearing ordered when the year is over.
     ``number``: how many works are opened before these in the same go."""
-    from app.apps.rpg.rules.word import records as R
-    from app.apps.rpg.rules.word import travel as T
-
     changes: list[StateChange] = []
     lines: list[str] = []
     late = set(warned(simulation, day))

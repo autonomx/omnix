@@ -6,11 +6,14 @@ from app.runtime.clock import utc_now
 from copy import deepcopy
 from typing import Any
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.changes import InteractionRecorded
+from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.witnesses import TOLD_GUISE, WITNESSED, without
 from app.apps.rpg.foundation.safe_values import stripped_text
 from app.apps.rpg.foundation.safe_values import dict_copy as _dict
 from app.apps.rpg.foundation.safe_values import safe_list as _list
 from app.apps.rpg.foundation.safe_values import safe_int as _safe_int
+from app.apps.rpg.rules.routines import hero_location
 
 INTERACTION_TIMELINE_VERSION = "rpg_interaction_timeline_v1"
 
@@ -50,7 +53,6 @@ def commit_turn_interaction(
     # Import lazily so gateway startup can install the interaction hook while
     # app.apps.rpg.narration.presentation is still completing its package initialization.
     from app.apps.rpg.narration.presentation.visible_response import build_visible_response
-    from app.apps.rpg.rules.routines import hero_location
 
     visible = build_visible_response(result, player_input)
     sources = _result_sources(result)
@@ -87,8 +89,6 @@ def commit_turn_interaction(
             "created_at": utc_now().isoformat(),
         }
     )
-    from app.apps.rpg.foundation.state.changes import InteractionRecorded
-    from app.apps.rpg.foundation.state.reducer import reduce
 
     # The commit owns the session it appends to: the reducer records the event in place.
     session, _ = reduce(session, [InteractionRecorded(event=event)], owned=True)

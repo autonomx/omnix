@@ -6,6 +6,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from .bond import HISTORY_KEPT
 from .affection import AFFECTION_MOST, ROMANCE_KEPT, affection_held, romance_default, romance_held
+from app.apps.rpg.foundation.state.captives_book import held as held_now
 from .member_path import PICK_HEALTH, POWER_PICK, POWERS_MOST, picks_taken, picks_waiting, powers_held
 from .changes import (
     CompanionFlagged, CompanionJoined, CompanionKindChanged, CompanionDied, CompanionLeft, CompanionPaid,
@@ -141,7 +142,6 @@ def _companion_joined(writer: _Writer, change: CompanionJoined) -> None:
     companions = [dict(row) for row in party.get("companions") or ()]
     if any(row.get("npc_id") == change.npc_id for row in companions):
         raise ChangeRejected(f"{change.npc_id} is already in the party")
-    from app.apps.rpg.foundation.state.captives_book import held as held_now
 
     if change.npc_id in held_now(writer.get(_INTRIGUE)):
         raise ChangeRejected(f"{change.npc_id} is held")

@@ -22,15 +22,22 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.rules.economy import quotes
-from app.apps.rpg.rules import economy_figures as F
+from app.apps.rpg.foundation.state import access as _sections, broker_record as brokers_state, coin_book as _book
+from app.apps.rpg.foundation.state.changes import (
+    ContractSettled, ContractTaken, ItemRemoved, MarketGoodsMoved, OpportunityRegistered, PurseChanged,
+    QuestOffered, QuestStatusChanged,
+)
+from app.apps.rpg.rules.economy import carrying, laws as _laws, quotes, routes
+from app.apps.rpg.rules import economy_figures as F, routines
 from app.apps.rpg.rules.economy import market_trade
-from app.apps.rpg.rules.economy.markets import good_name
+from app.apps.rpg.rules.economy.markets import derived_good, good_name
+from app.apps.rpg.rules.economy.routes import other_end
+from app.apps.rpg.rules.economy.trade import coins
 from app.apps.rpg.rules.economy_figures import HOLDER_PREFIX
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import quest_rows as _quests
 from app.apps.rpg.foundation.state.broker_record import live_of, open_rows_of
+from app.apps.rpg.rules.interactions.gear_items import definition_id_of, make
 
 SOURCE = "haul"
 GIVERS = re.compile(r"\b(merchant|trader|factor|clerk|quartermaster|shopkeep|chandler|broker|steward|warehouse)",
@@ -40,8 +47,6 @@ _ENDED = {"failed", "abandoned", "expired"}
 
 
 def _place_name(simulation: Mapping[str, Any], market: str) -> str:
-    from app.apps.rpg.foundation.state import access as _sections
-
     anchor = _s(_d(_d(market_trade.model_of(simulation).get("settlements")).get(market)).get("anchor"))
     return _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(anchor)).get("name")) or market
 
@@ -60,9 +65,6 @@ def surety(model: Mapping[str, Any], definition: str, units: int) -> int:
 def _load(simulation: Mapping[str, Any], market: str, day: int | None = None) -> dict[str, Any]:
     """The haul ``market`` would offer on ``day`` (today by default): its destination, good, seller, units and days;
     {} when none."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules.economy import carrying, laws as _laws, routes
-    from app.apps.rpg.rules.economy.routes import other_end
     from app.apps.rpg.rules.economy.trade import purse
 
     model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
@@ -111,8 +113,6 @@ def _load(simulation: Mapping[str, Any], market: str, day: int | None = None) ->
 def forfeited(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> list[Any]:
     """A haul's deposit forfeit to its seller: only while its contract is open, so it never forfeits twice. Whether
     the quest has ended is its caller's to know (guilds-and-fixers.md, 8)."""
-    from app.apps.rpg.foundation.state.changes import ContractSettled
-
     contract = _s(_d(quest.get(SOURCE)).get("contract"))
     contracts = _d(market_trade.book_of(simulation).get(_book.CONTRACTS))
     if contract and _s(_d(contracts.get(contract)).get("state")) == "open":
@@ -130,7 +130,6 @@ def haul_open(simulation: Mapping[str, Any]) -> bool:
 def open_haul(simulation: Mapping[str, Any], market: str, day: int) -> dict[str, Any]:
     """The haul ``market`` offers on ``day``, without the hero there (guilds-and-fixers.md, 7): one a broker already
     listed, else a new one while no haul is open; with its fee. {} when none."""
-    from app.apps.rpg.foundation.state import broker_record as brokers_state
     from app.apps.rpg.rules.economy.livelihood import hourly_k
 
     if not market_trade.active(simulation):
@@ -155,10 +154,6 @@ def open_haul(simulation: Mapping[str, Any], market: str, day: int) -> dict[str,
 def haul_quest(simulation: Mapping[str, Any], load: Mapping[str, Any], giver: str, quest_id: str) -> dict[str, Any]:
     """A haul's quest row under ``quest_id`` (the trader's ``quest:haul:…``, or a broker's own); its contract is
     derived from the id, so each is unique."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.economy.trade import coins
-
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     market, destination, units, days, fee = (load["market"], load["destination"], load["units"], load["days"],
                                              load["fee"])
@@ -189,11 +184,6 @@ def haul_quest(simulation: Mapping[str, Any], load: Mapping[str, Any], giver: st
 def offers(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     """A haul offered here, a lapsed offer ended and a failed one's deposit forfeit (the turn's consequences). The
     offer is its opportunity's trader door (Q-323)."""
-    from app.apps.rpg.foundation.state.changes import OpportunityRegistered, QuestOffered, QuestStatusChanged
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.economy.trade import coins
-
     if not market_trade.active(simulation):
         return [], []
     quests = _quests(simulation)
@@ -239,8 +229,6 @@ def offers(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
 
 def _listed_here(simulation: Mapping[str, Any], market: str) -> bool:
     """A haul a broker lists that loads here, still open: the trader may offer it in person too (two doors)."""
-    from app.apps.rpg.foundation.state import broker_record as brokers_state
-
     return bool(market) and any(row.get("source") == SOURCE and row.get("state") == "open"
                                 and _s(_d(row.get("facts")).get("market")) == market
                                 and not row.get("offered_quest_id")
@@ -249,11 +237,7 @@ def _listed_here(simulation: Mapping[str, Any], market: str) -> bool:
 
 def taken(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> tuple[list[Any], str]:
     """Taking a haul: the deposit to the contract and the load into the pack; ([], why) when it can't be taken."""
-    from app.apps.rpg.foundation.state.changes import ContractTaken, MarketGoodsMoved, PurseChanged
-    from app.apps.rpg.rules.economy import carrying
-    from app.apps.rpg.rules.economy.markets import derived_good
-    from app.apps.rpg.rules.economy.trade import coins, purse
-    from app.apps.rpg.rules.interactions.gear_items import make
+    from app.apps.rpg.rules.economy.trade import purse
 
     haul = _d(quest.get(SOURCE))
     contract, owner, definition = _s(haul.get("contract")), _s(haul.get("owner")), _s(haul.get("definition"))
@@ -286,11 +270,6 @@ def taken(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> tuple[list
 def delivered(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> tuple[list[Any], str]:
     """A haul delivered: the load to the destination's buyer, its price to the seller, the fee and the deposit to the
     hero, the contract settled."""
-    from app.apps.rpg.foundation.state.changes import ContractSettled, ItemRemoved, MarketGoodsMoved, PurseChanged
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
-
     haul = _d(quest.get(SOURCE))
     contract, owner, definition = _s(haul.get("contract")), _s(haul.get("owner")), _s(haul.get("definition"))
     units, destination = _int(haul.get("units")), _s(haul.get("destination"))

@@ -15,9 +15,13 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import aspirations_book as B
+from app.apps.rpg.foundation.state.changes import AspirationLearned, AspirationMoved
 from app.apps.rpg.rules.aspirations import nature as N
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.world_view import world_view
+from app.apps.rpg.rules.aspirations.kinds import room
+from app.apps.rpg.rules.dialogue.disposition import trust_met
+from app.apps.rpg.rules.occupation import jobs_of
 
 TRUSTED = 20
 CANDID = 4
@@ -46,7 +50,6 @@ def known(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
 
 def tells(simulation: Mapping[str, Any], npc_id: str, aspiration: Mapping[str, Any]) -> bool:
     """Whether they tell the hero (section 8): code decides; the model only puts it into words."""
-    from app.apps.rpg.rules.dialogue.disposition import trust_met
     from app.apps.rpg.rules.undertakings.bent import character_of
 
     shares = _s(aspiration.get("shares"))
@@ -138,8 +141,6 @@ def _while(days: int) -> str:
 
 def now_line(simulation: Mapping[str, Any], npc_id: str, today: int) -> str:
     """What they do now, from code (section 7), or '' when nothing changed: a job taken since, or a stall."""
-    from app.apps.rpg.rules.occupation import jobs_of
-
     row = _d(jobs_of(simulation).get(npc_id))
     if not row:
         return ""
@@ -160,14 +161,11 @@ def now_line(simulation: Mapping[str, Any], npc_id: str, today: int) -> str:
 def told_changes(simulation: Mapping[str, Any], npc_id: str, today: int) -> tuple[str, list[Any]]:
     """Asked what they want from life: (their aspiration in words, the changes telling it makes), or ('', []) when they
     have none to tell, nothing for it to be of yet, or don't tell."""
-    from app.apps.rpg.foundation.state.changes import AspirationLearned, AspirationMoved
-
     aspiration = N.aspiration_of(simulation, npc_id)
     if not aspiration or _s(aspiration.get("state")) in B.ENDED or not tells(simulation, npc_id, aspiration):
         return "", []
     changes: list[Any] = []
     if not aspiration.get("kept"):  # the moment it matters: its row is written, and what it is of settled
-        from app.apps.rpg.rules.aspirations.kinds import room
 
         of = N.of_for(simulation, npc_id, _s(aspiration.get("wants")), aspiration.get("of"), today)
         if not of or room(simulation, npc_id) is None:

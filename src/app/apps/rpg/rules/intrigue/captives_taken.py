@@ -11,6 +11,9 @@ from typing import Any, Iterable, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import CaptiveTaken, CaptorsGone, StateChange
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.ecology import region_of_place, site_kind_of, site_of
 from app.apps.rpg.rules.intrigue import captives
 from app.apps.rpg.foundation.state.settlements import settlement_of
 
@@ -30,9 +33,6 @@ def _standing(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> list[
 def lair(simulation: Mapping[str, Any], here: str) -> str:
     """Where the road's captors keep somebody: the region's nearest site by the minutes of the way (the lowest id
     among equals), else where the fight was."""
-    from app.apps.rpg.rules.crime import law as L
-    from app.apps.rpg.rules.ecology import region_of_place, site_kind_of, site_of
-
     world = L.world_of(simulation)
     region = region_of_place(simulation, here)
     found: list[tuple[int, str]] = []
@@ -93,8 +93,6 @@ def cleared(simulation: Mapping[str, Any], npc_id: str, by: Iterable[str] = ()) 
 def by_fact(simulation: Mapping[str, Any], effect: Mapping[str, Any]) -> list[StateChange]:
     """Somebody a quest's fact has taken. Nothing for one who is dead or held already: whoever holds them keeps them, a
     law most of all."""
-    from app.apps.rpg.rules.crime import law as L
-
     world = _d(_sections.world_model_of(simulation))
     npc_id, place = _s(effect.get("npc")), _s(effect.get("at"))
     person = _d(_d(world.get("npcs")).get(npc_id))
@@ -109,9 +107,7 @@ def by_fact(simulation: Mapping[str, Any], effect: Mapping[str, Any]) -> list[St
 def taken(simulation: Mapping[str, Any], combat: Mapping[str, Any], companion: Mapping[str, Any]
           ) -> tuple[list[StateChange], str]:
     """Who takes a companion left behind, and what is told of it; nothing when only beasts are left there."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.consequences import group_members
-    from app.apps.rpg.rules.crime import law as L
 
     npc_id = _s(companion.get("npc_id"))
     name = _s(companion.get("name")) or npc_id

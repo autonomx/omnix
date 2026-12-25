@@ -8,6 +8,7 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import intrigue_book as B
 from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.rules.crime.record import applied
 from app.apps.rpg.rules.intrigue import names as N, state as S
 from app.apps.rpg.rules.intrigue.looks import Looked, meet
 from app.apps.rpg.rules.intrigue.seen_as import disguised
@@ -41,8 +42,6 @@ def _line(simulation: Mapping[str, Any], found: Looked, name: str) -> str:
 def approach(simulation: Mapping[str, Any], npc_id: str, said: str, given_name: str, true_name: str) -> Approach:
     """The looks of a talk turn: at the look worn, then at a name given in the line. With nothing worn, no name given
     and none ever given to them it returns at once, as before."""
-    from app.apps.rpg.rules.crime.record import applied
-
     if not npc_id or not (given_name or disguised(simulation) or S.looked(simulation, npc_id, B.FACE)):
         return Approach(simulation)
     _, found, changes = meet(simulation, npc_id, told=True)

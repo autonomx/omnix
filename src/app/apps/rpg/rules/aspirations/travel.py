@@ -11,8 +11,11 @@ import math
 from collections.abc import Mapping
 from typing import Any, NamedTuple
 
+from app.apps.rpg.foundation.safe_values import safe_dict
 from app.apps.rpg.foundation.state import access as _sections, settlements
 from app.apps.rpg.rules import undertaking_figures as F
+from app.apps.rpg.rules.undertakings.kinds.talk import place_for
+from app.apps.rpg.rules.word import travel as W
 
 DAY = 1440
 WAY_MOST = 120
@@ -30,9 +33,6 @@ def minutes(simulation: Mapping[str, Any], start: str, goal: str, minute: int | 
             ) -> int | None:
     """The shortest walk between two places by the roads open at ``minute``; None when there is none. A place no road
     leaves from is ten minutes from the others of its settlement, as for a meeting (``meeting_places.way``)."""
-    from app.apps.rpg.foundation.safe_values import safe_dict
-    from app.apps.rpg.rules.word import travel as W
-
     if not start or not goal:
         return None
     if start == goal:
@@ -66,7 +66,6 @@ def hours_of(hour: int, there: int, back: int) -> range:
 
 def lives_at(simulation: Mapping[str, Any], npc_id: str) -> str:
     from app.apps.rpg.rules.aspirations.nature import settlement_of
-    from app.apps.rpg.rules.undertakings.kinds.talk import place_for
 
     return place_for(simulation, npc_id, settlement_of(simulation, npc_id))
 

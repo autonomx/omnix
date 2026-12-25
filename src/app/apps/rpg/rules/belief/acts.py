@@ -30,15 +30,22 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, word_book as WS
 from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.rules.belief.standing import _anathema
+from app.apps.rpg.rules.currency import read, say
+from app.apps.rpg.rules.ecology import hero_level
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.intrigue.gate import known_first
+from app.apps.rpg.rules.routines import present_now
+from app.apps.rpg.rules.whose_place import owner_of
 from app.apps.rpg.rules.wording import in_sentence
 from app.apps.rpg.foundation.state.changes import (
     CreedLeft, CreedTaken, PenanceLapsed, PenanceSet, PilgrimageBegun, PilgrimageEnded, PurseChanged, RiteObserved,
     SanctuaryTaken, StateChange,
 )
 
-from . import course as Co
+from . import course as Co, law as Lw
 from . import creeds as C
 from . import days as D
 from app.apps.rpg.foundation.state import belief_record as S
@@ -67,8 +74,6 @@ def _refused(line: str) -> Done:
 
 
 def _present(simulation: Mapping[str, Any]) -> list[str]:
-    from app.apps.rpg.rules.routines import present_now
-
     return present_now(simulation)[1]
 
 
@@ -83,8 +88,6 @@ def _rites(simulation: Mapping[str, Any], creed_id: str) -> list[str]:
 def officiant_here(simulation: Mapping[str, Any], creed_id: str) -> str:
     """An officiant of the creed among those present (first by id, one who knows the hero before one who takes them for
     somebody else), else ""."""
-    from app.apps.rpg.rules.intrigue.gate import known_first
-
     return next((npc for npc in known_first(simulation, sorted(_present(simulation))) if C.is_officiant(simulation, npc, creed_id)), "")
 
 
@@ -97,8 +100,6 @@ def _only_knows(simulation: Mapping[str, Any], creed_id: str) -> str:
 
 def anathema_here(simulation: Mapping[str, Any], creed_id: str) -> bool:
     """An anathema of the creed against the hero whose word has arrived where the hero is (section 10.2)."""
-    from .standing import _anathema
-
     return _anathema(simulation, creed_id, settlement_at(simulation, _here(simulation)), K.today(simulation))
 
 
@@ -107,8 +108,6 @@ def anathema_here(simulation: Mapping[str, Any], creed_id: str) -> bool:
 
 def unforgiven(simulation: Mapping[str, Any], creed_id: str) -> list[dict[str, Any]]:
     """The hero's ``profaned`` records against the creed not yet forgiven, oldest first."""
-    from app.apps.rpg.foundation.state import word_book as WS
-
     point = S.forgiven_through(simulation, creed_id)
     rows = [row for row in WS.words(simulation).values()
             if WS.about_hero(row) and _s(row.get("act")) == "profaned"
@@ -140,8 +139,6 @@ def _penances(simulation: Mapping[str, Any], creed_id: str) -> list[str]:
 def asked_penance(simulation: Mapping[str, Any], creed_id: str) -> dict[str, Any]:
     """The penance a confession to the creed asks now, with its requirements; {} with nothing to confess or no
     penance the creed can set."""
-    from app.apps.rpg.rules.ecology import hero_level
-
     covered = unforgiven(simulation, creed_id)
     kinds = _penances(simulation, creed_id)
     if not covered or not kinds:
@@ -165,8 +162,6 @@ def asked_penance(simulation: Mapping[str, Any], creed_id: str) -> dict[str, Any
 
 def penance_words(simulation: Mapping[str, Any], penance: Mapping[str, Any]) -> str:
     """The penance as the officiant asks it: what, where and by when."""
-    from app.apps.rpg.rules.currency import say
-
     kind = _s(penance.get("kind"))
     if kind == "fast":
         return "a fast: from the coming midnight to the next, eat nothing"
@@ -195,7 +190,6 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
         _day, called = D.next_service(simulation, place_creed, _now(simulation) // MINUTES_PER_DAY)
         out.append((f"{PREFIX}service:{place_creed}",
                     f"attend {f'{in_sentence(called)}, ' if called else ''}a service of {_name(simulation, place_creed)}"))
-    from . import law as Lw
 
     if place_creed and not Lw.sanctuary_refused(simulation, here, _now(simulation)):  # its own rule (10.1)
         out.append((f"{PREFIX}sanctuary:{place_creed}", f"take sanctuary with {_name(simulation, place_creed)}"))
@@ -240,7 +234,6 @@ def act(simulation: Mapping[str, Any], target_id: str, *, money: str = "") -> Do
 def _sanctuary(simulation: Mapping[str, Any], creed_id: str, *, money: str = "") -> Done:
     """Sanctuary taken where the hero stands (section 10.1): eligible by its own rule, seven days."""
     del money
-    from . import law as Lw
 
     here, now = _here(simulation), _now(simulation)
     if W.creed_at(simulation, here) != creed_id:
@@ -260,9 +253,6 @@ def _gift_penance(simulation: Mapping[str, Any], creed_id: str) -> dict[str, Any
 
 
 def _offering(simulation: Mapping[str, Any], creed_id: str, *, money: str) -> Done:
-    from app.apps.rpg.rules.whose_place import owner_of
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.currency import read, say
     from app.apps.rpg.rules.economy.trade import purse
 
     here = _here(simulation)

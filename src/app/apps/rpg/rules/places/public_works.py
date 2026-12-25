@@ -16,8 +16,9 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.core.seasons import calendar_figures, season_on
+from app.apps.rpg.foundation.core.wayside_spots import route_id_of
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import coin_book as _book
+from app.apps.rpg.foundation.state import coin_book as _book, politics_book as S
 from app.apps.rpg.foundation.state.changes import BuildingOpened, StateChange
 from app.apps.rpg.rules.economy import market_trade, works as W
 from app.apps.rpg.rules import economy_figures as F
@@ -25,6 +26,8 @@ from app.apps.rpg.rules.places import condition as C, grounds, standing as T
 from app.apps.rpg.rules.places.authored import BRIDGE, DISTRICT, PUBLIC_WORKS, big_enough, roads_out, size_of
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.authorities import sovereign_of
+from app.apps.rpg.rules.politics.issues import MATTER_AT, settlement_signals
+from app.apps.rpg.rules.ways import minutes_of
 
 NOTHING = "nothing"
 ANSWERS = {"scarcity": T.GRANARY, "crime": T.WATCH_HOUSE, "order": T.WATCH_HOUSE, "beasts": T.WALL,
@@ -61,9 +64,6 @@ def new_work(simulation: Mapping[str, Any], model: Mapping[str, Any], settlement
 # -- what is lacked --------------------------------------------------------------------------------------------------
 def road_for(simulation: Mapping[str, Any], settlement: str) -> str:
     """The road out of a settlement a bridge would do the most for: the longest nobody has mended, "" for none."""
-    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
-    from app.apps.rpg.rules.ways import minutes_of
-
     world = C.world_of(simulation)
     free = set(roads_out(world, settlement)) - T.eased_roads(simulation, day=_FAR) - _roads_open(simulation)
     routes = {route_id_of(row): row for row in map(_d, _l(world.get("routes")))}
@@ -157,8 +157,6 @@ def pick(simulation: Mapping[str, Any], model: Mapping[str, Any], settlements: S
          ) -> tuple[str, str, str]:
     """(settlement, kind, the issue it answers) of the work to choose among ``settlements``: where the issue presses
     most, then the most households, then by id; ("", "", "") when none can have one now."""
-    from app.apps.rpg.rules.politics.issues import settlement_signals
-
     found = []
     for settlement in settlements:
         if had_lately(simulation, model, settlement, day):
@@ -182,9 +180,6 @@ def opened(simulation: Mapping[str, Any], settlement: str, kind: str, day: int, 
 
 def councils_choose(simulation: Mapping[str, Any], day: int, *, ahead: int = 0) -> list[StateChange]:
     """What the settlements with a treasury and no polity open on a season's first day (a year's, when slow)."""
-    from app.apps.rpg.foundation.state import politics_book as S
-    from app.apps.rpg.rules.politics.issues import MATTER_AT, settlement_signals
-
     amount = develop_k(simulation)
     model = market_trade.model_of(simulation) if amount > 0 and market_trade.active(simulation) else {}
     if not model or not _first_day(model, day, yearly=amount <= SLOW):

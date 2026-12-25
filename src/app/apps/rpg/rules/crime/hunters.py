@@ -25,10 +25,18 @@ from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import (
     EncounterOpened, HuntersBribed, PresenceChanged, PurseChanged, StateChange,
 )
+from app.apps.rpg.rules import routines, wayside
+from app.apps.rpg.rules.belief.law import sanctuary_held
+from app.apps.rpg.rules.combat.fight import Opening, open_fight
+from app.apps.rpg.rules.combat.fighters import person_in_fight
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.foundation.safe_values import coerced_int as _int
 from app.apps.rpg.foundation.state.reads import region_of as _region
 from app.apps.rpg.foundation.state.world_view import WorldView, world_view
+from app.apps.rpg.rules.crime.bounties import PRIVATE, is_private, open_record, open_records
+from app.apps.rpg.rules.crime.cells import held
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.intrigue.tie import unknown_in
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.foundation.state.law_book import BOUNTY_HUNTERS
 
@@ -54,8 +62,6 @@ def reach(world: Mapping[str, Any], law_id: str) -> set[str]:
 
 def private_reach(world: Mapping[str, Any], law_id: str) -> set[str]:
     """A private bounty's hunters ride from the avenger's region, and the next along a road."""
-    from app.apps.rpg.rules.crime.bounties import PRIVATE
-
     avenger = WorldView(world).person(law_id.removeprefix(PRIVATE))
     region = _region(world, avenger.place_id)
     return _near(world, {region} if region else set())
@@ -82,10 +88,7 @@ def chance(simulation: Mapping[str, Any], amount: int) -> int:
 def due(simulation: Mapping[str, Any], *, turn_key: str) -> str:
     """The law whose hunters meet the hero where they have just arrived, or "": only where no one lives (not in a
     site), with no fight or encounter under way and the hero free, on one seeded roll."""
-    from app.apps.rpg.rules import routines, wayside
     from app.apps.rpg.rules.fight_core import deterministic_roll
-    from app.apps.rpg.rules.crime.bounties import is_private, open_records
-    from app.apps.rpg.rules.crime.cells import held
 
     records = open_records(simulation)
     if not records or held(simulation):
@@ -98,7 +101,6 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> str:
             or _d(_sections.combat_state_of(simulation)).get("active") is True):
         return ""
     now = L.now(simulation)
-    from app.apps.rpg.rules.belief.law import sanctuary_held
 
     if sanctuary_held(simulation, here, now):  # they wait outside sanctuary (belief-and-culture.md, 10.1)
         return ""
@@ -110,7 +112,6 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> str:
         return ""
     amount, law_id = -hunting[0][0], hunting[0][1]
     roll = deterministic_roll(f"law:hunters|{here}|{turn_key}", 1, 100)
-    from app.apps.rpg.rules.intrigue.tie import unknown_in
 
     odds = chance(simulation, amount)
     if unknown_in(simulation, law_id):  # they look for somebody else (stealth-and-intrigue.md, 8)
@@ -121,11 +122,7 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> str:
 def met(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> tuple[list[StateChange], list[str], int]:
     """The hunters for ``law_id``'s open bounty met where the hero stands: their encounter and its fight, barring the
     way (the hero chooses first). The changes, what the narrator is told, and the fight's minutes."""
-    from app.apps.rpg.rules import routines, wayside
-    from app.apps.rpg.rules.combat.fight import Opening, open_fight
-    from app.apps.rpg.rules.combat.fighters import person_in_fight
     from app.apps.rpg.rules.fight_core import deterministic_roll
-    from app.apps.rpg.rules.crime.bounties import PRIVATE, is_private, open_record
 
     record = open_record(simulation, law_id)
     if not record:
@@ -184,8 +181,6 @@ def met(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> tuple[l
 
 def greediest(simulation: Mapping[str, Any]) -> int:
     """The highest greed among the hunters met here, or 0."""
-    from app.apps.rpg.rules import wayside
-
     encounter = wayside.encounter_of(simulation)
     if _s(encounter.get("kind")) != BOUNTY_HUNTERS:
         return 0
@@ -193,21 +188,16 @@ def greediest(simulation: Mapping[str, Any]) -> int:
 
 
 def price(simulation: Mapping[str, Any], law_id: str) -> int:
-    from app.apps.rpg.rules.crime.bounties import open_record
-
     return max(1, _int(open_record(simulation, law_id).get("amount")) // 2)
 
 
 def bribable(simulation: Mapping[str, Any], law_id: str) -> bool:
-    from app.apps.rpg.rules.crime.bounties import is_private, open_record
-
     return not is_private(law_id) and greediest(simulation) >= GREEDY and bool(open_record(simulation, law_id))
 
 
 def bribe(simulation: Mapping[str, Any], law_id: str) -> Bribed:
     """Half the bounty to the hunters (``sink:bribes``): they drop the hunt for 14 days; the record stands."""
-    from app.apps.rpg.rules.crime.bounties import open_record
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     if not open_record(simulation, law_id) or greediest(simulation) < GREEDY:
         return Bribed(lines=["None of them looks like they would take coin."], refused=True)

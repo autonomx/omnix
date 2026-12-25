@@ -19,8 +19,14 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.model_records import assemble, attach_outcome, describe_call, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, broker_record as S
 from app.apps.rpg.foundation.state.proposals import Proposal
+from app.apps.rpg.narration.game_master.director_call import write_draft
+from app.apps.rpg.narration.game_master.story_call import _parse
+from app.apps.rpg.rules import broker_world as W
+from app.apps.rpg.rules.brokers.members import today
+from app.apps.rpg.rules.brokers.stories import brief_prompt
+from app.apps.rpg.rules.brokers.words import waiting, words_prompt
 from app.prompts import prompt_template
 from app.providers.base import ProviderError
 
@@ -69,10 +75,6 @@ def _subject_brief(simulation: Mapping[str, Any], prompt: Mapping[str, Any]) -> 
 def write_story(session_id: str, document: Mapping[str, Any], broker_id: str, *, generate: Any = None) -> dict[str, Any]:
     """A broker's pending brief written as a story and proposed (``broker_story``); nothing when the brief is gone or
     the writing failed."""
-    from app.apps.rpg.narration.game_master.director_call import write_draft
-    from app.apps.rpg.foundation.state import broker_record as S
-    from app.apps.rpg.rules.brokers.stories import brief_prompt
-
     simulation = _d(_sections.simulation_state_of(document))
     prompt = brief_prompt(simulation, broker_id)
     if not prompt["brief_id"]:
@@ -101,9 +103,6 @@ def write_words(session_id: str, document: Mapping[str, Any], broker_id: str, da
                 generate: Any = None) -> dict[str, Any]:
     """Titles and notices for a broker's listings without words, proposed (``job_words``); nothing when none waits
     or the call failed."""
-    from app.apps.rpg.narration.game_master.story_call import _parse
-    from app.apps.rpg.rules.brokers.words import words_prompt
-
     simulation = _d(_sections.simulation_state_of(document))
     prompt = words_prompt(simulation, broker_id)
     if not prompt["jobs"]:
@@ -141,11 +140,6 @@ def write_words(session_id: str, document: Mapping[str, Any], broker_id: str, da
 def jobs_wanted(document: Mapping[str, Any]) -> list[tuple[str, str]]:
     """The broker jobs the committed campaign waits for, as (why, key): a story for each pending brief, keyed by the
     brief; words for each broker with listings due, keyed by broker and attempt day. Each runs once."""
-    from app.apps.rpg.rules import broker_world as W
-    from app.apps.rpg.foundation.state import broker_record as S
-    from app.apps.rpg.rules.brokers.members import today
-    from app.apps.rpg.rules.brokers.words import waiting
-
     simulation = _d(_sections.simulation_state_of(document))
     day = today(simulation)
     out: list[tuple[str, str]] = []

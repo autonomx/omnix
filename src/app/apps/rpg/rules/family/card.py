@@ -13,6 +13,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.place_condition import out_of_use
+from app.apps.rpg.rules.routines import hero_location
 
 CARE_WORDS = {"cared": "cared for at home", "grace": "waiting for someone to care for them",
               "taken_in": "taken in by others", "with": "living with their other parent"}
@@ -95,7 +96,6 @@ def family_card(simulation: Mapping[str, Any]) -> dict[str, Any]:
 def family_acts(simulation: Mapping[str, Any]) -> list[dict[str, str]]:
     """The family acts open now (section 17's ``kin`` acts), each a label and the command the player may send."""
     from app.apps.rpg.rules.economy.property import keeps_here
-    from app.apps.rpg.rules.routines import hero_location
 
     family = K.family_of(simulation)
     out: list[dict[str, str]] = []

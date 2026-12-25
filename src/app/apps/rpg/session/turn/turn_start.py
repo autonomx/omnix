@@ -4,8 +4,10 @@ from __future__ import annotations
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, Iterator
+from copy import deepcopy
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
+from app.apps.rpg.session.turn.proposals import fold_at_load, take_folded
 
 _TURN_START: ContextVar[dict[str, Any] | None] = ContextVar("RPG_TURN_START", default=None)
 
@@ -27,10 +29,7 @@ def _load(ctx: Any, *, fold: bool = True) -> dict[str, Any]:
     record was filled from the sheet when the campaign was created (``upgrades/hero_record.py``). The proposals
     pending from earlier turns are folded in (EV-11), unless ``fold`` is off (a rewind puts an earlier game back, and
     they wait for the turn after it)."""
-    from copy import deepcopy
-
     from app.apps.rpg.session.session_runtime_store import load_runtime_session
-    from app.apps.rpg.session.turn.proposals import fold_at_load, take_folded
 
     override = _d(ctx.session_override)
     session = deepcopy(override) if override else _d(load_runtime_session(ctx.session_id))

@@ -14,10 +14,15 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import aspirations_book as B
+from app.apps.rpg.foundation.state import aspirations_book as B, kinship as K
 from app.apps.rpg.foundation.state.changes import AspirationLearned, AspirationMoved, StateChange
-from app.apps.rpg.rules.aspirations import kinds as A
+from app.apps.rpg.rules import occupation
+from app.apps.rpg.rules.aspirations import kinds as A, lessons, view
 from app.apps.rpg.rules.aspirations import nature as N
+from app.apps.rpg.rules.dialogue.disposition import trust_met
+from app.apps.rpg.rules.settings import ambitions
+from app.apps.rpg.rules.social import ties
+from app.apps.rpg.rules.undertakings.troubles import grudge, troubles
 
 CAUTIOUS = 4  # caution this high: set it aside rather than take another way
 AGAIN_DAYS = 180  # a way refused this long ago may be asked again
@@ -101,8 +106,6 @@ def failed(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], t
 
     out: list[StateChange] = []
     if undertaking and _spoiled_by(undertaking):
-        from app.apps.rpg.rules.undertakings.troubles import grudge
-
         out += grudge(simulation, undertaking, npc_id, why="spoiled", day=day, key=_s(undertaking.get("id")))
     after = {**row, "tried": [*_l(row.get("tried")), dict(tried)]}
     impossible = not _left(simulation, npc_id, after, day)
@@ -126,7 +129,6 @@ def failed(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], t
 
 def impossible(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any], day: int) -> list[StateChange]:
     """What became impossible without a way failing: the one they wanted peace with is dead."""
-    from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules.aspirations.day import moved
 
     if _s(row.get("wants")) not in ("make_peace", "be_forgiven") or K.alive(simulation, _s(_d(row.get("of")).get("with"))):
@@ -140,10 +142,7 @@ def impossible(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any
 def _happened(simulation: Mapping[str, Any], day: int) -> list[tuple[str, str, str, dict[str, Any]]]:
     """(who, what happened, its key, what it turns them to) for the day: ``drawn`` draws again; otherwise the kind and
     its ``of``."""
-    from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.rules import occupation
     from app.apps.rpg.rules.crime.others import held_now
-    from app.apps.rpg.rules.undertakings.troubles import troubles
 
     found: list[tuple[str, str, str, dict[str, Any]]] = []
     before, now = held_now(simulation, day - 1), held_now(simulation, day)
@@ -194,9 +193,6 @@ def _drawn(simulation: Mapping[str, Any], npc_id: str, key: str, now: str) -> st
 
 def events(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """The new directions what happened to people today may give them (section 6, the last three rows)."""
-    from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.rules.settings import ambitions
-
     if not ambitions(simulation):
         return []
     out: list[StateChange] = []
@@ -234,9 +230,6 @@ def events(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
 def master_of(simulation: Mapping[str, Any], npc_id: str) -> str:
     """Whom they work for, when it is someone else."""
-    from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.rules import occupation
-
     work = occupation.work_of(simulation, npc_id)
     master = _s(getattr(work, "for_", "")) if work is not None else ""
     return master if K.is_person(simulation, master) and master != npc_id else ""
@@ -244,8 +237,6 @@ def master_of(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 def rival_master(simulation: Mapping[str, Any], npc_id: str, teacher: str) -> str:
     """The master who is at odds with this teacher, or ''."""
-    from app.apps.rpg.rules.social import ties
-
     master = master_of(simulation, npc_id)
     if not master or master == teacher or ties.warmth(simulation, master, teacher) > AT_ODDS:
         return ""
@@ -254,8 +245,6 @@ def rival_master(simulation: Mapping[str, Any], npc_id: str, teacher: str) -> st
 
 def goes_to_rival(simulation: Mapping[str, Any], npc_id: str, teacher: str) -> bool:
     """Whether they go to a teacher at odds with their master: the cautious who are close to the master don't."""
-    from app.apps.rpg.rules.social import ties
-
     master = rival_master(simulation, npc_id, teacher)
     if not master:
         return True
@@ -264,8 +253,6 @@ def goes_to_rival(simulation: Mapping[str, Any], npc_id: str, teacher: str) -> b
 
 def master_cools(simulation: Mapping[str, Any], pupil: str, teacher: str, day: int) -> list[StateChange]:
     """The master's side of the tie drops by one when the pupil goes to his rival after all (social life's)."""
-    from app.apps.rpg.rules.social import ties
-
     master = rival_master(simulation, pupil, teacher)
     return ties.moved(simulation, master, pupil, -1, "went_to_rival", day) if master else []
 
@@ -276,9 +263,7 @@ def master_cools(simulation: Mapping[str, Any], pupil: str, teacher: str, day: i
 def word(simulation: Mapping[str, Any], npc_id: str, how: str, day: int) -> tuple[str, list[StateChange]]:
     """The hero encourages someone in what they want, or talks them out of it: (how they take it, in plain words,
     and the changes). Only about one the hero knows of, from a hero they trust, once a season for one person."""
-    from app.apps.rpg.rules.aspirations import lessons, view
     from app.apps.rpg.rules.aspirations.day import moved
-    from app.apps.rpg.rules.dialogue.disposition import trust_met
 
     wish = view.known(simulation, npc_id)
     if not wish:

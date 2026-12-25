@@ -18,13 +18,19 @@ from contextvars import ContextVar, copy_context
 from dataclasses import dataclass, field, replace
 from typing import Any, Mapping
 
+from app.apps.rpg.foundation.model_calls import APART, counted_as, used_apart
 from app.apps.rpg.foundation.model_records import ModelCallRecord, attach_outcome, model_call, settle_records, take_up
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.kinship import wordless
 from app.apps.rpg.foundation.state.changes import MANNERS, ConversationJoined, DialogueExchanged, StateChange
+from app.apps.rpg.narration.lore_links import QUOTE, note
 from app.apps.rpg.narration.narration_drafts import narration_draft_active, no_draft, publish_narration_draft
 from app.apps.rpg.narration.narration_style import DIALOGUE_LENGTHS, current_narration_style
+from app.apps.rpg.narration.talk_lines import check_also, world_words
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
+from app.apps.rpg.rules import currency, routines
+from app.apps.rpg.rules.ambient_talk import joinable, joining
+from app.apps.rpg.rules.consequences import names_a_secret_here
 from app.apps.rpg.rules.dialogue.plan import (SERVICE, WARES, DialoguePlan, build_plan, line_keeps_the_plan, line_names_a_wrong_price,
                                               line_names_the_quest, line_names_the_wares, plan_changes,
                                               untold, without_untold)
@@ -36,11 +42,19 @@ from app.apps.rpg.rules.dialogue.offers import holdings, offered_beyond, read_of
 from app.apps.rpg.rules.dialogue.replies import offered_replies, read_replies
 from app.apps.rpg.rules.contracts import read_memories, remembered
 from app.apps.rpg.rules.hero_knowledge import heard_of
+from app.apps.rpg.rules.intrigue.rows import alike, by_another
+from app.apps.rpg.rules.intrigue.talk import approach
+from app.apps.rpg.rules.noticing import awake
+from app.apps.rpg.rules.player.services import asked_told
+from app.apps.rpg.rules.quest.progress import accepted_step
 from app.apps.rpg.rules.quest.telling import for_narrator, read_before_shown
 from app.apps.rpg.rules.ride_acts import mending_offered
+from app.apps.rpg.rules.secrets import meaning_overlap
+from app.apps.rpg.rules.word.deeds import presence
 from app.apps.rpg.session.chatter_join import overheard
 from app.prompts import prompt_template
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.session.scene_telling import scene_so_far
 
 logger = logging.getLogger(__name__)
 _LINE_PROMPT = prompt_template(
@@ -283,8 +297,6 @@ class DialogueResolution:
 
 
 def _clean(raw: Any, speaker: str) -> str:
-    from app.apps.rpg.narration.lore_links import QUOTE, note
-
     # A quote mark the model wrote is taken out unnoted: the code marks a person's quotes, all theirs (scene-prose.md,
     # 2), so the model never picks a quote's speaker. A lore mark is noted for the links, never kept (EV-12).
     line = note(QUOTE.sub(lambda match: match.group(2), _s(raw))).strip()
@@ -483,8 +495,6 @@ def start_joining(session: Mapping[str, Any], session_id: str, conversation_id: 
     """The turn joins ``conversation_id``, speaking to ``addressee``: why it can't (checked when the turn runs), or
     "" with the joining context set for this turn's line. The lines already stored are context for how the talk went,
     never knowledge."""
-    from app.apps.rpg.rules.ambient_talk import joinable, joining
-
     _JOINING.set({})
     if not conversation_id:
         return ""
@@ -519,8 +529,6 @@ def _stored_lines(session_id: str, conversation_id: str) -> list[dict[str, Any]]
 def _joined(simulation: Mapping[str, Any], plan: DialoguePlan | None) -> DialoguePlan | None:
     """The plan with the joined conversation's context, when it is this turn's and the speaker is its addressee. The
     hero is a third person in it to somebody who takes them for another."""
-    from app.apps.rpg.rules.intrigue.rows import by_another
-
     joining = _JOINING.get()
     if plan is None or not joining or joining.get("addressee") != plan.speaker_id:
         return plan
@@ -542,8 +550,6 @@ def _joined_topics(speaker_id: str, topics: tuple[str, ...]) -> tuple[str, ...]:
 def _also_joining(simulation: Mapping[str, Any], speaker_id: str) -> str:
     """Who else may add a word on a turn that joins a conversation, speaking to ``speaker_id``; "" when no one may: one
     call writes for both, so only somebody who takes the hero for the same one (stealth-and-intrigue.md, 18)."""
-    from app.apps.rpg.rules.intrigue.rows import alike
-
     joining = _JOINING.get()
     also = _s(_d(joining.get("also")).get("speaker_id")) if joining.get("addressee") == speaker_id else ""
     return also if also and alike(simulation, speaker_id, also) else ""
@@ -590,7 +596,7 @@ def _scene_as_known(simulation: Mapping[str, Any], session: Mapping[str, Any], p
     """The scene the speaker answers in, told without the hero's name when they have not heard it (Q-128). It holds only
     what they were there for and missed nothing in, and the person who may add a word too, since one call writes both
     (conduct-and-character.md, step 1b)."""
-    from app.apps.rpg.session.scene_telling import scene_so_far, told_before, worn_details
+    from app.apps.rpg.session.scene_telling import told_before, worn_details
 
     also_id = _s(_d(plan.joining.get("also")).get("speaker_id"))
     scene = {**scene_context(simulation, _d(_sections.runtime_state_of(session)), plan.speaker_id, also_id),
@@ -625,8 +631,6 @@ def _held_context(plan: DialoguePlan) -> dict[str, Any]:
 
 
 def _write_held(plan: DialoguePlan, scene: Mapping[str, Any], text: str, records: list[ModelCallRecord]) -> str | None:
-    from app.apps.rpg.foundation.model_calls import APART, counted_as
-
     with counted_as(APART), model_call("dialogue_held", hold=records):  # counted apart: the turn may discard it (F3)
         return _write_line(plan, scene, text, held=True)
 
@@ -643,7 +647,6 @@ def take_held_reply(plan: DialoguePlan) -> tuple[bool, str | None]:
     except Exception:  # timed out or failed: the line is written now
         logger.warning("rpg_held_reply_failed speaker=%s", plan.speaker_id, exc_info=True)
         return False, None
-    from app.apps.rpg.foundation.model_calls import used_apart
 
     held.used = True
     used_apart()  # the turn's own dialogue call after all
@@ -720,7 +723,6 @@ def _less_odd(plan: DialoguePlan, answer: _Answer, odd: tuple[str, ...]) -> _Ans
     they tell one, and with nothing to say next, which may ask after them. Not ``shown`` when no words are left, or
     when something the plan has them tell went too: the turn records it as told."""
     from app.apps.rpg.narration.odd_check import without
-    from app.apps.rpg.rules.secrets import meaning_overlap
 
     if not odd:
         return answer
@@ -786,13 +788,10 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
     (real-people.md, 4, version 2); ``None`` when no one present is clearly spoken to (the older path's). They look
     at who is speaking first, and at a false name the line gives (``given_name``: stealth-and-intrigue.md, 5 and 6),
     and answer whom they take the hero for."""
-    from app.apps.rpg.rules.quest.progress import accepted_step
-
     simulation = _d(_sections.simulation_state_of(session))
     speaker_id = speaker_for(simulation, _d(_sections.runtime_state_of(session)), target_id)
     hero = _sections.hero_of(session)
     revision = int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0)
-    from app.apps.rpg.rules.intrigue.talk import approach
 
     met = approach(simulation, speaker_id, text, given_name, _s(hero.get("name")))
     if met.refused:
@@ -815,8 +814,6 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
     # Asked what they sell, one whose work is fitting augments says those.
     if service := next((topic.removeprefix(SERVICE) for topic in topics if topic.startswith(SERVICE)),
                        "install" if WARES in topics else ""):
-        from app.apps.rpg.rules.player.services import asked_told
-
         plan = replace(plan, service=asked_told(session, plan.speaker_id, service))
     if not plan.service and (mending := mending_offered(simulation, plan.speaker_id, text)):
         # "Static, can you mend my broken e-bike?" was answered with no price, and then a price was "agreed to".
@@ -891,20 +888,12 @@ def resolve_dialogue(session: Mapping[str, Any], target_id: str, text: str, *, t
 def _hearing(simulation: Mapping[str, Any], *speakers: str) -> tuple[str, ...]:
     """Who hears an exchange: those speaking, whoever is there and awake, and the companions with the hero
     (conduct-and-character.md, step 1b: the game has no whispering)."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.noticing import awake
-    from app.apps.rpg.rules.word.deeds import presence
-
     return tuple(sorted({*speakers, *awake(simulation, presence(simulation)), *routines.with_hero(simulation)} - {""}))
 
 
 def _also(simulation: Mapping[str, Any], plan: DialoguePlan, words: str) -> dict[str, str]:
     """The other speaker's added line, when it passes its check (ambient-talk.md, 6): their own, and attributed,
     what was heard here; no secret, price or offer. A line that fails is dropped, and the answer stands without it."""
-    from app.apps.rpg.narration.talk_lines import check_also, world_words
-    from app.apps.rpg.rules.consequences import names_a_secret_here
-    from app.apps.rpg.rules import currency
-
     other = _d(plan.joining.get("also"))
     if not words or not _s(other.get("speaker_id")) or names_a_secret_here(simulation, words):
         return {}

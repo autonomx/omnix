@@ -8,6 +8,8 @@ from copy import deepcopy
 from typing import Any
 from app.apps.rpg.foundation.safe_values import stripped_text
 from app.apps.rpg.foundation.safe_values import dict_copy as _dict
+from app.apps.rpg.foundation.state.changes import LifecycleRecorded
+from app.apps.rpg.foundation.state.reducer import reduce
 
 INTERACTION_LIFECYCLE_VERSION = "rpg_interaction_lifecycle_v1"
 
@@ -36,8 +38,6 @@ def initialize_interaction_lifecycle(
         "authoritative_response": _compact_authoritative_response(result),
         "updated_at": _utc_now(),
     }
-    from app.apps.rpg.foundation.state.changes import LifecycleRecorded
-    from app.apps.rpg.foundation.state.reducer import reduce
 
     # The commit owns the session: the reducer records the lifecycle, and its timeline event, in place.
     reduce(session, [LifecycleRecorded(interaction_id=interaction_id, turn_id=turn_id, lifecycle=record)], owned=True)

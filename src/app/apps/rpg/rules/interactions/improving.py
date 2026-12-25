@@ -6,11 +6,14 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from app.apps.rpg.foundation.state.changes import ItemImproved
+from app.apps.rpg.rules.crafts.orders import made_for, marked
+from app.apps.rpg.rules.interactions import gear
+from app.apps.rpg.rules.interactions.gear_items import band_of, hero_level
+
 
 def numbers_read(piece: Mapping[str, Any], level: int) -> list[tuple[dict[str, int], dict[str, int]]]:
     """What the hero reads of a piece now and as they grow to its own level: rows below them are past."""
-    from app.apps.rpg.rules.interactions import gear
-
     return [(gear.row_for(piece, wearer), gear.bonuses_for(piece, wearer))
             for wearer in range(level, max(level, int(piece.get("level") or 1)) + 1)]
 
@@ -19,9 +22,6 @@ def one_tier(simulation: Mapping[str, Any], before: Mapping[str, Any]) -> dict[s
     """``before`` one tier better. A tier is an eighth of the band, so in a narrow band one eighth may change no
     number: the work goes on to the next place where one changes, as one tier. None when nothing changes anywhere (the
     top of its band, or numbers a running campaign's piece kept above it)."""
-    from app.apps.rpg.rules.interactions import gear
-    from app.apps.rpg.rules.interactions.gear_items import band_of, hero_level
-
     level, tier = hero_level(simulation), int(before.get("tiers") or 0)
     after = gear.improved(before, band_of(simulation), wearer_level=level)
     old = numbers_read(before, level)
@@ -46,11 +46,6 @@ class Better:
 
 def made_better(simulation: Mapping[str, Any], item_id: str, before: Mapping[str, Any]) -> Better | None:
     """The carried piece with the snapshot ``before`` one tier better; None when no number would change."""
-    from app.apps.rpg.foundation.state.changes import ItemImproved
-    from app.apps.rpg.rules.crafts.orders import made_for, marked
-    from app.apps.rpg.rules.interactions import gear
-    from app.apps.rpg.rules.interactions.gear_items import hero_level
-
     after = one_tier(simulation, before)
     if after is None:
         return None

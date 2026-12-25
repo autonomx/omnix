@@ -15,8 +15,18 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.kinship import other_end, ties_of
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.aspirations.view import goals_of, wants_hidden
+from app.apps.rpg.rules.dialogue.profiles import told
+from app.apps.rpg.rules.finds import withheld as finds_kept
+from app.apps.rpg.rules.intrigue import captives
+from app.apps.rpg.rules.people_memory import memories_shown
 from app.apps.rpg.rules.quest import layers as L
 from app.apps.rpg.foundation.state.reads import world_of
+from app.apps.rpg.rules.quest.layer_steps import clue_fact
+from app.apps.rpg.rules.secrets import sayable, secrets_held
+from app.apps.rpg.rules.social import ties as social
 
 MOST_PEOPLE, MOST_PLACES, MOST_GROUPS = 6, 8, 4
 LONGEST = 6000  # characters: a longer record isn't given whole, so its person isn't offered
@@ -41,9 +51,6 @@ def slug(entry_id: str) -> str:
 def unshown(simulation: Mapping[str, Any]) -> list[str]:
     """Whatever nobody may be told: the world's secrets, what waits in the hero's quests, and what they haven't read or
     found out of old stories."""
-    from app.apps.rpg.rules.finds import withheld as finds_kept
-    from app.apps.rpg.rules.secrets import secrets_held
-
     world = world_of(simulation)
     never = [_s(_d(fact).get("text")) for entry in map(_d, _l(world.get("knowledge"))) for fact in _l(entry.get("facts"))
              if _s(_d(fact).get("shares")) == "never"]
@@ -81,7 +88,7 @@ def keeps_something(simulation: Mapping[str, Any], npc_id: str, allowed: Iterabl
     """Whether somebody holds a secret, a fact they would never share, a hidden goal or a want nobody was told, or is
     in a quest's answer that isn't out yet. ``allowed``: the secrets the author let this quest's writer read. ``but``:
     the quest written for, whose own answers its writer is told."""
-    from app.apps.rpg.rules.aspirations.view import goals_of, goals_told, wants_hidden
+    from app.apps.rpg.rules.aspirations.view import goals_told
 
     world, allowed = world_of(simulation), set(allowed)
     row = _d(_d(world.get("npcs")).get(npc_id))
@@ -102,8 +109,6 @@ _KIN = {"parent": ("parent", "child"), "partner": ("partner", "partner"), "sibli
 
 def kin_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, str]:
     """Whom somebody is or was family to: the other's id, and what the other is to them."""
-    from app.apps.rpg.foundation.state.kinship import other_end, ties_of
-
     out: dict[str, str] = {}
     for tie in ties_of(simulation, npc_id, include_ended=True):
         ours, theirs = _KIN.get(_s(tie.get("kind")), (_s(tie.get("kind")),) * 2)
@@ -114,9 +119,6 @@ def kin_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, str]:
 def _where(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, list[str]]:
     """Where somebody is now, and every place their day takes them to. Of somebody held where the hero doesn't know,
     nothing is said of now: a layer written from this is read by the player (stealth-and-intrigue.md, 15)."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.intrigue import captives
-
     unknown = npc_id in captives.unknown_place(simulation)
     now = None if unknown else routines.whereabouts(simulation, routines.clock(simulation)).get(npc_id)
     days = [_s(_d(step).get("location_id")) for step in _l(routines.days_of(simulation).get(npc_id))]
@@ -130,8 +132,6 @@ class _Rows:
         self.rows: list[tuple[str, str]] = []
 
     def add(self, name: str, text: Any) -> None:
-        from app.apps.rpg.rules.secrets import sayable
-
         said = sayable(_s(text).strip(), self._unsaid) if _s(text).strip() else ""
         if said and (key := f"{self.key}/{name}") not in {row[0] for row in self.rows}:
             self.rows.append((key, said))
@@ -143,10 +143,7 @@ def of_person(simulation: Mapping[str, Any], npc_id: str, chronicle: Sequence[Ma
     ``but``: the quest it is written for (``keeps_something``)."""
     from app.apps.rpg.rules.aspirations.view import goals_told
     from app.apps.rpg.rules.consequences import group_members
-    from app.apps.rpg.rules.dialogue.profiles import told
     from app.apps.rpg.rules.occupation import role_of
-    from app.apps.rpg.rules.people_memory import memories_shown
-    from app.apps.rpg.rules.social import ties as social
 
     allowed = tuple(allowed)
     unsaid = [text for text in (unshown(simulation) if unsaid is None else unsaid) if text not in set(allowed)]
@@ -235,7 +232,6 @@ def offered(simulation: Mapping[str, Any], quest: Mapping[str, Any], chronicle: 
     """Those of the world a quest's next layer may name, by id, each with everything on record: up to six people (whom
     the quest is about, then those the hero has met), and the places and groups near them. Whoever's record is too long
     to give whole isn't offered."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.consequences import group_members
     from app.apps.rpg.rules.hero_knowledge import known_entries
 
@@ -270,8 +266,6 @@ def known_facts(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> dict
     """What the hero has already learned, word for word as they learned it, by the fact's own id: the clues of this
     quest found so far, and what the people of its cast told them. One of these can become a clue. A false clue isn't
     one of them, whichever quest it is in: it was heard, and it isn't so."""
-    from app.apps.rpg.rules.quest.layer_steps import clue_fact
-
     out: dict[str, dict[str, Any]] = {}
     untrue = {clue_fact(L.quest_id_of(row), _s(layer.get("id")), _s(clue.get("id"))) for row in L.quests(simulation)
               for layer in L.layers_of(row) for clue in L.clues_of(layer) if clue.get("false") is True}

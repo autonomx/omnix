@@ -11,6 +11,7 @@ from app.apps.rpg.foundation.safe_values import clean_text
 from .lore_sections import lore_rows
 from .published_finds import readable
 from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
+from app.apps.rpg.rules.crafts.patterns import HOURS_MOST
 
 GEAR_WORDS = frozenset({"item_types", "item_words", "item_rarities", "property_words", "item_materials", "ammunition"})
 
@@ -25,8 +26,6 @@ def taught(value: Any, key: str) -> list[Any]:
 def taught_patterns(value: Any) -> list[dict[str, Any]]:
     """The makings a person teaches or a writing holds (professions.md, section 4): each its thing, with its author's
     price in copper and hours, a price of nothing among them; more hours than a day's work are a day's work."""
-    from app.apps.rpg.rules.crafts.patterns import HOURS_MOST
-
     out = []
     for row in value if isinstance(value, (list, tuple)) else [value]:
         given = _mapping(row) or {"item_id": row}

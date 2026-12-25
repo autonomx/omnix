@@ -28,15 +28,25 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
-from app.apps.rpg.rules import held_abilities, perks, rolls, routines, survival
+from app.apps.rpg.rules import held_abilities, perks, rolls, routines, spots, survival
+from app.apps.rpg.rules.callings import help_terms
+from app.apps.rpg.rules.crime.scene import awake_at
+from app.apps.rpg.rules.dialogue.disposition import trust_met
 from app.apps.rpg.rules.dice import check_label, die
 from app.apps.rpg.rules.health import effects, injuries
+from app.apps.rpg.rules.interactions.equipment_runtime import check_bonus, tool_help
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.rules import check_kinds
 from app.apps.rpg.rules.powers import finding, harm as harms
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.rules.quest import searching
+from app.apps.rpg.rules.quest.progress import check_asked
+from app.apps.rpg.rules.rumours import news_here, tell
+from app.apps.rpg.rules.settings import check_shift
+from app.apps.rpg.rules.spots import spot_here, within_reach
+from app.apps.rpg.rules.word.reputation import talk_of_you
 
 DIFFICULTIES = {"trivial": 5, "easy": 10, "moderate": 13, "hard": 16, "very_hard": 19, "heroic": 22}
 MINUTES = 10
@@ -101,7 +111,7 @@ def _target(simulation: Mapping[str, Any], target_id: str) -> tuple[str, dict[st
         return "place", _d(_d(world.get("locations")).get(target_id))
     if target_id in _d(world.get("groups")):
         return "group", _d(_d(world.get("groups")).get(target_id))
-    from app.apps.rpg.rules.spots import keeps_spots, spot_here, within_reach
+    from app.apps.rpg.rules.spots import keeps_spots
 
     spot = spot_here(simulation, target_id)
     if spot:  # a part of the place the hero is at, at its own difficulty (deep-quests.md, 2)
@@ -142,12 +152,9 @@ def _terms(simulation: Mapping[str, Any], kind: str, target_kind: str, target_id
              # worn points and effects included (needs.md)
              rolls.term(attribute.capitalize(), survival.attribute_modifier(simulation, attribute))]
     if target_kind == "person" and kind in {"persuade", "deceive", "intimidate", "haggle"}:
-        from app.apps.rpg.rules.dialogue.disposition import trust_met
-
         trust = trust_met(simulation, target_id)  # in whoever they take the hero for
         terms.append(rolls.term("Trusts you" if trust >= 50 else "Wary of you", 2 if trust >= 50 else -2 if trust < 0 else 0))
         terms += finding.wants_terms(simulation, kind, target_id)  # what a power read they want (powers.md, 6)
-    from app.apps.rpg.rules.callings import help_terms
 
     # the members with the hero whose calling fits the check, and one scouting ahead (party.md, 3)
     return [*terms, *rolls.check_body_terms(simulation, kind), *help_terms(simulation, kind, target_id)], skill
@@ -163,8 +170,6 @@ def _gear_help(simulation: Mapping[str, Any], kind: str) -> tuple[int, list[str]
     """What gear adds to the check (gear-and-items.md sections 5 and 6), and what helps, named on the roll's line:
     the best carried tool and the sum of the worn slots' properties. What heavier armour
     costs a sneak is the roll's own term (``rolls.stealth_terms``), not counted here too."""
-    from app.apps.rpg.rules.interactions.equipment_runtime import check_bonus, tool_help
-
     worn, pieces = check_bonus(simulation, _AS.get(kind, kind))
     tool, tool_name = tool_help(simulation, kind)
     return worn + tool, [*([tool_name] if tool_name else []), *pieces]
@@ -314,8 +319,6 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
     beside = set(routines.with_hero(simulation))
     others = [npc for npc in routines.present_now(simulation)[1] if npc not in beside]
     people_seen = routines.described(simulation, others, routines.clock(simulation))
-    from app.apps.rpg.rules.quest import searching
-    from app.apps.rpg.rules import spots
 
     if target_kind == "spot":
         return *searching.search_spot(simulation, target_id, band), 0
@@ -332,7 +335,6 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
         lines.append(f"You notice: {', '.join(people_seen)}.")
     heard, talk = _overheard(simulation, others, strong=band == "strong") if kind == "notice" else ([], [])
     lines += talk
-    from app.apps.rpg.rules.quest.progress import check_asked
 
     asking = check_asked(simulation, kind)
     if asking:  # what a quest sent the hero here to find; a thing that happens to lie here is not it
@@ -345,10 +347,6 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
 def _overheard(simulation: Mapping[str, Any], others: Sequence[str], *, strong: bool) -> tuple[list[StateChange], list[str]]:
     """What someone who listens well picks up of the talk around them: word going about here that the hero hasn't heard
     (one piece; all there is on a strong success), else what is said of the hero. Nothing where no one is awake."""
-    from app.apps.rpg.rules.crime.scene import awake_at
-    from app.apps.rpg.rules.rumours import news_here, tell
-    from app.apps.rpg.rules.word.reputation import talk_of_you
-
     if not any(awake_at(simulation, npc, routines.clock(simulation)) for npc in others):
         return [], []
     news = news_here(simulation, routines.hero_location(simulation))
@@ -380,8 +378,6 @@ def check(simulation: Mapping[str, Any], kind: str, target_id: str = "", *, turn
     reads the target as, where the world has no record of it by its id (a ware on a stall).
     ``second_chance``, ``quick_work``: whether the hero's perk of that name may act on it (perks-and-styles.md, 4.2);
     each rule that asks for a check says so for itself."""
-    from app.apps.rpg.rules.settings import check_shift
-
     like = _AS.get(kind, kind)
     target_kind, record = _target(simulation, target_id)
     here = routines.hero_location(simulation)

@@ -15,8 +15,17 @@ import json
 from dataclasses import dataclass
 from app.caching.bounded_cache import bounded_lru_cache
 from typing import Any, Mapping
+from types import SimpleNamespace
 
 from app.runtime.paths import resources_root
+from app.apps.rpg.genesis.worlds.contracts import WorldRevisionDocument
+from app.apps.rpg.genesis.worlds.ready_heroes import hero_option, hero_request, shown_heroes
+from app.apps.rpg.genesis.worlds.world_adoption import adopt_shared_world, shared_world_state
+from app.apps.rpg.genesis.worlds.world_bundle_import import WorldBundleImportConflict, import_world_bundle
+from app.apps.rpg.genesis.worlds.world_source import build_bundle, compile_world, with_progression_tree
+from app.apps.rpg.rules.places.scenery import plain_scene
+from app.apps.rpg.rules.places.scenery_pieces import pieces_for
+from app.apps.rpg.world.map_atlas import art_style_of_genre
 
 BUNDLES_DIR = ("examples", "rpg", "world-bundles")
 
@@ -40,8 +49,6 @@ def _source_text(world: BuiltinWorld) -> str:
 def world_source(world: BuiltinWorld) -> dict[str, Any]:
     """The world's readable source (a fresh copy), with its growth tree (``progression-tree.json``) in its world's
     metadata (ability-trees.md)."""
-    from .world_source import with_progression_tree
-
     return with_progression_tree(json.loads(_source_text(world)),
                                  resources_root().joinpath(*BUNDLES_DIR, world.bundle, "progression-tree.json"))
 
@@ -49,8 +56,6 @@ def world_source(world: BuiltinWorld) -> dict[str, Any]:
 @bounded_lru_cache(max_entries=8, ttl_seconds=3600.0)
 def bundle_bytes(world: BuiltinWorld) -> bytes:
     """The world's bundle, built from its ``world.source.json``."""
-    from .world_source import build_bundle
-
     return build_bundle(world_source(world))
 
 
@@ -61,9 +66,6 @@ def legacy_ids(world: BuiltinWorld) -> dict[str, str]:
 
 @bounded_lru_cache(max_entries=8, ttl_seconds=3600.0)
 def _revision(world: BuiltinWorld) -> Any:
-    from .contracts import WorldRevisionDocument
-    from .world_source import compile_world
-
     [row] = compile_world(world_source(world))["world_revisions"]
     return WorldRevisionDocument.model_validate(row["document"])
 
@@ -71,8 +73,6 @@ def _revision(world: BuiltinWorld) -> Any:
 def builtin_world_model(world: BuiltinWorld, location_id: str) -> dict[str, Any]:
     """The world model a campaign of ``world`` plays from, for a hero at ``location_id``: built from the source
     alone (no library), for a campaign made before the world was a bundle (the v7 upgrade binds it)."""
-    from types import SimpleNamespace
-
     from .published_world_setup import session_world_model
 
     model = session_world_model(_revision(world), SimpleNamespace(starting_location_id=location_id))
@@ -88,9 +88,6 @@ def ensure_builtin_world(world: BuiltinWorld, *, database: Any | None = None) ->
     """Import and adopt ``world``'s bundle in this workspace unless it already is; its world id."""
     from app.persistence.unit_of_work import unit_of_work
     from app.runtime.tenant_context import current_tenant
-
-    from .world_adoption import adopt_shared_world, shared_world_state
-    from .world_bundle_import import WorldBundleImportConflict, import_world_bundle
 
     world_id = installed_world_id(world)
     with unit_of_work(database) as work:
@@ -256,7 +253,6 @@ def launch_option(document: Mapping[str, Any], hero_id: str, *, sessions: Any, d
     ``launch_published_scenario`` takes."""
     from .postgres_service import load_published_resources
     from .published_launch import launch_published_scenario
-    from .ready_heroes import hero_option, hero_request
 
     opening: dict[str, Any] = {
         "world_id": str(document["world_id"]), "world_revision": int(document["world_revision"]),
@@ -275,12 +271,6 @@ def launch_option(document: Mapping[str, Any], hero_id: str, *, sessions: Any, d
 
 @bounded_lru_cache(max_entries=8, ttl_seconds=3600.0)
 def _first_page(world: BuiltinWorld) -> dict[str, Any]:
-    from app.apps.rpg.rules.places.scenery import plain_scene
-    from app.apps.rpg.rules.places.scenery_pieces import pieces_for
-    from app.apps.rpg.world.map_atlas import art_style_of_genre
-
-    from .ready_heroes import shown_heroes
-
     source = world_source(world)
     row = source["world"]
     default = str(row["metadata"].get("default_scenario_id") or "")

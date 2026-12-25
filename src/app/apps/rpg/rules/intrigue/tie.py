@@ -16,6 +16,7 @@ from app.apps.rpg.foundation.state.changes import (
     StandingLost,
     StateChange,
 )
+from app.apps.rpg.foundation.state.extract import CHANGE_SECTIONS
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
 from app.apps.rpg.rules.intrigue import state as S
@@ -25,8 +26,6 @@ from app.apps.rpg.rules.intrigue.marks import HERO
 def is_law(change: StateChange) -> bool:
     """Whether a pending change is the law's or a guise's own: what a reading of the record lays over the campaign
     (a tick's ``pending`` holds the world's too)."""
-    from app.apps.rpg.foundation.state.extract import CHANGE_SECTIONS
-
     return isinstance(change, (StandingChanged, StandingLost)) or CHANGE_SECTIONS.get(change.type) in ("law", "intrigue")
 
 

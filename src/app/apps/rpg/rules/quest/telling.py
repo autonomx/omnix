@@ -13,7 +13,8 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.quest_layers import COLD, SHOWN, TAKEN
 from app.apps.rpg.rules.quest import layers as L
-from app.apps.rpg.rules import spots
+from app.apps.rpg.rules import routines, spots
+from app.apps.rpg.rules.quest.log import objective
 
 MOST = 12  # lines of each: a long quest's early clues are left out before its late ones
 
@@ -38,8 +39,6 @@ def odd(simulation: Mapping[str, Any]) -> list[str]:
 
 def questions(simulation: Mapping[str, Any]) -> list[str]:
     """The questions the hero is on, as the log asks them."""
-    from app.apps.rpg.rules.quest.log import objective
-
     return [f"{_s(quest.get('title'))}: {objective(quest)}" for quest in L.layered_quests(simulation)
             if _s(quest.get("status")) == "active"]
 
@@ -66,8 +65,6 @@ def plain(simulation: Mapping[str, Any]) -> list[str]:
 
 def for_narrator(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The scene's odd things, plain things and questions; {} in a place without spots while no such quest is on."""
-    from app.apps.rpg.rules import routines
-
     strange, asked = odd(simulation), questions(simulation)
     watched = strange or asked or spots.keeps_spots(simulation, routines.hero_location(simulation))
     if not watched:
@@ -84,8 +81,6 @@ def read_before_shown(simulation: Mapping[str, Any], changed: Iterable[str] = ()
     """Whether a scene told here is one of a deep quest's, read once more before it is shown (Q-848): the hero is on
     one of its questions, or closed one with this turn (``changed``: the types of its changes), or stands where things
     are looked for with its clues in hand."""
-    from app.apps.rpg.rules import routines
-
     return bool(questions(simulation)) or not _CLOSES.isdisjoint(changed) or (
         spots.keeps_spots(simulation, routines.hero_location(simulation)) and bool(odd(simulation)))
 

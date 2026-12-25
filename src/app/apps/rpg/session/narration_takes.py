@@ -20,24 +20,33 @@ from dataclasses import replace
 from typing import Any
 
 from app.apps.rpg.foundation import turn_stream
+from app.apps.rpg.foundation.model_records import recording_scope
 from app.apps.rpg.foundation.persistence.rpg_narration_take_repository import FIRST_TELLING, LAST_TAKE
+from app.apps.rpg.narration.chosen_response import chosen_takes, first_telling
+from app.apps.rpg.narration.lore_links import taken, taken_quotes, with_links
 from app.apps.rpg.narration.narration_style import STYLES, narration_style_scope, styled_profile
 from app.apps.rpg.narration.narrative_engine import (
-    CanonicalNarrativeResponse,
-    EvidenceBroker,
-    InMemoryEvidenceSource,
-    InMemoryNarrativeResponseRepository,
-    NarrativeEngineService,
-    PresentationProfile,
-    TurnPresentationRequest,
+    CanonicalNarrativeResponse, EvidenceBroker, InMemoryEvidenceSource, InMemoryNarrativeResponseRepository,
+    NarrativeEngineService, PresentationProfile, TurnPresentationRequest, canonical_response_from_dict,
     stable_hash,
 )
+from app.apps.rpg.narration.narrative_engine.certification import certify_narrative_persistence_and_delivery
 from app.apps.rpg.narration.narrative_engine.idempotent_service import request_identity_hash
+from app.apps.rpg.narration.narrative_engine.projections import (
+    canonical_consumer_bundle, legacy_response_projection,
+)
+from app.apps.rpg.narration.narrative_engine.publisher_guard import publish_canonical_bundle
 from app.apps.rpg.narration.narrative_engine.serialization import (
     evidence_record_from_dict,
     presentation_request_from_dict,
 )
+from app.apps.rpg.narration.narrative_engine.validation import PROVIDER_REQUIRED_FALLBACK
+from app.apps.rpg.narration.narrative_repository import narrations_in_postgresql
+from app.apps.rpg.session.chatter_hold import keep_chatter_away
 from app.apps.rpg.session.first_telling import FirstTelling
+from app.apps.rpg.session.persistence.session_records import _context
+from app.apps.rpg.session.persistence.turn_order import holds_off_turns
+from app.apps.rpg.session.turn_budget import require_turn_budget
 
 logger = logging.getLogger(__name__)
 
@@ -69,14 +78,12 @@ def take_submission_id(turn_id: str, take: int) -> str:
 
 
 def _kept_in_postgresql() -> bool:
-    from app.apps.rpg.narration.narrative_repository import narrations_in_postgresql
-
     return narrations_in_postgresql()
 
 
 def _in_work(step: Callable[[Any, Any], Any], *, write: bool = False) -> Any:
     """``step(unit of work, tenant)`` in a transaction of its own."""
-    from app.apps.rpg.session.persistence.session_records import _context, _database
+    from app.apps.rpg.session.persistence.session_records import _database
     from app.persistence.unit_of_work import unit_of_work
 
     database = _database()
@@ -124,10 +131,6 @@ def ask_for_take(session_id: str, turn_id: str, *, style: str = "") -> dict[str,
     """Reserve the turn's next take and write it beside the request; ``TakeRefused`` when there is none to have,
     ``TurnBudgetExceeded`` when the hour's model budget is spent. ``style``: how much the storyteller writes this
     time, the turn's own when empty."""
-    from app.apps.rpg.session.chatter_hold import keep_chatter_away
-    from app.apps.rpg.session.persistence.turn_order import holds_off_turns
-    from app.apps.rpg.session.turn_budget import require_turn_budget
-
     if not _kept_in_postgresql():
         raise TakeRefused("turns_not_kept")
     require_turn_budget()
@@ -170,7 +173,6 @@ def ask_for_take(session_id: str, turn_id: str, *, style: str = "") -> dict[str,
 
 def _write_and_tell(*, session_id: str, turn_id: str, take: int, revision: int, style: str) -> None:
     """Write the take, settle its row, and end its stream with its words or with why there are none."""
-    from app.apps.rpg.foundation.model_records import recording_scope
     from app.persistence.authority import authority_snapshot_scope
 
     stream = turn_stream.stream_key(session_id, take_submission_id(turn_id, take))
@@ -201,8 +203,6 @@ class TakeNotWritten(RuntimeError):
 
 
 def _finish(session_id: str, turn_id: str, take: int, response: CanonicalNarrativeResponse | None) -> str:
-    from app.apps.rpg.session.persistence.turn_order import holds_off_turns
-
     def finish(work: Any, context: Any) -> str:
         idle = response is None or holds_off_turns(work.connection, context.workspace_id, session_id)
         return str(work.rpg_narration_takes.finish(
@@ -215,11 +215,6 @@ def _finish(session_id: str, turn_id: str, take: int, response: CanonicalNarrati
 
 def _written(session_id: str, turn_id: str, take: int, style: str) -> tuple[CanonicalNarrativeResponse, dict[str, Any]]:
     """The take's response, certified and published through the guard, and its words as the play screen shows them."""
-    from app.apps.rpg.narration.lore_links import taken, taken_quotes
-    from app.apps.rpg.narration.narrative_engine.certification import certify_narrative_persistence_and_delivery
-    from app.apps.rpg.narration.narrative_engine.projections import canonical_consumer_bundle
-    from app.apps.rpg.narration.narrative_engine.publisher_guard import publish_canonical_bundle
-
     kept = _in_work(lambda work, context: work.rpg_narration_takes.request(context, session_id, turn_id, whole=True))
     if kept is None:
         raise TakeNotWritten("the turn's request is gone")
@@ -249,7 +244,6 @@ def told_again(kept: Mapping[str, Any], *, response_id: str, style: str = "") ->
             evidence_broker=EvidenceBroker([InMemoryEvidenceSource(evidence, source_id="first_telling")]),
             repository=InMemoryNarrativeResponseRepository()).generate(asked)
     written = generated.writer_result
-    from app.apps.rpg.narration.narrative_engine.validation import PROVIDER_REQUIRED_FALLBACK
 
     if (written.fallback_used or (written.writer_result.raw_metadata or {}).get(PROVIDER_REQUIRED_FALLBACK)
             or generated.response.generation.source != "structured_provider"):
@@ -259,7 +253,6 @@ def told_again(kept: Mapping[str, Any], *, response_id: str, style: str = "") ->
 
 def _shown(bundle: Mapping[str, Any], session_id: str, linked_entry_ids: Iterable[str]) -> dict[str, Any]:
     """A telling's words with their lore links: only to what the turn's first telling linked."""
-    from app.apps.rpg.narration.lore_links import with_links
     from app.apps.rpg.session.service import load_session
 
     return with_links(dict(bundle.get("visible_response") or {}), load_session(session_id),
@@ -283,9 +276,6 @@ def takes_of(session_id: str, turn_id: str) -> dict[str, Any]:
     kept, refused, rows, chosen = _in_work(read)
     if kept is None:
         return _view(turn_id, refused=refused, chosen=chosen)
-    from app.apps.rpg.narration.chosen_response import first_telling
-    from app.apps.rpg.narration.narrative_engine import canonical_response_from_dict
-    from app.apps.rpg.narration.narrative_engine.projections import canonical_consumer_bundle
 
     told = first_telling(session_id, turn_id)
     tellings = [{"take": FIRST_TELLING, "status": "ready", "style": "", "response": told}] if told is not None else []
@@ -309,8 +299,6 @@ def _view(turn_id: str, *, refused: str, chosen: int = FIRST_TELLING, left: int 
 
 def choose_take(session_id: str, turn_id: str, take: int) -> dict[str, Any]:
     """Show ``take`` for the turn from now on; ``TakeRefused`` once the next turn has started."""
-    from app.apps.rpg.session.persistence.turn_order import holds_off_turns
-
     if not _kept_in_postgresql():
         raise TakeRefused("turns_not_kept")
 
@@ -343,11 +331,6 @@ def with_chosen_words(result: dict[str, Any], *, session_id: str) -> dict[str, A
     # The record of a turn narrated after its commit does not name its revision, which its proposals are keyed by.
     entry_ids, revision = linked
     result = {**result, "linked_entry_ids": entry_ids, "state_revision": result.get("state_revision") or revision}
-    from app.apps.rpg.narration.chosen_response import chosen_takes
-    from app.apps.rpg.narration.narrative_engine.projections import (
-        canonical_consumer_bundle,
-        legacy_response_projection,
-    )
 
     take = chosen_takes(session_id, [turn_id]).get(turn_id)
     if take is None:

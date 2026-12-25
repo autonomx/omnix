@@ -25,7 +25,18 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from app.apps.rpg.foundation.persistence.package_builder import build_campaign_save_package
 from app.apps.rpg.foundation.persistence.quick_start_rows import QUICK_START_PREFIX
+from app.apps.rpg.foundation.persistence.rpg_narration_take_repository import LAST_TAKE
+from app.apps.rpg.foundation.state import access as sections
+from app.apps.rpg.genesis.worlds.world_adoption import shared_world_state
+from app.apps.rpg.narration.narration_style import STYLES
+from app.apps.rpg.narration.narrative_engine.serialization import canonical_response_from_dict
+from app.apps.rpg.rules.ambient_talk import records
+from app.apps.rpg.session.campaign_state import load_campaign_save_package
+from app.apps.rpg.session.persistence.session_records import _campaign_id, _context, save_session_to_postgres
+from app.apps.rpg.session.site_maps import store_all_site_maps
+from app.apps.rpg.session.upgrades.hero_record import hydrate_hero
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, with_grid_definition_hashes
 from app.apps.rpg.world.map_interior_grid import DRAWN_PREFIX
 from app.persistence.unit_of_work import unit_of_work
@@ -40,8 +51,7 @@ class CampaignTransferRefused(ValueError):
 
 def export_campaign(session_id: str) -> dict[str, Any]:
     """The campaign as a save package with what it plays from; KeyError when it is not in this library."""
-    from app.apps.rpg.foundation.persistence.package_builder import build_campaign_save_package
-    from app.apps.rpg.session.persistence.session_records import _context, _database, load_session_from_postgres
+    from app.apps.rpg.session.persistence.session_records import _database, load_session_from_postgres
 
     document = load_session_from_postgres(session_id)
     if document is None:
@@ -96,9 +106,6 @@ def export_campaign(session_id: str) -> dict[str, Any]:
 
 def _talk_listed(document: Any) -> list[str]:
     """The conversations a campaign document lists (``open``, ``heard``, ``recent``): only their lines travel."""
-    from app.apps.rpg.foundation.state import access as sections
-    from app.apps.rpg.rules.ambient_talk import records
-
     simulation = sections.simulation_state_of(document) if isinstance(document, Mapping) else None
     return [str(row["id"]) for row in records(simulation or {}) if row.get("id")]
 
@@ -117,10 +124,6 @@ def _talk_rows(transfer: Mapping[str, Any], listed: list[str]) -> list[dict[str,
 
 def _chosen_takes(transfer: Mapping[str, Any], campaign_id: str, told: set[str]) -> list[tuple[dict[str, Any], str]]:
     """The package's chosen takes, each with its words' hash: those of a turn (``told``) whose first telling came too."""
-    from app.apps.rpg.foundation.persistence.rpg_narration_take_repository import LAST_TAKE
-    from app.apps.rpg.narration.narrative_engine.serialization import canonical_response_from_dict
-    from app.apps.rpg.narration.narration_style import STYLES
-
     found: list[tuple[dict[str, Any], str]] = []
     for raw in transfer.get("narration_takes") or ():
         row = _mapping(raw)
@@ -137,15 +140,7 @@ def _chosen_takes(transfer: Mapping[str, Any], campaign_id: str, told: set[str])
 
 def import_campaign(package: Any) -> dict[str, Any]:
     """Write the package's campaign into this library under its own id; the session as it now loads."""
-    from app.apps.rpg.narration.narrative_engine.serialization import canonical_response_from_dict
-    from app.apps.rpg.session.campaign_state import load_campaign_save_package
-    from app.apps.rpg.session.persistence.session_records import (
-        _campaign_id,
-        _context,
-        _database,
-        load_session_from_postgres,
-        save_session_to_postgres,
-    )
+    from app.apps.rpg.session.persistence.session_records import _database, load_session_from_postgres
 
     document = load_campaign_save_package(package)
     if document is None:
@@ -171,13 +166,11 @@ def import_campaign(package: Any) -> dict[str, Any]:
             if (work.world_scenarios.get_world_revision(context, world_id, revision) is None
                     or work.world_scenarios.get_world_release(context, world_id, revision, release) is None):
                 raise CampaignTransferRefused(f"rpg_campaign_world_not_installed:{world_id}")
-            from app.apps.rpg.genesis.worlds.world_adoption import shared_world_state
 
             world = work.world_scenarios.get_world(context, world_id) or {}
             state = shared_world_state(world)
             if state["shared"] and not state["adopted"]:  # a world made elsewhere is played once it is adopted here
                 raise CampaignTransferRefused(f"rpg_campaign_world_not_adopted:{world_id}")
-        from app.apps.rpg.session.upgrades.hero_record import hydrate_hero
 
         save_session_to_postgres(hydrate_hero(document), work=work)
         for kind, artifact in sorted(_mapping(transfer.get("creation_artifacts")).items()):
@@ -203,7 +196,6 @@ def import_campaign(package: Any) -> dict[str, Any]:
                 scenario_revision=int(binding.get("scenario_revision") or 0),
                 binding=binding,
             )
-        from app.apps.rpg.session.site_maps import store_all_site_maps
 
         # The grids of the campaign's own sites (EV-10), rebuilt from its document, before the instances on them.
         store_all_site_maps(work, context, campaign_id=campaign_id, document=document)

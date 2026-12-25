@@ -11,6 +11,7 @@ from app.persistence.database import default_database
 from app.security.tenant_context import current_tenant
 from app.apps.rpg.foundation.persistence.rpg_campaign_bible_repository import campaign_bible_hash
 from app.persistence.unit_of_work import unit_of_work
+from app.apps.rpg.genesis.forge.scene_lore_job import enqueue_scene_lore_enrichment
 from app.apps.rpg.genesis.worlds.published_canon_projection import project_published_canon, with_what_was_found
 from app.apps.rpg.foundation.safe_values import copy_state, clean_text
 
@@ -187,8 +188,6 @@ def _pregenerate_scene_lore(
 def _enqueue_scene_lore_enrichment(campaign_id: str, targets: Sequence[SceneLoreTarget]) -> bool:
     """Whether the after-turn job that writes the full dossiers was queued."""
     try:
-        from .scene_lore_job import enqueue_scene_lore_enrichment
-
         enqueue_scene_lore_enrichment(campaign_id, [target.as_dict() for target in targets])
         return True
     except Exception:

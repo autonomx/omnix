@@ -17,8 +17,12 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import StateChange, WordDropped, WordHushed, WordTransmitted
+from app.apps.rpg.rules import later, routines
+from app.apps.rpg.rules.crime import law as L, notice as N, record as CR
+from app.apps.rpg.rules.ecology import master_beaten
+from app.apps.rpg.rules.politics.anathema import in_force_words
 from app.apps.rpg.rules.word import records as R
-from app.apps.rpg.foundation.state import word_book as S
+from app.apps.rpg.foundation.state import law_book as LB, word_book as S
 from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
 from app.apps.rpg.foundation.state.settlements import settlement_of
@@ -37,9 +41,6 @@ def segment(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple[
 def _identified(simulation: Mapping[str, Any], *, pending: list[StateChange]) -> list[StateChange]:
     """An offence's word whose case the law has identified as the hero's (section 4): an ``identified`` transmission,
     named, from the case's settlement on the identification's day; once. A word still held waits for its release."""
-    from app.apps.rpg.foundation.state import law_book as LB
-    from app.apps.rpg.rules.crime import law as L
-
     held = set(S.part(simulation, S.HELD)) - {change.word_id for change in pending if isinstance(change, WordTransmitted)}
     cases: dict[str, dict[str, Any]] = {}
     for by_law in _d(L.state(simulation).get(LB.CASES)).values():
@@ -67,10 +68,6 @@ def _identified(simulation: Mapping[str, Any], *, pending: list[StateChange]) ->
 
 
 def _held(simulation: Mapping[str, Any], *, after: int) -> list[StateChange]:
-    from app.apps.rpg.foundation.state import law_book as LB
-    from app.apps.rpg.rules.crime import law as L
-    from app.apps.rpg.rules.crime import record as CR
-
     out: list[StateChange] = []
     for word_id, row in sorted(S.part(simulation, S.HELD).items()):
         row = _d(row)
@@ -93,9 +90,6 @@ def _held(simulation: Mapping[str, Any], *, after: int) -> list[StateChange]:
 def _bodies(simulation: Mapping[str, Any], *, before: int, after: int) -> list[StateChange]:
     """A death record no law recorded (a finishing in the wilds, outside any law, or of a lawful target), found by the
     first person whose day brings them to the place awake: a ``found`` transmission from its settlement."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime import notice as N
-
     pending = [(word_id, row) for word_id, row in sorted(S.words(simulation).items())
                if word_id.startswith("death:") and not S.transmissions(row) and word_id not in S.part(simulation, S.HELD)
                and int(row.get("minute") or 0) < after]
@@ -159,8 +153,6 @@ def complete_for(simulation: Mapping[str, Any], person: str) -> bool:
 
 def contradicted_at_home(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
     """Whether the world's state at a made-up deed's subject's home contradicts it (section 7)."""
-    from app.apps.rpg.rules.ecology import master_beaten
-
     act = _s(row.get("act"))
     subjects = [_s(item) for item in _l(row.get("subjects"))]
     if not subjects:
@@ -209,8 +201,6 @@ def _dropped(simulation: Mapping[str, Any], day: int, *, kept: set[str] = frozen
     words = S.words(simulation)
     heard = S.part(simulation, S.HEARD)
     kept_lies = {_s(row.get("contradicts")) for row in words.values() if row.get("true") is False}
-    from app.apps.rpg.rules import later
-    from app.apps.rpg.rules.politics.anathema import in_force_words
 
     # a landing's word while it tells the fact as it is and the hero does not know it (delayed-consequences.md, 3)
     kept = {*kept, *in_force_words(simulation), *later.words_kept(simulation)}  # an anathema's word while it is in force (belief-and-culture.md, 10.2)

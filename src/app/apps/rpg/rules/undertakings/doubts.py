@@ -16,6 +16,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
     DoubtActed,
     DoubtRaised,
@@ -23,7 +24,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     UndertakingSettled,
 )
-from app.apps.rpg.rules import undertaking_figures as F
+from app.apps.rpg.rules import routines, undertaking_figures as F
 from app.apps.rpg.foundation.state.undertakings_book import live
 
 DAY = 1440
@@ -89,8 +90,6 @@ def asking(row: Mapping[str, Any]) -> list[str]:
 
 def _met(simulation: Mapping[str, Any], one: str, other: str, day: int) -> bool:
     """Awake in one place at one of ``PASS_HOURS`` of ``day``."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.notice import asleep
 
     world = _d(_sections.world_model_of(simulation))

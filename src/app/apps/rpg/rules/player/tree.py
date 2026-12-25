@@ -18,6 +18,7 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.combat import afflictions
 from app.apps.rpg.rules.action_points import ABILITY_LEAST, AUGMENT_MOST, PRICE_MOST, QUICKENED_MOST
+from app.apps.rpg.rules.illness_kits import KITS
 from app.apps.rpg.rules.powers import contract
 from app.apps.rpg.foundation.safe_values import whole_or_none as _number
 from app.apps.rpg.rules.check_kinds import CHECK_COVERED_BY, CHECK_KINDS
@@ -411,8 +412,6 @@ def effect_check_errors(tree: Mapping[str, Any]) -> list[str]:
 def clearable() -> tuple[str, ...]:
     """What an ability's ``clear_status`` may name besides a fight's conditions (``contract.clears``) for a rule to keep
     it (disease-and-medicine.md, 8, Q-504): an open wound, or a kind of illness."""
-    from app.apps.rpg.rules.illness_kits import KITS
-
     return ("wounded", *KITS)
 
 

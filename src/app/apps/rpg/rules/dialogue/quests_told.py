@@ -4,12 +4,17 @@ import re
 from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
 from app.apps.rpg.rules.consequences import quest_open
+from app.apps.rpg.rules.ecology import is_unique, lives_at
+from app.apps.rpg.rules.intrigue.captives import unknown_place
+from app.apps.rpg.rules.intrigue.rows import same_one
 from app.apps.rpg.rules.occupation import role_of
 from app.apps.rpg.rules.quest import asking as _asking
 from app.apps.rpg.rules.quest.layers import layered as _layered
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.party_book import personal_stories as reserved
+from app.apps.rpg.rules.quest.progress import ANYONE, hero_ways
 
 # Someone whose work is handing out work (a guild's registrar, a quartermaster, a bounty clerk): they offer a quest
 # no one else gave, wherever it is (the playtest: the Wayfarers' Guild's registrar had no contract to offer).
@@ -37,9 +42,6 @@ def _by_road(world: Mapping[str, Any], start: str) -> list[str]:
 def _grounds(simulation: Mapping[str, Any], world: Mapping[str, Any], creature_ref: str) -> list[str]:
     """The nearest places by road where a creature lives and is met (encounters.md), for one a quest sends the hero
     after without saying where: Dex, asked where the drones they wanted gone were, knew nothing of them."""
-    from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
-    from app.apps.rpg.rules.ecology import is_unique, lives_at
-
     creature = _d(campaign_creature_definition(simulation, creature_ref))
     if not creature or is_unique(creature):  # one of a kind has its own lair, for the hero to find
         return []
@@ -53,9 +55,6 @@ def _step_places(simulation: Mapping[str, Any], world: Mapping[str, Any], quest:
     """Where a quest of steps goes on now: the places its stage's ways send the hero to (a place to reach, where the
     one to talk to is at this hour, the quest's own places for a creature), "here" for the hero's own place (the
     playtest: a quest's unvisited places said "come to Valecourt" to a hero standing in it)."""
-    from app.apps.rpg.rules.intrigue.captives import unknown_place
-    from app.apps.rpg.rules.quest.progress import ANYONE, hero_ways
-
     steps = [_d(step) for step in _l(quest.get("steps"))]
     stage = int(_d(quest.get("progress")).get("stage") or 0)
     if stage >= len(steps):
@@ -96,8 +95,6 @@ def _hero_quests(simulation: Mapping[str, Any], world: Mapping[str, Any], speake
     travelling with the hero), each with where the game says it goes on: the places it has not
     reached yet. A line then points there rather than inventing an errand the game does not have (the playtest: asked
     how to mend the phone, Brindle wanted "aether-coil wire"; the quest goes on at the Moonroot Ruins)."""
-    from app.apps.rpg.rules.intrigue.rows import same_one
-
     companions = {_s(_d(row).get("npc_id")) for row in
                   _l(_d(_sections.party_state_of(_d(_sections.player_state_of(simulation)))).get("companions"))}
     places = _d(world.get("locations"))
@@ -153,8 +150,6 @@ def _as_they_asked(simulation: Mapping[str, Any], quest: Mapping[str, Any], spea
 
 def _names_in_step(simulation: Mapping[str, Any], quest: Mapping[str, Any], speaker_id: str) -> bool:
     """Whether a way of the quest's current step, open to the hero, names ``speaker_id`` (whom to talk to, give to, have along)."""
-    from app.apps.rpg.rules.quest.progress import hero_ways
-
     steps = [_d(step) for step in _l(quest.get("steps"))]
     stage = int(_d(quest.get("progress")).get("stage") or 0)
     if stage >= len(steps):

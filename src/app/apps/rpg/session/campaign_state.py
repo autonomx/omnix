@@ -17,12 +17,50 @@ from typing import Any, Callable
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.apps.rpg.foundation.persistence.package_loader import campaign_document_from_package
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.gear import gather_gear
+from app.apps.rpg.genesis.worlds.builtin_worlds import LEGACY_DEMO_PRESET_ID, bind_to_starter_world
+from app.apps.rpg.rules.contracts import settings_preset as preset
+from app.apps.rpg.rules.hero_knowledge import seeded_record
+from app.apps.rpg.session.upgrades.ammunition import upgrade_ammunition
+from app.apps.rpg.session.upgrades.brokers import upgrade_brokers
+from app.apps.rpg.session.upgrades.combat_turns import upgrade_combat_turns
+from app.apps.rpg.session.upgrades.day_scheduler import upgrade_day_scheduler
 from app.apps.rpg.session.upgrades.empty_parts import EMPTY_PARTS
+from app.apps.rpg.session.upgrades.environment_seed import ensure_session_environment_seed_state
+from app.apps.rpg.session.upgrades.family import upgrade_family
+from app.apps.rpg.session.upgrades.fight_distance import upgrade_fight_distance
+from app.apps.rpg.session.upgrades.gear import upgrade_effect_amounts, upgrade_gear
+from app.apps.rpg.session.upgrades.growth_trees import upgrade_growth_trees
+from app.apps.rpg.session.upgrades.habitats import upgrade_habitats
+from app.apps.rpg.session.upgrades.hero_record import hydrate_hero
+from app.apps.rpg.session.upgrades.hidden_truths import keep_secrets_to_themselves
+from app.apps.rpg.session.upgrades.interaction_timeline import migrate_legacy_interactions
 from app.apps.rpg.session.upgrades.inventories import merge_inventories
+from app.apps.rpg.session.upgrades.law import upgrade_law
+from app.apps.rpg.session.upgrades.legacy_narration import retire_pending_narration
+from app.apps.rpg.session.upgrades.levels import upgrade_levels
+from app.apps.rpg.session.upgrades.loot import upgrade_loot
+from app.apps.rpg.session.upgrades.needs import upgrade_needs
+from app.apps.rpg.session.upgrades.opening_progress import ensure_published_opening_progress
+from app.apps.rpg.session.upgrades.pacing import upgrade_pacing
+from app.apps.rpg.session.upgrades.party_bond import upgrade_party_bond
+from app.apps.rpg.session.upgrades.party_growth import upgrade_party_growth
+from app.apps.rpg.session.upgrades.party_joining import upgrade_party_joining
+from app.apps.rpg.session.upgrades.party_road import upgrade_party_road
+from app.apps.rpg.session.upgrades.party_voice import upgrade_party_voice
+from app.apps.rpg.session.upgrades.played_turns import upgrade_played_turns
+from app.apps.rpg.session.upgrades.ranks import upgrade_ranks
+from app.apps.rpg.session.upgrades.romance import upgrade_romance
 from app.apps.rpg.session.upgrades.since_62 import SINCE_62
+from app.apps.rpg.session.upgrades.site_ecology import upgrade_site_ecology
+from app.apps.rpg.session.upgrades.travel_modes import upgrade_travel_modes
+from app.apps.rpg.session.upgrades.weather_skies import upgrade_weather_skies
+from app.apps.rpg.session.upgrades.word import upgrade_word
+from app.apps.rpg.session.upgrades.world_economy import upgrade_world_economy
 
 CURRENT_SCHEMA_VERSION = 82
 
@@ -156,8 +194,6 @@ def _to_v6_sections(document: dict[str, Any]) -> dict[str, Any]:
     state = _safe_dict(document.get("state"))
     binding = _safe_dict(state.get("world_binding"))
     if not binding.get("world_id") and not binding.get("kind"):
-        from app.apps.rpg.genesis.worlds.builtin_worlds import LEGACY_DEMO_PRESET_ID
-
         manifest = _safe_dict(document.get("manifest"))
         demo = LEGACY_DEMO_PRESET_ID in (manifest.get("created_from_preset"), manifest.get("source_template_id"))
         state["world_binding"] = {"kind": "demo" if demo else "starter"}
@@ -168,15 +204,11 @@ def _to_v6_sections(document: dict[str, Any]) -> dict[str, Any]:
 def _to_v7_starter_world(document: dict[str, Any]) -> dict[str, Any]:
     """Version 7 (RQ-2.8): a campaign of the starter town plays from the starter world, The Market Road (its ids
     rewritten to the world's, its world model attached; ``genesis/worlds/builtin_worlds.py``)."""
-    from app.apps.rpg.genesis.worlds.builtin_worlds import bind_to_starter_world
-
     return bind_to_starter_world(document)
 
 
 def _to_v8_one_gear_record(document: dict[str, Any]) -> dict[str, Any]:
     """Version 8 (RQ-2.4): the hero's gear and pack in the one store (``foundation/state/gear.py``)."""
-    from app.apps.rpg.foundation.state.gear import gather_gear
-
     return gather_gear(document)
 
 
@@ -184,9 +216,6 @@ def _to_v9_given_once(document: dict[str, Any]) -> dict[str, Any]:
     """Version 9 (RQ-1.5): what every load used to add when it was missing, added once: the environment's seed state
     (``upgrades/environment_seed.py``) and a published opening's quest and first actions
     (``upgrades/opening_progress.py``). A current document loads as stored."""
-    from app.apps.rpg.session.upgrades.environment_seed import ensure_session_environment_seed_state
-    from app.apps.rpg.session.upgrades.opening_progress import ensure_published_opening_progress
-
     return ensure_published_opening_progress(ensure_session_environment_seed_state(document))
 
 
@@ -194,17 +223,12 @@ def _to_v10_as_a_turn_reads_it(document: dict[str, Any]) -> dict[str, Any]:
     """Version 10 (RQ-1.5): what each turn's load used to do, done once: the hero's simulation record filled from the
     sheet (``upgrades/hero_record.py``), and narrations still pending from before WP-5.6 retired, which every load used
     to queue again (``upgrades/legacy_narration.py``)."""
-    from app.apps.rpg.session.upgrades.hero_record import hydrate_hero
-    from app.apps.rpg.session.upgrades.legacy_narration import retire_pending_narration
-
     return retire_pending_narration(hydrate_hero(document))
 
 
 def _to_v11_secrets_kept(document: dict[str, Any]) -> dict[str, Any]:
     """Version 11 (the ninth review): the world model without a sentence of any secret its canon holds, which a world
     written as lore kept in its people's and places' descriptions (``upgrades/hidden_truths.py``)."""
-    from app.apps.rpg.session.upgrades.hidden_truths import keep_secrets_to_themselves
-
     return keep_secrets_to_themselves(document)
 
 
@@ -214,8 +238,6 @@ def _to_v12_what_the_hero_knows(document: dict[str, Any]) -> dict[str, Any]:
     standings, empty. EV-2's fields of a fight (a fighter's ``phase``, ``guards``, ``flanking``, ``no_escape``,
     ``resists`` and ``recovers``, and the bosses ``left``) are new in this version's combat state; a fight from before
     has none, and reads each as its default (no phase, no guard, an escape, a foe that regains all it lost)."""
-    from app.apps.rpg.rules.hero_knowledge import seeded_record
-
     simulation = _sections.simulation_state_of(document)
     if isinstance(simulation, dict):
         simulation.setdefault("hero_knowledge", seeded_record(simulation))
@@ -308,8 +330,6 @@ def _to_v19_population(document: dict[str, Any]) -> dict[str, Any]:
 def _to_v20_growth_trees(document: dict[str, Any]) -> dict[str, Any]:
     """Version 20 (docs/rpg/design/ability-trees.md): the hero on a tree of paths and ranked skills, with points in
     place of the level's choice (``upgrades/growth_trees.py``)."""
-    from app.apps.rpg.session.upgrades.growth_trees import upgrade_growth_trees
-
     return upgrade_growth_trees(document)
 
 
@@ -317,8 +337,6 @@ def _to_v21_settings(document: dict[str, Any]) -> dict[str, Any]:
     """Version 21 (docs/rpg/design/settings.md): the campaign's settings, from the New Game wizard's choices it kept
     (``state.mechanics.setup_effects``: difficulty, economy, combat lethality, world activity), which no rule read
     before; a campaign that kept none starts at the defaults, the game as it played."""
-    from app.apps.rpg.rules.contracts import settings_preset as preset
-
     simulation = _sections.simulation_state_of(document)
     if not isinstance(simulation, dict):
         return document
@@ -366,8 +384,6 @@ def _to_v24_people_memory(document: dict[str, Any]) -> dict[str, Any]:
 def _to_v25_needs(document: dict[str, Any]) -> dict[str, Any]:
     """Version 25 (docs/rpg/design/needs.md): needs by the hour, going without, food and water
     (``upgrades/needs.py``)."""
-    from app.apps.rpg.session.upgrades.needs import upgrade_needs
-
     return upgrade_needs(document)
 
 
@@ -433,112 +449,84 @@ def _to_v31_party_joining(document: dict[str, Any]) -> dict[str, Any]:
     """Version 31 (docs/rpg/design/party.md, step 1): members have a kind (companion or hireling), a wage, the quest
     they joined for and when; every member a campaign has becomes a companion, and a member row's own trust moves to
     the relation row (``upgrades/party_joining.py``)."""
-    from app.apps.rpg.session.upgrades.party_joining import upgrade_party_joining
-
     return upgrade_party_joining(document)
 
 
 def _to_v32_party_bond(document: dict[str, Any]) -> dict[str, Any]:
     """Version 32 (docs/rpg/design/party.md, step 2): a member's bond flags (no warning, no offer) and each relation
     row's trust history, empty (``upgrades/party_bond.py``)."""
-    from app.apps.rpg.session.upgrades.party_bond import upgrade_party_bond
-
     return upgrade_party_bond(document)
 
 
 def _to_v36_party_voice(document: dict[str, Any]) -> dict[str, Any]:
     """Version 36 (docs/rpg/design/party.md, step 5): each pair of members has its regard, from their leanings
     (``upgrades/party_voice.py``)."""
-    from app.apps.rpg.session.upgrades.party_voice import upgrade_party_voice
-
     return upgrade_party_voice(document)
 
 
 def _to_v37_romance(document: dict[str, Any]) -> dict[str, Any]:
     """Version 37 (docs/rpg/design/party.md, step 8): every relation row has affection 0 and no romance
     (``upgrades/romance.py``)."""
-    from app.apps.rpg.session.upgrades.romance import upgrade_romance
-
     return upgrade_romance(document)
 
 
 def _to_v35_fight_distance(document: dict[str, Any]) -> dict[str, Any]:
     """Version 35 (docs/rpg/design/combat.md, part 3): an open fight's foes stand beside every party member standing
     (``upgrades/fight_distance.py``)."""
-    from app.apps.rpg.session.upgrades.fight_distance import upgrade_fight_distance
-
     return upgrade_fight_distance(document)
 
 
 def _to_v34_party_growth(document: dict[str, Any]) -> dict[str, Any]:
     """Version 34 (docs/rpg/design/party.md, step 4): each member has a level, the hero's less one
     (``upgrades/party_growth.py``)."""
-    from app.apps.rpg.session.upgrades.party_growth import upgrade_party_growth
-
     return upgrade_party_growth(document)
 
 
 def _to_v33_party_road(document: dict[str, Any]) -> dict[str, Any]:
     """Version 33 (docs/rpg/design/party.md, step 3): the party's size is a setting, ``party_size``; ``max_size``
     moves into the settings when it differs from 3, and is dropped (``upgrades/party_road.py``)."""
-    from app.apps.rpg.session.upgrades.party_road import upgrade_party_road
-
     return upgrade_party_road(document)
 
 
 def _to_v38_habitats(document: dict[str, Any]) -> dict[str, Any]:
     """Version 38 (docs/rpg/design/enemies.md, step 1): each creature definition's habitats, regions and unique mark,
     and the ground of the places the game master invented (``session/upgrades/habitats.py``)."""
-    from app.apps.rpg.session.upgrades.habitats import upgrade_habitats
-
     return upgrade_habitats(document)
 
 
 def _to_v39_site_ecology(document: dict[str, Any]) -> dict[str, Any]:
     """Version 39 (docs/rpg/design/enemies.md, step 2): each creature definition's encounter weight, company and
     companions; invented sites' kinds (``session/upgrades/site_ecology.py``). Built rooms keep their creature."""
-    from app.apps.rpg.session.upgrades.site_ecology import upgrade_site_ecology
-
     return upgrade_site_ecology(document)
 
 
 def _to_v40_levels(document: dict[str, Any]) -> dict[str, Any]:
     """Version 40 (docs/rpg/design/enemies.md, step 3): each creature definition's kind, archetype and levels, its
     kind's habitats where it named none, and each region's danger band (``session/upgrades/levels.py``)."""
-    from app.apps.rpg.session.upgrades.levels import upgrade_levels
-
     return upgrade_levels(document)
 
 
 def _to_v41_ranks(document: dict[str, Any]) -> dict[str, Any]:
     """Version 41 (docs/rpg/design/enemies.md, step 4): an open fight's creatures are normal, with no affixes; the
     record of the world's creatures starts empty (``session/upgrades/ranks.py``)."""
-    from app.apps.rpg.session.upgrades.ranks import upgrade_ranks
-
     return upgrade_ranks(document)
 
 
 def _to_v42_loot(document: dict[str, Any]) -> dict[str, Any]:
     """Version 42 (docs/rpg/design/enemies.md, step 5): each creature's drop definitions beside the world's items, an
     empty bestiary and no calm region (``session/upgrades/loot.py``)."""
-    from app.apps.rpg.session.upgrades.loot import upgrade_loot
-
     return upgrade_loot(document)
 
 
 def _to_v43_gear(document: dict[str, Any]) -> dict[str, Any]:
     """Version 43 (docs/rpg/design/gear-and-items.md, phase 1): every item a definition's instance, with its snapshot
     and id; the world model's definitions and items' kinds; ``uniques_made`` (``session/upgrades/gear.py``)."""
-    from app.apps.rpg.session.upgrades.gear import upgrade_gear
-
     return upgrade_gear(document)
 
 
 def _to_v44_effect_amounts(document: dict[str, Any]) -> dict[str, Any]:
     """Version 44 (docs/rpg/design/gear-and-items.md, phase 3): a stored timed effect may carry an ``amount`` (a
     boost's); every stored effect row is kept as ``kind``, ``expires_at`` and, when it has one, ``amount``."""
-    from app.apps.rpg.session.upgrades.gear import upgrade_effect_amounts
-
     return upgrade_effect_amounts(document)
 
 
@@ -546,8 +534,6 @@ def _to_v45_world_economy(document: dict[str, Any]) -> dict[str, Any]:
     """Version 45 (docs/rpg/design/world-economy.md, phase 2): the world's economy, derived from its world model:
     ``world_model.economy``, the derived goods, carriers, market stalls and animal sellers, and
     ``simulation_state.world_economy`` (``session/upgrades/world_economy.py``)."""
-    from app.apps.rpg.session.upgrades.world_economy import upgrade_world_economy
-
     return upgrade_world_economy(document)
 
 
@@ -555,8 +541,6 @@ def _to_v46_law(document: dict[str, Any]) -> dict[str, Any]:
     """Version 46 (docs/rpg/design/crime-and-law.md, phase 1): the law's own record, ``simulation_state.law``, with the
     economy's law records moved in; the bundles' watch rows for running campaigns of them; routine steps' ``state``
     (``session/upgrades/law.py``)."""
-    from app.apps.rpg.session.upgrades.law import upgrade_law
-
     return upgrade_law(document)
 
 
@@ -564,8 +548,6 @@ def _to_v47_weather_skies(document: dict[str, Any]) -> dict[str, Any]:
     """Version 47 (docs/rpg/design/weather-and-seasons.md, 2.2): the environment's one weather front and memory
     become the regions' skies, each a continuous timeline anchored at the upgrade's minute
     (``session/upgrades/weather_skies.py``)."""
-    from app.apps.rpg.session.upgrades.weather_skies import upgrade_weather_skies
-
     return upgrade_weather_skies(document)
 
 
@@ -573,24 +555,18 @@ def _to_v49_travel_modes(document: dict[str, Any]) -> dict[str, Any]:
     """Version 49 (docs/rpg/design/travel-modes.md, section 14): spots on a road named by their route, and the
     world's rides, eras and lines resolved into the campaign (``session/upgrades/travel_modes.py``). Version 48 is
     the brokers' (``_to_v48_brokers``)."""
-    from app.apps.rpg.session.upgrades.travel_modes import upgrade_travel_modes
-
     return upgrade_travel_modes(document)
 
 
 def _to_v48_brokers(document: dict[str, Any]) -> dict[str, Any]:
     """Version 48 (docs/rpg/design/guilds-and-fixers.md, section 15): the ``brokers`` section, and the world's brokers
     for running campaigns, its bundle's or its genre's default (``session/upgrades/brokers.py``)."""
-    from app.apps.rpg.session.upgrades.brokers import upgrade_brokers
-
     return upgrade_brokers(document)
 
 
 def _to_v50_day_scheduler(document: dict[str, Any]) -> dict[str, Any]:
     """Version 50 (docs/rpg/design/politics.md, section 10): the world's day scheduler's marks, ``day_turned`` and the
     causal runtime's hour (``session/upgrades/day_scheduler.py``)."""
-    from app.apps.rpg.session.upgrades.day_scheduler import upgrade_day_scheduler
-
     return upgrade_day_scheduler(document)
 
 
@@ -598,48 +574,36 @@ def _to_v51_family(document: dict[str, Any]) -> dict[str, Any]:
     """Version 51 (docs/rpg/design/family.md, build step 1): the ``family`` section, saves already committed given
     their tie or a grandfathered conflict, and children found by their words taken out of harm
     (``session/upgrades/family.py``)."""
-    from app.apps.rpg.session.upgrades.family import upgrade_family
-
     return upgrade_family(document)
 
 
 def _to_v53_word(document: dict[str, Any]) -> dict[str, Any]:
     """Version 53 (docs/rpg/design/news-and-reputation.md, section 15): the ``word`` section, the rumours moved into
     it, and crime's notice for the open cases (``session/upgrades/word.py``)."""
-    from app.apps.rpg.session.upgrades.word import upgrade_word
-
     return upgrade_word(document)
 
 
 def _to_v57_pacing(document: dict[str, Any]) -> dict[str, Any]:
     """Version 57 (docs/rpg/design/takes-inspector-pacing-settings.md, part 3): the direction section's run of idle
     turns, starting at none; no peak is kept (``session/upgrades/pacing.py``)."""
-    from app.apps.rpg.session.upgrades.pacing import upgrade_pacing
-
     return upgrade_pacing(document)
 
 
 def _to_v58_played_turns(document: dict[str, Any]) -> dict[str, Any]:
     """Version 58 (docs/rpg/design/action-points.md, section 7): ``state.played_turns``, at the turns counted so far, so
     every cooldown and the story's pace stand (``session/upgrades/played_turns.py``)."""
-    from app.apps.rpg.session.upgrades.played_turns import upgrade_played_turns
-
     return upgrade_played_turns(document)
 
 
 def _to_v59_combat_turns(document: dict[str, Any]) -> dict[str, Any]:
     """Version 59 (docs/rpg/design/edge-reactions-and-sustain.md, 6; action-points.md, 7): what an open fight keeps of
     its turns (``session/upgrades/combat_turns.py``)."""
-    from app.apps.rpg.session.upgrades.combat_turns import upgrade_combat_turns
-
     return upgrade_combat_turns(document)
 
 
 def _to_v60_ammunition(document: dict[str, Any]) -> dict[str, Any]:
     """Version 60 (docs/rpg/design/ammunition.md, 9): shots in the pack and at the stalls
     (``session/upgrades/ammunition.py``)."""
-    from app.apps.rpg.session.upgrades.ammunition import upgrade_ammunition
-
     return merge_inventories(upgrade_ammunition(document))[0]  # the sheet lists what the store now holds
 
 
@@ -716,8 +680,6 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
 
 def _normalize(document: dict[str, Any]) -> dict[str, Any]:
     """What every load guarantees whatever the version: ids, state sections, the interaction timeline."""
-    from app.apps.rpg.session.upgrades.interaction_timeline import migrate_legacy_interactions
-
     manifest = _safe_dict(document.get("manifest"))
     if not manifest.get("id"):
         manifest["id"] = str(manifest.get("session_id") or "session:unknown")
@@ -758,8 +720,6 @@ def load_campaign_save_package(package: Any) -> dict[str, Any] | None:
 
     A document newer than this Omnix is refused (``NewerCampaignDocumentError``, RQ-1.7).
     """
-    from app.apps.rpg.foundation.persistence.package_loader import campaign_document_from_package
-
     document = campaign_document_from_package(_safe_dict(package))
     return upcast_campaign_document(document) if document is not None else None
 

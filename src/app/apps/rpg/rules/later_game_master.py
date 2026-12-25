@@ -13,6 +13,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, facts_book
 from app.apps.rpg.foundation.state.changes import LaterFactSet
+from app.apps.rpg.rules.consequences import authored_outcome, names_a_secret_here
 from app.apps.rpg.rules.later import HERO, rows_waiting, today
 
 LEAST_DAYS, MOST_DAYS = 2, 14
@@ -115,8 +116,6 @@ def due(look: Callable[[], Mapping[str, Any]], day: int) -> Iterator[tuple[str, 
 
 def _no_longer(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     """Why a row whose day has come is not to be, as the world is by now ("" when it is)."""
-    from app.apps.rpg.rules.consequences import authored_outcome, names_a_secret_here
-
     fact_id = _s(row.get("fact"))
     if fact_id in _d(_sections.world_facts_of(simulation)):
         return "contradiction"

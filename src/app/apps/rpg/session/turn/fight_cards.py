@@ -8,14 +8,21 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
-from app.apps.rpg.rules import routines
+from app.apps.rpg.rules import ability_use, routines
 from app.apps.rpg.rules.ability_use import FightEffect
 from app.apps.rpg.rules.combat import (
-    afflictions, aims, distance, fight_perks, hero_acts, hero_turn, offers, shots, ways_out,
+    afflictions, aims, companion_powers, distance, fight_perks, hero_acts, hero_turn, offers, shots, ways_out,
 )
 from app.apps.rpg.rules import settings
 from app.apps.rpg.rules import action_points as points
+from app.apps.rpg.rules.crime import arrest as arrests, law as crime_law
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.intrigue.tie import read_by
+from app.apps.rpg.rules.party.orders import POWER
+from app.apps.rpg.rules.powers import card as power_card
 from app.apps.rpg.rules.wording import the
+from app.apps.rpg.session.turn.animals import fight_card
+from app.apps.rpg.session.turn.suggestions import card
 
 MAX_MOVES, MAX_ABILITIES = 10, 3
 
@@ -38,8 +45,6 @@ def standing_foes(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 def _at(price: int, combat: Mapping[str, Any], label: str, command: str, family: str, target_id: str = "",
         *, uses: str = "", **more: Any) -> Suggestion:
     """A card with its price, what it ``uses`` up, and the fight's own words for why it can't be paid."""
-    from app.apps.rpg.session.turn.suggestions import card
-
     offered = card(label, command, family, target_id, **more)
     if not hero_turn.record(combat):
         return offered.model_copy(update={"uses": uses}) if uses else offered
@@ -117,8 +122,6 @@ def _ref(foe: Mapping[str, Any]) -> str:
 
 def _turn_over(combat: Mapping[str, Any]) -> Suggestion:
     """Ending the turn, and the defence that what is left of it gives: before anything is done, a whole turn held back."""
-    from app.apps.rpg.session.turn.suggestions import card
-
     held = points.unspent(hero_turn.left(combat), hero_turn.most(combat))
     gives = f" · +{held} defence" if held else ""
     return (card(f"End turn{gives}", "I end my turn.", "wait") if hero_turn.acted(combat)
@@ -127,8 +130,6 @@ def _turn_over(combat: Mapping[str, Any]) -> Suggestion:
 
 def _moves(document: Mapping[str, Any], simulation: Mapping[str, Any],
            written: Sequence[Mapping[str, Any]]) -> list[Suggestion]:
-    from app.apps.rpg.session.turn.suggestions import card
-
     combat, foes = _d(_sections.combat_state_of(simulation)), standing_foes(simulation)
     whole, first = hero_turn.most(combat), not hero_turn.acted(combat)
     offered = [*_strikes(document, simulation, combat, foes, written), _turn_over(combat)]
@@ -150,10 +151,7 @@ def _companions_powers(document: Mapping[str, Any], simulation: Mapping[str, Any
                        written: Sequence[Mapping[str, Any]]) -> list[Suggestion]:
     """The powers the companions could be told to use now (powers.md, 8), on whom they would use each; one that lays
     something, where there is a place for it (fight-tactics.md, 12)."""
-    from app.apps.rpg.rules.combat import companion_powers
-    from app.apps.rpg.rules.party.orders import POWER
     from app.apps.rpg.session.turn.fighting import ground_of
-    from app.apps.rpg.session.turn.suggestions import card
 
     combat, offered = _d(_sections.combat_state_of(simulation)), []
     found = ground_of(document, written) if routines.with_hero(simulation) else None
@@ -179,16 +177,10 @@ NAMED = ". They will write down who you are"  # what paying or going quietly in 
 def _before_blows(simulation: Mapping[str, Any], combat: Mapping[str, Any], foes: list[dict[str, Any]],
                   offered: list[Suggestion]) -> list[Suggestion]:
     """Before blows: paying, slipping past, and for a foe that speaks, talking it down (encounters.md)."""
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.session.turn.suggestions import card
-
     law = _s(combat.get("law"))
     arrest = bool(law) and not combat.get("hunters")
     toll = int(combat.get("toll") or 0)
     if arrest:  # an arrest reads the live record: what is owed now, and whether the hero can pay it
-        from app.apps.rpg.rules.crime import arrest as arrests
-        from app.apps.rpg.rules.crime import law as crime_law
-        from app.apps.rpg.rules.intrigue.tie import read_by
 
         against = read_by(simulation, law)  # what it has against whoever it stopped
         toll = crime_law.legal_status(against, law).fine_due if toll else 0
@@ -197,7 +189,6 @@ def _before_blows(simulation: Mapping[str, Any], combat: Mapping[str, Any], foes
         offered.insert(0, card(f"Pay the fine ({coins(toll, simulation)}){NAMED if arrest and _s(combat.get('guise')) else ''}", "I pay the fine.", "wayside", wayside="pay"))
     elif toll:  # a band's toll, paid to pass (Q-90)
         offered.insert(0, card(f"Pay the toll ({coins(toll, simulation)})", "I pay the toll.", "wayside", wayside="pay"))
-    from app.apps.rpg.session.turn.animals import fight_card
 
     if (handled := fight_card(simulation, combat)) is not None:  # a beast that means no harm (living-nature.md, 5.2)
         offered.insert(0, handled)
@@ -219,8 +210,6 @@ def _abilities(document: Mapping[str, Any], written: Sequence[Mapping[str, Any]]
     """The hero's abilities ready to use (EV-2), aimed at the first foe standing, at their price; a power aimed at foes
     where it would do the most, with whom it catches (powers.md, 4). One that only leaves something on the ground is
     aimed at nobody: the grid asks for its place, else it takes its own (fight-tactics.md, 12)."""
-    from app.apps.rpg.rules import ability_use
-    from app.apps.rpg.rules.powers import card as power_card
     from app.apps.rpg.session.turn.fighting import ground_of
 
     simulation = _d(_sections.simulation_state_of(document))

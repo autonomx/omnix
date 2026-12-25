@@ -14,6 +14,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.rules.combat import foe_powers, summoning
 from app.apps.rpg.rules.fight_core import (
     combat_seed, living_party_ids, participant,
 )
@@ -79,8 +80,6 @@ def tested(combat: dict[str, Any]) -> list[dict[str, Any]]:
     (also kept in the combat log); a person who breaks yields, a creature that breaks will try to flee. After them,
     whatever a foe was preparing that this blow or event, or its nerve, has stopped (powers.md, 7), and the creatures
     whose summoner is out of the fight, which go with them (fight-tactics.md, 12)."""
-    from app.apps.rpg.rules.combat import foe_powers, summoning
-
     entries = []
     order = [_s(_d(row).get("actor_id")) for row in _l(combat.get("initiative_order"))]
     rows = _d(combat.get("participants"))

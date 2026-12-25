@@ -20,8 +20,21 @@ from contextvars import ContextVar
 from typing import Any, Collection, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, kinship, kinship as K
 from app.apps.rpg.foundation.state.facts_book import facts_as_known
+from app.apps.rpg.foundation.state.kin import conflicts
+from app.apps.rpg.foundation.state.proposals import Proposal
+from app.apps.rpg.rules.aspirations.back import since_you_met
+from app.apps.rpg.rules.contracts import secrets_held
+from app.apps.rpg.rules.dialogue.names import knows_hero_name
+from app.apps.rpg.rules.economy.dealings import dealings_with
+from app.apps.rpg.rules.family.home import MILESTONE_WORDS
+from app.apps.rpg.rules.hero_knowledge import world_entries
+from app.apps.rpg.rules.intrigue.esteem import shown_to_hero
+from app.apps.rpg.rules.intrigue.view import on_card
+from app.apps.rpg.rules.party.romance import told
+from app.apps.rpg.rules.secrets import for_the_model
+from app.apps.rpg.rules.social.view import who_they_know
 
 MARK = re.compile(r"\[\[([^\[\]|]{1,120})\|([^\[\]|]{1,200})\]\]")
 # "The [[the Undertone|...]]": the article written before a mark whose words begin with one.
@@ -137,9 +150,6 @@ def member_reaction(simulation: Mapping[str, Any]) -> dict[str, str]:
 def family_scene(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The turn's family scene (family.md, section 8) for the narrator: its kind, who is there, the milestones it may
     tell and what it is about; never a number or a wish. Empty on a turn without one."""
-    from app.apps.rpg.foundation.state import kinship
-    from app.apps.rpg.rules.family.home import MILESTONE_WORDS
-
     scene = _d(kinship.family_of(simulation).get("scene"))
     if not scene:
         return {}
@@ -160,8 +170,6 @@ def family_scene(simulation: Mapping[str, Any]) -> dict[str, Any]:
 def member_romances(simulation: Mapping[str, Any]) -> list[dict[str, str]]:
     """Where each member's romance with the hero stands, in words (party.md, 10), for the narrator: no number, and no
     stage, vow or break beyond it."""
-    from app.apps.rpg.rules.party.romance import told
-
     party = _d(_sections.party_state_of(_d(_sections.player_state_of(simulation))))
     rows = [(_s(_d(row).get("npc_id")), told(simulation, _s(_d(row).get("npc_id")))) for row in _l(party.get("companions"))]
     return [{"npc_id": npc_id, "between_them": words} for npc_id, words in rows if npc_id and words]
@@ -172,7 +180,6 @@ def quote_speakers(simulation: Mapping[str, Any]) -> list[str]:
     people, but the party's quiet members; a quote marked to anyone else is read in the narrator's voice."""
     present = _l(_d(_sections.present_npc_state_of(simulation)).get("present_npc_ids"))
     spoken = _d(_d(simulation.get("dialogue")).get("exchanges"))
-    from app.apps.rpg.foundation.state import kinship
 
     family = _l(_d(kinship.family_of(simulation).get("scene")).get("residents"))  # the family scene's (family.md, 8)
     return sorted({str(npc_id) for npc_id in [*present, *spoken, *family] if npc_id} - set(quiet_members(simulation)))
@@ -217,8 +224,6 @@ def _names(row: Mapping[str, Any], family: str = "") -> list[str]:
 
 def linkable(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     """The entries a response may link, by id: their family and names. None kept from the hero."""
-    from app.apps.rpg.rules.hero_knowledge import world_entries
-
     rows = world_entries(simulation)
     holders: dict[str, set[str]] = {}  # each word of every entry's name, and the entries whose name holds it
     for entry_id, row in rows.items():
@@ -329,7 +334,6 @@ def heard_of_now(links: Mapping[str, Any], simulation: Mapping[str, Any]) -> lis
 def propose_heard_of(session_id: str, document: Mapping[str, Any] | None, links: Mapping[str, Any], *,
                      revision: int) -> int:
     """The hero's having heard of what the response named, as narration proposals for the next turn (EV-11)."""
-    from app.apps.rpg.foundation.state.proposals import Proposal
     from app.apps.rpg.foundation.persistence.rpg_proposal_repository import record_proposals
 
     if not isinstance(document, Mapping):
@@ -351,9 +355,7 @@ def entry_view(document: Mapping[str, Any], entry_id: str) -> dict[str, Any] | N
     """What a click on a link opens: the entry's public lore (no secret field, no sentence telling a secret), what
     the hero has learned of it (how they know it, what people told them, the facts they learned that name it), and
     links onward from its lore. ``None`` for an entry the hero may not be shown. Reads only."""
-    from app.apps.rpg.rules.contracts import secrets_held
-    from app.apps.rpg.rules.hero_knowledge import known_entries, world_entries
-    from app.apps.rpg.rules.secrets import for_the_model
+    from app.apps.rpg.rules.hero_knowledge import known_entries
 
     simulation = _d(_sections.simulation_state_of(document))
     entries = linkable(simulation)
@@ -377,9 +379,6 @@ def entry_view(document: Mapping[str, Any], entry_id: str) -> dict[str, Any] | N
             "learned": learned, "links": {"lore": onward, "text": text}}
     if family == "person":
         view["with_you"] = _with_you(simulation, entry_id, secrets)
-        from app.apps.rpg.rules.aspirations.back import since_you_met
-
-        from app.apps.rpg.rules.social.view import who_they_know
 
         met = since_you_met(simulation, entry_id)
         if met:
@@ -394,12 +393,7 @@ def _with_you(simulation: Mapping[str, Any], npc_id: str, secrets: list[str]) ->
     """A person and the hero, as the hero could tell it: how they take the hero, whether they know the hero's name
     (Q-128), what they remember of the hero (Q-75), the hero's trades with them, what they sell, and the quests they
     gave. Never their trust as a number, a secret, or a quest the log does not hold."""
-    from app.apps.rpg.rules.dialogue.names import knows_hero_name
-    from app.apps.rpg.rules.economy.dealings import dealings_with
     from app.apps.rpg.rules.economy.trade import stock_left
-    from app.apps.rpg.rules.intrigue.esteem import shown_to_hero
-    from app.apps.rpg.rules.intrigue.view import on_card
-    from app.apps.rpg.rules.secrets import for_the_model
 
     regard, memories = shown_to_hero(simulation, npc_id)  # as the hero could know it, whatever a guise has done
 
@@ -424,9 +418,6 @@ def _with_you(simulation: Mapping[str, Any], npc_id: str, secrets: list[str]) ->
 def _kin_lines(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     """A person's close kin the hero has met, as words ("Aric, their sibling"), and how they and the hero are bound
     (family.md, section 12): never a number or a wish not shown in play."""
-    from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.foundation.state.kin import conflicts
-
     known = _d(simulation.get("relationship_state"))
     people = K.people(simulation)
     kin = [f"{_s(_d(people.get(other)).get('name'))}, their {word}" for other, word in sorted(

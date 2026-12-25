@@ -13,6 +13,8 @@ from collections.abc import Mapping
 from typing import Any, Literal, get_args
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.rules.action_points import attacks_of
+from app.apps.rpg.rules.budgets import MAX_LEVEL
 
 Kind = Literal["beast", "vermin", "humanoid", "undead", "construct", "spirit", "elemental", "aberration", "plant",
                "dragon"]
@@ -157,8 +159,6 @@ def written_level(definition: Mapping[str, Any]) -> int:
 def level_range(level: int, *, single: bool = False) -> dict[str, int]:
     """A creature type's levels from one written level (section 7): ``max(1, L - 1)`` to ``L + 3``, within the
     world's levels; a boss or a master has its one level."""
-    from app.apps.rpg.rules.budgets import MAX_LEVEL
-
     level = max(1, min(MAX_LEVEL, int(level)))
     return {"low": level, "high": level} if single else {"low": max(1, level - 1), "high": min(MAX_LEVEL, level + 3)}
 
@@ -223,8 +223,6 @@ def numbers_at(definition: Mapping[str, Any], level: int) -> dict[str, Any]:
 
 
 def _attacks_at(definition: Mapping[str, Any], grown: float, shape: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.action_points import attacks_of
-
     attacks = [dict(attack) for attack in attacks_of(definition)]
     if not attacks:
         return {}

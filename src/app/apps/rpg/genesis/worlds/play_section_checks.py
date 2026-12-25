@@ -7,9 +7,29 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from typing import Any, Mapping
+from types import SimpleNamespace
 
+from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.foundation.state.aspirations_book import LEVELS, PERSON_TRADES_MOST, TRADE_LIST
 from app.apps.rpg.foundation.state.pronouns import CHOICES as PRONOUNS
-from app.apps.rpg.rules.quest.marks import way_marks
+from app.apps.rpg.foundation.state.social_book import WARMTH_MOST
+from app.apps.rpg.genesis.worlds.fight_checks import keeps_away_without_a_shot, names_moves
+from app.apps.rpg.genesis.worlds.published_world_setup import bestiary_mechanics
+from app.apps.rpg.rules.ability_use import needs_a_shooter
+from app.apps.rpg.rules.action_points import worst_turn
+from app.apps.rpg.rules.budgets import budget
+from app.apps.rpg.rules.combat import foe_powers
+from app.apps.rpg.rules.combat.distance import ranged_item
+from app.apps.rpg.rules.conduct import ways as conduct_ways
+from app.apps.rpg.rules.creature_kinds import levels_of, numbers_at
+from app.apps.rpg.rules.dialogue.profiles import checked_profile
+from app.apps.rpg.rules.interactions import ammunition
+from app.apps.rpg.rules.interactions.gear import KINDS, WEAPON
+from app.apps.rpg.rules.interactions.gear_items import price_problem
+from app.apps.rpg.rules.interactions.gear_uses import known
+from app.apps.rpg.rules.powers import contract, leavings
+from app.apps.rpg.rules.quest.layer_checks import Known, layer_problems, spot_problems, spots_and_things
+from app.apps.rpg.rules.quest.marks import marks_problem, people_named, way_marks
 
 from .lore_sections import lore_rows
 from .world_play_sections import (
@@ -21,15 +41,16 @@ from .world_play_sections import (
     _wanted_by_ok,
     parse_play_sections,
 )
+from app.apps.rpg.rules.ranks import RANK_TABLE, rank_of
+from app.apps.rpg.rules.social.ties import AUTHORED_MOST, WORDS
+from app.apps.rpg.rules.undertaking_figures import WRITTEN_DEBTS_MOST, WRITTEN_MEALS_MOST
 
 
 def gear_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> list[str]:
     """An item's authored property its kind may not carry, and a unique one a shop offers (gear-and-items.md
     section 5), and, in a world that says its things name their prices, a weapon or a thing to use without one: each
     keeps the world from publishing."""
-    from app.apps.rpg.rules.interactions import ammunition
-    from app.apps.rpg.rules.interactions.gear_items import derived, price_problem
-    from app.apps.rpg.rules.interactions.gear_uses import known
+    from app.apps.rpg.rules.interactions.gear_items import derived
 
     world = {"gear_words": _mapping(canon.get("gear_words"))}
     owed = canon.get(NAMES_PRICES) is True  # its things name their prices in points (action-points.md, 3)
@@ -77,10 +98,6 @@ def ammunition_notes(canon: Mapping[str, Any], sections: WorldPlaySections, abil
     """What an author should know of the world's weapons without being refused (ammunition.md, 2 and 5): one that shoots
     only by its name or a tag, so it uses no ammunition; and an ability that needs a shooting weapon where no one sells
     one, so the stalls sell a plain bow."""
-    from app.apps.rpg.rules.ability_use import needs_a_shooter
-    from app.apps.rpg.rules.combat.distance import ranged_item
-    from app.apps.rpg.rules.interactions import ammunition
-    from app.apps.rpg.rules.interactions.gear import KINDS, WEAPON
     from app.apps.rpg.rules.interactions.gear_items import derived
 
     world = {"gear_words": _mapping(canon.get("gear_words"))}
@@ -104,8 +121,6 @@ POWER_NOTES = ("play_section_unknown_source", "play_section_unknown_harm")  # th
 def power_notes(sections: WorldPlaySections, tree: Mapping[str, Any]) -> list[str]:
     """A creature's power of a source, or a kind of harm, that the world's ability tree doesn't name (powers.md, 7): it
     plays, under the engine's own word for it; a mark alone gives it nothing."""
-    from app.apps.rpg.rules.powers import contract
-
     sources, kinds = contract.sources(tree), contract.harm_names(tree)
     found: list[str] = []
     for creature in sections.bestiary:
@@ -118,8 +133,6 @@ def power_notes(sections: WorldPlaySections, tree: Mapping[str, Any]) -> list[st
 
 def called_by(creature: Mapping[str, Any]) -> list[str]:
     """The creatures one's powers call to fight beside it (fight-tactics.md, 12)."""
-    from app.apps.rpg.rules.powers import leavings
-
     leaves = [leavings.leaves_of(power) for power in map(_mapping, _rows(creature.get("powers")))]
     return [left.creature for left in leaves if left is not None and left.summons]
 
@@ -133,18 +146,6 @@ def creature_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> 
     shot (fight-tactics.md, 13): its name and its traits count, which stand in its lore. None of its powers leaves a
     barrier: no creature puts one up (Q-961). One it calls to fight beside it is a creature of the world, and calls
     none of its own (12)."""
-    from types import SimpleNamespace
-
-    from app.apps.rpg.rules.budgets import budget
-    from app.apps.rpg.rules.combat import foe_powers
-    from app.apps.rpg.rules.action_points import worst_turn
-    from app.apps.rpg.rules.creature_kinds import levels_of, numbers_at
-    from app.apps.rpg.rules.powers import leavings
-    from app.apps.rpg.rules.ranks import RANK_TABLE, rank_of
-
-    from .fight_checks import keeps_away_without_a_shot, names_moves
-    from .published_world_setup import bestiary_mechanics
-
     named = {row.id for row in sections.bestiary if row.attacks or row.powers or names_moves(row)}
     if not named:
         return []
@@ -244,10 +245,6 @@ def people_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, np
     """What is wrong with the real people's marks (real-people.md, 1 and 3): a way's marks by the rule a package's
     fold also uses (``rules/quest/marks.marks_problem``); a quest's item that is also someone's ware; a fact's or way's
     ``concerns`` naming nothing of the world; and an authored profile that cannot stand."""
-    from app.apps.rpg.rules.conduct import ways as conduct_ways
-    from app.apps.rpg.rules.dialogue.profiles import checked_profile
-    from app.apps.rpg.rules.quest.marks import marks_problem, people_named
-
     found: list[str] = []
     wares = {offer.item_id for provider in sections.providers for offer in provider.sells if offer.item_id}
     concerned = npc_ids | group_ids | location_ids
@@ -316,8 +313,6 @@ def people_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *, np
 def layer_findings(canon: Mapping[str, Any], locations: Iterable[Mapping[str, Any]], *, npc_ids: set[str],
                    location_ids: set[str]) -> list[str]:
     """What is wrong with the places' spots and the quests' layers (deep-quests.md, sections 2 and 5)."""
-    from app.apps.rpg.rules.quest.layer_checks import Known, layer_problems, spot_problems, spots_and_things
-
     rows = [_mapping(row) for row in locations]
     spots, things = spots_and_things(rows)
     known = Known(people=frozenset(npc_ids), places=frozenset(location_ids), spots=spots, things=things)
@@ -352,8 +347,6 @@ def kin_findings(characters: list[Mapping[str, Any]], npc_ids: set[str]) -> list
     person of the world; an id two different ties share; an unknown ``state`` or age band; and the one-partner
     invariant (one ``couple`` or ``wed`` partner each, none ``wed`` while a ``separated`` tie stands). The Forge, the
     editor and a bundle's checks refuse the same breaches."""
-    from app.apps.rpg.foundation.state import kinship as K
-
     found: list[str] = []
     people: dict[str, dict[str, Any]] = {}
     for character in characters:
@@ -396,9 +389,6 @@ def kin_findings(characters: list[Mapping[str, Any]], npc_ids: set[str]) -> list
 def tie_findings(characters: list[Mapping[str, Any]], npc_ids: set[str]) -> list[str]:
     """What is wrong with the people's ``ties`` (social-life.md, section 3): more than eight of a person's; one with
     nobody of the world, with themselves, or named twice; a word for how that isn't one; a warmth outside -3 to 3."""
-    from app.apps.rpg.foundation.state.social_book import WARMTH_MOST
-    from app.apps.rpg.rules.social.ties import AUTHORED_MOST, WORDS
-
     found: list[str] = []
     for character in characters:
         person, rows = _s_id(character), _rows(character.get("ties"))
@@ -419,8 +409,6 @@ def tie_findings(characters: list[Mapping[str, Any]], npc_ids: set[str]) -> list
 def trade_findings(characters: list[Mapping[str, Any]]) -> list[str]:
     """What is wrong with the people's ``trades`` (npc-lives.md, section 4): more than three of a person's, one that
     isn't a trade or is named twice, or a level that isn't one."""
-    from app.apps.rpg.foundation.state.aspirations_book import LEVELS, PERSON_TRADES_MOST, TRADE_LIST
-
     found: list[str] = []
     for character in characters:
         rows = [_mapping(row) for row in _rows(character.get("trades"))]
@@ -435,8 +423,6 @@ def trade_findings(characters: list[Mapping[str, Any]]) -> list[str]:
 def debt_findings(characters: list[Mapping[str, Any]], npc_ids: set[str]) -> list[str]:
     """What is wrong with the people's ``owes`` (life-stories.md, section 5): more than two debts of a person's, one to
     nobody of the world, to themselves or named twice, or one that isn't one to twenty meals."""
-    from app.apps.rpg.rules.undertaking_figures import WRITTEN_DEBTS_MOST, WRITTEN_MEALS_MOST
-
     found: list[str] = []
     for character in characters:
         person, rows = _s_id(character), [_mapping(row) for row in _rows(character.get("owes"))]
@@ -453,8 +439,6 @@ def aspiration_findings(sections: WorldPlaySections, npc_id: str, goal: Any, npc
     """What is wrong with a goal's mark (npc-lives.md, sections 2 and 3): a trade that isn't one, somebody the world
     doesn't have (or themselves), peace with nobody, and a place of their own or better work for whoever trades from a
     place already."""
-    from app.apps.rpg.foundation.state.aspirations_book import TRADE_LIST
-
     of = goal.of
     found = [f"play_section_unknown_person:routines:{of[role]}" for role in ("with", "from")
              if of.get(role) and (of[role] not in npc_ids or of[role] == npc_id)]

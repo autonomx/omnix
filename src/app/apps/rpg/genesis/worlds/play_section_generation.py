@@ -27,6 +27,7 @@ from typing import Any, Mapping
 from pydantic import ValidationError
 
 from .lore_sections import lore_location_rows, lore_rows
+from app.apps.rpg.genesis.worlds.play_section_watch import draft_watch, guards
 from .published_finds import without_hidden
 from .published_pressures import world_pressures
 from .published_world_setup import (derived_behaviour, lore_choices, region_play, session_world_model,
@@ -55,6 +56,8 @@ from .world_play_sections import (
 )
 from app.apps.rpg.foundation.safe_values import clean_text, safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state.sections import Purse
+from app.apps.rpg.rules.broker_world import kit_broker
+from app.apps.rpg.rules.budgets import derived
 from app.apps.rpg.rules.eras import era_of
 from app.apps.rpg.rules.crafts.words import era_words as trade_words
 from app.apps.rpg.rules.word.kit import era_words
@@ -114,8 +117,6 @@ def _economy(canon: Mapping[str, Any], model: Mapping[str, Any]) -> list[Provide
 
 def _with_gear(canon: Mapping[str, Any], providers: list[ProviderEconomy]) -> list[ProviderEconomy]:
     """The world's gear that no one sells, offered by the first seller of goods, priced for its slot at level 1."""
-    from app.apps.rpg.rules.budgets import derived
-
     sold = {offer.item_id for provider in providers for offer in provider.sells}
     gear = [row for row in lore_rows(canon, "items") if isinstance(row.get("equipment"), Mapping)
             and clean_text(row.get("id")) and clean_text(row.get("id")) not in sold]
@@ -269,7 +270,6 @@ def _brokers(canon: Mapping[str, Any], model: Mapping[str, Any], genre: str) -> 
     someone the world's lore places in one of its groups (its membership rows, a group's members or leader, a
     person's own group), at their place, with that membership written beside it. None when the lore grounds no one
     in a group: the checker never assumes one, and launch gives the genre's broker then."""
-    from app.apps.rpg.rules.broker_world import kit_broker
     groups, people, held = group_ids_of(canon), _d(model.get("npcs")), _groups_held(canon, model)
     found = sorted((group, npc) for npc, group in held.items() if group in groups and npc in people
                    and _d(people[npc]).get("dead") is not True)
@@ -291,7 +291,6 @@ def _watch(canon: Mapping[str, Any], model: Mapping[str, Any], revision: Any,
     """Who keeps the peace, for a world whose lore has guards (stealth-and-intrigue.md, 17); none where its roads can't
     be drawn, since a watch keeps a settlement and only the ground says which places are one."""
     from .intrigue_checks import grounded_model
-    from .play_section_watch import draft_watch, guards
 
     held = _groups_held(canon, model)
     grounded = grounded_model(revision, world) if guards(canon, model, held) else None

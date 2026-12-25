@@ -9,15 +9,29 @@ from collections.abc import Sequence
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state.member_path import picks_waiting
 from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
-from app.apps.rpg.rules import routines
+from app.apps.rpg.rules import routines, wayside
 from app.apps.rpg.rules import conduct_marks
+from app.apps.rpg.rules.combat.yielded import yielded
 from app.apps.rpg.rules.contracts import hero_ways, step_address
+from app.apps.rpg.rules.crime import cells
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.family import help as family_help, offered
+from app.apps.rpg.rules.health import treat
+from app.apps.rpg.rules.intrigue.captives import unknown_place
 from app.apps.rpg.rules.intrigue.guise import passes_for
+from app.apps.rpg.rules.party.pairs import ultimatum
+from app.apps.rpg.rules.party.paths import CHOICE, PICK_WORDS, their_pick
+from app.apps.rpg.rules.party.scouting import spotted
+from app.apps.rpg.rules.player import tree as growth_tree
+from app.apps.rpg.rules.player.progression import growth_choices, growth_of
 from app.apps.rpg.rules.quest.marks import way_marks
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.routines import present_now
 from app.apps.rpg.rules.wording import the
 from app.apps.rpg.foundation.state.party_book import active_members
+from app.apps.rpg.session.turn.travel_search import Memo
 
 _LOGGER = logging.getLogger(__name__)
 MAX_SUGGESTIONS = 6
@@ -104,10 +118,6 @@ def _exits(simulation: Mapping[str, Any]) -> list[str]:
 def _wayside(simulation: Mapping[str, Any]) -> list[Suggestion]:
     """The encounter under way on the road (encounters.md): others' fight to join or stand aside from, a situation
     to try or leave, or travellers to leave to their road."""
-    from app.apps.rpg.rules import wayside
-
-    from app.apps.rpg.rules.party.scouting import spotted
-
     seen = spotted(simulation)
     if seen:  # what a scout spotted ahead (party.md, 3): meet it, go around it, or wait for it to move on
         what = _s(seen.get("what")) or "it"
@@ -121,7 +131,6 @@ def _wayside(simulation: Mapping[str, Any]) -> list[Suggestion]:
     shape = _s(encounter.get("shape"))
     offered: list[Suggestion] = []
     if shape == "holdup" and encounter.get("joined") is None:  # a band stopping the hero's line (travel-modes.md, 10)
-        from app.apps.rpg.rules.economy.trade import coins
 
         first = next((_s(npc) for npc in _l(encounter.get("strangers")) if _s(npc) in here), "")
         offered.append(card(f"Pay the toll ({coins(int(encounter.get('toll') or 0), simulation)})", "I pay the toll.",
@@ -155,8 +164,6 @@ _CARE = {"dress": ("Dress {} wound", "I dress {} wound"), "set": ("Set {} broken
 
 def _helped(simulation: Mapping[str, Any], people: Sequence[tuple[str, str]]) -> list[Suggestion]:
     """What somebody close to a hero in need gives them for nothing (improvements-after-vesper-9.md, 3): food, or a bed."""
-    from app.apps.rpg.rules.family import help as family_help, offered
-
     rows: list[Suggestion] = []
     if fed := next(((npc_id, name) for npc_id, name in people if offered.meal_now(simulation, npc_id)), None):
         rows.append(card(f"Eat with {fed[1]}", f"I ask {fed[1]} for something to eat.", "party", fed[0], kin="meal", group="more"))
@@ -172,9 +179,6 @@ def _care(simulation: Mapping[str, Any], people: Sequence[tuple[str, str]]) -> l
     """What would do the hero or a companion here some good (disease-and-medicine.md, 5 and 6): asked of a healer
     here at their price, else done with what is carried. A healer's remedy names both prices, what a dose costs and
     what the look costs when none is given, so the card tells nothing of what they will find."""
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.health import treat
-
     healer, called = next(((npc_id, name) for npc_id, name in people if not treat.may_ask(simulation, npc_id)), ("", ""))
     here = set(treat.here(simulation))
     party = [(npc_id, _s(row.get("name")) or npc_id) for row in active_members(simulation)
@@ -200,9 +204,6 @@ def _care(simulation: Mapping[str, Any], people: Sequence[tuple[str, str]]) -> l
 def _growth(document: Mapping[str, Any]) -> list[Suggestion]:
     """Points waiting (ability-trees.md): a skill whose practice is full, else an ability the hero's points buy now,
     in the words the growth rule reads (the playtest: level 2 was reached and nothing said a choice waited)."""
-    from app.apps.rpg.rules.player import tree as growth_tree
-    from app.apps.rpg.rules.player.progression import growth_choices, growth_of
-
     choices = growth_choices(document)
     if not choices:
         return _member_growth(document)
@@ -230,8 +231,6 @@ def _growth(document: Mapping[str, Any]) -> list[Suggestion]:
 
 def _ultimatum(simulation: Mapping[str, Any]) -> list[Suggestion]:
     """The open "Her or me" (party.md, 8): keep one, keep the other, or refuse to choose."""
-    from app.apps.rpg.rules.party.pairs import ultimatum
-
     open_ = ultimatum(simulation)
     names = {_s(row.get("npc_id")): _s(row.get("name")) or _s(row.get("npc_id")) for row in active_members(simulation)}
     maker, rival = _s(open_.get("npc_id")), _s(open_.get("rival_id"))
@@ -245,9 +244,6 @@ def _ultimatum(simulation: Mapping[str, Any]) -> list[Suggestion]:
 def _member_growth(document: Mapping[str, Any]) -> list[Suggestion]:
     """A member's waiting pick (party.md, 5): the first such member's own choice by their leanings, and letting them
     choose from now on."""
-    from app.apps.rpg.rules.party.paths import CHOICE, PICK_WORDS, their_pick
-    from app.apps.rpg.foundation.state.member_path import picks_waiting
-
     simulation = _d(_sections.simulation_state_of(document))
     row = next((row for row in active_members(simulation) if picks_waiting(row)), None)
     if row is None:
@@ -283,8 +279,6 @@ class _QuestCards:
 
     def where(self, npc_id: str) -> str:
         """Where someone is now (none for one the hero cannot go to find, or doesn't know where to)."""
-        from app.apps.rpg.rules.intrigue.captives import unknown_place
-
         if npc_id in unknown_place(self.simulation):
             return ""
         if self._where is None:
@@ -386,9 +380,6 @@ def _quest_steps(simulation: Mapping[str, Any], people: list[tuple[str, str]]) -
 def _yielded(simulation: Mapping[str, Any]) -> list[Suggestion]:
     """*Let them go*, for each who yielded in the fight just won and is here (conduct-and-character.md, 3). Of people
     with the same name, one at a time: the next card comes once this one is settled."""
-    from app.apps.rpg.rules.combat.yielded import yielded
-    from app.apps.rpg.rules.routines import present_now
-
     waiting = yielded(simulation)
     present = present_now(simulation)[1] if waiting else []
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
@@ -423,7 +414,6 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
         from app.apps.rpg.session.turn.fight_cards import fight_cards
 
         return [*fight_cards(document, written), *standing_cards(True)]
-    from app.apps.rpg.rules.crime import cells
 
     if cells.held(simulation):  # in the cells, or before the court: nothing else is open (stealth-and-intrigue.md, 18)
         from app.apps.rpg.session.turn.stealth_cards import law_cards
@@ -486,7 +476,6 @@ def suggestions(document: Mapping[str, Any], *, replies: tuple[str, ...] = (), r
     places = _place_ids(simulation)
     roads = []
     from app.apps.rpg.session.turn.travel import travel_choices
-    from app.apps.rpg.session.turn.travel_search import Memo
 
     from app.apps.rpg.session.turn import bed
 

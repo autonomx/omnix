@@ -52,9 +52,12 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.foundation.state.changes import AuthorityChanged, StateChange, WarMoved
+from app.apps.rpg.foundation.state.changes import AuthorityChanged, DiplomacyMoved, StateChange, WarMoved
+from app.apps.rpg.rules.ecology import hero_level
+from app.apps.rpg.rules.economy.markets import economy_of
+from app.apps.rpg.rules.places import standing
 from app.apps.rpg.rules.politics import authority as A
-from app.apps.rpg.rules import political_kits as K
+from app.apps.rpg.rules import economy_figures as F, political_kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import posts
 from app.apps.rpg.foundation.state import politics_book as S
@@ -66,6 +69,9 @@ from app.apps.rpg.foundation.state.politics_book import watch_rows
 from app.apps.rpg.foundation.state.authorities import (
     LAW, OCCUPIER, RESISTANCE, occupier_of, sovereign_of, sovereignty_set,
 )
+from app.apps.rpg.rules.politics.effective import effective_laws
+from app.apps.rpg.rules.politics.relations import ALLY, WAR, key, state_of
+from app.apps.rpg.rules.pricing import median_meal
 
 RAISE_DAYS, BAND, MORALE, SUPPLY = 3, 10, 60, 10
 LEVY_DAYS = 14  # how long a treasury must keep the bands it raises, and how long a levy stands without a war
@@ -81,8 +87,6 @@ HERO = "hero"
 
 
 def _model(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.economy.markets import economy_of
-
     return economy_of(_world(simulation))
 
 
@@ -109,8 +113,6 @@ def enemies(simulation: Mapping[str, Any], a: str, b: str) -> bool:
 
 
 def _friendly(simulation: Mapping[str, Any], polity_id: str, place: str) -> bool:
-    from app.apps.rpg.rules.politics.relations import ALLY, state_of
-
     holder = occupier_of(simulation, place) or sovereign_of(simulation, place)
     return holder == polity_id or (bool(holder) and state_of(simulation, polity_id, holder) == ALLY)
 
@@ -177,8 +179,6 @@ def blockaded(simulation: Mapping[str, Any]) -> set[str]:
 
 def _band_upkeep(simulation: Mapping[str, Any]) -> int:
     """A band's day: a meal a soldier, in copper."""
-    from app.apps.rpg.rules.pricing import median_meal
-
     return BAND * max(1, median_meal(_world(simulation)))
 
 
@@ -233,8 +233,6 @@ def raised(simulation: Mapping[str, Any], polity_id: str, day: int, war_id: str 
 
 def declared(simulation: Mapping[str, Any], polity_id: str, target: str, issue: str, day: int) -> list[StateChange]:
     """A war declared on ``target``: the war, the relation, and both sides' levies."""
-    from app.apps.rpg.rules.politics.relations import WAR, key
-
     world = _world(simulation)
     mine = {region_holding(world, sid) for sid in G.ground_settlements(simulation, polity_id)}
     theirs = G.ground_settlements(simulation, target)
@@ -262,8 +260,6 @@ def declared(simulation: Mapping[str, Any], polity_id: str, target: str, issue: 
 
 def _level(simulation: Mapping[str, Any], commander: str) -> int:
     if commander == HERO:
-        from app.apps.rpg.rules.ecology import hero_level
-
         return hero_level(simulation)
     return _int(_d(_d(_world(simulation).get("npcs")).get(commander)).get("level"))
 
@@ -297,9 +293,6 @@ def _walled(simulation: Mapping[str, Any], place: str, day: int) -> int:
     """How much a place's walls add to whoever holds it, in thousandths (building-and-places.md, 10.1 and 11): 1500 for
     a town, 1650 for any place that raised a wall of its own, 1000 for a village and for whatever has its walls broken
     (its wall's place shut or ruined; with no such place, 30 days after it was stormed)."""
-    from app.apps.rpg.rules import economy_figures as F
-    from app.apps.rpg.rules.places import standing
-
     raised = [work for work in standing.all_here(simulation, place, day) if work.kind == standing.WALL]
     town = _s(_d(_d(_model(simulation).get("settlements")).get(place)).get("size")) in F.TOWNS
     if any(not work.in_use for work in raised) or (
@@ -317,8 +310,6 @@ def _stormed_lately(simulation: Mapping[str, Any], place: str, day: int) -> bool
 def _watch_walls(simulation: Mapping[str, Any], place: str, day: int) -> int:
     """What a storming reckons a place's own watch behind: a town's walls as they are, anywhere else never less than
     a town's, as before there were palisades."""
-    from app.apps.rpg.rules import economy_figures as F
-
     level = _walled(simulation, place, day)
     town = _s(_d(_d(_model(simulation).get("settlements")).get(place)).get("size")) in F.TOWNS
     return level if town else max(WALL_K, level)
@@ -527,8 +518,6 @@ def _occupy(run: _Day, place: str, by: str, force_id: str, how: str) -> None:
 
 
 def _watch_bands(simulation: Mapping[str, Any], place: str) -> int:
-    from app.apps.rpg.rules.politics.effective import effective_laws
-
     guards = _int(_d(effective_laws(simulation, _model(simulation)).settlements.get(place)).get("guards"))
     return guards // BAND + 1
 
@@ -706,8 +695,6 @@ def score(war: Mapping[str, Any], side: str) -> int:
 
 
 def _peace(run: _Day) -> list[StateChange]:
-    from app.apps.rpg.foundation.state.changes import DiplomacyMoved
-
     out: list[StateChange] = []
     offers = S.part(run.simulation, S.OFFERS)
     for war_id, war in sorted(run.wars.items()):
@@ -735,8 +722,6 @@ def ended(simulation: Mapping[str, Any], war_id: str, day: int, *, ceded: str = 
           run: _Day | None = None) -> list[StateChange]:
     """A war ended: every occupation of it ended (a ceded place's sovereignty to ``to``), its forces home and
     disbanded, its captives released, the relation back to peace."""
-    from app.apps.rpg.rules.politics.relations import key
-
     inside = run is not None  # within the day's run, whose own change carries the patch and authority
     run = run or _Day(simulation, day)
     war = dict(run.wars.get(war_id) or {})

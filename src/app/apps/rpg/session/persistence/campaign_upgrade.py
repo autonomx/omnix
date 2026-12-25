@@ -21,6 +21,11 @@ from copy import deepcopy
 from typing import Any
 
 from app.persistence.unit_of_work import unit_of_work
+from app.apps.rpg.session.campaign_state import (
+    CURRENT_SCHEMA_VERSION, NewerCampaignDocumentError, creation_artifacts, merge_inventories,
+    split_creation_artifacts, upcast_campaign_document,
+)
+from app.apps.rpg.session.persistence.session_records import _context
 
 logger = logging.getLogger(__name__)
 
@@ -40,16 +45,8 @@ def upgrade_campaign_document(campaign_id: str, *, database: Any | None = None) 
 
     A document newer than this code raises ``NewerCampaignDocumentError`` (RQ-1.7).
     """
-    from app.apps.rpg.session.campaign_state import (
-        CURRENT_SCHEMA_VERSION,
-        NewerCampaignDocumentError,
-        creation_artifacts,
-        merge_inventories,
-        schema_version,
-        split_creation_artifacts,
-        upcast_campaign_document,
-    )
-    from app.apps.rpg.session.persistence.session_records import _context, _database
+    from app.apps.rpg.session.campaign_state import schema_version
+    from app.apps.rpg.session.persistence.session_records import _database
 
     database = database or _database()
     context = _context(database)

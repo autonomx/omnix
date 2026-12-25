@@ -15,7 +15,10 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.arc_book import force_name
 from app.apps.rpg.foundation.state.changes import ArcJobWanted, ArcStarted, QuestOffered, StateChange
+from app.apps.rpg.rules.finds import quests_waiting
+from app.apps.rpg.rules.routines import START_MINUTE, hero_location
 
 MAIN_STORY_KEY = "main_story"  # world metadata: the author's main story (reserved: only its routes write it)
 PREMISE_MOST = 1000
@@ -98,7 +101,7 @@ def clean_premise(value: Any) -> str:
 def begin_main_story(simulation: Mapping[str, Any], *, main_story: Mapping[str, Any] | None, premise: str,
                      withheld: Sequence[str] = (), revision: int = 0) -> list[StateChange]:
     """The changes that begin a new campaign's main thread, or none (no arc, no premise)."""
-    from app.apps.rpg.rules.routines import START_MINUTE, clock
+    from app.apps.rpg.rules.routines import clock
 
     # A new campaign's clock is set by its first world tick; until then it stands at the start (9:00 on day one).
     now = clock(simulation) if _d(simulation.get("environment")).get("absolute_minutes") is not None else START_MINUTE
@@ -112,7 +115,6 @@ def begin_main_story(simulation: Mapping[str, Any], *, main_story: Mapping[str, 
     if not main_story:
         return []
     force = dict(_d(main_story.get("force")))
-    from app.apps.rpg.foundation.state.arc_book import force_name
 
     force["name"] = force_name(simulation, _s(force.get("id"))) or _s(force.get("name"))
     throughline = {key: main_story[key] for key in ("title", "premise", "question", "tone") if main_story.get(key)}
@@ -129,8 +131,6 @@ def withheld_offers(simulation: Mapping[str, Any]) -> tuple[list[StateChange], l
     """A seed held back with no giver (Q-118), offered once: from the turn after the main thread's act 1 ended (or
     the thread itself did, as when the player lets it go), the first turn the hero is at one of its places."""
     from app.apps.rpg.foundation.state.arc_book import threads
-    from app.apps.rpg.rules.finds import quests_waiting
-    from app.apps.rpg.rules.routines import hero_location
 
     here = hero_location(simulation)
     world = _d(_sections.world_model_of(simulation))

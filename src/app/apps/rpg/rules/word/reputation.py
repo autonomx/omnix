@@ -13,12 +13,16 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.rules.belief.world import judging_on
+from app.apps.rpg.rules.homes import moved_to
 from app.apps.rpg.rules.intrigue import fame as F
 from app.apps.rpg.rules.intrigue.seen_as import Seen
 from app.apps.rpg.foundation.state import word_book as S
+from app.apps.rpg.rules.routines import hero_location
 from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.word.records import TRAITS, day_of
 
 SHARE = {"here": 1.0, "near": 0.75, "far": 0.5, "distant": 0.25}
 FADE_DAYS, FADE_FLOOR = 90, 0.1  # a word's share halves every 90 days; under a tenth it counts no more (Q-415)
@@ -98,7 +102,6 @@ def reputation(simulation: Mapping[str, Any], settlement: str, day: int, whose: 
     first = sum(_counted(simulation, row, settlement, day, known=False, whose=whose)[0] for row in hero_words)
     known = _level(min(100.0, first)) in {"known", "famous"}
     fame, traits, told_words = 0.0, {}, []
-    from app.apps.rpg.rules.belief.world import judging_on
 
     profane_counts = judging_on(simulation)  # Light leaves the trait out; word still records it (belief, Q-550)
     for row in sorted(hero_words, key=lambda item: _s(item.get("id"))):
@@ -107,7 +110,6 @@ def reputation(simulation: Mapping[str, Any], settlement: str, day: int, whose: 
             continue
         fame += share
         told_words.append({"word_id": _s(row.get("id")), "fame": share, "band": told["band"]})
-        from app.apps.rpg.rules.word.records import TRAITS
 
         for trait in TRAITS.get(_s(row.get("act")), ()):
             if trait == PROFANE and not profane_counts:
@@ -128,8 +130,6 @@ def level(simulation: Mapping[str, Any], settlement: str, day: int) -> str:
 def person_settlement(simulation: Mapping[str, Any], npc_id: str) -> str:
     """Where a person shares word (section 6): the settlement they moved to (``rules/homes.py``), else the one they
     are in, else their home's, else the nearest."""
-    from app.apps.rpg.rules.homes import moved_to
-
     if moved_to(simulation, npc_id):
         return moved_to(simulation, npc_id)
     world = T.world_of(simulation)
@@ -160,8 +160,6 @@ def willingness_term(simulation: Mapping[str, Any], npc_id: str, day: int | None
     """The willingness term (Q-416): the hero's reputation where the person is, judged by their own leanings, from
     -2 to +2 (``heard_of`` at most +-1). Nothing is stored: as word arrives, fades or is exposed, it moves. Somebody who
     takes the hero for another goes by that other's."""
-    from app.apps.rpg.rules.word.records import day_of
-
     if not S.words(simulation):
         return 0
     day = day_of(simulation) if day is None else day
@@ -176,7 +174,6 @@ def recognizes(simulation: Mapping[str, Any], npc_id: str, day: int | None = Non
     """Whether a person knows the hero on sight (Q-416): they have heard the hero's name, or the hero is ``known`` or
     ``famous`` where they are. The names list is never written."""
     from app.apps.rpg.rules.dialogue.names import knows_hero_name
-    from app.apps.rpg.rules.word.records import day_of
 
     if knows_hero_name(simulation, npc_id):
         return True
@@ -207,9 +204,6 @@ def heard_here(simulation: Mapping[str, Any], npc_id: str = "", *, whose: Seen |
     """What a place has heard of the hero, for a writer (Q-416): where ``npc_id`` is (else where the hero is), the fame
     level, the traits and up to two words in its telling, marked as hearsay; {} where they are unknown. ``whose``: of
     the guise the one in front of the hero takes them for, the hero themself being somebody else to them."""
-    from app.apps.rpg.rules.routines import hero_location
-    from app.apps.rpg.rules.word.records import day_of
-
     if not S.words(simulation):
         return {}
     world = T.world_of(simulation)
@@ -228,9 +222,6 @@ def heard_here(simulation: Mapping[str, Any], npc_id: str = "", *, whose: Seen |
 def talk_of_you(simulation: Mapping[str, Any]) -> list[str]:
     """What the hero's own ears tell them of their name where they are: how known they are, for what, and up to two of
     the words told of them; [] where no one has heard of them."""
-    from app.apps.rpg.rules.routines import hero_location
-    from app.apps.rpg.rules.word.records import day_of
-
     read = heard_here(simulation)
     if not read:
         return []

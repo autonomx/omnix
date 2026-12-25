@@ -10,9 +10,12 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, crafts_book as C
+from app.apps.rpg.foundation.state.changes import TradeLeft, TradesTold
 from app.apps.rpg.rules.crafts import apart, improving, making, materials as M, patterns, recipes, teachers, trades as T
 from app.apps.rpg.rules.crafts.asking import Questions
+from app.apps.rpg.rules.economy.crafting import definition_aimed_at
 from app.apps.rpg.rules.economy.livelihood import Outcome
+from app.apps.rpg.rules.economy.trade import coins
 
 MAKE, TAKE_APART, LESSON, PATTERN, STUDY, LEAVE = "make", "take_apart", "lesson", "pattern", "study", "leave"
 IMPROVE = "improve"
@@ -63,8 +66,6 @@ def study(simulation: Mapping[str, Any], item_id: str) -> Outcome:
 
 
 def leave(simulation: Mapping[str, Any], trade: str, agreed: Iterable[str]) -> Outcome:
-    from app.apps.rpg.foundation.state.changes import TradeLeft
-
     held = T.held(simulation)
     if not trade and len(held) == 1:
         trade = next(iter(held))
@@ -86,8 +87,6 @@ def leave(simulation: Mapping[str, Any], trade: str, agreed: Iterable[str]) -> O
 
 def told_first(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     """The one line a campaign from before the trades is told, once (10.1)."""
-    from app.apps.rpg.foundation.state.changes import TradesTold
-
     if T.part(simulation).get(C.UNTOLD) is not True:
         return [], []
     return [TradesTold()], ["What you make now belongs to a trade that you learn by doing it: common things anybody can "
@@ -100,8 +99,6 @@ def act(simulation: Mapping[str, Any], what: str, *, target_id: str = "", second
         things: tuple[str, ...] = ()) -> Outcome:
     """One act of a trade. ``target_id``: the thing, or for a lesson who gives it; ``second_id``: who teaches a
     pattern (whoever here does, when nobody is named); ``things``: what is put into a piece by name."""
-    from app.apps.rpg.rules.economy.crafting import definition_aimed_at
-
     if what == TAKE_APART:
         return apart.take_apart(simulation, target_id, turn_key=turn_key, now=now, agreed=agreed)
     if what == IMPROVE:
@@ -131,8 +128,6 @@ def _lesson(simulation: Mapping[str, Any], npc_id: str, trade: str) -> Outcome:
 
 def _whom(simulation: Mapping[str, Any], definition_id: str, willing: list[str]) -> Outcome:
     """Which of those here who teach a pattern the hero learns it from: what each asks, and a card for each (10)."""
-    from app.apps.rpg.rules.economy.trade import coins
-
     thing, offers, cards = "", [], []
     for npc_id in willing:
         row = next(one for one in patterns.teaches(simulation, npc_id) if one["definition_id"] == definition_id)

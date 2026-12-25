@@ -30,15 +30,18 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.rules import held_abilities
-from app.apps.rpg.rules.combat import distance, quickened
+from app.apps.rpg.rules import held_abilities, settings
+from app.apps.rpg.rules.combat import distance, quickened, shots, summoning
 from app.apps.rpg.rules import action_points as points
+from app.apps.rpg.rules.combat.fighters import companions
+from app.apps.rpg.rules.crime.steal import act_id_for
+from app.apps.rpg.rules.health.treat import eased_by
 from app.apps.rpg.rules.outcome import SeenOutcome
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.rules.powers import contract, finding, leavings, opening, paying, things
 from app.apps.rpg.rules.powers.trail import Use
-from app.apps.rpg.rules.routines import clock
+from app.apps.rpg.rules.routines import clock, hero_location
 from app.apps.rpg.rules.survival import boost_gained
 
 
@@ -211,9 +214,6 @@ def _no_shot(simulation: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
     """Why an ability that strikes has nothing to strike with (ammunition.md, 4): one that shoots on its own account
     needs a weapon that shoots in hand, and any shot needs what that weapon takes. Nothing is needed for one paid from
     the power pool, nor where the campaign doesn't count."""
-    from app.apps.rpg.rules.combat import shots
-    from app.apps.rpg.rules import settings
-
     effect = in_fight(ability)
     if not effect.strikes or effect.powered or effect.reach == "melee" or not settings.ammunition_counted(simulation):
         return ""
@@ -380,7 +380,6 @@ def gives_nothing(document: Mapping[str, Any], ability: Mapping[str, Any]) -> st
     fighting = combat.get("active") is True
     leaves = leavings.leaves_of(ability) if contract.only_leaves(ability) else None
     if leaves is not None and leaves.summons:  # it needs a fight, and no squares; whether there is room is the turn's to ask
-        from app.apps.rpg.rules.combat import summoning
 
         return (summoning.why_not(_d(_sections.simulation_state_of(document)), combat, "player", leaves, _s(ability.get("name")))
                 if fighting else f"There is no fight to use {_s(ability.get('name'))} in.")
@@ -414,8 +413,6 @@ def as_used(simulation: Mapping[str, Any], user_id: str, power: contract.Power |
     stand."""
     if power is None:
         return ()
-    from app.apps.rpg.rules.crime.steal import act_id_for
-    from app.apps.rpg.rules.routines import hero_location
 
     return (Use(user_id, power, opened or hero_location(simulation), on_owner=found or bool(opened),
                 act_id=act_id_for(turn_key, 0) if opened else ""),)
@@ -426,8 +423,6 @@ def _refused(line: str) -> Outcome:
 
 
 def _companion(simulation: Mapping[str, Any], target: str) -> dict[str, Any]:
-    from app.apps.rpg.rules.combat.fighters import companions
-
     return next((_d(row) for row in companions(simulation) if target and _s(_d(row).get("npc_id")) == target), {})
 
 
@@ -498,8 +493,6 @@ def _cleared(document: Mapping[str, Any], ability: Mapping[str, Any],
     """What the wounds and illnesses it takes off come to for the hero (disease-and-medicine.md, 8): the changes and
     lines, or why it is refused when ending things is all it does and there is nothing for it to act on. One used on a
     ``companion`` eases nobody: only the hero's own are eased by an ability."""
-    from app.apps.rpg.rules.health.treat import eased_by
-
     ops = [_d(op) for op in _l(ability.get("effect_ops"))]
     named = list(dict.fromkeys(filter(None, map(growth_tree.clears, ops))))
     changes: list[StateChange] = []

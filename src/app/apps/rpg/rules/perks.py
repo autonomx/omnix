@@ -13,6 +13,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.interactions import gear
+from app.apps.rpg.rules.interactions.equipment_runtime import worn_pieces
 
 CHECK, HAND_BLOW, BLOW, HELD = "check", "hand_blow", "blow", "held"  # what a perk's skill must cover for it to act
 
@@ -153,8 +154,6 @@ def covers(skill_words: Iterable[Any], weapon: Mapping[str, Any] | None) -> bool
 
 def in_hand(simulation: Mapping[str, Any]) -> dict[str, Any] | None:
     """The weapon in the hero's main hand, as ``covers`` reads it: its name and its kind; None for empty hands."""
-    from app.apps.rpg.rules.interactions.equipment_runtime import worn_pieces
-
     return next((piece for piece in worn_pieces(simulation) if piece["slot"] == "main_hand"), None)
 
 

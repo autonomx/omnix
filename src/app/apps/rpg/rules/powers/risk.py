@@ -14,6 +14,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.fight_core import combat_seed, deterministic_roll, hurt, participant
 from app.apps.rpg.rules.powers import contract, world
+from app.apps.rpg.rules.settings import power_dangers
 
 ANSWERS = {contract.BACKLASH: "A 1 on its die turns part of it on you.",
            contract.TRAIL: "Whoever owns the place can follow it back to you."}
@@ -21,8 +22,6 @@ ANSWERS = {contract.BACKLASH: "A 1 on its die turns part of it on you.",
 
 def of(simulation: Mapping[str, Any], power: contract.Power) -> str:
     """What one power risks now: its own answer, else its source's; nothing where the campaign has no dangers of power."""
-    from app.apps.rpg.rules.settings import power_dangers
-
     if power.plain or not power_dangers(simulation):
         return contract.NO_RISK
     answer = power.risk or _s(world.source(simulation, power.source).get("risk"))

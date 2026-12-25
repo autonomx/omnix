@@ -21,9 +21,20 @@ from typing import Any
 from app.apps.rpg.foundation.model_records import attach_outcome, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, pronouns
+from app.apps.rpg.foundation.state.arc_book import revealed, thread
 from app.apps.rpg.foundation.state.proposals import Proposal
 from app.apps.rpg.narration.game_master.chronicle_digest import RULE as CHRONICLE_RULE, with_chronicle
+from app.apps.rpg.narration.game_master.direction_call import _palette, _state
 from app.apps.rpg.narration.world_data import ECONOMY_RULE, RULE as WORLD_DATA_RULE, world_prompt
+from app.apps.rpg.rules.arc.growth import weave_for
+from app.apps.rpg.rules.aspirations.view import wants_hidden
+from app.apps.rpg.rules.budgets import budget
+from app.apps.rpg.rules.consequences import world_facts
+from app.apps.rpg.rules.contracts import secrets_held
+from app.apps.rpg.rules.economy.story import facts
+from app.apps.rpg.rules.quest.story import leads, public_row, story_quests
+from app.apps.rpg.rules.quest.writing import layered_lead
+from app.apps.rpg.rules.secrets import for_the_model
 from app.prompts import prompt_template
 
 logger = logging.getLogger(__name__)
@@ -186,16 +197,12 @@ def _parse(raw: str) -> dict[str, Any]:
 
 
 def _secrets(simulation: Mapping[str, Any]) -> list[str]:
-    from app.apps.rpg.rules.contracts import secrets_held
-
     return list(secrets_held(_d(_sections.world_model_of(simulation)).get("npcs")))
 
 
 def _lead_view(simulation: Mapping[str, Any], lead: Mapping[str, Any]) -> dict[str, Any]:
     """What the lead is about, as a model may read it: whom, and the goal or the knowledge it names (never a
     secret, and never knowledge its keeper would never share)."""
-    from app.apps.rpg.rules.secrets import for_the_model
-
     world = _d(_sections.world_model_of(simulation))
     npc_id, topic = _s(lead.get("npc_id")), _s(lead.get("topic"))
     person = _d(_d(world.get("npcs")).get(npc_id))
@@ -232,7 +239,7 @@ def _member_view(simulation: Mapping[str, Any], npc_id: str, person: Mapping[str
     world = _d(_sections.world_model_of(simulation))
     profile = profile_of(simulation, npc_id)
     people = _d(world.get("npcs"))
-    from app.apps.rpg.rules.aspirations.view import goals_told, wants_hidden
+    from app.apps.rpg.rules.aspirations.view import goals_told
 
     goals = [_s(goal.get("summary")) for goal in goals_told(simulation, npc_id) if _s(goal.get("summary"))]
     from app.apps.rpg.rules.occupation import role_of
@@ -246,10 +253,7 @@ def _member_view(simulation: Mapping[str, Any], npc_id: str, person: Mapping[str
 
 
 def _context(document: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.narration.game_master.direction_call import _palette, _state
-    from app.apps.rpg.rules.budgets import budget
     from app.apps.rpg.rules.direction import protected
-    from app.apps.rpg.rules.economy.story import facts
 
     simulation = _d(_sections.simulation_state_of(document))
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
@@ -282,7 +286,6 @@ def _weaving(simulation: Mapping[str, Any], thread_id: str) -> dict[str, Any]:
     if not thread_id:
         return {}
     from app.apps.rpg.narration.game_master.arc_call import public_record
-    from app.apps.rpg.foundation.state.arc_book import revealed, thread
 
     row = thread(simulation, thread_id) or {}
     throughline = _d(row.get("throughline"))
@@ -301,14 +304,11 @@ def write_story(session_id: str, document: Mapping[str, Any], lead_id: str) -> d
     """Ask for a lead's story and store it as a ``gm_story`` proposal; a failure is stored as one too, marked
     ``failed``, so the lead is used up (section 1). A lead no longer pending (an undone turn) asks nothing."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
-    from app.apps.rpg.rules.quest.story import leads
 
     simulation = _d(_sections.simulation_state_of(document))
     lead = leads(simulation).get(lead_id)
     if lead is None or lead.get("status") != "pending":
         return {"proposed": 0, "dropped": [], "reason": "no pending lead"}
-    from app.apps.rpg.rules.arc.growth import weave_for
-    from app.apps.rpg.rules.quest.writing import layered_lead
 
     proposal_id = f"story:{session_id}:{lead_id}"
     gateway = build_app_llm_gateway()
@@ -345,9 +345,6 @@ def write_chapter(session_id: str, document: Mapping[str, Any], quest_id: str, c
     """Ask for a story's next chapter and store it as a ``gm_chapter`` proposal; one attempt, and nothing stored
     when it fails (the story then ends by time alone, section 5)."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
-    from app.apps.rpg.rules.consequences import world_facts
-    from app.apps.rpg.rules.quest.story import public_row, story_quests
-    from app.apps.rpg.rules.secrets import for_the_model
 
     simulation = _d(_sections.simulation_state_of(document))
     quest = next((row for row in story_quests(simulation) if _s(row.get("quest_id")) == quest_id), None)

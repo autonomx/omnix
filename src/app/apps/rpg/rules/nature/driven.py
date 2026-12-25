@@ -12,9 +12,14 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.d20 import deterministic_roll
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.rules.creature_kinds import kind_of
+from app.apps.rpg.rules.ecology import definitions, is_unique, master_region, site_kind_of, terrain_of
 from app.apps.rpg.rules.nature import land, ranges
 from app.apps.rpg.rules.nature.course import DAY, events_of
+from app.apps.rpg.rules.nature.known import known_of
 from app.apps.rpg.rules.nature.land import FLOOD
+from app.apps.rpg.rules.routines import is_wild
+from app.apps.rpg.rules.weather import now
 
 RETURN_DAYS = 20  # after an event has ended, before its creatures are back
 REFUGES_MOST = 2
@@ -27,8 +32,6 @@ STAYS = frozenset({"undead", "construct", "spirit"})  # no flood or fire drives 
 def _by_its_land(simulation: Mapping[str, Any], grounds: ranges.Grounds, place: str) -> bool:
     """Whether a place is of these grounds for the land it is, not for the kind of site it is: a den, a crypt and what
     else is a site's own are never taken."""
-    from app.apps.rpg.rules.ecology import site_kind_of
-
     kind = site_kind_of(simulation, place)
     if kind and (kind in grounds.kinds or (kind == "ruin" and "ruin" in grounds.terrains)):
         return False
@@ -38,9 +41,6 @@ def _by_its_land(simulation: Mapping[str, Any], grounds: ranges.Grounds, place: 
 def moved_by(simulation: Mapping[str, Any], definition: Mapping[str, Any], kind: str) -> bool:
     """Whether a kind of event drives a creature out: not one of a kind, nor a region's master, nor what neither
     drowns nor burns, nor in a flood what lives in the water."""
-    from app.apps.rpg.rules.creature_kinds import kind_of
-    from app.apps.rpg.rules.ecology import is_unique, master_region
-
     if is_unique(definition) or master_region(simulation, _s(definition.get("definition_id"))):
         return False
     if kind_of(definition) in STAYS and not ranges.entries(simulation, definition):
@@ -59,8 +59,6 @@ def roads_away(simulation: Mapping[str, Any], place: str) -> dict[str, int]:
 
 
 def _refuge(simulation: Mapping[str, Any], place: str) -> bool:
-    from app.apps.rpg.rules.routines import is_wild
-
     return land.open_country(simulation, place) and is_wild(simulation, place)
 
 
@@ -68,8 +66,6 @@ def refuges(simulation: Mapping[str, Any], event: Mapping[str, Any], seed: str) 
     """Where each creature that would have to leave the event's places goes: the nearest wild ground its whole course
     never takes, first that of the creature's own land. A creature is asked for by all its grounds, since a quest may
     want it at its ordinary ones, and its season may turn meanwhile."""
-    from app.apps.rpg.rules.ecology import definitions, terrain_of
-
     taken = {_s(row["place_id"]) for row in _l(event.get("taken"))}
     found = []
     moving = {creature: row for creature, row in sorted(definitions(simulation).items())
@@ -95,8 +91,6 @@ def _emptied(event: Mapping[str, Any], minute: int, known: bool) -> frozenset[st
         return frozenset()
     places = {_s(_d(row).get("place_id")) for row in _l(event.get("taken")) if int(_d(row).get("from") or 0) <= minute}
     if known:
-        from app.apps.rpg.rules.nature.known import known_of
-
         places &= {place for place, row in known_of(event)["places"].items() if _s(_d(row).get("stage")) != "sign"}
     return frozenset(places)
 
@@ -105,7 +99,6 @@ def _events(simulation: Mapping[str, Any], known: bool) -> Iterator[tuple[Mappin
     events = events_of(simulation)
     if not events:
         return
-    from app.apps.rpg.rules.weather import now
 
     minute = now(simulation)
     for event in events:

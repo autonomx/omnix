@@ -8,7 +8,13 @@ from dataclasses import dataclass, replace
 from typing import Any, Mapping, Sequence
 
 from app.caching.bounded_cache import bounded_lru_cache
+from app.apps.rpg.foundation.model_calls import record_model_failure
 from app.apps.rpg.foundation.model_records import attach_outcome, model_call
+from app.apps.rpg.narration.narration_drafts import no_draft
+from app.apps.rpg.rules.dialogue.names import names_the_hero
+from app.apps.rpg.rules.economy.story import wrong_claims
+from app.apps.rpg.rules.family.safety import harm_claimed
+from app.apps.rpg.rules.health.claims import claimed as health_claimed
 from app.apps.rpg.rules.interactions import gear as _gear
 
 from .authority import BeatKind
@@ -22,6 +28,10 @@ from .contracts import (
 )
 from .planner import NarrativePlan
 from .writer import DeterministicNarrativeWriter, NarrativeWriter, WriterResult, writer_payload
+from app.apps.rpg.rules.leisure_claims import claimed as claimed_games
+from app.apps.rpg.rules.nature.animal_told import claimed as animal_claimed
+from app.apps.rpg.rules.nature.claims import claimed as nature_claimed
+from app.apps.rpg.rules.places.claims import claimed as claimed_places
 
 logger = logging.getLogger(__name__)
 # When a turn requires model-written prose and the model fails at runtime (an error,
@@ -247,7 +257,6 @@ def _said_the_hidden_name(request: TurnPresentationRequest, block: NarrativeBloc
     guise = request.metadata.get("hero_guise")
     if not isinstance(guise, Mapping) or not guise.get("hero"):
         return False
-    from app.apps.rpg.rules.dialogue.names import names_the_hero
 
     fooled = {str(row.get("npc_id") or "") for row in guise.get("taken_in") or () if isinstance(row, Mapping)}
     said = [block.text[int(quote["start"]):int(quote["end"])] for quote in block.metadata.get("quotes") or ()
@@ -357,7 +366,6 @@ class NarrativeValidator:
 
         market = request.metadata.get("market_words")
         if isinstance(market, Mapping):  # the narrator's shortage and plenty claims, by the good named (17, Q-14)
-            from app.apps.rpg.rules.economy.story import wrong_claims
 
             for block in blocks:
                 if block.kind is BeatKind.DIALOGUE:  # a person may be wrong about the market; the narrator may not
@@ -370,7 +378,6 @@ class NarrativeValidator:
 
         minors = request.metadata.get("minor_names")
         if minors:  # no harm to a child or a youth is claimed, whatever the turn committed (family.md, 4, Q-387)
-            from app.apps.rpg.rules.family.safety import harm_claimed
 
             for block in blocks:
                 if block.kind is BeatKind.DIALOGUE:
@@ -396,7 +403,6 @@ class NarrativeValidator:
 
         land = request.metadata.get("nature_facts")
         if isinstance(land, Mapping) and land:  # a flood or a wildfire the hero knows nothing of (living-nature.md, 7)
-            from app.apps.rpg.rules.nature.claims import claimed as nature_claimed
 
             for block in blocks:
                 if block.kind is not BeatKind.DIALOGUE and (wrong := nature_claimed(block.text, land, evidence_text)):
@@ -406,7 +412,6 @@ class NarrativeValidator:
 
         beasts = request.metadata.get("animal_facts")
         if isinstance(beasts, Mapping) and beasts:  # an animal the hero hasn't, or theirs where it isn't (section 7)
-            from app.apps.rpg.rules.nature.animal_told import claimed as animal_claimed
 
             for block in blocks:
                 if block.kind is not BeatKind.DIALOGUE and (wrong := animal_claimed(block.text, beasts, evidence_text)):
@@ -416,7 +421,6 @@ class NarrativeValidator:
 
         health = request.metadata.get("health_facts")
         if isinstance(health, Mapping) and health:  # who is ill and who is over it (disease-and-medicine.md, 9; Q-14)
-            from app.apps.rpg.rules.health.claims import claimed as health_claimed
 
             for block in blocks:
                 if block.kind is BeatKind.DIALOGUE:
@@ -443,7 +447,6 @@ class NarrativeValidator:
 
         places = request.metadata.get("place_facts")
         if isinstance(places, Mapping) and places:  # a building in ruins or whole (building-and-places.md, 13)
-            from app.apps.rpg.rules.places.claims import claimed as claimed_places
 
             told = [record.content for record in evidence]
             for block in blocks:
@@ -457,7 +460,6 @@ class NarrativeValidator:
 
         games = request.metadata.get("game_facts")
         if isinstance(games, Mapping) and games:  # who won a game or a contest (leisure.md, 4)
-            from app.apps.rpg.rules.leisure_claims import claimed as claimed_games
 
             told = [record.content for record in evidence]
             for block in blocks:
@@ -806,8 +808,6 @@ def _read_for_odd(request: TurnPresentationRequest) -> bool:
 
 
 def _draft_of(request: TurnPresentationRequest) -> Any:
-    from app.apps.rpg.narration.narration_drafts import no_draft
-
     return no_draft() if _read_for_odd(request) else nullcontext()
 
 
@@ -881,8 +881,6 @@ def write_validate_repair(
             written = writer.write(request, plan, evidence)
         result = _prepare(request, plan, evidence, written)
     except Exception as exc:
-        from app.apps.rpg.foundation.model_calls import record_model_failure
-
         attach_outcome("fallback", type(exc).__name__)
         record_model_failure("narrative_writer")  # the storyteller is down or too slow: the turn says so (RQ-8.8)
         if not allow_deterministic_fallback:

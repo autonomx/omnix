@@ -25,7 +25,11 @@ from app.apps.rpg.foundation.state.changes import (
     UndertakingSettled,
 )
 from app.apps.rpg.foundation.state.undertakings_book import pot_of, stake_of
-from app.apps.rpg.rules import undertaking_figures as F
+from app.apps.rpg.rules import meeting_places as M, undertaking_figures as F
+from app.apps.rpg.rules.economy import market_trade, ventures
+from app.apps.rpg.rules.occupation import handed_from
+from app.apps.rpg.rules.undertakings.kinds.talk import trouble_of, why_of
+from app.apps.rpg.rules.undertakings.steps import SETTLED, plan
 
 KIND = "venture"
 ANSWERS = ("wants_out", "short")
@@ -40,9 +44,6 @@ def weight(character: Any) -> int:
 
 def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:
     """Whether it can be done here at all: an economy, someone who doesn't sell yet, a trade the market takes."""
-    from app.apps.rpg.rules.economy import market_trade, ventures
-    from app.apps.rpg.rules.occupation import handed_from
-
     if not market_trade.active(simulation) or ventures.sells(simulation, npc_id) or handed_from(simulation, npc_id):
         return []  # who was handed a counter keeps it (relocate)
     return ventures.trades(simulation, settlement)
@@ -51,11 +52,6 @@ def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[t
 def begun(simulation: Mapping[str, Any], *, npc_id: str, trouble: Mapping[str, Any], settlement: str, day: int,
           trade: tuple[str, list[str]], undertaking_id: str) -> dict[str, Any] | None:
     """Its record, with its steps planned; None when no hour can be found for them in the week."""
-    from app.apps.rpg.rules import meeting_places as M
-    from app.apps.rpg.rules.economy import ventures
-    from app.apps.rpg.rules.undertakings.kinds.talk import why_of
-    from app.apps.rpg.rules.undertakings.steps import plan
-
     place = M.anchor_of(simulation, settlement)
     if not place:
         return None
@@ -86,8 +82,6 @@ def _step(undertaking: Mapping[str, Any], name: str) -> dict[str, Any]:
 
 
 def _start_cash(simulation: Mapping[str, Any], settlement: str) -> int:
-    from app.apps.rpg.rules.economy import market_trade
-
     place = _d(_d(market_trade.model_of(simulation).get("settlements")).get(settlement))
     return int(place.get("start_cash") or 0)
 
@@ -95,8 +89,6 @@ def _start_cash(simulation: Mapping[str, Any], settlement: str) -> int:
 def saved(simulation: Mapping[str, Any], settlement: str, wanted: int) -> int:
     """What a pot may draw from its settlement's households today (section 6): at most a hundredth of their cash, and
     nothing while they hold less than half of what they started with."""
-    from app.apps.rpg.rules.economy import market_trade
-
     households = _book.households_of(settlement)
     cash = _book.cash_of(market_trade.book_of(simulation), households)
     if cash * F.SAVING_FLOOR_PARTS < _start_cash(simulation, settlement):
@@ -106,8 +98,6 @@ def saved(simulation: Mapping[str, Any], settlement: str, wanted: int) -> int:
 
 def raised(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: int) -> list[StateChange]:
     """The sum raised a day at a time: done once the pot holds it, failed when the days are up and it doesn't."""
-    from app.apps.rpg.rules.economy import market_trade
-
     undertaking_id = _s(undertaking.get("id"))
     settlement = _s(undertaking.get("settlement"))
     raising = _step(undertaking, "s2")
@@ -133,10 +123,6 @@ def raised(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today:
 
 def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: int) -> list[StateChange]:
     """Everything there, it opens, and what it was for is answered; a step failed or spoiled, it ends without one."""
-    from app.apps.rpg.rules.economy import market_trade, ventures
-    from app.apps.rpg.rules.undertakings.kinds.talk import trouble_of
-    from app.apps.rpg.rules.undertakings.steps import SETTLED
-
     undertaking_id = _s(undertaking.get("id"))
     settlement = _s(undertaking.get("settlement"))
     pot = _s(undertaking.get("pot"))

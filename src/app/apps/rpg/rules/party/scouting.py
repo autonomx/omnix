@@ -12,7 +12,9 @@ from typing import Any, Mapping, Sequence
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import EncounterSpotted, StateChange
-from app.apps.rpg.rules import routines
+from app.apps.rpg.rules import routines, wayside
+from app.apps.rpg.rules.callings import scout_spots
+from app.apps.rpg.rules.combat.fight import Opening, open_fight
 
 SPOTTED_LEAVES = 60  # minutes waited where it was spotted, after which it has moved on
 AROUND_SHARE = 25  # percent of the road's time that going around it adds
@@ -34,8 +36,6 @@ def spot(simulation: Mapping[str, Any], *, foe: str = "", card: Mapping[str, Any
     """A road's creature (``foe``) or a wayside card about to open where the hero has come from ``came_from``, seen
     first by the member scouting ahead (``callings.scout_spots``); ``None`` when no one scouts, or they miss it (it
     opens as ever)."""
-    from app.apps.rpg.rules.callings import scout_spots
-
     who = scout_spots(simulation, turn_key=turn_key)
     if not who or not (foe or card):
         return None
@@ -57,9 +57,6 @@ def go_around(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[st
 def meet(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[list[StateChange], list[str], int]:
     """Going on into what was spotted: it starts as it would have (a road creature confronts the hero; a wayside
     card opens), the hero choosing first, and no foe beside the party (combat.md, part 3)."""
-    from app.apps.rpg.rules import wayside
-    from app.apps.rpg.rules.combat.fight import Opening, open_fight
-
     row = spotted(simulation)
     cleared: list[StateChange] = [EncounterSpotted()]
     if _s(row.get("foe")):

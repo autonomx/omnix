@@ -22,10 +22,14 @@ from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, broker_record as broker_state
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.place_condition import any_hurt, out_of_use, row_of
+from app.apps.rpg.rules import broker_world, routines
+from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.homes import moved_to
+from app.apps.rpg.rules.routines import MINUTES_PER_DAY
 
 KINDS = ("work", "home", "leisure", "duty")
 WORKING = ("work", "duty")
@@ -106,8 +110,6 @@ def traders_at(world: Mapping[str, Any], place_id: str, jobs: Mapping[str, Mappi
 
 def _moved_off(simulation: Mapping[str, Any], npc_id: str, place_id: str) -> bool:
     """Whether someone moved away from the town ``place_id`` is in (lives-that-change.md, section 3)."""
-    from app.apps.rpg.rules.homes import moved_to
-
     home = moved_to(simulation, npc_id)
     return bool(home) and settlement_of(_world(simulation), place_id) != home
 
@@ -192,8 +194,6 @@ def _hours(steps: Sequence[Mapping[str, Any]]) -> tuple[tuple[int, int], ...]:
 def _raw(simulation: Mapping[str, Any], npc_id: str) -> Work | None:
     """Someone's work before whom it is for and with whom are asked; none left behind in a town they moved from
     (lives-that-change.md, Q-726: as ``routines.days_of``)."""
-    from app.apps.rpg.rules.homes import moved_to
-
     work = _raw_written(simulation, npc_id)
     home = moved_to(simulation, npc_id)
     if work is not None and home and settlement_of(_world(simulation), work.place) != home:
@@ -206,7 +206,7 @@ def _raw(simulation: Mapping[str, Any], npc_id: str) -> Work | None:
 def _long_shut(simulation: Mapping[str, Any], place_id: str) -> bool:
     """Whether a workplace can't be used and hasn't been for so long that its people are out of work
     (building-and-places.md, 3.2)."""
-    from app.apps.rpg.rules.routines import MINUTES_PER_DAY, clock
+    from app.apps.rpg.rules.routines import clock
 
     if not any_hurt(simulation) or not out_of_use(simulation, place_id):
         return False
@@ -215,8 +215,6 @@ def _long_shut(simulation: Mapping[str, Any], place_id: str) -> bool:
 
 
 def _raw_written(simulation: Mapping[str, Any], npc_id: str) -> Work | None:
-    from app.apps.rpg.rules import routines
-
     world = _world(simulation)
     if npc_id not in _d(world.get("npcs")):
         return None
@@ -228,8 +226,6 @@ def _raw_written(simulation: Mapping[str, Any], npc_id: str) -> Work | None:
         span = _l(row.get("hours"))
         hours = ((int(span[0]), int(span[1])),) if len(span) == 2 else ()
         return Work(npc_id, role_of(simulation, npc_id), _s(row.get("where")), hours, source="job")
-    from app.apps.rpg.foundation.state import broker_record as broker_state
-    from app.apps.rpg.rules import broker_world
 
     broker_id, worker = broker_state.worker_of(simulation, npc_id)
     if broker_id and isinstance(worker.get("floor_from"), int):
@@ -273,7 +269,6 @@ def _for(simulation: Mapping[str, Any], work: Work) -> str:
     written = written_for(world, work.npc_id)
     if written:
         return written
-    from app.apps.rpg.rules.crime import law as L
 
     law = L.law_of_guard(world, work.npc_id)
     if law:
@@ -329,8 +324,6 @@ def role_of(simulation: Mapping[str, Any], npc_id: str) -> str:
 def free_hours(simulation: Mapping[str, Any], npc_id: str) -> list[int]:
     """The waking hours left once work and duty are taken out, as whole hours of the day. A day with none is given
     the evening (six to nine), as a whole-day step is; services and reservations are the planner's to take out."""
-    from app.apps.rpg.rules import routines
-
     schedule = routines.days_of(simulation).get(npc_id) or []
     work = work_of(simulation, npc_id)
     asleep = {hour for hour in range(24) for step in map(_d, schedule)
@@ -346,8 +339,6 @@ def free_hours(simulation: Mapping[str, Any], npc_id: str) -> list[int]:
 
 def awake_at(simulation: Mapping[str, Any], npc_id: str, hour: float) -> bool:
     """Whether someone's day has them awake at an hour."""
-    from app.apps.rpg.rules import routines
-
     schedule = routines.days_of(simulation).get(npc_id) or []
     return not any(_s(_d(step).get("state")) == "asleep"
                    and _covers((_d(step).get("from_hour") or 0, _d(step).get("to_hour") or 24), hour)

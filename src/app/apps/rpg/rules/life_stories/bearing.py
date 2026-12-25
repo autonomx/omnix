@@ -20,7 +20,11 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.aspirations_book import ENDED as WISH_OVER, lessons
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleBegan
+from app.apps.rpg.rules.aspirations.nature import aspiration_of, row_of
+from app.apps.rpg.rules.crime.places import box_owner
 from app.apps.rpg.rules.life_stories import events as E
+from app.apps.rpg.rules.undertakings.peace import PEACE_WISHES, trying
+from app.apps.rpg.rules.undertakings.troubles import section, troubles
 
 NEARER, BACK, HELD, CHANGES, ENDS = "nearer", "back", "held", "changes", "ends"
 GONE, OUT = "gone", "let_out"  # of the person: they are away, dead or in the cells, and out of them again
@@ -51,7 +55,6 @@ def _pair(row: Mapping[str, Any]) -> set[str]:
 
 def open_ids(concern: Mapping[str, Any], npc_id: str, simulation: Mapping[str, Any]) -> set[str]:
     """What of it is open, by id. A quarrel is open while either of the two holds it."""
-    from app.apps.rpg.rules.aspirations.nature import aspiration_of
     from app.apps.rpg.rules.economy.credit import loans
     from app.apps.rpg.rules.undertakings.troubles import open_of
 
@@ -98,8 +101,6 @@ class Scene:
     """The campaign before a turn and after it, as the turn's events are read against a story."""
 
     def __init__(self, before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[StateChange] = ()) -> None:
-        from app.apps.rpg.rules.undertakings.troubles import troubles
-
         self.before, self.after = before, after
         self._troubles = {**troubles(before), **{_s(change.trouble.get("id")): dict(change.trouble) for change in changes
                                                  if isinstance(change, TroubleBegan)}, **troubles(after)}
@@ -128,8 +129,6 @@ def _own(concern: Mapping[str, Any], npc_id: str, scene: Scene) -> set[str]:
 
 def _robbed(npc_id: str, event: Mapping[str, Any], scene: Scene) -> bool:
     """Whether a plan that worked took coin from them."""
-    from app.apps.rpg.rules.crime.places import box_owner
-
     if event.get("kind") != E.PLAN or event.get("how") not in WORKED:
         return False
     aim = _d(scene.plan(_s(event.get("of"))).get("aim"))
@@ -165,8 +164,6 @@ def _of_it(concern: Mapping[str, Any], npc_id: str, event: Mapping[str, Any], ov
 
 def _another(npc_id: str, event: Mapping[str, Any], scene: Scene) -> bool:
     """Whether somebody else agreed after the first was lost: what the wish hangs on is another person now."""
-    from app.apps.rpg.rules.aspirations.nature import row_of
-
     row = row_of(scene.after, npc_id)
     lost = [_d(one) for one in _l(row.get("steps")) if _s(_d(one).get("how")) == "broken_off"
             and _s(_d(one).get("need")) == _s(event.get("need"))] if _s(row.get("id")) == event.get("of") else []
@@ -283,9 +280,6 @@ def clear(event: Mapping[str, Any], heard: Collection[str]) -> bool:
 
 def at_odds_with(concern: Mapping[str, Any], npc_id: str, simulation: Mapping[str, Any]) -> str:
     """With whom there is something to make up, when that is what it is about: a quarrel, or a wish for peace; ''."""
-    from app.apps.rpg.rules.aspirations.nature import row_of
-    from app.apps.rpg.rules.undertakings.peace import PEACE_WISHES
-
     if concern.get("kind") == TROUBLE:
         return _s(concern.get("about")) if concern.get("what") == "quarrel" else ""
     if concern.get("kind") != WISH or concern.get("what") not in PEACE_WISHES:
@@ -297,10 +291,6 @@ def at_odds_with(concern: Mapping[str, Any], npc_id: str, simulation: Mapping[st
 def under_way(story: Mapping[str, Any], simulation: Mapping[str, Any]) -> bool:
     """Whether somebody is doing something about it now: a plan for it, or the lessons a wish is made of, or an asking
     for them, or the hero making peace over it."""
-    from app.apps.rpg.rules.aspirations.nature import row_of
-    from app.apps.rpg.rules.undertakings.peace import trying
-    from app.apps.rpg.rules.undertakings.troubles import section
-
     concern, npc_id = _d(story.get("concern")), _s(story.get("npc_id"))
     about = open_ids(concern, npc_id, simulation)
     if any(about & set(E.why_ids(_d(row))) for row in _d(section(simulation).get("live")).values()):

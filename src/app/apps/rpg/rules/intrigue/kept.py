@@ -8,6 +8,8 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import intrigue_book as B
+from app.apps.rpg.foundation.state.word_book import words
+from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.intrigue import state as S
 
 DONE = frozenset({"completed", "failed", "abandoned", "withdrawn", "expired", "declined"})
@@ -20,9 +22,6 @@ def look_of(row: Mapping[str, Any]) -> str:
 
 def looks_named(simulation: Mapping[str, Any]) -> set[str]:
     """Every look that something kept still names."""
-    from app.apps.rpg.rules.crime import law as L
-    from app.apps.rpg.foundation.state.word_book import words
-
     law = L.state(simulation)
     found = {_s(_d(row).get("look")) for row in _d(S.part_of(simulation).get("taken")).values()}
     found |= {look_of(row) for row in _d(law.get("acts")).values()}

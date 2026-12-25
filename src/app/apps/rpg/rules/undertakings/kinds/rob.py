@@ -13,9 +13,15 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections, coin_book as _book
 from app.apps.rpg.foundation.state.changes import CaravanRobbed, StateChange, TroubleSettled
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.economy.caravans import TRAVELLING, under_way
+from app.apps.rpg.rules.economy.markets import economy_of
 from app.apps.rpg.rules.undertakings.kinds import talk as T
 from app.apps.rpg.foundation.state.settlements import region_holding as region_of
+from app.apps.rpg.rules.undertakings.people import unasked
+from app.apps.rpg.rules.undertakings.troubles import troubles
 
 KIND = "rob"
 ANSWERS = ("short", "owes")
@@ -31,10 +37,6 @@ def weight(character: Any) -> int:
 
 def marks(simulation: Mapping[str, Any], settlement: str) -> list[str]:
     """Caravans travelling a route through the settlement's region, not saved by the hero, by id."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules.economy.caravans import TRAVELLING, under_way
-    from app.apps.rpg.rules.economy.markets import economy_of
-
     world = _d(_sections.world_model_of(simulation))
     region = region_of(world, settlement)
     if not region:
@@ -46,7 +48,7 @@ def marks(simulation: Mapping[str, Any], settlement: str) -> list[str]:
 
 
 def _along(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[str]:
-    from app.apps.rpg.rules.undertakings.people import residents, unasked
+    from app.apps.rpg.rules.undertakings.people import residents
 
     never = unasked(simulation, lawless=True)
     return [one for one in residents(simulation).get(settlement) or () if one != npc_id and one not in never
@@ -77,11 +79,6 @@ follows = T.follows
 
 
 def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: int) -> list[StateChange]:
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.foundation.state import coin_book as _book
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.undertakings.troubles import troubles
-
     if T.failed(undertaking):
         return T.ended(undertaking, today, "failed", {"step": T.failed(undertaking)})
     if not T.done(undertaking):

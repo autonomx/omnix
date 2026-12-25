@@ -8,6 +8,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, coin_book
 from app.apps.rpg.foundation.state.changes import BuildingOpened, BuildingRevised, StateChange
+from app.apps.rpg.genesis.worlds.campaign_drawn_maps import free_town_lots
 from app.apps.rpg.rules.economy import market_trade, works
 from app.apps.rpg.rules.places import orders, plots
 from app.apps.rpg.rules.places.authored import BRIDGE
@@ -29,7 +30,6 @@ def lots_to_buy(session: Mapping[str, Any]) -> plots.Lots:
 def _lots(session: Mapping[str, Any], market: str, *, homes_last: bool = False) -> plots.Lots:
     if not market or not plots.lots_matter(_d(_sections.simulation_state_of(session)), market):
         return None
-    from app.apps.rpg.genesis.worlds.campaign_drawn_maps import free_town_lots
 
     return free_town_lots(session, market, homes_last=homes_last)
 

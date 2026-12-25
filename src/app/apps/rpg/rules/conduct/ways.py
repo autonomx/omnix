@@ -17,6 +17,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import conduct_book as _book
 from app.apps.rpg.rules.conduct_marks import ASKED, MARK, asked
+from app.apps.rpg.rules.quest.marks import way_marks
+from app.apps.rpg.rules.quest.progress import step_ways
 
 _SAID = re.compile(r"\b(" + "|".join(sorted((re.escape(word) for _, word in ASKED), key=len, reverse=True)) + r")\b",
                    re.IGNORECASE)
@@ -26,9 +28,6 @@ _SAID = re.compile(r"\b(" + "|".join(sorted((re.escape(word) for _, word in ASKE
 
 def problems(step: Mapping[str, Any]) -> list[tuple[int, str]]:
     """What is wrong with a step's marked ways, each with the way's number."""
-    from app.apps.rpg.rules.quest.marks import way_marks
-    from app.apps.rpg.rules.quest.progress import step_ways
-
     ways = [conditions for conditions, _ in step_ways(step)]
     marks = [way_marks(step, index) for index in range(len(ways))]
     found = _misplaced(step)

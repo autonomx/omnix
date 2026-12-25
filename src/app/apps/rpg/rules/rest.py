@@ -21,11 +21,18 @@ from app.apps.rpg.foundation.state.changes import (
     ServiceUsed,
     StateChange,
 )
+from app.apps.rpg.rules import survival, weather
 from app.apps.rpg.rules.combat.stakes import BATTERED, conditions, healing
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.economy import early
+from app.apps.rpg.rules.economy.property import home_here, home_place
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.family.help import bed_here
 from app.apps.rpg.rules.health import effects, injuries
+from app.apps.rpg.rules.intrigue.gate import fooled
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.foundation.state.place_condition import condition_of, out_of_use
+from app.apps.rpg.rules.powers.wards import camp_warded
 from app.apps.rpg.rules.rest_hours import (
     DARK_MINUTE, LIGHT_MINUTE, LONGEST_ASKED, SHORT_REST, RestOffer, ahead, night_length, unkept,
 )
@@ -61,8 +68,6 @@ def room_paid_for(simulation: Mapping[str, Any], location: str) -> dict[str, Any
 def bed_held_told(simulation: Mapping[str, Any], provider_id: str) -> str:
     """The bed the hero already has with ``provider_id``, for what they say of it; "" when none, or when they take the
     hero for somebody else, who has none."""
-    from app.apps.rpg.rules.intrigue.gate import fooled
-
     beds = [service for row in _l(simulation.get("active_services")) if (service := _d(row)).get("status") == "active"
             and service.get("service_kind") == "lodging" and _s(service.get("provider_id")) == provider_id]
     if not beds or fooled(simulation, provider_id):
@@ -75,8 +80,7 @@ def _rooms_for_rent(simulation: Mapping[str, Any], location: str) -> tuple[list[
     """The beds let where the hero is by those about now, and what they hear when there is none though one is let here
     at some hour ("" when none ever is): a hero with seven credits past midnight was offered eight rooms of people
     asleep, and told of no other way to sleep."""
-    from app.apps.rpg.rules.economy import early
-    from app.apps.rpg.rules.economy.trade import coins, price_of
+    from app.apps.rpg.rules.economy.trade import price_of
 
     world = _d(_sections.world_model_of(simulation))
     if out_of_use(simulation, location):
@@ -135,14 +139,11 @@ def rest(simulation: Mapping[str, Any], how: str | None = None, until_hour: int 
     location = _s(player.get("location_id"))
     room = room_paid_for(simulation, location)
     if not room:  # a room or house the hero rents or owns in this settlement (world-economy.md, 19)
-        from app.apps.rpg.rules.economy.property import home_here, home_place
 
         home = home_here(simulation)
         room = {"label": home, "own": True, "place_id": home_place(simulation)} if home else {}
     helped = None
     if not room and how == "sleep" and not (for_minutes and for_minutes < SHORT_REST):
-        from app.apps.rpg.rules.family.help import bed_here
-
         room, helped = bed_here(simulation)  # the bed of somebody close to the hero, in the home they stand in
     now = int(_d(simulation.get("environment")).get("absolute_minutes") or 0)
     if until_hour is not None and not for_minutes and how not in {"sleep", "camp"} and ahead(now, until_hour) < SHORT_REST:
@@ -206,12 +207,9 @@ def rest(simulation: Mapping[str, Any], how: str | None = None, until_hour: int 
 def _camp_weather(simulation: Mapping[str, Any], kind: str, under: Any, minute: int | None = None) -> Any:
     """A camp's weather (weather-and-seasons.md, 2.3, Q-279), read at its start over ``under`` (the hero's place when
     ``None``): its shift to the fatigue eased; ``None`` for any other rest, or with Settings → Weather Off."""
-    from app.apps.rpg.rules import weather
-
     if kind != "camp" or weather.scale(simulation) == "off":
         return None
     reading = weather.at(simulation, under, weather.now(simulation) if minute is None else minute)
-    from app.apps.rpg.rules.powers.wards import camp_warded
 
     # A ward worked on the camp the hero makes here is as good as a tent pitched (powers.md, 10); a night on a road has none.
     warded = under is None and camp_warded(simulation, _s(_d(_sections.player_state_of(simulation)).get("location_id")))
@@ -233,8 +231,6 @@ def _restored(simulation: Mapping[str, Any], kind: str, share_of_night: int = 10
     needs.md; a camp's less in the wet and the cold, weather-and-seasons.md 2.3), a share of missing health (none
     while going without, half while sick), and stamina and mana (in full after a whole night, else by health's
     share). ``band`` is the rest whose numbers count, when the room itself is broken."""
-    from app.apps.rpg.rules import survival
-
     _minutes, fatigue, share, full = RESTS[band or kind]
     camped = _camp_weather(simulation, kind, under, minute)
     fatigue = fatigue - camped.amount if camped is not None else fatigue

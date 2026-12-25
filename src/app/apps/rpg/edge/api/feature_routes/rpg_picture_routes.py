@@ -19,6 +19,11 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.apps.rpg.genesis.worlds.campaign_images import (
+    generate_campaign_images, read_campaign_image_targets, session_images, set_picture_mode,
+)
+from app.apps.rpg.genesis.worlds.map_paint import generate_map_paint, read_map_paint
+
 _LOGGER = logging.getLogger(__name__)
 _ROUTE_SENTINEL = "_omnix_rpg_picture_routes_registered"
 
@@ -163,8 +168,6 @@ def register_rpg_picture_routes(router: APIRouter, state: object | None = None) 
 
     @router.put("/api/rpg/worlds/{world_id}/pictures", response_model=RpgPictureModeResponse, tags=["rpg-world"])
     def rpg_world_pictures(world_id: str, request_body: RpgPictureModeRequest) -> dict[str, Any]:
-        from app.apps.rpg.genesis.worlds.campaign_images import set_picture_mode
-
         try:
             return set_picture_mode(world_id, request_body.mode)
         except (KeyError, ValueError) as exc:
@@ -173,7 +176,6 @@ def register_rpg_picture_routes(router: APIRouter, state: object | None = None) 
     @router.get("/api/rpg/worlds/{world_id}/campaign-images", response_model=RpgCampaignImagesResponse,
                 tags=["rpg-world"])
     def rpg_world_campaign_images(world_id: str) -> dict[str, Any]:
-        from app.apps.rpg.genesis.worlds.campaign_images import read_campaign_image_targets
         from app.apps.rpg.session.service import load_session
 
         try:
@@ -185,7 +187,6 @@ def register_rpg_picture_routes(router: APIRouter, state: object | None = None) 
                  response_model=RpgCampaignImagesGenerateResponse, tags=["rpg-world"])
     def rpg_world_campaign_images_generate(world_id: str,
                                            request_body: RpgCampaignImagesGenerateRequest) -> dict[str, Any]:
-        from app.apps.rpg.genesis.worlds.campaign_images import generate_campaign_images
         from app.apps.rpg.session.service import load_session
 
         try:
@@ -197,8 +198,6 @@ def register_rpg_picture_routes(router: APIRouter, state: object | None = None) 
 
     @router.get("/api/rpg/worlds/{world_id}/map-paint", response_model=RpgMapPaintResponse, tags=["rpg-world"])
     def rpg_world_map_paint(world_id: str) -> dict[str, Any]:
-        from app.apps.rpg.genesis.worlds.map_paint import read_map_paint
-
         try:
             return read_map_paint(world_id)
         except (KeyError, ValueError) as exc:
@@ -207,8 +206,6 @@ def register_rpg_picture_routes(router: APIRouter, state: object | None = None) 
     @router.post("/api/rpg/worlds/{world_id}/map-paint/generate", response_model=RpgCampaignImagesGenerateResponse,
                  tags=["rpg-world"])
     def rpg_world_map_paint_generate(world_id: str, request_body: RpgMapPaintGenerateRequest) -> dict[str, Any]:
-        from app.apps.rpg.genesis.worlds.map_paint import generate_map_paint
-
         try:
             return generate_map_paint(world_id, target_ids=[value for value in request_body.target_ids if value.strip()],
                                       guides=request_body.guides, provider_id=request_body.provider_id)
@@ -217,7 +214,6 @@ def register_rpg_picture_routes(router: APIRouter, state: object | None = None) 
 
     @router.get("/api/rpg/sessions/{session_id}/images", response_model=RpgSessionImagesResponse, tags=["rpg"])
     def rpg_session_images(session_id: str) -> dict[str, Any]:
-        from app.apps.rpg.genesis.worlds.campaign_images import session_images
         from app.apps.rpg.session.service import load_session
 
         session = load_session(session_id)

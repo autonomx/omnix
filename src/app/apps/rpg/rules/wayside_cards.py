@@ -9,6 +9,16 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.foundation.state.changes import WaysideCardAdded
+from app.apps.rpg.foundation.state.proposals import Folded
+from app.apps.rpg.rules.budgets import encounter_fits
+from app.apps.rpg.rules.checks import CHECK_KINDS
+from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
+from app.apps.rpg.rules.consequences import names_a_secret_here
+from app.apps.rpg.rules.ecology import lives_at, lives_in_region
+from app.apps.rpg.rules.inventions import known_names
+from app.apps.rpg.rules.nature import claims, land
+from app.apps.rpg.rules.nature.course import HEIGHT, events_of, stage
+from app.apps.rpg.rules.weather import now
 from app.apps.rpg.rules.wording import first_sentences
 from app.apps.rpg.foundation.state.reads import people_of as _people
 from app.apps.rpg.foundation.state.reads import hero_level as _level
@@ -87,8 +97,7 @@ def _needs_met(simulation: Mapping[str, Any], card: Mapping[str, Any], region_id
     kind = NEEDS.get(_s(card.get("needs")))
     if kind is None:
         return True
-    from app.apps.rpg.rules.nature.course import HEIGHT, events_of, flood_chance, stage
-    from app.apps.rpg.rules.weather import now
+    from app.apps.rpg.rules.nature.course import flood_chance
 
     minute = now(simulation)
     return (any(event["kind"] == kind and event["region_id"] == region_id and stage(event, minute) == HEIGHT
@@ -99,8 +108,6 @@ def _needs_met(simulation: Mapping[str, Any], card: Mapping[str, Any], region_id
 def _meetable(simulation: Mapping[str, Any], region_id: str) -> list[dict[str, Any]]:
     """``region_id``'s cards that can still be met: none whose stranger now shares a name with one of the world's
     people (a town peopled since it was cast); such a card is never met, and leaves the deck when the next is added."""
-    from app.apps.rpg.rules.inventions import known_names
-
     names = known_names(simulation)
     return [card for card in deck(simulation, region_id) if not _card_names(card) & names]
 
@@ -137,12 +144,6 @@ def _stranger(row: Any) -> dict[str, Any]:
 
 def checked_card(simulation: Mapping[str, Any], card: Mapping[str, Any]) -> tuple[dict[str, Any], str]:
     """A card as code keeps it, and ``""``; or ``{}`` and why it is refused."""
-    from app.apps.rpg.rules.budgets import encounter_fits
-    from app.apps.rpg.rules.checks import CHECK_KINDS
-    from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
-    from app.apps.rpg.rules.consequences import names_a_secret_here
-    from app.apps.rpg.rules.inventions import known_names
-
     kind = _s(card.get("kind"))
     if kind not in KINDS:
         return {}, f"no kind of encounter: {kind or '?'}"
@@ -228,32 +229,24 @@ def checked_card(simulation: Mapping[str, Any], card: Mapping[str, Any]) -> tupl
 
 
 def _card_creatures(simulation: Mapping[str, Any], card: Mapping[str, Any]) -> list[dict[str, Any]]:
-    from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
-
     return [_d(campaign_creature_definition(simulation, _s(_d(side).get("creature_id"))))
             for side in _l(card.get("sides")) if _s(_d(side).get("creature_id"))]
 
 
 def creatures_live_in(simulation: Mapping[str, Any], card: Mapping[str, Any], region_id: str) -> bool:
     """Whether a card's creatures each live somewhere in the region (enemies.md, 2)."""
-    from app.apps.rpg.rules.ecology import lives_in_region
-
     return all(lives_in_region(simulation, creature, region_id) for creature in _card_creatures(simulation, card))
 
 
 def lives_here(simulation: Mapping[str, Any], card: Mapping[str, Any], place_id: str) -> bool:
     """Whether a card's creatures each live at the place the hero has reached: a card whose don't stays in the deck
     for a place where they do (enemies.md, 2)."""
-    from app.apps.rpg.rules.ecology import lives_at
-
     return all(lives_at(simulation, creature, place_id) for creature in _card_creatures(simulation, card))
 
 
 def land_wrong(simulation: Mapping[str, Any], card: Mapping[str, Any], region_id: str) -> str:
     """Why a card's words don't fit its region's land (living-nature.md, 4.5), "" where they do: a flood or a wildfire
     needs its ground there, and a card that tells of one says so, unless the region's own words have it for good."""
-    from app.apps.rpg.rules.nature import claims, land
-
     needed = NEEDS.get(_s(card.get("needs")))
     if needed and not land.ground(simulation, needed, region_id):
         return f"{region_id} has no ground for a {needed}"
@@ -272,7 +265,7 @@ def _pressure_ids(simulation: Mapping[str, Any]) -> set[str]:
 
 def fold_card(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A card the game master cast for a region, checked again and added to its deck (``WaysideCardAdded``)."""
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
+    from app.apps.rpg.foundation.state.proposals import refused
 
     simulation = _d(_sections.simulation_state_of(document))
     region_id, card_id = _s(payload.get("region_id")), _s(payload.get("card_id"))

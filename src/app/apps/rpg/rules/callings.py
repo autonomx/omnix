@@ -10,6 +10,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state.bond import AT_EASE, at_least
+from app.apps.rpg.foundation.state.member_path import pick_count
 from app.apps.rpg.rules import rolls
 from app.apps.rpg.foundation.state.party_book import active_members
 
@@ -60,7 +61,6 @@ def help_terms(simulation: Mapping[str, Any], kind: str, target_id: str = "") ->
     terms = []
     if helping:
         names = [_s(row.get("name")) or _s(row.get("npc_id")) for row in helping]
-        from app.apps.rpg.foundation.state.member_path import pick_count
 
         trained = sum(pick_count(row, "check") for row in helping)  # their paths' check picks (party.md, 5)
         terms.append(rolls.term(" and ".join(names[:2]) + (" and others" if len(names) > 2 else ""),

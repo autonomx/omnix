@@ -16,7 +16,9 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.world_view import WorldView
+from app.apps.rpg.rules import routines, weather
 from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.dialogue.disposition import trust_met
 
 # The notice table (section 7): the chance, in percent, of each kind of person noticing, by the action check's band.
 NOTICE = {"strong": {"victim": 0, "watch": 10, "other": 0},
@@ -43,8 +45,6 @@ def cover(simulation: Mapping[str, Any], place: str = "", minute: int | None = N
     """The cover at a place and minute (the hero's, now, by default), 0 none to 3 full (weather-and-seasons.md, 2.5):
     the season's darkness, and the weather's visibility outdoors by Settings → Weather. Night alone is deep cover,
     crime's night as it was."""
-    from app.apps.rpg.rules import weather
-
     return weather.level(simulation, weather.here(simulation, place, L.now(simulation) if minute is None else minute))
 
 
@@ -58,8 +58,6 @@ def watched(chance: int, step: int) -> int:
 
 
 def _step_at(world: Mapping[str, Any], npc_id: str, minute: int) -> dict[str, Any]:
-    from app.apps.rpg.rules import routines
-
     schedule = routines.written_days(world).get(npc_id) or []
     index = routines.step_index_at(schedule, minute)
     return _d(schedule[index]) if index is not None and index < len(schedule) else {}
@@ -73,8 +71,6 @@ def asleep(world: Mapping[str, Any], npc_id: str, minute: int) -> bool:
 def next_step_minute(simulation: Mapping[str, Any], npc_id: str, minute: int) -> int:
     """The minute a person's day next turns to another part (their next routine step, as their day now is:
     ``routines.days_of``), at most a day on; eight hours on for someone with no routine."""
-    from app.apps.rpg.rules import routines
-
     schedule = routines.days_of(simulation).get(npc_id) or []
     if not schedule:
         return minute + 8 * 60
@@ -107,8 +103,6 @@ class Present:
 def present(simulation: Mapping[str, Any], victim_id: str = "") -> Present:
     """Everyone at the hero's place who is awake, and the victim whether or not they are; the party's members are
     never among them (they witness as companions)."""
-    from app.apps.rpg.rules import routines
-
     world = L.world_of(simulation)
     minute = L.now(simulation)
     party = set(routines.companions(simulation))
@@ -127,8 +121,6 @@ def present(simulation: Mapping[str, Any], victim_id: str = "") -> Present:
 def arrived(simulation: Mapping[str, Any], place_id: str, *, before: int, after: int) -> list[str]:
     """Who came to a place between two minutes, or woke there: awake there at ``after`` and not at ``before``. Read
     from the clock; the party is never among them."""
-    from app.apps.rpg.rules import routines
-
     world, party = L.world_of(simulation), set(routines.companions(simulation))
     then, now = routines.whereabouts(simulation, before), routines.whereabouts(simulation, after, since=before)
     return [npc for npc, at in now.items()
@@ -138,8 +130,6 @@ def arrived(simulation: Mapping[str, Any], place_id: str, *, before: int, after:
 
 def companions_at(simulation: Mapping[str, Any]) -> list[str]:
     """The active members with the hero, who witness and judge an act but never report it (party.md decides who)."""
-    from app.apps.rpg.rules import routines
-
     return routines.with_hero(simulation)
 
 
@@ -171,8 +161,6 @@ class Scene:
 
 def hero_scene(simulation: Mapping[str, Any], who: Present, *, law_id: str) -> Scene:
     """The context of the hero's act, as the rules read it before there was a context: where they stand, now."""
-    from app.apps.rpg.rules import routines
-
     return Scene(doer="hero", place=routines.hero_location(simulation), minute=L.now(simulation), law_id=law_id,
                  cover=cover(simulation), present=who, regard=None)
 
@@ -219,8 +207,6 @@ def _trait(simulation: Mapping[str, Any], npc_id: str, name: str) -> int:
 
 
 def _regard(simulation: Mapping[str, Any], scene: Scene, npc_id: str) -> int:
-    from app.apps.rpg.rules.dialogue.disposition import trust_met
-
     if scene.regard is None:
         return trust_met(simulation, npc_id)
     return int(scene.regard.get(npc_id, 0))

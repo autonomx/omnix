@@ -10,9 +10,15 @@ from typing import Any
 
 from app.apps.rpg.foundation.performance_trace import current_rpg_pipeline_trace, rpg_pipeline_span
 
+from app.apps.rpg.foundation.state.changes import InteractionsReplayed
+from app.apps.rpg.foundation.state.reducer import reduce
 from . import durable_store
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.safe_values import canonical_json as _canonical_event_json
+from app.apps.rpg.session.persistence.session_records import (
+    append_interaction_event_postgres, compact_interaction_events_postgres, interaction_log_status_postgres,
+    load_interaction_events_postgres,
+)
 
 INTERACTION_EVENT_LOG_VERSION = "rpg_interaction_event_log_v1"
 INTERACTION_COMPACTION_EVENT_COUNT = 25
@@ -26,7 +32,6 @@ def interaction_event_log_path(session_id: str) -> Path:
 def append_interaction_event(session_id: str, event: dict[str, Any]) -> dict[str, Any]:
     from app.persistence.runtime import uses_postgresql_runtime
     if uses_postgresql_runtime():
-        from app.apps.rpg.session.persistence.session_records import append_interaction_event_postgres
         return append_interaction_event_postgres(session_id, event)
     path = interaction_event_log_path(session_id)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -56,7 +61,6 @@ def load_interaction_events(
 ) -> list[dict[str, Any]]:
     from app.persistence.runtime import uses_postgresql_runtime
     if uses_postgresql_runtime():
-        from app.apps.rpg.session.persistence.session_records import load_interaction_events_postgres
         return load_interaction_events_postgres(session_id, after_sequence=after_sequence, limit=limit)
     path = interaction_event_log_path(session_id)
     if not path.exists():
@@ -79,8 +83,6 @@ def replay_interaction_events(
     place, by the reducer)."""
     if not isinstance(session, dict) or not events:
         return session
-    from app.apps.rpg.foundation.state.changes import InteractionsReplayed
-    from app.apps.rpg.foundation.state.reducer import reduce
 
     session, _ = reduce(session, [InteractionsReplayed(events=[dict(event) for event in events])], owned=True)
     return session
@@ -109,7 +111,6 @@ def interaction_log_requires_compaction(session_id: str) -> bool:
 def compact_interaction_event_log(session_id: str, *, through_sequence: int) -> int:
     from app.persistence.runtime import uses_postgresql_runtime
     if uses_postgresql_runtime():
-        from app.apps.rpg.session.persistence.session_records import compact_interaction_events_postgres
         return compact_interaction_events_postgres(session_id, through_sequence=through_sequence)
     path = interaction_event_log_path(session_id)
     if not path.exists():
@@ -123,7 +124,6 @@ def compact_interaction_event_log(session_id: str, *, through_sequence: int) -> 
 def interaction_event_log_status(session_id: str) -> dict[str, Any]:
     from app.persistence.runtime import uses_postgresql_runtime
     if uses_postgresql_runtime():
-        from app.apps.rpg.session.persistence.session_records import interaction_log_status_postgres
         return interaction_log_status_postgres(session_id)
     path = interaction_event_log_path(session_id)
     return {

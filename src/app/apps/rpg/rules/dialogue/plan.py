@@ -24,18 +24,30 @@ from dataclasses import dataclass, field
 from collections.abc import Collection
 from typing import Any, Mapping, Sequence
 
-from app.apps.rpg.rules import currency as _currency
+from app.apps.rpg.rules import currency as _currency, forecast, wayside, weather
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
-    DialogueExchanged,
-    KnowledgeShared,
-    QuestOffered,
-    QuestStatusChanged,
-    QuestStepCompleted,
-    StateChange,
+    AskClosed, AskGranted, DialogueExchanged, KnowledgeShared, PurseChanged, QuestOffered, QuestStatusChanged,
+    QuestStepCompleted, SecretRevealed, StateChange,
 )
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.aspirations import nature, turns, view
+from app.apps.rpg.rules.aspirations.view import known, now_line
+from app.apps.rpg.rules.brokers.dealings import board_told, vouching_asked
+from app.apps.rpg.rules.character.telling import line as _changed
 from app.apps.rpg.rules.consequences import standing_band
+from app.apps.rpg.rules.contracts import secrets_held
+from app.apps.rpg.rules.dialogue.asks import unresolved_ask
+from app.apps.rpg.rules.family.offered import told as help_told
+from app.apps.rpg.rules.finds import tell_topics
+from app.apps.rpg.rules.health.asked import care_given, healers_known, named as sickness_named
+from app.apps.rpg.rules.intrigue.esteem import standing_met
+from app.apps.rpg.rules.intrigue.fame import met
+from app.apps.rpg.rules.intrigue.gate import fooled
+from app.apps.rpg.rules.intrigue.overhearing import never_told
+from app.apps.rpg.rules.intrigue.quests import takes_for_another
+from app.apps.rpg.rules.intrigue.reading import whom_of
+from app.apps.rpg.rules.intrigue.rows import by_another, same_one
 from app.apps.rpg.rules.occupation import role_of
 from app.apps.rpg.rules.dialogue import asks as _asks, disposition as _disposition, profiles as _profiles, reach
 from app.apps.rpg.rules.dialogue.line_checks import (
@@ -43,19 +55,28 @@ from app.apps.rpg.rules.dialogue.line_checks import (
     without_untold,
 )
 from app.apps.rpg.rules.dialogue.names import hero_as_known, names_the_hero
-from app.apps.rpg.rules.economy import credit
+from app.apps.rpg.rules.economy import credit, early, livelihood
 from app.apps.rpg.rules.economy.dealings import dealings_with
-from app.apps.rpg.rules.economy.trade import asked_for, buys_line, offers_of, sellers_here, stock_left
+from app.apps.rpg.rules.economy.trade import asked_for, buys_line, coins, offers_of, sell, sellers_here, stock_left
+from app.apps.rpg.rules.party.join import RECRUIT_SUBJECT
 from app.apps.rpg.rules.party.members import travelling
+from app.apps.rpg.rules.party.romance import told
 from app.apps.rpg.rules.people_memory import recall, subjects as memory_subjects
 from app.apps.rpg.rules.places.telling import known_to as _place_as_told
+from app.apps.rpg.rules.powers import wards
+from app.apps.rpg.rules.powers.learning import offered_writing, told_by, topics as powers_to_find
+from app.apps.rpg.rules.powers.trail import found_out
 from app.apps.rpg.rules.quest import asking as _asking
+from app.apps.rpg.rules.quest.asking import topics as quest_topics
+from app.apps.rpg.rules.quest.marks import open_way, open_ways, referred
+from app.apps.rpg.rules.quest.progress import quest_progress, step_ways
 from app.apps.rpg.rules.rest import bed_held_told
 from app.apps.rpg.rules.rumours import NEWS, news_here, tell
 from app.apps.rpg.rules.secrets import meaning_words as _words, names_a_secret as _names_a_secret, sayable
 from app.apps.rpg.rules.undertakings.card import in_hand_told
+from app.apps.rpg.rules.word.reputation import heard_here
 from app.apps.rpg.rules.wording import in_sentence
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, kinship as _kinship
 from app.apps.rpg.rules.dialogue.quests_told import (
     _DEFEAT as _DEFEAT, _GIVES_WORK as _GIVES_WORK, _JUST_TAKEN as _JUST_TAKEN, _as_they_asked as
     _as_they_asked, _by_road as _by_road, _grounds as _grounds, _hero_quests, _names_in_step as _names_in_step,
@@ -369,9 +390,6 @@ def _settled_now(simulation: Mapping[str, Any], speaker_id: str,
     """The quest steps the line to the speaker does, judged by the quest rules as if it were said, with the step its
     reading answers (EV-3; the playtest: told what should become of the engine, the princess asked to be told it at
     the engine); and the secrets of the speaker's that the line brings out (a story's reveal, dynamic-quests.md, 4)."""
-    from app.apps.rpg.foundation.state.changes import SecretRevealed
-    from app.apps.rpg.rules.quest.progress import quest_progress, step_ways
-
     changes, lines = quest_progress(simulation, [DialogueExchanged(npc_id=speaker_id, step=step)], lambda quest: ([], ""))
     quests = {_s(_d(row).get("quest_id") or _d(row).get("id")): _d(row)
               for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))}
@@ -396,8 +414,6 @@ def _told_by_the_step(simulation: Mapping[str, Any], speaker_id: str, step: str)
     """The words of what the quest steps this line does tell the hero, for a fact of the speaker's on the same matter:
     it is told with the step, so no price is put on it (the Vesper playthrough: Pell Sato asked 18 credits for what a
     certified day is worth, and the step told it right after). A gated way is weighed in ``_Terms.way`` instead."""
-    from app.apps.rpg.rules.quest.marks import open_way
-
     way = open_way(simulation, step) if step else None
     settled = _settled_now(simulation, speaker_id, "" if way is not None and way.gated else step)[0]
     return {_stem(word) for word in _words(" ".join(_s(row.get("what_follows")) for row in settled))}
@@ -406,8 +422,6 @@ def _told_by_the_step(simulation: Mapping[str, Any], speaker_id: str, step: str)
 def _right_now(simulation: Mapping[str, Any], speaker_id: str) -> str:
     """How they are at the moment; for a stranger met on the road, in the middle of what, so that one asked "what are
     you fighting over?" can say (encounters.md)."""
-    from app.apps.rpg.rules import wayside
-
     mind = _disposition.state_of_mind(simulation, speaker_id)
     told = _s(wayside.encounter_of(simulation).get("told")) if speaker_id in wayside.strangers_here(simulation) else ""
     return f"in the middle of this: {told}" if told else mind
@@ -428,13 +442,10 @@ def speaker_topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple
         return []
     found = [(WORK, "work, a job, a task, help they need"),
              (ASPIRATION, "what they want from life, what they hope for in the long run")]
-    from app.apps.rpg.rules.aspirations.view import known
 
     if known(simulation, speaker_id):
         found += [(URGE, "urging them on in what they want from life"),
                   (DISSUADE, "talking them out of what they want from life")]
-    from app.apps.rpg.rules.powers import wards
-    from app.apps.rpg.rules.powers.learning import topics as powers_to_find
 
     found += powers_to_find(simulation, speaker_id)
     found += wards.topics(simulation, speaker_id)
@@ -450,25 +461,20 @@ def speaker_topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple
         found.append((BUYS, "what they would buy, what the hero can sell them"))
     if not _l(_d(world.get("offers")).get(speaker_id)) and _others_sell(simulation, speaker_id, {WARES}):  # one who sells nothing knows who does
         found.append((WARES, "what is sold here, and who sells it"))
-    from app.apps.rpg.rules.intrigue.overhearing import never_told
 
     overheard = never_told(simulation, speaker_id)  # what they would never tell can be put to them once it was heard
     for fact in facts_of(simulation, speaker_id):
         if _s(fact.get("fact_id")) and ((_s(fact.get("shares")) or "freely") != "never" or fact.get("pressed") is True
                                         or _s(fact.get("fact_id")) in overheard):
             found.append((_s(fact.get("fact_id")), ", ".join(_s(topic) for topic in _l(fact.get("topics"))) or "news"))
-    from app.apps.rpg.rules.quest.asking import topics as quest_topics
 
     found += quest_topics(simulation)  # the hero's open questions, and what never added up (deep-quests.md, 2)
-    from app.apps.rpg.rules.finds import tell_topics
 
     found += tell_topics(simulation, speaker_id)  # what the hero can tell them of an old story (finds-and-old-stories.md)
     found += [(_goal_id(goal), _s(goal.get("summary"))) for goal in _goals(simulation, speaker_id, frozenset())
               if _goal_id(goal)]
     found += [(_s(quest.get("quest_id") or quest.get("id")), _s(quest.get("title")))
               for quest in offerable(simulation, world, npc, speaker_id)]
-    from app.apps.rpg.rules.dialogue.asks import unresolved_ask
-    from app.apps.rpg.rules.party.join import RECRUIT_SUBJECT
 
     if unresolved_ask(simulation, speaker_id, RECRUIT_SUBJECT).get("status") == "open":  # a check the card aims at it
         found.append((RECRUIT_SUBJECT, "joining the hero's party, on the terms they asked"))
@@ -479,8 +485,6 @@ def _local_sky(simulation: Mapping[str, Any], speaker_id: str, npc: Mapping[str,
     """The region whose weather ``speaker_id`` knows as a local: the hero's, when they live in it and do not travel
     with the hero, and it has a sky; else empty. A stranger met on the road, or one who roams, lives nowhere
     (``routines.is_wild``)."""
-    from app.apps.rpg.rules import weather
-
     home = _s(npc.get("location_id"))
     if not home or npc.get("stranger") or npc.get("roams") is True:
         return ""
@@ -494,8 +498,6 @@ def _local_sky(simulation: Mapping[str, Any], speaker_id: str, npc: Mapping[str,
 
 def _weather_ahead(simulation: Mapping[str, Any], speaker_id: str, npc: Mapping[str, Any]) -> str:
     """What a local says the weather will do: a good reading's words, with no roll (Q-275)."""
-    from app.apps.rpg.rules import forecast, weather
-
     region = _local_sky(simulation, speaker_id, npc)
     return forecast.told(simulation, region, weather.now(simulation)) if region else ""
 
@@ -504,8 +506,6 @@ def stance_toward_hero(simulation: Mapping[str, Any], npc_id: str) -> str:
     """How ``npc_id`` takes whoever they take the hero for: "friendly", "neutral" or "wary", from their own trust and
     the standing of the group they answer for (EV-1). Their line's writer is told it; their card shows the hero's own
     (``intrigue/esteem.shown_to_hero``)."""
-    from app.apps.rpg.rules.intrigue.esteem import standing_met
-
     return stance_of(_trust(simulation, npc_id), standing_met(simulation, npc_id))
 
 
@@ -532,14 +532,12 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         return None
     asked = frozenset(topics)
     stance = stance_toward_hero(simulation, speaker_id)
-    from app.apps.rpg.rules.intrigue.overhearing import never_told
 
     overheard, untold = never_told(simulation, speaker_id), False  # of theirs, and whether the hero speaks of it now
     known = set(_l(_d(_d(simulation.get("dialogue")).get("known_facts")).get(speaker_id))) - overheard
     reveals, revealed_ids, new_texts, priced, held = [], [], [], [], 0
     landed = _disposition.manner_landed(simulation, speaker_id, manner)  # the line's manner, counted once today
     terms = _Terms(simulation, speaker_id, revision, landing=landed.points if landed else 0)
-    from app.apps.rpg.rules.contracts import secrets_held
 
     # A profile names no secret of the person's or the world's (real-people.md, 1), filtered each time it is told.
     secrets_kept = [*(_s(secret) for secret in _l(npc.get("secrets")) if _s(secret).strip()),
@@ -608,10 +606,6 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
         quest_offer = {"quest_id": quest_id, "title": _s(quest.get("title")), "objective": _s(quest.get("objective"))}
         if quest_id not in in_log:
             new_quests[quest_id] = quest
-    from app.apps.rpg.rules.brokers.dealings import board_told, vouching_asked
-    from app.apps.rpg.rules.economy import early, livelihood
-    from app.apps.rpg.rules.family.offered import told as help_told
-    from app.apps.rpg.rules.health.asked import care_given, healers_known, named as sickness_named
 
     hero_quests = _hero_quests(simulation, world, speaker_id)
     common = (*help_told(simulation, speaker_id, text), *care_given(simulation, speaker_id), *healers_known(simulation, text, speaker_id, here),
@@ -639,14 +633,6 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
     background = sayable(_s(npc.get("description")), secrets)
     aspiration, aspiration_changes = _aspiration(simulation, speaker_id, asked, terms.brushed)
     aspiration_word, word_changes = _word(simulation, speaker_id, asked, terms.brushed)
-    from app.apps.rpg.foundation.state import kinship as _kinship
-    from app.apps.rpg.rules.aspirations.view import now_line
-    from app.apps.rpg.rules.character.telling import line as _changed
-    from app.apps.rpg.rules.intrigue.gate import fooled
-    from app.apps.rpg.rules.intrigue.rows import by_another
-    from app.apps.rpg.rules.powers import wards
-    from app.apps.rpg.rules.powers.learning import offered_writing, told_by
-    from app.apps.rpg.rules.powers.trail import found_out
 
     powers, power_changes = told_by(simulation, speaker_id, () if terms.brushed else topics)
     records, record_changes = wards.told_by(simulation, speaker_id, () if terms.brushed else topics)
@@ -706,9 +692,6 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
 def _would_pay(simulation: Mapping[str, Any], speaker_id: str, topics: Collection[str]) -> str:
     """What the speaker would give for a thing of the hero's, asked and not sold ("what's that old gaff worth to
     you?"): the price the sale itself would pay, or why they won't have it."""
-    from app.apps.rpg.foundation.state.changes import PurseChanged
-    from app.apps.rpg.rules.economy.trade import coins, sell
-
     item_id = next((topic.removeprefix(WORTH) for topic in topics if topic.startswith(WORTH)), "")
     offer = sell(simulation, item_id, speaker_id, 1) if item_id else None
     if offer is None:
@@ -769,8 +752,6 @@ def _aspiration(simulation: Mapping[str, Any], speaker_id: str, asked: frozenset
     """Asked what they want from life: code decides whether they say, and what (npc-lives.md, section 8)."""
     if ASPIRATION not in asked or brushed:
         return "", []
-    from app.apps.rpg.foundation.state import kinship as _kinship
-    from app.apps.rpg.rules.aspirations import nature, view
 
     said, changes = view.told_changes(simulation, speaker_id, _kinship.today(simulation))
     if said:
@@ -787,8 +768,6 @@ def _word(simulation: Mapping[str, Any], speaker_id: str, asked: frozenset[str],
     """The hero urges them on in what they want, or talks them out of it: code decides how they take it."""
     if brushed or not ({URGE, DISSUADE} & asked) or {URGE, DISSUADE} <= asked:
         return "", []
-    from app.apps.rpg.foundation.state import kinship as _kinship
-    from app.apps.rpg.rules.aspirations import turns
 
     return turns.word(simulation, speaker_id, turns.ENCOURAGE if URGE in asked else turns.DISCOURAGE,
                       _kinship.today(simulation))
@@ -796,25 +775,16 @@ def _word(simulation: Mapping[str, Any], speaker_id: str, asked: frozenset[str],
 
 def _heard_of_hero(simulation: Mapping[str, Any], speaker_id: str) -> dict[str, Any]:
     """What the speaker's place has heard of the hero (news-and-reputation.md, 6 and 7), as hearsay."""
-    from app.apps.rpg.rules.intrigue.fame import met
-    from app.apps.rpg.rules.word.reputation import heard_here
-
     return heard_here(simulation, speaker_id, whose=met(simulation, speaker_id))
 
 
 def _romance_told(simulation: Mapping[str, Any], speaker_id: str) -> str:
-    from app.apps.rpg.rules.intrigue.gate import fooled
-    from app.apps.rpg.rules.party.romance import told
-
     return "" if fooled(simulation, speaker_id) else told(simulation, speaker_id)
 
 
 def _senders(simulation: Mapping[str, Any], speaker_id: str) -> tuple[str, ...]:
     """Who sent the hero to the speaker: the sender of each of their open ways whose ``sent_by`` holds (Q-143). They
     expect the hero and don't ask who they are; the ask and the price stand."""
-    from app.apps.rpg.rules.intrigue.gate import fooled
-    from app.apps.rpg.rules.quest.marks import open_ways, referred
-
     if fooled(simulation, speaker_id):
         return ()  # they expect the hero, not whoever they take the hero for
     names = [_asks.person_name(simulation, _s(way.marks.get("sent_by"))) for way in open_ways(simulation)
@@ -827,8 +797,6 @@ class _Terms:
     of a decision, the asks it makes, keeps, grants or closes, and the step the line carries."""
 
     def __init__(self, simulation: Mapping[str, Any], speaker_id: str, revision: int, *, landing: int = 0) -> None:
-        from app.apps.rpg.foundation.state.changes import AskClosed, AskGranted
-
         self.simulation, self.speaker_id, self.revision = simulation, speaker_id, revision
         self.landing = landing  # the line's manner, counted in willingness on this line
         self.brushed = _disposition.conversation_ended(simulation, speaker_id)
@@ -852,8 +820,6 @@ class _Terms:
 
     def _owed(self) -> list[Mapping[str, Any]]:
         """The met asks they owe the one they take the hero for."""
-        from app.apps.rpg.rules.intrigue.rows import same_one
-
         return [row for row in _asks.asks_to_grant(self.simulation, self.speaker_id)
                 if same_one(self.simulation, self.speaker_id, row)]
 
@@ -889,9 +855,6 @@ class _Terms:
     def way(self, step: str) -> str:
         """The step the line carries (section 2): the one the reading names, when the plan accepts it (ungated, they
         give, arranged, or met); else the longest-met way of theirs that would settle now; else none."""
-        from app.apps.rpg.rules.intrigue.quests import takes_for_another
-        from app.apps.rpg.rules.quest.marks import open_way
-
         if step and takes_for_another(self.simulation, self.speaker_id):
             way = open_way(self.simulation, step)
             if way is not None and _s(way.marks.get("joins")) == self.speaker_id:  # they don't come with a stranger
@@ -937,7 +900,6 @@ def plan_changes(plan: DialoguePlan) -> list[StateChange]:
 
 def _unsaid_name(simulation: Mapping[str, Any], speaker_id: str, name: str, text: str) -> str:
     from app.apps.rpg.rules.intrigue.seen_as import fooled
-    from app.apps.rpg.rules.intrigue.reading import whom_of
 
     unsaid = fooled(simulation, speaker_id) or whom_of(simulation, speaker_id).knew  # who knows and lets nobody see it
     return name if name and unsaid and not names_the_hero(text, name) else ""

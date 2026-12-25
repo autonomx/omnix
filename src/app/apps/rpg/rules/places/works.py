@@ -9,7 +9,7 @@ from collections.abc import Iterable, Mapping, MutableMapping, Sequence
 from typing import Any, NamedTuple
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import coin_book as _book, places_book as B
+from app.apps.rpg.foundation.state import coin_book as _book, places_book as B, politics_book as S
 from app.apps.rpg.foundation.state.changes import (
     BuildingClosed,
     BuildingGiven,
@@ -19,8 +19,13 @@ from app.apps.rpg.foundation.state.changes import (
     PurseChanged,
     StateChange,
 )
+from app.apps.rpg.rules import political_kits as kits, whose_place
 from app.apps.rpg.rules.economy import market_trade, works as W
-from app.apps.rpg.rules.places import causes, condition as C, serving
+from app.apps.rpg.rules.economy.crafting import STATION_KEEPERS, STATION_SERVICES
+from app.apps.rpg.rules.economy.property import holding_at
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.economy.world import leftovers, spare
+from app.apps.rpg.rules.places import causes, condition as C, public_works, serving
 from app.apps.rpg.rules.places.authored import PUBLIC_WORKS, place_row, size_of
 from app.apps.rpg.rules.places.grounds import councils, market_of
 from app.apps.rpg.foundation.safe_values import whole as _number
@@ -29,6 +34,9 @@ from app.apps.rpg.foundation.state.authorities import occupier_of, sovereign_of
 from app.apps.rpg.foundation.state.place_condition import (
     any_hurt, building_of, condition_of, conditions, out_of_use, place_name,
 )
+from app.apps.rpg.rules.places.midnight import put_up, take_down
+from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.rules.word.world import places_word
 
 AT_ONCE = {"town": 2, "district": 2, "city": 3}  # the settlement's own mends open at a time; 1 anywhere smaller
 _WALLS = re.compile(r"\b(walls?|gates?|gatehouse|palisade|ramparts?)\b", re.IGNORECASE)
@@ -45,7 +53,6 @@ class Task(NamedTuple):
 # -- what a place takes -----------------------------------------------------------------------------------------------
 def station_at(simulation: Mapping[str, Any], place_id: str) -> bool:
     """Whether a craft's station stands in a building: its walls take more metal and less of everything."""
-    from app.apps.rpg.rules.economy.crafting import STATION_KEEPERS, STATION_SERVICES
     from app.apps.rpg.rules.occupation import role_of
 
     world = C.world_of(simulation)
@@ -95,8 +102,6 @@ def needs_at(simulation: Mapping[str, Any], place_id: str, condition: str, town:
 # -- whose it is (section 7) ------------------------------------------------------------------------------------------
 def heros_place(simulation: Mapping[str, Any], place_id: str) -> str:
     """The holding by which a building is the hero's own, or ""."""
-    from app.apps.rpg.rules.economy.property import holding_at
-
     return holding_at(simulation, place_id)[0]
 
 
@@ -145,8 +150,6 @@ def _penniless(simulation: Mapping[str, Any], model: Mapping[str, Any], market: 
 
 def _nobodys(simulation: Mapping[str, Any], place_id: str, town: _Town) -> bool:
     """A ruin nobody needs: no service, no worker, no sleeper, nothing public."""
-    from app.apps.rpg.rules import whose_place
-
     world = C.world_of(simulation)
     return (condition_of(simulation, place_id) == B.RUINED and not _public(simulation, place_id, town)
             and not any(place_id in places for places in town.kinds.values())
@@ -165,9 +168,6 @@ def missed(simulation: Mapping[str, Any], settlement: str, ruins: Sequence[str])
 # -- the week's queue -------------------------------------------------------------------------------------------------
 def _kit_of(simulation: Mapping[str, Any], settlement: str) -> str:
     """The kit of whoever holds the town: its occupier, else its sovereign; "" for nobody."""
-    from app.apps.rpg.rules import political_kits as kits
-    from app.apps.rpg.foundation.state import politics_book as S
-
     who = occupier_of(simulation, settlement) or sovereign_of(simulation, settlement)
     return kits.kit_of(S.polity(simulation, who)).id if who else ""
 
@@ -236,8 +236,6 @@ def ordered(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
 def _opened(simulation: Mapping[str, Any], model: Mapping[str, Any], book: Mapping[str, Any], place_id: str, task: Task,
             work_id: str, market: str, day: int, town: _Town) -> list[StateChange]:
-    from app.apps.rpg.rules.economy.world import spare
-
     kind, needs, scale_k, crew = needs_at(simulation, place_id, condition_of(simulation, place_id), town)
     row = W.new_row(model, kind=kind, settlement=market, payer=task.payer, needs=needs, day=day, place_id=place_id,
                     scale_k=scale_k, crew=crew, bee=task.bee)
@@ -251,8 +249,6 @@ def _opened(simulation: Mapping[str, Any], model: Mapping[str, Any], book: Mappi
 # -- a work given up or grown between two of the economy's days (section 6.3) -----------------------------------------
 def given_up(simulation: Mapping[str, Any], work_id: str, day: int) -> list[StateChange]:
     """An open work closed: what it didn't use is sold, and its payer has back what is left up to what they put in."""
-    from app.apps.rpg.rules.economy.world import leftovers
-
     book = market_trade.book_of(simulation)
     row = W.open_rows(book).get(work_id)
     if not row:
@@ -327,9 +323,7 @@ def places_day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None =
                ) -> tuple[list[StateChange], list[str]]:
     """What becomes of the world's buildings at the midnight ``day`` begins with, right after the economy's day: the
     works that ended, then war, sieges and fire, then what is ordered this week, and the word of it all."""
-    from app.apps.rpg.rules.places import lying, public_works, rooms
-    from app.apps.rpg.rules.places.midnight import put_up, take_down
-    from app.apps.rpg.rules.word.world import places_word
+    from app.apps.rpg.rules.places import lying, rooms
 
     ended = {key: row for key, row in W.rows(market_trade.book_of(simulation)).items()
              if row.get("state") != W.OPEN and row.get("closed") == day}
@@ -364,9 +358,6 @@ def places_day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None =
 def said(simulation: Mapping[str, Any], row: Mapping[str, Any], back: int, *, hero_at: str | None) -> list[str]:
     """What the hero is told of a work that ended when it is theirs or they gave to it: where they are at the time,
     the town's own word tells of one that is done."""
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.routines import hero_location
-
     theirs = _book.HERO in (_s(row.get("payer")), _s(row.get("for")))
     if not theirs and not _number(_d(row.get("given")).get(_book.HERO)):
         return []

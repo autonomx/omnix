@@ -19,9 +19,19 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import law_book as LB
-from app.apps.rpg.foundation.state.changes import FinePaid, FineRemitted, OffenceSettled, StateChange
+from app.apps.rpg.foundation.state.changes import (
+    BribeTaken, FinePaid, FineRemitted, IncidentKnown, OffenceIdentified, OffenceSettled, StateChange,
+)
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.combat.fighters import person_in_fight
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
+from app.apps.rpg.rules.crime.reach import hostile_attack
+from app.apps.rpg.rules.economy import carrying, market_trade
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.intrigue.arrests import opening
+from app.apps.rpg.rules.intrigue.marks import shown_now
+from app.apps.rpg.rules.intrigue.tie import tied_to
 
 TALKABLE = 2  # the most severe offence the watch can be talked down from
 
@@ -29,8 +39,6 @@ TALKABLE = 2  # the most severe offence the watch can be talked down from
 def due_after(simulation: Mapping[str, Any], law_id: str, pending: Sequence[StateChange]) -> int:
     """What is owed once ``pending`` is applied: the open offences' outstanding, less what it remits or pays, drops (a
     bribe) or settles, with the offences it identifies (their assessed fine, less what was paid)."""
-    from app.apps.rpg.foundation.state.changes import BribeTaken, OffenceIdentified
-
     remitted: dict[str, int] = {}
     closed: set[str] = set()  # dropped by a bribe or settled in the same resolution
     for change in pending:
@@ -55,12 +63,9 @@ def open_arrest(simulation: Mapping[str, Any], law_id: str, guard_ids: Sequence[
     adds). ``None`` when no guard can stand in the band or nothing is
     owed (the watch takes back what was stolen and lets the hero go), and while the hero holds sanctuary there
     (belief-and-culture.md, 10.1: the watch waits outside), unless they gave themselves up (``surrendered``)."""
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.combat.fight import Opening, open_fight
-    from app.apps.rpg.rules.combat.fighters import person_in_fight
     from app.apps.rpg.rules.combat.yielded import settled_in
     from app.apps.rpg.rules.direction import protected
-    from app.apps.rpg.rules.economy.trade import coins
     from app.apps.rpg.rules.wayside import band_rank
 
     from app.apps.rpg.rules.belief.law import sanctuary_held
@@ -72,7 +77,6 @@ def open_arrest(simulation: Mapping[str, Any], law_id: str, guard_ids: Sequence[
     left_out = {*routines.companions(simulation), *protected(simulation)}
     band = [npc for npc in guard_ids if npc in people and npc not in left_out]
     settled = settled_in(pending)
-    from app.apps.rpg.rules.intrigue.arrests import opening
 
     taken = opening(simulation, law_id, band, pending)  # the hero, or whoever wears that coat (stealth-and-intrigue.md, 8.1)
     simulation, pending, first = taken.base, taken.pending, taken.first
@@ -81,7 +85,6 @@ def open_arrest(simulation: Mapping[str, Any], law_id: str, guard_ids: Sequence[
     lines = (["The watch takes back what you stole, for its owners."] if restitution else [])
     restitution = [*first, *restitution]
     if band and hostile(taken.reads, law_id, pending):  # a hostile watch offers no terms (section 9)
-        from app.apps.rpg.rules.crime.reach import hostile_attack
 
         attacked = hostile_attack(simulation, law_id, band, turn_key=turn_key, settled=settled, guise=taken.look)
         if attacked is not None:
@@ -104,8 +107,6 @@ def open_arrest(simulation: Mapping[str, Any], law_id: str, guard_ids: Sequence[
 
 def hostile(simulation: Mapping[str, Any], law_id: str, pending: Sequence[StateChange] = ()) -> bool:
     """Whether the watch is hostile (section 8), counting a killing ``pending`` identifies."""
-    from app.apps.rpg.foundation.state.changes import IncidentKnown
-
     return L.legal_status(simulation, law_id).watch == "hostile" or any(
         isinstance(change, IncidentKnown) and change.law_id == law_id and change.kind == "killing" for change in pending)
 
@@ -113,7 +114,6 @@ def hostile(simulation: Mapping[str, Any], law_id: str, pending: Sequence[StateC
 def can_pay(simulation: Mapping[str, Any], law_id: str, due: int) -> bool:
     """Whether "pay" covers the fines: the purse, and where there is a market, the hero's own trade goods at its bid,
     as the collection would sell them (section 9)."""
-    from app.apps.rpg.rules.economy import carrying, market_trade
     from app.apps.rpg.rules.economy.trade import purse
 
     coin = purse(simulation)
@@ -135,9 +135,6 @@ def paid(simulation: Mapping[str, Any], law_id: str, *, only: Sequence[Mapping[s
          ) -> tuple[list[StateChange], list[str]]:
     """The fines paid at an arrest: every open offence with a fine (or ``only`` those a court found), collected (coin
     first, then goods), and settled."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.economy.trade import coins
-
     offences = [row for row in (L.open_offences(simulation, law_id) if only is None else only)
                 if _s(row.get("kind")) in R.SETTLES_WITH_COIN]
     here = routines.hero_location(simulation)
@@ -171,14 +168,9 @@ def talked_down(simulation: Mapping[str, Any], law_id: str) -> tuple[list[StateC
 def resisted(simulation: Mapping[str, Any], law_id: str, *, turn_key: str, look: str = "") -> list[StateChange]:
     """Breaking away from the watch, or fighting it: a ``resisting`` offence, identified at once (one charge for the
     fight; the fight keeps ``charged``), or known under the ``look`` the watch had no name for."""
-    from app.apps.rpg.rules import routines
-
     incident_id = f"inc:{law_id}:resisting:{turn_key}"
     here = routines.hero_location(simulation)
     if look:
-        from app.apps.rpg.rules.intrigue.marks import shown_now
-        from app.apps.rpg.rules.intrigue.tie import tied_to
-
         if law_id not in tied_to(simulation, look):
             return [R.known(law_id, incident_id, "resisting", place_id=here, day=L.today(simulation), simulation=simulation,
                             guise=shown_now(simulation) or {"look": look, "name": ""})]

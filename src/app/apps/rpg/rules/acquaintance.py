@@ -19,8 +19,13 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.foundation.state import kinship as K, politics_book as politics
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.crime.law import law_of_guard
+from app.apps.rpg.rules.economy.market_trade import economy_of
+from app.apps.rpg.rules.occupation import workmates
+from app.apps.rpg.rules.whose_place import building
 
 NAME, FACE, NONE = "name", "face", "none"
 KNOWN = (NONE, FACE, NAME)
@@ -37,17 +42,12 @@ def settlement_of(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 def size_of(simulation: Mapping[str, Any], settlement: str) -> str:
     """A settlement's size as its economy derived it (hamlet to city), else ``town``."""
-    from app.apps.rpg.rules.economy.market_trade import economy_of
-
     row = _d(_d(economy_of(_world(simulation)).get("settlements")).get(settlement))
     return _s(row.get("size")) or "town"
 
 
 def sleeps_in(simulation: Mapping[str, Any], npc_id: str) -> str:
     """The building a person's day has them asleep in, or "" (no day, or asleep at no building)."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.whose_place import building
-
     for step in routines.days_of(simulation).get(npc_id) or ():
         place = _s(_d(step).get("location_id"))
         if _s(_d(step).get("state")) == "asleep" and place and building(_world(simulation), place):
@@ -68,7 +68,6 @@ def household(simulation: Mapping[str, Any], one: str, other: str) -> bool:
 def close(simulation: Mapping[str, Any], one: str, other: str) -> bool:
     """Kin, household or workmates: those known in any dark."""
     from app.apps.rpg.foundation.state.kin import kin_of
-    from app.apps.rpg.rules.occupation import workmates
 
     return (other in K.close_kin(simulation, one) or other in kin_of(simulation, one)
             or household(simulation, one, other) or other in workmates(simulation, one))
@@ -87,9 +86,7 @@ def _troubled(simulation: Mapping[str, Any], one: str, other: str) -> bool:
 
 def known_in_town(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Someone everybody in their settlement can name: who sells, heals, keeps the watch or holds an office."""
-    from app.apps.rpg.rules.crime.law import law_of_guard
     from app.apps.rpg.rules.health.healers import is_healer
-    from app.apps.rpg.foundation.state import politics_book as politics
 
     world = _world(simulation)
     if npc_id in _d(world.get("providers")) or law_of_guard(world, npc_id) or is_healer(simulation, npc_id):

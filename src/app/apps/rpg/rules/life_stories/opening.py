@@ -16,10 +16,12 @@ from app.apps.rpg.foundation.state.changes import (
     AspirationLearned, AspirationMoved, HeroPartChanged, LoanChanged, PeaceMoved, StateChange, TroubleEased,
 )
 from app.apps.rpg.rules.aspirations.further import CARRIED
-from app.apps.rpg.rules.life_stories import bearing as M
+from app.apps.rpg.rules.life_stories import bearing as M, picture
 from app.apps.rpg.rules.life_stories import part, who
 from app.apps.rpg.foundation.state import causes_book as causes
 from app.apps.rpg.rules.life_stories import events as E
+from app.apps.rpg.rules.undertakings.peace import pair_id
+from app.apps.rpg.rules.undertakings.troubles import troubles
 
 TROUBLE, WISH, DEBT = M.TROUBLE, M.WISH, M.DEBT
 AGAIN_DAYS = 60  # before somebody whose story is over may have one about something else
@@ -35,8 +37,6 @@ def deeds(before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence
     """What the hero did, in the turn's order: whose trouble or wish it was about, and ``{"id", "day", "move", "side",
     "coins", "ids"}``, and ``with`` whom for what they did between two."""
     from app.apps.rpg.rules.economy.credit import loans
-    from app.apps.rpg.rules.undertakings.peace import pair_id
-    from app.apps.rpg.rules.undertakings.troubles import troubles
 
     known = {**troubles(before), **troubles(after)}
     eased = {one.trouble_id for one in changes if isinstance(one, TroubleEased) and one.by == E.HERO}
@@ -136,8 +136,6 @@ def opened(simulation: Mapping[str, Any], npc_id: str, about: Mapping[str, Any],
            done: Sequence[Mapping[str, Any]] = ()) -> dict[str, Any]:
     """The story as it opens, from one picture of how things stand (``opened``): the concern as a copy, what the hero
     knew of the person (``picture``), and what the hero has done with them."""
-    from app.apps.rpg.rules.life_stories import picture
-
     about = {key: about[key] for key in ("kind", "id", "row")}
     concerned = M.concern_of(about["kind"], about["id"], about["row"])
     return {"id": f"life:{npc_id}:{day}", "npc_id": npc_id, "since": day,

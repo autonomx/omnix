@@ -13,6 +13,7 @@ from app.security.tenant_context import current_tenant
 from app.apps.rpg.foundation.persistence.rpg_campaign_bible_repository import campaign_bible_hash
 from app.persistence.unit_of_work import unit_of_work
 from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
+from app.apps.rpg.genesis.forge.campaign_lore_api import campaign_lore_document_payload
 from app.apps.rpg.genesis.worlds.published_canon_projection import project_published_canon, with_what_was_found
 from app.prompts import prompt_template
 from app.apps.rpg.foundation.safe_values import copy_state, clean_text
@@ -555,8 +556,6 @@ def regenerate_campaign_lore_document(
     llm_gateway: Any | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Regenerate one known page as rich prose and commit a new canon revision."""
-
-    from .campaign_lore_api import campaign_lore_document_payload
 
     hydrated, _storage = load_campaign_lore(
         session_id,

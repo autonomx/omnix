@@ -15,7 +15,7 @@ from app.apps.rpg.foundation.state.changes import EcologyAdvanced, RegardChanged
 from app.apps.rpg.foundation.state.reads import people_of
 from app.apps.rpg.foundation.state.world_view import world_view
 from app.apps.rpg.rules import rolls, routines
-from app.apps.rpg.rules.combat import distance, foe_powers, habits, hero_acts
+from app.apps.rpg.rules.combat import distance, foe_powers, habits, hero_acts, yielded
 from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.aftermath import already_down
 from app.apps.rpg.rules.combat.campaign_mechanics import instantiate_campaign_creature
@@ -25,10 +25,14 @@ from app.apps.rpg.rules.combat.fighters import (
     stances, taking, worn_armor,
 )
 from app.apps.rpg.rules.combat.meetings import encounter_foe, named_encounter, not_met_here, still_wanted
+from app.apps.rpg.rules.combat.yielded import left_standing
+from app.apps.rpg.rules.crime.arrest import can_pay, talkable
 from app.apps.rpg.rules.fight_core import build_initiative_order, deterministic_roll
 from app.apps.rpg.rules.combat.spoils import seen
 from app.apps.rpg.rules.crime.notice import present
 from app.apps.rpg.rules.dice import die
+from app.apps.rpg.rules.intrigue import hiding
+from app.apps.rpg.rules.intrigue.tie import reading
 from app.apps.rpg.rules.nature.in_fight import animal_in_fight
 from app.apps.rpg.rules.powers.finding import danger_read
 
@@ -53,8 +57,6 @@ class Begun:
 def opened(simulation: Mapping[str, Any], opening: Opening, command: Command, *, turn_key: str) -> Begun | FightTurn | None:
     """The fight ``command`` opens, before anybody acts; a ``FightTurn`` when it is refused or was a killing of someone
     who had yielded; ``None`` when what it names is neither a creature the world knows nor a person present."""
-    from app.apps.rpg.rules.intrigue import hiding
-
     hidden = hiding.struck(simulation)
     # Opened from hiding, it finds its foes unready: the party comes before any of them, every round of it.
     unready = bool(hidden) and command.action in {"attack", "ability", "throw"} and not (
@@ -93,8 +95,6 @@ def _on_a_band(simulation: Mapping[str, Any], opening: Opening, command: Command
     if law and opening.guise:
         combat["guise"] = opening.guise  # the look it is of: its law has no name for it
     if law and not hunters:  # whether the watch will hear the hero out (small offences), and take their coin
-        from app.apps.rpg.rules.crime.arrest import can_pay, talkable
-        from app.apps.rpg.rules.intrigue.tie import reading
 
         against = reading(simulation, law, opening.guise) if opening.guise else simulation
         combat["talkable"] = talkable(against, law)
@@ -110,8 +110,6 @@ def _on_one(simulation: Mapping[str, Any], opening: Opening, command: Command, *
             ) -> Begun | FightTurn | None:
     """A fight with one foe: a creature the hero names, which comes in the encounter composed for it, a composed
     encounter's, or a person here."""
-    from app.apps.rpg.rules.combat import yielded
-
     encounter, target = opening.encounter, opening.foe or command.target_ref
     if command.action == "attack":  # someone who yielded, named after the fight: finished, as asked (Q-182)
         gave_up = person_here(simulation, target)[0]
@@ -170,8 +168,6 @@ def _kept_away(simulation: Mapping[str, Any], enemy: Mapping[str, Any], turn_key
 
 def _thought_of_it(simulation: Mapping[str, Any], npc_id: str, name: str) -> list[StateChange]:
     """What the hero going for a person costs them: with that person, and with everyone awake who sees it."""
-    from app.apps.rpg.rules.combat.yielded import left_standing
-
     people = people_of(simulation)
     asleep = present(simulation).sleepers  # they saw nothing of it (conduct-and-character.md, step 1b)
     party = {_s(row.get("npc_id")) for row in companions(simulation)}

@@ -11,6 +11,8 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, Iterator, Mapping
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.narration.chosen_response import chosen_responses
+from app.apps.rpg.narration.narrative_engine.projections import canonical_consumer_bundle
 
 _AFTER_COMMIT: ContextVar[bool] = ContextVar("RPG_NARRATE_AFTER_COMMIT", default=False)
 
@@ -41,8 +43,6 @@ def with_narrations(session: Mapping[str, Any]) -> Mapping[str, Any]:
                and row.get("interaction_id") and not row.get("narrative_response_id")]
     if not campaign_id or not missing:
         return session
-    from app.apps.rpg.narration.narrative_engine.projections import canonical_consumer_bundle
-    from app.apps.rpg.narration.chosen_response import chosen_responses
 
     words = chosen_responses(campaign_id, [str(rows[index]["interaction_id"]) for index in missing])
     filled = list(rows)

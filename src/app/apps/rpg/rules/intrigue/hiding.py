@@ -14,14 +14,20 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections, intrigue_book as B
-from app.apps.rpg.foundation.state.changes import HeroFound, HeroHid, RegardChanged, StateChange, VisitChanged
+from app.apps.rpg.foundation.state import access as _sections, intrigue_book as B, law_book as LB
+from app.apps.rpg.foundation.state.changes import (
+    ActNoticed, HeroFound, HeroHid, RegardChanged, StateChange, VisitChanged,
+)
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
+from app.apps.rpg.rules.crime.trespass import decided, found_by
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.foundation.state.reads import hero_location as _place
+from app.apps.rpg.rules.intrigue.as_seen import as_seen, read
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.foundation.state.undertakings_book import live
+from app.apps.rpg.rules.routines import with_hero
+from app.apps.rpg.rules.undertakings.doubts import raised_by
 
 HIDE, OUT = "hide", "hide:out"
 DIFFICULTY = 10
@@ -61,9 +67,6 @@ def _visit(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 def _know(simulation: Mapping[str, Any], current: Mapping[str, Any]) -> list[str]:
     """Who is awake here and has already seen the hero on this visit."""
-    from app.apps.rpg.foundation.state import law_book as LB
-    from app.apps.rpg.rules.crime.trespass import decided
-
     if not current:
         return []
     seen = decided(LB.act(L.state(simulation), _s(current.get("act_id"))))
@@ -107,7 +110,6 @@ def difficulty(simulation: Mapping[str, Any], awake: Sequence[str]) -> int:
 def beside(simulation: Mapping[str, Any]) -> int:
     """How many go with the hero, to be seen or heard: the party, and their animal (living-nature.md, 5.4)."""
     from app.apps.rpg.rules.nature.animals import at_side
-    from app.apps.rpg.rules.routines import with_hero
 
     return len(with_hero(simulation)) + bool(at_side(simulation))
 
@@ -118,8 +120,6 @@ def _names(simulation: Mapping[str, Any], npc_ids: Sequence[str]) -> str:
 
 def _asked(simulation: Mapping[str, Any], npc_ids: Sequence[str], place_id: str) -> list[StateChange]:
     """Found where anybody may be: a little trust, once a day each, and a doubt for whoever has something going."""
-    from app.apps.rpg.rules.undertakings.doubts import raised_by
-
     today = L.today(simulation)
     already = _d(S.part_of(simulation).get("found"))
     fresh = [npc for npc in npc_ids if already.get(npc) != today]
@@ -143,8 +143,7 @@ def found(simulation: Mapping[str, Any], by: Iterable[str]) -> list[StateChange]
 def _seen(simulation: Mapping[str, Any], npc_ids: Sequence[str], *, turn: int, came: bool = False
           ) -> tuple[list[StateChange], list[str]]:
     """What those who saw the hero hiding make of it: on a visit, the trespass; elsewhere, a question."""
-    from app.apps.rpg.foundation.state.changes import ActNoticed
-    from app.apps.rpg.rules.crime.trespass import found_by, opened
+    from app.apps.rpg.rules.crime.trespass import opened
 
     changes: list[StateChange] = []
     lines: list[str] = []
@@ -242,7 +241,7 @@ def come_out(simulation: Mapping[str, Any], *, turn: int = 0) -> tuple[list[Stat
         return [], []
     if not held.visit:
         return [HeroFound(place_id=held.place_id, reason="came_out", day=L.today(simulation))], [COME_OUT]
-    from app.apps.rpg.rules.crime.trespass import found_by, opened
+    from app.apps.rpg.rules.crime.trespass import opened
 
     now = opened(simulation, _visit(simulation))
     noticed, said = found_by(simulation, now, N.present(simulation).awake, minute=L.now(simulation), turn=turn,
@@ -265,7 +264,6 @@ def arrivals(simulation: Mapping[str, Any], *, before: int, after: int) -> tuple
                     turn_key=f"{held.place_id}:{after}", law_id="") if came else []
     if not saw:
         return [], []
-    from app.apps.rpg.rules.intrigue.as_seen import as_seen, read
 
     changes, lines = _seen(simulation, saw, turn=0, came=True)
     return as_seen(simulation, changes, read(simulation)), lines

@@ -31,13 +31,21 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     WarMoved,
 )
-from app.apps.rpg.rules.politics import authority as A
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.crime import law as L, record as R
+from app.apps.rpg.rules.crime.law import today
+from app.apps.rpg.rules.economy.market_trade import week
+from app.apps.rpg.rules.economy.staples import STAPLES
+from app.apps.rpg.rules.politics import allegiance, authority as A, war
 from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.foundation.safe_values import whole as _int
-from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.reads import hero_level, world_of as _world
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.politics_book import ambushed
 from app.apps.rpg.foundation.state.authorities import occupier_of, sovereign_of
+from app.apps.rpg.rules.politics.succession import members
+from app.apps.rpg.rules.politics.war import BAND
+from app.apps.rpg.rules.quest.progress import giver_failed, step_ways
 
 SOURCE = "resistance"
 NEEDED, RAISED, FULL = 30, 10, 100  # the influence a rising needs, what a job adds to it, and the most there is
@@ -67,15 +75,11 @@ def _polity_name(simulation: Mapping[str, Any], polity_id: str) -> str:
 
 def occupations(simulation: Mapping[str, Any]) -> dict[str, tuple[str, dict[str, Any]]]:
     """The places held in a war that is on: each with its war's id and its row there."""
-    from app.apps.rpg.rules.politics import war
-
     return {place: (war_id, _d(row)) for war_id, held in sorted(war.wars(simulation).items())
             for place, row in sorted(_d(held.get("occupied")).items())}
 
 
 def garrison(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> tuple[str, dict[str, Any]]:
-    from app.apps.rpg.rules.politics import war
-
     force_id = _s(row.get("garrison"))
     return force_id, _d(war.forces(simulation).get(force_id))
 
@@ -99,9 +103,6 @@ def after_ambush(took: int, bands: int) -> int:
 def loyal(simulation: Mapping[str, Any], place: str) -> list[str]:
     """Who would work against the occupier of ``place``, the sovereign's own first, then by id."""
     from app.apps.rpg.foundation.state.kinship import is_minor
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.politics import allegiance
-    from app.apps.rpg.rules.politics.succession import members
 
     occupier, sovereign = occupier_of(simulation, place), sovereign_of(simulation, place)
     if not occupier or not sovereign:
@@ -142,8 +143,6 @@ def contact(simulation: Mapping[str, Any], place: str, present: Sequence[str]) -
 
 
 def _here(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules import routines
-
     location = routines.hero_location(simulation)
     return settlement_of(_world(simulation), location) or location
 
@@ -153,8 +152,6 @@ def _record(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _week(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules.economy.market_trade import week
-
     return max(1, week(simulation))
 
 
@@ -183,8 +180,6 @@ def _promised_elsewhere(simulation: Mapping[str, Any], record: Mapping[str, Any]
 
 def acts(simulation: Mapping[str, Any], present: Sequence[str]) -> list[tuple[str, str, dict[str, str]]]:
     """The ambush and the promise, where they are open to the hero (``government.offers``)."""
-    from app.apps.rpg.rules.crime.law import today
-
     here = _here(simulation)
     _, row = occupations(simulation).get(here, ("", {}))
     if not row or serves_occupier(simulation, here):
@@ -224,8 +219,6 @@ def act(simulation: Mapping[str, Any], need: Mapping[str, str], *, turn_key: str
 def _ambush(simulation: Mapping[str, Any], place: str, quest_id: str, *, turn_key: str, day: int
             ) -> tuple[list[StateChange], list[str], tuple[dict[str, Any], ...], bool]:
     from app.apps.rpg.rules.politics.acts import rolled
-    from app.apps.rpg.foundation.state.reads import hero_level
-    from app.apps.rpg.rules.politics.war import BAND
 
     _, row = occupations(simulation)[place]
     force_id, force = garrison(simulation, row)
@@ -252,9 +245,6 @@ def _ambush(simulation: Mapping[str, Any], place: str, quest_id: str, *, turn_ke
 
 def _seen(simulation: Mapping[str, Any], turn_key: str) -> list[StateChange]:
     """The ambush as the occupier's law has it: sabotage, as an opened gate is."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime import law as L
-    from app.apps.rpg.rules.crime import record as R
     from app.apps.rpg.rules.intrigue.marks import shown_now
 
     location = routines.hero_location(simulation)
@@ -281,7 +271,6 @@ def turn(simulation: Mapping[str, Any], applied: Sequence[StateChange], *, met: 
     jobs = _jobs(simulation)
     if not held and not any(_s(quest.get("status")) in _OPEN for quest in jobs):
         return [], []
-    from app.apps.rpg.rules.crime.law import today
 
     day = today(simulation)
     changes, lines = _done(simulation, applied, jobs, held, day)
@@ -296,8 +285,6 @@ def turn(simulation: Mapping[str, Any], applied: Sequence[StateChange], *, met: 
 
 def _done(simulation: Mapping[str, Any], applied: Sequence[StateChange], jobs: Sequence[Mapping[str, Any]],
           held: Mapping[str, tuple[str, dict[str, Any]]], day: int) -> tuple[list[StateChange], list[str]]:
-    from app.apps.rpg.rules.politics import war
-
     completed = {change.quest_id for change in applied
                  if isinstance(change, QuestStatusChanged) and change.status == "completed"}
     changes: list[StateChange] = []
@@ -321,8 +308,6 @@ def _done(simulation: Mapping[str, Any], applied: Sequence[StateChange], jobs: S
 def _taken_away(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> str:
     """Who a job still open needs and can't have, because a war took them captive ("" when nobody): it would stay open
     without an end, and no other job is offered beside it. Somebody's death ends a quest by itself (Q-838)."""
-    from app.apps.rpg.rules.quest.progress import step_ways
-
     stage = _int(_d(quest.get("progress")).get("stage"))
     needed = [_s(_d(condition).get("talk") or _d(condition).get("target")) for step in _l(quest.get("steps"))[stage:]
               for way, _ in step_ways(step) for condition in way]
@@ -332,8 +317,6 @@ def _taken_away(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> str:
 
 def _ended(simulation: Mapping[str, Any], jobs: Sequence[Mapping[str, Any]],
            held: Mapping[str, tuple[str, dict[str, Any]]], day: int) -> tuple[list[StateChange], list[str]]:
-    from app.apps.rpg.rules.quest.progress import giver_failed
-
     changes: list[StateChange] = []
     lines: list[str] = []
     for quest in jobs:
@@ -365,8 +348,6 @@ def _ended(simulation: Mapping[str, Any], jobs: Sequence[Mapping[str, Any]],
 
 def _offered(simulation: Mapping[str, Any], place: str, row: Mapping[str, Any], day: int
              ) -> tuple[list[StateChange], list[str]]:
-    from app.apps.rpg.rules import routines
-
     location, now = routines.hero_location(simulation), routines.clock(simulation)
     present = sorted(set(routines.present_at(simulation, location, now)) - set(routines.companions(simulation)))
     who = contact(simulation, place, present) if present else ""
@@ -397,9 +378,6 @@ def _offered(simulation: Mapping[str, Any], place: str, row: Mapping[str, Any], 
 def _job(simulation: Mapping[str, Any], place: str, row: Mapping[str, Any], who: str, day: int, count: int | None
          ) -> dict[str, Any]:
     """The job's quest: an ambush when ``count`` is None, else one of those that raise the resistance, in turn."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.economy.staples import STAPLES
-
     name, where = _person_name(simulation, who), _place_name(simulation, place)
     whose = _polity_name(simulation, _s(row.get("by")))
     report = {"id": "report", "summary": f"Tell {name} it is done", "all_of": [{"talk": who}]}
@@ -435,8 +413,6 @@ def _job(simulation: Mapping[str, Any], place: str, row: Mapping[str, Any], who:
 
 def standing(simulation: Mapping[str, Any], place: str, row: Mapping[str, Any], day: int) -> list[str]:
     """How near the place is to a rising, and what is in its way."""
-    from app.apps.rpg.rules.politics.war import BAND
-
     where, bands = _place_name(simulation, place), _int(garrison(simulation, row)[1].get("strength"))
     influence = _int(row.get("resistance"))
     if possible(row, bands):
@@ -450,9 +426,6 @@ def standing(simulation: Mapping[str, Any], place: str, row: Mapping[str, Any], 
 def told(simulation: Mapping[str, Any], place: str) -> list[str]:
     """What can be done about the occupation of ``place``, for whoever asks: how near it is to rising, who here would
     have work against the occupier, and what else would end it."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime.law import today
-
     _, row = occupations(simulation).get(place, ("", {}))
     if not row:
         return []

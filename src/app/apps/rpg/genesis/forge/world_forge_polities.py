@@ -15,15 +15,16 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.genesis.worlds.lore_sections import lore_location_rows, lore_rows
+from app.apps.rpg.genesis.worlds.published_finds import without_hidden
+from app.apps.rpg.rules import political_kits as K
+from app.apps.rpg.rules.politics import polities as P
 
 OFFICES_MOST, BLOCS_MOST = 8, 6
 
 
 def polity_contract() -> dict[str, Any]:
     """What the faction architect may write on a faction that governs ground or acts as a power in one."""
-    from app.apps.rpg.rules import political_kits as K
-    from app.apps.rpg.rules.politics import polities as P
-
     return {
         "field": "polity",
         "when": ("Only on a faction that governs: a realm, city, council, corporation that rules ground, clan, warlord "
@@ -81,8 +82,6 @@ def cleaned(block: Mapping[str, Any], *, era: str, places: set[str], people: set
             self_id: str, creeds: set[str] = frozenset()) -> dict[str, Any]:
     """One faction's ``polity`` block as the world can hold it: its ``creed`` only one of the world's ``creeds``
     (belief-and-culture.md, section 13)."""
-    from app.apps.rpg.rules import political_kits as K
-
     kit = K.kit_of(block, era)
     out: dict[str, Any] = {"kit": kit.id,
                            "form": _s(block.get("form")) if _s(block.get("form")) in kit.forms else kit.forms[0]}
@@ -172,9 +171,6 @@ def _settled(blocks: dict[str, dict[str, Any]], regions: Mapping[str, str]) -> d
 def forged_polities(canon: Mapping[str, Any], topology: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """The canon with each governing faction's ``polity`` block cleaned (the module's rules); a canon with none is
     returned as it was."""
-    from app.apps.rpg.genesis.worlds.lore_sections import lore_location_rows, lore_rows
-    from app.apps.rpg.genesis.worlds.published_finds import without_hidden
-
     entities = canon.get("entities")
     rows = entities.values() if isinstance(entities, Mapping) else entities or ()
     governing = {_s(_d(row).get("id")): _d(row) for row in rows

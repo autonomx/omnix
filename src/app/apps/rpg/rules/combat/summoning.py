@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.combat import distance
+from app.apps.rpg.rules.combat import distance, habits
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition, instantiate_campaign_creature
 from app.apps.rpg.rules.combat.fighters import ALLY, in_fight_size
 from app.apps.rpg.rules.fight_core import participant
@@ -34,7 +34,7 @@ def servant_of(combat: Mapping[str, Any], maker: str) -> str:
 def made(simulation: Mapping[str, Any], combat: Mapping[str, Any], maker: str, creature: str) -> dict[str, Any] | None:
     """The creature as it would come for its maker: as one that answers a foe's call does (``others._behaves``), on its
     maker's side. It keeps no place, calls nobody, and has no summoning of its own. ``None`` when the world hasn't got it."""
-    from app.apps.rpg.rules.combat import foe_powers, habits
+    from app.apps.rpg.rules.combat import foe_powers
 
     if not name_of(simulation, creature):
         return None

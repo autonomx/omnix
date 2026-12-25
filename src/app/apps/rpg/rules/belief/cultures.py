@@ -15,6 +15,9 @@ from app.apps.rpg.foundation.state import kinship as K
 
 from . import creeds as C
 from . import world as W
+from app.apps.rpg.rules.dialogue.disposition import relation_known
+from app.apps.rpg.rules.intrigue import state as intrigue
+from app.apps.rpg.rules.intrigue.esteem import seen
 
 # The outsiders term (section 5.2): a person of a warm culture gives +1 to the willingness toward a hero they have
 # not met, a cold one -1.
@@ -78,10 +81,6 @@ def naming_of(simulation: Mapping[str, Any], person: str) -> str:
 def outsiders_term(simulation: Mapping[str, Any], person: str) -> int:
     """The willingness term of ``person``'s culture toward a hero they have not met: no relationship row with the
     hero; the first row ends it, whatever its trust."""
-    from app.apps.rpg.rules.dialogue.disposition import relation_known
-    from app.apps.rpg.rules.intrigue import state as intrigue
-    from app.apps.rpg.rules.intrigue.esteem import seen
-
     if intrigue.taken(simulation, person) if seen(simulation, person).fooled else relation_known(simulation, person):
         return 0
     return OUTSIDERS_TERM.get(str(W.culture(simulation, culture_of(simulation, person)).get("outsiders") or ""), 0)

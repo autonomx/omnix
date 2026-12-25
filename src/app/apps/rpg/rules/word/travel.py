@@ -16,10 +16,13 @@ import math
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.core.wayside_spots import route_id_of
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.reads import world_of
 from app.apps.rpg.foundation.state.settlements import settlement_of
-from app.apps.rpg.rules.ways import route_edges
+from app.apps.rpg.rules.economy.routes import CLOSED
+from app.apps.rpg.rules.eras import era_of
+from app.apps.rpg.rules.ways import WALKING, road_open, route_edges
 
 MINUTES_PER_DAY = 1440
 NO_ROUTE_DAYS = 3  # the law's and family's messengers where no open path joins two places (Q-430)
@@ -57,7 +60,6 @@ def means_of_word(simulation: Mapping[str, Any]) -> dict[str, Any]:
     if world.get("means_of_word") is not None or written.get("means") is not None:
         own = _d(world.get("means_of_word")) or _d(written.get("means"))
         return {"coverage": "all", "divisor": 1, **own}
-    from app.apps.rpg.rules.eras import era_of
 
     return dict(ERA_MEANS.get(era_of(world), {}))
 
@@ -73,13 +75,10 @@ def _divided(days: int, divisor: int) -> int:
 
 def _edges(simulation: Mapping[str, Any], minute: int | None, *, ways: frozenset[str] = ALL_WAYS,
            seasons: bool = True) -> dict[str, list[tuple[int, str]]]:
-    from app.apps.rpg.rules.economy.routes import CLOSED
     from app.apps.rpg.rules.places.standing import eased, eased_roads
-    from app.apps.rpg.rules.ways import road_open
 
     world = world_of(simulation)
     status = {}
-    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
 
     for row in _l(world.get("routes")):
         status[route_id_of(_d(row))] = _s(_d(row).get("status")).casefold()
@@ -125,8 +124,6 @@ def _minutes_from(simulation: Mapping[str, Any], sources: set[str], minute: int 
 def on_foot(simulation: Mapping[str, Any], sources: set[str], minute: int | None, *, seasons: bool = True
             ) -> dict[str, int]:
     """The minutes to every place somebody can walk to from ``sources`` by the roads open at ``minute``."""
-    from app.apps.rpg.rules.ways import WALKING
-
     return _minutes_from(simulation, sources, minute, ways=WALKING, seasons=seasons)
 
 

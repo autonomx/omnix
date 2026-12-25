@@ -20,6 +20,11 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, crafts_book as C
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.crafts import recipes, trades
+from app.apps.rpg.rules.crafts.materials import count_of, definition_of
+from app.apps.rpg.rules.economy.carrying import good_of
+from app.apps.rpg.rules.economy.offers import offered
+from app.apps.rpg.rules.interactions.gear_items import definition, definition_id_of, instance_row
 
 
 def upgrade_trades(document: dict[str, Any]) -> dict[str, Any]:
@@ -29,13 +34,11 @@ def upgrade_trades(document: dict[str, Any]) -> dict[str, Any]:
         return document
     if _sections.turn_count_of(document) <= 0:  # a new game runs every upgrade: it has made nothing yet, and starts plain
         return document
-    from app.apps.rpg.rules.crafts import recipes, trades
 
     held: dict[str, str] = {}
     for definition_id in sorted(_carried(document, simulation) | _sold_here(simulation, world)):
         if definition_id in held or not recipes.is_makeable(simulation, definition_id):
             continue
-        from app.apps.rpg.rules.interactions.gear_items import definition
 
         row = definition(simulation, definition_id)
         trade = trades.trade_of(simulation, definition_id, row)
@@ -57,10 +60,7 @@ def upgrade_trades(document: dict[str, Any]) -> dict[str, Any]:
 
 def _weigh(simulation: dict[str, Any]) -> None:
     """The pack's trade goods that no market of the world knows, written anew from their definitions."""
-    from app.apps.rpg.rules.crafts.materials import count_of, definition_of
-    from app.apps.rpg.rules.economy.carrying import good_of
     from app.apps.rpg.rules.economy.market_trade import model_of
-    from app.apps.rpg.rules.interactions.gear_items import definition, instance_row
 
     store = _sections.inventory_state_of(_d(_sections.player_state_of(simulation)))
     if not isinstance(store, dict) or not isinstance(store.get("items"), list):
@@ -88,8 +88,6 @@ def _weigh(simulation: dict[str, Any]) -> None:
 
 
 def _carried(document: dict[str, Any], simulation: dict[str, Any]) -> set[str]:
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
-
     store = _d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation))))
     rows = _l(store.get("items")) or _l(_d(_d(document.get("state")).get("player")).get("inventory"))
     return {definition_id_of(row) for row in map(_d, rows)} - {""}
@@ -97,8 +95,6 @@ def _carried(document: dict[str, Any], simulation: dict[str, Any]) -> set[str]:
 
 def _sold_here(simulation: dict[str, Any], world: dict[str, Any]) -> set[str]:
     """What the shops of the settlement the hero is in sell; of the place alone where it is in none."""
-    from app.apps.rpg.rules.economy.offers import offered
-
     here = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     town = settlement_of(world, here)
 

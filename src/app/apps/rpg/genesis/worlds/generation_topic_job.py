@@ -22,6 +22,7 @@ from .generation_candidate_spool import delete_candidate_spool, read_candidate_s
 from .generation_contract_bundle import build_topic_contract_bundle
 from .generation_jobs import WORLD_TOPIC_JOB_TYPE, canonical_hash
 from .generation_reconcile import _database, reconcile_world_generation
+from app.apps.rpg.genesis.worlds.generation_routing import build_world_forge_generator_from_settings
 from .providers.world_forge import attach_world_forge_progress_callback
 
 _LOGGER = logging.getLogger(__name__)
@@ -282,8 +283,6 @@ def _load_dependency_candidate(work: Any, topic: TopicJob, dependency_id: str, e
 
 
 def _configured_generator(topic: TopicJob) -> WorldForgeTopicGenerator:
-    from .generation_routing import build_world_forge_generator_from_settings
-
     return build_world_forge_generator_from_settings(topic.part("settings"))
 
 

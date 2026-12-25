@@ -11,12 +11,15 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.budgets import budget
 from app.apps.rpg.rules.combat import afflictions, distance, laying, summoning
 from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
+from app.apps.rpg.rules.ecology import hero_level
 from app.apps.rpg.rules.fight_core import current_actor_id, deterministic_roll, living_actor_ids, participant
 from app.apps.rpg.rules.powers import harm as harms, leavings, world
 from app.apps.rpg.rules.powers.contract import AREA_REACH, BY_HAND, ITSELF, OWN_PRICE, REACH, Power
+from app.apps.rpg.rules.ranks import RANK_TABLE, rank_of
 
 SCATTERED_AT = 40  # the hundredths of its full health a foe loses before what it is preparing is lost
 STRENGTH_BY_LEVEL = ((9, 4), (6, 3), (3, 2), (1, 1))  # of a condition its author gave no strength
@@ -30,10 +33,6 @@ DENYING = ("pinned", "stunned")
 def top(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> int:
     """The most a lone creature of its level does in a turn, with what its rank adds. A person has no level but the
     hero's, whom they are met by."""
-    from app.apps.rpg.rules.budgets import budget
-    from app.apps.rpg.rules.ecology import hero_level
-    from app.apps.rpg.rules.ranks import RANK_TABLE, rank_of
-
     level = max(1, int(row.get("level") or 0) or hero_level(simulation))
     return budget(simulation, level).creature.damage_max.high + max(0, int(RANK_TABLE[rank_of(row)]["damage"]))
 

@@ -17,6 +17,7 @@ from app.apps.rpg.genesis.worlds.entity_authoring import (
     regenerate_world_entity,
     update_world_entity,
 )
+from app.apps.rpg.genesis.worlds.old_story_prompts import OldStoryUnavailable
 from app.apps.rpg.genesis.worlds.play_section_authoring import (
     PlaySectionsInvalidError,
     draft_play_sections_from_lore,
@@ -215,7 +216,6 @@ def register_rpg_world_authoring_routes(router: APIRouter, state) -> None:
     def rpg_propose_world_old_story(world_id: str) -> dict[str, Any]:
         """An old story for the author to read, change and save with the page (finds-and-old-stories.md, section 10)."""
         from app.apps.rpg.genesis.worlds.old_story_authoring import propose_old_story
-        from app.apps.rpg.genesis.worlds.old_story_prompts import OldStoryUnavailable
 
         try:
             return propose_old_story(world_id)

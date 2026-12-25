@@ -15,11 +15,13 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import law_book as LB
-from app.apps.rpg.foundation.state.changes import StateChange
-from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.foundation.state.changes import IncidentKnown, OffenceIdentified, StateChange
+from app.apps.rpg.rules.crime import law as L, notice as N, perjury
 from app.apps.rpg.rules.crime import record as R
 from app.apps.rpg.foundation.safe_values import coerced_int as _int
 from app.apps.rpg.foundation.state.world_view import world_view
+from app.apps.rpg.rules.interactions.items import is_worn
+from app.apps.rpg.rules.intrigue import marks, tie
 
 
 def act_of(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
@@ -51,8 +53,6 @@ def recognized(simulation: Mapping[str, Any], item: Mapping[str, Any], *, known_
     turn: ``known_now``) and identified (if it wasn't). [] when its act fell under no law, or the case is identified
     already. ``by`` (the owner, a dealer) taken in by the look the hero wears names nobody: the case is known with that
     look, if it had none (stealth-and-intrigue.md, section 8)."""
-    from app.apps.rpg.rules.intrigue import marks, tie
-
     act = act_of(simulation, item)
     law_id = _s(act.get("law_id"))
     if not law_id:
@@ -61,7 +61,6 @@ def recognized(simulation: Mapping[str, Any], item: Mapping[str, Any], *, known_
     incident_id = R.incident_of(_s(act.get("act_id")))
     fooled = marks.unnamed(simulation, by)
     if case.get("identified"):  # nothing new, unless a court was told a lie about it (section 13 there)
-        from app.apps.rpg.rules.crime import perjury
 
         return [] if fooled else perjury.comes_out(simulation, incident_id)
     changes: list[StateChange] = []
@@ -117,12 +116,9 @@ def seen_worn(simulation: Mapping[str, Any], *, pending: Sequence[StateChange] =
               ) -> tuple[list[StateChange], list[str]]:
     """Owners who see their stolen things on the hero, worn or wielded, where they are with the hero (awake): each
     thing recognized once (its case identified), with what ``pending`` (the same tick's changes) already records."""
-    from app.apps.rpg.foundation.state.changes import IncidentKnown, OffenceIdentified
-
     known_now = {change.incident_id for change in pending if isinstance(change, IncidentKnown)}
     identified_now = {change.incident_id for change in pending if isinstance(change, OffenceIdentified)}
-    from app.apps.rpg.rules.crime import notice as N
-    from app.apps.rpg.rules.interactions.items import inventory_items, is_worn
+    from app.apps.rpg.rules.interactions.items import inventory_items
 
     present = set(N.present(simulation, "").awake)
     changes: list[StateChange] = []

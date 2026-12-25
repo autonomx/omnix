@@ -18,6 +18,7 @@ from app.apps.rpg.genesis.forge.world_forge_generation import (
 )
 
 from .entity_authoring import _entity, _topic_node
+from app.apps.rpg.genesis.worlds.generation_routing import build_world_forge_generator_for_run
 from .topic_authoring import _assert_writable_topic, _latest_run, _record
 
 
@@ -64,8 +65,6 @@ def preview_world_entity_dossier_regeneration(
 
     selected_generator = generator
     if selected_generator is None:
-        from .generation_routing import build_world_forge_generator_for_run
-
         selected_generator = build_world_forge_generator_for_run(run)
     preview_node = replace(
         node,

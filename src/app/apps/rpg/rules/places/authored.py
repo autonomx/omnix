@@ -14,12 +14,16 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from app.apps.rpg.foundation.core.wayside_spots import route_id_of
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.places_book import OUT_OF_USE, SOUND, STEPS
 from app.apps.rpg.rules.places import condition as C
 from app.apps.rpg.rules import whose_place
 from app.apps.rpg.foundation.state.settlements import land_of, settlement_at, settlement_of
 from app.apps.rpg.foundation.state.place_condition import building_of
+from app.apps.rpg.rules.places.serving import HEALING, LODGING, kinds_in
+from app.apps.rpg.rules.ways import walkable
+from app.apps.rpg.rules.word.travel import settlements
 
 DISTRICT = "district"
 SIZES = ("hamlet", "village", "town", "city")
@@ -186,9 +190,6 @@ def big_enough(size: str, kind: str) -> bool:
 
 def roads_out(world: Mapping[str, Any], settlement: str) -> list[str]:
     """The roads and tracks that leave a settlement, by id: what a bridge or paving could mend."""
-    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
-    from app.apps.rpg.rules.ways import walkable
-
     found = set()
     for route in (_d(row) for row in _l(world.get("routes"))):
         ends = {settlement_of(world, _s(route.get(name))) or _s(route.get(name)) for name in ("from", "to")}
@@ -203,8 +204,6 @@ def _as_simulation(world: Mapping[str, Any]) -> dict[str, Any]:
 
 def _wrong(section: Mapping[str, Any], world: Mapping[str, Any]) -> list[tuple[str, tuple[Any, ...]]]:
     """Every row of a clean section that doesn't fit the world: its finding, and where it stands in the section."""
-    from app.apps.rpg.rules.word.travel import settlements
-
     simulation = _as_simulation(world)
     places, towns = _d(world.get("locations")), set(settlements(world))
     found: list[tuple[str, tuple[Any, ...]]] = []
@@ -332,9 +331,6 @@ def _sold_only(world: Mapping[str, Any], goods: set[str], there: Any) -> bool:
 
 def notes(section: Any, world: Mapping[str, Any]) -> tuple[str, ...]:
     """What a release reports without refusing."""
-    from app.apps.rpg.rules.places.serving import HEALING, LODGING, kinds_in
-    from app.apps.rpg.rules.word.travel import settlements
-
     kept, _ = clean(section)
     simulation = _as_simulation(world)
     places = _d(kept.get("places"))

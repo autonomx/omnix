@@ -1,9 +1,18 @@
 """RPG replay/persistence adapter for shared platform contracts."""
 from __future__ import annotations
 
+import hashlib
+import json
 from typing import Any
 
 from .models import CheckpointEnvelope, PersistenceInventory, ReplayPrimitive, ReplayPrimitiveList, StateHashResponse
+from app.apps.rpg.rules.quest.story import public_rows
+from app.apps.rpg.rules.validation.state_hash import stable_serialize
+from app.apps.rpg.session.durable_store import list_sessions_from_disk
+from app.apps.rpg.session.interactive_cli_state_checkpoint import (
+    create_interactive_cli_state_checkpoint, load_interactive_cli_state_checkpoint_file,
+    restore_interactive_cli_state_bundle_from_checkpoint, save_interactive_cli_state_checkpoint_file,
+)
 
 
 RPG_REPLAY_ADAPTER_VERSION = "rpg_replay_persistence_adapter_v1"
@@ -54,10 +63,6 @@ class RpgReplayPersistenceAdapter:
         )
 
     def state_hash(self, state: dict[str, Any]) -> StateHashResponse:
-        from app.apps.rpg.rules.validation.state_hash import stable_serialize
-        import hashlib
-        import json
-
         stable = stable_serialize(state)
         digest = hashlib.sha256(
             json.dumps(stable, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
@@ -69,29 +74,19 @@ class RpgReplayPersistenceAdapter:
         )
 
     def create_checkpoint(self, bundle: dict[str, Any], *, checkpoint_id: str | None = None) -> CheckpointEnvelope:
-        from app.apps.rpg.session.interactive_cli_state_checkpoint import create_interactive_cli_state_checkpoint
-
         checkpoint = create_interactive_cli_state_checkpoint(bundle, checkpoint_id=checkpoint_id)
         return self._checkpoint_to_envelope(checkpoint)
 
     def restore_checkpoint(self, checkpoint: dict[str, Any]) -> dict[str, Any]:
-        from app.apps.rpg.session.interactive_cli_state_checkpoint import restore_interactive_cli_state_bundle_from_checkpoint
-
         return restore_interactive_cli_state_bundle_from_checkpoint(checkpoint)
 
     def save_checkpoint_file(self, checkpoint: dict[str, Any], path: str) -> str:
-        from app.apps.rpg.session.interactive_cli_state_checkpoint import save_interactive_cli_state_checkpoint_file
-
         return str(save_interactive_cli_state_checkpoint_file(checkpoint, path))
 
     def load_checkpoint_file(self, path: str) -> CheckpointEnvelope:
-        from app.apps.rpg.session.interactive_cli_state_checkpoint import load_interactive_cli_state_checkpoint_file
-
         return self._checkpoint_to_envelope(load_interactive_cli_state_checkpoint_file(path))
 
     def list_sessions(self) -> PersistenceInventory:
-        from app.apps.rpg.session.durable_store import list_sessions_from_disk
-
         sessions: list[dict[str, Any]] = []
         diagnostics: list[dict[str, Any]] = []
         for session in list_sessions_from_disk():
@@ -102,7 +97,6 @@ class RpgReplayPersistenceAdapter:
             manifest = raw_manifest if isinstance(raw_manifest := session.get("manifest"), dict) else {}
             state = raw_state if isinstance(raw_state := session.get("state"), dict) else {}
             if isinstance(state.get("quests"), list):  # a game master's story as its player may see it
-                from app.apps.rpg.rules.quest.story import public_rows
 
                 state = {**state, "quests": public_rows(state["quests"])}
             metadata = raw_metadata if isinstance(raw_metadata := state.get("metadata"), dict) else {}

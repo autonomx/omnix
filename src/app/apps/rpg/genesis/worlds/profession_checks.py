@@ -12,13 +12,17 @@ from collections.abc import Collection, Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.genesis.worlds.intrigue_checks import rows_of_data
+from app.apps.rpg.rules import economy_figures as figures
 from app.apps.rpg.rules.budgets import MAX_LEVEL
 from app.apps.rpg.rules.crafts import recipes as R, trades as T
-from app.apps.rpg.rules.interactions import gear, gear_properties
+from app.apps.rpg.rules.economy import markets
+from app.apps.rpg.rules.interactions import ammunition, gear, gear_properties
 
 from .lore_sections import _KINDS, _of_kind, lore_rows
 from .published_items import published_items, published_words, taught_patterns
 from .world_play_sections import WorldPlaySections
+from app.apps.rpg.rules.interactions.gear_items import definition
 
 # A recipe's result is worth at most this many quarters of its inputs (5.1): the economy's rule, not advice.
 MOST_WORTH, INPUTS = 4, 5
@@ -28,8 +32,6 @@ CARRIED_GOODS = "goods:"
 def probe(canon: Mapping[str, Any], sections: WorldPlaySections) -> dict[str, Any]:
     """As much of a campaign as weighing a recipe reads: the world's things, its recipes, and a market where every group
     of goods is traded at the engine's own price, since a published world brings none of its own (8.1)."""
-    from app.apps.rpg.rules.economy import markets
-    from app.apps.rpg.rules import economy_figures as figures
     from app.apps.rpg.rules.interactions.gear_items import derived
 
     words = published_words(canon)
@@ -83,9 +85,6 @@ def in_a_circle(takes: Mapping[str, Collection[str]]) -> list[str]:
 
 def _wrong(simulation: Mapping[str, Any], recipe: Any, has: Any) -> str:
     """What is wrong with one recipe by itself, the first thing: "" for nothing."""
-    from app.apps.rpg.rules.interactions import ammunition
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     made = recipe.makes.item_id
     row = definition(simulation, made)
     derived = _d(row.get("gear"))
@@ -148,8 +147,6 @@ def _taught(canon: Mapping[str, Any], has: Any) -> list[str]:
 def profession_findings(canon: Mapping[str, Any], sections: WorldPlaySections, *,
                         location_ids: Collection[str]) -> list[str]:
     """What refuses a release, each as ``play_section_<what>:professions:<which>``."""
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     simulation = probe(canon, sections)
 
     def has(definition_id: str) -> bool:
@@ -170,8 +167,6 @@ def uses_professions(data: Any) -> bool:
     """Whether a world's exported data has any of it: a section that isn't empty, in its canon or in the editor's draft,
     or a person or a thing that teaches a making. It looks in the rows concerned, not for a word anywhere: lore may have
     a chapter on professions."""
-    from .intrigue_checks import rows_of_data
-
     return _has_section(data) or any(
         row.get("teaches_patterns") and (section in ("characters", "items")
                                           or _of_kind(_s(row.get("kind")), _KINDS["characters"] | _KINDS["items"]))

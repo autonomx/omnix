@@ -13,6 +13,8 @@ from app.apps.rpg.rules.currency import parse_units, runs_in
 from app.apps.rpg.foundation.safe_values import clean_text
 from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 from app.apps.rpg.foundation.safe_values import mapping_rows as _rows
+from app.apps.rpg.rules.interactions import ammunition, gear_items
+from app.apps.rpg.rules.ways import WAYS
 
 WORLD_MODEL_SCHEMA = "rpg_session_world_model_v1"
 
@@ -310,8 +312,6 @@ _SERVICE_EFFECTS: dict[str, dict[str, Any]] = {
 def _shots(canon: Mapping[str, Any], item_id: str, item: Mapping[str, Any]) -> Any:
     """The type of shots an offer's item is: the engine's own row for a type (``ammo:arrow``), or a thing of the world's
     that is one; None for anything else."""
-    from app.apps.rpg.rules.interactions import ammunition, gear_items
-
     world = {"gear_words": _mapping(canon.get("gear_words"))}
     type_id = (item_id.removeprefix(ammunition.PREFIX) if item_id.startswith(ammunition.PREFIX) else
                clean_text(gear_items.derived(world, item).get("ammunition")) if item else "")
@@ -386,8 +386,6 @@ def _road_weather(route: Mapping[str, Any]) -> dict[str, Any]:
 def _road_way(route: Mapping[str, Any]) -> dict[str, Any]:
     """What a road authors of its way (travel-modes.md, section 3), only what it names: the ways it is travelled by
     (none: a road), whether it runs one way, and the access it requires."""
-    from app.apps.rpg.rules.ways import WAYS
-
     kept: dict[str, Any] = {}
     ways = [clean_text(way) for way in route.get("ways") or () if clean_text(way) in WAYS] \
         if isinstance(route.get("ways"), list) else []

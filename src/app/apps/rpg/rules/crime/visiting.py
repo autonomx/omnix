@@ -9,14 +9,15 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state.world_view import world_view
-from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.crime import cells, law as L
+from app.apps.rpg.rules.crime.reach import here_now
+from app.apps.rpg.rules.interactions import gear, gear_items
+from app.apps.rpg.rules.intrigue import captives
+from app.apps.rpg.rules.people_memory import today
 
 
 def _held_here(simulation: Mapping[str, Any], npc_id: str) -> Any:
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime import cells
-    from app.apps.rpg.rules.intrigue import captives
-
     if not npc_id or cells.held(simulation):
         return None
     row = captives.held(simulation).get(npc_id)
@@ -26,7 +27,6 @@ def _held_here(simulation: Mapping[str, Any], npc_id: str) -> Any:
 def refusal(simulation: Mapping[str, Any], npc_id: str) -> str:
     """Why the hero can't speak to a prisoner here now, "" when they can (or it is nobody a law holds here)."""
     from app.apps.rpg.rules.crime.places import open_at
-    from app.apps.rpg.rules.crime.reach import here_now
     from app.apps.rpg.rules.crime.trespass import visit
 
     row = _held_here(simulation, npc_id)
@@ -42,10 +42,8 @@ def refusal(simulation: Mapping[str, Any], npc_id: str) -> str:
 def gift_refusal(simulation: Mapping[str, Any], item_id: str, npc_id: str, *, quantity: int | None = None,
                  everything: bool = False) -> str:
     """The same for a gift: one thing, once a day, and with a guard there nothing that is worn or wielded."""
-    from app.apps.rpg.rules.crime.reach import here_now
-    from app.apps.rpg.rules.interactions import gear, gear_items
     from app.apps.rpg.rules.interactions.items import inventory_items
-    from app.apps.rpg.rules.people_memory import memories_kept, today
+    from app.apps.rpg.rules.people_memory import memories_kept
 
     row = _held_here(simulation, npc_id)
     if row is None:
@@ -65,8 +63,6 @@ def gift_refusal(simulation: Mapping[str, Any], item_id: str, npc_id: str, *, qu
 
 def may_ask(simulation: Mapping[str, Any]) -> list[str]:
     """The prisoners here whom the hero would be let in to see now."""
-    from app.apps.rpg.rules.intrigue import captives
-
     return [npc for npc in sorted(captives.held(simulation))
             if _held_here(simulation, npc) is not None and not refusal(simulation, npc)]
 

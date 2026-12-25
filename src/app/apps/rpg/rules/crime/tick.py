@@ -11,21 +11,19 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
-from app.apps.rpg.foundation.state import law_book as LB
+from app.apps.rpg.foundation.state import access as _sections, law_book as LB
 from app.apps.rpg.foundation.state.changes import (
-    CasesCompacted,
-    DecisionSetAside,
-    HushSettled,
-    LieFound,
-    OffenceSettled,
-    ReportMade,
-    StandingChanged,
-    StandingRecovered,
-    StateChange,
+    CasesCompacted, DecisionSetAside, HushSettled, LieFound, OffenceIdentified, OffenceSettled, ReportMade,
+    StandingChanged, StandingRecovered, StateChange,
 )
-from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.crime import bounties, court, discover, goods, law as L, perjury
 from app.apps.rpg.rules.crime import record as R
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.rules.crime.perjury import SAID
+from app.apps.rpg.rules.crime.record import applied
+from app.apps.rpg.rules.economy.market_trade import week
+from app.apps.rpg.rules.intrigue import marks, tie
+from app.apps.rpg.rules.routines import gone
 
 WEEK_DAYS = 7
 RECOVERY = 1  # standing back per week while a law has no open offence
@@ -37,9 +35,6 @@ PENDING_DECISIONS = frozenset({"report_later", "hush", "ask_back"})
 def due_reports(simulation: Mapping[str, Any], *, after: int, pending: Sequence[StateChange] = ()) -> list[StateChange]:
     """The stored decisions that fall due by ``after``: reports carried out (``ReportMade``, then the offence
     identified), unpaid hushes reported, and those of people gone from the world set aside."""
-    from app.apps.rpg.rules.crime import perjury
-    from app.apps.rpg.rules.routines import gone
-
     section = L.state(simulation)
     hushed = _d(section.get(LB.HUSHED))
     changes: list[StateChange] = []
@@ -78,8 +73,6 @@ def recovered(simulation: Mapping[str, Any], *, charged: set[str] = frozenset(),
               weeks: int = 1) -> list[StateChange]:
     """A week's recovery (``weeks`` of it, when one tick crosses more than one): +1 standing a week for each group whose
     law has no open identified offence, from what the crimes took, never above 100."""
-    from app.apps.rpg.foundation.state import access as _sections
-
     standing = _d(_sections.group_standing_of(simulation))
     changes: list[StateChange] = []
     for group, lost in sorted(_d(L.state(simulation).get(LB.STANDING_LOST)).items()):
@@ -167,8 +160,7 @@ def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: in
     hero where they may not be, the hero's unseen acts found, decisions due, bounties posted, raised or withdrawn,
     and on a week's turn recovery and compaction. ``pending`` is what the world's tick already changed (people's
     comings and goings); ``road_until`` is when the turn's journey, if any, brings the hero where they are going."""
-    from app.apps.rpg.rules.crime import bounties, cells, court, discover, goods, reach, trespass
-    from app.apps.rpg.rules.crime.record import applied
+    from app.apps.rpg.rules.crime import cells, reach, trespass
 
     if not L.state(simulation):
         return [], []
@@ -192,23 +184,18 @@ def law_tick(simulation: Mapping[str, Any], *, before: int, after: int, turn: in
         known, said = goods.seen_worn(simulation, pending=changes)
         changes, told = [*changes, *known], [*told, *said]
     if any(isinstance(change, LieFound) for change in changes):
-        from app.apps.rpg.rules.crime.perjury import SAID
-
         told = [*told, SAID]
-    from app.apps.rpg.rules.intrigue import marks, tie
 
     changes += marks.looks_of(simulation, changes)
     named, said = tie.due(simulation, pending=[*pending, *changes])  # looks put to the hero (stealth-and-intrigue.md, 8.2)
     changes, told = [*changes, *named], [*told, *said]
     posted, said = bounties.postings(simulation)
     changes, told = [*changes, *posted], [*told, *said]
-    from app.apps.rpg.rules.economy.market_trade import week
 
     days = week(simulation)  # the world's calendar week (politics.md, section 22)
     week_before = before // L.MINUTES_PER_DAY // days
     week_after = after // L.MINUTES_PER_DAY // days
     if week_after > week_before:  # a week turned: its reports first, then the week's bookkeeping
-        from app.apps.rpg.foundation.state.changes import OffenceIdentified
 
         charged = {L.group_of(change.law_id) for change in changes if isinstance(change, OffenceIdentified)}
         changes += recovered(simulation, charged=charged, weeks=week_after - week_before)

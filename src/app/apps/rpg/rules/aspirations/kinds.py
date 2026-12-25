@@ -18,13 +18,16 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, kinship as K
 from app.apps.rpg.foundation.state import aspirations_book as B
 from app.apps.rpg.foundation.state.changes import AspirationMoved, StateChange
 from app.apps.rpg.rules.aspirations import lessons as L
 from app.apps.rpg.rules.aspirations import nature as N
 from app.apps.rpg.rules.aspirations import trades as T
-from app.apps.rpg.rules.occupation import needed_work
+from app.apps.rpg.rules.economy import ventures
+from app.apps.rpg.rules.occupation import jobs_of, needed_work
+from app.apps.rpg.rules.settings import ambitions
+from app.apps.rpg.rules.undertakings.kinds.make_peace import between
 
 PERSON_DAYS = 120
 SETTLEMENT_DAYS = 300
@@ -40,8 +43,6 @@ def room(simulation: Mapping[str, Any], npc_id: str, pending: Sequence[Any] = ()
     """Room for someone's row: "" when they have one or the part isn't full; else the row it replaces (a dead
     person's first, then one whose aspiration ended, the oldest first); None when there is none to drop.
     ``pending`` are the aspiration changes already made in this pass, rows they add and rows they drop."""
-    from app.apps.rpg.foundation.state import kinship as K
-
     people = _d(_part(simulation).get(B.PEOPLE))
     dropped = {_s(change.replaces) for change in pending if _s(change.replaces)}
     added = {_s(change.npc_id) for change in pending}
@@ -65,7 +66,6 @@ def keep_past(simulation: Mapping[str, Any], npc_id: str) -> int:
 
 
 def adults(simulation: Mapping[str, Any], settlement: str) -> int:
-    from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules.undertakings.people import residents
 
     return sum(1 for npc in residents(simulation).get(settlement) or () if not K.is_minor(simulation, npc))
@@ -122,8 +122,6 @@ def _better(simulation: Mapping[str, Any], of: Mapping[str, Any], keeper: str, p
 
 def job_is_better(simulation: Mapping[str, Any], npc_id: str, of: Mapping[str, Any]) -> bool:
     """Whether the work they have now is better in the way their aspiration names."""
-    from app.apps.rpg.rules.occupation import jobs_of
-
     row = _d(jobs_of(simulation).get(npc_id))
     if _s(row.get("what")) != "hand":
         return False
@@ -140,8 +138,6 @@ def tried_with(row: Mapping[str, Any], day: int) -> set[tuple[str, str]]:
 def next_need(simulation: Mapping[str, Any], npc_id: str, wish: Mapping[str, Any]) -> tuple[str, str, str]:
     """(need, the kind that answers it, what it is about) for the first thing still missing, or ('', '', '') when
     there is nothing to start: it is reached, or only time is left."""
-    from app.apps.rpg.rules.economy import ventures
-
     wants, of = _s(wish.get("wants")), _d(wish.get("of"))
     if wants == "learn_trade":
         trade = _s(of.get("trade"))
@@ -192,8 +188,6 @@ def ways(simulation: Mapping[str, Any], npc_id: str, settlement: str, need: str,
                 found.append((about, [pupil]))
         return found
     if need == "go_between":
-        from app.apps.rpg.rules.undertakings.kinds.make_peace import between
-
         return [(about, [one]) for one in between(simulation, npc_id, about, settlement) if (need, one) not in tried]
     if need == "teacher" and _s(wish.get("wants")) == "mastery":  # only a master teaches one already able
         return [(about, [one]) for one in residents(simulation).get(settlement) or ()
@@ -215,8 +209,6 @@ def ways(simulation: Mapping[str, Any], npc_id: str, settlement: str, need: str,
 def candidates(simulation: Mapping[str, Any], npc_id: str, settlement: str, day: int, kinds: Mapping[str, Any]
                ) -> list[tuple[dict[str, Any], Any, list[tuple[str, list[str]]]]]:
     """What someone may begin today for their aspiration: (the need as a trouble-like row, the kind, its ways)."""
-    from app.apps.rpg.rules.settings import ambitions
-
     if not ambitions(simulation) or N.paused(simulation, npc_id):
         return []
     wish = N.aspiration_of(simulation, npc_id)

@@ -4,19 +4,26 @@ import re
 from typing import Any, Iterable, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.belief.days import stall_shut
+from app.apps.rpg.rules.dialogue.disposition import trust_met
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules import currency
 from app.apps.rpg.rules.economy.access import choked
 from app.apps.rpg.rules import economy_figures as _figures
 from app.apps.rpg.rules.economy import markets as _markets
 from app.apps.rpg.rules.consequences import closed_providers, price_factor, waived
+from app.apps.rpg.rules.health.sick import off_work
+from app.apps.rpg.rules.homes import living, moved_to
 from app.apps.rpg.rules.interactions import ammunition
-from app.apps.rpg.rules.interactions.gear_cards import told as item_facts
+from app.apps.rpg.rules.interactions.equipment_runtime import gear_of
+from app.apps.rpg.rules.interactions.gear_cards import compare, told as item_facts
+from app.apps.rpg.rules.intrigue import captives
 from app.apps.rpg.rules.routines import MINUTES_PER_DAY
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship
 from app.apps.rpg.foundation.state.sections import COIN_WORTH
 from app.apps.rpg.foundation.state.settlements import land_of, settlement_of
+from app.apps.rpg.rules.settings import ammunition_counted as counted
 
 COPPER = COIN_WORTH
 # What moves a price (economy.md): an offer nearly gone, a region whose trade the roads choke, a seller who trusts the
@@ -40,8 +47,6 @@ def providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The sellers where the hero stands: those here and present, a market's stalls at its market place (they stand
     there with no one to be present), and a settlement's provisions stall anywhere in it (``rules/economy/staples.py``,
     needs.md)."""
-    from app.apps.rpg.rules.homes import living, moved_to
-    from app.apps.rpg.rules.intrigue import captives
     from app.apps.rpg.rules.occupation import handed
 
     world = _d(_sections.world_model_of(simulation))
@@ -68,9 +73,7 @@ def providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
             return _s(provider.get("location_id")) == location
         return _s(provider.get("location_id")) == location and (not present or provider_id in present)
 
-    from app.apps.rpg.rules.belief.days import stall_shut
     from app.apps.rpg.rules.economy.early import shut_now
-    from app.apps.rpg.rules.health.sick import off_work
 
     people, today = _d(world.get("npcs")), _today(simulation)
     ill = off_work(simulation, today)  # a counter whose keeper is ill in bed is shut (disease-and-medicine.md, 7)
@@ -149,7 +152,6 @@ def price_of(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: 
         price = market_trade.stall_price(simulation, provider_id, _s(offer.get("offer_key")), price)
     elif economy and _s(offer.get("service_kind")) in {"lodging", "meal"}:  # by the settlement's class (16)
         price = _figures.half_up(price * market_trade.service_level(simulation, provider), _figures.K)
-    from app.apps.rpg.rules.dialogue.disposition import trust_met
 
     factor, why = price_factor(simulation, provider_id, _s(provider.get("location_id")))
     left, full = stock_left(simulation, offer), int(offer.get("stock") or 0)
@@ -177,7 +179,6 @@ def discount_of(simulation: Mapping[str, Any], provider: Mapping[str, Any]) -> t
     """What moves the hero's ask for a market good, in thousandths, and why (world-economy.md, section 9): the world's
     facts, trust, a haggle won and the Prices setting; never the scarcity or the choked roads, which the stock shows."""
     provider_id = _s(provider.get("provider_id"))
-    from app.apps.rpg.rules.dialogue.disposition import trust_met
 
     factor, why = price_factor(simulation, provider_id, _s(provider.get("location_id")))
     if trust_met(simulation, provider_id) >= TRUSTED:
@@ -354,16 +355,12 @@ def _word_here(simulation: Mapping[str, Any]) -> list[str]:
 def _seen(simulation: Mapping[str, Any], offer: Mapping[str, Any]) -> tuple[str, ...]:
     """What a listing says of an offer's piece of gear as it would be made now (gear-and-items.md section 9): its
     rarity and what it gives, and every gain and loss against what the hero wears in its place."""
-    from app.apps.rpg.rules.interactions.gear_cards import compare
-    from app.apps.rpg.rules.interactions.equipment_runtime import gear_of
-
     items = [_d(item) for item in _l(_d(offer.get("effects")).get("items_added"))]
     if len(items) != 1 or not _s(items[0].get("item_id")) or items[0].get("type") == "animal":
         return ()
     item = items[0]
     kind = ammunition.types_of(simulation).get(ammunition.offered_type(simulation, item))
     if kind is not None:  # shots: how many the hero has of them already (ammunition.md, 9)
-        from app.apps.rpg.rules.settings import ammunition_counted as counted
 
         return (f"you have {ammunition.count(simulation, kind.id)}" if counted(simulation) else "shots aren't counted here",)
     snap = gear_of(simulation, {"item_id": _s(item.get("item_id")), "name": _s(item.get("name")),

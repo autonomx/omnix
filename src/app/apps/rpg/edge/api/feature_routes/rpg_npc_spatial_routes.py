@@ -14,8 +14,11 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.edge.api.route_contracts import RpgSpatialStateResponse
+from app.apps.rpg.edge.api.turn_pipeline import execute_foreground_rpg_turn
 from app.apps.rpg.edge.api.web_contracts import documented
+from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.narration.presentation.turn_response import RpgTurnResponse
+from app.apps.rpg.rules import routines
 
 _ROUTE_SENTINEL = "_omnix_rpg_npc_spatial_routes_registered"
 MAX_TICKS = 12  # as time away: the most the world goes on in one turn (session/turn/run.py)
@@ -28,8 +31,6 @@ class RpgAdvanceCampaignSpatialTickRequestBody(BaseModel):
 
 
 def _whereabouts(campaign_id: str) -> dict[str, Any]:
-    from app.apps.rpg.foundation.safe_values import safe_dict as _d
-    from app.apps.rpg.rules import routines
     from app.apps.rpg.session.service import load_session
 
     session = load_session(campaign_id)
@@ -71,8 +72,6 @@ def register_rpg_npc_spatial_routes(router: APIRouter, state) -> None:
         http_request: Request, request_body: RpgAdvanceCampaignSpatialTickRequestBody,
     ) -> Any:
         """The world goes on for ``ticks`` ticks (10 in-game minutes each), as a world_tick turn."""
-        from app.apps.rpg.edge.api.turn_pipeline import execute_foreground_rpg_turn
-
         return await execute_foreground_rpg_turn(
             session_id=campaign_id,
             command="",

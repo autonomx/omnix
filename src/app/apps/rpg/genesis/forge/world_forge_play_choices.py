@@ -12,9 +12,11 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
+from app.apps.rpg.genesis.forge.world_forge_belief import _id
 from .world_forge_profiles import FieldDefinition
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.aspirations_book import LEVELS, PERSON_TRADES_MOST, TRADE_LIST
+from app.apps.rpg.genesis.worlds.lore_sections import _KINDS, _PLACE_KINDS, _of_kind, lore_location_rows
 from app.apps.rpg.rules.belief.world import DEVOTIONS
 from app.apps.rpg.rules.combat.habits import HABITS
 from app.apps.rpg.rules.ecology import SITE_KINDS, TERRAINS
@@ -139,8 +141,6 @@ _Drop = Callable[[str, str], None]
 
 
 def _kind(row: Mapping[str, Any], section: str) -> bool:
-    from app.apps.rpg.genesis.worlds.lore_sections import _KINDS, _PLACE_KINDS, _of_kind
-
     return _of_kind(_s(row.get("kind")), _PLACE_KINDS if section == "places" else _KINDS[section])
 
 
@@ -209,9 +209,6 @@ def forged_choices(canon: Mapping[str, Any], topology: Mapping[str, Any] | None 
     """The canon with what its entities say of how they play made into what play reads, and what was left out, each as
     ``<entity>:<why>``. Run after the world's belief is gathered (a person holds one of its creeds) and before its
     polities (a group's leader holds its ruler's office)."""
-    from app.apps.rpg.genesis.worlds.lore_sections import lore_location_rows
-    from .world_forge_belief import _id
-
     entities = canon.get("entities")
     rows = [_d(row) for row in (entities.values() if isinstance(entities, Mapping) else entities or ())]
     if not any(field in row for row in rows for field in _TAKEN | {"food_of"}):

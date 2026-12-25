@@ -11,9 +11,9 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules import perks
+from app.apps.rpg.rules import ability_use, held_abilities, perks
 from app.apps.rpg.rules.economy.trade import coins
-from app.apps.rpg.rules.powers import contract, learning, trail
+from app.apps.rpg.rules.powers import card as power_card, contract, learning, trail
 
 from . import perk_check, progression, services, styles
 from . import tree as _tree
@@ -102,8 +102,6 @@ def _ability(document: Mapping[str, Any], tree: Mapping[str, Any], ability: Mapp
              else [] if owned else progression.ability_needs(document, ability_id))
     wanted = _d(ability.get("requires_skill"))
     augment = _s(ability.get("requires_augment"))
-    from app.apps.rpg.rules import ability_use, held_abilities
-    from app.apps.rpg.rules.powers import card as power_card
 
     what = held_abilities.uses(ability)
     simulation = _d(_sections.simulation_state_of(document))

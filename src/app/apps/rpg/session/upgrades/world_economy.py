@@ -16,6 +16,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.sections import copper_in
+from app.apps.rpg.rules.economy.markets import ECONOMY, founded
 
 MINUTES_PER_DAY = 24 * 60
 
@@ -27,7 +28,6 @@ def _clock(simulation: dict[str, Any]) -> int:
 
 
 def upgrade_world_economy(document: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.economy.markets import ECONOMY, founded
     from app.apps.rpg.session.campaign_state import merge_inventories
 
     simulation = _sections.simulation_state_of(document)

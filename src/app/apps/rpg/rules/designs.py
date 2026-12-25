@@ -18,6 +18,17 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.combat.distance import PACES, SIZE_WORDS, ranged_foe
+from app.apps.rpg.rules.combat.habits import HABITS
+from app.apps.rpg.rules.creature_kinds import (
+    ARCHETYPES, KINDS, derived_archetype, derived_kind, levels_of, matched_kind, numbers_at, usual_habitats,
+)
+from app.apps.rpg.rules.ecology import (
+    GROUPS, SITE_KINDS, TERRAINS, definitions, derived_group, derived_habitats, hero_level, is_unique,
+    lives_in_region, living_here, site_kind_of, terrain_of,
+)
+from app.apps.rpg.rules.loot import drop_id
+from app.apps.rpg.rules.routines import is_wild
 
 MAX_REGION_KINDS = 8  # a region's own kinds, the world's and the game master's together
 TOP_UP_BELOW = 3  # a region with fewer kinds living at its band is topped up
@@ -41,8 +52,6 @@ def _places(simulation: Mapping[str, Any], region_id: str) -> list[str]:
 
 def region_land(simulation: Mapping[str, Any], region_id: str) -> tuple[frozenset[str], frozenset[str]]:
     """The terrains and the site kinds a region's places are."""
-    from app.apps.rpg.rules.ecology import site_kind_of, terrain_of
-
     places = _places(simulation, region_id)
     return (frozenset(filter(None, (terrain_of(simulation, place) for place in places))),
             frozenset(filter(None, (site_kind_of(simulation, place) for place in places))))
@@ -56,17 +65,12 @@ def region_band(simulation: Mapping[str, Any], region_id: str) -> tuple[int, int
 
 def region_kinds(simulation: Mapping[str, Any], region_id: str) -> list[str]:
     """The kinds of creature that live in a region, no unique one."""
-    from app.apps.rpg.rules.ecology import definitions, is_unique, lives_in_region
-
     return sorted(key for key, row in definitions(simulation).items()
                   if not is_unique(row) and lives_in_region(simulation, row, region_id))
 
 
 def kinds_at_band(simulation: Mapping[str, Any], region_id: str) -> list[str]:
     """The kinds living in a region whose levels meet its band (all of them, when it has none)."""
-    from app.apps.rpg.rules.creature_kinds import levels_of
-    from app.apps.rpg.rules.ecology import definitions
-
     band = region_band(simulation, region_id)
     rows = definitions(simulation)
     return [key for key in region_kinds(simulation, region_id)
@@ -75,9 +79,6 @@ def kinds_at_band(simulation: Mapping[str, Any], region_id: str) -> list[str]:
 
 def quiet_places(simulation: Mapping[str, Any], region_id: str) -> list[str]:
     """A region's wild places where no creature lives (Q-188: a quiet place counts toward the next top-up)."""
-    from app.apps.rpg.rules.ecology import living_here
-    from app.apps.rpg.rules.routines import is_wild
-
     rows = _d(_d(_sections.world_model_of(simulation)).get("locations"))
     return [place for place in _places(simulation, region_id)
             if not _d(rows.get(place)).get("hidden") and not _s(_d(rows.get(place)).get("site_id"))
@@ -85,8 +86,6 @@ def quiet_places(simulation: Mapping[str, Any], region_id: str) -> list[str]:
 
 
 def _wild(simulation: Mapping[str, Any], region_id: str) -> bool:
-    from app.apps.rpg.rules.routines import is_wild
-
     return any(is_wild(simulation, place) for place in _places(simulation, region_id))
 
 
@@ -115,8 +114,6 @@ def wants_master(simulation: Mapping[str, Any], region_id: str) -> bool:
 def resistible_materials(simulation: Mapping[str, Any]) -> set[str]:
     """What a designed creature may resist: the materials the world's weapons are made of, and those its creatures
     already resist."""
-    from app.apps.rpg.rules.ecology import definitions
-
     world = _d(_sections.world_model_of(simulation))
     found = {_s(_d(_d(row).get("equipment")).get("material")).casefold() for row in _l(world.get("items"))}
     found |= {_s(word).casefold() for row in definitions(simulation).values() for word in _l(row.get("resists"))}
@@ -138,12 +135,6 @@ def _choice(value: Any, allowed: tuple[str, ...] | set[str], what: str) -> tuple
 def designed_type(simulation: Mapping[str, Any], region_id: str, entry_id: str, name: str, text: str,
                   play: Mapping[str, Any], *, master: bool = False) -> tuple[dict[str, Any], str]:
     """A designed creature type as a stored definition, or why it is refused (section 13's checks)."""
-    from app.apps.rpg.rules.combat.distance import PACES, SIZE_WORDS, ranged_foe
-    from app.apps.rpg.rules.combat.habits import HABITS
-    from app.apps.rpg.rules.creature_kinds import (ARCHETYPES, KINDS, derived_archetype, derived_kind,
-                                                   matched_kind, numbers_at, usual_habitats)
-    from app.apps.rpg.rules.ecology import GROUPS, SITE_KINDS, TERRAINS, derived_group, derived_habitats, hero_level
-
     if not region_id or not _places(simulation, region_id):
         return {}, "a designed creature belongs to a region of the world"
     traits = [_words(word, 40) for word in _l(play.get("traits"))[:6] if _words(word, 40)]
@@ -229,8 +220,6 @@ def designed_type(simulation: Mapping[str, Any], region_id: str, entry_id: str, 
     if drop_names:
         definition["drop_names"] = drop_names
     if master:
-        from app.apps.rpg.rules.loot import drop_id
-
         definition.update(unique=True, rank="boss", **({"entrance": entrance} if entrance else {}))
         if signature:  # its own item, defined with its drops (``loot.drop_definitions``)
             definition.update(signature_name=signature, signature=drop_id(entry_id, "signature"))

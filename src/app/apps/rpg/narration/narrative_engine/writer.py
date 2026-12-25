@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from time import perf_counter
 from typing import Any, Callable, Mapping, Protocol, Sequence
 
+from app.apps.rpg.foundation.model_calls import record_model_call
 from .authority import AuthorityClass, BeatKind, BeatPurpose, VisibilityClass
 from .claims import claim_ledger
 from .contracts import (
@@ -572,8 +573,6 @@ class StructuredNarrativeWriter:
         plan: NarrativePlan,
         evidence: Sequence[EvidenceRecord],
     ) -> WriterResult:
-        from app.apps.rpg.foundation.model_calls import record_model_call
-
         started = perf_counter()
         record_model_call("narrative_writer")
         raw = self._generate(writer_payload(request, plan, evidence))

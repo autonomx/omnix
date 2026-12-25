@@ -24,8 +24,15 @@ from app.apps.rpg.foundation.state.changes import (
     AspirationMoved, CharacterChanged, HeroPartChanged, HomeMoved, LoanChanged, PeaceMoved, StateChange, StepTaken,
     TroubleBegan, TroubleEased, TroubleSettled, UndertakingSettled, WorkChanged,
 )
+from app.apps.rpg.rules.aspirations.nature import row_of
+from app.apps.rpg.rules.crime.wanted import delivered
+from app.apps.rpg.rules.economy.early import closing
 from app.apps.rpg.rules.life_stories import part
 from app.apps.rpg.foundation.state import causes_book as causes
+from app.apps.rpg.rules.undertakings.doubts import asking
+from app.apps.rpg.rules.undertakings.finding import known_facts
+from app.apps.rpg.rules.undertakings.peace import pair_id, stands
+from app.apps.rpg.rules.undertakings.troubles import section, troubles
 
 PLAN, OVER, NEW, WISH, LOAN = "plan", "trouble_over", "trouble_new", "wish", "loan"
 HOME, WORK, CELL, DEATH, CHARACTER, COIN, FOLD = "home", "work", "cell", "death", "character", "coin", "fold"
@@ -55,8 +62,6 @@ def tying(cause: Mapping[str, Any]) -> str:
 
 def undertaking_of(simulation: Mapping[str, Any], undertaking_id: str) -> dict[str, Any]:
     """An undertaking under way or among the last ended; {} for one the game has let go."""
-    from app.apps.rpg.rules.undertakings.troubles import section
-
     kept = section(simulation)
     return _d(_d(kept.get("live")).get(undertaking_id)) or next(
         (_d(row) for row in _l(kept.get("ended")) if _s(_d(row).get("id")) == undertaking_id), {})
@@ -99,8 +104,6 @@ def trouble_began(row: Mapping[str, Any], day: int = 0) -> dict[str, Any]:
 
 class _Turn:
     def __init__(self, before: Mapping[str, Any], after: Mapping[str, Any], changes: Sequence[StateChange]) -> None:
-        from app.apps.rpg.rules.undertakings.troubles import troubles
-
         self.before, self.after, self.changes, self.day = before, after, list(changes), K.today(after)
         self.was = troubles(before)
         self.now = troubles(after)
@@ -128,8 +131,6 @@ class _Turn:
     # -- each kind of change -------------------------------------------------------------------------------------------
 
     def plan(self, change: UndertakingSettled) -> dict[str, Any]:
-        from app.apps.rpg.rules.undertakings.doubts import asking
-
         uid, row = change.undertaking_id, self.undertaking(change.undertaking_id)
         trouble = self.trouble(why_ids(row)[0])
         done = part.acts(row)
@@ -149,8 +150,6 @@ class _Turn:
 
     def stood(self, undertaking: Mapping[str, Any]) -> list[str]:
         """What a go-between's plan was to make up between the two, by id: it is about both, whoever asked for it."""
-        from app.apps.rpg.rules.undertakings.peace import stands
-
         if _s(undertaking.get("kind")) != "make_peace":
             return []
         return stands(self.before, leader_of(undertaking), _s(_d(undertaking.get("aim")).get("with")))
@@ -176,8 +175,6 @@ class _Turn:
     def wish(self, change: AspirationMoved) -> dict[str, Any]:
         """A turn of a wish. One of its steps (``n``, as the wish keeps it) has whom it was with and what it was about;
         where a plan brought it, it takes the place of that plan's end, with the hero's part in it."""
-        from app.apps.rpg.rules.aspirations.nature import row_of
-
         step = dict(change.step)
         kept = _d(row_of(self.after, change.npc_id))
         n = next((int(one.get("n") or 0) for one in map(_d, reversed(_l(kept.get("steps"))))
@@ -208,15 +205,11 @@ class _Turn:
 
     def made_peace(self, of: str) -> str:
         """The two the hero has just made peace between, where this wish stood between them; ''."""
-        from app.apps.rpg.rules.undertakings.peace import pair_id
-
         return next((pair_id(one.npc_id, one.other_id) for one in self.changes if isinstance(one, PeaceMoved)
                      and one.turn == "mended" and of in one.over), "")
 
     def peace(self, change: PeaceMoved) -> dict[str, Any]:
         """What came of the hero's trying between two, short of the peace itself, or of what they passed on."""
-        from app.apps.rpg.rules.undertakings.peace import pair_id
-
         return event(PEACE, pair_id(change.npc_id, change.other_id), change.turn, change.day,
                      [change.npc_id, change.other_id], change.over, {}, {"sides": [PEACE_SIDES[change.turn]]})
 
@@ -272,8 +265,6 @@ class _Turn:
 
 
 def _knows_plan(simulation: Mapping[str, Any], undertaking_id: str) -> bool:
-    from app.apps.rpg.rules.undertakings.finding import known_facts
-
     return bool(known_facts(simulation, undertaking_id))
 
 
@@ -286,7 +277,6 @@ def _hero_lent(simulation: Mapping[str, Any], cause: Mapping[str, Any]) -> bool:
 def held(simulation: Mapping[str, Any]) -> dict[str, str]:
     """Who the cells hold, by other people's acts or because the hero brought them in, and where."""
     from app.apps.rpg.rules.crime.others import held_now
-    from app.apps.rpg.rules.crime.wanted import delivered
 
     brought = {npc: _s(row.get("place_id")) for npc, row in delivered(simulation).items()}
     return {**brought, **held_now(simulation, K.today(simulation))}
@@ -310,8 +300,6 @@ def _of_people(turn: _Turn, people: Iterable[str]) -> list[dict[str, Any]]:
 
 def _shut_early(turn: _Turn) -> list[dict[str, Any]]:
     """Whose counter has begun to shut early for want of coin (``economy/early``)."""
-    from app.apps.rpg.rules.economy.early import closing
-
     was, now = closing(turn.before), closing(turn.after)
     return [event(HOURS, npc, "shorter", turn.day, [npc], [row["trouble"]], {}, trouble=row["trouble"])
             for npc, row in sorted(now.items()) if _d(was.get(npc)).get("trouble") != row["trouble"]]

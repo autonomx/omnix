@@ -13,6 +13,8 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.exploration import site_maps
+from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, with_grid_definition_hashes
 
 _PALETTE = ({"code": ".", "terrain_id": "floor", "walkable": True, "blocks_sight": False, "movement_cost": 10},
             {"code": "#", "terrain_id": "wall", "walkable": False, "blocks_sight": True, "movement_cost": 99})
@@ -20,8 +22,6 @@ _PALETTE = ({"code": ".", "terrain_id": "floor", "walkable": True, "blocks_sight
 
 def definition_of(grid: Mapping[str, Any], *, world_id: str, world_revision: int) -> Any:
     """A room's grid as a map definition, with its hashes."""
-    from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, with_grid_definition_hashes
-
     arrival = list(grid.get("arrival") or (1, 1))
     location_id = _s(grid.get("location_id"))
     return with_grid_definition_hashes(GridMapDefinition.model_validate({
@@ -46,8 +46,6 @@ def store_site_maps(work: Any, context: Any, *, campaign_id: str, document: Mapp
 def store_all_site_maps(work: Any, context: Any, *, campaign_id: str, document: Mapping[str, Any]) -> int:
     """Every grid of the campaign's sites stored as its map definitions (a campaign imported, or a site folded in):
     they are the campaign document's own, so they are rebuilt from it, exactly."""
-    from app.apps.rpg.rules.exploration import site_maps
-
     manifest = _d(document.get("manifest"))
     world_id, world_revision = _s(manifest.get("world_id")), int(manifest.get("world_revision") or 0)
     if not world_id or world_revision < 1:

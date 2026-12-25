@@ -21,8 +21,17 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.foundation.model_records import attach_structured, describe_messages, model_call
+from app.apps.rpg.foundation.provider_access import provider_for
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.proposals import Proposal
+from app.apps.rpg.foundation.state.sections import WorldSection
+from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError
+from app.apps.rpg.genesis.worlds.map_interior_authoring import can_design_places, provider_side_failure
+from app.apps.rpg.rules.combat.campaign_mechanics import campaign_mechanics_catalog
+from app.apps.rpg.rules.population import DENSITY, checked_package, complete, slices
+from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.world.population_unit import digest, unit_at, unit_inputs
 from app.prompts import prompt_template
 
 _LOGGER = logging.getLogger(__name__)
@@ -69,11 +78,9 @@ class MakerUnavailable(RuntimeError):
 @model_call("forge_population")
 def model_maker(digest: Mapping[str, Any]) -> Mapping[str, Any]:
     """The World Forge route's model answers the digest. Raises ``MakerUnavailable`` when there is none, or no answer."""
-    from app.apps.rpg.genesis.worlds.generation_routing import WorldForgeRouteUnavailableError, resolve_world_forge_route
-    from app.apps.rpg.genesis.worlds.map_interior_authoring import provider_side_failure
+    from app.apps.rpg.genesis.worlds.generation_routing import resolve_world_forge_route
     from app.providers.base import ChatMessage
     from app.providers.llm_admission import llm_admission
-    from app.apps.rpg.foundation.provider_access import provider_for
     from app.providers.structured import StructuredOutputGateway, StructuredRetryBudget
     from app.providers.structured.contracts import StructuredContract
 
@@ -103,8 +110,6 @@ def model_maker(digest: Mapping[str, Any]) -> Mapping[str, Any]:
 
 def settings_of(world: Mapping[str, Any]) -> tuple[bool, str]:
     """The author's switch (on unless set off) and density (``normal`` unless set) from the world's metadata."""
-    from app.apps.rpg.rules.population import DENSITY
-
     held = _d(_d(world.get("metadata")).get(METADATA_KEY))
     density = _s(held.get("density"))
     return held.get("enabled") is not False, density if density in DENSITY else "normal"
@@ -113,9 +118,7 @@ def settings_of(world: Mapping[str, Any]) -> tuple[bool, str]:
 def arrival_unit(document: Mapping[str, Any]) -> tuple[dict[str, Any] | None, Any]:
     """The unit the hero stands in, and the drawn maps it was read from (``(None, None)`` for none)."""
     from app.apps.rpg.genesis.worlds.map_atlas_source import campaign_map_inputs
-    from app.apps.rpg.rules.routines import hero_location
     from app.apps.rpg.world.map_drawn import drawn_maps
-    from app.apps.rpg.world.population_unit import unit_at
 
     atlas, lore = campaign_map_inputs(document)
     maps = drawn_maps(document, atlas=atlas, lore=lore, can_design=False)
@@ -129,10 +132,8 @@ def town_places(document: Mapping[str, Any], *, database: Any | None = None) -> 
     """The places of the campaign's towns that are peopled on arrival: every unit's while the author's switch is on
     and a model is there to make them, else those of the units the world has made already. The area fill adds no
     person there (population.md, 4); with no model, it peoples the towns not made as it did before."""
-    from app.apps.rpg.foundation.state.sections import WorldSection
     from app.apps.rpg.genesis.worlds.map_atlas_source import campaign_map_inputs
     from app.apps.rpg.world.map_drawn import drawn_maps
-    from app.apps.rpg.world.population_unit import unit_at
     from app.persistence.unit_of_work import unit_of_work
     from app.security.tenant_context import current_tenant
 
@@ -166,8 +167,6 @@ def town_places(document: Mapping[str, Any], *, database: Any | None = None) -> 
 
 def _can_make() -> bool:
     """Whether a model is there to make a town's people now (the World Forge route, as for a place's design)."""
-    from app.apps.rpg.genesis.worlds.map_interior_authoring import can_design_places
-
     return can_design_places()
 
 
@@ -175,8 +174,6 @@ def give(session_id: str, revision: int, package: Mapping[str, Any], *, given: f
     """Record the package for a campaign as proposals, a slice each, folded in by its turns from ``revision`` on;
     the slices in ``given`` (folded in already, or waiting to be) are left out."""
     from app.apps.rpg.foundation.persistence.rpg_proposal_repository import record_proposals
-    from app.apps.rpg.foundation.state.proposals import Proposal
-    from app.apps.rpg.rules.population import slices
 
     unit = _s(_d(package.get("unit")).get("id"))
     proposals = [Proposal(proposal_id=f"population:{part['slice']}:{revision}:{_s(package.get('digest'))}:{session_id}:{unit}"[:300],
@@ -205,10 +202,7 @@ def people_for_arrival(session_id: str, document: Mapping[str, Any], revision: i
                        maker: Maker | None = None, database: Any | None = None) -> dict[str, Any]:
     """Give the campaign the people of the unit its hero stands in: at once when the world has them, by waiting on
     the claim while they are being made, else by claiming the unit and making them. A report of what happened."""
-    from app.apps.rpg.foundation.state.sections import WorldSection
     from app.persistence.unit_of_work import unit_of_work
-    from app.apps.rpg.rules.population import checked_package, complete
-    from app.apps.rpg.world.population_unit import digest, unit_inputs
     from app.security.tenant_context import current_tenant
 
     world_id = WorldSection.from_document(document).world_id
@@ -251,7 +245,6 @@ def people_for_arrival(session_id: str, document: Mapping[str, Any], revision: i
     if claim is None:
         return {"reason": "waiting" if waiting else "not due", "unit": unit_id}
     world_model = _d(_sections.world_model_of(simulation))
-    from app.apps.rpg.rules.combat.campaign_mechanics import campaign_mechanics_catalog
 
     creatures = {_s(creature_id): _s(_d(row).get("name")) or _s(creature_id)
                  for creature_id, row in _d(campaign_mechanics_catalog(simulation).get("creatures")).items()}

@@ -19,6 +19,7 @@ from typing import Any, Mapping, Sequence
 from app.persistence.unit_of_work import unit_of_work
 from app.security.tenant_context import current_tenant
 
+from app.apps.rpg.foundation.core.wayside_spots import route_id_of
 from .contracts import ScenarioRevisionDocument, WorldRevisionDocument
 from .fight_checks import fight_notes
 from .find_choices import NONE as NOTHING_TO_FIND, find_choices
@@ -26,6 +27,7 @@ from .forged_notes import choice_notes, drafted_notes
 from .generation_jobs import canonical_hash
 from .hidden_checks import starts_hidden
 from .intrigue_checks import intrigue_notes, trades, watch_notes
+from app.apps.rpg.genesis.worlds.launch_repair_service import repair_world_for_launch, scenario_starting_kits
 from .lifecycle_service import require_world_writable
 from .lore_sections import lore_rows, polity_rows
 from .play_section_checks import ammunition_notes, power_notes
@@ -35,6 +37,7 @@ from .profession_choices import NONE as NO_CHOICES, profession_choices
 from .profession_notes import UNREAD, dropped_notes, professions_notes
 from .play_section_generation import generate_play_sections
 from .play_section_publication import PLAY_SECTIONS_KEY
+from app.apps.rpg.genesis.worlds.published_opening_state import grounded_world
 from .published_world_setup import published_locations
 from .semantic_validation import belief_release_notes, find_release_notes, place_works_release_notes, play_section_release_findings
 from .ward_checks import ward_notes
@@ -50,8 +53,14 @@ from .world_play_sections import (
     with_play_sections,
 )
 from app.apps.rpg.foundation.safe_values import clean_text
+from app.apps.rpg.rules.interactions import ammunition
+from app.apps.rpg.rules.places import authored
+from app.apps.rpg.rules.places.condition import buildings_of
+from app.apps.rpg.rules.player.growth import TREE_KEY, generic_tree
+from app.apps.rpg.rules.player.tree import abilities
 from app.apps.rpg.rules.politics.polities import from_factions
 from app.apps.rpg.rules.powers.contract import sources
+from app.apps.rpg.rules.word.travel import places_of, settlements
 
 
 class PlaySectionsInvalidError(ValueError):
@@ -92,22 +101,16 @@ def _published(revision: WorldRevisionDocument | None) -> dict[str, Any]:
 
 def _tree(world: Mapping[str, Any]) -> dict[str, Any]:
     """The world's own adopted tree, else the generic one."""
-    from app.apps.rpg.rules.player.growth import TREE_KEY, generic_tree
-
     return dict(dict(world.get("metadata") or {}).get(TREE_KEY) or generic_tree())
 
 
 def _abilities(world: Mapping[str, Any]) -> list[dict[str, Any]]:
     """What the world's heroes can learn."""
-    from app.apps.rpg.rules.player.tree import abilities
-
     return list(abilities(_tree(world)).values())
 
 
 def _shots(canon: Mapping[str, Any]) -> list[dict[str, str]]:
     """The types of shots a seller may sell, by the bundle (ammunition.md, 5)."""
-    from app.apps.rpg.rules.interactions import ammunition
-
     return [{"id": ammunition.definition_id(kind.id), "name": kind.bundle_words}
             for kind in ammunition.types_of({"gear_words": canon.get("gear_words") or {}}).values()]
 
@@ -149,13 +152,6 @@ def _references(revision: WorldRevisionDocument | None, world: Mapping[str, Any]
 
 
 def _settlements(revision: WorldRevisionDocument, world: Mapping[str, Any]) -> list[dict[str, Any]]:
-    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
-    from app.apps.rpg.rules.places import authored
-    from app.apps.rpg.rules.places.condition import buildings_of
-    from app.apps.rpg.rules.word.travel import places_of, settlements
-
-    from .published_opening_state import grounded_world
-
     model = grounded_world(revision, world)
     places = {place: clean_text(dict(row).get("name")) for place, row in dict(model.get("locations") or {}).items()}
     roads = {route_id_of(route): " to ".join(places.get(clean_text(route.get(end)), "") or clean_text(route.get(end))
@@ -321,11 +317,7 @@ def publish_play_sections(world_id: str, *, database: Any | None = None) -> dict
     each scenario is repaired at its starting place (``repair_world_for_launch``); a world whose openings are still
     only lore has them prepared (``prepare_opening_scenarios_for_launch``). A draft naming what the world lacks is
     refused there."""
-    from .launch_repair_service import (
-        prepare_opening_scenarios_for_launch,
-        repair_world_for_launch,
-        scenario_starting_kits,
-    )
+    from .launch_repair_service import prepare_opening_scenarios_for_launch
 
     context = current_tenant()
     with unit_of_work(database) as work:

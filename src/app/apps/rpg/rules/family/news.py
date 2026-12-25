@@ -27,18 +27,31 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import (
-    DialogueExchanged, EstateSettled, FeudEnded, FeudSworn, KinLearned, KinNewsNamed, KinNewsSent, KinUntied, MemoryNoted,
-    PresenceChanged, QuestStatusChanged, RegardChanged, StallKept, StateChange, WordPassed,
+    DialogueExchanged, EstateSettled, FeudEnded, FeudSworn, KinLearned, KinNewsNamed, KinNewsSent, KinUntied,
+    MemoryNoted, NewsHeard, PresenceChanged, QuestStatusChanged, RegardChanged, StallKept, StateChange,
+    WordPassed,
 )
 from app.apps.rpg.foundation.state.family_book import DEATH_CHANGES
 from app.apps.rpg.foundation.state.kin import lineage_of
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules.belief.cultures import family_custom
+from app.apps.rpg.rules.crime.bounties import open_record, private_law, private_withdrawn
+from app.apps.rpg.rules.family.home import home_day
+from app.apps.rpg.rules.family.matches import ended, feud_rival
 from app.apps.rpg.rules.family.told_of import (
     Told, heard_as, its_id, of_a_killing, of_a_quest_done, of_a_rescue, of_an_attack, turned_out,
 )
+from app.apps.rpg.rules.intrigue.as_seen import show_first
 from app.apps.rpg.rules.intrigue.reading import Reading
+from app.apps.rpg.rules.noticing import onlookers
+from app.apps.rpg.rules.people_memory import memory_id, memory_per_person, today
 from app.apps.rpg.rules.quest.layers import served
 from app.apps.rpg.foundation.state.reads import hero_location as _hero_place
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.routines import present_now
+from app.apps.rpg.rules.settings import family_on
+from app.apps.rpg.rules.word import travel as T
+from app.apps.rpg.rules.word.deeds import presence
 
 WORD_SHARE, WORD_MOST = 5, 10
 HEARERS_MOST = 12
@@ -114,8 +127,6 @@ def due_day(simulation: Mapping[str, Any], day: int, place: str, home: str) -> i
     after within one settlement, else the days word takes between them by the messengers (at least 1), on word's one
     rule (news-and-reputation.md, section 4: ``word.travel.arrival_days`` with ``messengers``), ``NO_ROUTE_DAYS``
     where no open path joins them."""
-    from app.apps.rpg.rules.word import travel as T
-
     if not (place and home):
         return day + 1
     return day + max(1, T.days_to(simulation, place, home, messengers=True))  # a home in no settlement by its path
@@ -131,9 +142,7 @@ def _witnesses(simulation: Mapping[str, Any], changes: Sequence[StateChange], vi
                seen: Mapping[str, Any] | None) -> list[str]:
     """Who saw the hero do it (a witness's memory names them): those there and awake besides the victim, not of the
     party (``seen``: as in ``people_memory.witnessed``)."""
-    from app.apps.rpg.rules.noticing import onlookers
     from app.apps.rpg.rules.routines import companions
-    from app.apps.rpg.rules.word.deeds import presence
 
     party = set(companions(simulation))
     return [other for other in onlookers(simulation, changes, presence(simulation) if seen is None else seen)
@@ -198,8 +207,6 @@ def news_of(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
                     ending.add(_s(tie.get("id")))
                     untied.append(KinUntied(tie_id=_s(tie.get("id")), day=day, why="death"))
                     if tie.get("kind") == "partner":
-                        from app.apps.rpg.rules.family.matches import ended
-
                         untied += ended(simulation, tie)
     return ([KinNewsSent(records=records)] if records else []) + untied
 
@@ -207,10 +214,6 @@ def news_of(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
 def heard_memories(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
                    revision: int) -> list[StateChange]:
     """Landed news written as a ``heard`` memory when the hero is with its recipient, once."""
-    from app.apps.rpg.foundation.state.changes import NewsHeard
-    from app.apps.rpg.rules.people_memory import memory_id, memory_per_person, today
-    from app.apps.rpg.rules.routines import present_now
-
     here = set(present_now(simulation)[1]) | set(_met(changes))
     due = [(record_id, _d(row)) for record_id, row in sorted(_d(_family(simulation).get("news")).items())
            if _d(row).get("status") == "delivered" and not _d(row).get("heard") and _s(_d(row).get("to")) in here]
@@ -268,8 +271,6 @@ def _blamed(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int,
             sworn: set[str]) -> tuple[list[StateChange], list[str]]:
     """What it does to somebody to learn that it was the hero: their regard, and for a killing the feud's roll and the
     price. One who knew it and kept it to themself shows it first."""
-    from app.apps.rpg.rules.intrigue.as_seen import show_first
-
     to, about, event, tie = _s(row.get("to")), _s(row.get("about")), _s(row.get("event")), _s(row.get("tie"))
     angry = event == "killed"
     made: list[StateChange] = []
@@ -281,7 +282,6 @@ def _blamed(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int,
     if delta:
         made.append(RegardChanged(npc_id=to, name=_name(simulation, to), delta=delta, reason=f"kin_{event}",
                                   deed=about))
-    from app.apps.rpg.rules.settings import family_on
 
     # One feud a victim, and one an avenger at a time: two kin's deaths landing the same day swear one, and post one
     # price (a second on the same head is refused by the law). No new feud with Family Off (Q-395).
@@ -294,7 +294,6 @@ def _blamed(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int,
 
             sworn.update({about, f"by:{to}"})
             priced = private_posted(simulation, to)  # a price on the hero's head, if they can pay (crime's)
-            from app.apps.rpg.rules.family.matches import feud_rival
 
             feud = {"id": f"feud:{about}", "avenger": to, "victim": about, "since": day,
                     "until": day + K.year_days(simulation), "means": "bounty" if priced else "road"}
@@ -336,18 +335,12 @@ def family_day(simulation: Mapping[str, Any], *, before: int, after: int) -> tup
                "forgave" if (_trust(simulation, avenger) or 0) > FORGIVES_AT else
                "lapsed" if day >= int(row.get("until") or 0) else "")
         if why:
-            from app.apps.rpg.rules.crime.bounties import private_withdrawn
-
-            from app.apps.rpg.rules.family.matches import feud_rival
-
             priced = private_withdrawn(simulation, avenger) if row.get("means") == "bounty" else []  # its own only
             made += [FeudEnded(feud_id=feud_id, why=why, day=day), *priced,
                      *feud_rival(simulation, {**row, "id": feud_id}, open_=False)]
-    from app.apps.rpg.rules.family.home import home_day
 
     household, said = home_day(simulation, day)  # births, care, milestones, requests, expenses (sections 6 to 8)
     del before
-    from app.apps.rpg.foundation.state.reducer import reduce
     from app.apps.rpg.rules.family.lives import lives_day
 
     # the world's people's own lives (living-world.md, section 4), on the day as the steps above leave it
@@ -365,8 +358,6 @@ def estate_heirs_of(simulation: Mapping[str, Any], person: str) -> list[str]:
     """The estate's order (section 5, Q-401), living heirs first in each group: the wed partner (a ``couple`` one only
     where the customs say ``couple_inherits``), the line (``lineage_of`` under the estate rule), the parents, the
     siblings then their lines, the grandparents then their lines; never a partner's kin or an in-law."""
-    from app.apps.rpg.rules.belief.cultures import family_custom
-
     rule = _s(family_custom(simulation, person, "estate_lineage")) or "blood_and_adoption"
     every = K.ties_of(simulation, person, include_ended=True)
     order: list[str] = []
@@ -419,7 +410,6 @@ def estates(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> li
         dead = _s(getattr(change, "npc_id", "")) if change.type in DEATH_CHANGES else ""
         if not dead or dead in done or not coin_book.part_of(book, dead):
             continue
-        from app.apps.rpg.rules.crime.bounties import open_record, private_law, private_withdrawn
 
         withdrawn = private_withdrawn(simulation, dead)  # a price they put on the hero returns into their estate
         made += withdrawn

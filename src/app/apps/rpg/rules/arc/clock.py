@@ -16,18 +16,18 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
-    ArcCandidateDropped,
-    ArcEnded,
-    ArcFaded,
-    ArcGroundChanged,
-    ArcJobWanted,
-    ArcRecorded,
-    ArcStalled,
-    ArcWoke,
-    StateChange,
+    ArcCandidateDropped, ArcEnded, ArcFaded, ArcGroundChanged, ArcJobWanted, ArcRecorded, ArcStalled, ArcWoke,
+    FactEffectsAdded, StateChange,
 )
 from app.apps.rpg.foundation.state import arc_book as _threads
+from app.apps.rpg.foundation.state.proposals import Folded
 from app.apps.rpg.foundation.state.reads import clock as _now
+from app.apps.rpg.rules import later, story_moves as moves
+from app.apps.rpg.rules.direction import BREATH, breathing
+from app.apps.rpg.rules.quest import story as _story, story_package as _package
+from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.rules.settings import NEVER, story_pace_days
+from app.apps.rpg.rules.word.travel import nearest_settlement
 
 MINUTES_PER_DAY = _threads.MINUTES_PER_DAY
 
@@ -74,8 +74,6 @@ def ground_changes(row: Mapping[str, Any], delta: int, *, minute: int, reason: s
 def _gained(simulation: Mapping[str, Any], row: Mapping[str, Any], after: int, revision: int) -> list[StateChange]:
     """The clock (section 4): +1 for each pace interval an open act went without a stage completed. Between acts,
     while the next is written or held before its offer, it does not run."""
-    from app.apps.rpg.rules.settings import NEVER, story_pace_days
-
     days = story_pace_days(simulation)
     act = _threads.current_act(row)
     quest = _threads.quest_row(simulation, _s(act.get("quest_id")))
@@ -215,15 +213,9 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A force move (``gm_arc_move``): a fact the force sets, with fact effects of the kinds the scope table names and
     the established scope allows, and a rumour of it; never closing an act, moving a protected person or touching the
     hero. Folded in, it goes into the record; the loss (ground 10) is its thread's last."""
-    from app.apps.rpg.foundation.state.changes import FactEffectsAdded
-    from app.apps.rpg.foundation.state.proposals import Folded, refused
-    from app.apps.rpg.rules import later
+    from app.apps.rpg.foundation.state.proposals import refused
     from app.apps.rpg.rules.arc.acts import effect_scope
-    from app.apps.rpg.rules.direction import BREATH, breathing, protected
-    from app.apps.rpg.rules import story_moves as moves
-    from app.apps.rpg.rules.quest import story as _story
-    from app.apps.rpg.rules.quest import story_package as _package
-    from app.apps.rpg.rules.routines import hero_location
+    from app.apps.rpg.rules.direction import protected
 
     simulation = _d(_sections.simulation_state_of(document))
     row = _threads.thread(simulation, _s(payload.get("thread_id")))
@@ -296,7 +288,6 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     # The move's word (news-and-reputation.md, section 10, Q-423): its pacing kept, released where the hero is (the
     # nearest settlement by open path when they are in none) on the move's day, heard there at once, travelling out.
     from app.apps.rpg.rules.word.records import told
-    from app.apps.rpg.rules.word.travel import nearest_settlement
 
     origin = nearest_settlement(simulation, hero_location(simulation))[0] or hero_location(simulation)
     changes += told(simulation, f"arc:{thread_id}:{at}@{revision}", rumour, [origin], source="arc", weight=4,

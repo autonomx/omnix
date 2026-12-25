@@ -24,9 +24,13 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import BoardMoved, PurseChanged, StateChange
+from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.rules.politics.issues import weekly_obligations
+from app.apps.rpg.rules.politics.sitting import _ruler, hero_will, member_sum
+from app.apps.rpg.rules.politics.succession import alive, members
 
 HERO = "hero"
 BOARD = 7
@@ -67,8 +71,6 @@ def controller_of(shares: Mapping[str, int], polity_id: str) -> str:
 def board_vote(simulation: Mapping[str, Any], row: Mapping[str, Any], polity_id: str, proposal: str, issue: str
                ) -> tuple[bool, dict[str, str]]:
     """The board's weighted vote on a proposal: (passed, each seated holder's vote)."""
-    from app.apps.rpg.rules.politics.sitting import _ruler, hero_will, member_sum
-
     held = voting(row, polity_id)
     blocs = _d(row.get("blocs"))
     votes: dict[str, str] = {}
@@ -96,8 +98,6 @@ def board_vote(simulation: Mapping[str, Any], row: Mapping[str, Any], polity_id:
 def named_chief(simulation: Mapping[str, Any], row: Mapping[str, Any], polity_id: str) -> str:
     """Who a controller names to the vacant chief executive's office: a person themselves, a polity its first
     person, the hero themselves; "" when no one controls it."""
-    from app.apps.rpg.rules.politics.succession import alive, members
-
     controller = controller_of(_d(row.get("shares")), polity_id)
     if not controller or controller == HERO:
         return controller
@@ -126,8 +126,6 @@ def asking(simulation: Mapping[str, Any], polity_id: str, holder: str) -> int:
 
 def bought(simulation: Mapping[str, Any], polity_id: str, seller: str, buyer: str = HERO) -> list[StateChange]:
     """Every share the seller holds, bought by the hero: the coin to the seller, the shares moved, control anew."""
-    from app.apps.rpg.rules.economy import market_trade
-
     row = S.polity(simulation, polity_id)
     shares = {holder: _int(count) for holder, count in _d(row.get("shares")).items()}
     count = shares.get(seller, 0)
@@ -144,9 +142,6 @@ def bought(simulation: Mapping[str, Any], polity_id: str, seller: str, buyer: st
 
 def dividend(simulation: Mapping[str, Any], polity_id: str, day: int) -> list[StateChange]:
     """The week's dividend, if any: obligations to the holders the next day, the hero's share to the purse."""
-    from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.politics.issues import weekly_obligations
-
     row = S.polity(simulation, polity_id)
     if not is_corporate(row):
         return []

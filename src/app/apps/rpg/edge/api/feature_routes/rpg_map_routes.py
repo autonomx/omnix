@@ -2,21 +2,47 @@
 
 from __future__ import annotations
 from app.apps.rpg.edge.api.payloads.player_view import player_session_view
+from app.apps.rpg.edge.api.stale_view import stale_refusal
+from app.apps.rpg.edge.api.turn_pipeline import character_of_turn
 from app.apps.rpg.edge.api.web_contracts import RpgTurnCharacter
 from fastapi import APIRouter
 
 import json
 import logging
+import uuid
 from typing import Any, cast
 
 from fastapi import HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.apps.rpg.foundation.state import access as sections, politics_book as S
+from app.apps.rpg.foundation.state.access import simulation_state_of, world_model_of
+from app.apps.rpg.foundation.state.sections import MetaSection, WorldSection
+from app.apps.rpg.genesis.worlds import map_atlas_authoring as atlas, population_authoring as population
+from app.apps.rpg.genesis.worlds.map_atlas_authoring import (
+    AtlasProposalUnavailable, AtlasWorldNotFound, InteriorNotInWorld,
+)
+from app.apps.rpg.genesis.worlds.map_interior_authoring import (
+    RedesignRefused, campaign_interior_designs, request_interior_design, request_interior_redesign,
+    undo_interior_redesign,
+)
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.lines import lines_of
+from app.apps.rpg.rules.places import rooms
+from app.apps.rpg.rules.places.rooms import called
+from app.apps.rpg.rules.politics import government, war
+from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.rules.unfound import open_places
+from app.apps.rpg.session.turn.suggestions import travel_means
+from app.apps.rpg.session.turn.tactical import map_for_turn
 from app.apps.rpg.world.map_actions import MapActionError, MapActionRequest, apply_map_action, map_action_error_payload
+from app.apps.rpg.world.map_atlas_assembler import INTERIOR_PREFIX
+from app.apps.rpg.world.map_interior_grid import drawn_grid_map_id
 from app.apps.rpg.world.map_living_overlay import project_living_map_markers
 from app.apps.rpg.world.map_living_state import merge_living_overlay_payload, project_living_map_state
 from app.apps.rpg.world.map_overlay_projection import merge_dynamic_overlay_payload, project_dynamic_map_overlay
+from app.apps.rpg.world.map_people import GridStanding
 from app.apps.rpg.world.map_projection import project_session_map_overlay
 from app.apps.rpg.world.map_repository import MapDefinitionNotFound, default_map_repository
 from app.apps.rpg.world.map_serialization import canonical_map_json
@@ -27,6 +53,8 @@ from pydantic import BaseModel as _TypedRequestBaseModel, ConfigDict as _TypedRe
 from typing import Literal
 from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.foundation.state.authorities import occupier_of, sovereign_of
+from app.apps.rpg.world.nature_map import on_the_map
+from app.apps.rpg.world.tactical_spatial import fighters_on_grid, in_the_fight_on_grid, people_on_grid
 
 class _TypedRequestModel(_TypedRequestBaseModel):
     model_config = _TypedRequestConfigDict(extra="allow", populate_by_name=True)
@@ -252,8 +280,6 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
     def rpg_travel_means(session_id: str, location_id: str) -> RpgTravelMeansResponse:
         """How the hero may go to a place picked on the map: on foot, by each own ride, by each line stopping there.
         The map sends the one chosen with its travel action; the travel rule checks it again."""
-        from app.apps.rpg.session.turn.suggestions import travel_means
-
         session = _load_session_or_404(session_id)
         return RpgTravelMeansResponse(ok=True, session_id=session_id, location_id=location_id,
                                       means=[RpgTravelMeansChoice(**row) for row in travel_means(session, location_id)])
@@ -298,8 +324,6 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
         except MapDefinitionNotFound as exc:
             raise HTTPException(status_code=404, detail={"ok": False, "error": "map_definition_not_found", "map_id": map_id}) from exc
         except MapActionError as exc:
-            from app.apps.rpg.edge.api.stale_view import stale_refusal
-
             raise HTTPException(status_code=exc.status_code,
                                 detail=stale_refusal(session_id, map_action_error_payload(exc, map_id))) from exc
 
@@ -316,8 +340,6 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
                                                    ("trip_act", request_body.trip_act)) if value}
             saved, said = _map_travel_turn(session_id, destination, action_request,
                                            confirm_supplies=request_body.confirm_supplies, means=means)
-            from app.apps.rpg.foundation.state.access import simulation_state_of
-            from app.apps.rpg.rules.routines import hero_location
 
             # where the journey left the hero: there, a place before a harder road, or taken in after a death
             arrived = hero_location(simulation_state_of(saved) or {}) or destination
@@ -371,9 +393,6 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
     )
     def rpg_undo_interior_redesign(session_id: str, map_id: str) -> dict[str, Any]:
         """The design this campaign's last redesign of the place replaced comes back."""
-        from app.apps.rpg.foundation.state.sections import MetaSection
-        from app.apps.rpg.genesis.worlds.map_interior_authoring import undo_interior_redesign
-
         session = _load_session_or_404(session_id)
         _, location_id = _redesignable(session, map_id)
         if not undo_interior_redesign(scope=f"campaign:{MetaSection.from_document(session).campaign_id}",
@@ -387,8 +406,6 @@ def register_rpg_map_routes(router: APIRouter, state) -> None:
 
 def _register_world_population_routes(router: APIRouter) -> None:
     """A world's made people (population.md, World Forge's view): see them by town, and regenerate a town's."""
-    from app.apps.rpg.genesis.worlds import population_authoring as population
-
     @router.get("/api/rpg/worlds/{world_id}/population", response_model=RpgWorldPopulationResponse, tags=["rpg-world"])
     def rpg_world_population(world_id: str) -> dict[str, Any]:
         return {"ok": True, "world_id": world_id, "units": population.world_population(world_id)}
@@ -408,7 +425,6 @@ def _redesignable(session: dict[str, Any], map_id: str) -> tuple[Any, str]:
     maps = _drawn_maps(session)
     if maps is None or _drawn_definition(session, map_id, maps) is None:
         raise HTTPException(status_code=404, detail={"ok": False, "error": "map_definition_not_found", "map_id": map_id})
-    from app.apps.rpg.world.map_atlas_assembler import INTERIOR_PREFIX
 
     location_id = maps.redesignable(map_id)
     if not location_id:
@@ -418,9 +434,7 @@ def _redesignable(session: dict[str, Any], map_id: str) -> tuple[Any, str]:
 
 
 def _redesign(session: dict[str, Any], maps: Any, location_id: str, instructions: str) -> None:
-    from app.apps.rpg.foundation.state.sections import MetaSection
     from app.apps.rpg.genesis.worlds.map_atlas_source import campaign_map_inputs
-    from app.apps.rpg.genesis.worlds.map_interior_authoring import RedesignRefused, request_interior_redesign
 
     designs = _interior_designs(session)
     if designs is None:
@@ -440,8 +454,6 @@ def _redesign(session: dict[str, Any], maps: Any, location_id: str, instructions
 
 def _register_world_atlas_routes(router: APIRouter) -> None:
     """A world's map atlas from its lore (docs/rpg/design/maps.md, phase 3): read, propose, adopt, discard, preview."""
-    from app.apps.rpg.genesis.worlds import map_atlas_authoring as atlas
-
     @router.get("/api/rpg/worlds/{world_id}/map-atlas", response_model=RpgWorldMapAtlasResponse, tags=["rpg-world"])
     def rpg_world_map_atlas(world_id: str) -> dict[str, Any]:
         return _atlas_call(lambda: atlas.world_atlas_state(world_id))
@@ -497,9 +509,6 @@ def _register_world_atlas_routes(router: APIRouter) -> None:
 def _world_design_call(world_id: str, map_id: str, call: Any) -> dict[str, Any]:
     """An author's redesign or undo of a world's place: a map the preview does not draw is 404; no model (or no
     store) to ask 503; one being designed, one that is not a building's inside, or nothing to undo 409."""
-    from app.apps.rpg.genesis.worlds.map_atlas_authoring import InteriorNotInWorld
-    from app.apps.rpg.genesis.worlds.map_interior_authoring import RedesignRefused
-
     def run() -> str:
         try:
             return call()
@@ -515,8 +524,6 @@ def _world_design_call(world_id: str, map_id: str, call: Any) -> dict[str, Any]:
 
 
 def _atlas_call(call: Any) -> Any:
-    from app.apps.rpg.genesis.worlds.map_atlas_authoring import AtlasProposalUnavailable, AtlasWorldNotFound
-
     try:
         return call()
     except AtlasWorldNotFound as exc:  # only this: an internal KeyError is a server error, not a missing world
@@ -534,9 +541,7 @@ def _map_travel_turn(session_id: str, destination: str, action_request: Any, *,
     """The journey as a structured-action turn; the campaign as it stands after it, and what the turn says of the
     hero's conduct (``character_of_turn``). A journey the pack will not see through is refused first (409
     ``travel_supplies_confirm``, with what to buy here), unless ``confirm_supplies``."""
-    import uuid
-
-    from app.apps.rpg.edge.api.turn_pipeline import character_of_turn, submit_rpg_turn
+    from app.apps.rpg.edge.api.turn_pipeline import submit_rpg_turn
 
     payload = submit_rpg_turn(
         session_id=session_id, command=f"I travel to {destination} by the map.",
@@ -562,9 +567,6 @@ def _project_overlay_payload(session: dict[str, Any], definition: Any, overlay: 
 
 def _map_nature(session: dict[str, Any]) -> dict[str, Any]:
     """The floods, wildfires, closed roads and burnt ground the hero knows of (living-nature.md, section 8)."""
-    from app.apps.rpg.foundation.state.access import simulation_state_of
-    from app.apps.rpg.world.nature_map import on_the_map
-
     return on_the_map(simulation_state_of(session) or {})
 
 
@@ -572,13 +574,6 @@ def _map_politics(session: dict[str, Any]) -> dict[str, Any]:
     """Who governs each place (politics.md, section 21): its sovereign and colour, occupied places in the occupier's,
     the fronts (the places under siege), embargoes, and the forces the hero knows of (where they
     stand, or of a polity they rule). {} in a world without politics."""
-    from app.apps.rpg.foundation.state.access import simulation_state_of, world_model_of
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.politics import government
-    from app.apps.rpg.foundation.state import politics_book as S
-    from app.apps.rpg.rules.politics import war
-    from app.apps.rpg.rules.unfound import open_places
-
     simulation = simulation_state_of(session) or {}
     if not S.has_politics(simulation):
         return {}
@@ -615,9 +610,6 @@ def _map_politics(session: dict[str, Any]) -> dict[str, Any]:
 def _map_lines(session: dict[str, Any]) -> list[dict[str, Any]]:
     """The world's scheduled lines, to draw between their stops on the world and region maps (travel-modes.md,
     section 11): water and air dashed, rail as rail. A cab goes anywhere and is not drawn."""
-    from app.apps.rpg.foundation.state.access import simulation_state_of
-    from app.apps.rpg.rules.lines import lines_of
-
     drawn = []
     for line in lines_of(simulation_state_of(session) or {}):
         if line.get("service") == "on_demand":
@@ -709,9 +701,6 @@ def _drawn_definition(session: dict[str, Any], map_id: str, maps: Any = _BUILD) 
 
 def _interior_designs(session: dict[str, Any]) -> Any:
     """The designs of the campaign's places (Q-16); ``None`` when they cannot be read (the roles' plans draw)."""
-    from app.apps.rpg.foundation.state.sections import MetaSection
-    from app.apps.rpg.genesis.worlds.map_interior_authoring import campaign_interior_designs
-
     try:
         return campaign_interior_designs(session, MetaSection.from_document(session).campaign_id)
     except Exception:  # noqa: BLE001 - designs are a nicety for the drawing, never a reason to fail it
@@ -726,9 +715,7 @@ def _design_when_first_drawn(session: dict[str, Any], maps: Any, map_id: str) ->
     if not location_id:
         _design_added_rooms(session, maps, map_id)
         return
-    from app.apps.rpg.foundation.state.sections import MetaSection, WorldSection
     from app.apps.rpg.genesis.worlds.map_atlas_source import campaign_map_inputs
-    from app.apps.rpg.genesis.worlds.map_interior_authoring import request_interior_design
 
     try:
         designs = _interior_designs(session)
@@ -748,17 +735,12 @@ def _design_when_first_drawn(session: dict[str, Any], maps: Any, map_id: str) ->
 
 
 def _added_rooms(session: dict[str, Any], location_id: str) -> list[str]:
-    from app.apps.rpg.foundation.state import access as sections
-    from app.apps.rpg.rules.places import rooms
-
     return rooms.by_place(sections.simulation_state_of(session)).get(location_id, [])
 
 
 def _design_added_rooms(session: dict[str, Any], maps: Any, map_id: str) -> None:
     """A building of the hero's that had a room added since its inside was designed is designed once more, with it
     (building-and-places.md, 9.1). Until that is ready, or where nothing can be asked, the design it has stands."""
-    from app.apps.rpg.rules.places.rooms import called
-
     location_id = maps.redesignable(map_id)
     added = _added_rooms(session, location_id) if location_id else []
     if not added:
@@ -788,8 +770,6 @@ def _drawn_overlay(session: dict[str, Any], map_id: str) -> tuple[Any, Any] | No
 
 def _ground_grid(maps: Any, map_id: str) -> Any:
     """The world's own grid a drawn map is a site's ground drawn from (Q-77), or ``None``."""
-    from app.apps.rpg.world.map_atlas_assembler import INTERIOR_PREFIX
-
     return maps.ground_grid(map_id.removeprefix(INTERIOR_PREFIX)) if map_id.startswith(INTERIOR_PREFIX) else None
 
 
@@ -797,17 +777,7 @@ def _grid_standing(session: dict[str, Any], map_id: str, ground: Any = None) -> 
     """Where the campaign's grid of the drawn room ``map_id`` has the hero and a fight's foes, when the hero stands
     on it (maps.md, "One layout"); for a site drawn from the world's own grid (``ground``, Q-77), that grid, with its
     people where it has them. ``None`` otherwise."""
-    from app.apps.rpg.foundation.state import access as sections
-    from app.apps.rpg.foundation.state.sections import MetaSection
-    from app.apps.rpg.session.turn.tactical import map_for_turn
-    from app.apps.rpg.world.map_interior_grid import drawn_grid_map_id
-    from app.apps.rpg.world.map_people import GridStanding
-    from app.apps.rpg.world.tactical_spatial import (
-        fighters_on_grid,
-        hero_on_map,
-        in_the_fight_on_grid,
-        people_on_grid,
-    )
+    from app.apps.rpg.world.tactical_spatial import hero_on_map
 
     campaign_id = MetaSection.from_document(session).campaign_id
     current = str(dict(session.get("state") or {}).get("current_map_instance_id") or "")

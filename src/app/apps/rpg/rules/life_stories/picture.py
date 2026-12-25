@@ -11,10 +11,15 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.rules.aspirations.nature import settlement_of
+from app.apps.rpg.rules.dialogue.disposition import relation_known
+from app.apps.rpg.rules.dialogue.plan import FRIENDLY_TRUST
 from app.apps.rpg.rules.life_stories import bearing as M
 from app.apps.rpg.rules.life_stories import events as E
 from app.apps.rpg.rules.life_stories import part, who
 from app.apps.rpg.foundation.state.bond import shown_trust
+from app.apps.rpg.rules.life_stories.learning import CARD, learned, people_known
+from app.apps.rpg.rules.undertakings.peace import known_pairs, quarrels, trying
 
 FRIENDLY, WARY, NEUTRAL = "friendly", "wary", "neutral"
 READY, FALLEN_OUT = "ready", "fallen_out"  # how two at odds stand: one is ready to talk, or the quarrel is open
@@ -27,9 +32,6 @@ def whom(kind: Any, about: Any) -> str:
 
 def _with_hero(simulation: Mapping[str, Any], npc_id: str) -> str:
     """How they stand toward the hero, "" where the two have hardly met."""
-    from app.apps.rpg.rules.dialogue.disposition import relation_known
-    from app.apps.rpg.rules.dialogue.plan import FRIENDLY_TRUST
-
     if not relation_known(simulation, npc_id):
         return ""
     trust = shown_trust(simulation, npc_id)
@@ -38,8 +40,6 @@ def _with_hero(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 def wish_step(simulation: Mapping[str, Any], npc_id: str, wish: Mapping[str, Any]) -> dict[str, Any]:
     """The last step of their wish the hero knows of, put as the event it was (``events.Turn.wish``); {} for none."""
-    from app.apps.rpg.rules.life_stories.learning import CARD, learned, people_known
-
     for step in map(_d, reversed(_l(wish.get("steps")))):
         how, other, uid, by = (_s(step.get(key)) for key in ("how", "with", "undertaking", "hero"))
         row = {"kind": E.WISH, "of": _s(wish.get("id")), "how": how, "day": int(step.get("day") or 0),
@@ -59,7 +59,6 @@ def _at_odds(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]
     """Everyone there is something to make up with, as far as the hero knows: ``{"with", "how"}``, and ``to`` for which
     of the two is ready to talk. No ``how`` where they know only that one of them wants peace."""
     from app.apps.rpg.rules.undertakings.need import known
-    from app.apps.rpg.rules.undertakings.peace import known_pairs, quarrels, trying
 
     out: list[dict[str, Any]] = []
     for pair in known_pairs(simulation).values():
@@ -75,7 +74,6 @@ def _at_odds(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]
 
 
 def taken(simulation: Mapping[str, Any], npc_id: str, day: int) -> dict[str, Any]:
-    from app.apps.rpg.rules.aspirations.nature import settlement_of
     from app.apps.rpg.rules.life_stories.opening import debts
     from app.apps.rpg.rules.occupation import role_of
 

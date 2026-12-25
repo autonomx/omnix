@@ -17,9 +17,15 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state import life_stories_book as B
+from app.apps.rpg.rules.aspirations.view import hidden_texts, wants_hidden
+from app.apps.rpg.rules.contracts import secrets_held
+from app.apps.rpg.rules.finds import withheld as finds_kept
 from app.apps.rpg.rules.life_stories import chapters as C
 from app.apps.rpg.rules.life_stories import closing, part, plain
 from app.apps.rpg.rules.life_stories import events as E
+from app.apps.rpg.rules.life_stories.card import ways
+from app.apps.rpg.rules.quest.layers import withheld_lines
+from app.apps.rpg.rules.secrets import for_the_model
 
 WAYS_MOST = 8
 
@@ -62,11 +68,7 @@ def digest(row: Mapping[str, Any]) -> str:
 def secrets_of(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, ...]:
     """What must be in no chapter: the world's secrets, the lines of quests and old stories the hero hasn't come to,
     and what the person wants that the hero hasn't been told."""
-    from app.apps.rpg.rules.aspirations.view import hidden_texts, wants_hidden
     from app.apps.rpg.rules.dialogue.profiles import profile_of
-    from app.apps.rpg.rules.contracts import secrets_held
-    from app.apps.rpg.rules.finds import withheld as finds_kept
-    from app.apps.rpg.rules.quest.layers import withheld_lines
 
     world = _d(_sections.world_model_of(simulation))
     wants = [profile_of(simulation, npc_id).wants] if wants_hidden(simulation, npc_id) else []
@@ -161,8 +163,6 @@ def _goals(simulation: Mapping[str, Any], story: Mapping[str, Any]) -> list[tupl
 def ways_of(simulation: Mapping[str, Any], story: Mapping[str, Any], row: Mapping[str, Any]) -> list[str]:
     """What the hero could do now and what it costs, as the card offers it: for the newest chapter of the story they
     follow, and no other."""
-    from app.apps.rpg.rules.life_stories.card import ways
-
     book = B.part_of(_sections.life_stories_of(simulation))
     chapters = _l(story.get("chapters"))
     if book[B.OPEN].get("id") != story.get("id") or row.get("end") or not chapters or chapters[-1].get("n") != row.get("n"):
@@ -191,8 +191,6 @@ def _others(simulation: Mapping[str, Any], npc_id: str, text: str) -> list[dict[
 def brief_of(simulation: Mapping[str, Any], story: Mapping[str, Any], row: Mapping[str, Any],
              ways: Sequence[str] = ()) -> Brief:
     """The brief for one chapter of ``story``. ``ways`` as ``ways_of`` read them when it was asked for."""
-    from app.apps.rpg.rules.secrets import for_the_model
-
     npc_id, opened = _s(story.get("npc_id")), closing.upto(story, row)
     upto = opened["chapters"]
     first, end = row.get("kind") == C.FIRST, _s(row.get("end"))

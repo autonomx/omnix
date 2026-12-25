@@ -19,6 +19,9 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.settlements import (
     region_at, region_holding as region_of, settlement_at, settlement_of,
 )
+from app.apps.rpg.rules.check_kinds import CHECK_KINDS
+from app.apps.rpg.rules.dialogue.profiles import LEANINGS, STANCES, leanings_from
+from app.apps.rpg.rules.settings import settings
 
 KINDS = ("faith", "ancestors", "philosophy", "ideology", "cult")
 DEVOTIONS = ("none", "lax", "observant", "devout", "zealous")
@@ -138,8 +141,6 @@ def pilgrimage_place(simulation: Mapping[str, Any], creed_id: str) -> str:
 
 def tenets(simulation: Mapping[str, Any], creed_id: str) -> tuple[tuple[str, str], ...]:
     """A creed's tenets as leanings (section 7.1): ``(leaning, "for" or "against")``, at most three."""
-    from app.apps.rpg.rules.dialogue.profiles import leanings_from
-
     return leanings_from(creed(simulation, creed_id).get("tenets"))
 
 
@@ -150,8 +151,6 @@ def service_hours(simulation: Mapping[str, Any], creed_id: str) -> tuple[int, in
 
 def mode(simulation: Mapping[str, Any]) -> str:
     """The Customs and faith setting (section 16): ``light``, ``usual`` or ``strict``."""
-    from app.apps.rpg.rules.settings import settings
-
     return settings(simulation).get("customs_faith", "light")
 
 
@@ -205,8 +204,6 @@ def _words(row: Mapping[str, Any], keys: tuple[str, ...]) -> list[str]:
 
 
 def _tenets(raw: Any, where: str, findings: list[str]) -> dict[str, str]:
-    from app.apps.rpg.rules.dialogue.profiles import LEANINGS, STANCES
-
     rows = ([{"leaning": key, "stance": value} for key, value in raw.items()] if isinstance(raw, Mapping)
             else [_d(item) for item in _l(raw)])
     kept: dict[str, str] = {}
@@ -265,8 +262,6 @@ def _contest(row: Mapping[str, Any]) -> dict[str, str]:
 
 def _creed(raw: Mapping[str, Any], *, calendar: Mapping[str, Any], locations: Mapping[str, Any],
            findings: list[str]) -> dict[str, Any]:
-    from app.apps.rpg.rules.check_kinds import CHECK_KINDS
-
     creed_id = _s(raw.get("id"))
     where = f"creeds.{creed_id}"
     row: dict[str, Any] = {"id": creed_id, "name": _s(raw.get("name")) or creed_id,

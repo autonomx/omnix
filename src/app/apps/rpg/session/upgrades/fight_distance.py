@@ -8,11 +8,10 @@ from __future__ import annotations
 from typing import Any
 
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.combat.distance import everyone_engaged
 
 
 def upgrade_fight_distance(document: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.combat.distance import everyone_engaged
-
     simulation = _sections.simulation_state_of(document)
     combat = _sections.combat_state_of(simulation) if isinstance(simulation, dict) else None
     if isinstance(combat, dict) and combat.get("active") is True:

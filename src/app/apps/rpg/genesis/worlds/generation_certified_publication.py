@@ -6,6 +6,7 @@ from typing import Any, Mapping, Sequence, cast
 from app.security.tenant_context import current_tenant
 from app.persistence.unit_of_work import unit_of_work
 
+from app.apps.rpg.genesis.worlds.approved_inventions import approved_inventions
 from .generation_compilation import compile_world_generation_certified_artifact
 from .generation_exact_artifact import (
     rebind_exact_artifact_report,
@@ -229,7 +230,6 @@ def publish_certified_world_generation(
             compiled.world_release,
             requirements,
         )
-        from .approved_inventions import approved_inventions
 
         revision_document, release_document = merge_authored_play_sections(
             revision_document,

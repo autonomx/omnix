@@ -10,6 +10,8 @@ from typing import Any, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import PurseChanged, StateChange
+from app.apps.rpg.foundation.state.coin_book import CONTRACTS
+from app.apps.rpg.rules.brokers.members import reserve_account
 
 MOST_CUT = 30  # whole percent: the cut, and an open job's doubled cut, never above it (section 16)
 UNCUT_SOURCES = frozenset({"wanted"})  # the crime rules pay these as today, and the broker takes nothing
@@ -35,8 +37,6 @@ def cut_of(simulation: Mapping[str, Any], row: Mapping[str, Any], job: Mapping[s
 def paid_for(changes: Iterable[Any], quest_id: str) -> int:
     """What the job's quest was paid this turn: the positive ``PurseChanged`` naming it, less a deposit returned (a
     counterparty in the book's ``CONTRACTS`` part)."""
-    from app.apps.rpg.foundation.state.coin_book import CONTRACTS
-
     total = 0
     for change in changes:
         if getattr(change, "type", "") != "purse_changed" or _s(getattr(change, "quest_id", "")) != quest_id:
@@ -64,7 +64,6 @@ def owed_after(quest: Mapping[str, Any], paid: int) -> int:
 def cut_change(simulation: Mapping[str, Any], row: Mapping[str, Any], job: Mapping[str, Any], cut: int
                ) -> list[StateChange]:
     """The hero paying the broker's reserve its cut, naming the job's quest."""
-    from app.apps.rpg.rules.brokers.members import reserve_account
     from app.apps.rpg.rules.broker_world import name
 
     if cut <= 0:

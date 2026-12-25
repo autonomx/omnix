@@ -11,15 +11,23 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.core.wayside_spots import wayside_spot
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.foundation.state.changes import ItemRemoved, PurseChanged, RideMarked, StateChange
+from app.apps.rpg.foundation.state.changes import (
+    ItemRemoved, PurseChanged, RideFuelAdded, RideHireExtended, RideMarked, RideMoved, StateChange,
+)
 from app.apps.rpg.rules import economy_figures as F
-from app.apps.rpg.rules.economy.markets import HIRED, economy_of
+from app.apps.rpg.rules.assignment import named_row
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.economy.markets import HIRED, copper_in, economy_of
+from app.apps.rpg.rules.economy.staples import settlements
 from app.apps.rpg.rules.economy_figures import HOLDER_PREFIX
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.settlements import land_of
+from app.apps.rpg.rules.interactions.gear_items import definition as definition_row, definition_id_of
+from app.apps.rpg.rules.rides import LEGACY, STOLEN, WITH_PARTY, place_of, rides_with_party, travel_of
 HIRED_UNTIL = "hired_until"  # the campaign day a hired carrier is kept through
 UPKEEP_ON_THE_ROAD = f"{_book.SINK}upkeep_on_the_road"
 
@@ -36,8 +44,6 @@ def _items(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def _definition(row: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
-
     return definition_id_of(row)
 
 
@@ -45,7 +51,7 @@ def carrier_of(row: Mapping[str, Any], simulation: Mapping[str, Any] | None = No
     """The carrier figures of a pack row (a ride, hired or owned; travel-modes.md, section 3): ``carries`` its cargo,
     ``upkeep`` its feed a day, ``slows_k`` how much it slows a walking party, and its resolved ride; {} for anything
     else. Without the campaign, the legacy carriers' figures."""
-    from app.apps.rpg.rules.rides import LEGACY, definition_of, ride_id_of
+    from app.apps.rpg.rules.rides import definition_of, ride_id_of
 
     ride_id = ride_id_of(row)
     ride = definition_of(simulation, ride_id) if simulation is not None else dict(LEGACY.get(ride_id) or {})
@@ -66,8 +72,6 @@ def good_of(simulation: Mapping[str, Any], definition: str) -> dict[str, Any]:
     good = _d(_d(economy_of(_d(_sections.world_model_of(simulation))).get("goods")).get(definition))
     if good:
         return {"group": _s(good.get("group")), "base": _int(good.get("base")), "bulk": _int(good.get("bulk"))}
-    from app.apps.rpg.rules.economy.markets import copper_in
-    from app.apps.rpg.rules.interactions.gear_items import definition as definition_row
 
     row = definition_row(simulation, definition)
     if _s(_d(row.get("gear")).get("kind")) != "goods":
@@ -114,8 +118,6 @@ def worth(simulation: Mapping[str, Any]) -> int:
 def capacity(simulation: Mapping[str, Any], day: int) -> int:
     """How much bulk the hero can carry: by hand, and with each ride with the party (a hired one through its last
     day; travel-modes.md, section 9: a parked ride carries nothing)."""
-    from app.apps.rpg.rules.rides import rides_with_party
-
     return F.HAND_BULK + sum(carrier_of(row, simulation).get("carries", 0)
                              for row in rides_with_party(simulation, day=day))
 
@@ -157,8 +159,6 @@ def shortage(simulation: Mapping[str, Any], day: int) -> int:
 def pace_k(simulation: Mapping[str, Any]) -> int:
     """The party's walking pace in thousandths with what slows it: the slowest carrier with the party (×1 with
     none)."""
-    from app.apps.rpg.rules.rides import rides_with_party
-
     return F.K + max((carrier_of(row, simulation).get("slows_k", 0) for row in rides_with_party(simulation)),
                      default=0)
 
@@ -190,8 +190,6 @@ def _settlement_at(simulation: Mapping[str, Any], place: str) -> str:
 def night_place(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> str:
     """Where a ride spent the night of ``day`` (section 9's ledger): its entry, else its place now (with the party,
     where the hero is), as a settlement id or ``road``."""
-    from app.apps.rpg.rules.rides import WITH_PARTY, place_of
-
     noted = _s(_d(row.get(NIGHTS)).get(str(day)))
     if noted:
         return noted
@@ -201,8 +199,6 @@ def night_place(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int)
 
 
 def _storage_fee(simulation: Mapping[str, Any], ride: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules.rides import travel_of
-
     kind = _s(ride.get("storage"))
     return 0 if kind in ("", "none") else _int(_d(travel_of(simulation).get("storage_fees")).get(kind))
 
@@ -220,7 +216,7 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
     are cleared."""
     from app.apps.rpg.rules.economy.trade import purse as purse_of
     from app.apps.rpg.rules.places.rooms import stables
-    from app.apps.rpg.rules.rides import STOLEN, WITH_PARTY, definition_of, place_of, ride_id_of, ride_rows
+    from app.apps.rpg.rules.rides import definition_of, ride_id_of, ride_rows
 
     own_stables = stables(simulation)  # the hero's: their animals and one vehicle a night, for nothing
     changes: list[StateChange] = []
@@ -311,7 +307,6 @@ def daily(simulation: Mapping[str, Any], *, from_day: int, to_day: int) -> tuple
         if item in gone:
             continue
         if item in stolen:  # moved to the settlement it was taken to, marked; the hero is told which way it went
-            from app.apps.rpg.foundation.state.changes import RideMoved
 
             changes += [RideMoved(item_id=item, place="parked", place_id=stolen[item]),
                         RideMarked(item_id=item, marks={STOLEN: True})]
@@ -335,10 +330,7 @@ def _stolen(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int, cha
     """``{row: place}`` when the ride is stolen the night of ``day`` (roll ``ride_theft|<item>|<day>``): taken to a
     settlement of its region, else of the world, other than the one it was left in when there is another, picked by a
     second roll; {} when it is not, or there is nowhere."""
-    from app.apps.rpg.foundation.core.wayside_spots import wayside_spot
     from app.apps.rpg.rules.fight_core import deterministic_roll
-    from app.apps.rpg.rules.economy.staples import settlements
-    from app.apps.rpg.rules.rides import place_of
 
     item = _s(row.get("item_id"))
     if deterministic_roll(f"ride_theft|{item}|{day}", 1, 1000) > chance:
@@ -361,8 +353,6 @@ def _stolen(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int, cha
 
 
 def _stolen_line(simulation: Mapping[str, Any], row: Mapping[str, Any], to: str) -> str:
-    from app.apps.rpg.rules.rides import place_of
-
     locations = _d(_d(_sections.world_model_of(simulation)).get("locations"))
     name = _s(row.get("name")).casefold() or "ride"
     there = _s(_d(locations.get(to)).get("name")) or to
@@ -391,9 +381,6 @@ def storage_paid(simulation: Mapping[str, Any], row: Mapping[str, Any], settleme
 
 def extend(simulation: Mapping[str, Any], ride_id: str, *, days: int, now: int) -> Any:
     """A hired ride kept ``days`` more days (section 9): its hire for each, paid to its seller's account."""
-    from app.apps.rpg.foundation.state.changes import RideHireExtended
-    from app.apps.rpg.rules.assignment import named_row
-    from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.economy.trade import coins, purse as purse_of
     from app.apps.rpg.rules.ride_acts import Done
     from app.apps.rpg.rules.rides import definition_of, ride_id_of, ride_rows
@@ -440,10 +427,8 @@ def _filled_at_a_stall(simulation: Mapping[str, Any], item_id: str) -> Any:
 def fill(simulation: Mapping[str, Any], ride_id: str) -> Any:
     """Cans poured into a powered ride's tank (section 8), one with the party or kept where the hero stands (never
     a stolen one): the cans go, the tank fills by the same units. With no cans, it is filled where fuel is sold."""
-    from app.apps.rpg.foundation.state.changes import RideFuelAdded
-    from app.apps.rpg.rules.assignment import named_row
     from app.apps.rpg.rules.ride_acts import Done
-    from app.apps.rpg.rules.rides import STOLEN, WITH_PARTY, definition_of, place_of, ride_id_of, ride_rows
+    from app.apps.rpg.rules.rides import definition_of, ride_id_of, ride_rows
 
     here = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     powered = [row for row in ride_rows(simulation)  # poured where it stands: with the party or kept here

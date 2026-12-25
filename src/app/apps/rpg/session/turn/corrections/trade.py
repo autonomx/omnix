@@ -6,6 +6,10 @@ import re
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.dialogue.plan import WORTH
+from app.apps.rpg.rules.economy.property_words import asked_of, asked_of_mine, deal_said as said
+from app.apps.rpg.rules.economy.story import asked_of_caravans, asked_of_trade, goods_priced as priced
+from app.apps.rpg.rules.economy.trade import sold_kinds, where_sold as sold_at
+from app.apps.rpg.rules.economy.wares import stall_asked
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
 from app.apps.rpg.session.turn import intent_deals as deals, intent_lists as lists
 from app.apps.rpg.session.turn.intent_decide import CLOSE
@@ -53,8 +57,6 @@ def debt_repaid(line: Line) -> Readings | None:
 def goods_on_sale(line: Line) -> Readings | None:
     """It was read as a question about four dishes by their ids, and told the hero's health and pack: goods on sale here,
     asked about, are told as what is sold."""
-    from app.apps.rpg.rules.economy.trade import sold_kinds
-
     first = line.readings[0]
     if first.slots.status or not line.rows:
         return None
@@ -100,8 +102,6 @@ def craft_asked(line: Line) -> ModelReading | None:
 @correction("I buy a house here on Lantern Street")
 def deal_said(line: Line) -> ModelReading | None:
     """It came back unsure, with a holding there is none of, and was only told."""
-    from app.apps.rpg.rules.economy.property_words import deal_said as said
-
     deal = said(line.text) if line.to_no_one else ""
     return settled("own", holding=deal) if deal else None
 
@@ -118,8 +118,6 @@ def stake_said(line: Line) -> ModelReading | None:
 @correction("What do I own?")
 def holdings_asked(line: Line) -> ModelReading | None:
     """It told the hero's whole pack and their standing."""
-    from app.apps.rpg.rules.economy.property_words import asked_of_mine
-
     return told("holdings") if line.to_no_one and asked_of_mine(line.text) else None
 
 
@@ -127,17 +125,12 @@ def holdings_asked(line: Line) -> ModelReading | None:
 def property_asked(line: Line) -> ModelReading | None:
     """It was put to a barkeep who sells none, and "what property could I buy" listed the shops' wares: what a place of
     the hero's own costs is the settlement's to say."""
-    from app.apps.rpg.rules.economy.property_words import asked_of
-
     return told("property") if line.to_no_one and asked_of(line.text) else None
 
 
 @correction("Where can I hire a cargo drone?")
 def where_sold(line: Line) -> ModelReading | None:
     """It was put to a barkeep who didn't know, though a dealer on the street hires one."""
-    from app.apps.rpg.rules.economy.trade import where_sold as sold_at
-    from app.apps.rpg.rules.economy.wares import stall_asked
-
     sold = (sold_at(line.simulation, line.text) or stall_asked(line.simulation, line.text)) if line.to_no_one else ()
     return told("offers", sold) if sold else None
 
@@ -145,8 +138,6 @@ def where_sold(line: Line) -> ModelReading | None:
 @correction("What does cloth sell for here?")
 def goods_priced(line: Line) -> ModelReading | None:
     """It listed a provisions stall's meals, and not a word of cloth."""
-    from app.apps.rpg.rules.economy.story import goods_priced as priced
-
     goods = priced(line.simulation, line.text) if line.to_no_one else ()
     return told("goods", goods) if goods else None
 
@@ -154,8 +145,6 @@ def goods_priced(line: Line) -> ModelReading | None:
 @correction("What goods here could I sell for a profit in another district?")
 def trade_asked(line: Line) -> ModelReading | None:
     """What any trader here could say is told."""
-    from app.apps.rpg.rules.economy.story import asked_of_caravans, asked_of_trade
-
     if not line.to_no_one or not asked_of_trade(line.text):
         return None
     return told("caravans" if asked_of_caravans(line.text) else "trade")

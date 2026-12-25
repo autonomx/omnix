@@ -17,11 +17,13 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import copy_state, safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import ItemAdded, ItemRemoved, ItemUnequipped, StateChange
+from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.sections import PLAYER_STATE
 from app.apps.rpg.rules.combat import distance
 from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.interactions import ammunition, gear_items
 from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
+from app.apps.rpg.rules.interactions.items import equip_item, pools_after_leaving
 from app.apps.rpg.rules.settings import ammunition_counted
 
 LOW = 5  # at so few the count is marked, and told
@@ -117,8 +119,6 @@ def view(held: InHand) -> dict[str, Any]:
 # -- a shot used -----------------------------------------------------------------------------------------------------------
 def tried(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> dict[str, Any]:
     """The campaign with changes to the hero's own things applied, to go on with: only their part is copied."""
-    from app.apps.rpg.foundation.state.reducer import reduce
-
     trial = {**simulation, PLAYER_STATE[-1]: copy_state(_d(_sections.player_state_of(simulation)))}
     document, _ = reduce({PLAYER_STATE[0]: trial}, list(changes), owned=True)
     return _d(_sections.simulation_state_of(document))
@@ -153,8 +153,6 @@ def used(simulation: Mapping[str, Any], combat: dict[str, Any], held: InHand) ->
 
 
 def _thrown(simulation: Mapping[str, Any], combat: dict[str, Any], held: InHand) -> tuple[list[StateChange], list[str]]:
-    from app.apps.rpg.rules.interactions.items import pools_after_leaving
-
     if not ammunition_counted(simulation):
         return [], []
     item, rows = dict(held.item), combat.setdefault("thrown", [])
@@ -206,8 +204,6 @@ def reloaded(combat: dict[str, Any], held: InHand) -> str:
 def gathered(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
     """What is picked up when the foes are beaten, have yielded or fled (section 6): half of what was shot of each type
     that can be used again, rounded down; and everything thrown, back in the hand it left empty."""
-    from app.apps.rpg.rules.interactions.items import equip_item
-
     changes: list[StateChange] = []
     found: list[str] = []
     known = ammunition.types_of(simulation)

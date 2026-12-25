@@ -20,9 +20,18 @@ from app.apps.rpg.foundation.model_records import attach_kept, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Proposal
-from app.apps.rpg.narration.game_master.creature_call import POINTS_RULE, TYPE_RULE
+from app.apps.rpg.narration.game_master.creature_call import POINTS_RULE, TYPE_RULE, checked_type, design_context
 from app.apps.rpg.narration.game_master.chronicle_digest import RULE as CHRONICLE_RULE, with_chronicle
+from app.apps.rpg.narration.game_master.direction_call import _palette
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
+from app.apps.rpg.rules.budgets import area_budget, budget
+from app.apps.rpg.rules.consequences import names_a_secret_here
+from app.apps.rpg.rules.contracts import secrets_held
+from app.apps.rpg.rules.designs import designs_allowed, wants_master
+from app.apps.rpg.rules.inventions import held_in_area, known_names
+from app.apps.rpg.rules.places.telling import place_read
+from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.rules.secrets import for_the_model
 from app.apps.rpg.rules.unfound import open_places
 from app.prompts import prompt_template
 
@@ -56,8 +65,6 @@ def _region(simulation: Mapping[str, Any], place_id: str) -> str:
 
 def near_regions(document: Mapping[str, Any]) -> list[str]:
     """The larger areas next to the hero: their own region, then those a road from any of its places reaches."""
-    from app.apps.rpg.rules.routines import hero_location
-
     simulation = _d(_sections.simulation_state_of(document))
     here = hero_location(simulation)
     world = _d(_sections.world_model_of(simulation))
@@ -79,9 +86,6 @@ def open_areas(document: Mapping[str, Any]) -> list[str]:
 
 
 def _wanted(simulation: Mapping[str, Any], area_id: str) -> dict[str, int]:
-    from app.apps.rpg.rules.budgets import area_budget
-    from app.apps.rpg.rules.inventions import held_in_area
-
     return {kind: count - held_in_area(simulation, area_id, kind) for kind, count in area_budget(simulation, area_id).items()
             if kind != "service" and count - held_in_area(simulation, area_id, kind) > 0}
 
@@ -90,12 +94,6 @@ def checked(document: Mapping[str, Any], area_id: str, rows: list[dict[str, Any]
             townsfolk_at: frozenset[str] = frozenset()) -> tuple[list[dict[str, Any]], list[str]]:
     """The entries that pass code's checks before they are stored, and why the others did not. A person at one of
     ``townsfolk_at`` (a town's places, peopled on arrival: population.md, 4) is left to the town."""
-    from app.apps.rpg.rules.consequences import names_a_secret_here
-    from app.apps.rpg.rules.inventions import known_names
-
-    from app.apps.rpg.narration.game_master.creature_call import checked_type
-    from app.apps.rpg.rules.designs import wants_master
-
     simulation = _d(_sections.simulation_state_of(document))
     wanted = {**_wanted(simulation, area_id), **({"master": 1} if wants_master(simulation, area_id) else {})}
     names = known_names(simulation)
@@ -140,10 +138,6 @@ def fill_area(session_id: str, document: Mapping[str, Any], area_id: str, *, rev
               townsfolk_at: frozenset[str] = frozenset()) -> dict[str, Any]:
     """Ask the game master to fill in ``area_id``, check what it writes, and store what passes as proposals."""
     from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
-    from app.apps.rpg.narration.game_master.direction_call import _palette
-    from app.apps.rpg.rules.budgets import budget
-    from app.apps.rpg.rules.contracts import secrets_held
-    from app.apps.rpg.rules.secrets import for_the_model
     from app.apps.rpg.foundation.persistence.rpg_proposal_repository import record_proposals
 
     gateway = build_app_llm_gateway()
@@ -156,12 +150,9 @@ def fill_area(session_id: str, document: Mapping[str, Any], area_id: str, *, rev
         return {"proposed": 0, "dropped": [], "reason": "the area holds all its budget"}
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
     secrets = list(secrets_held(world.get("npcs")))
-    from app.apps.rpg.rules.places.telling import place_read
 
     places = {place_id: place_read(simulation, place_id, row)
               for place_id, row in open_places(world).items() if _s(row.get("region_id")) == area_id}
-    from app.apps.rpg.narration.game_master.creature_call import design_context
-    from app.apps.rpg.rules.designs import designs_allowed, wants_master
 
     if not designs_allowed(simulation):  # the author keeps the bestiary their own (enemies.md, 13)
         wanted.pop("creature", None)

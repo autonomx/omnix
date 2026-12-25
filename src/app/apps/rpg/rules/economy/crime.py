@@ -25,11 +25,22 @@ from typing import Any
 from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.rules.economy import carrying, market_trade, quotes
-from app.apps.rpg.rules import economy_figures as F
+from app.apps.rpg.foundation.state.changes import ActCommitted, ItemRemoved, LoanChanged, PurseChanged
+from app.apps.rpg.rules.crime import law as crime_law, record
+from app.apps.rpg.rules.crime.goods import known_at
+from app.apps.rpg.rules.economy import carrying, credit, early, market_trade, quotes
+from app.apps.rpg.rules import economy_figures as F, routines
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.settlements import land_of
+from app.apps.rpg.rules.economy.laws import customs_on, is_banned, treasury_of_faction
+from app.apps.rpg.rules.economy.markets import good_name
+from app.apps.rpg.rules.economy.trade import TradeOutcome, coins
+from app.apps.rpg.rules.interactions import ammunition
+from app.apps.rpg.rules.interactions.gear_items import definition_id_of, value_of
+from app.apps.rpg.rules.intrigue import debts, marks, tie
+from app.apps.rpg.rules.intrigue.tie import unknown_in
+from app.apps.rpg.rules.survival import attribute_modifier
 
 FENCES = re.compile(r"\b(fence|smuggler|thief|thieves|cutpurse|receiver|black.?market|fixer|underworld)", re.I)
 SMUGGLING = "smuggling"
@@ -44,16 +55,12 @@ def _settlement_of(simulation: Mapping[str, Any], location: str) -> str:
 
 
 def is_contraband(simulation: Mapping[str, Any], market: str, definition: str) -> bool:
-    from app.apps.rpg.rules.economy.laws import is_banned
-
     group = _s(carrying.good_of(simulation, definition).get("group"))
     return bool(market) and is_banned(market_trade.model_of(simulation), market, group, definition)
 
 
 def _banned_entering(simulation: Mapping[str, Any], market: str, region: str, definition: str) -> bool:
     """Contraband where the hero arrives: banned in its market, or (a place that is none) by a ban on its region."""
-    from app.apps.rpg.rules.economy.laws import is_banned
-
     model, group = market_trade.model_of(simulation), _s(carrying.good_of(simulation, definition).get("group"))
     if market:
         return is_banned(model, market, group, definition)
@@ -66,9 +73,6 @@ def theft_known(simulation: Mapping[str, Any], item: Mapping[str, Any], market: 
     """Whether word of an item's theft has reached ``market``: for a thing the hero stole (its ``act_id``), as the law
     knows it where the hero stands (crime-and-law.md, 14); else the settlement it was taken from, and its region."""
     if _s(item.get("act_id")):
-        from app.apps.rpg.rules import routines
-        from app.apps.rpg.rules.crime.goods import known_at
-
         return known_at(simulation, item, routines.hero_location(simulation))
     taken = _s(item.get("stolen_from"))
     if not taken or not market:
@@ -82,8 +86,6 @@ def theft_known(simulation: Mapping[str, Any], item: Mapping[str, Any], market: 
 
 
 def fences_here(simulation: Mapping[str, Any]) -> list[str]:
-    from app.apps.rpg.rules import routines
-
     now = routines.clock(simulation)
     present = set(routines.present_at(simulation, routines.hero_location(simulation), now)) - set(
         routines.companions(simulation))
@@ -94,9 +96,6 @@ def fences_here(simulation: Mapping[str, Any]) -> list[str]:
 
 def _worth(simulation: Mapping[str, Any], item: Mapping[str, Any], units: int) -> int:
     """What a fence or the watch counts an item at: a trade good's base price, else its own worth."""
-    from app.apps.rpg.rules.interactions import ammunition
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of, value_of
-
     shots = ammunition.type_of(simulation, item)
     if shots is not None:
         return ammunition.worth(simulation, shots, units)
@@ -108,12 +107,6 @@ def fence_sale(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id:
     """Selling to a fence (``TradeOutcome``), or an honest refusal of a stolen item where its theft is known; None
     when neither applies (the sale goes on as an honest one). A fence who keeps a counter buys honest goods over it
     (Vesper-9's fixer, whose shop deals in weapons, wanted only stolen ones)."""
-    from app.apps.rpg.foundation.state.changes import ItemRemoved, PurseChanged
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.economy import early
-    from app.apps.rpg.rules.economy.trade import TradeOutcome, coins
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
-
     market = market_trade.market_here(simulation)
     definition = definition_id_of(item)
     name = _s(item.get("name")) or definition
@@ -156,11 +149,8 @@ def at_customs(simulation: Mapping[str, Any], leaving: str, entering: str, *, tu
                ) -> tuple[list[Any], list[str]]:
     """Crossing into ``entering``'s region from ``leaving``'s: customs paid on the goods declared, and what rides
     hidden (contraband, and goods the purse can't pay customs on) smuggled past the post, or seized."""
-    from app.apps.rpg.foundation.state.changes import ItemRemoved, PurseChanged
-    from app.apps.rpg.rules.economy.laws import customs_on, treasury_of_faction
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
     from app.apps.rpg.rules.settings import amount
-    from app.apps.rpg.rules.survival import attribute_modifier
 
     locations = _d(_world(simulation).get("locations"))
     region = _s(_d(locations.get(entering)).get("region_id"))
@@ -222,12 +212,6 @@ def _caught(simulation: Mapping[str, Any], faction: str, worth: int, left: int, 
     """One catch, one offence (crime-and-law.md, 0b, Q-266): an act identified at once, with the economy's half of the
     goods' worth paid now as far as the purse goes, and on a second catch under the same law the worth again owed;
     the 200-meal cap on the whole."""
-    from app.apps.rpg.foundation.state.changes import ActCommitted, PurseChanged
-    from app.apps.rpg.rules.crime import law as crime_law, record
-    from app.apps.rpg.rules.economy.laws import treasury_of_faction
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.intrigue import marks, tie
-
     law_id = f"faction:{faction}"
     second = record.count_of(simulation, law_id, SMUGGLING) >= F.BOUNTY_AFTER_OFFENCES - 1
     half = F.share(worth, F.FINE_K)
@@ -261,9 +245,7 @@ def _caught(simulation: Mapping[str, Any], faction: str, worth: int, left: int, 
 def collected_at_posts(simulation: Mapping[str, Any], entering: str) -> tuple[list[Any], list[str]]:
     """A customs-only law's fines, taken at its post before the declaration: coin only (a post has no market), what
     the purse can't cover still owed (crime-and-law.md, 0b)."""
-    from app.apps.rpg.rules.crime import law as crime_law, record
-    from app.apps.rpg.rules.economy.trade import coins, purse
-    from app.apps.rpg.rules.intrigue.tie import unknown_in
+    from app.apps.rpg.rules.economy.trade import purse
 
     changes: list[Any] = []
     lines: list[str] = []
@@ -288,8 +270,6 @@ def collected_at_posts(simulation: Mapping[str, Any], entering: str) -> tuple[li
 
 
 def _post_factions(simulation: Mapping[str, Any], entering: str) -> list[str]:
-    from app.apps.rpg.rules.economy.laws import customs_on
-
     locations = _d(_world(simulation).get("locations"))
     region = _s(_d(locations.get(entering)).get("region_id"))
     if not region:
@@ -302,8 +282,6 @@ def _post_factions(simulation: Mapping[str, Any], entering: str) -> list[str]:
 def owed_here(simulation: Mapping[str, Any]) -> list[tuple[str, dict[str, Any]]]:
     """The loans left unpaid to lenders of this settlement, which the watch here collects, as (loan id, row). The
     law's own fines are the crime rules' (crime-and-law.md, 0b)."""
-    from app.apps.rpg.rules.economy import credit
-
     market = market_trade.market_here(simulation)
     if not market:
         return []
@@ -322,15 +300,11 @@ def law_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
 
 
 def _loans_collected(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
-    from app.apps.rpg.foundation.state.changes import ItemRemoved, LoanChanged, PurseChanged
-    from app.apps.rpg.rules.economy import credit
-    from app.apps.rpg.rules.economy.markets import good_name
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     owed = owed_here(simulation)
     if not owed:
         return [], []
-    from app.apps.rpg.rules.intrigue import debts
 
     known, looks = debts.collects(simulation)
     if not known:
@@ -389,9 +363,6 @@ def _hero_items(simulation: Mapping[str, Any]) -> list[Any]:
 
 def law_told(simulation: Mapping[str, Any]) -> list[str]:
     """What the hero owes the law, as the status card tells it: the fines due under each law with a record."""
-    from app.apps.rpg.rules.crime import law as crime_law
-    from app.apps.rpg.rules.economy.trade import coins
-
     out = []
     for law_id in crime_law.laws_known(simulation):
         status = crime_law.legal_status(simulation, law_id)

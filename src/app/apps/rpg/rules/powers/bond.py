@@ -10,6 +10,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.bond import own_trust as trust_of
+from app.apps.rpg.rules.belief.world import creed as creed_row
 
 UNANSWERED = "You haven't made this right yet, and the words don't come."
 NOT_LENT = "You reach for what was lent to you, and it isn't there."
@@ -56,8 +57,6 @@ def needs(simulation: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
         return ""
     creed, patron = creed_of(ability), patron_of(ability)
     if creed:
-        from app.apps.rpg.rules.belief.world import creed as creed_row
-
         return f"good standing with {_s(creed_row(simulation, creed).get('name')) or 'its faith'}"
     person = _d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(patron))
     return f"the trust of {_s(person.get('name')) or 'who lends it'}"

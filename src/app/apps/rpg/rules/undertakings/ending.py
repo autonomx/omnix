@@ -19,21 +19,19 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import MarketGoodsMoved, PurseChanged, StateChange, UndertakingEnded
 from app.apps.rpg.foundation.state.undertakings_book import stake_of
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules.undertakings.kinds import raise_coin, talk
 
 ENDS_ITSELF = ("burgle", "revenge", "sabotage")  # the kinds whose ``follows`` still has something to do
 
 
 def pot_holds(simulation: Mapping[str, Any], undertaking: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules.economy import market_trade
-
     pot = _s(undertaking.get("pot"))
     return _book.cash_of(market_trade.book_of(simulation), pot) if pot else 0
 
 
 def given_back(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], have: int) -> int:
     """What of the pot goes back to the hero, now that the plan is over without having done what it was for."""
-    from app.apps.rpg.rules.undertakings.kinds import raise_coin, talk
-
     stake = min(have, stake_of(undertaking))
     cause = _d(_d(undertaking.get("end")).get("cause"))
     if _s(undertaking.get("kind")) != raise_coin.KIND or not cause.get("need_answered"):

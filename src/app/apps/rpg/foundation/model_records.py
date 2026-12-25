@@ -20,6 +20,7 @@ operator's in-play recorder.
 from __future__ import annotations
 
 import json
+import logging
 import string
 import threading
 import time
@@ -459,7 +460,6 @@ def _emit(record: ModelCallRecord) -> None:
         try:
             sink(record)
         except Exception:  # a recorder never fails the call it records
-            import logging
 
             logging.getLogger(__name__).warning("rpg_model_record_sink_failed", exc_info=True)
 

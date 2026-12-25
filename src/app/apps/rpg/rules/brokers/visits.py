@@ -16,13 +16,11 @@ from app.apps.rpg.rules.brokers import board as Board
 from app.apps.rpg.rules.brokers import floor as Floor
 from app.apps.rpg.rules.brokers import members as M
 from app.apps.rpg.foundation.state import broker_record as S
-from app.apps.rpg.rules import broker_world as W
+from app.apps.rpg.rules import broker_world as W, routines
 from app.apps.rpg.foundation.state.settlements import settlement_of
 
 
 def _here(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
-    from app.apps.rpg.rules import routines
-
     return W.channel(row) == "message" or routines.hero_location(simulation) in {
         _s(place) for place in _l(row.get("location_ids"))} or bool(W.keeper_here(simulation, row))
 
@@ -54,8 +52,6 @@ def keeper_given(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[
 
 def visits(simulation: Mapping[str, Any], applied: Sequence[StateChange] = ()) -> tuple[list[StateChange], list[str]]:
     """The broker's changes where the hero is this turn, and what is told of them."""
-    from app.apps.rpg.rules import routines
-
     changes: list[StateChange] = []
     lines: list[str] = []
     day = M.today(simulation)

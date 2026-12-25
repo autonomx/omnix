@@ -6,7 +6,11 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import intrigue_book as B
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.crime import court, law
 from app.apps.rpg.rules.intrigue import state as S
+from app.apps.rpg.rules.intrigue.arrests import sought_for
+from app.apps.rpg.rules.intrigue.names import in_use
 from app.apps.rpg.rules.wording import listed
 from app.apps.rpg.foundation.state.party_book import person
 
@@ -69,10 +73,6 @@ def told(simulation: Mapping[str, Any]) -> list[str]:
 
 def _wanted(simulation: Mapping[str, Any]) -> list[str]:
     """What this look is looked for, as the notices where the hero stands say: "theft"."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime import court, law
-    from app.apps.rpg.rules.intrigue.arrests import sought_for
-
     here = routines.hero_location(simulation)
     law_id = law.law_at(simulation, here)
     cases = sought_for(simulation, law_id, here) if law_id else []
@@ -82,8 +82,6 @@ def _wanted(simulation: Mapping[str, Any]) -> list[str]:
 def guise_card(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The status row's guise: the look, the name in use, how it holds, what it is looked for where the hero is, and
     who has shown that they see through it; {} for a hero who goes as themself. Never who was fooled."""
-    from app.apps.rpg.rules.intrigue.names import in_use
-
     look, name = S.worn(simulation), in_use(simulation)
     if not look and not name:
         return {}

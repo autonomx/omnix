@@ -13,6 +13,7 @@ from app.apps.rpg.session.durable_store import (
 )
 from app.apps.rpg.session.list_summaries import list_session_summaries_from_disk
 from app.apps.rpg.session.migrations import migrate_session_payload
+from app.apps.rpg.session.persistence.session_records import restore_session_in_postgres, saved_without_playing
 from app.apps.rpg.session.survival_persistence import normalize_session_survival_for_persistence
 from app.apps.rpg.rules.validation.integrity import (
     assert_session_integrity,
@@ -217,8 +218,6 @@ def archive_session(session_id: str) -> dict[str, Any]:
 
 def restore_session(session_id: str) -> dict[str, Any]:
     """Bring a deleted campaign back (opening-screen.md, 2.5); ``session_not_found`` once it was swept."""
-    from app.apps.rpg.session.persistence.session_records import restore_session_in_postgres
-
     return restore_session_in_postgres(session_id)
 
 
@@ -228,7 +227,6 @@ def save_without_playing(session: dict[str, Any]) -> dict[str, Any]:
 
     if not uses_postgresql_runtime():
         return save_session(session)
-    from app.apps.rpg.session.persistence.session_records import saved_without_playing
 
     return saved_without_playing(str(_safe_dict(session.get("manifest")).get("session_id") or ""),
                                  lambda: save_session(session))

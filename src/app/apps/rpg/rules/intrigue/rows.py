@@ -8,6 +8,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import intrigue_book as B
+from app.apps.rpg.rules.dialogue.names import knows_hero_name
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.reading import in_look
 from app.apps.rpg.rules.intrigue.seen_as import THE_HERO, disguised, seen_as, seen_in
@@ -38,8 +39,6 @@ def alike(simulation: Mapping[str, Any], first: str, second: str) -> bool:
 def by_another(simulation: Mapping[str, Any], npc_id: str, value: Any) -> Any:
     """``value``, words about the hero, as somebody taken in is told them: the hero is a third person to them, by name
     where they have heard it, else "somebody"."""
-    from app.apps.rpg.rules.dialogue.names import knows_hero_name
-
     if not value or not disguised(simulation) or not seen_as(simulation, npc_id).fooled:
         return value
     name = _s(_d(_d(simulation.get("player_state"))).get("name")) if knows_hero_name(simulation, npc_id) else ""

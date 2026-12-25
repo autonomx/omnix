@@ -33,6 +33,8 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import held_abilities, routines
 from app.apps.rpg.rules.ability_use import FightEffect
+from app.apps.rpg.rules.crime.acts import fight_offences
+from app.apps.rpg.rules.noticing import deciders
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.combat.exchange_lines import each, exchange, fighter_name, summed
 from app.apps.rpg.rules.combat.spoils import beaten, learned, spoils
@@ -40,8 +42,8 @@ from app.apps.rpg.rules.powers import harm as harms
 from app.apps.rpg.rules.fight_core import current_actor_id, living_enemy_ids, participant
 from app.apps.rpg.rules.dice import die
 from app.apps.rpg.rules.combat import (
-    companion_powers, distance, fight_perks, foe_powers, going_nowhere, habits, hero_acts, hero_leaves, hero_turn,
-    leftovers, quickened, shots, ways_out,
+    companion_powers, distance, fight_perks, foe_powers, going_nowhere, habits, hero_acts, hero_leaves,
+    hero_turn, leftovers, quickened, shots, ways_out, yielded,
 )
 from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.foundation.state.reads import people_of
@@ -74,6 +76,7 @@ from app.apps.rpg.rules.combat.opening import ATTACKED_REGARD, GOING_FOR, WITNES
 from app.apps.rpg.rules.combat.others import advance, placed_as, until_hero
 from app.apps.rpg.rules.nature import winning
 from app.apps.rpg.rules.nature.in_fight import as_it_stands, came_of_it
+from app.apps.rpg.rules.settings import end_turn
 
 FOUGHT_BESIDE_REGARD = 2  # a fight won together: each companion still standing trusts the hero more
 _ONLY_IN_A_FIGHT = {"flee": "flee from", "fall_back": "fall back from", "step_clear": "step clear of",
@@ -234,8 +237,6 @@ def _everyone_else(scene: Scene) -> str:
 def _with_the_last_ones_let_go(simulation: Mapping[str, Any], told: FightTurn, opening: Opening, begun: Begun) -> FightTurn:
     """Whoever yielded in the last fight and is still unsettled is let go as this one opens, since its record is written
     over the last one's (``yielded.left_over``)."""
-    from app.apps.rpg.rules.combat import yielded
-
     let, lines = yielded.left_over(simulation, but=[*opening.settled, *_struck(begun.regard)])
     return replace(told, changes=[*let, *told.changes], lines=[*lines, *told.lines]) if let else told
 
@@ -255,8 +256,6 @@ def _woken(simulation: Mapping[str, Any], offences: Sequence[StateChange], regar
            ) -> list[StateChange]:
     """What those an attack woke think of the hero, where a law made a crime of it: they saw it as anyone awake did
     (``noticing.onlookers``; ``yielded.finish`` does the same for a killing)."""
-    from app.apps.rpg.rules.noticing import deciders
-
     people = people_of(simulation)
     told = {change.npc_id for change in regard if isinstance(change, RegardChanged)}
     saw = {npc_id for act in offences if isinstance(act, ActCommitted) and act.kind == "assault" for npc_id in deciders(act)}
@@ -372,8 +371,6 @@ def _acts(scene: Scene, command: Command) -> str:
 def _ends_by_itself(scene: Scene, costs: Costs | None) -> bool:
     """Whether the hero's turn is over without their saying so: nothing they could do now is affordable, or the player
     asked for it ("End my turn for me", action-points.md, 4)."""
-    from app.apps.rpg.rules.settings import end_turn
-
     asked = end_turn(scene.simulation) if scene.struck else "no"
     if asked == "after_a_blow" or (asked == "no_more_blows" and hero_turn.left(scene.combat) < blow_price(scene.simulation)):
         return True
@@ -424,8 +421,6 @@ def _reactions(scene: Scene, turns: list[dict[str, Any]]) -> None:
 def _told(scene: Scene, begun: Begun, action: str, turn: dict[str, Any], kept: list[Any], *, still_open: bool
           ) -> FightTurn:
     """What the command comes to: its changes, what is told of it, and what the fight's end brings."""
-    from app.apps.rpg.rules.crime.acts import fight_offences
-
     simulation, combat, conditions, report, ended = scene.simulation, scene.combat, scene.conditions, scene.report, scene.ended
     recorded, log_start = begun.recorded, begun.log_start
     offences, charged = fight_offences(simulation, combat, action=action, report=report, turn_key=scene.turn_key,

@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from typing import Any, Literal, NamedTuple, get_args
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections, facts_book
+from app.apps.rpg.foundation.state import access as _sections, facts_book, law_book as _law_book, word_book as S
 from app.apps.rpg.foundation.state.changes import (
     ActCommitted,
     BribeTaken,
@@ -200,8 +200,6 @@ def _crimes(simulation: Mapping[str, Any], change: StateChange) -> Iterator[tupl
 
 def _false_telling(simulation: Mapping[str, Any], change: WordTransmitted) -> bool:
     """Whether the hero told a lie by sending this word on: a denial of what is so, or their own false tale again."""
-    from app.apps.rpg.foundation.state import word_book as S
-
     sent = _d(change.transmission)
     kind = _s(sent.get("kind"))
     if kind == "denied":
@@ -212,8 +210,6 @@ def _false_telling(simulation: Mapping[str, Any], change: WordTransmitted) -> bo
 
 def _act_seen(simulation: Mapping[str, Any], act_id: str) -> bool:
     """Whether members were with the hero at the act: only then is undoing it the party's deed too."""
-    from app.apps.rpg.foundation.state import law_book as _law_book
-
     return bool(_l(_law_book.act(_d(_sections.law_of(simulation)), act_id).get("companions")))
 
 

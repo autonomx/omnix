@@ -16,6 +16,9 @@ from pydantic import ValidationError
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.dialogue.plan import BUYS
 from app.apps.rpg.rules.intent.reading import STATUS_TOPICS, IntentCandidate, ReadingSlots, SceneView
+from app.apps.rpg.rules.party.orders import POWER
+from app.apps.rpg.session.turn.companion_orders import ELSEWHERE
+from app.apps.rpg.session.turn.crafts import aimed as craft_aimed
 from app.apps.rpg.session.turn.intent_prompt import CHECK_KINDS, FAMILIES, TRUSTED, _CHECK_SAID, _SAID_TO
 from app.apps.rpg.session.turn.naming import called as _called, words_of as _words
 from app.apps.rpg.foundation.state.party_book import ORDERS
@@ -48,9 +51,6 @@ def _slots(raw: Mapping[str, Any], *, target: str, scene: SceneView, choices: li
     """The slots a reading names that the scene and the rules can take; each other one is dropped. ``places``: what the
     words of the line may name to hold (fight-tactics.md, 8); a square, and the way a barrier runs from it, is a card's
     or a click's alone, and dropped from what a model read."""
-    from app.apps.rpg.rules.party.orders import POWER
-    from app.apps.rpg.session.turn.companion_orders import ELSEWHERE
-
     kept: dict[str, Any] = {}
     # One value written plain ("status": "skills") is that one: dropped, "what could I learn?" was told the pack.
     raw = {**raw, **{key: [raw[key]] for key in ("status", "topics") if isinstance(raw.get(key), str) and raw[key]}}
@@ -172,8 +172,6 @@ def valid_readings(rows: list[dict[str, Any]], scene: SceneView, *, choices: lis
     kind that family takes, with the slots the rules can take. ``places``: given for a model's reading, what an order
     to hold may name; a card has none. ``fighters``: given for a card, those standing in the fight by their own ids,
     for the scene has a foe by its kind alone, and the grid says which of two (fight-tactics.md, 15)."""
-    from app.apps.rpg.session.turn.crafts import aimed as craft_aimed
-
     kinds = {entity.entity_id: entity.kind for entity in scene.entities}
     here = {entity.entity_id for entity in scene.entities if entity.here}
     kept: list[IntentCandidate] = []

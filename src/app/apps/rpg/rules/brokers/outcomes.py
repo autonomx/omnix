@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, law_book
 from app.apps.rpg.foundation.state import broker_book as B
 from app.apps.rpg.foundation.state.changes import (
     BrokerTestRecorded,
@@ -29,6 +29,9 @@ from app.apps.rpg.rules.brokers import members as M
 from app.apps.rpg.rules.brokers import money
 from app.apps.rpg.foundation.state import broker_record as S
 from app.apps.rpg.rules import broker_world as W
+from app.apps.rpg.rules.brokers.jobs import withdraw
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.intrigue.quests import killed_by_the_hero
 
 CLIENT_STANDING = 2  # a job done well: the client's group thinks better of the hero
 
@@ -76,7 +79,7 @@ class _Tally:
 
 def _completed(simulation: Mapping[str, Any], row: Mapping[str, Any], job_id: str, job: Mapping[str, Any],
                quest: Mapping[str, Any], seen: Sequence[Any], tally: _Tally) -> tuple[list[StateChange], list[str]]:
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
     from app.apps.rpg.rules.routines import companions
 
     broker_id = _s(row.get("id"))
@@ -134,8 +137,6 @@ def _failed(simulation: Mapping[str, Any], row: Mapping[str, Any], job_id: str, 
 
 def _loud(simulation: Mapping[str, Any], seen: Sequence[Any], tally: _Tally) -> list[StateChange]:
     """A quiet job's window touched by an identified offence, whenever identified: the loss once per job."""
-    from app.apps.rpg.foundation.state import law_book
-
     law = _d(_sections.law_of(simulation))
     now = M._minute(simulation)
     changes: list[StateChange] = []
@@ -167,9 +168,6 @@ def _loud(simulation: Mapping[str, Any], seen: Sequence[Any], tally: _Tally) -> 
 def _against(simulation: Mapping[str, Any], row: Mapping[str, Any], seen: Sequence[Any]) -> tuple[bool, bool]:
     """Whether the turn wronged the broker's group (an offence against one of them identified) and whether one of
     them was killed, as far as anyone can put it to the hero (stealth-and-intrigue.md, 7)."""
-    from app.apps.rpg.foundation.state import law_book
-    from app.apps.rpg.rules.intrigue.quests import killed_by_the_hero
-
     people = _group_people(simulation, _s(row.get("group_id")))
     if not people:
         return False, False
@@ -182,8 +180,6 @@ def _against(simulation: Mapping[str, Any], row: Mapping[str, Any], seen: Sequen
 
 def outcomes(simulation: Mapping[str, Any], seen: Sequence[Any]) -> tuple[list[StateChange], list[str]]:
     """The broker's answers to the turn (``seen``: the turn's applied changes and the consequence steps' so far)."""
-    from app.apps.rpg.rules.brokers.jobs import withdraw
-
     changes: list[StateChange] = []
     lines: list[str] = []
     ended = _ended(seen)

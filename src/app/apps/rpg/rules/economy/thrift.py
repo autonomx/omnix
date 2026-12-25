@@ -10,6 +10,9 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import survival
 from app.apps.rpg.foundation.state.settlements import land_of, settlement_here
+from app.apps.rpg.rules.economy.property import home_here
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.economy_figures import is_stall
 
 _IN_WANT = re.compile(r"\b(?:hungry|hunger|starv\w+|famished|eat|eaten|food|meals?|rations?|supper|dinner|breakfast|lunch|"
                       r"broke|penniless|poor|afford|money|coins?|credits?)\b", re.IGNORECASE)
@@ -17,7 +20,6 @@ _IN_WANT = re.compile(r"\b(?:hungry|hunger|starv\w+|famished|eat|eaten|food|meal
 
 def _stall_price(simulation: Mapping[str, Any], key: str) -> int | None:
     """What a staple costs at the stall of the settlement the hero stands in; ``None`` where there is no stall."""
-    from app.apps.rpg.rules.economy_figures import is_stall
     from app.apps.rpg.rules.economy.trade import offers_of, price_of, sellers_here
 
     for provider in sellers_here(simulation):
@@ -44,7 +46,6 @@ def short_of_food(simulation: Mapping[str, Any]) -> bool:
 
 def short_of_bed(simulation: Mapping[str, Any]) -> bool:
     """A hero with no room or home here who can't pay for the cheapest bed let in the settlement (or where none is)."""
-    from app.apps.rpg.rules.economy.property import home_here
     from app.apps.rpg.rules.economy.trade import price_of, purse
 
     here = settlement_here(simulation)
@@ -63,8 +64,6 @@ def short_of_bed(simulation: Mapping[str, Any]) -> bool:
 
 def coarse_told(simulation: Mapping[str, Any]) -> str:
     """The cheapest food there is here, and its price; "" where no stall sells it."""
-    from app.apps.rpg.rules.economy.trade import coins
-
     price = _stall_price(simulation, "coarse_ration")
     return "" if price is None else f"a coarse ration, poor fare but a day's food, is {coins(price, simulation)} at the provisions stall"
 

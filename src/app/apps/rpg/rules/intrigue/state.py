@@ -8,6 +8,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import intrigue_book as B
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.crime.law import world_of
+from app.apps.rpg.rules.routines import hero_location
 
 
 def part_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -53,9 +55,6 @@ def names_of(simulation: Mapping[str, Any], look: str, settlement: str = "") -> 
 
 def here(simulation: Mapping[str, Any], place: str = "") -> str:
     """The settlement the hero is in; where there is none, the region, else the place itself (section 16)."""
-    from app.apps.rpg.rules.crime.law import world_of
-    from app.apps.rpg.rules.routines import hero_location
-
     world, place = world_of(simulation), place or hero_location(simulation)
     row = _d(_d(world.get("locations")).get(place))
     return settlement_of(world, place) or _s(row.get("region_id")) or place

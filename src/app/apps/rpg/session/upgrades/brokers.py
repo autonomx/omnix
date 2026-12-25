@@ -10,10 +10,14 @@ idempotent: a world that has brokers is left as it is.
 """
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.genesis.worlds.builtin_worlds import BUNDLES_DIR, STARTER, world_source
+from app.apps.rpg.genesis.worlds.world_play_sections import Broker
+from app.apps.rpg.rules.broker_world import households_of, with_default_broker, with_keepers
 
 BROKERS = "brokers"
 # The shipped worlds whose brokers are in their play sections (section 13): a running campaign of one receives them.
@@ -21,10 +25,6 @@ _PLAY_SECTION_BUNDLES = ("aurelia-echoes-beyond-the-gate", "vesper-9-city-of-bor
 
 
 def _bundle_brokers() -> list[dict[str, Any]]:
-    import json
-
-    from app.apps.rpg.genesis.worlds.builtin_worlds import BUNDLES_DIR, STARTER, world_source
-    from app.apps.rpg.genesis.worlds.world_play_sections import Broker
     from app.runtime.paths import resources_root
 
     canon = _d(_d(world_source(STARTER).get("revision")).get("canon"))
@@ -52,8 +52,6 @@ def brokers_for(world: dict[str, Any], rows: list[dict[str, Any]]) -> list[dict[
 
 
 def upgrade_brokers(document: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.broker_world import households_of, with_default_broker, with_keepers
-
     simulation = _sections.simulation_state_of(document)
     if not isinstance(simulation, dict):
         return document

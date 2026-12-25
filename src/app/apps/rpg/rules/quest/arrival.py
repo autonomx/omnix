@@ -18,9 +18,16 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.sections import Purse
+from app.apps.rpg.rules.crafts.orders import delivered as order_delivered
+from app.apps.rpg.rules.economy.hauling import delivered
+from app.apps.rpg.rules.economy.market_trade import reward_paid
+from app.apps.rpg.rules.economy.story import supplied
 from app.apps.rpg.rules.interactions.gear_cards import named as named_item
 from app.apps.rpg.rules import currency as _currency
 from app.apps.rpg.foundation.state.reads import reward_item_id
+from app.apps.rpg.rules.interactions.gear_items import make, unmade
+from app.apps.rpg.rules.player import progression
+from app.apps.rpg.rules.quest.progress import giver_thanks
 
 
 
@@ -41,8 +48,6 @@ def _reward_paid(simulation_state: Mapping[str, Any], quest: Mapping[str, Any], 
                  spent: dict[str, int] | None = None) -> list[PurseChanged]:
     """A quest's coin reward, from its giver's account for a game-written quest, the rest minted (world-economy.md,
     section 4); ``spent``, what the step's other rewards took from each account."""
-    from app.apps.rpg.rules.economy.market_trade import reward_paid
-
     quest_id = _s(quest.get("quest_id") or quest.get("id"))  # named, for a broker's cut (guilds-and-fixers.md, 10)
     return [PurseChanged(delta_copper=amount, reason=f"quest reward: {title}", counterparty=account, quest_id=quest_id)
             for account, amount in reward_paid(simulation_state, quest, copper, spent)]
@@ -74,7 +79,6 @@ def _reward_items(simulation: Mapping[str, Any], quest: Mapping[str, Any], rewar
     """A quest's reward items, made at the quest's level, else the hero's (gear-and-items.md section 3); a unique
     already made, or ``given`` already this step (another quest ending with it), is not made again."""
     given = set() if given is None else given
-    from app.apps.rpg.rules.interactions.gear_items import make, unmade
 
     level = int(quest.get("level") or 0) if isinstance(quest.get("level"), int) else 0
     items: list[ItemAdded] = []
@@ -95,8 +99,6 @@ def quest_rewards(simulation_state: Mapping[str, Any], quest: Mapping[str, Any],
     """A completed quest's rewards (its coin, items and experience: what it names, else 50 for each of its steps or
     places, progression.md), and how to say what the hero receives; ``given``, the uniques other quests gave in the
     same step (a unique is made once)."""
-    from app.apps.rpg.rules.player import progression
-
     rewards = [_s(reward) for reward in _l(quest.get("rewards"))]
     copper = _reward_coins(simulation_state, quest)
     changes: list[StateChange] = []
@@ -107,17 +109,14 @@ def quest_rewards(simulation_state: Mapping[str, Any], quest: Mapping[str, Any],
     unpaid = _unpaid(simulation_state, quest, asked, copper)
     hauled = ""
     if isinstance(quest.get("haul"), Mapping):  # a hauling contract delivered (world-economy.md, 13)
-        from app.apps.rpg.rules.economy.hauling import delivered
 
         settled, hauled = delivered(simulation_state, quest)
         changes += settled
     elif isinstance(quest.get("shortage"), Mapping):  # goods brought to a market short of them (world-economy.md, 17)
-        from app.apps.rpg.rules.economy.story import supplied
 
         settled, hauled = supplied(simulation_state, quest)
         changes += settled
     elif isinstance(quest.get("order"), Mapping):  # a piece made for whoever ordered it (professions.md, 9)
-        from app.apps.rpg.rules.crafts.orders import delivered as order_delivered
 
         settled, hauled = order_delivered(simulation_state, quest)
         changes += settled
@@ -137,8 +136,6 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
                     discovery_xp: int = 0) -> tuple[list[StateChange], list[str]]:
     """What reaching ``location_id`` does to the hero's active quests, and how to say it; the experience the arrival
     earns (a quest finished, and ``discovery_xp`` for a first visit) is gained at once, on the one curve."""
-    from app.apps.rpg.rules.player import progression
-
     earned = discovery_xp
     given: set[str] = set()  # the uniques the quests ending here give: two naming one, the first gives it
     spent: dict[str, int] = {}  # what the rewards paid here took from each account
@@ -158,7 +155,6 @@ def arrival_changes(simulation_state: Mapping[str, Any], location_id: str, *,
         if set(places) <= {*visited, location_id}:
             rewards = [_s(reward) for reward in _l(quest.get("rewards"))]
             changes.append(QuestStatusChanged(quest_id=quest_id, status="completed"))
-            from app.apps.rpg.rules.quest.progress import giver_thanks
 
             changes.extend(giver_thanks(simulation_state, quest))
             copper = _reward_coins(simulation_state, quest)

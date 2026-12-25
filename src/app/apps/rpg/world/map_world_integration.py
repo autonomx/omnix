@@ -28,6 +28,7 @@ from app.apps.rpg.world.map_raised import base_graph, found_at, found_row, is_la
 from app.apps.rpg.world.map_repository import MapDefinitionRepository, default_map_repository
 from app.apps.rpg.world.map_serialization import with_definition_revision
 from app.apps.rpg.world.map_settlement_assembler import assemble_settlement_map
+from app.apps.rpg.world.map_wayside import joined, wayside_spot
 from app.apps.rpg.world.world_graph import RpgLocationNode, RpgRegionGraph, RpgRoute
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import MapStateProjected
@@ -70,7 +71,6 @@ def world_graph_source(session: Mapping[str, Any]) -> dict[str, Any]:
     if not places:
         return {}
     here = _first_text(_mapping(_sections.player_state_of(simulation)).get("location_id"), simulation.get("location_id"))
-    from app.apps.rpg.world.map_wayside import wayside_spot
 
     routes = [route for route in _sequence(world.get("routes")) if _mapping(route).get("id") and unfound.isdisjoint(
         str(_mapping(route).get(end) or "") for end in ("from_id", "from", "to_id", "to"))]
@@ -516,8 +516,6 @@ def _string_sequence(value: object) -> tuple[str, ...]:
 def _on_a_road(graph: RpgRegionGraph, location_id: str) -> bool:
     """A stop partway along a road of the graph (``map_wayside.wayside_id``): both its places on the graph, a road
     between them."""
-    from app.apps.rpg.world.map_wayside import joined, wayside_spot
-
     spot = wayside_spot(location_id)
     return spot is not None and all(end in graph.locations for end in spot.ends) and joined(graph.routes, spot)
 

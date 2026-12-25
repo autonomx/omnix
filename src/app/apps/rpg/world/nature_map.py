@@ -15,13 +15,12 @@ from app.apps.rpg.rules.nature.land import routes
 from app.apps.rpg.rules.ways import road_open
 from app.apps.rpg.rules.weather import hero_place, now
 from app.apps.rpg.rules.wording import sentence
+from app.apps.rpg.world.travel_graph import travel_graph_for_state
 
 
 def _way_round(simulation: Mapping[str, Any], start: str, end: str, minute: int) -> str:
     """The first place on the shortest way that is open as far as the hero knows, by its name; "" for none, and for
     one through a place they have never heard of."""
-    from app.apps.rpg.world.travel_graph import travel_graph_for_state
-
     graph = travel_graph_for_state(simulation)
     queue: list[tuple[int, str, str]] = [(0, start, "")]
     done: set[str] = set()

@@ -13,8 +13,13 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.crafts import trades
+from app.apps.rpg.rules.crafts.making import craft as make, may_make, needs_told, station_for
 from app.apps.rpg.rules.crafts.recipes import FORGE, HEARTH, SHAPES, TABLE, USED_UP_SHAPES, WORKBENCH, recipe
 from app.apps.rpg.rules.economy.livelihood import Outcome
+from app.apps.rpg.rules.economy.wares import providers_here
+from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 
 _MADE_TOLD = 6  # how many of the things that can be made here a line names
 STATION_NAMES = {FORGE: "a forge", WORKBENCH: "a workbench", TABLE: "an apothecary's table", HEARTH: "a kitchen hearth"}
@@ -30,9 +35,6 @@ STATION_KEEPERS = {
 
 def definition_aimed_at(simulation: Mapping[str, Any], target_id: str) -> str:
     """The definition an act of a trade aims at: an offer's item, a carried thing's definition, or a definition's id."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
-
     world = _d(_sections.world_model_of(simulation))
     for offers in _d(world.get("offers")).values():
         for offer in _l(offers):
@@ -48,7 +50,6 @@ def definition_aimed_at(simulation: Mapping[str, Any], target_id: str) -> str:
 
 def rents(simulation: Mapping[str, Any], provider: Mapping[str, Any], station: str) -> bool:
     """Whether a provider keeps ``station`` and rents it."""
-    from app.apps.rpg.foundation.state import access as _sections
     from app.apps.rpg.rules.occupation import role_of
 
     if provider.get("stands") is True or provider.get("always_present") is True:
@@ -65,17 +66,12 @@ def rents(simulation: Mapping[str, Any], provider: Mapping[str, Any], station: s
 
 def station_here(simulation: Mapping[str, Any], station: str) -> dict[str, Any]:
     """The provider here who rents ``station``, or {}."""
-    from app.apps.rpg.rules.economy.wares import providers_here
-
     return next((row for row in providers_here(simulation) if rents(simulation, row, station)), {})
 
 
 def made_here(simulation: Mapping[str, Any]) -> list[str]:
     """What the hero could make at a station here, each with what it takes ("Rain Cloak (2 × Cloth)"): of the things
     they carry, see on offer or have the pattern of, those their trades let them make."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules.crafts import trades
-    from app.apps.rpg.rules.crafts.making import may_make, needs_told, station_for
     from app.apps.rpg.rules.economy.trade import offers_of, sellers_here
 
     items = _l(_d(_sections.inventory_state_of(_d(_sections.player_state_of(simulation)))).get("items"))
@@ -95,8 +91,6 @@ def craft(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, numbe
           agreed: Iterable[str] = (), things: tuple[str, ...] = ()) -> Outcome:
     """``target_id``'s thing made at a station here from the hero's goods (section 14). One who names nothing, or
     nothing that can be made, is told what could be."""
-    from app.apps.rpg.rules.crafts.making import craft as make
-
     aimed = definition_aimed_at(simulation, target_id) if target_id else ""
     refused = _s(recipe(simulation, aimed).get("refused")) if aimed else "What would you make?"
     if refused:

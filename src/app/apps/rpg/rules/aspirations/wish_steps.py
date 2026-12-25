@@ -10,7 +10,9 @@ from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import LessonsEnded, StateChange
+from app.apps.rpg.foundation.state.trial import Trial
 from app.apps.rpg.rules.aspirations import kinds as A
 from app.apps.rpg.rules.aspirations import nature as N
 
@@ -64,8 +66,6 @@ def serves(wish: Mapping[str, Any], trade: str, *, teaching: bool) -> bool:
 def _served(simulation: Mapping[str, Any], lesson_id: str, lesson: Mapping[str, Any]
             ) -> list[tuple[str, str, str, dict[str, Any]]]:
     """(who, the other, what was needed, their wish) for each side these lessons are a step of a wish for."""
-    from app.apps.rpg.foundation.state import kinship as K
-
     out = []
     teacher, pupil, trade = (_s(lesson.get(key)) for key in ("teacher", "pupil", "trade"))
     for npc_id, other, teaching in ((pupil, teacher, False), (teacher, pupil, True)):
@@ -91,7 +91,6 @@ def halfway(simulation: Mapping[str, Any], lesson_id: str, lesson: Mapping[str, 
 def broken_off(simulation: Mapping[str, Any], lesson_id: str, lesson: Mapping[str, Any], why: str, day: int
                ) -> list[StateChange]:
     """Lessons that end without being learned: that teacher or pupil was tried."""
-    from app.apps.rpg.foundation.state.trial import Trial
     from app.apps.rpg.rules.aspirations.turns import failed
 
     ended = LessonsEnded(lesson_id=lesson_id, why=why, day=day)

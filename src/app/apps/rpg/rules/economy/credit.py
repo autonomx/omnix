@@ -25,14 +25,30 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.foundation.state.changes import LoanChanged
-from app.apps.rpg.rules.economy import market_trade, quotes
-from app.apps.rpg.rules import economy_figures as F
+from app.apps.rpg.foundation.state import access as _sections, coin_book as _book
+from app.apps.rpg.foundation.state.changes import (
+    ItemAdded, ItemRemoved, LoanChanged, MarketGoodsMoved, PurseChanged, RegardChanged,
+)
+from app.apps.rpg.rules.budgets import budget
+from app.apps.rpg.rules.currency import read, say
+from app.apps.rpg.rules.dialogue.asks import coin_asked, payable_asks
+from app.apps.rpg.rules.dialogue.disposition import trust_met
+from app.apps.rpg.rules.economy import market_trade, property as _property, quotes
+from app.apps.rpg.rules import economy_figures as F, routines
+from app.apps.rpg.rules.economy.asked_coin import pay_ask
 from app.apps.rpg.rules.economy.livelihood import Outcome
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.bond import own_trust as trust_of
+from app.apps.rpg.rules.economy.markets import derived_good
+from app.apps.rpg.rules.economy.property import day_wage
+from app.apps.rpg.rules.economy.trade import coins
+from app.apps.rpg.rules.interactions.gear_items import definition_id_of, hero_level, make
+from app.apps.rpg.rules.interactions.items import GIFT_REGARD, GIFT_TRUST_CEILING
+from app.apps.rpg.rules.intrigue.gate import fooled
+from app.apps.rpg.rules.party.upkeep import pay_what_is_owed, wage_owed
+from app.apps.rpg.rules.places.bought import repair_cost
+from app.apps.rpg.rules.pricing import median_meal
 
 HERO = _book.HERO
 OPEN, REPAID, SEIZED, DEFAULTED = "open", "repaid", "seized", "defaulted"
@@ -68,8 +84,6 @@ def lender_kind(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 
 def _present(simulation: Mapping[str, Any]) -> list[str]:
-    from app.apps.rpg.rules import routines
-
     now = routines.clock(simulation)
     return sorted(set(routines.present_at(simulation, routines.hero_location(simulation), now))
                   - set(routines.companions(simulation)))
@@ -88,9 +102,6 @@ def rate_k(simulation: Mapping[str, Any], npc_id: str) -> int:
 
 def most_lent(simulation: Mapping[str, Any], npc_id: str) -> int:
     """The most a lender here lends the hero: a share of their coin, and at most a few quest rewards."""
-    from app.apps.rpg.rules.budgets import budget
-    from app.apps.rpg.rules.interactions.gear_items import hero_level
-
     account = market_trade.household_of_person(simulation, npc_id, "")
     cash = _book.cash_of(market_trade.book_of(simulation), account) if account else 0
     cap = budget(simulation, hero_level(simulation)).quest_reward.copper.high * F.LOAN_MOST_REWARDS
@@ -120,8 +131,6 @@ _WHOLE = re.compile(r"\b(?:all|every\w*|full|fully|whole|entire\w*|owe|owed|debt
 
 def money_of(simulation: Mapping[str, Any], text: str) -> int:
     """The coin a line's words name, in copper (0: none)."""
-    from app.apps.rpg.rules.currency import read
-
     amounts = read(_world(simulation), text) if text else []
     return sum(amounts) if amounts else 0
 
@@ -166,7 +175,6 @@ def act(simulation: Mapping[str, Any], action: str, *, target_id: str = "", mone
     amount = money_of(simulation, money)
     whole = action == "repay" and whole_sum(money)  # "everything I owe him": the whole debt
     if money.strip() and amount <= 0 and not whole:  # an amount named but not read: never move what was not asked
-        from app.apps.rpg.rules.currency import say
 
         return Outcome(lines=[f"How much? Name it in coin, as in \"{say(_world(simulation), 25)}\"."], refused=True)
     if action == "repay":
@@ -180,8 +188,6 @@ def act(simulation: Mapping[str, Any], action: str, *, target_id: str = "", mone
 
 def owes(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether the hero still owes ``npc_id`` borrowed coin, or a wage they missed."""
-    from app.apps.rpg.rules.party.upkeep import wage_owed
-
     return wage_owed(simulation, npc_id) > 0 or any(_s(row.get("borrower")) == HERO and _s(row.get("lender_id")) == npc_id
                and _s(row.get("state")) in (OPEN, DEFAULTED) for row in loans(simulation).values())
 
@@ -189,11 +195,8 @@ def owes(simulation: Mapping[str, Any], npc_id: str) -> bool:
 def dealings_told(simulation: Mapping[str, Any], npc_id: str) -> str:
     """What ``npc_id`` knows of coin between them and the hero: a debt open either way, else the terms they lend at
     (``_borrow``'s own), else that they lend nobody any, and who here does."""
-    from app.apps.rpg.rules.economy.trade import coins
-
     if not market_trade.active(simulation):
         return ""
-    from app.apps.rpg.rules.intrigue.gate import fooled
 
     if stranger := fooled(simulation, npc_id):  # a debt of the hero's is nothing to whoever they take them for
         if lender_kind(simulation, npc_id):
@@ -220,9 +223,6 @@ def dealings_told(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 
 def _borrow(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outcome:
-    from app.apps.rpg.foundation.state.changes import PurseChanged
-    from app.apps.rpg.rules.economy.trade import coins
-
     here = lenders_here(simulation)
     if not target_id and len(here) > 1:
         return Outcome(lines=[f"Borrow from whom: {', '.join(_name(simulation, npc) for npc in here)}?"], refused=True)
@@ -264,15 +264,12 @@ def _borrow(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outco
 
 
 def _repay(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outcome:
-    from app.apps.rpg.foundation.state.changes import PurseChanged
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     owing = [(key, row) for key, row in sorted(loans(simulation).items())
              if _s(row.get("borrower")) == HERO and _s(row.get("state")) in (OPEN, DEFAULTED)
              and (not target_id or _s(row.get("lender_id")) == target_id)]
     if not owing:
-        from app.apps.rpg.rules.party.upkeep import pay_what_is_owed, wage_owed
-
         unpaid = sorted(who for who in ([target_id] if target_id else _present(simulation)) if wage_owed(simulation, who))
         if len(unpaid) == 1:
             changes, lines = pay_what_is_owed(simulation, unpaid[0])
@@ -310,8 +307,7 @@ def _repay(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outcom
 
 def _lend(simulation: Mapping[str, Any], target_id: str, amount: int, days: int | None, *, trouble: str = ""
           ) -> Outcome:
-    from app.apps.rpg.foundation.state.changes import PurseChanged
-    from app.apps.rpg.rules.economy.trade import coins, purse
+    from app.apps.rpg.rules.economy.trade import purse
 
     if not target_id or target_id not in _present(simulation):
         return Outcome(lines=["Lend to whom? Name someone here."], refused=True)
@@ -334,7 +330,6 @@ def _lend(simulation: Mapping[str, Any], target_id: str, amount: int, days: int 
     short = holder and _book.cash_of(book, account) < working  # short of its own working coin, not of the loan
     if not account or trust < 0 or not (short or trust >= F.LEND_TRUSTED):
         return Outcome(lines=[f"{name} thanks you but will not borrow from you."], refused=True)
-    from app.apps.rpg.rules.economy.property import day_wage
 
     market = market_trade.market_here(simulation)
     most = day_wage(simulation, market) * (F.LEND_HOLDER_DAYS if holder else F.LEND_PERSON_DAYS)
@@ -360,14 +355,7 @@ def _give(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outcome
     """Coin given to someone here, to keep. Worth a meal or more, it warms them as a small gift does, up to the same
     ceiling (``rules/interactions/items``). The Vesper 9 playthrough's "I give my mother 5 credits" was a loan she would
     not take."""
-    from app.apps.rpg.foundation.state.changes import PurseChanged, RegardChanged
-    from app.apps.rpg.rules.pricing import median_meal
-    from app.apps.rpg.rules.economy.trade import coins, purse
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.dialogue.asks import coin_asked, payable_asks
-    from app.apps.rpg.rules.dialogue.disposition import trust_met
-    from app.apps.rpg.rules.economy.asked_coin import pay_ask
-    from app.apps.rpg.rules.interactions.items import GIFT_REGARD, GIFT_TRUST_CEILING
+    from app.apps.rpg.rules.economy.trade import purse
 
     if not target_id or target_id not in {*_present(simulation), *routines.companions(simulation)}:
         return Outcome(lines=["Give it to whom? Name someone here."], refused=True)
@@ -399,9 +387,6 @@ def _order(name: str) -> int:
 
 def _goods_carried(simulation: Mapping[str, Any]) -> list[tuple[str, str, int]]:
     """The trade goods the hero carries (item id, definition, count): what a seizure may take after coin."""
-    from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules.interactions.gear_items import definition_id_of
-
     model = market_trade.model_of(simulation)
     goods = _d(model.get("goods"))
     out = []
@@ -420,8 +405,6 @@ def sell_to_market(simulation: Mapping[str, Any], market: str, definition: str, 
     """``units`` of a good sold at ``market``'s bid to its richest retail holder, paid to ``payee``: (units sold, coin,
     the change moving them); none when no holder there can pay. ``spent`` and ``sold`` carry what the turn's earlier
     sales took from each buyer and how many of each good they sold, so later ones read the market as it will be."""
-    from app.apps.rpg.foundation.state.changes import MarketGoodsMoved
-
     model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
     buyers = [holder for holder in quotes.retail_holders(model, market, definition) if holder != holder_from]
     if not buyers:
@@ -446,10 +429,7 @@ def sell_to_market(simulation: Mapping[str, Any], market: str, definition: str, 
 
 def _seize(simulation: Mapping[str, Any], key: str, row: dict[str, Any], owed: int) -> tuple[list[Any], list[str]]:
     """The hero's coin, then trade goods, then holdings, taken for a debt 28 days late; what is left stays owed."""
-    from app.apps.rpg.foundation.state.changes import ItemRemoved, PurseChanged, RegardChanged
-    from app.apps.rpg.rules.economy import property as _property
-    from app.apps.rpg.rules.economy.trade import coins, purse
-    from app.apps.rpg.rules.places.bought import repair_cost
+    from app.apps.rpg.rules.economy.trade import purse
 
     lender, name = _s(row.get("lender")), _name(simulation, _s(row.get("lender_id")))
     market = _s(row.get("market")) or market_trade.market_here(simulation)
@@ -503,9 +483,6 @@ def _accrued(simulation: Mapping[str, Any], key: str, weeks: int) -> bool:
 
 def _hero_owes(simulation: Mapping[str, Any], key: str, row: dict[str, Any], today: int
                ) -> tuple[list[Any], list[str]]:
-    from app.apps.rpg.foundation.state.changes import RegardChanged
-    from app.apps.rpg.rules.economy.trade import coins
-
     owed, remainder, weeks = owed_now(row, today, market_trade.week(simulation))
     row = {**row, "owed": owed, "remainder_k": remainder, "weeks": weeks}
     step = _step(today - _int(row.get("due")))
@@ -535,11 +512,6 @@ def _hero_owes(simulation: Mapping[str, Any], key: str, row: dict[str, Any], tod
 
 def _owed_to_hero(simulation: Mapping[str, Any], key: str, row: dict[str, Any], today: int
                   ) -> tuple[list[Any], list[str]]:
-    from app.apps.rpg.foundation.state.changes import ItemAdded, MarketGoodsMoved, PurseChanged
-    from app.apps.rpg.rules.economy.markets import derived_good
-    from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.interactions.gear_items import make
-
     owed, remainder, weeks = owed_now(row, today, market_trade.week(simulation))
     row = {**row, "owed": owed, "remainder_k": remainder, "weeks": weeks}
     if today < _int(row.get("due")):
@@ -594,9 +566,6 @@ def _owed_to_hero(simulation: Mapping[str, Any], key: str, row: dict[str, Any], 
 def credit_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     """Loans' interest added, late steps told, seizures made, and loans the hero made repaid (the turn's
     consequences)."""
-    from app.apps.rpg.foundation.state.changes import RegardChanged
-    from app.apps.rpg.rules import routines
-
     if not market_trade.active(simulation):
         return [], []
     today = market_trade.today(simulation)
@@ -627,8 +596,6 @@ def credit_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
 
 def debts_told(simulation: Mapping[str, Any]) -> list[str]:
     """The hero's debts and loans, as the status card tells them."""
-    from app.apps.rpg.rules.economy.trade import coins
-
     today = market_trade.today(simulation)
     out = []
     for row in loans(simulation).values():

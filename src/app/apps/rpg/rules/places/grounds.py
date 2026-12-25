@@ -10,6 +10,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import weather
+from app.apps.rpg.rules.belief.days import festival_markets
 from app.apps.rpg.rules.economy import growth, works as W
 from app.apps.rpg.rules.places import condition as C
 from app.apps.rpg.foundation.state import politics_book as _politics
@@ -82,8 +83,6 @@ def _held_up(simulation: Mapping[str, Any], model: Mapping[str, Any], market: st
 
 def held_up(simulation: Mapping[str, Any], model: Mapping[str, Any], market: str, day: int) -> str:
     """Why no building work is done in a settlement on a day, "" when it is."""
-    from app.apps.rpg.rules.belief.days import festival_markets
-
     if market not in _d(model.get("settlements")):
         return ""
     return _held_up(simulation, model, market, day, market in besieged(simulation, model),

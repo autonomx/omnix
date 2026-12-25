@@ -29,12 +29,21 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     WaterskinChanged,
 )
-from app.apps.rpg.rules import routines, survival
+from app.apps.rpg.rules import routines, spots, survival
 from app.apps.rpg.rules.combat import quickened
 from app.apps.rpg.rules import action_points as points
+from app.apps.rpg.rules.combat.fighters import companions
 from app.apps.rpg.rules.combat.stakes import conditions, healing
-from app.apps.rpg.rules.crafts import trades, writings
+from app.apps.rpg.rules.crafts import improving, trades, writings
+from app.apps.rpg.rules.crime.record import given_back
+from app.apps.rpg.rules.dialogue.disposition import trust_met
+from app.apps.rpg.rules.economy import carrying
+from app.apps.rpg.rules.finds import readable
 from app.apps.rpg.rules.health.injuries import open_wound
+from app.apps.rpg.rules.interactions import gear_items, gear_uses
+from app.apps.rpg.rules.interactions.equipment_runtime import gear_of
+from app.apps.rpg.rules.interactions.gear import used_up
+from app.apps.rpg.rules.interactions.gear_cards import named
 from app.apps.rpg.rules.interactions.gear_items import definition, definition_id_of, value_of
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.reads import pack_rows as _pack
@@ -42,6 +51,9 @@ from app.apps.rpg.foundation.state.reads import pack_rows as inventory_items
 from app.apps.rpg.foundation.state.reads import item_id_of as _id
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.foundation.state.party_book import active_members
+from app.apps.rpg.rules.party.deeds import member_gift
+from app.apps.rpg.rules.powers import learning, wards
+from app.apps.rpg.rules.whose_place import building, owner_of
 
 HEAL_PERCENT = 30  # a common potion's share (gear-and-items.md section 8's table)
 USE_MINUTES = {"food": 10}  # out of a fight: food 10 minutes; a potion, a drink, a herb 1
@@ -78,8 +90,6 @@ def item_by_name(simulation: Mapping[str, Any], name: str) -> str:
 
 
 def _gear(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.interactions.equipment_runtime import gear_of
-
     return gear_of(simulation, item)
 
 
@@ -97,8 +107,6 @@ def _quantity(quantity: int | None, everything: bool, held: int) -> int:
 
 def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "", on: str = "") -> ItemOutcome:
     """Something carried, used: by the hero, or ``on`` one who travels with them (what heals only)."""
-    from app.apps.rpg.rules.powers import learning, wards
-
     item = _find(_pack(simulation), item_id)
     if not item:
         return ItemOutcome(lines=["You carry nothing like that."], refused=True)
@@ -203,7 +211,6 @@ def _verb(name: str, kind: str) -> str:
 def _used_on(simulation: Mapping[str, Any], item: Mapping[str, Any], npc_id: str) -> ItemOutcome:
     """What heals, used on a companion who is with the hero, as a power that mends is (powers.md, section 8): the same
     share, of their own health."""
-    from app.apps.rpg.rules.combat.fighters import companions
     from app.apps.rpg.rules.combat.offers import item_price
 
     name = _s(item.get("name")) or _id(item)
@@ -234,8 +241,6 @@ def _used_on(simulation: Mapping[str, Any], item: Mapping[str, Any], npc_id: str
 def _read(simulation: Mapping[str, Any], item: Mapping[str, Any], used: list[StateChange]) -> ItemOutcome:
     """An hour with a writing of powers (powers.md, section 9), of makings (professions.md, 4.2), or of both: used up,
     unless it has a pattern in it that the hero's level isn't enough for yet."""
-    from app.apps.rpg.rules.powers import learning
-
     found, of_powers = learning.read(simulation, item) if learning.writing_of(simulation, item) else ([], [])
     learned, of_makings, left = writings.read(simulation, item, routines.clock(simulation)) if writings.held(
         simulation, item) else ([], [], False)
@@ -252,8 +257,6 @@ def _read(simulation: Mapping[str, Any], item: Mapping[str, Any], used: list[Sta
 def _use_of(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
     """What using a carried thing does (gear-and-items.md section 8): its snapshot's ``use``, else its definition's
     effect at its rarity, as it would be made now."""
-    from app.apps.rpg.rules.interactions import gear_items, gear_uses
-
     snap = _gear(simulation, item)
     if isinstance(snap.get("use"), Mapping):
         return dict(snap["use"])
@@ -319,8 +322,6 @@ pools_after_leaving = _gone  # a worn piece sold (the trade rule): its slot empt
 def kept_where_laid(simulation: Mapping[str, Any], location: str) -> bool:
     """On a floor someone owns, or one someone may own later (a building), the hero's things stay the hero's
     (crime-and-law.md, 6): never claimed by whoever owns the floor afterwards."""
-    from app.apps.rpg.rules.whose_place import building
-
     return bool(floor_owner(simulation, location)) or building(_d(_sections.world_model_of(simulation)), location)
 
 
@@ -369,18 +370,14 @@ def give_item(simulation: Mapping[str, Any], item_id: str, recipient_id: str, *,
     quantity = _quantity(quantity, everything, _count(item))
     given = f"{quantity} {name}" if quantity > 1 else f"the {name}"
     if _s(item.get("act_id")):  # a stolen thing given to its owner is a return, not a gift (crime-and-law.md, 4)
-        from app.apps.rpg.rules.crime.record import given_back
 
         returned = given_back(simulation, {**item, "qty": quantity}, recipient_id)  # as many as were given
         if returned is not None:
             return ItemOutcome(returned, [f"You give {given} back to {person}."])
-    from app.apps.rpg.rules.dialogue.disposition import trust_met
 
     warmed = min(GIFT_REGARD, max(0, GIFT_TRUST_CEILING - trust_met(simulation, recipient_id)))
-    from app.apps.rpg.rules import routines
 
     if recipient_id in routines.companions(simulation):  # a member's bond: a gift that suits them (party.md, 2)
-        from app.apps.rpg.rules.party.deeds import member_gift
 
         warmed = member_gift(simulation, recipient_id, item)
     changes: list[StateChange] = [ItemRemoved(item_id=_id(item), quantity=quantity, to_npc=recipient_id,
@@ -396,7 +393,6 @@ def pick_up(simulation: Mapping[str, Any], item_id: str, *, quantity: int | None
             everything: bool = False, taken: int = 0) -> ItemOutcome:
     """Something lying here put in the pack, as far as there is room beside the bulk ``taken`` by the same line."""
     location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
-    from app.apps.rpg.rules import spots
 
     reach = spots.within_reach(simulation)  # the open floor and the searched spots (deep-quests.md, 2)
     ground = [row for _, row in reach]
@@ -413,7 +409,6 @@ def pick_up(simulation: Mapping[str, Any], item_id: str, *, quantity: int | None
                                refused=True)
         item = mine
         location = next(place for place, row in reach if row is item)
-    from app.apps.rpg.rules.economy import carrying
 
     wanted = _quantity(quantity, everything, _count(item))
     quantity = carrying.fits(simulation, item, wanted, taken=taken)  # trade goods take room (professions.md, 8.4)
@@ -441,8 +436,6 @@ def each_of(act: Callable[..., ItemOutcome], simulation: Mapping[str, Any], item
 
 def floor_owner(simulation: Mapping[str, Any], location: str) -> str:
     """The name of whoever owns what lies on the place's floor (``rules/crime/places.owner_of``), or ""."""
-    from app.apps.rpg.rules.whose_place import owner_of
-
     world = _d(_sections.world_model_of(simulation))
     owner = owner_of(world, location)
     return (_s(_d(_d(world.get("npcs")).get(owner)).get("name")) or owner) if owner else ""
@@ -521,8 +514,6 @@ def unequip_item(simulation: Mapping[str, Any], item_id: str) -> ItemOutcome:
 
 def _named(simulation: Mapping[str, Any], name: str, item: Mapping[str, Any]) -> str:
     """A piece's name with its rarity and what it gives, for the narrator (gear-and-items.md section 9)."""
-    from app.apps.rpg.rules.interactions.gear_cards import named
-
     return named(name, _gear(simulation, item))
 
 
@@ -603,9 +594,7 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
     works now; a bomb in a fight), put it on or away (it has a place), drop it,
     offer it for sale (the trade rule finds the buyer, or says there is none), or take it apart or improve it
     (professions.md, 4.1 and 7); and read what is written in it."""
-    from app.apps.rpg.rules.crafts import apart, improving
-    from app.apps.rpg.rules.interactions.gear import used_up
-    from app.apps.rpg.rules.powers import learning, wards
+    from app.apps.rpg.rules.crafts import apart
 
     kind, slot = _kind(simulation, item), _slot(simulation, item)
     fighting = _d(_sections.combat_state_of(simulation)).get("active") is True
@@ -618,7 +607,6 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
     if not usable and (learning.writing_of(simulation, item) or wards.written_in(simulation, item)
                        or writings.held(simulation, item)):
         usable = ("use",)  # read it
-    from app.apps.rpg.rules.finds import readable
 
     look = ("read",) if readable(item) else ()  # a close look: its words (finds-and-old-stories.md, 3.2)
     return (*look, *usable, *wearable, "drop", "sell", *(("improve",) if improving.can_be(simulation, item) else ()),

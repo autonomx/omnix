@@ -18,6 +18,7 @@ from app.apps.rpg.rules import broker_ladder as L
 from app.apps.rpg.foundation.state import broker_record as S
 from app.apps.rpg.rules import broker_world as W
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.callings import calling
 
 FEWEST, MOST = 2, 4  # workers chosen in play, per broker there
 FLOOR_HOURS = 3
@@ -48,7 +49,6 @@ def named(simulation: Mapping[str, Any], row: Mapping[str, Any], settlement: str
     ``broker:workers:<broker>:<settlement>``) among people with a calling, of no group or its own, no other
     broker's worker. Nothing is invented: fewer can be chosen, and the floor has fewer."""
     from app.apps.rpg.rules.consequences import group_members
-    from app.apps.rpg.rules.callings import calling
 
     broker_id = _s(row.get("id"))
     if not W.kept(row) or not settlement or any(_s(worker.get("settlement")) == settlement for worker in S.workers(simulation, broker_id).values()):

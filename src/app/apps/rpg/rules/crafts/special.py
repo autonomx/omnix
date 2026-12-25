@@ -14,8 +14,12 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, crafts_book as C
 from app.apps.rpg.rules.crafts import materials as M, parts, trades as T
+from app.apps.rpg.rules.creature_kinds import kind_of
 from app.apps.rpg.rules.interactions import gear, gear_properties as props
+from app.apps.rpg.rules.interactions.gear_cards import property_text
+from app.apps.rpg.rules.interactions.gear_items import definition, value_of
 from app.apps.rpg.rules.powers.harm import KINDS
+from app.apps.rpg.rules.powers.world import harm_kinds
 
 MATERIAL = "material:"
 _OF_AN_ELEMENT = {"spirit": "essence", "elemental": "essence", "dragon": "scale"}  # the kind of creature: its part
@@ -38,8 +42,6 @@ _WORDS: dict[str, frozenset[str]] = {
 def element_of(simulation: Mapping[str, Any], creature_id: str) -> str:
     """The kind of harm a creature is of: what it is untouched by or resists as its author wrote it, else what its own
     powers do, else what its name and tags say; one of the world's kinds where it names any. "" for none."""
-    from app.apps.rpg.rules.powers.world import harm_kinds
-
     creature = _d(_d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures")).get(creature_id))
     kinds = tuple(harm_kinds(simulation)) or KINDS
     own = _d(creature.get("harm"))
@@ -51,9 +53,6 @@ def element_of(simulation: Mapping[str, Any], creature_id: str) -> str:
 
 
 def _derived(simulation: Mapping[str, Any], definition_id: str) -> dict[str, Any]:
-    from app.apps.rpg.rules.creature_kinds import kind_of
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     row = definition(simulation, definition_id)
     creature_id = _s(row.get("creature"))
     if _s(row.get("origin")) != "drop" or not creature_id:
@@ -86,8 +85,6 @@ def fits(row: Mapping[str, Any], kind: str) -> bool:
 
 def mark_told(gives: str) -> str:
     """What a special material makes of a piece, in words."""
-    from app.apps.rpg.rules.interactions.gear_cards import property_text
-
     if gives.startswith(MATERIAL):
         return f"it is of {gives.removeprefix(MATERIAL)}"
     name, does = property_text(gives, props.PROPERTIES[gives].value if gives in props.PROPERTIES else 0)
@@ -114,8 +111,6 @@ def _marked(derived: Mapping[str, Any], gives: str) -> dict[str, Any] | None:
 
 def _named(simulation: Mapping[str, Any], one: str) -> tuple[str, str]:
     """(definition, name) of a thing a line puts in: a pack row's id, or a definition."""
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     row = next((row for row in M.pack(simulation) if one in (M.item_id(row), M.definition_of(row))), {})
     of = M.definition_of(row) if row else one
     return of, _s(row.get("name")) or _s(definition(simulation, of).get("name")) or of
@@ -130,8 +125,6 @@ def _goes_in_anyway(simulation: Mapping[str, Any], made: Mapping[str, Any], defi
 def put_in(simulation: Mapping[str, Any], made: Mapping[str, Any], things: tuple[str, ...]) -> dict[str, Any]:
     """The recipe ``made`` with the special material among ``things`` in it (``special``: its definition, its name and
     what it gives), the goods it stands in for left out and the mark on the row; ``stopped`` says why it can't be."""
-    from app.apps.rpg.rules.interactions.gear_items import value_of
-
     chosen: list[tuple[str, str, dict[str, Any]]] = []
     for one in dict.fromkeys(filter(None, things)):
         of, name = _named(simulation, one)

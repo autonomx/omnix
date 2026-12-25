@@ -8,6 +8,7 @@ from pydantic import Field, model_validator
 from app.apps.rpg.rules.powers.contract import SOURCES
 
 from .play_sections_people import _Section, QuestCondition
+from app.apps.rpg.rules.word.reputation import LEVELS, TRAIT_LIST
 
 
 class GroupMembers(_Section):
@@ -216,8 +217,6 @@ class WordWords(_Section):
 
     @model_validator(mode="after")
     def _known_words(self) -> "WordWords":
-        from app.apps.rpg.rules.word.reputation import LEVELS, TRAIT_LIST
-
         if set(self.levels) - {name for _, name in LEVELS if name != "unknown"}:
             raise ValueError("word_level_unknown")
         if set(self.traits) - set(TRAIT_LIST):

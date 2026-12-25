@@ -14,15 +14,20 @@ import math
 import re
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
-from app.apps.rpg.rules import currency as _currency
+from app.apps.rpg.rules import broker_world as brokers_world, currency as _currency
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state.changes import FactSet, PressuresMoved, QuestOffered, QuestStatusChanged, StateChange
+from app.apps.rpg.foundation.state.changes import (
+    FactSet, PressuresMoved, PushApplied, QuestOffered, QuestStatusChanged, StateChange,
+)
 from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.consequences import fact_effects
+from app.apps.rpg.rules.ecology import compose_encounter, lives_at
 from app.apps.rpg.rules.later import changed_by
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
 from app.apps.rpg.rules.quest.progress import victories
+from app.apps.rpg.rules.ranks import one_named
 from app.apps.rpg.rules.unfound import open_places
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, broker_record as brokers_state
 from app.apps.rpg.foundation.state.reads import region_of as _region
 from app.apps.rpg.foundation.state.broker_record import live_of, open_rows_of
 
@@ -158,9 +163,6 @@ def _others_pushes(simulation: Mapping[str, Any], runtime: dict[str, Any], names
                    pull: CausedPull) -> tuple[list[StateChange], list[str], dict[str, Any]]:
     """The pending pushes of hunts others took: one pull for them all, with their own cause, and ``PushApplied`` for
     every one read; the runtime after their pull, for the hero's to build on."""
-    from app.apps.rpg.foundation.state.changes import PushApplied
-    from app.apps.rpg.foundation.state import broker_record as brokers_state
-
     pending = [(opportunity_id, _d(row.get("push"))) for opportunity_id, row
                in sorted(brokers_state.opportunities(simulation).items()) if _d(row.get("push")).get("pending") is True]
     if not pending:
@@ -206,8 +208,6 @@ def fact_pulls(simulation: Mapping[str, Any], since: Sequence[StateChange], *, b
     its package's source. ``since``: that moment's changes; ``before`` and ``after``: the facts as it found and left
     them, so a value written again moves nothing. A line is said only to a hero who knew the facts that moved it as
     they were (``known``)."""
-    from app.apps.rpg.rules.consequences import fact_effects
-
     runtime = causal_runtime(simulation)
     pressures = planned_pressures(runtime)
     if not pressures:
@@ -289,8 +289,6 @@ def last_move_source(simulation: Mapping[str, Any], pressure_id: str) -> dict[st
 
 
 def plural(name: str) -> str:
-    from app.apps.rpg.rules.ranks import one_named
-
     if one_named(name) != name:  # its lore names them all already ("Glass Wasps")
         return name
     if name.endswith("f"):
@@ -332,8 +330,6 @@ def _hunt_open(simulation: Mapping[str, Any]) -> bool:
 
 def _last_ended(simulation: Mapping[str, Any]) -> int | None:
     """When the last pressure hunt ended (or was offered, for a row that never ended), by row or registry."""
-    from app.apps.rpg.foundation.state import broker_record as brokers_state
-
     rows = [int(quest.get("ended_at_minute") or quest.get("offered_at_minute") or 0)
             for quest in _pressure_rows(simulation)]
     rows += [int(row.get("ended_minute") or int(row.get("ended_day") or 0) * routines.MINUTES_PER_DAY)
@@ -346,8 +342,6 @@ def _hunt(simulation: Mapping[str, Any], pressure: Mapping[str, Any]) -> tuple[d
     """A pressure's hunt that fits the hero: the strongest of its creatures below their level, else one of it (none:
     no hunt yet); never the world's boss; only one the hero can meet, that lives somewhere of the world (enemies.md,
     2)."""
-    from app.apps.rpg.rules.ecology import lives_at
-
     world_model = _d(_sections.world_model_of(simulation))
     hunts: list[tuple[dict[str, Any], Any]] = [
         (lever, campaign_creature_definition(simulation, _s(lever.get("action")).partition(":")[2]))
@@ -427,7 +421,6 @@ def pressure_offers(simulation: Mapping[str, Any]) -> tuple[list[StateChange], l
     pressures open at a time and at most one a day, the pressure of the hero's region first, else the most severe
     elsewhere. Where a broker serves the hero's region, its hunt is the broker's job instead (guilds-and-fixers.md,
     14)."""
-    from app.apps.rpg.rules import broker_world as brokers_world
     from app.apps.rpg.rules.economy.livelihood import bounty_payer
 
     runtime = causal_runtime(simulation)
@@ -482,7 +475,6 @@ def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str,
     (``ecology.compose_encounter``, enemies.md 15) from the pressure's creatures that live there, no stronger than a
     level above the hero, never the world's boss."""
     from app.apps.rpg.rules.fight_core import deterministic_roll
-    from app.apps.rpg.rules.ecology import compose_encounter
     from app.apps.rpg.rules.settings import amount
 
     world_model = _d(_sections.world_model_of(simulation))

@@ -11,20 +11,27 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, crafts_book as C
+from app.apps.rpg.foundation.state.changes import ItemRemoved, PatternLearned, PieceTakenApart, PurseChanged
+from app.apps.rpg.foundation.state.changes_play import QUEST_TAKEN
 from app.apps.rpg.rules import rolls
+from app.apps.rpg.rules.combat.shots import matters
 from app.apps.rpg.rules.crafts import knowing, making, materials as M, patterns as P, recipes as R, trades as T
 from app.apps.rpg.rules.crafts.asking import Questions
+from app.apps.rpg.rules.crime import goods, notice
+from app.apps.rpg.rules.dice import die
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules import economy_figures as F
+from app.apps.rpg.rules.economy.carrying import bulk_of, is_hired, room
 from app.apps.rpg.rules.economy.livelihood import Outcome
+from app.apps.rpg.rules.economy.trade import coins, paid_to
+from app.apps.rpg.rules.interactions.gear_items import cheapest_offer
+from app.apps.rpg.rules.interactions.items import is_worn, pools_after_leaving
 
 BACK_K = 300  # of the piece's value, what comes back as goods
 
 
 def quest_things(simulation: Mapping[str, Any]) -> set[str]:
     """What the quests the hero has taken on ask to hold or to hand over, by definition."""
-    from app.apps.rpg.foundation.state.changes_play import QUEST_TAKEN
-
     found: set[str] = set()
 
     def walk(value: Any) -> None:
@@ -44,10 +51,6 @@ def quest_things(simulation: Mapping[str, Any]) -> set[str]:
 
 def kept_whole(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
     """Why a carried thing isn't one to be taken to pieces; "" when it is."""
-    from app.apps.rpg.rules.combat.shots import matters
-    from app.apps.rpg.rules.economy.carrying import is_hired
-    from app.apps.rpg.rules.interactions.items import is_worn
-
     name = _s(item.get("name")) or "that"
     if _d(item.get("gear")).get("unique") is True:
         return f"There is only one {name}: it isn't yours to take to pieces and lose."
@@ -63,8 +66,6 @@ def kept_whole(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
 def comes_back(simulation: Mapping[str, Any], item: Mapping[str, Any], made: Mapping[str, Any]) -> dict[str, int]:
     """The units of its recipe's groups that a piece gives back: 30% of its value (of what a shop asks for one, where
     that is less) in the recipe's shares, each rounded down, never more than went into it."""
-    from app.apps.rpg.rules.interactions.gear_items import cheapest_offer
-
     value = _i(_d(item.get("gear")).get("value"))
     asked = cheapest_offer(simulation, made["id"])
     value = value if asked is None else min(value, asked)
@@ -80,8 +81,6 @@ def comes_back(simulation: Mapping[str, Any], item: Mapping[str, Any], made: Map
 
 def _carried(simulation: Mapping[str, Any], back: Mapping[str, int]) -> tuple[dict[str, int], dict[str, int]]:
     """(what of it the hero has room for, what stays behind)."""
-    from app.apps.rpg.rules.economy.carrying import bulk_of, room
-
     free, kept, lost = room(simulation, market_trade.today(simulation)), {}, {}
     for group, count in sorted(back.items()):
         bulk = bulk_of(simulation, M.good_for(simulation, group)[0])
@@ -126,8 +125,6 @@ def considered(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[s
 
 
 def _questions(simulation: Mapping[str, Any], asks: Questions, item: Mapping[str, Any], plan: Mapping[str, Any]) -> None:
-    from app.apps.rpg.rules.economy.trade import coins
-
     back = _told(simulation, plan["kept"]) or "nothing you could use again"
     where = making.station_word(plan["station"]).split(" ", 1)[1]
     where = f"at your own {where}" if plan["at_own"] else f"at a rented {where}, for {coins(plan['rent'], simulation)}"
@@ -151,8 +148,6 @@ def _questions(simulation: Mapping[str, Any], asks: Questions, item: Mapping[str
 
 def _recognized(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     """Its owner is here and awake, and knows the stolen thing on the bench for theirs."""
-    from app.apps.rpg.rules.crime import goods, notice
-
     owner = goods.owner_of(item)
     if not owner or owner not in notice.present(simulation, "").awake:
         return [], []
@@ -165,11 +160,6 @@ def _recognized(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tuple
 
 def take_apart(simulation: Mapping[str, Any], item_id: str, *, turn_key: str, now: int, agreed: Iterable[str] = ()
                ) -> Outcome:
-    from app.apps.rpg.foundation.state.changes import ItemRemoved, PatternLearned, PieceTakenApart, PurseChanged
-    from app.apps.rpg.rules.dice import die
-    from app.apps.rpg.rules.economy.trade import paid_to, coins
-    from app.apps.rpg.rules.interactions.items import pools_after_leaving
-
     item = next((row for row in M.pack(simulation) if M.item_id(row) == item_id), None)
     if item is None:
         return Outcome(lines=["You carry no such thing to take apart."], refused=True)

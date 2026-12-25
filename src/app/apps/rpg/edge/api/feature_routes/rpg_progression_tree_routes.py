@@ -11,6 +11,9 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict
 
+from app.apps.rpg.genesis.worlds import progression_authoring as authoring
+from app.apps.rpg.genesis.worlds.progression_authoring import TreeProposalUnavailable, TreeWorldNotFound
+
 _ROUTE_SENTINEL = "_omnix_rpg_progression_tree_routes_registered"
 
 
@@ -29,8 +32,6 @@ class RpgWorldProgressionTreeResponse(BaseModel):
 
 
 def _call(call: Any) -> dict[str, Any]:
-    from app.apps.rpg.genesis.worlds.progression_authoring import TreeProposalUnavailable, TreeWorldNotFound
-
     try:
         return call()
     except TreeWorldNotFound as exc:
@@ -47,7 +48,6 @@ def register_rpg_progression_tree_routes(router: APIRouter, state: object | None
     if getattr(router, _ROUTE_SENTINEL, False):
         return
     setattr(router, _ROUTE_SENTINEL, True)
-    from app.apps.rpg.genesis.worlds import progression_authoring as authoring
 
     @router.get("/api/rpg/worlds/{world_id}/progression-tree", response_model=RpgWorldProgressionTreeResponse,
                 tags=["rpg-world"])

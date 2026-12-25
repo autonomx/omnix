@@ -14,6 +14,9 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import StateChange, TrailChanged
+from app.apps.rpg.rules import whose_place
+from app.apps.rpg.rules.crime import law as L, record as R
+from app.apps.rpg.rules.intrigue import tie
 from app.apps.rpg.rules.powers import contract, risk
 from app.apps.rpg.rules.routines import clock
 
@@ -36,15 +39,12 @@ class Use:
 
 def owner_of(world: Mapping[str, Any], place: str) -> str:
     """Whose places it is one of: the group a restricted place belongs to, else whoever owns it; "" for nobody's."""
-    from app.apps.rpg.rules import whose_place
-
     return whose_place.group_of_place(world, place) or whose_place.owner_of(world, place)
 
 
 def theirs(simulation: Mapping[str, Any], place: str, npc_id: str, creature_kind: str = "") -> bool:
     """Whether someone fought at a place is one of its owner's people there, or one of the machines that stand in it."""
     from app.apps.rpg.rules.consequences import group_members
-    from app.apps.rpg.rules import whose_place
 
     world = _d(_sections.world_model_of(simulation))
     owner = owner_of(world, place)
@@ -125,10 +125,6 @@ def left(simulation: Mapping[str, Any], uses: Sequence[Use]) -> tuple[list[State
 
 def _named(simulation: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> list[StateChange]:
     """The doer named in every case still open among the uses that were offences."""
-    from app.apps.rpg.rules.crime import law as L
-    from app.apps.rpg.rules.crime import record as R
-    from app.apps.rpg.rules.intrigue import tie
-
     kept = L.state(simulation)
     changes: list[StateChange] = []
     for act in (_d(_d(kept.get(LB.ACTS)).get(_s(row.get("act_id")))) for row in rows if row.get("act_id")):

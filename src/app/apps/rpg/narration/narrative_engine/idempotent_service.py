@@ -20,6 +20,7 @@ from .service import NarrativeEngineResult, NarrativeEngineService as _Narrative
 from .validation import PROVIDER_REQUIRED_FALLBACK, NarrativeProviderRequiredError, ValidatedWriterResult
 from .writer import WriterResult
 from app.apps.rpg.foundation.safe_values import mapping_copy as _metadata
+from app.apps.rpg.narration.presentation.dialogue_quality import repair_canonical_dialogue_response
 
 
 class NarrativeTurnIdentityConflict(NarrativeResponseConflict):
@@ -188,9 +189,6 @@ class NarrativeEngineService(_NarrativeEngineService):
             plan,
             evidence,
             validated,
-        )
-        from app.apps.rpg.narration.presentation.dialogue_quality import (
-            repair_canonical_dialogue_response,
         )
 
         response = repair_canonical_dialogue_response(

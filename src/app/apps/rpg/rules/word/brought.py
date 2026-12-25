@@ -22,11 +22,14 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange, WordCaravansRead, WordTransmitted
+from app.apps.rpg.rules import routines
+from app.apps.rpg.rules.economy.caravans import ARRIVED, LOST
 from app.apps.rpg.rules.word import records as R
 from app.apps.rpg.foundation.state import word_book as S
 from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.word.day import DROP_DAYS
 
 KIND = "brought"
 BROUGHT_MOST = 3  # brought transmissions a word has in all (Q-445)
@@ -66,8 +69,6 @@ def brought_count(row: Mapping[str, Any]) -> int:
 
 def clock_runs(row: Mapping[str, Any], day: int) -> bool:
     """Whether a word's drop clock (Q-425) still runs on ``day``: its last arrival plus ``DROP_DAYS`` not before it."""
-    from app.apps.rpg.rules.word.day import DROP_DAYS
-
     arrivals = [when for item in S.transmissions(row) for when in _d(item.get("reach")).values()
                 if isinstance(when, int) and not isinstance(when, bool)]
     last = max(arrivals) if arrivals else int(row.get("day") or 0)
@@ -143,8 +144,6 @@ def moved(simulation: Mapping[str, Any], npc_id: str, to_place: str, *, day: int
     """A person a beat or the game master moves (Q-446, Q-447) brings up to ``PERSON_BRINGS`` words from the
     settlement they were in before the move to the one it takes them to, on the move's day. A made person at home
     with no place is read at their row's place."""
-    from app.apps.rpg.rules import routines
-
     world = T.world_of(simulation)
     where = routines.whereabouts(simulation, routines.clock(simulation)).get(npc_id)
     place = (where.location_id if where else "") or _s(_d(_d(world.get("npcs")).get(npc_id)).get("location_id"))
@@ -228,7 +227,6 @@ def caravans(simulation: Mapping[str, Any], *, day: int, pending: Sequence[State
         return [WordCaravansRead(through=day)]  # the cut-in day: nothing on or before it is read
     if through >= day:
         return []
-    from app.apps.rpg.rules.economy.caravans import ARRIVED, LOST
 
     world = T.world_of(simulation)
     rows = _caravans(simulation)

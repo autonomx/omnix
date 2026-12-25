@@ -13,6 +13,8 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.interactions.gear_items import definition, value_of
+from app.apps.rpg.rules.routines import hero_location
 
 GROUP = "materials"  # the group of goods a creature's parts count as
 LOST_MOST = 20  # in a hundred of what goes in: more lost to rounding is asked about first (6.1)
@@ -35,8 +37,6 @@ class Used:
 
 def is_part(simulation: Mapping[str, Any], definition_id: str) -> bool:
     """Whether a definition is what a fallen creature leaves of the kind ``material``."""
-    from app.apps.rpg.rules.interactions.gear_items import definition
-
     row = definition(simulation, definition_id)
     return _s(row.get("origin")) == "drop" and _s(row.get("loot")) == "material"
 
@@ -45,7 +45,6 @@ def carried(simulation: Mapping[str, Any], but: Collection[str] = ()) -> list[tu
     """The parts in the pack that aren't of a definition in ``but``, each row with what one is worth, the cheapest
     first; one worth nothing is no good to anybody."""
     from app.apps.rpg.rules.crafts import materials as M
-    from app.apps.rpg.rules.interactions.gear_items import value_of
 
     found = []
     for row in M.pack(simulation):
@@ -89,8 +88,6 @@ def used(simulation: Mapping[str, Any], wanted: int, but: Collection[str] = ()) 
 
 def wanted_here(simulation: Mapping[str, Any]) -> set[str]:
     """What an upgrade offered in this settlement takes, by definition."""
-    from app.apps.rpg.rules.routines import hero_location
-
     world, place = _d(_sections.world_model_of(simulation)), hero_location(simulation)
     here, found = settlement_of(world, place) or place, set()
     providers = _d(world.get("providers"))

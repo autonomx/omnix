@@ -14,6 +14,7 @@ from typing import Any
 
 from app.config.env import env_int
 from app.runtime.clock import utc_now
+from app.apps.rpg.session.persistence.session_records import _context
 
 TURNS_PER_HOUR_ENV = "OMNIX_RPG_TURNS_PER_HOUR"
 DEFAULT_TURNS_PER_HOUR = 600
@@ -62,7 +63,7 @@ def require_turn_budget(*, now: datetime | None = None) -> None:
 
     if not uses_postgresql_runtime():
         return
-    from app.apps.rpg.session.persistence.session_records import _context, _database
+    from app.apps.rpg.session.persistence.session_records import _database
     from app.persistence.unit_of_work import unit_of_work
 
     database = _database()

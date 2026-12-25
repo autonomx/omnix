@@ -13,12 +13,27 @@ from dataclasses import replace
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state.changes import ExperienceGained, StateChange, TurnCounted
+from app.apps.rpg.foundation.state.changes import ExperienceGained, RideMoved, StateChange, TurnCounted
+from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.rules import survival
+from app.apps.rpg.rules.assignment import OPERATED_ROLES
+from app.apps.rpg.rules.crime.law import law_at
+from app.apps.rpg.rules.crime.quarantine import broke_out
+from app.apps.rpg.rules.economy.carrying import HIRED_UNTIL, is_hired, shortage
+from app.apps.rpg.rules.economy.trade import bought_items, buy, coins, copper, full_skins
+from app.apps.rpg.rules.economy_figures import is_stall
+from app.apps.rpg.rules.exploration import room_waits
+from app.apps.rpg.rules.intrigue.doors import turned_back_to
 from app.apps.rpg.rules.nature.course import Ahead, events_of
-from app.apps.rpg.rules.ways import CLOSED_BY, road_open
+from app.apps.rpg.rules.pressures import road_encounter
+from app.apps.rpg.rules.rides import WITH_PARTY, fuel_left, place_of, rides_with_party
+from app.apps.rpg.rules.ways import CLOSED_BY, indoors, road_open
+from app.apps.rpg.rules.wayside import due as wayside_due
 from app.apps.rpg.rules.wording import in_sentence
 from app.apps.rpg.session.turn.planning import PlannedAction
+from app.apps.rpg.session.turn.suggestions import card
 from app.apps.rpg.session.turn.travel_closed import crossed, crossing, crossing_cards, look
+from app.apps.rpg.session.turn.travel_search import Found, Memo, edge_time, routes_by_id, soonest
 from app.apps.rpg.session.turn.world_tick import clock_minute
 from app.apps.rpg.world.travel_graph import travel_graph_for_state
 from app.apps.rpg.foundation.state import access as _sections
@@ -43,8 +58,6 @@ def resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offer
 
     bring, said = bed.brought(document, planned.target_id)
     if bring:
-        from app.apps.rpg.foundation.state.reducer import reduce
-
         document = reduce(dict(document), bring)[0]
     went = _through_gates(planned, document, _resolve_travel(planned, document, offer_stock=offer_stock))
     if went.refused:
@@ -62,11 +75,8 @@ def _through_gates(planned: PlannedAction, document: Mapping[str, Any], went: Tr
     section 7, Q-533): asked about once, going in as going out, then made; leaving is an offence
     (``rules/crime/quarantine.py``), going in is none. The one journey a grave illness leaves is neither asked about
     nor an offence. A journey already asked about for the pack tells it with that, and one answer serves for both."""
-    from app.apps.rpg.rules.crime.law import law_at
-    from app.apps.rpg.rules.crime.quarantine import broke_out
     from app.apps.rpg.rules.politics.effective import quarantined
     from app.apps.rpg.session.turn import bed
-    from app.apps.rpg.session.turn.suggestions import card
 
     simulation = _d(_sections.simulation_state_of(document))
     shut = quarantined(simulation)
@@ -131,7 +141,6 @@ def _resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offe
     if target == current:
         return TravelResolution([counted], [f"You are already in {name}. " + _routes_line(graph, simulation, current)],
                                 refused=True)
-    from app.apps.rpg.session.turn.travel_search import Found, Memo, edge_time, routes_by_id, soonest
 
     # The floods and fires of the journey's own days, as the turn's tick will keep them (living-nature.md, 4.2), and
     # what the hero sees of the roads where they stand.
@@ -173,8 +182,6 @@ def _resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offe
         return _extend_first(simulation, counted, assignment, expiring, name, target, choice,
                              (clock_minute(document) + found.arrival) // 1440)
     if expiring:  # going without it: it stays here, and goes back to its seller when its day ends
-        from app.apps.rpg.foundation.state.changes import RideMoved
-        from app.apps.rpg.foundation.state.reducer import reduce
 
         sent = [RideMoved(item_id=row, place="parked", place_id=current) for row in expiring]
         document = reduce(dict(document), sent)[0]
@@ -199,9 +206,6 @@ def _resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offe
         left_lines = [f"You leave the hired {_listed(assignment, expiring)} at "
                       f"{_place_name(simulation, current)}.", *left_lines]
     if leaving:
-        from app.apps.rpg.foundation.state.reducer import reduce
-        from app.apps.rpg.rules.economy.carrying import shortage
-
         after = reduce(dict(document), [change for change in leaving if change not in sent])[0]
         short = shortage(_d(_sections.simulation_state_of(after)), clock_minute(document) // 1440)
         if short > 0:  # goods must fit what stays with the party (section 6)
@@ -242,8 +246,6 @@ def _resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offe
 def _got_through(document: Mapping[str, Any], went: TravelResolution, why: str) -> TravelResolution:
     """A closed road gone into: its check, and what a failure costs (4.4), once for each time the hero sets out on it.
     One who stops part of the way has paid it, and may go on to either end."""
-    from app.apps.rpg.foundation.state.reducer import reduce
-
     there = _d(_sections.simulation_state_of(reduce(dict(document), went.changes)[0]))
     changes, lines, rolls = crossed(there, why.removeprefix(CLOSED_BY), turn_key=str(_sections.turn_count_of(document) + 1),
                                     across=not (went.stopped or went.ill or went.halted))
@@ -255,10 +257,6 @@ def travel_choices(document: Mapping[str, Any], target: str, *, group: str = "go
     """The means to ``target`` as cards (travel-modes.md, sections 1 and 11), each with the formula's estimate "if
     nothing stops you": each ride the hero can operate (the fastest first: the default), then on foot. [] when the
     party has no ride to choose (the plain "Go to" card is the choice)."""
-    from app.apps.rpg.rules.assignment import OPERATED_ROLES
-    from app.apps.rpg.session.turn.suggestions import card
-    from app.apps.rpg.session.turn.travel_search import Memo, soonest
-
     simulation = _d(_sections.simulation_state_of(document))
     current = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     rows = _party_rides(simulation, current)
@@ -305,8 +303,6 @@ def travel_choices(document: Mapping[str, Any], target: str, *, group: str = "go
 def way_told(document: Mapping[str, Any], target: str) -> str:
     """Where a place elsewhere lies, for a hero who asks: how long the soonest way takes by the party's own means "if
     nothing stops you", and the first place on it. "" when ``target`` is no place of the world, or is where they are."""
-    from app.apps.rpg.session.turn.travel_search import soonest
-
     simulation = _d(_sections.simulation_state_of(document))
     places = open_places(_d(_sections.world_model_of(simulation)))
     current = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
@@ -327,7 +323,6 @@ def way_told(document: Mapping[str, Any], target: str) -> str:
 
 def _expiring(simulation: Mapping[str, Any], assignment: Any, arrival_minute: int) -> list[str]:
     """The hired rides going with the party whose hire ends before the projected arrival's day (section 9)."""
-    from app.apps.rpg.rules.economy.carrying import HIRED_UNTIL, is_hired
     from app.apps.rpg.rules.rides import ride_rows
 
     day = arrival_minute // 1440
@@ -339,10 +334,7 @@ def _expiring(simulation: Mapping[str, Any], assignment: Any, arrival_minute: in
 def _extend_first(simulation: Mapping[str, Any], counted: TurnCounted, assignment: Any, expiring: list[str],
                   goal: str, target: str, choice: Choice, arrival_day: int) -> TravelResolution:
     """Asked first (section 9): a hired ride would have to go back before the party arrives."""
-    from app.apps.rpg.rules.economy.carrying import HIRED_UNTIL
-    from app.apps.rpg.rules.economy.trade import coins
     from app.apps.rpg.rules.rides import definition_of, ride_id_of, ride_rows
-    from app.apps.rpg.session.turn.suggestions import card
 
     rows = {_s(row.get("item_id")): row for row in ride_rows(simulation)}
     first = expiring[0]
@@ -366,8 +358,7 @@ def _fuel_first(simulation: Mapping[str, Any], counted: TurnCounted, assignment:
                 target: str, planned: PlannedAction) -> TravelResolution | None:
     """Asked first (section 8): a powered ride whose tank will run dry before the journey's end, with what going on
     means and where to fill up here."""
-    from app.apps.rpg.rules.rides import fuel_left, ride_rows
-    from app.apps.rpg.session.turn.suggestions import card
+    from app.apps.rpg.rules.rides import ride_rows
 
     operated = sum(marching_minutes(minutes) for minutes in found.minutes)
     rows = {_s(row.get("item_id")): row for row in ride_rows(simulation)}
@@ -387,7 +378,6 @@ def _fuel_first(simulation: Mapping[str, Any], counted: TurnCounted, assignment:
 def _fill_card(simulation: Mapping[str, Any], name: str) -> list[Any]:
     """The card that fills a ride's tank where its fuel is sold here ([] where it is not)."""
     from app.apps.rpg.rules.economy.trade import offers_of, sellers_here
-    from app.apps.rpg.session.turn.suggestions import card
 
     return [card(f"Fill the {name}'s tank here", f"fill the {name}'s tank", "buy", _s(offer.get("offer_id")),
                  second_target_id=_s(provider.get("provider_id")))
@@ -404,10 +394,6 @@ def _fill_cards(simulation: Mapping[str, Any], assignment: Any) -> list[Any]:
 def _left_behind(simulation: Mapping[str, Any], assignment: Any, current: str) -> tuple[list[StateChange], list[str]]:
     """The rides left where the party sets out, by the player's choice (section 6): parked here, with a line; none
     from inside (they wait at the door already) or from a spot on a road."""
-    from app.apps.rpg.foundation.state.changes import RideMoved
-    from app.apps.rpg.rules.rides import WITH_PARTY, place_of, rides_with_party
-    from app.apps.rpg.rules.ways import indoors
-
     world = _d(_sections.world_model_of(simulation))
     with_party = {_s(row.get("item_id")) for row in rides_with_party(simulation) if place_of(row)[0] == WITH_PARTY}
     rows = [row for row in assignment.left if row in with_party]
@@ -421,8 +407,6 @@ def _left_behind(simulation: Mapping[str, Any], assignment: Any, current: str) -
 def _leave_first(simulation: Mapping[str, Any], counted: TurnCounted, assignment: Any, goal: str, target: str,
                  choice: Choice) -> TravelResolution:
     """Asked first (section 6): a wagon or vehicle no one is left to operate would be left here."""
-    from app.apps.rpg.session.turn.suggestions import card
-
     left = _listed(assignment, list(assignment.left))
     verb = "drive" if any(assignment.role(row) in ("wagon", "vehicle") for row in assignment.left) else "lead"
     leave = card(f"Leave the {left} here and go to {goal}", f"go to {goal}, leaving the {left}", "move", target)
@@ -441,8 +425,6 @@ def _leave_first(simulation: Mapping[str, Any], counted: TurnCounted, assignment
 def _walk_first(simulation: Mapping[str, Any], counted: TurnCounted, assignment: Any, goal: str, target: str,
                 arrival: int) -> TravelResolution:
     """Asked first (section 6): the way is no road for the party's rides; on foot it goes."""
-    from app.apps.rpg.session.turn.suggestions import card
-
     current = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     place = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(current)).get("name")) or current
     stay = [row for row in assignment.used if assignment.role(row) in ("wagon", "vehicle")]
@@ -458,8 +440,6 @@ def _walk_first(simulation: Mapping[str, Any], counted: TurnCounted, assignment:
 
 def _short_need(document: Mapping[str, Any]) -> str:
     """The need going without has gone furthest on (thirst at a tie)."""
-    from app.apps.rpg.rules import survival
-
     stages = survival.stages(_d(_sections.simulation_state_of(document)))
     return max(stages, key=lambda need: (stages[need], need == "thirst"))
 
@@ -468,10 +448,6 @@ def _asked_first(document: Mapping[str, Any], went: TravelResolution, goal: str,
                  offer_stock: bool = True, planned: PlannedAction | None = None) -> TravelResolution:
     """Asking first (needs.md): a journey the pack will not see through (a need critical by its end, or death on the
     way), with going without's effects on, is refused once with what would happen and the cards that answer."""
-    from app.apps.rpg.foundation.state.reducer import reduce
-    from app.apps.rpg.rules import survival
-    from app.apps.rpg.session.turn.suggestions import card
-
     simulation = _d(_sections.simulation_state_of(document))
     if went.refused or survival.going_without(simulation) <= 0:
         return went
@@ -510,7 +486,6 @@ def _asked_first(document: Mapping[str, Any], went: TravelResolution, goal: str,
             bought = ", ".join(f"{count} {name}{'s' if count > 1 else ''}"
                                for name, count in (("ration", stock["ration"]), ("waterskin", stock["waterskin"]))
                                if count)
-            from app.apps.rpg.rules.economy.trade import coins
 
             buy = card(f"Buy what the road needs: {bought}, {coins(stock['copper'], simulation)}",
                        f"buy what the road to {goal} needs", "buy")
@@ -524,7 +499,6 @@ STOCK_MOST = 10  # the most rations, and waterskins, stocked up for one journey 
 
 def _staples_here(simulation: Mapping[str, Any]) -> dict[str, tuple[dict[str, Any], dict[str, Any]]]:
     """The provisions stall's ration and waterskin offers where the hero stands, by staple."""
-    from app.apps.rpg.rules.economy_figures import is_stall
     from app.apps.rpg.rules.economy.trade import offers_of, sellers_here
 
     found: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}
@@ -540,8 +514,7 @@ def shortfall(document: Mapping[str, Any], target: str, planned: PlannedAction |
     """What the road to ``target`` lacks (needs.md, stocking up): the fewest waterskins, then rations, from the stall
     here that keep it from being asked first, at most ``STOCK_MOST`` of each, and their price in copper; {} when the
     stall is not here."""
-    from app.apps.rpg.foundation.state.reducer import reduce
-    from app.apps.rpg.rules.economy.trade import bought_items, copper, full_skins, price_of
+    from app.apps.rpg.rules.economy.trade import price_of
 
     simulation = _d(_sections.simulation_state_of(document))
     staples = _staples_here(simulation)
@@ -585,9 +558,6 @@ def _affordable(document: Mapping[str, Any], stock: Mapping[str, int]) -> bool:
 def stock_up(document: Mapping[str, Any], target: str) -> tuple[list[StateChange], list[str], bool]:
     """Buying what the road to ``target`` needs from the stall here, as far as the purse goes, in one turn (needs.md):
     the purchases' changes and lines, and whether nothing could be bought."""
-    from app.apps.rpg.foundation.state.reducer import reduce
-    from app.apps.rpg.rules.economy.trade import buy
-
     simulation = _d(_sections.simulation_state_of(document))
     staples = _staples_here(simulation)
     stock = shortfall(document, target)
@@ -634,20 +604,11 @@ def _journey(document: Mapping[str, Any], graph: Any, counted: TurnCounted, curr
     where they are short: ``A_SHORT_WAY``), or at ``stop_at``. ``ahead``: the floods and fires of its days; at each
     place the hero sees what they did to its roads, and goes round or stops there (living-nature.md, 4.3). None: the
     journey as the hero foresees it."""
-    from app.apps.rpg.foundation.state.changes import RideMoved
-    from app.apps.rpg.foundation.state.reducer import reduce
-    from app.apps.rpg.rules.exploration import room_waits
-    from app.apps.rpg.rules.intrigue.doors import turned_back_to
-    from app.apps.rpg.rules.pressures import road_encounter
-    from app.apps.rpg.rules.wayside import due as wayside_due
-    from app.apps.rpg.session.turn.travel_search import Memo
-
     goal = _s(_d(_d(_d(_sections.world_model_of(_d(_sections.simulation_state_of(document)))).get("locations"))
                  .get(target)).get("name")) or target
     changes: list[StateChange] = [counted]
     quest_lines: list[str] = []
     seen: list[str] = []  # who is where the journey ends
-    from app.apps.rpg.rules import survival
 
     minutes, here, travelled, passed = 0, current, dict(document), ""
     ride_lines: list[str] = []  # each said once: who rides what, rides waiting at a door

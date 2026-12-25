@@ -2,14 +2,22 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Mapping
+from dataclasses import replace
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneView
+from app.apps.rpg.narration.presentation.visible_response import NOTHING_COMES_OF_IT
+from app.apps.rpg.rules.combat.yielded import spared_in_words, yielded
+from app.apps.rpg.rules.intent.reading import IntentCandidate, NO_SLOTS, SceneView
 from app.apps.rpg.rules import held_abilities
+from app.apps.rpg.rules.quest.matters import out_of_reach
+from app.apps.rpg.rules.undertakings.giving import meant as choice_meant
 from app.apps.rpg.rules.wording import in_sentence
+from app.apps.rpg.session.turn.intent import choice_names
 from app.apps.rpg.session.turn.planning import PlannedAction, lets_go, plan_action
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.party_book import ORDERS
+from app.apps.rpg.session.turn.scene import scene_of
+from app.apps.rpg.session.turn.unplayed import not_read
 
 if TYPE_CHECKING:
     from app.apps.rpg.session.turn.intent_line import ModelReading
@@ -30,17 +38,14 @@ def plan_player_text(session: Mapping[str, Any], text: str, *,
 
     ``addressee``, a person here the player picked to say the line to, is the one being talked with for this line:
     the reading is told so, and talk that names no one else is said to them."""
-    from dataclasses import replace
-
     from app.apps.rpg.session.turn.intent import read_with_model
-    from app.apps.rpg.session.turn.scene import hero_abilities, scene_of
+    from app.apps.rpg.session.turn.scene import hero_abilities
 
     simulation = _d(_sections.simulation_state_of(session))
     holding = held_abilities.sustained(simulation)
     dropped = lets_go(text, _s(holding.get("ability_id")), _s(holding.get("name")), [row[1] for row in hero_abilities(session)])
     if dropped is not None:
         return dropped, IntentCandidate(family="status", confidence=1.0, reason="let_go")
-    from app.apps.rpg.rules.combat.yielded import spared_in_words
 
     spared = spared_in_words(simulation, text)
     if spared is not None:
@@ -63,15 +68,9 @@ def plan_player_text(session: Mapping[str, Any], text: str, *,
 def _plan_read(session: Mapping[str, Any], text: str, model: ModelReading, scene: SceneView, *,
                fighting: bool) -> tuple[PlannedAction, IntentCandidate]:
     """What the reading decided on does, or what is asked or said in its place."""
-    from dataclasses import replace
-
-    from app.apps.rpg.rules.combat.yielded import yielded
-    from app.apps.rpg.session.turn.intent import choice_names
-
     simulation = _d(_sections.simulation_state_of(session))
     unread = IntentCandidate(family="clarify", reason="no_reading")
     if model.unavailable:  # the storyteller is down: the cards the game offers still run (RQ-8.8)
-        from app.apps.rpg.narration.presentation.visible_response import NOTHING_COMES_OF_IT
 
         return PlannedAction(mechanic="clarify", ticks=0, reason="storyteller_unavailable",
                              question=NOTHING_COMES_OF_IT), unread
@@ -82,7 +81,6 @@ def _plan_read(session: Mapping[str, Any], text: str, model: ModelReading, scene
         reason = f"unclear:{model.question_about}" if model.question_about else "unclear"
         return PlannedAction(mechanic="clarify", ticks=0, reason=reason, question=model.question), unread
     if model.between:  # an ending the hero can't take yet is never offered as what they meant (deep-quests.md, 6)
-        from app.apps.rpg.rules.quest.matters import out_of_reach
 
         meant = tuple(row for row in model.between if row.family != "settle"
                       or not out_of_reach(simulation, row.target_id or ""))
@@ -104,7 +102,6 @@ def _plan_read(session: Mapping[str, Any], text: str, model: ModelReading, scene
             # "Go, before I change my mind", to one who yielded: let go, not dismissed from a party they were never in
             return PlannedAction(mechanic="spare", target_id=model.reading.target_id or "", ticks=1, reason="words"), model.reading
         if model.reading.family == "undertaking" and model.reading.target_id:  # words of a loan are never a gift
-            from app.apps.rpg.rules.undertakings.giving import meant as choice_meant
 
             model = replace(model, reading=replace_reading(model.reading, target_id=choice_meant(model.reading.target_id, text)))
         planned = plan_action(model.reading, fighting=fighting)
@@ -112,7 +109,6 @@ def _plan_read(session: Mapping[str, Any], text: str, model: ModelReading, scene
             return planned, model.reading
     if fighting:  # a fight goes on: strike, break away, or use something
         return PlannedAction(mechanic="fight", ticks=0, reason="busy"), model.reading or unread
-    from app.apps.rpg.session.turn.unplayed import not_read
 
     return not_read(text, broken=model.broken, missing=model.reading.family if model.reading is not None else
                     model.missing), model.reading or unread
@@ -120,8 +116,6 @@ def _plan_read(session: Mapping[str, Any], text: str, model: ModelReading, scene
 
 def card_action(reading: IntentCandidate) -> dict[str, Any]:
     """A reading as the card that plays it (EV-9): the question's answers are cards."""
-    from app.apps.rpg.rules.intent.reading import NO_SLOTS
-
     return {"family": reading.family, **({"target_id": reading.target_id} if reading.target_id else {}),
             **({"second_target_id": reading.second_target_id} if reading.second_target_id else {}),
             **({"check": reading.reason.removeprefix("check:")} if reading.reason.startswith("check:") else {}),
@@ -130,8 +124,6 @@ def card_action(reading: IntentCandidate) -> dict[str, Any]:
 
 
 def replace_reading(reading: IntentCandidate, **changes: Any) -> IntentCandidate:
-    from dataclasses import replace
-
     return replace(reading, **changes)
 
 
