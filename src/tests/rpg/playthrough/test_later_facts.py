@@ -198,6 +198,23 @@ def test_nothing_done_in_the_world_brings_what_the_load_folded_in_to_its_end(lau
     assert _regard(play) == -30
 
 
+def test_what_the_load_folds_in_and_the_heros_deed_undoes_still_leads_to_both(launch) -> None:
+    """No midnight, so one pass at the end: the fact is dear as the turn loads and usual again by the gift."""
+    play = launch("aurelia")
+    _world(play, effects=[*EFFECTS, _standing("bread", "usual", 10), {"when": {"bread": "usual"}, "quest": {"closes": CLOSED}}],
+           levers=[*LEVERS, {"action": "fact:bread=usual", "amount": 3.0, "effect": "lower"}],
+           beats=[_beat("baker", {"fact": "bread", "value": "dear"})],
+           given=[{"fact": "bread", "value": "usual", "told": "Bread costs what it did."}])
+    _bring(play)
+    answer = play.turn(GIVE)
+    assert _set(answer) == ["bread", "bread"]
+    assert _standings(answer) == [(CROWN, -30), (CROWN, 10)] and _pulls(answer) == [5.0, -3.0]
+    assert _fact(play)["value"] == "usual" and _regard(play) == -20
+    assert [row["status"] for row in play.simulation()["quest_state"]["quests"] if row["quest_id"] == CLOSED] == ["failed"]
+    play.turn("look around")
+    assert _regard(play) == -20
+
+
 # -- 10, 11, 12: turns that run over midnights ----------------------------------------------------------------------
 
 

@@ -331,6 +331,94 @@ def test_two_beats_that_change_one_fact_on_one_day_both_count() -> None:
     assert _fact(document, "mood")["value"] == "calm"
 
 
+def _in_one_pass(document: dict, *values: str, known: bool = False, fact: str = "mood", told: str = ""
+                 ) -> tuple[dict, list, list[str]]:
+    """The values written one after another with a single pass at the end, as in a turn's deeds."""
+    facts = later.FactPass(document["simulation_state"])
+    for value in values:
+        made, _ = later.write(document["simulation_state"], fact, value, source=QUEST, known=known, told=told)
+        document = _fold(document, made)
+        facts.note(made)
+    led, lines = facts_lead_on(facts, document["simulation_state"])
+    document = _fold(document, led)
+    facts.note(led)
+    assert facts_lead_on(facts, document["simulation_state"]) == ([], [])  # once
+    return document, led, lines
+
+
+def _standings(made: list) -> list[int]:
+    return [change.delta for change in made if isinstance(change, c.StandingChanged)]
+
+
+def test_a_fact_that_changes_and_changes_back_between_two_passes_leads_to_both() -> None:
+    effects = [{"when": {"mood": "angry"}, "standing": {"group": CROWN, "delta": -30}, "told": "They glare."},
+               {"when": {"mood": "calm"}, "standing": {"group": CROWN, "delta": 10}, "told": "They nod."}]
+    calm = _set(_document([], effects), "calm", fact="mood")
+    document, made, lines = _in_one_pass(calm, "angry", "calm")
+    assert _standings(made) == [-30, 10] and lines == []  # the hero knows of neither
+    assert document["simulation_state"]["group_standing"] == {CROWN: -20}
+    _, made, lines = _in_one_pass(calm, "angry", "calm", known=True)
+    assert _standings(made) == [-30, 10]
+    assert [line for line in lines if line.startswith("They")] == ["They glare.", "They nod."]
+    assert _standings(_in_one_pass(calm, "angry", "calm", "angry")[1]) == [-30, 10, -30]
+    assert _standings(_in_one_pass(calm, "angry", "angry")[1]) == [-30]  # written again, changed once
+
+
+def test_a_quest_opened_by_the_first_value_is_closed_by_the_second() -> None:
+    effects = [{"when": {"mood": "angry"}, "quest": {"opens": "quest:amends"}},
+               {"when": {"mood": "calm"}, "quest": {"closes": "quest:amends"}}]
+    document = _document([], effects)
+    document["simulation_state"]["world_model"]["quests"]["quest:amends"] = {
+        "id": "quest:amends", "title": "Amends", "status": "available",
+        "steps": [{"id": "ask", "summary": "Ask", "any_of": [{"all_of": [{"talk": LIORA}]}]}]}
+    document = _set(document, "calm", fact="mood")
+    alone = _in_one_pass(_in_one_pass(document, "angry")[0], "calm")[0]
+    together, made, _ = _in_one_pass(document, "angry", "calm")
+    assert [type(change) for change in made] == [c.QuestOffered, c.QuestStatusChanged]
+    status = [consequences._logged(end["simulation_state"])["quest:amends"]["status"] for end in (together, alone)]
+    assert status == ["failed", "failed"]
+
+
+def test_a_lever_is_pulled_by_each_change_of_its_fact() -> None:
+    calm = _set(_document([]), "calm", fact="mood")
+    calm["simulation_state"]["causal_world_runtime"] = {"pressure_plan": {"pressures": [
+        {"pressure_id": name, "name": name, "region_id": "",
+         "levers": [{"action": action, "effect": "raise", "amount": 10}]}
+        for name, action in (("p:any", "fact:mood"), ("p:angry", "fact:mood=angry"))]}}
+    pulled: list[dict] = []
+
+    def pull(runtime, pulls, cause):
+        pulled.append(dict(pulls))
+        return runtime, None
+
+    facts, document = later.FactPass(calm["simulation_state"]), calm
+    for value in ("angry", "calm"):
+        made, _ = later.write(document["simulation_state"], "mood", value, source=QUEST, known=False)
+        document = _fold(document, made)
+        facts.note(made)
+    facts.run(document["simulation_state"], pull=pull, fold=lambda world, changes: world)
+    assert [set(pulls) for pulls in pulled] == [{"p:any", "p:angry"}, {"p:any"}]
+
+
+def test_facts_that_each_change_once_are_one_moment_whatever_their_order() -> None:
+    before = {"mood": {"value": "calm"}, "bread": {"value": "usual"}}
+    now = {"mood": {"value": "angry"}, "bread": {"value": "dear"}}
+    wrote = [c.FactSet(fact_id="mood", value="angry"), c.FactSet(fact_id="bread", value="dear")]
+    for since in (wrote, wrote[::-1]):
+        moments = later._moments(before, since, now, {}, {"mood": True})
+        assert [(moment.facts, moment.changes) for moment in moments] == [(now, since)]
+
+
+def test_what_a_word_of_the_same_turn_told_was_known_before_the_fact_changed_again() -> None:
+    calm, angry = ({"mood": {"value": value}} for value in ("calm", "angry"))
+    since = [c.FactSet(fact_id="mood", value="angry", known=False), c.WordMade(word={"id": "word:angry"}),
+             c.FactLearned(fact_id="mood", word_id="word:angry"), c.FactSet(fact_id="mood", value="calm", known=False)]
+    first, last = later._moments(calm, since, calm, {}, {"mood": False})
+    assert first.facts == angry and first.known(["mood"]) and not last.known(["mood"])
+    old = [since[0], c.FactLearned(fact_id="mood", word_id="word:older"), since[3]]
+    assert not later._moments(calm, old, calm, {}, {"mood": False})[0].known(["mood"])
+
+
 def test_an_effect_with_one_condition_from_a_landing_and_one_from_a_beat_fires_once() -> None:
     effects = [{"when": {"bread": "dear", "mood": "angry"}, "standing": {"group": CROWN, "delta": -30}}]
     routines = [_goal(RHEA, [_beat("stirs", sets=[{"fact": "mood", "value": "angry"}])])]

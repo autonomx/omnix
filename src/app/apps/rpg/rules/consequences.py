@@ -32,7 +32,7 @@ section, or ``members`` on the group) answer for it in conversation.
 """
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -270,11 +270,12 @@ def _used_waivers(simulation: Mapping[str, Any], applied: Sequence[StateChange])
 
 
 def effects_come(simulation: Mapping[str, Any], before: Mapping[str, Mapping[str, Any]],
-                 *, groups: Mapping[str, Any] | None = None) -> tuple[list[StateChange], list[str]]:
-    """The one-time effects of the conditions that came to hold since ``before`` (the facts as the pass before left
-    them, ``rules/later.py`` ``FactPass``), and how to say it: an effect's line and a change of band only to a hero
-    who knows the facts behind it as they are; a quest opened or closed always, since the log shows it."""
-    after = world_facts(simulation)
+                 *, after: Mapping[str, Mapping[str, Any]], known: Callable[[Iterable[str]], bool],
+                 groups: Mapping[str, Any] | None = None) -> tuple[list[StateChange], list[str]]:
+    """The one-time effects of the conditions that came to hold between ``before`` and ``after`` (the facts as one
+    moment of a pass found and left them, ``rules/later.py`` ``FactPass``), and how to say it: an effect's line and a
+    change of band only to a hero who knew the facts behind it as they were (``known``); a quest opened or closed
+    always, since the log shows it."""
     changes: list[StateChange] = []
     lines: list[str] = []
     standing = {str(group): int(value) for group, value in _d(_sections.group_standing_of(simulation)).items()}
@@ -285,7 +286,7 @@ def effects_come(simulation: Mapping[str, Any], before: Mapping[str, Mapping[str
         when = _d(row.get("when"))
         if not when or holds(when, before) or not holds(when, after):
             continue  # one-time effects fire when their condition comes to hold
-        known = later.known_all(simulation, when)
+        heard = known(when)
         if isinstance(row.get("standing"), Mapping):
             effect = _d(row["standing"])
             group, delta = _s(effect.get("group")), int(effect.get("delta") or 0)
@@ -293,7 +294,7 @@ def effects_come(simulation: Mapping[str, Any], before: Mapping[str, Mapping[str
                 was = standing.get(group, 0)
                 standing[group] = max(-100, min(100, was + delta))
                 changes.append(StandingChanged(group_id=group, delta=delta, source=",".join(sorted(when))))
-                if known and standing_band(standing[group]) != standing_band(was):
+                if heard and standing_band(standing[group]) != standing_band(was):
                     lines.append(f"{names.get(group, group)} now regards you as {standing_band(standing[group])}.")
         if isinstance(row.get("quest"), Mapping):
             effect = _d(row["quest"])
@@ -322,7 +323,7 @@ def effects_come(simulation: Mapping[str, Any], before: Mapping[str, Mapping[str
             effect = _d(row["waive"])
             changes += later.write(simulation, _waiver_since(_s(effect.get("provider")), _s(effect.get("offer"))),
                                    clock(simulation), source="waiver")[0]
-        if known and _s(row.get("told")):
+        if heard and _s(row.get("told")):
             lines.append(_s(row.get("told")))
     return changes, lines
 

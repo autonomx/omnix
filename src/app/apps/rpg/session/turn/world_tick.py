@@ -137,10 +137,15 @@ class _Working:
 
 
 def facts_lead_on(facts: FactPass, simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
-    """A pass over the turn's facts, with the causal runtime to pull the pressures they move."""
+    """A pass over the turn's facts, with the causal runtime to pull the pressures they move, and the reducer to show
+    it the world between two changes of one fact (a copy: the caller folds what the pass returns)."""
     from app.apps.rpg.world.causal_runtime import pull_levers
 
-    return facts.run(simulation, pull=lambda runtime, pulls, cause: pull_levers(runtime, pulls, cause=cause))
+    def fold(world: Mapping[str, Any], changes: list[StateChange]) -> dict[str, Any]:
+        return _d(_sections.simulation_state_of(reduce({"simulation_state": dict(world)}, changes)[0]))
+
+    return facts.run(simulation, fold=fold,
+                     pull=lambda runtime, pulls, cause: pull_levers(runtime, pulls, cause=cause))
 
 
 def _turn_over(work: _Working, day: int, *, hero_at: str | None = None) -> None:

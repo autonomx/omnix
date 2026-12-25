@@ -120,6 +120,15 @@ def test_in_the_market_what_a_good_costs_bears_the_claim_out_and_nowhere_else() 
     "Rhea left the table.",
     "Captain Rhea Sunward would have left town.",
     "Rhea is back in her chair.",
+    "Rhea is gone quiet.",
+    "Rhea is gone from the table.",
+    "Rhea is gone before you can answer.",
+    "Rhea is no longer in her chair.",
+    "Rhea is no longer smiling.",
+    "By morning Rhea might be gone.",
+    "The look of trust in Rhea is gone.",
+    "Rhea's smile is gone.",
+    "They say Captain Rhea Sunward is no longer in town.",
     "At dawn Tobb Sunward has left town.",  # another of her family
     "Captain Rhea Sunward left the village green and went inside.",
     "Captain Rhea Sunward left the town hall an hour ago.",
@@ -151,13 +160,19 @@ def test_a_doubtful_sentence_passes(text: str) -> None:
     ("Bread in Valecourt costs twice what it did.", "Valecourt: prices up"),
     ("Captain Rhea Sunward has fled Valecourt.", "Captain Rhea Sunward: gone away"),
     ("Captain Rhea Sunward has returned to Valecourt.", "Captain Rhea Sunward: come back"),
+    ("Captain Rhea Sunward is no longer in town.", "Captain Rhea Sunward: gone away"),
+    ("Captain Rhea Sunward is no longer in Valecourt.", "Captain Rhea Sunward: gone away"),
+    ("Captain Rhea Sunward no longer lives in the city.", "Captain Rhea Sunward: gone away"),
+    ("Captain Rhea Sunward has gone from Valecourt.", "Captain Rhea Sunward: gone away"),
+    ("Captain Rhea Sunward is gone.", "Captain Rhea Sunward: gone away"),
+    ("The gate stands open, and Captain Rhea Sunward is gone now.", "Captain Rhea Sunward: gone away"),
 ])
 def test_a_plain_claim_that_nothing_bears_out_is_found(text: str, claim: str) -> None:
     document = _document(CITY)
     document["simulation_state"]["world_model"]["routines"] = []
     known = fact_claims.facts(document["simulation_state"])
     for row in known.values():
-        row["may"] = []
+        row["may"], row["near"] = [], False
     assert claim in fact_claims.claimed(text, known)
 
 
@@ -168,6 +183,22 @@ def test_a_seller_and_a_person_are_borne_out_by_what_the_hero_knows() -> None:
     assert _claims(_write(document, "captain", "gone", known=False), gone) == ["Captain Rhea Sunward: gone away"]
     assert _claims(_write(document, "captain", "gone", known=True), gone) == []
     assert _claims(_write(document, "stall", "shut", known=True), shut) == []
+
+
+@pytest.mark.parametrize("text", ["Captain Rhea Sunward is no longer in town.", "Captain Rhea Sunward is gone."])
+def test_gone_and_no_longer_in_town_are_refused_alike_whether_or_not_they_are_so(text: str) -> None:
+    document = _document(GROVE)
+    refused = ["Captain Rhea Sunward: gone away"]
+    assert _claims(document, text) == refused == _claims(_write(document, "captain", "gone", known=False), text)
+    assert _claims(_write(document, "captain", "gone", known=True), text) == []
+    assert _claims(document, text, "Captain Rhea Sunward has left town.") == []
+
+
+def test_is_gone_may_mean_the_room_where_the_person_would_be() -> None:
+    document = _document(GROVE)
+    usual = sorted(fact_claims._usual_places(document["simulation_state"], RHEA))[0]
+    here = reduce(document, [c.LocationChanged(location_id=usual, location_name="Here")])[0]
+    assert _claims(here, "Captain Rhea Sunward is gone.") == []
 
 
 def test_a_world_without_effects_costs_the_check_nothing() -> None:
