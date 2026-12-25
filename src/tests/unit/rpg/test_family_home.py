@@ -322,7 +322,7 @@ def test_a_births_ties_are_only_its_parents_and_two_born_one_day_are_two_people(
 def test_a_spouse_talked_round_about_a_war_isnt_asked_again_while_it_lasts(monkeypatch) -> None:
     """Review 2026-12-17 (version 54): talking round a war's request held only until the next midnight."""
     from app.apps.rpg.rules.family import matches
-    from app.apps.rpg.session.upgrades.talked_round import upgrade_talked_round
+    from app.apps.rpg.session.upgrades.empty_parts import EMPTY_PARTS
 
     monkeypatch.setattr(matches, "war_since", lambda simulation, tie: 5)  # the houses at war since day 5
     sim = _simulation(family={"ties": {WED["id"]: WED}})
@@ -336,8 +336,8 @@ def test_a_spouse_talked_round_about_a_war_isnt_asked_again_while_it_lasts(monke
     anew, _ = home.strain_day(calmed, DAY + 4)
     assert [change.why for change in anew if isinstance(change, c.MarriageAsked)] == ["war"]
     document = _doc({"family": {"ties": {}}})
-    assert upgrade_talked_round(document)["simulation_state"]["family"]["talked_round"] == {}
-    assert upgrade_talked_round(copy.deepcopy(document)) == document
+    assert EMPTY_PARTS[54](document)["simulation_state"]["family"]["talked_round"] == {}
+    assert EMPTY_PARTS[54](copy.deepcopy(document)) == document
 
 
 def test_a_hero_with_no_partner_makes_their_own_house_their_home(monkeypatch) -> None:

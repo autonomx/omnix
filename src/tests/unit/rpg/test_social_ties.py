@@ -129,9 +129,9 @@ def test_a_tie_is_refused_for_anyone_not_of_the_world() -> None:
 
 
 def test_version_65_gives_an_old_campaign_an_empty_social_part() -> None:
-    from app.apps.rpg.session.upgrades.social import upgrade_social
+    from app.apps.rpg.session.upgrades.empty_parts import EMPTY_PARTS
 
     document = _document()
     document["simulation_state"].pop("social", None)
-    assert upgrade_social(document)["simulation_state"]["social"] == {}
-    assert upgrade_social(document)["simulation_state"]["social"] == {}  # idempotent
+    assert EMPTY_PARTS[65](document)["simulation_state"]["social"] == {}
+    assert EMPTY_PARTS[65](document)["simulation_state"]["social"] == {}  # idempotent

@@ -20,7 +20,7 @@ from app.apps.rpg.foundation.state import word_book as words
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 from app.apps.rpg.session.turn.turn_world import facts_lead_on
 from app.apps.rpg.session.turn.world_tick import world_tick
-from app.apps.rpg.session.upgrades.later_facts import upgrade_later_facts
+from app.apps.rpg.session.upgrades.empty_parts import EMPTY_PARTS
 
 FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "aurelia.json.gz"
 GROVE, VILLAGE, VALECOURT = ("location:aurelia:arrival-grove", "location:aurelia:starfall-village",
@@ -552,9 +552,9 @@ def test_a_campaign_from_before_gets_the_empty_part_once_and_keeps_its_facts() -
     del simulation["later_facts"]
     old = {"value": "dear", "source": "quest:other", "day": 1, "known": True, "told": "Bread is dear."}
     simulation["world_facts"]["bread"] = dict(old)
-    upgrade_later_facts(document)
+    EMPTY_PARTS[69](document)
     assert simulation["later_facts"] == {} and simulation["world_facts"]["bread"] == old
     assert _journal(document) == ["Bread is dear."]
     simulation["later_facts"] = {"order": 4}
-    assert upgrade_later_facts(document)["simulation_state"]["later_facts"] == {"order": 4}
+    assert EMPTY_PARTS[69](document)["simulation_state"]["later_facts"] == {"order": 4}
     assert _fact(_landed(document, "usual", "back"))["value"] == "usual"  # any deed of now is newer than one with no number

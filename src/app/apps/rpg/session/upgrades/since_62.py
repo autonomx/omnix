@@ -2,12 +2,14 @@
 has the older ones and runs them all in order).
 
 Each names what its version added. The work is in that subject's own module beside this one, read only when a campaign
-needs it.
+needs it; the versions that only made room for something new are rows of one table (``empty_parts.py``).
 """
 from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any
+
+from app.apps.rpg.session.upgrades.empty_parts import EMPTY_PARTS
 
 
 def _to_v62_undertakings(document: dict[str, Any]) -> dict[str, Any]:
@@ -34,44 +36,12 @@ def _to_v64_known(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_known(document)
 
 
-def _to_v65_social(document: dict[str, Any]) -> dict[str, Any]:
-    """Version 65 (docs/rpg/design/social-life.md, section 11): the world's people with each other, empty
-    (``session/upgrades/social.py``)."""
-    from app.apps.rpg.session.upgrades.social import upgrade_social
-
-    return upgrade_social(document)
-
-
-def _to_v66_aspirations(document: dict[str, Any]) -> dict[str, Any]:
-    """Version 66 (docs/rpg/design/npc-lives.md, section 10): what the world's people want from life, empty
-    (``session/upgrades/aspirations.py``)."""
-    from app.apps.rpg.session.upgrades.aspirations import upgrade_aspirations
-
-    return upgrade_aspirations(document)
-
-
-def _to_v67_homes(document: dict[str, Any]) -> dict[str, Any]:
-    """Version 67 (docs/rpg/design/lives-that-change.md, section 3): where people live now and the goods they hold,
-    empty (``session/upgrades/homes.py``)."""
-    from app.apps.rpg.session.upgrades.homes import upgrade_homes
-
-    return upgrade_homes(document)
-
-
 def _to_v68_conduct(document: dict[str, Any]) -> dict[str, Any]:
     """Version 68 (docs/rpg/design/conduct-and-character.md, section 8): the hero's conduct, in the middle and
     counting from today (``session/upgrades/conduct.py``)."""
     from app.apps.rpg.session.upgrades.conduct import upgrade_conduct
 
     return upgrade_conduct(document)
-
-
-def _to_v69_later_facts(document: dict[str, Any]) -> dict[str, Any]:
-    """Version 69 (docs/rpg/design/delayed-consequences.md, section 7): the facts that wait for their day, empty
-    (``session/upgrades/later_facts.py``)."""
-    from app.apps.rpg.session.upgrades.later_facts import upgrade_later_facts
-
-    return upgrade_later_facts(document)
 
 
 def _to_v70_health(document: dict[str, Any]) -> dict[str, Any]:
@@ -99,14 +69,6 @@ def _to_v72_intrigue(document: dict[str, Any]) -> dict[str, Any]:
 def _to_v73_life_stories(document: dict[str, Any]) -> dict[str, Any]:
     """Version 73 (docs/rpg/design/life-stories.md, section 10): the version alone keeps an older Omnix from dropping them."""
     return document
-
-
-def _to_v74_place_works(document: dict[str, Any]) -> dict[str, Any]:
-    """Version 74 (docs/rpg/design/building-and-places.md, section 14): the world's buildings, all of them sound
-    (``session/upgrades/place_works.py``)."""
-    from app.apps.rpg.session.upgrades.place_works import upgrade_place_works
-
-    return upgrade_place_works(document)
 
 
 def _to_v75_trades(document: dict[str, Any]) -> dict[str, Any]:
@@ -138,17 +100,6 @@ def _to_v78_a_storys_concern(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_life_stories(document)
 
 
-def _to_v79_leisure(document: dict[str, Any]) -> dict[str, Any]:
-    """Version 79 (docs/rpg/design/leisure.md, section 6): games, wagers and contests. An old campaign has played none:
-    it gets the empty section, and has dice by default."""
-    from app.apps.rpg.foundation.state import access
-
-    simulation = access.simulation_state_of(document)
-    if isinstance(simulation, dict) and access.leisure_of(simulation) is None:
-        simulation["leisure"] = {}
-    return document
-
-
 def _to_v80_nature(document: dict[str, Any]) -> dict[str, Any]:
     """Version 80 (docs/rpg/design/living-nature.md, sections 6 and 10): creatures on the move, floods and wildfires, and
     the hero's animal (``session/upgrades/nature.py``)."""
@@ -176,21 +127,21 @@ SINCE_62: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
     (62, _to_v62_undertakings),
     (63, _to_v63_others),
     (64, _to_v64_known),
-    (65, _to_v65_social),
-    (66, _to_v66_aspirations),
-    (67, _to_v67_homes),
+    (65, EMPTY_PARTS[65]),
+    (66, EMPTY_PARTS[66]),
+    (67, EMPTY_PARTS[67]),
     (68, _to_v68_conduct),
-    (69, _to_v69_later_facts),
+    (69, EMPTY_PARTS[69]),
     (70, _to_v70_health),
     (71, _to_v71_deep_quests),
     (72, _to_v72_intrigue),
     (73, _to_v73_life_stories),
-    (74, _to_v74_place_works),
+    (74, EMPTY_PARTS[74]),
     (75, _to_v75_trades),
     (76, _to_v76_perks),
     (77, _to_v77_fight_squares),
     (78, _to_v78_a_storys_concern),
-    (79, _to_v79_leisure),
+    (79, EMPTY_PARTS[79]),
     (80, _to_v80_nature),
     (81, _to_v81_ease),
     (82, _to_v82_finds),

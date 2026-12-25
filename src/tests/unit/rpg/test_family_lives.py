@@ -169,10 +169,10 @@ def test_family_off_does_not_stop_the_worlds_lives(monkeypatch) -> None:
 
 def test_the_upgrade_adds_an_empty_book_and_world_lives_is_off_for_an_older_campaign() -> None:
     from app.apps.rpg.rules.settings import preset, settings
-    from app.apps.rpg.session.upgrades.world_lives import upgrade_world_lives
+    from app.apps.rpg.session.upgrades.empty_parts import EMPTY_PARTS
 
     document = {"simulation_state": {"family": {"ties": {}}}}
-    assert upgrade_world_lives(document)["simulation_state"]["family"] == {"ties": {}, "lives": {}}
+    assert EMPTY_PARTS[55](document)["simulation_state"]["family"] == {"ties": {}, "lives": {}}
     assert settings({})["world_lives"] == "off" and preset(new_game=True)["world_lives"] == "on"
 
 

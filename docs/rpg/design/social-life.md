@@ -350,7 +350,7 @@ undertakings' later kinds, with [NPC lives](npc-lives.md) after the first group 
 ambitions waits for its step 1. Finding work, collecting, investigating, courting and organizing all need to know who
 knows whom and who has heard what.
 
-**Step 1 as built (2026-12-20, branch `rpg-lives`).** Document version 65 (`session/upgrades/social.py`), the
+**Step 1 as built (2026-12-20, branch `rpg-lives`).** Document version 65 (`session/upgrades/empty_parts.py`), the
 `social` part (`foundation/state/social_book.py`) and one change, `TieMoved`, never sent. `rules/social/ties.py`: `how`
 reads household, neighbours, workmates and one creed's services (observant or more, in one settlement) and the kept
 words; `start` is the author's number, else -1 to 1 from the seed and the bent's warmth, raised to 0 where a written

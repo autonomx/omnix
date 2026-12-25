@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict
 from app.errors import DependencyUnavailable
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.session.upgrades.empty_parts import EMPTY_PARTS
 from app.apps.rpg.session.upgrades.inventories import merge_inventories
 from app.apps.rpg.session.upgrades.since_62 import SINCE_62
 
@@ -602,44 +603,12 @@ def _to_v51_family(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_family(document)
 
 
-def _to_v52_ambient_talk(document: dict[str, Any]) -> dict[str, Any]:
-    """Version 52 (docs/rpg/design/ambient-talk.md, section 14): the ``ambient_talk`` section, empty; no setting is
-    written (``session/upgrades/ambient_talk.py``)."""
-    from app.apps.rpg.session.upgrades.ambient_talk import upgrade_ambient_talk
-
-    return upgrade_ambient_talk(document)
-
-
 def _to_v53_word(document: dict[str, Any]) -> dict[str, Any]:
     """Version 53 (docs/rpg/design/news-and-reputation.md, section 15): the ``word`` section, the rumours moved into
     it, and crime's notice for the open cases (``session/upgrades/word.py``)."""
     from app.apps.rpg.session.upgrades.word import upgrade_word
 
     return upgrade_word(document)
-
-
-def _to_v54_talked_round(document: dict[str, Any]) -> dict[str, Any]:
-    """Version 54 (docs/rpg/design/family.md, section 6): ``family.talked_round``, empty: a spouse talked round about
-    their house's war isn't asked again while it lasts (``session/upgrades/talked_round.py``)."""
-    from app.apps.rpg.session.upgrades.talked_round import upgrade_talked_round
-
-    return upgrade_talked_round(document)
-
-
-def _to_v55_world_lives(document: dict[str, Any]) -> dict[str, Any]:
-    """Version 55 (docs/rpg/design/living-world.md, section 11): ``family.lives``, empty; World lives reads Off for
-    an upgraded campaign (``session/upgrades/world_lives.py``)."""
-    from app.apps.rpg.session.upgrades.world_lives import upgrade_world_lives
-
-    return upgrade_world_lives(document)
-
-
-def _to_v56_belief(document: dict[str, Any]) -> dict[str, Any]:
-    """Version 56 (docs/rpg/design/belief-and-culture.md, section 15): the ``belief`` section, empty; Customs and
-    faith reads Light for an upgraded campaign (``session/upgrades/belief.py``)."""
-    from app.apps.rpg.session.upgrades.belief import upgrade_belief
-
-    return upgrade_belief(document)
 
 
 def _to_v57_pacing(document: dict[str, Any]) -> dict[str, Any]:
@@ -731,11 +700,11 @@ UPCASTERS: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = 
     (49, _to_v49_travel_modes),
     (50, _to_v50_day_scheduler),
     (51, _to_v51_family),
-    (52, _to_v52_ambient_talk),
+    (52, EMPTY_PARTS[52]),
     (53, _to_v53_word),
-    (54, _to_v54_talked_round),
-    (55, _to_v55_world_lives),
-    (56, _to_v56_belief),
+    (54, EMPTY_PARTS[54]),
+    (55, EMPTY_PARTS[55]),
+    (56, EMPTY_PARTS[56]),
     (57, _to_v57_pacing),
     (58, _to_v58_played_turns),
     (59, _to_v59_combat_turns),

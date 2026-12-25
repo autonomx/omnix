@@ -351,8 +351,7 @@ RULE_NODES = [
                                            A + "rules/family/hero_kin.py", A + "rules/family/scenes.py",
                                            A + "rules/family/matches.py", A + "rules/family/card.py",
                                            A + "rules/family/lives.py", A + "rules/life_claims.py",
-                                           A + "rules/family/funerals.py", A + "session/upgrades/family.py",
-                                           A + "session/upgrades/world_lives.py"],
+                                           A + "rules/family/funerals.py", A + "session/upgrades/family.py"],
          invariants=["A person has at most one current partner (couple or wed), and none wed while a separated tie "
                      "stands; every reducer branch on PARTNER_WRITES holds it.",
                      "No change whose class says harms names a child or a youth: the reducer refuses it, whatever path "
@@ -453,8 +452,7 @@ RULE_NODES = [
                     A + "rules/belief/judging.py", A + "rules/belief/standing.py", A + "rules/belief/acts.py",
                     A + "rules/belief/course.py", A + "rules/belief/day.py", A + "rules/belief/days.py",
                     A + "rules/belief/law.py",
-                    A + "foundation/state/belief_book.py",
-                    A + "session/upgrades/belief.py"],
+                    A + "foundation/state/belief_book.py"],
          invariants=["Nothing about the world's people's belief is stored: creed and devotion are derived from the "
                      "seed, the person, kinship (ended ties included), the hero's creed history, schism records and "
                      "the world's shares.",
@@ -645,7 +643,7 @@ RULE_NODES = [
          "what someone was told) pass one at a meeting, weakening from saw to told to they say, never to a stranger "
          "but by the candid, never about a child, kin or a close friend, as a trouble's shares allow; kept six a "
          "person for thirty days or until settled; the watch is led along them, hearsay never evidence.",
-         [A + "rules/social/", A + "foundation/state/social_book.py", A + "session/upgrades/social.py"],
+         [A + "rules/social/", A + "foundation/state/social_book.py"],
          key_files=[A + "rules/social/ties.py", A + "rules/social/meetings.py", A + "rules/social/together.py",
                     A + "rules/social/telling.py", A + "rules/social/day.py", A + "foundation/state/social_book.py"],
          invariants=["How people feel about each other is never worked out from how they feel about the hero, and "
@@ -689,7 +687,7 @@ RULE_NODES = [
          "(rules/undertakings/waiting.py). What the hero can do for a wish they know of: name somebody, or ask them for "
          "its person (rules/undertakings/wishing.py, offered by beside.py); its person tells how it goes on "
          "(rules/undertakings/confiding_wish.py).",
-         [A + "rules/aspirations/", A + "foundation/state/aspirations_book.py", A + "session/upgrades/aspirations.py"],
+         [A + "rules/aspirations/", A + "foundation/state/aspirations_book.py"],
          key_files=[A + "rules/aspirations/nature.py", A + "rules/aspirations/trades.py",
                     A + "rules/aspirations/view.py", A + "foundation/state/aspirations_book.py",
                     A + "rules/aspirations/kinds.py", A + "rules/aspirations/lessons.py",
@@ -762,7 +760,7 @@ RULE_NODES = [
           A + "rules/economy/works.py", A + "rules/economy/works_day.py", A + "rules/economy/obligations_day.py",
           A + "rules/economy/growth.py",
           A + "session/turn/building.py", A + "session/turn/plots.py", A + "world/map_raised.py",
-          "scripts/rpg_places_sim.py", A + "session/upgrades/place_works.py",
+          "scripts/rpg_places_sim.py",
           A + "world/map_condition.py", A + "edge/api/payloads/places_view.py"],
          key_files=[A + "rules/places/condition.py", A + "rules/places/known.py", A + "rules/places/authored.py",
                     A + "rules/places/aftermath.py", A + "rules/places/works.py", A + "rules/places/causes.py",

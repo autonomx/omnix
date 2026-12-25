@@ -1866,8 +1866,7 @@
         "src/app/apps/rpg/rules/family/lives.py",
         "src/app/apps/rpg/rules/life_claims.py",
         "src/app/apps/rpg/rules/family/funerals.py",
-        "src/app/apps/rpg/session/upgrades/family.py",
-        "src/app/apps/rpg/session/upgrades/world_lives.py"
+        "src/app/apps/rpg/session/upgrades/family.py"
       ],
       "invariants": [
         "A person has at most one current partner (couple or wed), and none wed while a separated tie stands; every reducer branch on PARTNER_WRITES holds it.",
@@ -1978,8 +1977,7 @@
         "src/app/apps/rpg/rules/belief/day.py",
         "src/app/apps/rpg/rules/belief/days.py",
         "src/app/apps/rpg/rules/belief/law.py",
-        "src/app/apps/rpg/foundation/state/belief_book.py",
-        "src/app/apps/rpg/session/upgrades/belief.py"
+        "src/app/apps/rpg/foundation/state/belief_book.py"
       ],
       "invariants": [
         "Nothing about the world's people's belief is stored: creed and devotion are derived from the seed, the person, kinship (ended ties included), the hero's creed history, schism records and the world's shares.",
@@ -2191,8 +2189,7 @@
       "summary": "The world's people's lives with each other (social-life.md). Ties (rules/social/ties.py): how two know each other (household, neighbours by a seeded block of homes, workmates, one creed's services, and kept words: teaching, business, outside the law) and each side's warmth, -3 to 3, starting mild from the seed and the bent or where the author wrote it; a row in social.ties only once something moved it, at most a step a week a side, fading back after sixty days; caps of 8 a person and 200 in all, a quarrel taking the mildest row's place. Talk is told their manner as anyone could see it, never why (chatter.to_each_other), and a tie makes a name in acquaintance.knows. Meetings (rules/social/meetings.py): each active settlement's day gets one for every five named adults (one away from the hero, twenty in the world), a drink, a meal, a call, an errand or company, in both people's free hours at an open place within reach; held in social.today, read by routines.whereabouts below a step and a service. Together (rules/social/together.py): half an hour awake at one close place, or in the open with a reason; chance encounters drawn, not searched for; what came of it one seeded roll (chat, got on, helped, argued, made up), a quarrel trouble at -2. The day's part (rules/social/day.py) runs on both sides of undertakings': what came of the day that ends first, the new day's meetings last. Telling (rules/social/telling.py): private things (a trouble, a step seen, a quarrel, what someone was told) pass one at a meeting, weakening from saw to told to they say, never to a stranger but by the candid, never about a child, kin or a close friend, as a trouble's shares allow; kept six a person for thirty days or until settled; the watch is led along them, hearsay never evidence.",
       "paths": [
         "src/app/apps/rpg/rules/social/",
-        "src/app/apps/rpg/foundation/state/social_book.py",
-        "src/app/apps/rpg/session/upgrades/social.py"
+        "src/app/apps/rpg/foundation/state/social_book.py"
       ],
       "key_files": [
         "src/app/apps/rpg/rules/social/ties.py",
@@ -2225,8 +2222,7 @@
       "summary": "What the world's people want from life (npc-lives.md). Where one comes from (rules/aspirations/nature.py): their row, else an author's mark on a goal (aspires, none included), else nothing for an author's person with unmarked goals (Q-711), else their nature by the seed: four adults in ten, by weights among the kinds open to them; never anyone undertakings never picks. What it is of is settled when the row is written. Trades (rules/aspirations/trades.py): a closed list tied to the market's goods; what someone can do from their row, the author's trades, a made person's job words, shopkeeping and the own craft of whoever trades from a place; a level not given drawn by the seed. What the hero sees (rules/aspirations/view.py): code decides whether they tell (shares, trust 20, candour 4), goals_told keeps a marked goal from every reader until told, a profile's wants waits with it, and code's now line says a job taken since. Only AspirationLearned leaves the server; a made town, a profile and an extension go by ids. Getting there (rules/aspirations/kinds.py, lessons.py, day.py): someone with no trouble to answer may begin an undertaking for the next thing still missing (undertakings.choose owns the begin), at most once in 120 days a person and 300 a town; the only one doing a needed work stays. A lesson holds teacher and pupil at its hour (rules/routines.py); lessons_day counts a day both kept, thirty make them able, ninety with none end it. lives_day reaches, ends or resumes rows; settle_day hands a failed way to after_undertaking. Changing direction (rules/aspirations/turns.py): two ways failed in 180 days, or none left, set it aside or take a neighbour; the hero seen spoiling it is a wronged trouble; out of the cells, a death in the family, a falling-out with the one they work for or a quarrel ended unmended may turn them, one in three; a teacher at odds with their master costs a step of the master's tie; the hero's word (dialogue topics urge_aspiration, dissuade_aspiration) is decided by code, once a season. Coming back (rules/aspirations/back.py, read once a turn by session/turn/run.py): a settlement left is SettlementLeft; back after 14 days, up to three visible changes among people met by then are ChangesSeen and the hero's lines; the person's lore entry carries since_you_met. Later aspirations (step 5): be_forgiven, from a new wrong by a warm one, is carried by make_peace as amends, which forgives the wrong; mastery is lessons from a master, 60 more days. The steps of a wish (life-stories-next.md, section 3; wish_steps.py): found nobody, refused, agreed, halfway, broken off, held up, each kept on it with its number and day. Looking further (further.py, once a day): thirty days with nobody in town, and whoever would say yes within two hours on foot is asked and answers three days later; arranged.py makes the lessons, travel.py the way to them. A trouble they could answer comes first (rules/undertakings/waiting.py). What the hero can do for a wish they know of: name somebody, or ask them for its person (rules/undertakings/wishing.py, offered by beside.py); its person tells how it goes on (rules/undertakings/confiding_wish.py).",
       "paths": [
         "src/app/apps/rpg/rules/aspirations/",
-        "src/app/apps/rpg/foundation/state/aspirations_book.py",
-        "src/app/apps/rpg/session/upgrades/aspirations.py"
+        "src/app/apps/rpg/foundation/state/aspirations_book.py"
       ],
       "key_files": [
         "src/app/apps/rpg/rules/aspirations/nature.py",
@@ -2326,7 +2322,6 @@
         "src/app/apps/rpg/session/turn/plots.py",
         "src/app/apps/rpg/world/map_raised.py",
         "scripts/rpg_places_sim.py",
-        "src/app/apps/rpg/session/upgrades/place_works.py",
         "src/app/apps/rpg/world/map_condition.py",
         "src/app/apps/rpg/edge/api/payloads/places_view.py"
       ],
@@ -6679,14 +6674,11 @@
     "src/app/apps/rpg/session/turn_budget.py": "commit",
     "src/app/apps/rpg/session/turn_presenter.py": "committed_narration",
     "src/app/apps/rpg/session/upgrades/": "campaign_store",
-    "src/app/apps/rpg/session/upgrades/aspirations.py": "aspirations",
     "src/app/apps/rpg/session/upgrades/brokers.py": "brokers",
     "src/app/apps/rpg/session/upgrades/conduct.py": "conduct",
     "src/app/apps/rpg/session/upgrades/health.py": "health",
     "src/app/apps/rpg/session/upgrades/intrigue.py": "intrigue",
     "src/app/apps/rpg/session/upgrades/nature.py": "nature",
-    "src/app/apps/rpg/session/upgrades/place_works.py": "places",
-    "src/app/apps/rpg/session/upgrades/social.py": "social_life",
     "src/app/apps/rpg/session/upgrades/trades.py": "crafts",
     "src/app/apps/rpg/session/upgrades/undertakings.py": "occupation",
     "src/app/apps/rpg/session/voice_cast.py": "voice_cast",
