@@ -11,7 +11,8 @@ from app.apps.rpg.foundation.state import coin_book as book
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.combat.fight import FightTurn, fight
+from app.apps.rpg.rules.combat.fight import FightTurn
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.crime import bounties as B, cells, dealings, hunters as H, law as L, record as R, wanted as W
 from app.apps.rpg.rules.crime.consequences import crime_consequences
 from app.apps.rpg.rules.crime.tick import law_tick

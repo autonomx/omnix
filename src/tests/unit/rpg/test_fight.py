@@ -16,7 +16,7 @@ from app.apps.rpg.foundation.state.changes import (
     LocationChanged,
     PurseChanged,
 )
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.session.turn.planning import plan_action
 from app.apps.rpg.rules.intent.reading import IntentCandidate
 from tests.support.rpg_fights import whole_turn
@@ -277,7 +277,7 @@ def test_the_heros_trained_skills_and_a_companions_calling_count_in_a_fight() ->
     """The playtest: swordsmanship and defense chosen at each level counted for nothing, and Liora, a guide, fought
     at +0, so a level-6 knight took seventeen rounds. A skill's ranks give what its tree says (ability-trees.md): the
     generic Blades +1 to hit at rank 1 and +1 damage at rank 2, Guard +1 defense at ranks 1 and 3."""
-    from app.apps.rpg.rules.combat.fight import _start
+    from app.apps.rpg.rules.combat.opening import start as _start
     from app.apps.rpg.rules.combat.fighters import numbers_of
     from app.apps.rpg.rules.player.growth import generic_tree, hero_skill_rows
 

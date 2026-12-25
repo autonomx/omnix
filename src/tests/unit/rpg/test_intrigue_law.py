@@ -13,7 +13,7 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import intrigue_book as B
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.crime import dealings, goods, law as L, reach, record as R, wanted
 from app.apps.rpg.rules.crime.tick import law_tick
 from app.apps.rpg.rules.intrigue import arrests, state as S, tie

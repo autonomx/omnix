@@ -11,7 +11,7 @@ from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.foundation.state.changes import ItemRemoved, Jailed
 from app.apps.rpg.rules import ability_use, loot
 from app.apps.rpg.rules.combat import offers, points, shots
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.interactions import ammunition, gear_items
 from app.apps.rpg.rules.interactions.items import best_of_its_name, bomb_of, equip_item, in_a_fight, pack_actions, use_item
 from app.apps.rpg.session.turn.fight_cards import fight_cards
@@ -517,6 +517,7 @@ def test_the_cards_say_what_a_shot_uses_and_the_count_is_marked_when_low() -> No
 
 def test_a_turn_ends_when_the_ability_just_used_was_all_that_was_left_to_do() -> None:
     """What the command used up is no longer something to do with the points it left."""
+    from app.apps.rpg.rules.combat.fight import Command
     from app.apps.rpg.session.turn.fighting import fought
 
     document = _met(_hero("item:sword", foe={**SOFT, "hp": 400, "max_hp": 400}), beside=True)
@@ -528,7 +529,7 @@ def test_a_turn_ends_when_the_ability_just_used_was_all_that_was_left_to_do() ->
     [price] = offers.ability_prices(document).values()
     blow = offers.blow_now(document["simulation_state"], _combat(document))[0]
     _combat(document)["hero_turn"]["points_left"] = price + min(price, blow - 1)  # enough for it twice, and for no blow
-    played = fought(document, "ability", ability=ability_use.in_fight(SMITE), ability_name="Smite", cost=price)
+    played = fought(document, Command("ability", ability=ability_use.in_fight(SMITE), ability_name="Smite", cost=price))
     assert played is not None and not played[0].refused and not played[0].open
 
 

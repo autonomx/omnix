@@ -121,7 +121,7 @@ def _free(session: Mapping[str, Any], target_id: str) -> Resolution:
 
 def _captors_fight(session: Mapping[str, Any], tried: free_ways.Freeing, *, turn_key: str
                    ) -> tuple[list[StateChange], list[str], int]:
-    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fight import Command, Opening, open_fight
     from app.apps.rpg.rules.combat.fighters import person_in_fight
     from app.apps.rpg.rules.ecology import hero_level
     from app.apps.rpg.rules.wayside import band_rank
@@ -129,8 +129,8 @@ def _captors_fight(session: Mapping[str, Any], tried: free_ways.Freeing, *, turn
     simulation = _simulation(reduce(dict(session), tried.changes)[0])
     people = _d(L.world_of(simulation).get("npcs"))
     rows = tuple(person_in_fight(npc, _d(people.get(npc)), rank=band_rank(hero_level(simulation))) for npc in tried.foes)
-    met = fight(simulation, action="confront" if tried.started else "attack", target_ref=tried.foes[0], turn_key=turn_key,
-                band=rows, started_by_them=tried.started)
+    met = open_fight(simulation, Opening(band=rows, started_by_them=tried.started), turn_key=turn_key,
+                     command=Command("confront" if tried.started else "attack", tried.foes[0]))
     return ([], [], 0) if met is None or met.refused else (list(met.changes), list(met.lines), met.minutes)
 
 

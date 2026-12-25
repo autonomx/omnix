@@ -200,7 +200,7 @@ def against_a_boss(document: Mapping[str, Any], number: int, *, most_turns: int 
     from rpg_balance_sim import _command, _whole_turn
 
     from app.apps.rpg.foundation.state.reducer import reduce
-    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fight import Opening, open_fight
     from app.apps.rpg.rules.ecology import definitions, hero_level, is_unique
     from app.apps.rpg.rules.exploration import _as_boss
 
@@ -214,8 +214,8 @@ def against_a_boss(document: Mapping[str, Any], number: int, *, most_turns: int 
     # outgrown it, and no site of theirs would end with it: the set keeps to those nearest that level.
     highest = max(row["level"] for row in fits)
     fits = [row for row in fits if row["level"] >= min(highest, hero_level(simulation))]
-    opened = fight(simulation, action="confront", turn_key=f"boss-set:{number}",
-                   encounter={"members": [fits[number % len(fits)]], "context": "defending"})
+    opened = open_fight(simulation, Opening(encounter={"members": [fits[number % len(fits)]], "context": "defending"}),
+                        turn_key=f"boss-set:{number}")
     if opened is None or opened.refused:
         return None
     book = Book(ready)

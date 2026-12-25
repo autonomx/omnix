@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from app.apps.rpg.rules import exploration
-from app.apps.rpg.rules.combat.fight import fight
+from app.apps.rpg.rules.combat.fight import Opening, open_fight
 from app.apps.rpg.rules.ecology import compose_encounter
 from app.apps.rpg.rules.forecast import forecast
 from app.apps.rpg.rules.powers.finding import followed
@@ -34,7 +34,7 @@ def _hunt(play: Play) -> Resolution:
     used_up = followed(simulation)  # the tracks a power read here (powers.md, 6)
     found = compose_encounter(simulation, place=hero_location(simulation), purpose="hunt", seed_key=play.turn_key,
                               among=(hunted.found,)) if hunted.found else None
-    met = fight(simulation, action="confront", encounter={**found, "hunted": True}, turn_key=play.turn_key) if found else None
+    met = open_fight(simulation, Opening(encounter={**found, "hunted": True}), turn_key=play.turn_key) if found else None
     if met is None or met.refused:
         return done_in(session, hunted.minutes, used_up, hunted.lines, needs="standard_turn", paced=True, rolls=hunted.rolls)
     return done_in(session, hunted.minutes + met.minutes, [*used_up, *met.changes], [*hunted.lines, *met.lines],

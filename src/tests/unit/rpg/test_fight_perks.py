@@ -10,7 +10,7 @@ import pytest
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.rules import held_abilities, perks
 from app.apps.rpg.rules.combat import blows, fight_perks, hero_turn, points, walking
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.combat.runtime_core import HURT
 from app.apps.rpg.rules.combat.runtime_turns import next_turn
 from app.apps.rpg.rules.powers import contract, risk

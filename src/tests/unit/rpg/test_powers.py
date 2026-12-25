@@ -10,7 +10,7 @@ import pytest
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.rules import ability_use
 from app.apps.rpg.rules.combat import offers
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.powers import contract, harm
 from app.apps.rpg.rules.powers.blow import PowerBlow, damage, left_by
 from tests.support.rpg_grid import GridFight

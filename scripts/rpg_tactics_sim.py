@@ -48,7 +48,8 @@ from rpg_points_sim import (  # noqa: E402
 from app.apps.rpg.foundation.state import reduce  # noqa: E402
 from app.apps.rpg.rules import ability_use  # noqa: E402
 from app.apps.rpg.rules.combat import summoning  # noqa: E402
-from app.apps.rpg.rules.combat.fight import FightTurn, fight  # noqa: E402
+from app.apps.rpg.rules.combat.fight import FightTurn  # noqa: E402
+from tests.support.rpg_fights import fight  # noqa: E402
 from app.apps.rpg.rules.combat.offers import item_price  # noqa: E402
 from app.apps.rpg.rules.interactions.items import inventory_items, use_item  # noqa: E402
 from app.apps.rpg.rules.party.orders import order  # noqa: E402

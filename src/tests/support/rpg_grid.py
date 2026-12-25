@@ -6,7 +6,8 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.state import reduce
-from app.apps.rpg.rules.combat.fight import FightTurn, fight
+from app.apps.rpg.rules.combat.fight import FightTurn
+from tests.support.rpg_fights import fight
 from app.apps.rpg.world.map_grid_contracts import (
     GridActorPlacement,
     GridMapDefinition,

@@ -811,8 +811,8 @@ Hiding is a state instead of a line. The hero hides where they are, and stays hi
 other member of the party who can, and only then any foe. The first blow has the edge that seeing them first gives today
 (`seen_first`, passed on to `distance.begin`).
 
-- It is done in the order of the fight. `fight.fight` and `fight._start` get `unready`, the mirror of `surprised`:
-  `_start` sorts `initiative_order` by side with the party before the foes and the hero before the party, each side
+- It is done in the order of the fight. The opening (`rules/combat/opening.py`: `opened`, `start`) gets `unready`, the mirror of `surprised`:
+  `start` sorts `initiative_order` by side with the party before the foes and the hero before the party, each side
   keeping its rolled order. Nothing else is stored, and `others.until_hero` and `runtime_turns.next_turn` need no
   change, since they only walk that order.
 - As with `surprised`, the order holds for the whole fight, so nobody ever acts twice before somebody else's turn.

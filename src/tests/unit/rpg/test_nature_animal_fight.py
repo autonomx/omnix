@@ -8,7 +8,7 @@ import pytest
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.combat import distance, others, tactics, ways_out
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.combat.fighters import ALLY
 from app.apps.rpg.rules.nature import animals, in_fight
 from tests.support.rpg_grid import GridFight

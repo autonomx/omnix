@@ -625,7 +625,7 @@ It shapes how they answer, not what they grant.
 **When it applies.** Only when an intimidate check fails outright (the `failure` band, not a success at a cost), and
 only when that check:
 - is a check turn of the hero's, outside any fight. Talking a foe down inside a fight is also an intimidate check
-  (`rules/combat/fight.py`, `_avoid`), and it never sets this off;
+  (`rules/combat/ways_out.py`, `avoid`), and it never sets this off;
 - is aimed at a person of the world, not a stranger of a wayside encounter.
 
 A talk line that is only read as threatening never sets it off: it costs the day's manner points and nothing more. A
@@ -646,14 +646,14 @@ roll's offer switched off, gets no warning first: the turn's result says what se
 
 Every reaction ends the conversation for the day (below). The first two add a fight to it.
 
-**They attack.** The fight rule already fights a named person who is present (`rules/combat/fight.py`, `_person`),
+**They attack.** The fight rule already fights a named person who is present (`rules/combat/fighters.py`, `person_here`),
 with numbers from their calling (`combat.md`: a fighter 22 health, a hardy person 16, anyone else 10). The reaction
-opens it as a confrontation the person started (`fight(action="confront", target_ref=<person>)`, as a travel turn
+opens it as a confrontation the person started (`open_fight` with `Opening(foe=<person>)`, as a travel turn
 opens one on the road), so the hero chooses first: fight, break away or talk them down. A new flag says the person
 started it. Without the flag, that path blames the hero: it costs 40 regard as "attacked", costs every witness 15, and
 has them remember "the hero attacked me". With it, none of that is recorded.
 
-**They call the guard.** The fight rule also has a band with a toll (`fight(band=..., toll=...)`): pay, talk them down,
+**They call the guard.** The fight rule also has a band with a toll (`Opening(band=..., toll=...)`): pay, talk them down,
 slip past, break away or fight. The reaction opens that with the place's watch as the band and a fine as the toll:
 - **The watch** is a new row of the world's play sections, per place: `watch: {location_id, npc_ids, group_id}`. The
   row that applies is the one for the hero's place, or else the one for the settlement that place belongs to (a room

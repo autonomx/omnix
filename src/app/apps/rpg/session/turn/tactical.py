@@ -11,7 +11,7 @@ from dataclasses import replace
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.combat.fight import FightTurn
+from app.apps.rpg.rules.combat.fight import Command, FightTurn
 from app.apps.rpg.rules.combat.runtime_core import participant
 from app.apps.rpg.session.turn.fighting import fought
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
@@ -62,14 +62,13 @@ def grid_command(session: Mapping[str, Any], snapshot: CampaignMapInstanceSnapsh
     if _s(_d(session.get("state")).get("current_map_instance_id")) != snapshot.map_instance_id or combat.get("off_grid"):
         raise GridRefusal("There is no room to fight this out on the map: say what you do.")
     if action.get("type") == "tactical_move":
-        done = fought(session, "step", command_id=command_id, to=tuple(action.get("destination") or ()) or None,
-                      confirmed=tuple(map(_s, _l(action.get("leaving")))))
+        done = fought(session, Command("step", to=tuple(action.get("destination") or ()) or None,
+                                       confirmed=tuple(map(_s, _l(action.get("leaving"))))), command_id=command_id)
     else:
         target = _s(action.get("target_id"))
         if _s(participant(dict(combat), target).get("side")) != "enemy":
             raise TacticalSpatialError("tactical_target_not_hostile", target)
-        done = fought(session, "keep_striking" if action.get("keep") is True else "attack", command_id=command_id,
-                      target_ref=target)
+        done = fought(session, Command("keep_striking" if action.get("keep") is True else "attack", target), command_id=command_id)
     if done is None:
         raise TacticalSpatialError("tactical_target_not_in_fight")
     turn, resolution = done

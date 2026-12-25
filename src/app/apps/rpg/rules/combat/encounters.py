@@ -20,7 +20,7 @@ def fold_encounter(document: Mapping[str, Any], payload: Mapping[str, Any]) -> F
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.budgets import encounter_fits
     from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
-    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fight import Opening, open_fight
     from app.apps.rpg.rules.direction import allows, counted
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -39,7 +39,7 @@ def fold_encounter(document: Mapping[str, Any], payload: Mapping[str, Any]) -> F
     if limit:
         return refused(limit)
     turns = _sections.turn_count_of(document)
-    met = fight(simulation, action="confront", target_ref=_s(creature.get("definition_id")), turn_key=f"gm:{turns}")
+    met = open_fight(simulation, Opening(foe=_s(creature.get("definition_id"))), turn_key=f"gm:{turns}")
     if met is None or met.refused:
         return refused(" ".join(met.lines) if met else "it cannot be fought here")
     return Folded([*met.changes, counted(simulation, "encounter", answering=answering)])

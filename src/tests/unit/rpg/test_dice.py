@@ -8,7 +8,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.narration.presentation.turn_outcome import DiceRoll, PresentationHints
 from app.apps.rpg.rules import exploration, survival
 from app.apps.rpg.rules.checks import check
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.dice import check_label, die, offered
 
 

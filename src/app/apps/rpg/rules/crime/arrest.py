@@ -2,7 +2,7 @@
 
 An arrest opens only in the resolution of a turn the player takes, never in a tick. Restitution comes first, before
 the card is drawn: ``settle_property`` returns the stolen things the hero holds and remits their value parts, and
-only then is the fine due worked out. The arrest is a band fight whose toll is that fine (``fight(..., fine=True,
+only then is the fine due worked out. The arrest is a band fight whose toll is that fine (``Opening(fine=True,
 law=...)``), so the card offers:
 
 - **pay the fines:** coin first, then the hero's own trade goods at the market's bid where there is a market
@@ -56,7 +56,7 @@ def open_arrest(simulation: Mapping[str, Any], law_id: str, guard_ids: Sequence[
     owed (the watch takes back what was stolen and lets the hero go), and while the hero holds sanctuary there
     (belief-and-culture.md, 10.1: the watch waits outside), unless they gave themselves up (``surrendered``)."""
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fight import Opening, open_fight
     from app.apps.rpg.rules.combat.fighters import person_in_fight
     from app.apps.rpg.rules.combat.yielded import settled_in
     from app.apps.rpg.rules.direction import protected
@@ -94,8 +94,8 @@ def open_arrest(simulation: Mapping[str, Any], law_id: str, guard_ids: Sequence[
         return (restitution, lines, 0) if restitution else None
     level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
     rows = tuple(person_in_fight(guard, _d(people.get(guard)), rank=band_rank(level)) for guard in band)
-    met = fight(simulation, action="confront", turn_key=turn_key, band=rows, toll=due, fine=True, law=law_id,
-                settled=settled, guise=taken.look)
+    met = open_fight(simulation, Opening(band=rows, toll=due, fine=True, law=law_id, settled=settled, guise=taken.look),
+                     turn_key=turn_key)
     if met is None or met.refused:
         return (restitution, lines, 0) if restitution else None
     return ([*restitution, *met.changes], [*lines, f"The watch wants {coins(due, simulation)} in fines.", *met.lines],

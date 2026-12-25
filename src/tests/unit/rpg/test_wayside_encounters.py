@@ -20,7 +20,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import routines, wayside
 from app.apps.rpg.rules.combat import others
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.combat.fighters import ALLY
 from app.apps.rpg.rules.economy.trade import purse, sellers_here
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots

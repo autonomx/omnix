@@ -225,7 +225,7 @@ def _arrested(doc: dict) -> dict:
 
 
 def test_going_quietly_at_an_arrest_is_the_cells_and_no_resisting() -> None:
-    from app.apps.rpg.rules.combat.fight import fight
+    from tests.support.rpg_fights import fight
 
     doc = _arrested(_wanted(_at(SQUARE, present=(ALDRIC,))))
     assert ("law:go_quietly", "Go quietly") in dealings.choices(_sim(doc))
@@ -239,7 +239,7 @@ def test_going_quietly_at_an_arrest_is_the_cells_and_no_resisting() -> None:
 
 
 def test_a_bomb_thrown_at_the_watch_is_resisting() -> None:
-    from app.apps.rpg.rules.combat.fight import fight
+    from tests.support.rpg_fights import fight
 
     doc = _arrested(_wanted(_at(SQUARE, present=(ALDRIC,))))
     thrown = fight(_sim(doc), action="throw", turn_key="t-bomb", thing="Fire Bomb", harm={"damage_min": 1, "damage_max": 1})
@@ -249,7 +249,7 @@ def test_a_bomb_thrown_at_the_watch_is_resisting() -> None:
 
 
 def test_a_bribe_at_an_arrest_that_drops_the_only_charge_ends_it() -> None:
-    from app.apps.rpg.rules.combat.fight import fight
+    from tests.support.rpg_fights import fight
 
     doc = _wanted(_at(SQUARE, present=(ALDRIC,)))
     doc["simulation_state"]["world_model"]["watch"][0]["corrupt"] = True

@@ -58,12 +58,12 @@ def meet(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[list[StateCha
     """Going on into what was spotted: it starts as it would have (a road creature confronts the hero; a wayside
     card opens), the hero choosing first, and no foe beside the party (combat.md, part 3)."""
     from app.apps.rpg.rules import wayside
-    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fight import Opening, open_fight
 
     row = spotted(simulation)
     cleared: list[StateChange] = [EncounterSpotted()]
     if _s(row.get("foe")):
-        met = fight(simulation, action="confront", target_ref=_s(row["foe"]), turn_key=turn_key, seen_first=True)
+        met = open_fight(simulation, Opening(foe=_s(row["foe"]), seen_first=True), turn_key=turn_key)
         if met is not None and not met.refused:
             return [*cleared, *met.changes], met.lines, met.minutes
     card_id = _s(row.get("card_id"))

@@ -11,7 +11,7 @@ from app.apps.rpg.foundation.state.changes import EcologyAdvanced, ItemAdded, Pu
 from app.apps.rpg.rules import ecology, loot
 from app.apps.rpg.rules.ability_use import FightEffect
 from app.apps.rpg.rules.checks import check
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.session.upgrades.loot import upgrade_loot
 from tests.unit.rpg.test_enemy_habitats import _BASE, WOLF, _document, _sim
 

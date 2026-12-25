@@ -214,7 +214,7 @@ def test_with_no_squares_it_is_refused_and_nothing_is_paid(row: dict[str, Any]) 
     play = _fight(ROOM, (2, 4), {}, (8, 4), foe=TOUGH)
     play.combat.pop("on_grid")
     left = play.left
-    from app.apps.rpg.rules.combat.fight import fight
+    from tests.support.rpg_fights import fight
 
     turn = fight(play.document["simulation_state"], action="ability", target_ref=T1, turn_key="t", field=None,
                  ability=ability_use.in_fight(row), ability_name=row["name"], cost=4)
@@ -224,7 +224,7 @@ def test_with_no_squares_it_is_refused_and_nothing_is_paid(row: dict[str, Any]) 
 
 def test_the_map_lost_takes_what_lay_on_it_and_says_so() -> None:
     """Scenario 14."""
-    from app.apps.rpg.rules.combat.fight import fight
+    from tests.support.rpg_fights import fight
 
     play = _fight(ROOM, (2, 4), {}, (8, 4), foe=TOUGH)
     assert not _cast(play, WALL, to=(5, 4)).refused

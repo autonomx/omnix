@@ -95,7 +95,7 @@ def test_a_rooms_encounter_stands_until_it_is_beaten_and_its_loot_clears_it_too(
 
 
 def test_only_the_rooms_own_encounter_clears_it_not_a_hunt_or_another_fight_won_there() -> None:
-    from app.apps.rpg.rules.combat.fight import fight
+    from tests.support.rpg_fights import fight
 
     document, made = _folded(_document(), SITE)
     rooms = made[0].play["site"]["rooms"]

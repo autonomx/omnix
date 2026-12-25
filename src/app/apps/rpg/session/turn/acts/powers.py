@@ -12,6 +12,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import ability_use, held_abilities
 from app.apps.rpg.rules.combat import offers, points, shots
 from app.apps.rpg.rules.combat.distance import hero_weapon
+from app.apps.rpg.rules.combat.fight import Command
 from app.apps.rpg.rules.combat.fighters import blow_price
 from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 from app.apps.rpg.rules.interactions.items import bomb_of, inventory_items
@@ -60,9 +61,10 @@ def use_ability(planned: PlannedAction, session: Mapping[str, Any], simulation: 
         paid, _ = reduce(paid, [gives])
     begun = [*paying.told(spent), *([ability_use.restored_words(gives, _d(_d(session.get("state")).get("ability_tree")))] if gives else []),
              *([ability_use.STORY_ONLY] if held_abilities.uses(ability).story else []), *held_abilities.told(spent)]
-    done = fought(session, "ability", after=paid, spent=spent, said=begun, target_ref=planned.second_target_id,
-                  ability=effect, ability_name=_s(ability.get("name")), cost=ability_use.price(ability, blow_price(simulation)),
-                  to=square_said(planned.slots.square), turned=planned.slots.turned, confirmed=planned.catching)
+    command = Command("ability", planned.second_target_id, said=tuple(begun), ability=effect,
+                      ability_name=_s(ability.get("name")), cost=ability_use.price(ability, blow_price(simulation)),
+                      to=square_said(planned.slots.square), turned=planned.slots.turned, confirmed=planned.catching)
+    done = fought(session, command, after=paid, spent=spent)
     if done is None:  # aimed at something that cannot be fought
         return refuse(session, [f"There is nothing here to aim {_s(ability.get('name'))} at."])
     turn, resolved = done
@@ -113,8 +115,9 @@ def spent_in_a_fight(session: Mapping[str, Any], outcome: Any, *, use: Mapping[s
     simulation = _d(_sections.simulation_state_of(session))
     after, _ = reduce(dict(session), outcome.changes)
     limit, name = offers.item_limit(use) if use is not None else (0, "")
-    done = fought(session, "pass", after=after, spent=outcome.changes, said=outcome.lines, a_turn=limit, thing=name,
-                  cost=offers.item_price(simulation, use) if use is not None else points.TAKE_IN_HAND)
+    price = offers.item_price(simulation, use) if use is not None else points.TAKE_IN_HAND
+    done = fought(session, Command("pass", said=tuple(outcome.lines), a_turn=limit, thing=name, cost=price), after=after,
+                  spent=outcome.changes)
     assert done is not None  # a fight is on: there is no target to be unknown
     return done[1]
 
@@ -132,12 +135,12 @@ def thrown_at(session: Mapping[str, Any], item_id: str, target_ref: str = "") ->
     if harm is None:
         if _s(hero_weapon(simulation).get("item_id")) != item_id:
             return refuse(session, [f"Take your {name} in hand first."])
-        done = fought(session, "attack", target_ref=target_ref)
+        done = fought(session, Command("attack", target_ref))
     else:
         spent = [ItemRemoved(item_id=item_id, quantity=1, definition_id=definition_id_of(item))]
         after, _ = reduce(dict(session), spent)
-        done = fought(session, "throw", after=after, spent=spent, target_ref=target_ref, thing=name, harm=harm,
-                      cost=offers.item_price(simulation, item), a_turn=offers.item_limit(item)[0])
+        done = fought(session, Command("throw", target_ref, thing=name, harm=harm, cost=offers.item_price(simulation, item),
+                                       a_turn=offers.item_limit(item)[0]), after=after, spent=spent)
     if done is None:
         return refuse(session, [f"There is no one like that here to throw your {name} at."])
     return done[1]

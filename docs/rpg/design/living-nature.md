@@ -499,7 +499,7 @@ yield. So the first try is **a way out of a meeting**, beside talking past peopl
    in which that creature comes alone, as it was met: its level, rank and affixes (`fight`'s `confront`, with an
    encounter of that one).
 6. Striking it, or one of its kind at that place, ends the attempt. A beast out hunting may strike first, one time in
-   three (`_start`): then there is blood, and no chance.
+   three (`opening.start`): then there is blood, and no chance.
 7. **It follows** after the third success. The player names it.
 
 Whoever plans the turn decides which rule has it: in a fight **handle** is the fight rule's action, like `parley`, whole

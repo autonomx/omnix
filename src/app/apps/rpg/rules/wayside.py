@@ -231,7 +231,7 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
     a ready watch) starts with no foe beside it (combat.md, part 3). A traveller tells the hero the word of the
     settlement they come from: the one the journey heads for (``toward``), else the nearest (living-world.md,
     section 3, Q-448). The changes, what the narrator is told, and the fight's minutes."""
-    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fight import Opening, open_fight
     from app.apps.rpg.rules.combat.fighters import person_in_fight
     from app.apps.rpg.rules.nature import situations
 
@@ -286,8 +286,7 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
         band = tuple(person_in_fight(npc_id, {"name": _s(person.get("name")), "role": _s(person.get("role"))},
                                      rank=band_rank(level))
                      for npc_id, person in persons)
-        met = fight(simulation, action="confront", turn_key=turn_key, band=band, toll=toll, surprised=surprised,
-                    seen_first=seen_first)
+        met = open_fight(simulation, Opening(band=band, toll=toll, surprised=surprised, seen_first=seen_first), turn_key=turn_key)
         if met is not None and not met.refused:
             encounter["combat_id"] = _s(_d(_sections.combat_state_of(met.report)).get("encounter_id"))
             from app.apps.rpg.rules.economy.trade import coins
@@ -396,7 +395,7 @@ def _join(simulation: Mapping[str, Any], encounter: dict[str, Any], target_id: s
     """Joining one side of others' fight (aimed at one of them, or ``against`` one of the other side's): the other
     side becomes the hero's foes, the side helped fights beside them."""
     from app.apps.rpg.rules.combat.campaign_mechanics import instantiate_campaign_creature
-    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fight import Command, Opening, open_fight
     from app.apps.rpg.rules.combat.fighters import ALLY, person_in_fight
 
     if encounter.get("joined") is not None:
@@ -426,8 +425,8 @@ def _join(simulation: Mapping[str, Any], encounter: dict[str, Any], target_id: s
         return Acted([], ["There is no one left to fight."], refused=True)
     allies = tuple(person_in_fight(npc_id, _d(_people(simulation).get(npc_id)), side=ALLY)
                    for npc_id in _l(helped.get("strangers")))
-    turn = fight(simulation, action="attack", turn_key=turn_key, band=foes, allies=allies,
-                 said=(f"You join {_s(helped.get('name'))} against {_s(other.get('name'))}.",))
+    turn = open_fight(simulation, Opening(band=foes, allies=allies), turn_key=turn_key, command=Command(
+        "attack", said=(f"You join {_s(helped.get('name'))} against {_s(other.get('name'))}.",)))
     if turn is None or turn.refused:
         return Acted([], turn.lines if turn else ["There is no fight to join."], refused=True)
     joined = {**encounter, "joined": chosen,
@@ -650,7 +649,7 @@ def _holdup_aside(simulation: Mapping[str, Any], encounter: Mapping[str, Any]) -
 def _holdup(simulation: Mapping[str, Any], encounter: dict[str, Any], choice: str, *, turn_key: str) -> Acted:
     """The hero's choice at a hold-up: pay, stand aside (or go on: the same), or help the guards (strike the band)."""
     from app.apps.rpg.foundation.state.changes import PurseChanged
-    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fight import Command, Opening, open_fight
     from app.apps.rpg.rules.combat.fighters import ALLY, person_in_fight
     from app.apps.rpg.rules.economy.trade import coins, purse
 
@@ -678,8 +677,8 @@ def _holdup(simulation: Mapping[str, Any], encounter: dict[str, Any], choice: st
                        for npc_id in _l(encounter.get("guards")))
         if not foes:
             return Acted([], ["There is no one left to fight."], refused=True)
-        turn = fight(simulation, action="attack", turn_key=turn_key, band=foes, allies=allies,
-                     said=("You stand with the guards against the band.",))
+        turn = open_fight(simulation, Opening(band=foes, allies=allies), turn_key=turn_key,
+                          command=Command("attack", said=("You stand with the guards against the band.",)))
         if turn is None or turn.refused:
             return Acted([], turn.lines if turn else ["There is no fight to join."], refused=True)
         joined = {**encounter, "joined": 0,

@@ -26,7 +26,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state import tries_book
 from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.dialogue import asks, disposition, threats
 from app.apps.rpg.rules.dialogue.plan import build_plan, line_keeps_the_plan, line_names_a_wrong_price, plan_changes
 from app.apps.rpg.rules.dialogue.profiles import checked_profile, fold_person_profile, profile_of, told

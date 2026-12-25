@@ -105,7 +105,7 @@ def test_an_arrest_says_when_going_quietly_is_to_a_hearing_and_offers_one_otherw
 
 
 def test_an_arrest_answered_by_asking_for_a_hearing_is_told_from_going_quietly() -> None:
-    from app.apps.rpg.rules.combat.fight import fight
+    from tests.support.rpg_fights import fight
     from app.apps.rpg.rules.crime.arrest import open_arrest
 
     def ended(kind: str, action: str) -> str:

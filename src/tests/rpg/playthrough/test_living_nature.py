@@ -112,7 +112,7 @@ def _met(play: Any, context: str = "passing") -> None:
     """A wolf met on the Northern Road, the hero with food for a week and no blow struck."""
     from app.apps.rpg.foundation.state.changes import ItemAdded
     from app.apps.rpg.foundation.state.reducer import reduce
-    from app.apps.rpg.rules.combat.fight import fight
+    from tests.support.rpg_fights import fight
 
     play.turn("look around")  # the simulation keeps the hero's pack from the first turn on
 

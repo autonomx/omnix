@@ -11,7 +11,7 @@ from app.apps.rpg.foundation.state.changes import AugmentInstalled, AugmentRemov
 from app.apps.rpg.genesis.worlds.world_bundle import bundle_version
 from app.apps.rpg.rules import ability_use, survival
 from app.apps.rpg.rules.combat import hero_turn, quickened
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.interactions import gear_cards, gear_properties, gear_uses
 from app.apps.rpg.rules.interactions.gear_items import derived, make
 from app.apps.rpg.rules.interactions.items import use_item

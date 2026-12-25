@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from app.apps.rpg.foundation.state.changes import CombatAdvanced, ConductMoved, YieldedSettled
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.combat.yielded import left_over, left_standing, let_go, spare, spared_in_words, yielded
 from app.apps.rpg.session.turn import consequences, run
 from app.apps.rpg.session.turn.suggestions import suggestions

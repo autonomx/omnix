@@ -148,7 +148,7 @@ def test_road_encounters_off_never_bar_the_way_and_more_bar_it_more_often() -> N
 
 
 def test_damage_taken_scales_the_blows_that_land_on_the_heros_side() -> None:
-    from app.apps.rpg.rules.combat.fight import fight
+    from tests.support.rpg_fights import fight
     from tests.unit.rpg.test_encounters import _facing
 
     biter = {"level": 1, "defense": 1, "damage_min": 6, "damage_max": 6, "accuracy_bonus": 30, "xp_value": 40,

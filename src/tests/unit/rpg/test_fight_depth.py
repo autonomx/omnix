@@ -7,7 +7,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.foundation.state.changes import GuardSet, PhaseEntered
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from tests.support.rpg_fights import whole_turn
 
 # A foe that barely hurts back and stands a long fight: what each mechanic does is seen in it.

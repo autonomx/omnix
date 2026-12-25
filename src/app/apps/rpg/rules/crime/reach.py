@@ -175,7 +175,7 @@ def hostile_attack(simulation: Mapping[str, Any], law_id: str, guards: Sequence[
     """A hostile watch opens a fight it started, with no terms (section 9); the hero can still go quietly. ``guise``:
     the look it attacks, with no name for who wears it (stealth-and-intrigue.md, 8.1).
     ``settled``: who yielded and is settled already by the same answer (``fight``)."""
-    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fight import Opening, open_fight
     from app.apps.rpg.rules.combat.fighters import person_in_fight
     from app.apps.rpg.rules.wayside import band_rank
 
@@ -185,8 +185,8 @@ def hostile_attack(simulation: Mapping[str, Any], law_id: str, guards: Sequence[
                  if guard in people)
     if not rows:
         return None
-    met = fight(simulation, action="confront", turn_key=turn_key, band=rows, started_by_them=True, law=law_id,
-                settled=settled, guise=guise)
+    met = open_fight(simulation, Opening(band=rows, started_by_them=True, law=law_id, settled=settled, guise=guise),
+                     turn_key=turn_key)
     if met is None or met.refused:
         return None
     known = "The watch knows you by your looks alone" if guise else "The watch knows you"

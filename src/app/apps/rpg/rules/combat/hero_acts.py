@@ -54,6 +54,7 @@ class Scene:
     changes: list[StateChange] = field(default_factory=list)
     used: list[StateChange] = field(default_factory=list)  # the shots fired: gone from ``simulation``, and first of all
     noted: list[str] = field(default_factory=list)  # what is said after the exchange (the last arrow)
+    guards: list[StateChange] = field(default_factory=list)  # whom the hero stands guard over from here on
     ended: str = ""  # how the fight ended, once it has
     over: bool = False  # the hero's turn ends with this
     struck: bool = False  # a blow of the hero's was struck

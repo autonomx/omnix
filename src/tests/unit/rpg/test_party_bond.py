@@ -331,7 +331,7 @@ def _after_a_won_fight(simulation: dict, beaten: str = KIN) -> dict:
 
 def test_naming_a_yielded_person_after_the_fight_finishes_them_and_a_mercy_member_minds() -> None:
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.combat.fight import fight
+    from tests.support.rpg_fights import fight
     from app.apps.rpg.rules.combat.yielded import yielded
     from app.apps.rpg.rules.dialogue.asks import gone
     from app.apps.rpg.rules.people_memory import SAW_KILLING
@@ -378,7 +378,7 @@ def test_a_yielded_person_is_let_go_by_the_next_turn_that_does_anything_else() -
 
 
 def test_finishing_someone_a_member_shields_is_a_breaking_deed() -> None:
-    from app.apps.rpg.rules.combat.fight import fight
+    from tests.support.rpg_fights import fight
 
     simulation = _after_a_won_fight(_simulation(members=[_member(DACE)], trust={DACE: 60},
                                                 profiles={DACE: _profile({"law": "for"}, shields=[KIN])}))

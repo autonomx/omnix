@@ -52,7 +52,7 @@ A dangerous road is dangerous (`rules/pressures.py` `road_encounter`): arriving 
 pressure is above 40, a seeded chance of the severity above 40 (Aurelia's roads at 70: three journeys in ten) puts
 one of the pressure's creatures in the hero's way, no stronger than a level above them and never the world's boss;
 both the typed journey and the map's (`session/turn/resolution.py` `met_on_the_road`). The creature bars the way
-(`fight(action="confront")`) and the hero chooses first, unless it ambushes. Before any blow is traded, the hero may
+(`open_fight`) and the hero chooses first, unless it ambushes. Before any blow is traded, the hero may
 slip past (a sneak against the foes' best defence less 2, at least 5) or talk it down (persuade or intimidate, hard:
 16), routed from the check grammar (`planning.py`); a person or a creature that speaks only (`speaks`, authored or
 derived from its lore: bandits, knights, the oath-bound), the others "will not be talked to". Success ends the
@@ -64,7 +64,7 @@ with it: a check easier than the easiest difficulty had no experience to pay and
 
 ## As built (RQ-7.7 part 2: where creatures are met)
 
-A creature is met where it lives (`rules/combat/fight.py` `_met_here`): in the wild, where no one lives
+A creature is met where it lives (`rules/combat/meetings.py` `not_met_here`): in the wild, where no one lives
 (`routines.is_wild`, the road encounter's own test), or at the place a quest the hero has taken sends them to defeat
 it (the Rusty Flagon's cellar rats). Anywhere else "I attack the Echo Wolf" is refused: "No Echo Wolf is here. The
 world's creatures keep to the wild, where no one lives. It keeps to the ruins; you know of the Old Mill." (what it
@@ -132,7 +132,7 @@ waits, as it does for a creature.
 - **A hostile band and its toll (Q-90).** The band's first `band_size` members (one, and one more every three levels,
   four at most) come at the hero with numbers by level (`band_rank`: hardy, fighters from level 3), barring the way (a boss left in an earlier fight is still remembered):
   the hero chooses first. The toll is a fifth of the purse, at least two of the world's meals and at most forty
-  (`toll_for`); paying (`fight(action="pay")`, before blows) ends the fight (`paid_toll`) and spends it. A purse that
+  (`toll_for`); paying (`act` with `Command("pay")`, before blows) ends the fight (`paid_toll`) and spends it. A purse that
   cannot pay is told so. Talking down, slipping past and fighting are the fight rule's, as for any foe that speaks.
 - **Travellers.** A seller's wares are offers at the world's prices for their kind and value
   (`population.price_for`), never the model's; buying is the trade rule's.

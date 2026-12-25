@@ -1,11 +1,27 @@
-"""The hero's whole turn in a fight: one command, then the turn ended (docs/rpg/design/action-points.md), for tests about
-what a turn does rather than about what a point buys."""
+"""Fights for tests. ``fight``: any command or opening of one, named by its parts, as the rule's two doors take them.
+``whole_turn``: one command, then the turn ended (docs/rpg/design/action-points.md), for tests about what a turn does
+rather than about what a point buys."""
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import fields
 from typing import Any
 
 from app.apps.rpg.foundation.state import reduce
-from app.apps.rpg.rules.combat.fight import FightTurn, fight
+from app.apps.rpg.rules.combat.fight import act, Command, FightTurn, open_fight, Opening
+
+_OPENING = {one.name for one in fields(Opening)}
+
+
+def fight(simulation: Mapping[str, Any], *, turn_key: str = "", field: Any = None, costs: Any = None, **asked: Any
+          ) -> FightTurn | None:
+    """``open_fight`` when anything of an ``Opening`` is named, else ``act``: each part goes to the record that has it."""
+    opening = {name: asked.pop(name) for name in _OPENING & asked.keys()}
+    command = Command(**asked)
+    if not opening:
+        return act(simulation, command, turn_key=turn_key, field=field, costs=costs)
+    assert field is None and costs is None, "a fight opened as told has no map and no costs yet"
+    return open_fight(simulation, Opening(**opening), turn_key=turn_key, command=command)
 
 
 def whole_turn(document: dict[str, Any], *, turn_key: str, **asked: Any) -> tuple[dict[str, Any], FightTurn, FightTurn]:
@@ -24,4 +40,4 @@ def whole_turn(document: dict[str, Any], *, turn_key: str, **asked: Any) -> tupl
     return document, done, last
 
 
-__all__ = ["whole_turn"]
+__all__ = ["fight", "whole_turn"]

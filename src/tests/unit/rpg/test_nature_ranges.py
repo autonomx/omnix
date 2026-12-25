@@ -15,7 +15,7 @@ from app.apps.rpg.genesis.worlds.world_bundle import bundle_version
 from app.apps.rpg.genesis.worlds.world_play_sections import (
     draft_findings, parse_play_sections, play_section_findings, play_sections_document, with_play_sections)
 from app.apps.rpg.rules import ecology
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.combat.meetings import not_met_here
 from app.apps.rpg.rules.exploration import huntable
 from app.apps.rpg.rules.nature import ranges

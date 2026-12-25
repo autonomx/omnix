@@ -568,7 +568,8 @@ ARMS = (("item:gate-bow", "Hunting Bow", "weapon", "bow", 1), ("item:gate-pistol
 def _combat_scenes(snapshot: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """The grove with the wolf met from afar (the bow in hand), and the same with the pistol in hand and empty."""
     from app.apps.rpg.foundation.state.reducer import reduce
-    from app.apps.rpg.rules.combat import fight
+    from app.apps.rpg.rules.combat import opening
+    from app.apps.rpg.rules.combat.fight import Opening, open_fight
     from app.apps.rpg.rules.interactions import gear_items
     from app.apps.rpg.genesis.worlds.gear_kit import with_definitions
 
@@ -586,12 +587,11 @@ def _combat_scenes(snapshot: dict[str, Any]) -> dict[str, dict[str, Any]]:
         there = copy.deepcopy(snapshot)
         there["simulation_state"]["player_state"]["inventory_state"].update(
             items=copy.deepcopy(rows), equipment={"main_hand": hand})
-        settled, fight.not_met_here = fight.not_met_here, lambda *_args, **_more: ""  # the corpus has no scene in the wild
+        settled, opening.not_met_here = opening.not_met_here, lambda *_args, **_more: ""  # the corpus has no scene in the wild
         try:
-            met = fight.fight(there["simulation_state"], action="confront", turn_key="gate", target_ref="echo wolf",
-                              seen_first=True)
+            met = open_fight(there["simulation_state"], Opening(foe="echo wolf", seen_first=True), turn_key="gate")
         finally:
-            fight.not_met_here = settled
+            opening.not_met_here = settled
         assert met is not None and not met.refused, met
         there, _ = reduce(there, met.changes)
         if scene == "fight_pistol":

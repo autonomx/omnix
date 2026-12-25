@@ -10,7 +10,7 @@ import pytest
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.rules import ability_use, creature_kinds, ecology, groups
 from app.apps.rpg.rules.combat import afflictions, distance, foe_powers, foe_warnings
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from tests.support.rpg_grid import GridFight, ground
 from tests.unit.rpg.test_powers import OPEN, SURE, _simulation
 

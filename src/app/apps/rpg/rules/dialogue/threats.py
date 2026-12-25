@@ -90,7 +90,7 @@ def answer_threat(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) 
     """How the person answers a threat that went wrong, on ``simulation`` as the check leaves it: the changes, the
     lines, and the minutes a fight opened takes. Call only when ``sets_off`` holds."""
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fight import Opening, open_fight
     from app.apps.rpg.rules.direction import protected
 
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
@@ -103,7 +103,7 @@ def answer_threat(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) 
     changes: list[StateChange] = [ThreatAnswered(npc_id=npc_id, reaction=reaction, day=day),
                                   ConversationEnded(npc_id=npc_id, until=(day + 1) * routines.MINUTES_PER_DAY)]
     if reaction == "attack":
-        met = fight(simulation, action="confront", target_ref=npc_id, turn_key=turn_key, started_by_them=True)
+        met = open_fight(simulation, Opening(foe=npc_id, started_by_them=True), turn_key=turn_key)
         if met is not None and not met.refused:
             return ([*changes, *met.changes], [f"{name} won't be threatened, and comes at you.", *met.lines],
                     met.minutes)
@@ -128,7 +128,7 @@ def called_watch(simulation: Mapping[str, Any], about: str, *, turn_key: str, so
     is paid through the law; a finishing's ``killing`` is the crime rules' (``rules/crime/acts.killing``), so the
     watch comes with no standing of its own charged. A row with no group answers as before: a fine of ``toll_for``,
     and standing lowered (``source`` says why)."""
-    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fight import Opening, open_fight
     from app.apps.rpg.rules.combat.fighters import person_in_fight
     from app.apps.rpg.rules.combat.yielded import settled_in
     from app.apps.rpg.rules.crime import law as crime_law
@@ -145,8 +145,7 @@ def called_watch(simulation: Mapping[str, Any], about: str, *, turn_key: str, so
     level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
     rows = tuple(person_in_fight(guard, _d(people.get(guard)), rank=band_rank(level)) for guard in band)
     fine = toll_for(simulation)
-    met = fight(simulation, action="confront", turn_key=turn_key, band=rows, toll=fine, fine=True,
-                settled=settled_in(pending))
+    met = open_fight(simulation, Opening(band=rows, toll=fine, fine=True, settled=settled_in(pending)), turn_key=turn_key)
     if met is None or met.refused:
         return None
     reported = [StandingChanged(group_id=group, delta=REPORTED, source=source)] if group and not law_id else []

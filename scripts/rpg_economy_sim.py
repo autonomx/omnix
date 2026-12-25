@@ -401,7 +401,7 @@ def crime(tries: int = CRIME_TRIES) -> dict[str, Any]:
     from app.apps.rpg.foundation.state import changes as c
     from app.apps.rpg.foundation.state.reducer import reduce
     from app.apps.rpg.foundation.state.sections import copper_in
-    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fight import act, Command
     from app.apps.rpg.rules.crime import arrest, law, steal
     from app.apps.rpg.session.campaign_state import upcast_campaign_document
 
@@ -446,7 +446,7 @@ def crime(tries: int = CRIME_TRIES) -> dict[str, Any]:
         counts["arrests"] += 1
         document, _ = reduce(document, opened[0])
         balanced(document, f"arrest {n}")
-        paid = fight(document["simulation_state"], action="pay", turn_key=f"sim:pay:{n}")
+        paid = act(document["simulation_state"], Command("pay"), turn_key=f"sim:pay:{n}")
         if paid is None or paid.refused:
             continue
         document, _ = reduce(document, paid.changes)

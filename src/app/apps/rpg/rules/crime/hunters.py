@@ -121,7 +121,7 @@ def met(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> tuple[l
     """The hunters for ``law_id``'s open bounty met where the hero stands: their encounter and its fight, barring the
     way (the hero chooses first). The changes, what the narrator is told, and the fight's minutes."""
     from app.apps.rpg.rules import routines, wayside
-    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fight import Opening, open_fight
     from app.apps.rpg.rules.combat.fighters import person_in_fight
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
     from app.apps.rpg.rules.crime.bounties import PRIVATE, is_private, open_record
@@ -158,14 +158,13 @@ def met(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> tuple[l
     changes: list[StateChange] = []
     minutes = 0
     if private:  # no cells and no bribe: any fight
-        fought = fight(simulation, action="confront", turn_key=turn_key, band=band)
+        fought = open_fight(simulation, Opening(band=band), turn_key=turn_key)
         if fought is not None and not fought.refused:
             encounter["combat_id"] = _s(_d(_sections.combat_state_of(fought.report)).get("encounter_id"))
             lines += [*fought.lines, "You can try to talk them down, or fight your way out."]
             changes, minutes = list(fought.changes), fought.minutes
     else:
-        fought = fight(simulation, action="confront", turn_key=turn_key, band=band, law=law_id,
-                       hunters=_s(record.get("bounty_id")))
+        fought = open_fight(simulation, Opening(band=band, law=law_id, hunters=_s(record.get("bounty_id"))), turn_key=turn_key)
     if not private and fought is not None and not fought.refused:
         encounter["combat_id"] = _s(_d(_sections.combat_state_of(fought.report)).get("encounter_id"))
         from app.apps.rpg.rules.economy.trade import purse

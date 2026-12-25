@@ -26,7 +26,7 @@ from rpg_party_balance import KEEP_STRIKING, STATS, campaign  # noqa: E402
 from app.apps.rpg.foundation.state.changes import TurnPlayed  # noqa: E402
 from app.apps.rpg.foundation.state.reducer import reduce  # noqa: E402
 from app.apps.rpg.rules import ability_use, creature_kinds  # noqa: E402
-from app.apps.rpg.rules.combat.fight import fight  # noqa: E402
+from tests.support.rpg_fights import fight  # noqa: E402
 from app.apps.rpg.rules.player import growth, progression  # noqa: E402
 from app.apps.rpg.rules.player import tree as growth_tree  # noqa: E402
 

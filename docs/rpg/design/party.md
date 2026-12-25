@@ -980,7 +980,7 @@ C. **Shared rules core**, before step 0 (owner, 2026-12-10). One module, `rules/
    `camp_encounters` setting (a danger row, on `_NEVER_SPARED`, fewer and more in the story and harsh presets).
    The half night gives its share of the rest. A member on watch rolls `watch_notice` (`callings.watch_notices`: a
    scout or a guard 80%, anyone else 50%): seen, the party is up and ready and the hero chooses first; else the band
-   falls on them asleep and strikes first (`fight(surprised=True)`). A camp's band asks no toll. Only camps turned
+   falls on them asleep and strikes first (`Opening(surprised=True)`). A camp's band asks no toll. Only camps turned
    into rest turns are rolled; a journey's own camps on the road are not (a later step). With no order menu yet,
    "keep watch" is still taken when camp encounters are off. **Scouting ahead** (`rules/party/scouting.py`): where a
    journey would meet a road's creature or a wayside card, a member scouting ahead rolls `scout_ahead` (a scout or a

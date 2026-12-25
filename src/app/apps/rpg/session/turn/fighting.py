@@ -8,6 +8,7 @@ the game's own. The command that ends it is told, with everything the turn held.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -15,7 +16,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import CombatAdvanced, ItemEquipped, ItemUnequipped, ResourcesChanged, StateChange
 from app.apps.rpg.rules import ability_use
 from app.apps.rpg.rules.combat import offers, quickened
-from app.apps.rpg.rules.combat.fight import FightTurn, fight
+from app.apps.rpg.rules.combat.fight import act, Command, FightTurn
 from app.apps.rpg.rules.powers import noticed
 from app.apps.rpg.session.turn.resolved import done_in, next_turn, refuse, Resolution
 
@@ -101,20 +102,20 @@ def way_back(document: Mapping[str, Any], revision: int) -> dict[str, Any] | Non
     return way_event(found[1], (tuple(now), stood), 0, f"rewind:{found[1].applied_event_sequence + 1}")
 
 
-def fought(session: Mapping[str, Any], action: str, *, after: Mapping[str, Any] | None = None,
-           spent: Sequence[StateChange] = (), said: Sequence[str] = (), command_id: str = "",
-           **asked: Any) -> "tuple[FightTurn, Resolution] | None":
+def fought(session: Mapping[str, Any], command: Command, *, after: Mapping[str, Any] | None = None,
+           spent: Sequence[StateChange] = (), command_id: str = "") -> "tuple[FightTurn, Resolution] | None":
     """One command of a fight, resolved. ``after``: the campaign with what the action used up already gone
-    (``spent``, whose lines are ``said``), which is what the fight is fought with. ``None`` as the fight rule's."""
+    (``spent``, whose lines are the command's ``said``), which is what the fight is fought with. ``None`` as the fight
+    rule's."""
 
     document = after if after is not None else session
     count = next_turn(session).turn_count
     ground = ground_of(document)
-    turn = fight(_d(_sections.simulation_state_of(document)), action=action, turn_key=str(count),  # type: ignore[arg-type]
-                 costs=lambda left: offers.others({**document, "simulation_state": left}),
-                 field=ground[0] if ground else None, said=said,
-                 quickens=quickened.gains(spent),
-                 rearms=any(isinstance(change, (ItemEquipped, ItemUnequipped)) for change in spent), **asked)
+    command = replace(command, quickens=quickened.gains(spent),
+                      rearms=any(isinstance(change, (ItemEquipped, ItemUnequipped)) for change in spent))
+    turn = act(_d(_sections.simulation_state_of(document)), command, turn_key=str(count),
+               costs=lambda left: offers.others({**document, "simulation_state": left}),
+               field=ground[0] if ground else None)
     if turn is None:
         return None
     if turn.refused:
@@ -125,7 +126,7 @@ def fought(session: Mapping[str, Any], action: str, *, after: Mapping[str, Any] 
     # Whoever owns the place and whoever saw the powers used in it (powers.md, 9): a case on the record, no arrest yet.
     before = _d(_sections.simulation_state_of(document))
     fight_now = next((change.combat_state for change in reversed(turn.changes) if isinstance(change, CombatAdvanced)), {})
-    seen = noticed.after(before, noticed.in_fight(before, fight_now, getattr(asked.get("ability"), "power", None)), fighting=True)
+    seen = noticed.after(before, noticed.in_fight(before, fight_now, getattr(command.ability, "power", None)), fighting=True)
     return turn, done_in(session, turn.minutes, [*spent, *again, *turn.changes, *seen.changes], [*turn.lines, *seen.lines],
                       needs="standard_turn" if turn.minutes else None, told=not turn.open,
                       notices=(turn.word,) if turn.word else (), map_event=event,

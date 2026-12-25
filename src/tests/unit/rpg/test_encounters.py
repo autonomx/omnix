@@ -9,7 +9,7 @@ from app.apps.rpg.foundation.state.changes import ExperienceGained
 from app.apps.rpg.genesis.worlds.published_world_setup import derived_behaviour
 from app.apps.rpg.rules.combat import others
 from app.apps.rpg.rules.combat.campaign_mechanics import instantiate_campaign_creature, one_like
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.combat.ways_out import busy_said
 from tests.support.rpg_fights import whole_turn
 from tests.unit.rpg.test_fight import _document

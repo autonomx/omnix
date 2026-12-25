@@ -10,7 +10,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import ActCommitted, StateChange
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.combat.fight import fight
+from app.apps.rpg.rules.combat.fight import Opening, open_fight
 from app.apps.rpg.rules.crime import law as L, reach, trespass
 from app.apps.rpg.rules.crime.arrest import open_arrest
 from app.apps.rpg.rules.intrigue.doors import counts
@@ -91,7 +91,7 @@ def crime_reaction(session: Mapping[str, Any], changes: Sequence[StateChange], *
     if arrest:
         return open_arrest(simulation, _s(arrest.get("law_id")), [_s(npc) for npc in _l(arrest.get("npc_ids"))],
                            turn_key=turn_key)
-    met = fight(simulation, action="confront", target_ref=attacker, turn_key=turn_key, started_by_them=True)
+    met = open_fight(simulation, Opening(foe=attacker, started_by_them=True), turn_key=turn_key)
     if met is None or met.refused:
         return None
     return list(met.changes), list(met.lines), met.minutes

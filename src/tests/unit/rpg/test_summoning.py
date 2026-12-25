@@ -20,7 +20,7 @@ from app.apps.rpg.rules import ability_use
 from app.apps.rpg.rules.combat import distance, foe_powers, spoils, summoning, tactics
 from app.apps.rpg.rules.combat.told import fight_told
 from app.apps.rpg.rules.combat.exchange_lines import exchange
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.party import member_powers, orders
 from app.apps.rpg.rules.powers import card
 from tests.support.rpg_grid import ground

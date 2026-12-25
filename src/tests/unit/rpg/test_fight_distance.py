@@ -9,7 +9,7 @@ from typing import Any
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.rules.ability_use import in_fight
 from app.apps.rpg.rules.combat import distance
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.combat.fighters import person_in_fight
 from app.apps.rpg.session.upgrades.fight_distance import upgrade_fight_distance
 from tests.support.rpg_fights import whole_turn

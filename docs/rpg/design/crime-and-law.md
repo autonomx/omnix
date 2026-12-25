@@ -92,7 +92,7 @@ plan left open, it chose this:
   and `alive`; `delivered` keeps `{law_id, place_id, alive}` per person.
   - **Where the code lives:** `rules/crime/bounties.py` (posting, raising, closing, the escape's renewal),
     `hunters.py` (the road meeting, its band, the bribe), `wanted.py` (the board, taking in, handing over, claiming);
-    the fight's hunters branches in `rules/combat/fight.py`; the pardon in `rules/crime/consequences.py`.
+    the hunters' opening in `rules/combat/opening.py`; the pardon in `rules/crime/consequences.py`.
   - **Posting runs in the law tick** on the state before the tick, so an offence identified by that tick's own
     reports posts on the next turn. Never while the hero is in the cells. A law with an open record and no open
     offence withdraws it (`cleared`) the same way, on the next tick after the warrant clears.
@@ -294,7 +294,7 @@ plan left open, it chose this:
   - `watch_on_duty` lists the row's people whose routine has them at the hero's place or the row's own place now,
     leaving out companions and protected people.
   - A failed threat on a careful person calls them at once. The fight rule opens a band whose toll is a fine
-    (`fight(band=..., toll=..., fine=True)`; the toll is `toll_for`, a fifth of the purse within 2 to 40 meals). The
+    (`open_fight` with `Opening(band=..., toll=..., fine=True)`; the toll is `toll_for`, a fifth of the purse within 2 to 40 meals). The
     hero's standing with the row's group falls by 10 (`StandingChanged`, source `threat`; none when the row has no
     group).
 - **No shipped world has a watch row.** The starter town has Captain Aldric and a northern watchtower, but neither
@@ -966,7 +966,7 @@ the stolen things the hero holds and remits their value parts, and only then is 
 on the card (the toll, whether "pay" is offered, the cells' time) is from that reduced amount. A marked thing is
 never sold to pay a fine.
 
-The band fight with a fine (`fight(band=..., toll=fine_due, fine=True)`). The card offers:
+The band fight with a fine (`Opening(band=..., toll=fine_due, fine=True)`). The card offers:
 
 - **Pay the fines:** settles every open offence that has a fine (`paid`).
   - **Order of payment:** coin first, then the hero's own trade goods carried, sold at the market's bid, as

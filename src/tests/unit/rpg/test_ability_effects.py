@@ -8,7 +8,7 @@ import pytest
 
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.rules import ability_use
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from tests.unit.rpg.test_fight import _document
 
 

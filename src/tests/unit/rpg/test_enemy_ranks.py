@@ -13,7 +13,7 @@ from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.foundation.state.changes import EcologyAdvanced
 from app.apps.rpg.rules import ecology, ranks
 from app.apps.rpg.rules.combat import others
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.session.upgrades.ranks import upgrade_ranks
 from tests.unit.rpg.test_enemy_habitats import WOLF, _document, _sim
 

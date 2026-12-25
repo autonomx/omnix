@@ -32,7 +32,7 @@ def tending(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
 
 def _handled(session: Mapping[str, Any], simulation: Mapping[str, Any]) -> Resolution:
     """A try on a day after the first, with no meeting; a beast that turns on the hero is met then and there."""
-    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fight import Opening, open_fight
 
     turn_key = str(next_turn(session).turn_count)
     tried = winning.again(simulation, day=clock(simulation) // DAY, turn_key=turn_key)
@@ -40,7 +40,7 @@ def _handled(session: Mapping[str, Any], simulation: Mapping[str, Any]) -> Resol
         return refuse(session, [tried.refused])
     changes, lines, rolls, minutes = list(tried.changes), list(tried.lines), tried.rolls, winning.MINUTES
     if tried.turned:
-        met = fight(simulation, action="confront", encounter=winning.comes_at(simulation), turn_key=turn_key)
+        met = open_fight(simulation, Opening(encounter=winning.comes_at(simulation)), turn_key=turn_key)
         if met is not None:
             changes, lines, minutes = [*changes, *met.changes], [*lines, *met.lines], minutes + met.minutes
             rolls = (*rolls, *(met.report.get("rolls") or ()))

@@ -196,7 +196,7 @@ def test_a_sleeper_and_a_newcomer_know_nothing_of_a_bribe_or_a_threat(change: St
 
 
 def test_a_sleeper_saw_no_attack_and_no_killing_of_someone_who_yielded() -> None:
-    from app.apps.rpg.rules.combat.fight import fight
+    from tests.support.rpg_fights import fight
     from app.apps.rpg.rules.people_memory import memories_of, witnessed
 
     def after(simulation: dict, changes: list[StateChange]) -> dict:

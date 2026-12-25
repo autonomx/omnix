@@ -10,7 +10,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange, TimeAdvanced
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import routines, wayside as W
-from app.apps.rpg.rules.combat.fight import fight
+from app.apps.rpg.rules.combat.fight import Opening, open_fight
 from app.apps.rpg.rules.crime import hunters
 from app.apps.rpg.rules.crime.trespass import entry
 from app.apps.rpg.rules.exploration import hazard_dice, room_encounter, room_hazard
@@ -128,7 +128,7 @@ def met_on_the_road(session: Mapping[str, Any], travel: Any
             if road_foe or drawn is not None else None)
     if seen is not None:
         return [*changes, *seen[0]], [*lines, *seen[1]], 0, rolls
-    met = fight(arrived_at, action="confront", encounter=encounter, turn_key=turn_key) if encounter else None
+    met = open_fight(arrived_at, Opening(encounter=encounter), turn_key=turn_key) if encounter else None
     if met is None:
         # Else, where no one lives, the region's wayside encounter the roll draws (encounters.md, Q-86 to Q-90).
         card = card if card is not None or not encounter else W.due(arrived_at, turn_key=turn_key)

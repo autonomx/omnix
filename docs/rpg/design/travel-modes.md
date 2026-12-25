@@ -65,7 +65,7 @@ do.
   (`figures.STAPLES`, `markets` derivation), feeding wages and starting cash; it is sold at a `Fuel stall`.
 - **Prices follow the world's meal.** Rations, staples and tolls are shares of the world's median meal
   (`pricing.median_meal`).
-- **Fights can have allies; wayside strangers are temporary.** `fight(..., allies=...)` puts people beside the hero; a
+- **Fights can have allies; wayside strangers are temporary.** `Opening(allies=...)` puts people beside the hero; a
   wayside skirmish the hero joins does so with the helped side's people. Wayside strangers are made from the game
   master's checked cards for an encounter and leave the world when it ends, unless something notable passed between
   them and the hero (`wayside.end`, `kept`); an encounter ends when the hero leaves its place (`settle`). A skirmish

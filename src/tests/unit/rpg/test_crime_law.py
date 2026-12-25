@@ -109,7 +109,7 @@ def test_a_theft_a_guard_sees_is_an_arrest_with_the_thing_returned_first() -> No
     arrested, _ = reduce(after, changes)
     assert not any(row.get("act_id") for row in _sim(arrested)["player_state"]["inventory_state"]["items"])
     # the hero pays the fines: settled, and the coin goes to the town's treasury
-    from app.apps.rpg.rules.combat.fight import fight
+    from tests.support.rpg_fights import fight
 
     paid = fight(_sim(arrested), action="pay", turn_key="t-pay")
     assert paid is not None and not paid.refused, paid.lines if paid else None

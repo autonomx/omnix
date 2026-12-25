@@ -73,7 +73,7 @@ def test_a_shield_against_a_two_handed_weapon_loses_the_weapon() -> None:
 def test_the_sheet_adds_up_as_the_fight_and_the_checks_do() -> None:
     from app.apps.rpg.rules import rolls
     from app.apps.rpg.rules.checks import _gear_help
-    from app.apps.rpg.rules.combat.fight import _start
+    from app.apps.rpg.rules.combat.opening import start as _start
 
     document, _ = _wearing(_aurelia(), {"id": "item:owl", "name": "Cloak of the Owl", "type": "clothing",
                                         "rarity": "rare"})

@@ -9,7 +9,7 @@ import pytest
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import checks
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.nature import animal_food, animals, winning
 from src.tests.unit.rpg.nature_country import DAY, NOON, country, flood, with_flood
 

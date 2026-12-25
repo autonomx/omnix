@@ -7,7 +7,7 @@ from typing import Any
 from app.apps.rpg.foundation.state import changes as c, reduce
 from app.apps.rpg.rules import ability_use, exploration
 from app.apps.rpg.rules.checks import check
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.crime import places as P
 from app.apps.rpg.rules.powers import contract, finding
 from app.apps.rpg.rules.word import records as R, state as S

@@ -13,7 +13,8 @@ from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.foundation.state.changes import TurnCounted
 from app.apps.rpg.rules.ability_use import FightEffect
 from app.apps.rpg.rules.combat import hero_turn, points
-from app.apps.rpg.rules.combat.fight import FightTurn, fight
+from app.apps.rpg.rules.combat.fight import FightTurn
+from tests.support.rpg_fights import fight
 from tests.unit.rpg.test_fight import TROLL, _document
 
 SOFT = {**TROLL, "defense": -20}

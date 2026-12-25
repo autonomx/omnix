@@ -10,7 +10,7 @@ import pytest
 
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.foundation.state.changes import HpChanged
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.combat.fighters import hero_hp
 from tests.support.rpg_grid import GridFight, ground
 from tests.unit.rpg.test_fight import TROLL, _document

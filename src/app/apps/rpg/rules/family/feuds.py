@@ -29,7 +29,7 @@ def open_unmet(simulation: Mapping[str, Any]) -> list[tuple[str, dict[str, Any]]
 def avenger_met(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[list[StateChange], list[str], int] | None:
     """The avenger come to fight where the hero has arrived, or None."""
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.combat.fight import Opening, open_fight
     from app.apps.rpg.rules.combat.fighters import person_in_fight
     from app.apps.rpg.rules.wayside import band_rank
 
@@ -50,8 +50,7 @@ def avenger_met(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[list[S
     avenger = _s(row.get("avenger"))
     person = _d(K.people(simulation).get(avenger))
     level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
-    met = fight(simulation, action="confront", turn_key=turn_key,
-                band=(person_in_fight(avenger, person, rank=band_rank(level)),))
+    met = open_fight(simulation, Opening(band=(person_in_fight(avenger, person, rank=band_rank(level)),)), turn_key=turn_key)
     if met is None or met.refused:
         return None
     here, present = routines.present_now(simulation)

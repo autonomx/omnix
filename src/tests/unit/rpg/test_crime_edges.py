@@ -90,7 +90,7 @@ def test_no_one_here_to_sell_to_reports_nothing() -> None:
 
 
 def test_map_travel_is_refused_in_the_cells() -> None:
-    from app.apps.rpg.rules.combat.fight import fight
+    from tests.support.rpg_fights import fight
     from app.apps.rpg.session.turn.asked import Asked
     from app.apps.rpg.session.turn.map_travel import map_travel
 
@@ -105,7 +105,7 @@ def test_map_travel_is_refused_in_the_cells() -> None:
 
 
 def test_going_quietly_where_the_law_has_no_cells_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.apps.rpg.rules.combat.fight import fight
+    from tests.support.rpg_fights import fight
     from app.apps.rpg.rules.crime import cells
 
     from .test_crime_reach import ALDRIC, _arrested, _wanted
@@ -227,7 +227,7 @@ def test_restitution_from_a_strongbox_remits_by_worth_not_by_count() -> None:
 
 
 def test_talking_the_watch_down_halves_the_fine_and_the_arrest_stands() -> None:
-    from app.apps.rpg.rules.combat.fight import fight
+    from tests.support.rpg_fights import fight
 
     from .test_crime_reach import ALDRIC, _arrested, _wanted
     from .test_crime_reach import _at as _at_minute
@@ -346,7 +346,7 @@ def test_the_law_returning_a_thing_another_will_still_report_leaves_only_the_bas
 
 
 def test_there_is_no_slipping_past_an_arrest() -> None:
-    from app.apps.rpg.rules.combat.fight import fight
+    from tests.support.rpg_fights import fight
 
     from .test_crime_reach import ALDRIC, _arrested, _wanted
     from .test_crime_reach import _at as _at_minute
@@ -805,7 +805,7 @@ def test_a_wanted_person_who_died_on_the_way_frees_the_hero_to_take_in_another()
 
 
 def test_paying_off_the_record_at_an_arrest_gives_back_the_evidence_chest() -> None:
-    from app.apps.rpg.rules.combat.fight import fight
+    from tests.support.rpg_fights import fight
 
     from .test_crime_reach import ALDRIC
 

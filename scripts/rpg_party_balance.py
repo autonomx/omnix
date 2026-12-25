@@ -25,7 +25,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from app.apps.rpg.foundation.state import reduce  # noqa: E402
-from app.apps.rpg.rules.combat.fight import FightTurn, fight  # noqa: E402
+from app.apps.rpg.rules.combat.fight import FightTurn  # noqa: E402
+from tests.support.rpg_fights import fight  # noqa: E402
 from app.apps.rpg.rules.combat.fighters import member_health, member_level  # noqa: E402
 from app.apps.rpg.rules.player.progression import level_growth  # noqa: E402
 

@@ -6,7 +6,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.rules.combat import lost_turns
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.session.upgrades.combat_turns import upgrade_combat_turns
 from tests.support.rpg_fights import whole_turn
 from tests.unit.rpg.test_fight import TROLL, _document

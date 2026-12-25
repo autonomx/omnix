@@ -8,7 +8,7 @@ from collections import Counter
 
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.rules import ecology
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.exploration import build_site, site_ending
 from app.apps.rpg.session.upgrades.site_ecology import upgrade_site_ecology
 from tests.unit.rpg.test_enemy_habitats import _BASE, BAT, BEAR, WOLF, _document, _sim

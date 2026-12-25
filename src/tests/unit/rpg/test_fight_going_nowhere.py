@@ -7,7 +7,8 @@ from typing import Any
 
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.rules.combat import going_nowhere, ways_out
-from app.apps.rpg.rules.combat.fight import FightTurn, fight
+from app.apps.rpg.rules.combat.fight import FightTurn
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.interactions import gear, gear_items
 from tests.support.rpg_fights import whole_turn
 

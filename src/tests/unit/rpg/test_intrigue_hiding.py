@@ -8,7 +8,7 @@ import pytest
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.combat.fight import fight
+from tests.support.rpg_fights import fight
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.intrigue import guise, hiding, state as S
 from app.apps.rpg.rules.intent.reading import ReadingSlots
