@@ -1156,15 +1156,6 @@
       "invalidation": "_cached_delivery_repository.cache_clear"
     },
     {
-      "path": "src/app/apps/rpg/narration/narrative_engine/legacy_retirement.py",
-      "symbol": "production_legacy_retirement_audit.__cache__",
-      "category": "cache",
-      "reason": "Function result cache has a source-declared positive capacity, expiry, and explicit cache_clear invalidation.",
-      "max_entries": 1,
-      "ttl_seconds": 3600.0,
-      "invalidation": "production_legacy_retirement_audit.cache_clear"
-    },
-    {
       "path": "src/app/apps/rpg/narration/narrative_repository.py",
       "symbol": "_cached_repository.__cache__",
       "category": "cache",

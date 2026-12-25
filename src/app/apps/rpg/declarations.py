@@ -14,22 +14,6 @@ from app.persistence.declarations import (
 )
 
 
-def _delete_narration_events(connection: Any, retention_days: int, batch_size: int) -> int:
-    return int(connection.execute(
-        """
-        DELETE FROM omnix_rpg_narration_events
-         WHERE event_id IN (
-             SELECT event_id
-               FROM omnix_rpg_narration_events
-              WHERE created_at < CURRENT_TIMESTAMP - (%s * INTERVAL '1 day')
-              ORDER BY created_at, event_id
-              LIMIT %s
-         )
-        """,
-        (max(1, int(retention_days)), max(1, int(batch_size))),
-    ).rowcount)
-
-
 SNAPSHOTS_KEPT_PER_CAMPAIGN = 20
 SNAPSHOT_KEPT_EVERY_REVISIONS = 100
 
@@ -199,7 +183,6 @@ def _delete_turn_metrics(connection: Any, retention_days: int, batch_size: int) 
 
 
 RETENTION = (
-    RetentionDeclaration("rpg_narration_events", delete=_delete_narration_events, capacity_cleanup=True),
     RetentionDeclaration("rpg_turn_metrics", delete=_delete_turn_metrics),
     RetentionDeclaration("rpg_model_call_records", delete=_delete_model_call_records),
     RetentionDeclaration("rpg_snapshots", delete=_delete_snapshots),
@@ -208,7 +191,6 @@ RETENTION = (
 )
 CAPACITY = (
     CapacityCount("rpg_turns", count=_count("omnix_rpg_turns")),
-    CapacityCount("rpg_narration_events", count=_count("omnix_rpg_narration_events")),
     CapacityCount("rpg_snapshots", count=_count("omnix_rpg_snapshots")),
 )
 

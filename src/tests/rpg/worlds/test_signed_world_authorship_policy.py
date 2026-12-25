@@ -4,6 +4,7 @@ from copy import deepcopy
 
 import pytest
 
+from app.apps.rpg.genesis.worlds import generation_publication_guard as guard
 from app.apps.rpg.genesis.worlds.generation_authorship_policy_signing import (
     bind_signed_authorship_policy,
     validate_policy_bound_authorship,
@@ -101,3 +102,15 @@ def test_signed_policy_tampering_invalidates_authorship_record() -> None:
         row["code"] == "server_authorship_signature_invalid"
         for row in report["blocked_paths"]
     )
+
+
+def test_publication_holds_a_node_without_a_policy_to_the_one_its_ledger_was_signed_with(monkeypatch) -> None:
+    monkeypatch.setattr(guard, "deterministic_world_forge_test_mode", lambda: False)
+    nodes = ({"topic_id": "actors", "category": "lore"},)
+
+    assert guard._authorship_reports(nodes, authoring={"actors": {"status": "ready", "content": _authored()}}) == []
+
+    tampered = deepcopy(_authored())
+    tampered["provenance"]["authorship"]["authorship_policy"]["entity_fields"]["description"] = "machine_allowed"
+    [report] = guard._authorship_reports(nodes, authoring={"actors": {"status": "ready", "content": tampered}})
+    assert {"path": "/provenance/authorship", "code": "server_authorship_signature_invalid"} in report["blocked_paths"]

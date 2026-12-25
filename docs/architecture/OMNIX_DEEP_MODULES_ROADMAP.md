@@ -154,8 +154,8 @@ Eve behavior as it is.
      names, and `narrate_turn_after_commit` adds the session load and canonical patch for the stream path.
      Refusals are `NarrationRefused` with a status and detail; the edge alone turns them into HTTP.
    - `narrative_replay` moved from `edge` to `narration`, since it imports only narration. The narrative
-     retirement audit (`legacy_retirement.py`) now reads `committed_narration.py` for the presenter and publisher
-     calls, and still scans the gateway for retired tokens.
+     retirement audit (`legacy_retirement.py`), a scan of source files on every narrated turn, was deleted on
+     2026-12-25: the older stack it looked for is gone.
 7. **Hermes.** Done.
    - `edge/hermes/approved_command.run_approved_command` is the one way an approved command reaches the game. In
      one call it checks that the flow is on (the feature flag and the payload's `enabled`), that the step is ready

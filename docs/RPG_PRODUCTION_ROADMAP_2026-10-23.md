@@ -333,7 +333,7 @@ TurnRequest(kind, session_id, submission_id, based_on_revision, text | action | 
 - **Finalizing** (step 10) inserts the immutable canonical response(s) into `omnix_rpg_narrative_responses` and marks
   the delivery `final`. A forward migration changes that table's key to `(workspace_id, campaign_id, turn_id, kind)`,
   so a turn can carry its main narration plus ambient, companion and audit records.
-- **Transport only:** `omnix_rpg_narration_events` keeps its role (nothing writes to it since Q-1100; what it holds ages out).
+- **Transport only:** `omnix_rpg_narration_events` kept its role until Q-1100 took its last writer away; migration 0239 dropped the empty table and 0240 its retention policy.
 - **Reads:** the play screen, the journal and the narrator's continuity builder read narration from the response
   table. For a pending turn they read its `DialoguePlan` and outcome.
 - **The move:** RQ-1.1 lists and moves every reader and writer of `runtime_state.narration_artifacts`.

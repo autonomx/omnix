@@ -8,7 +8,7 @@ from typing import Any, Mapping
 from app.security.tenant_context import current_tenant
 from app.persistence.unit_of_work import unit_of_work
 
-from .generation_authorship_signing import validate_signed_authorship
+from .generation_authorship_policy_signing import validate_policy_bound_authorship
 from .generation_certified_publication import publish_certified_world_generation as _publish_certified
 from .generation_test_mode import deterministic_world_forge_test_mode
 
@@ -99,7 +99,8 @@ def _authorship_reports(
         metadata = dict(metadata) if isinstance(metadata, Mapping) else {}
         policy = metadata.get("authorship_policy")
         policy = dict(policy) if isinstance(policy, Mapping) else {}
-        report = validate_signed_authorship(content, policy=policy)
+        # A node without a policy (an older run kept no graph) is held to the one its own ledger was signed with.
+        report = validate_policy_bound_authorship(content, policy=policy)
         if not report["publishable"]:
             reports.append({"topic_id": topic_id, **report})
     return reports

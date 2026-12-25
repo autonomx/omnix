@@ -45,10 +45,8 @@ from .planner import DeterministicBeatPlanner, NarrativePlan
 from .projections import canonical_consumer_bundle, legacy_response_projection, transcript_projection, tts_projection
 from .renderer import CanonicalNarrativeRenderer
 from .repository import InMemoryNarrativeResponseRepository, NarrativeResponseConflict
-from .scene_change import detect_scene_changes
 from .serialization import canonical_response_from_dict
 from .validation import NarrativeValidator, write_validate_repair
-from .world_forge import WorldForgeProposal, apply_world_forge_proposal, audit_world_forge_proposal
 from .writer import (
     DeterministicNarrativeWriter,
     NarrativeWriter,
@@ -99,14 +97,10 @@ __all__ = [
     "TurnPresentationRequest",
     "ValidationReport",
     "VisibilityClass",
-    "WorldForgeProposal",
     "WriterResult",
-    "apply_world_forge_proposal",
-    "audit_world_forge_proposal",
     "campaign_bible_evidence",
     "canonical_consumer_bundle",
     "canonical_response_from_dict",
-    "detect_scene_changes",
     "legacy_response_projection",
     "normalize_hermes_research",
     "run_bounded_hermes_research",

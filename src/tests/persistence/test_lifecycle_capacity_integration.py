@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import os
+from typing import Any
 
 import pytest
 
+from app.persistence import declarations
 from app.persistence.config import DatabaseSettings
 from app.persistence.database import PostgresDatabase
+from app.persistence.declarations import RetentionDeclaration
 from app.persistence.identity_service import ensure_local_identity
 from app.persistence.lifecycle import PostgresLifecycleRepository
 from app.persistence.migrations import apply_migrations
@@ -136,35 +139,41 @@ def test_outbox_payload_capacity_is_database_enforced() -> None:
         database.close()
 
 
-def test_lifecycle_cleanup_expires_rpg_narration_events() -> None:
+def test_lifecycle_cleanup_sweeps_the_records_a_module_declares_for_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[tuple[int, int]] = []
+
+    def delete(connection: Any, retention_days: int, batch_size: int) -> int:
+        calls.append((retention_days, batch_size))
+        return 3
+
+    declared = RetentionDeclaration("lifecycle_test_records", delete=delete, capacity_cleanup=True)
+    monkeypatch.setattr(declarations, "module_retention", lambda: {declared.record_type: declared})
     database = _database()
-    event_id = None
     try:
         apply_migrations(database)
-        with database.transaction() as connection:
-            event_id = connection.execute(
+        with database.connection() as connection:
+            connection.execute(
                 """
-                INSERT INTO omnix_rpg_narration_events (session_id, payload, created_at)
-                VALUES ('lifecycle-narration-test', '{}'::jsonb,
-                        CURRENT_TIMESTAMP - INTERVAL '2 days')
-                RETURNING event_id
+                INSERT INTO omnix_retention_policies (record_type, retention_days, terminal_only)
+                VALUES ('lifecycle_test_records', 2, FALSE)
                 """
-            ).fetchone()[0]
+            )
             result = PostgresLifecycleRepository(connection).cleanup(batch_size=100)
-            assert result["ok"] is True
-            assert result["deleted"]["rpg_narration_events"] == 1
-            remaining = connection.execute(
-                "SELECT event_id FROM omnix_rpg_narration_events WHERE event_id = %s",
-                (event_id,),
-            ).fetchone()
-            assert remaining is None
+            connection.rollback()
+        assert result["deleted"]["lifecycle_test_records"] == 3
+        assert calls == [(2, 100)]
     finally:
-        try:
-            if event_id is not None:
-                with database.transaction() as connection:
-                    connection.execute(
-                        "DELETE FROM omnix_rpg_narration_events WHERE event_id = %s",
-                        (event_id,),
-                    )
-        finally:
-            database.close()
+        database.close()
+
+
+def test_the_narration_events_are_gone_with_their_policy() -> None:
+    database = _database()
+    try:
+        apply_migrations(database)
+        with database.connection() as connection:
+            assert connection.execute("SELECT to_regclass('omnix_rpg_narration_events')").fetchone()[0] is None
+            assert connection.execute(
+                "SELECT count(*) FROM omnix_retention_policies WHERE record_type = 'rpg_narration_events'"
+            ).fetchone()[0] == 0
+    finally:
+        database.close()

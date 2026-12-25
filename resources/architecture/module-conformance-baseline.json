@@ -98,9 +98,6 @@
       "omnix_database_events",
       "omnix_runtime_failure_evidence"
     ],
-    "rpg": [
-      "omnix_rpg_narration_events"
-    ],
     "trading": [
       "omnix_trading_climatology_states",
       "omnix_trading_evidence_counters",

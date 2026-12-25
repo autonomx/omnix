@@ -10,18 +10,12 @@ from typing import Any, Callable, Mapping, Protocol
 from app.persistence.database import PostgresDatabase, default_database
 from app.runtime.tenant_context import TenantContext, current_tenant_for
 from app.persistence.unit_of_work import unit_of_work
-from app.apps.rpg.narration.narrative_engine.legacy_retirement import (
-    production_legacy_retirement_audit,
-)
-from app.apps.rpg.narration.narrative_engine.publisher_guard import CANONICAL_PUBLISHER
 
 
 class NarrativeRetirementRepository(Protocol):
     def put(self, **payload: Any) -> dict[str, Any]: ...
 
     def get(self, response_id: str) -> dict[str, Any] | None: ...
-
-    def release_snapshot(self) -> dict[str, Any]: ...
 
 
 class InMemoryNarrativeRetirementRepository:
@@ -53,44 +47,6 @@ class InMemoryNarrativeRetirementRepository:
         with self._lock:
             record = self._records.get(response_id)
             return dict(record) if record is not None else None
-
-    def release_snapshot(self) -> dict[str, Any]:
-        with self._lock:
-            records = tuple(self._records.values())
-        alternate = max(
-            (int(row.get("alternate_publish_count") or 0) for row in records),
-            default=0,
-        )
-        violations = sum(
-            1
-            for row in records
-            if row.get("publisher") != CANONICAL_PUBLISHER
-            or row.get("legacy_ownership_retired") is not True
-            or row.get("compatibility_projection_only") is not True
-            or dict(row.get("deletion_audit") or {}).get("passed") is not True
-        )
-        return {
-            "record_count": len(records),
-            "canonical_publish_count": max(
-                (
-                    int(row.get("canonical_publish_count") or 0)
-                    for row in records
-                ),
-                default=0,
-            ),
-            "alternate_publish_count": alternate,
-            "rejected_alternate_count": max(
-                (
-                    int(row.get("rejected_alternate_count") or 0)
-                    for row in records
-                ),
-                default=0,
-            ),
-            "violation_count": violations,
-            "zero_alternate_publishers": alternate == 0,
-            "legacy_publisher_deletion_certified": bool(records)
-            and violations == 0,
-        }
 
 
 class PostgresNarrativeRetirementRepositoryAdapter:
@@ -126,12 +82,6 @@ class PostgresNarrativeRetirementRepositoryAdapter:
             )
             work.rollback()
             return record
-
-    def release_snapshot(self) -> dict[str, Any]:
-        with self._unit_of_work_factory(self.database) as work:
-            snapshot = work.narrative_retirement.release_snapshot(self._context())
-            work.rollback()
-            return snapshot
 
 
 def _runtime_postgresql_active() -> bool:
@@ -200,11 +150,6 @@ def record_narrative_retirement(
     if result.get("legacy_compatibility_fields_source") != "canonical_projection_only":
         raise RuntimeError("legacy compatibility fields are not projection-only")
 
-    audit = production_legacy_retirement_audit()
-    if not audit.passed:
-        raise RuntimeError(
-            "legacy publisher deletion audit failed: " + ", ".join(audit.violations)
-        )
     delivery = (
         raw_delivery if isinstance(raw_delivery := canonical.get("delivery"), Mapping) else {}
     )
@@ -223,7 +168,6 @@ def record_narrative_retirement(
         "compatibility_projection_only": True,
         "delivery_mode": str(delivery.get("mode") or "blocking"),
         "production_certification": dict(certification),
-        "deletion_audit": audit.as_dict(),
         "metadata": {
             "turn_id": canonical.get("turn_id"),
             "campaign_id": canonical.get("campaign_id"),
@@ -233,6 +177,4 @@ def record_narrative_retirement(
     target = repository or build_production_narrative_retirement_repository()
     record = target.put(**payload)
     result["narrative_retirement_record"] = record
-    result["legacy_publisher_deletion_audit"] = audit.as_dict()
-    result["legacy_publisher_deletion_certified"] = True
     return result

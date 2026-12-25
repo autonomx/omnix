@@ -192,7 +192,6 @@ modules = [
   "app.apps.rpg.narration.narrative_engine.evidence",
   "app.apps.rpg.narration.narrative_engine.hermes_research",
   "app.apps.rpg.narration.narrative_engine.idempotent_service",
-  "app.apps.rpg.narration.narrative_engine.legacy_retirement",
   "app.apps.rpg.narration.narrative_engine.persistence_policy",
   "app.apps.rpg.narration.narrative_engine.planner",
   "app.apps.rpg.narration.narrative_engine.production_path",
