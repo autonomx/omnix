@@ -11,16 +11,15 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules import finds
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.resolution_acts import MINUTES_PER_TICK, Resolution, timed_changes
+from app.apps.rpg.session.turn.resolved import done_in, MINUTES_PER_TICK, Resolution
 
 
 def _looked(session: Mapping[str, Any], target_id: str, changes: list[StateChange], lines: list[str], *,
             text_id: str = "", name: str = "") -> Resolution:
     """Ten minutes, and no roll. The words of a text read go to the screen and the narrator beside the lines."""
     page = finds.page(_d(_sections.simulation_state_of(session)), text_id, name, changes) if text_id else {}
-    return Resolution(timed_changes(session, changes, MINUTES_PER_TICK), lines, minutes=MINUTES_PER_TICK,
-                      needs="standard_turn", paced=True,
-                      action_result={"kind": "read" if page else "look", "target_id": target_id, **page})
+    return done_in(session, MINUTES_PER_TICK, changes, lines, needs="standard_turn", paced=True,
+                action_result={"kind": "read" if page else "look", "target_id": target_id, **page})
 
 
 def _to_be_read(simulation: Mapping[str, Any], target_id: str | None) -> bool:

@@ -7,7 +7,7 @@ hours of work are ``labour``, which the ``work`` mechanic resolves: an hour of l
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, NamedTuple
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -28,6 +28,7 @@ from app.apps.rpg.rules.economy.currency import read, say
 from app.apps.rpg.rules.places import condition as C, grounds, works
 from app.apps.rpg.rules.places.authored import place_row
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 PREFIX = "build:"
 WORK, GIVE, STOP, MEND = f"{PREFIX}work:", f"{PREFIX}give:", f"{PREFIX}stop:", f"{PREFIX}repair:"
@@ -49,12 +50,7 @@ class Card(NamedTuple):
 
 
 @dataclass(frozen=True)
-class Outcome:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    minutes: int = 0
-    refused: bool = False
-    rolls: tuple[dict[str, Any], ...] = ()
+class Outcome(RuleOutcome):
     cards: tuple[Card, ...] = ()
 
 

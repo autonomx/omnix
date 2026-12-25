@@ -5,7 +5,7 @@ Pure rules: they read the campaign and say what happens as changes, and the fact
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -23,15 +23,13 @@ from app.apps.rpg.rules.health import words as health_words
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.foundation.state.reads import quest_id_of as _quest_id
 from app.apps.rpg.foundation.state.reads import quest_rows as _quests
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 PRACTICE_XP = 5  # an hour's practice, toward the skill's next rank (ability-trees.md)
 
 
 @dataclass(frozen=True)
-class RequestOutcome:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    refused: bool = False
+class RequestOutcome(RuleOutcome):
     minutes: int = 10
 
 

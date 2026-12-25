@@ -17,7 +17,6 @@ Its choices are scene entities of kind ``law`` (``law:<choice>``), offered only 
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -26,6 +25,7 @@ from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import HeldReturned, StateChange
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
+from app.apps.rpg.rules.outcome import SeenOutcome
 
 PREFIX = "law:"
 CELL_CHOICES = {"wait_day": "Wait out the day", "serve": "Serve the rest", "pick_lock": "Pick the cell's lock",
@@ -41,15 +41,8 @@ WANTED_CHOICES = {"board": "Read the wanted board", "deliver": "Hand over", "tak
 MINUTES = 10
 
 
-@dataclass(frozen=True)
-class Dealt:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    minutes: int = 0
-    refused: bool = False
-    rolls: tuple[dict[str, Any], ...] = ()
-    arrest: dict[str, Any] = field(default_factory=dict)  # what it set off (``steal.react``)
-    attacker: str = ""
+class Dealt(SeenOutcome):
+    """What a dealing with the law came to."""
 
 
 def choice_of(target_id: str) -> str:
@@ -276,7 +269,7 @@ def deal(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Dea
         return Dealt(served.changes, served.lines, served.minutes, served.refused)
     if choice.startswith(f"{cells_ways.EVIDENCE}:"):
         opened = cells_ways.break_in(simulation, choice.partition(":")[2], turn_key=turn_key)
-        return Dealt(opened.changes, opened.lines, opened.minutes, opened.refused, opened.rolls, opened.arrest, opened.attacker)
+        return Dealt(opened.changes, opened.lines, opened.minutes, opened.refused, opened.rolls, arrest=opened.arrest, attacker=opened.attacker)
     tried = cells_ways.act(simulation, choice, turn_key=turn_key) if cells.held(simulation) else None
     if tried is not None:
         return Dealt(tried.changes, tried.lines, tried.minutes, tried.refused, tried.rolls)

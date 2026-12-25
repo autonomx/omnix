@@ -16,7 +16,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -29,6 +28,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.foundation.safe_values import coerced_int as _int
 from app.apps.rpg.foundation.state.reads import region_of as _region
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 KIND = "bounty_hunters"
 BASE_CHANCE = 5
@@ -41,11 +41,8 @@ NAMES = ("The scarred hunter", "The tall hunter", "The quiet hunter", "The grey-
 NEXT_RANK = {"townsfolk": "hardy", "hardy": "fighter", "fighter": "fighter"}
 
 
-@dataclass(frozen=True)
-class Bribed:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    refused: bool = False
+class Bribed(RuleOutcome):
+    """What coin offered to a hunter did."""
 
 
 def reach(world: Mapping[str, Any], law_id: str) -> set[str]:

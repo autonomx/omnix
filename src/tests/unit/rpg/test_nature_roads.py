@@ -118,7 +118,7 @@ def test_with_every_road_closed_the_hero_may_get_through_at_twice_the_time_and_a
     crossings = {choice.action["cross"]: choice for choice in refused.choices}
     assert refused.refused and set(crossings) == {"town~ford", "town~hill"}
     for band, hurt in (("success", False), ("failure", True)):
-        monkeypatch.setattr(checks, "check", lambda *_a, band=band, **_k: checks.CheckOutcome([], [], 0, band, {}, []))
+        monkeypatch.setattr(checks, "check", lambda *_a, band=band, **_k: checks.CheckOutcome([], [], 0, band=band, record={}, rolls=[]))
         went = _go(document, "ford", cross="town~ford")
         assert _passed(went) == ["ford"] and went.minutes == 120
         assert any(change.type == "hp_changed" for change in went.changes) is hurt
@@ -130,7 +130,7 @@ def _checked(monkeypatch, band="success"):
 
     def check(*_a, **_k):
         made.append(band)
-        return checks.CheckOutcome([], [], 0, band, {}, ({"purpose": "crossing"},))
+        return checks.CheckOutcome([], [], 0, band=band, record={}, rolls=({"purpose": "crossing"},))
 
     monkeypatch.setattr(checks, "check", check)
     return made

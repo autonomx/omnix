@@ -11,7 +11,7 @@ by id, and a seller or buyer, by id. No word of the line is read here.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -45,19 +45,16 @@ from app.apps.rpg.rules.economy.wares import (
     asked_for, coins, copper, discount_of, haggled as haggled, offers_told as offers_told, price_of,
     sellers_here, sold_kinds as sold_kinds, stock_left, wares_here as wares_here, where_sold as where_sold,
 )
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 MOST_AT_ONCE = 10  # goods bought in one go (the playtest: "two Healing Potions" bought one)
 
 
 @dataclass(frozen=True)
-class TradeOutcome:
+class TradeOutcome(RuleOutcome):
     """What the player's trade did: its changes, how to say it, and whether it was refused."""
 
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    refused: bool = False
     kind: str = ""  # bought, sold, listed, refused, absent
-    minutes: int = 0  # how long it takes when it is more than a trade over the counter (a ride mended)
 
 
 offers_of = _offers  # a seller's offers, for the journey's stocking up (session/turn/travel.py)

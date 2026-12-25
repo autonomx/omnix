@@ -15,7 +15,7 @@ from app.apps.rpg.rules.nature.land import FLOOD, WILDFIRE
 from app.apps.rpg.rules.routines import hero_location
 from app.apps.rpg.rules.ways import road_open
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.resolution_acts import MINUTES_PER_TICK, Resolution, next_turn
+from app.apps.rpg.session.turn.resolved import MINUTES_PER_TICK, refuse, Resolution
 
 # The acts that may take hours, a sleep among them. Whatever takes hours for another reason (a road, a fight lost, the
 # cells) isn't begun as an act of hours, and a wait is always allowed.
@@ -84,7 +84,7 @@ def held_off(planned: PlannedAction, session: Mapping[str, Any], resolution: Res
     if resolution is None or resolution.refused or planned.mechanic not in OF_HOURS:
         return resolution
     why = _ask(staying.refusal, session, resolution)
-    return resolution if not why else Resolution([next_turn(session)], [why], refused=True, told=False)
+    return resolution if not why else refuse(session, [why])
 
 
 def asked_first(planned: PlannedAction, reading: Any, session: Mapping[str, Any], resolution: Resolution | None,
@@ -101,7 +101,7 @@ def asked_first(planned: PlannedAction, reading: Any, session: Mapping[str, Any]
 
     row = card("Go on with it anyway", "I go on with it anyway.", "wait")
     row = row.model_copy(update={"action": {**offer_card(planned, reading, played), "confirm_supplies": True}})
-    return replace(Resolution([next_turn(session)], [said], refused=True, told=False), choices=(row,))
+    return replace(refuse(session, [said]), choices=(row,))
 
 
 def _ask(rule: Any, session: Mapping[str, Any], resolution: Resolution) -> str:

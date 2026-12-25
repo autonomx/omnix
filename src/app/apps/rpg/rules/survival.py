@@ -6,7 +6,6 @@ session runtime code can persist them directly in ``simulation_state``.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import mapping_copy as _safe_dict
@@ -14,6 +13,7 @@ from app.apps.rpg.foundation.state.access import simulation_state_of
 from app.apps.rpg.foundation.state.reducer import WATERSKIN_HOLDS as WATERSKIN_DRAUGHTS
 from app.apps.rpg.foundation.state.reducer import WATERSKIN_ITEM as WATERSKIN
 from app.apps.rpg.rules.dice import die
+from app.apps.rpg.rules.outcome import RuleOutcome
 from .survival_body import (
     _exposure as _exposure, _member_activity, _setting, _whole, at_worst as at_worst, attribute_modifier, body_of,
     body_words as body_words, BOOST as BOOST, boost as boost, boost_gained as boost_gained, check_help as check_help,
@@ -289,13 +289,8 @@ _TERRAIN_ONLY = frozenset({"temperate", "tundra", "volcanic", "urban"})  # terra
 _DEFAULT_LAND = ("moderate", "clean", "moderate")  # a place the world says nothing of: open country
 
 
-@dataclass(frozen=True)
-class Provisioned:
-    changes: list[Any] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    minutes: int = 0
-    refused: bool = False
-    rolls: tuple[dict[str, Any], ...] = ()  # a forage's roll, as its die shows it (dice.md)
+class Provisioned(RuleOutcome):
+    """What finding food, water or fuel came to."""
 
 
 def _place(simulation: Mapping[str, Any], location_id: str) -> dict[str, Any]:

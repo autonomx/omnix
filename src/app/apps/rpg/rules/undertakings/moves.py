@@ -19,7 +19,7 @@ spoken with them brings it up and asks them in.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -38,6 +38,7 @@ from app.apps.rpg.foundation.state.changes import (
     UndertakingLearned,
     UndertakingSettled,
 )
+from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.rules.undertakings import doubts as D
 from app.apps.rpg.rules.undertakings import figures as F
 
@@ -49,12 +50,8 @@ IN = ("invited", "taking_part")
 REFUSAL_DAYS = 7  # a member asked in and refusing gives the same answer this long
 
 
-@dataclass(frozen=True)
-class Moved:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    refused: bool = False
-    rolls: tuple[dict[str, Any], ...] = ()
+class Moved(RuleOutcome):
+    """What the hero did about what someone is up to."""
 
 
 def _no(line: str) -> Moved:

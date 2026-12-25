@@ -10,7 +10,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import contests, leisure
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.resolution_acts import Resolution, _crime_reaction, next_turn, timed_changes
+from app.apps.rpg.session.turn.resolution_acts import _crime_reaction
+from app.apps.rpg.session.turn.resolved import done_in, next_turn, refuse, Resolution
 
 FAMILY = "game"
 WITH_WHOM = "Whom do you want to play with?"
@@ -68,14 +69,13 @@ def resolve(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
             done = leisure.play(simulation, who, game_words=slots.game, money=slots.money, cheat=slots.cheat,
                                 turn_key=str(next_turn(session).turn_count))
     if done.refused:
-        return Resolution([next_turn(session)], done.lines, refused=True, told=False, choices=cards(done.asks))
+        return refuse(session, done.lines, choices=cards(done.asks))
     changes, lines, minutes = list(done.changes), list(done.lines), done.minutes
     reacted = _crime_reaction(session, changes, arrest=done.arrest, attacker=done.attacker,
                               turn_key=str(next_turn(session).turn_count))
     if reacted is not None:  # a cheat somebody saw: the watch steps in, or the one cheated goes for the hero
         changes, lines, minutes = [*changes, *reacted[0]], [*lines, *reacted[1]], minutes + reacted[2]
-    return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes,
-                      needs="standard_turn", rolls=done.rolls)
+    return done_in(session, minutes, changes, lines, needs="standard_turn", rolls=done.rolls)
 
 
 __all__ = ["cards", "resolve", "table_cards"]

@@ -25,13 +25,14 @@ from app.apps.rpg.session.turn.nature_stop import asked_first
 from app.apps.rpg.session.turn.scene import reading_record
 from app.apps.rpg.session.turn.planning import PlannedAction, plan_action
 from app.apps.rpg.session.turn.request import TurnRequest
-from app.apps.rpg.session.turn.resolution import MINUTES_PER_TICK, Resolution, next_turn, resolve_turn, timed_changes
+from app.apps.rpg.session.turn.resolution import resolve_turn
 from app.apps.rpg.session.turn.resolvers import outcome_lines
 from app.apps.rpg.session.turn.roll_offer import offer_card, offer_result, roll_offer
 from app.apps.rpg.session.turn.body import body_said, body_step, drained_said, lived_through, members_said
 from app.apps.rpg.session.turn.turn_world import TurnWorld
 from app.apps.rpg.session.turn.world_tick import clock_minute, move_on
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.session.turn.resolved import done_in, MINUTES_PER_TICK, next_turn, Resolution
 from .consequences import (
     _journal, _knowledge, _named_to_the_player, _NOTHING_DONE_IN_THE_WORLD, _offered, _paced, _people_changed, _SHOWN_NOT_DONE, _story,
     led_to, turn_still_open,
@@ -424,7 +425,7 @@ def _loadout_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> 
     )
     from dataclasses import replace
 
-    from app.apps.rpg.session.turn.resolution import Resolution, spent_in_a_fight, thrown_at
+    from app.apps.rpg.session.turn.resolution import spent_in_a_fight, thrown_at
 
     verb, member = _s(action.get("action")), _s(action.get("target"))
     mechanic = _LOADOUT[verb]
@@ -454,9 +455,9 @@ def _loadout_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> 
         if resolution.refused:
             return {"ok": False, "error": "loadout_refused", "status_code": 409, "detail": " ".join(resolution.lines)}
     else:
-        resolution = Resolution(
-            timed_changes(session, outcome.changes, outcome.minutes), outcome.lines, minutes=outcome.minutes,
-            needs="standard_turn" if outcome.minutes else None, told=False, action_result=answer, rolls=outcome.rolls)
+        resolution = done_in(session, outcome.minutes, outcome.changes, outcome.lines,
+                          needs="standard_turn" if outcome.minutes else None, told=False, action_result=answer,
+                          rolls=outcome.rolls)
     planned = PlannedAction(mechanic=mechanic, ticks=0, reason="loadout")  # type: ignore[arg-type]
     reading = IntentCandidate(family=mechanic, confidence=1.0, reason="loadout")  # type: ignore[arg-type]
     request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)
@@ -469,7 +470,6 @@ def _rewind_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> d
     from app.apps.rpg.foundation.state.changes import RevisionRestored
     from app.apps.rpg.rules.combat.stakes import is_hardcore
     from app.apps.rpg.session.turn.fighting import way_back
-    from app.apps.rpg.session.turn.resolution import Resolution
     from app.apps.rpg.session.turn.rewind import undo_target
     from app.persistence.unit_of_work import unit_of_work
     from app.runtime.tenant_context import current_tenant
@@ -552,14 +552,13 @@ def _spare_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any], npc_i
     """Someone who yielded let go by choice, from their card (conduct-and-character.md, 3): a minute, and only them.
     One who hasn't yielded, or isn't here, refuses the request, with no turn taken."""
     from app.apps.rpg.rules.combat.yielded import spare
-    from app.apps.rpg.session.turn.resolution import Resolution
 
     done = spare(_d(_sections.simulation_state_of(session)), npc_id)
     if done is None:
         return {"ok": False, "error": "card_refused", "status_code": 409, "detail": "That cannot be done now."}
     changes, lines, minutes = done
-    resolution = Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, needs="standard_turn",
-                            paced=True, action_result={"kind": "spare", "target_id": npc_id,
+    resolution = done_in(session, minutes, changes, lines, needs="standard_turn", paced=True,
+                      action_result={"kind": "spare", "target_id": npc_id,
                                                        "detail": " ".join(lines)})
     planned = PlannedAction(mechanic="spare", target_id=npc_id, ticks=1, reason="card")
     reading = IntentCandidate(family="status", confidence=1.0, reason="spare")
@@ -571,7 +570,6 @@ def _hotbar_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> d
     """A hotbar slot given an ability, or cleared, from the play screen: no time passes; what cannot go on the hotbar
     refuses the request, with no turn taken."""
     from app.apps.rpg.rules.ability_use import set_hotbar
-    from app.apps.rpg.session.turn.resolution import Resolution
 
     outcome = set_hotbar(session, _s(action.get("slot")), _s(action.get("ability")))
     if outcome.refused:
@@ -593,7 +591,6 @@ def _grow_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any], count:
     from app.apps.rpg.rules.player.progression import spend
     from app.apps.rpg.rules.player.services import resolve as serve
     from app.apps.rpg.rules.powers.learning import learn
-    from app.apps.rpg.session.turn.resolution import Resolution, timed_changes
 
     if _d(_sections.combat_state_of(_d(_sections.simulation_state_of(session)))).get("active") is True:
         # As a line saying it is (``planning._plan``): no growing, and no hour at the ripperdoc's, mid-fight.
@@ -612,8 +609,8 @@ def _grow_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any], count:
         return {"ok": False, "error": "growth_refused", "status_code": 409, "detail": " ".join(lines), "growth": detail}
     kind = "learn_power" if learnt else "growth_service" if service else "growth"
     if service:
-        resolution = Resolution(timed_changes(session, served.changes, served.minutes), lines, minutes=served.minutes,
-                                told=False, action_result={"kind": kind, **detail, "detail": " ".join(lines)})
+        resolution = done_in(session, served.minutes, served.changes, lines, told=False,
+                          action_result={"kind": kind, **detail, "detail": " ".join(lines)})
     else:
         resolution = Resolution([TurnCounted(turn_count=count), *grown.changes], lines, told=False,
                                 action_result={"kind": kind, **detail, "detail": " ".join(lines)})
@@ -824,7 +821,6 @@ def _preference_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) 
     """A wish for the story the game master's panel offered and the player confirmed (EV-0): noted, with no time; one
     the rules do not keep refuses the request, with no turn taken."""
     from app.apps.rpg.rules.direction import note_preference
-    from app.apps.rpg.session.turn.resolution import Resolution
 
     noted = note_preference(_d(_sections.simulation_state_of(session)), _s(action.get("kind")), _s(action.get("value")))
     if noted.refused:
@@ -842,7 +838,6 @@ def _direction_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -
     noted, with no time; the game master is asked after the turn commits. One the rules refuse (empty, too long, too
     many standing, no longer standing) refuses the request, with no turn taken."""
     from app.apps.rpg.rules.direction import give_direction, withdraw_direction
-    from app.apps.rpg.session.turn.resolution import Resolution
 
     simulation = _d(_sections.simulation_state_of(session))
     withdrawn = _s(action.get("withdraw"))
@@ -863,7 +858,6 @@ def _settings_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) ->
     time and no model call; one the rules refuse (no such setting, nothing new, easier in hardcore) refuses the
     request, with no turn taken."""
     from app.apps.rpg.rules.settings import change  # the mechanic's owning rule
-    from app.apps.rpg.session.turn.resolution import Resolution
 
     changed = change(_d(_sections.simulation_state_of(session)), _d(action.get("settings")))
     if changed.refused:
@@ -880,7 +874,6 @@ def _story_arc_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -
     """A choice a story thread offers (main-story.md, 3 and 6): Retry or Let it go, Begin or Decline; no time and no
     model call. One the thread does not offer refuses the request, with no turn taken."""
     from app.apps.rpg.rules.arc.choices import choose  # the mechanic's owning rule
-    from app.apps.rpg.session.turn.resolution import Resolution
 
     revision = int(_sections.state_revision_of(_sections.runtime_state_of(session)) or 0)
     chosen = choose(_d(_sections.simulation_state_of(session)), _s(action.get("thread_id")), _s(action.get("choice")),
@@ -904,7 +897,6 @@ def _undertaking_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any],
     from app.apps.rpg.rules.undertakings.finding import listen  # the mechanic's owning rule
     from app.apps.rpg.rules.undertakings.moves import MOVES, move
     from app.apps.rpg.rules.undertakings.played import MOVES as DAY_MOVES
-    from app.apps.rpg.session.turn.resolution import Resolution
 
     name = _s(action.get("move"))
     simulation = _d(_sections.simulation_state_of(session))
@@ -931,9 +923,9 @@ def _undertaking_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any],
     if done.refused:
         return {"ok": False, "error": "undertaking_refused", "status_code": 409, "detail": " ".join(done.lines)}
     minutes = F.MOVE_MINUTES[name]
-    resolution = Resolution(timed_changes(session, [*out, *done.changes], minutes), [*said, *done.lines],
-                            minutes=minutes, needs="standard_turn", paced=True, rolls=done.rolls,
-                            action_result={"kind": "undertaking", "move": name, "detail": " ".join(done.lines)})
+    resolution = done_in(session, minutes, [*out, *done.changes], [*said, *done.lines], needs="standard_turn", paced=True,
+                      rolls=done.rolls,
+                      action_result={"kind": "undertaking", "move": name, "detail": " ".join(done.lines)})
     planned = PlannedAction(mechanic="undertaking", ticks=1, reason=name)
     reading = IntentCandidate(family="status", confidence=1.0, reason="undertaking")
     request = TurnRequest(kind="structured_action", session_id=ctx.session_id, text=_s(ctx.player_input), action=action)

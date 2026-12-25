@@ -14,8 +14,8 @@ from app.apps.rpg.rules.nature import animals, winning
 from app.apps.rpg.rules.nature.course import DAY
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.resolution_acts import Resolution, next_turn, timed_changes
 from app.apps.rpg.foundation.state.reads import fighting as _fighting
+from app.apps.rpg.session.turn.resolved import came_to, done_in, next_turn, refuse, Resolution
 
 PREFIX = "animal:"
 HANDLE = f"{PREFIX}{winning.KIND}"
@@ -27,10 +27,7 @@ def tending(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
     if planned.reason == winning.KIND:
         return _handled(session, simulation)
     done = animals.act(simulation, planned.reason, name=planned.slots.animal_name, minute=clock(simulation))
-    if done.refused:
-        return Resolution([next_turn(session)], done.lines, refused=True, told=False)
-    return Resolution(timed_changes(session, done.changes, done.minutes), done.lines, minutes=done.minutes,
-                      needs="standard_turn", paced=True)
+    return came_to(session, done, needs="standard_turn", paced=True)
 
 
 def _handled(session: Mapping[str, Any], simulation: Mapping[str, Any]) -> Resolution:
@@ -40,15 +37,15 @@ def _handled(session: Mapping[str, Any], simulation: Mapping[str, Any]) -> Resol
     turn_key = str(next_turn(session).turn_count)
     tried = winning.again(simulation, day=clock(simulation) // DAY, turn_key=turn_key)
     if tried.refused:
-        return Resolution([next_turn(session)], [tried.refused], refused=True, told=False)
+        return refuse(session, [tried.refused])
     changes, lines, rolls, minutes = list(tried.changes), list(tried.lines), tried.rolls, winning.MINUTES
     if tried.turned:
         met = fight(simulation, action="confront", encounter=winning.comes_at(simulation), turn_key=turn_key)
         if met is not None:
             changes, lines, minutes = [*changes, *met.changes], [*lines, *met.lines], minutes + met.minutes
             rolls = (*rolls, *(met.report.get("rolls") or ()))
-    return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, needs="standard_turn",
-                      action_result={"kind": "check", **tried.record}, paced=True, rolls=rolls)
+    return done_in(session, minutes, changes, lines, needs="standard_turn",
+                action_result={"kind": "check", **tried.record}, paced=True, rolls=rolls)
 
 
 def _card(verb: str, label: str, command: str, **more: Any) -> Suggestion:

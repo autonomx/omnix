@@ -4,10 +4,10 @@ opens locks, or a ward of a source it names, each if its tier is enough. The her
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
-from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.rules.outcome import SeenOutcome
 from app.apps.rpg.rules.powers import contract, wards
 
 
@@ -29,12 +29,8 @@ class Opening:
         return self.ward.place_id if self.ward is not None else places.strongbox_place(self.lock) or self.lock
 
 
-@dataclass(frozen=True)
-class Opened:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    arrest: Mapping[str, Any] = field(default_factory=dict)
-    attacker: str = ""
+class Opened(SeenOutcome):
+    """What a power that opens a way came to."""
 
 
 def opens(power: contract.Power | None) -> bool:
@@ -84,10 +80,10 @@ def use(simulation: Mapping[str, Any], opening: Opening, power: contract.Power, 
 
     if opening.ward is None:
         picked = pick(simulation, opening.lock, turn_key=turn_key, by_power=power.name, doer=doer)
-        return Opened(picked.changes, picked.lines, picked.arrest, picked.attacker)
+        return Opened(picked.changes, picked.lines, arrest=picked.arrest, attacker=picked.attacker)
     changes, told = wards.given_way(simulation, opening.ward, power.name)
     act = wards.act_against(simulation, opening.ward, power, band="success", changes=changes, lines=[told], turn_key=turn_key, doer=doer)
-    return Opened(act.changes, act.lines, act.arrest, act.attacker)
+    return Opened(act.changes, act.lines, arrest=act.arrest, attacker=act.attacker)
 
 
 __all__ = ["Opened", "Opening", "choose", "opens", "use"]

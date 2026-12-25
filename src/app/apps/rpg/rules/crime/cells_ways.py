@@ -14,7 +14,7 @@ One try a day, whatever the way (``tried_day``); what a try comes to is ``cells`
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field, replace
+from dataclasses import replace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -31,6 +31,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.crime import cells
 from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.rules.outcome import SeenOutcome
 
 TRUSTED = 25  # a turnkey who can be talked round more easily, and a companion who will come
 EASIER = 16
@@ -44,15 +45,8 @@ BROUGHT = {"key": "a second key to the cell", "distraction": "a plan to draw the
            "coat": "a coat like the watch's"}
 
 
-@dataclass(frozen=True)
-class Tried:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    minutes: int = 0
-    refused: bool = False
-    rolls: tuple[dict[str, Any], ...] = ()
-    arrest: dict[str, Any] = field(default_factory=dict)
-    attacker: str = ""
+class Tried(SeenOutcome):
+    """What a way out of the cells came to."""
 
 
 def _name(simulation: Mapping[str, Any], npc_id: str) -> str:

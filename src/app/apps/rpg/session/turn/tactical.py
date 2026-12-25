@@ -13,11 +13,11 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.rules.combat.fight import FightTurn
 from app.apps.rpg.rules.combat.runtime_core import participant
 from app.apps.rpg.session.turn.fighting import fought
-from app.apps.rpg.session.turn.resolution import Resolution
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
 from app.apps.rpg.world.map_instance_runtime import CampaignMapInstanceSnapshot
 from app.apps.rpg.world.tactical_spatial import TacticalSpatialError, hero_on_map
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.session.turn.resolved import Resolution
 
 
 class GridRefusal(Exception):

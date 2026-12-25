@@ -8,7 +8,7 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.resolution_acts import Resolution, next_turn, timed_changes
+from app.apps.rpg.session.turn.resolved import done_in, next_turn, refuse, Resolution
 
 FREE_ACTION_MINUTES = 10
 FREE_ACTION_TOLD = ("with what is here and what you carry, and a few minutes pass. Nothing that is neither here nor in "
@@ -51,15 +51,13 @@ def free_action(session: Mapping[str, Any], said: str = "") -> Resolution:
     line = " ".join(said.replace('"', "'").split())
     line = line if len(line) <= FREE_ACTION_SAID else line[:FREE_ACTION_SAID].rsplit(" ", 1)[0] + "..."
     tried = f'You try it ("{line}"), {FREE_ACTION_TOLD}' if line else f"You try it, {FREE_ACTION_TOLD}"
-    return Resolution(timed_changes(session, [next_turn(session)], FREE_ACTION_MINUTES),
-                      [tried], minutes=FREE_ACTION_MINUTES, needs="standard_turn", paced=True)
+    return done_in(session, FREE_ACTION_MINUTES, [next_turn(session)], [tried], needs="standard_turn", paced=True)
 
 
 def nothing_for(session: Mapping[str, Any], family: str, *, choices: tuple[Any, ...] = (), line: str = "") -> Resolution:
     """An act the game knows and can't do here: what is missing is named (``line``, when its rule says it better), and
     no time passes."""
-    return Resolution([next_turn(session)], [line or _MISSING.get(family, _NOTHING_SUCH)], refused=True, told=False,
-                      choices=choices)
+    return refuse(session, [line or _MISSING.get(family, _NOTHING_SUCH)], choices=choices)
 
 
 def takes_no_orders(session: Mapping[str, Any], npc_id: str) -> Resolution:

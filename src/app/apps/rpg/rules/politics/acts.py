@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -43,6 +43,7 @@ from app.apps.rpg.rules.politics import state as S
 from app.apps.rpg.rules.politics import succession as U
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 PREFIX = "politics:"
 AGAINST = 11
@@ -52,13 +53,8 @@ PETITIONS_SHOWN = 3
 MINUTES = 30
 
 
-@dataclass(frozen=True)
-class Acted:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    minutes: int = 0
-    refused: bool = False
-    rolls: tuple[dict[str, Any], ...] = ()
+class Acted(RuleOutcome):
+    """What a political act came to."""
 
 
 def _name(simulation: Mapping[str, Any], npc: str) -> str:

@@ -33,6 +33,7 @@ from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import places as P
 from app.apps.rpg.rules.crime import record as R
+from app.apps.rpg.rules.outcome import SeenOutcome
 from app.apps.rpg.rules.places.condition import condition_of
 from app.apps.rpg.rules.powers import wards
 from app.apps.rpg.rules.routines import hero_location
@@ -51,12 +52,8 @@ class Entry:
     name: str = ""
 
 
-@dataclass(frozen=True)
-class Entered:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    rolls: tuple[dict[str, Any], ...] = ()
-    arrest: dict[str, Any] = field(default_factory=dict)
+class Entered(SeenOutcome):
+    """What going in where the hero may not came to."""
 
 
 def visit(simulation: Mapping[str, Any]) -> dict[str, Any]:

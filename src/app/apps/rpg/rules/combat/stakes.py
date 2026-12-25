@@ -7,11 +7,11 @@ blow leaves a wound that lingers until a potion, a healer or two nights' rest.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict, safe_list, safe_str
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 DEFEAT_HOURS = 8
 DEFEAT_HP_SHARE = 0.25
@@ -77,15 +77,9 @@ def _copper(purse: Any) -> int:
     return int(purse.get("gold") or 0) * 100 + int(purse.get("silver") or 0) * 10 + int(purse.get("copper") or 0)
 
 
-@dataclass(frozen=True)
-class Setback:
+class Setback(RuleOutcome):
     """A setback the hero wakes to (Q-1), or the end of a hardcore campaign: its changes, which do not touch the
     hero's health or conditions (a fight keeps those in its own record), and what it was (``record``)."""
-
-    changes: list[Any] = field(default_factory=list)
-    record: dict[str, Any] = field(default_factory=dict)
-    lines: list[str] = field(default_factory=list)
-    minutes: int = 0
 
 
 def battered(actor_id: str) -> dict[str, Any]:
@@ -110,7 +104,7 @@ def setback(simulation: Mapping[str, Any], *, now: int, reason: str = "defeated"
     changes: list[Any] = [DefeatRecorded(defeats=defeats, reason=reason)]
     if is_hardcore(dict(simulation)):
         return Setback([*changes, CampaignEnded(reason=reason, defeated_by=defeated_by[:1])],
-                       {"hardcore": True, "ended": True, "defeated_by": list(defeated_by[:1]), "reason": reason})
+                       record={"hardcore": True, "ended": True, "defeated_by": list(defeated_by[:1]), "reason": reason})
     hp = safe_dict(safe_dict(player.get("resources")).get("hp"))
     max_hp = max(1, int(hp.get("max") or player.get("max_hp") or 20))
     store = safe_dict(_sections.inventory_state_of(player))
@@ -159,7 +153,7 @@ def setback(simulation: Mapping[str, Any], *, now: int, reason: str = "defeated"
               "item_lost": item_lost, "woke_at": woke_at,
               "woke_at_name": safe_str(safe_dict(places.get(woke_at)).get("name")) or woke_at, "hours": DEFEAT_HOURS,
               "battered": [member_id for member_id, _actor in _party(dict(simulation))]}
-    return Setback(changes, record, minutes=DEFEAT_HOURS * 60)
+    return Setback(changes, record=record, minutes=DEFEAT_HOURS * 60)
 
 
 def setback_turn(document: Mapping[str, Any], *, reason: str, now: int, turn_key: str = "") -> Setback:
@@ -172,7 +166,7 @@ def setback_turn(document: Mapping[str, Any], *, reason: str, now: int, turn_key
     fell = setback(simulation, now=now, reason=reason)
     what = "hunger" if reason == "starved" else "thirst"
     if fell.record.get("hardcore"):
-        return Setback(fell.changes, fell.record, [f"The {what} is too much; your story ends here."])
+        return Setback(fell.changes, record=fell.record, lines=[f"The {what} is too much; your story ends here."])
     player = safe_dict(_sections.player_state_of(simulation))
     hp = int(safe_dict(safe_dict(player.get("resources")).get("hp")).get("current") or 0)
     changes = [*fell.changes, HpChanged(delta=int(fell.record["hp"]) - hp)]
@@ -184,7 +178,7 @@ def setback_turn(document: Mapping[str, Any], *, reason: str, now: int, turn_key
     where = fell.record["woke_at_name"]
     lines = [f"The {what} takes you; you fall where you stand. You wake in {where}, taken in, {DEFEAT_HOURS} hours "
              f"later, weak and battered."]
-    return Setback(changes, fell.record, lines, minutes=fell.minutes)
+    return Setback(changes, record=fell.record, lines=lines, minutes=fell.minutes)
 
 
 __all__ = [

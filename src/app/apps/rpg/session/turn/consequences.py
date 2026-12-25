@@ -10,9 +10,9 @@ from app.apps.rpg.rules.intrigue.reading import Reading
 from app.apps.rpg.rules.later import FactPass
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.request import TurnRequest
-from app.apps.rpg.session.turn.resolution import MINUTES_PER_TICK, Resolution
 from app.apps.rpg.session.turn.turn_world import TurnWorld
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.session.turn.resolved import MINUTES_PER_TICK, Resolution
 
 # Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, points spent, a
 # setting changed. What

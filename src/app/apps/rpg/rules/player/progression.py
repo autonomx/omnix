@@ -24,6 +24,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import perks
+from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.rules.player import perk_check, styles
 from app.apps.rpg.rules.player import tree as _tree
 
@@ -40,10 +41,7 @@ ATTRIBUTES = _tree.ATTRIBUTES
 
 
 @dataclass(frozen=True)
-class Growth:
-    changes: list[StateChange]
-    lines: list[str]
-    refused: bool = False
+class Growth(RuleOutcome):
     detail: dict[str, Any] = field(default_factory=dict)
 
 

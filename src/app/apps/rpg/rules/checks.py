@@ -14,7 +14,7 @@ and only then the consequence, its time (quick work), the practice and the recor
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -35,6 +35,7 @@ from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.rules.powers import finding, harm as harms
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 DIFFICULTIES = {"trivial": 5, "easy": 10, "moderate": 13, "hard": 16, "very_hard": 19, "heroic": 22}
 MINUTES = 10
@@ -73,13 +74,9 @@ class Worked:
 
 
 @dataclass(frozen=True)
-class CheckOutcome:
-    changes: list[StateChange]
-    lines: list[str]
+class CheckOutcome(RuleOutcome):
     minutes: int = MINUTES
     band: str = ""
-    record: dict[str, Any] = field(default_factory=dict)  # the roll, for the outcome card
-    rolls: tuple[dict[str, Any], ...] = ()  # the roll as its die shows it (dice.md)
 
 
 def band_of(margin: int, natural: int) -> str:

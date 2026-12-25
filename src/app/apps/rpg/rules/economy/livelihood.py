@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -26,6 +26,7 @@ from app.apps.rpg.rules.economy import figures as F
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.markets import MAKER
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 # What a maker of a group is called, as a place to work.
 WORKPLACES = {"food": "growers", "drink": "brewers", "fuel": "fuel makers", "cloth": "weavers", "metal": "metalworkers",
@@ -41,12 +42,7 @@ _WORKPLACE_SAID = {group: re.compile(rf"\b{name.removesuffix('s')}", re.I) for g
 
 
 @dataclass(frozen=True)
-class Outcome:
-    changes: list[Any] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    minutes: int = 0
-    refused: bool = False
-    rolls: tuple[dict[str, Any], ...] = ()
+class Outcome(RuleOutcome):
     cards: tuple[Any, ...] = ()  # answers to what a refusal asks (``places/dealings.Card``)
     asks: tuple[dict[str, Any], ...] = ()  # a refusal that asks: the act's card, as the answer (professions.md, 6.1)
 

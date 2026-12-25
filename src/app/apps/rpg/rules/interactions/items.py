@@ -7,7 +7,7 @@ as changes. What an item does comes from its kind in the world (potion, food, dr
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -39,6 +39,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.reads import pack_rows as _pack
 from app.apps.rpg.foundation.state.reads import pack_rows as inventory_items
 from app.apps.rpg.foundation.state.reads import item_id_of as _id
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 HEAL_PERCENT = 30  # a common potion's share (gear-and-items.md section 8's table)
 USE_MINUTES = {"food": 10}  # out of a fight: food 10 minutes; a potion, a drink, a herb 1
@@ -52,13 +53,7 @@ GIFT_TRUST_CEILING = 25  # but gifts alone win no one's trust (dialogue's friend
 
 
 @dataclass(frozen=True)
-class ItemOutcome:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    refused: bool = False
-    minutes: int = 0
-    rolls: tuple[dict[str, Any], ...] = ()  # a treatment's roll as its die shows it, and as the outcome's card has it
-    record: dict[str, Any] = field(default_factory=dict)
+class ItemOutcome(RuleOutcome):
     bulk: int = 0  # the room that what was picked up takes, for the next thing of the same line
 
 

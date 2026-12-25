@@ -24,7 +24,6 @@ through the proposal record (EV-11), folded in by the rule that owns each kind. 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -56,6 +55,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules.later import changed_by
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 EVENTS_PER_DAY = 3
 COMPLICATIONS_PER_SCENE = 1
@@ -297,11 +297,8 @@ def needed_by(quest: Mapping[str, Any]) -> set[str]:
     return {npc for npc in found if npc and npc != "anyone"}
 
 
-@dataclass(frozen=True)
-class Noted:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    refused: bool = False
+class Noted(RuleOutcome):
+    """What the player's word on where the story goes did."""
 
 
 def note_preference(simulation: Mapping[str, Any], kind: str, value: str) -> Noted:

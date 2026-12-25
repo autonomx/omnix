@@ -87,6 +87,7 @@ from app.apps.rpg.rules.combat.others import advance, placed_as, until_hero
 from app.apps.rpg.rules.crime.notice import present
 from app.apps.rpg.rules.nature import winning
 from app.apps.rpg.rules.nature.in_fight import animal_in_fight, as_it_stands, came_of_it
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 SOURCE = "rpg_turn_pipeline_fight_v1"
 HUNTING_ODDS = 3  # a hunting creature acts first in the first round on a seeded 1 in 3
@@ -111,10 +112,10 @@ BLOW_PRACTICE = 5  # a blow landed is practice in its skill, once a turn; a turn
 
 
 @dataclass(frozen=True)
-class FightTurn:
-    changes: list[StateChange]
-    lines: list[str]  # what is told: of this command while the hero's turn goes on, of the whole turn once it is over
-    refused: bool = False
+class FightTurn(RuleOutcome):
+    """What a command came to. ``lines`` is what is told: of this command while the hero's turn goes on, of the whole turn
+    once it is over."""
+
     minutes: int = MINUTES_PER_TURN
     ended: str = ""  # victory, defeat, fled, or "" while the fight goes on
     report: dict[str, Any] = made(default_factory=dict)  # the command's blows, as the play screen and logs read them

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, NamedTuple
 
 from app.apps.rpg.foundation.core.d20 import deterministic_roll
@@ -31,6 +31,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.people_memory import GAME, IMPORTANCE
 from app.apps.rpg.foundation.state.reads import clock as now
 from app.apps.rpg.foundation.state.reads import world_of
+from app.apps.rpg.rules.outcome import SeenOutcome
 from app.apps.rpg.rules.wording import sentence as capital
 
 CHANCE, SKILL, BODY = "chance", "skill", "body"
@@ -50,17 +51,10 @@ K = 1000
 
 
 @dataclass(frozen=True)
-class Played:
+class Played(SeenOutcome):
     """What an act of leisure came to. ``asks`` are the answers to a refusal, each a card's label, command and slots."""
 
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    minutes: int = 0
-    refused: bool = False
-    rolls: tuple[dict[str, Any], ...] = ()
     asks: tuple[dict[str, Any], ...] = ()
-    arrest: dict[str, Any] = field(default_factory=dict)  # from a cheat somebody saw (rules/crime/cheat.py)
-    attacker: str = ""
 
 
 class Most(NamedTuple):

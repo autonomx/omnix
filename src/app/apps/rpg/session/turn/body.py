@@ -16,6 +16,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import DefeatRecorded, StateChange
 from app.apps.rpg.rules import survival
+from app.apps.rpg.session.turn.resolved import MINUTES_PER_TICK
 
 # What each of the turn's survival profiles is to the body.
 ACTIVITY = {"standard_turn": "awake", "wait": "awake", "travel": "road", "rest": "resting", "sleep": "asleep",
@@ -51,7 +52,6 @@ def lived_through(document: dict[str, Any], *, minutes: int, stepped: int, needs
     from dataclasses import replace
 
     from app.apps.rpg.foundation.state.changes import TimeAdvanced
-    from app.apps.rpg.session.turn.resolution import MINUTES_PER_TICK
 
     lived = BodyStep()
     from app.apps.rpg.rules.routines import hero_location

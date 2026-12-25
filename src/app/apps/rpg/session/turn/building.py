@@ -14,7 +14,7 @@ from app.apps.rpg.rules.places import bought, dealings, orders, plots
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.plots import lots_to_buy, plots_here
-from app.apps.rpg.session.turn.resolution_acts import Resolution, next_turn, timed_changes
+from app.apps.rpg.session.turn.resolved import came_to, done_in, next_turn, refuse, Resolution
 
 MOST = 2  # of the scene's six
 
@@ -31,10 +31,7 @@ def building(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
             if orders.is_order(planned.target_id) else
             dealings.act(simulation, planned.target_id, money=slots.money, quantity=slots.quantity,
                          item_id=planned.second_target_id, unpaid=slots.unpaid))
-    if done.refused:
-        return Resolution([next_turn(session)], done.lines, refused=True, told=False, choices=cards_of(done.cards))
-    return Resolution(timed_changes(session, done.changes, done.minutes), done.lines, minutes=done.minutes,
-                      needs="standard_turn", rolls=done.rolls, choices=cards_of(done.cards))
+    return came_to(session, done, needs="standard_turn", choices=cards_of(done.cards))
 
 
 def burning(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
@@ -48,7 +45,7 @@ def burning(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
     turn_key = str(next_turn(session).turn_count)
     done = burn(_d(_sections.simulation_state_of(session)), planned.target_id, turn_key=turn_key)
     if done.refused:
-        return Resolution([next_turn(session)], done.lines, refused=True, told=False)
+        return refuse(session, done.lines)
     changes, lines, minutes = list(done.changes), list(done.lines), done.minutes
     after, _ = reduce(dict(session), changes)
     burnt = _d(_sections.simulation_state_of(after))
@@ -57,8 +54,8 @@ def burning(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
     reacted = _crime_reaction(session, changes, arrest=done.arrest, attacker=done.attacker, turn_key=turn_key)
     if reacted is not None:
         changes, lines, minutes = [*changes, *reacted[0]], [*lines, *reacted[1]], minutes + reacted[2]
-    return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, needs="standard_turn",
-                      action_result={"kind": "check", **done.record}, paced=True, rolls=done.rolls)
+    return done_in(session, minutes, changes, lines, needs="standard_turn", action_result={"kind": "check", **done.record},
+                paced=True, rolls=done.rolls)
 
 
 def owning(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
@@ -72,9 +69,9 @@ def owning(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
                         quantity=slots.quantity, everything=slots.everything,
                         lots=lots_to_buy(session) if slots.holding.startswith("buy_") else ())
     if done.refused:
-        return Resolution([next_turn(session)], done.lines, refused=True, told=False, choices=cards_of(done.cards, "own"))
+        return refuse(session, done.lines, choices=cards_of(done.cards, "own"))
     minutes = max(done.minutes, DEALING_MINUTES)
-    return Resolution(timed_changes(session, done.changes, minutes), done.lines, minutes=minutes, needs="standard_turn")
+    return done_in(session, minutes, done.changes, done.lines, needs="standard_turn")
 
 
 def cards_of(rows: tuple[dealings.Card, ...], family: str = "build") -> tuple[Suggestion, ...]:

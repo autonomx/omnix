@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.core.d20 import roll_d20
@@ -34,6 +34,7 @@ from app.apps.rpg.rules.health.kits import DAY
 from app.apps.rpg.rules.health.sick import off_work
 from app.apps.rpg.rules.health.supplies import BANDAGE, REMEDY, SPLINT, remedy_key, stall_remedies
 from app.apps.rpg.foundation.state.reads import person_name as _name
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 DRESS, SET, NURSE, DOSE, EXAMINE = "dress", "set", "nurse", "dose", "examine"
 TREATMENTS = (DRESS, SET, NURSE, DOSE, EXAMINE)
@@ -57,14 +58,8 @@ _Row = Mapping[str, Any]
 _Changed = tuple[_Row, "_Row | None"]  # a row as it was and as it is; None: gone
 
 
-@dataclass(frozen=True)
-class Treated:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    refused: bool = False
-    minutes: int = 0
-    rolls: tuple[dict[str, Any], ...] = ()
-    record: dict[str, Any] = field(default_factory=dict)
+class Treated(RuleOutcome):
+    """What tending the sick or the hurt came to."""
 
 
 def _no(line: str, *changes: StateChange) -> Treated:

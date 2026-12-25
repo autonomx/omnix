@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import math
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -32,6 +32,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.combat import distance, points, quickened
+from app.apps.rpg.rules.outcome import SeenOutcome
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.rules.powers import contract, finding, leavings, opening, paying, things
@@ -397,16 +398,11 @@ def gives_nothing(document: Mapping[str, Any], ability: Mapping[str, Any]) -> st
 
 
 @dataclass(frozen=True)
-class Outcome:
+class Outcome(SeenOutcome):
     """A use, or a hotbar change: the changes, the game's lines, and whether it was refused (nothing changes);
     ``arrest`` and ``attacker``: what whoever saw it open a lock does about it (``rules/crime/locks.py``); ``used``: the
     power as the place's owner and its law take it (``rules/powers/noticed.py``)."""
 
-    changes: list[StateChange]
-    lines: list[str]
-    refused: bool = False
-    arrest: Mapping[str, Any] = field(default_factory=dict)
-    attacker: str = ""
     used: tuple[Use, ...] = ()
 
 

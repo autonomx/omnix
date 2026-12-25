@@ -9,7 +9,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.intent.reading import IntentCandidate
 from app.apps.rpg.session.turn.planning import PlannedAction, means_fields
 from app.apps.rpg.session.turn.request import TurnRequest
-from app.apps.rpg.session.turn.resolution import Resolution
+from app.apps.rpg.session.turn.resolved import Resolution
 
 
 def _map_door(door: Any, coat: str) -> str:

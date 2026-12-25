@@ -433,7 +433,7 @@ def _filled_at_a_stall(simulation: Mapping[str, Any], item_id: str) -> Any:
             if _s(offer.get("service_kind")) == "tank_fuel":
                 bought = fill_tank(simulation, provider, offer, price_of(simulation, provider, offer)[0],
                                    ride_id=item_id)
-                return Done(bought.changes, bought.lines, bought.refused)
+                return Done(bought.changes, bought.lines, refused=bought.refused)
     return None
 
 

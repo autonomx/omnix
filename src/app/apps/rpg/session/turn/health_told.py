@@ -6,7 +6,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.resolution import MINUTES_PER_TICK, Resolution
+from app.apps.rpg.session.turn.resolved import MINUTES_PER_TICK, Resolution
 from app.apps.rpg.session.turn.world_tick import clock_minute
 
 DAY_MINUTES = 1440

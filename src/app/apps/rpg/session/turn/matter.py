@@ -9,7 +9,8 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.intent.reading import IntentCandidate
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.request import TurnRequest
-from app.apps.rpg.session.turn.resolution import Resolution, resolve_turn
+from app.apps.rpg.session.turn.resolution import resolve_turn
+from app.apps.rpg.session.turn.resolved import Resolution
 
 
 def matter_turn(ctx: Any, session: dict[str, Any], action: dict[str, Any]) -> dict[str, Any]:

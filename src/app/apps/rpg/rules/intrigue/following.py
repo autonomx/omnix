@@ -7,7 +7,7 @@ hiding there is section 10's (session/turn/hidden.py puts the leg together).
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -15,6 +15,7 @@ from app.apps.rpg.foundation.state.changes import RegardChanged, StateChange
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.intrigue import hiding
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 PREFIX = "follow:"
 DIFFICULTY = 13
@@ -26,18 +27,14 @@ SEEN_AFTER = 10  # the minutes it takes to be noticed
 
 
 @dataclass(frozen=True)
-class Leg:
+class Leg(RuleOutcome):
     """A leg tried: where they go and in how many minutes, and how well the hero kept out of sight. ``refused``: there
     is nobody going anywhere; ``seen``: they noticed, and the hero stays."""
 
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
     place_id: str = ""
     wait: int = 0
     band: str = ""
-    refused: bool = False
     seen: bool = False
-    rolls: tuple[dict[str, Any], ...] = ()
 
 
 def name_of(simulation: Mapping[str, Any], npc_id: str) -> str:

@@ -14,7 +14,7 @@ from app.apps.rpg.rules.crafts.asking import Questions
 from app.apps.rpg.rules.economy import crafting
 from app.apps.rpg.rules.intent.reading import IntentCandidate, SceneEntity, SceneView
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.resolution_acts import Resolution, next_turn, timed_changes
+from app.apps.rpg.session.turn.resolved import done_in, next_turn, refuse, Resolution
 
 LISTED = 12  # the things of a trade the intent prompt is shown (section 12)
 _THING = frozenset({"item", "offer"})
@@ -95,8 +95,7 @@ def handed_over(session: Mapping[str, Any], given: PlannedAction) -> tuple[Plann
     asks.ask(f"unmarked:{given.target_id}", orders.NOT_IT)
     asked = asks.put("Give it all the same", "I give it all the same.", {
         "family": "give", "target": given.target_id, "second": given.second_target_id, "quantity": given.slots.quantity})
-    return given, None if asked is None else Resolution([next_turn(session)], asked.lines, refused=True, told=False,
-                                                        choices=_cards(asked.asks))
+    return given, None if asked is None else refuse(session, asked.lines, choices=_cards(asked.asks))
 
 
 def resolve(session: Mapping[str, Any], planned_act: PlannedAction) -> Resolution:
@@ -115,9 +114,8 @@ def resolve(session: Mapping[str, Any], planned_act: PlannedAction) -> Resolutio
                         trade=slots.trade, number=slots.quantity or 0, turn_key=turn, now=clock_minute(session),
                         agreed=planned_act.agreed)
     if done.refused:
-        return Resolution([next_turn(session)], done.lines, refused=True, told=False, choices=_cards(done.asks))
-    return Resolution(timed_changes(session, done.changes, done.minutes), done.lines, minutes=done.minutes,
-                      needs="standard_turn", rolls=done.rolls)
+        return refuse(session, done.lines, choices=_cards(done.asks))
+    return done_in(session, done.minutes, done.changes, done.lines, needs="standard_turn", rolls=done.rolls)
 
 
 __all__ = ["AIMED_AT", "LISTED", "aimed", "handed_over", "planned", "resolve", "things", "with_thing"]

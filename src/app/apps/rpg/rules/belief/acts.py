@@ -25,7 +25,7 @@ penance a confession tells is the one its acceptance sets, and confessing again 
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
@@ -45,6 +45,7 @@ from . import state as S
 from . import world as W
 from app.apps.rpg.foundation.state.reads import clock as _now
 from app.apps.rpg.foundation.state.reads import hero_location as _here
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 PREFIX = "rite:"
 MINUTES = {"prayer": 10, "offering": 10, "service": 60, "initiation": 60, "renounce": 10, "confession": 30,
@@ -56,11 +57,7 @@ MINUTES_PER_DAY = 1440
 
 
 @dataclass(frozen=True)
-class Done:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    minutes: int = 0
-    refused: bool = False
+class Done(RuleOutcome):
     cards: tuple[tuple[str, str, str], ...] = ()  # (label, command, target id): the choices a confession offers
 
 

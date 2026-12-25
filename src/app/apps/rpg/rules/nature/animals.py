@@ -7,7 +7,6 @@ gone for three days and comes back hurt. How a beast is won is ``winning``'s, wh
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.core.wayside_spots import is_wayside
@@ -19,6 +18,7 @@ from app.apps.rpg.rules.nature import animal_food as food, land
 from app.apps.rpg.rules.nature.course import DAY, events_of, taken_at
 from app.apps.rpg.foundation.state.reads import clock as _minute
 from app.apps.rpg.foundation.state.reads import hero_place_kept as _here
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 TRUST = {"won": 40, "bought": 25}  # what it begins with (Q-1034)
 FED, UNFED, CARED, LEFT, BACK_HURT = 3, 10, 4, 3, 10  # trust won and lost
@@ -30,12 +30,8 @@ NAME_MOST = 40
 AWAY = "away"
 
 
-@dataclass(frozen=True)
-class Done:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    refused: bool = False
-    minutes: int = 0
+class Done(RuleOutcome):
+    """What tending an animal of the hero's came to."""
 
 
 def _no(line: str) -> Done:

@@ -6,7 +6,7 @@ the same look. Whoever is awake and watches the hero change knows from then on w
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Iterable, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -19,6 +19,7 @@ from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.looks import Looked, written
 from app.apps.rpg.rules.intrigue.seen_as import knows_whom
 from app.apps.rpg.foundation.state.reads import item_id_of as _id
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 PREFIX = "guise:"
 OFF = "guise:off"
@@ -32,13 +33,8 @@ CHILD = "It wouldn't fool a child."
 _EARNED = (ExperienceGained, LevelReached, SkillProgressed, CompanionLevelled)
 
 
-@dataclass(frozen=True)
-class Done:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    minutes: int = 0
-    refused: bool = False
-    rolls: tuple[dict[str, Any], ...] = ()
+class Done(RuleOutcome):
+    """What changing the hero's looks came to."""
 
 
 def _refused(line: str) -> Done:

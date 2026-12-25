@@ -13,7 +13,7 @@ What each kind does is another rule's: a **ward** halves the chance a band comes
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -24,6 +24,7 @@ from app.apps.rpg.rules import ability_use, checks
 from app.apps.rpg.rules.combat.fighters import companions, hero_hp, skills_of
 from app.apps.rpg.rules.combat.runtime_core import combat_seed
 from app.apps.rpg.rules.crime.notice import Present
+from app.apps.rpg.rules.outcome import SeenOutcome
 from app.apps.rpg.rules.powers import contract, paying, risk, things, wards
 from app.apps.rpg.rules.powers.trail import Use
 from app.apps.rpg.rules.routines import clock, hero_location
@@ -48,14 +49,8 @@ class Working:
 
 
 @dataclass(frozen=True)
-class Finished:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
+class Finished(SeenOutcome):
     band: str = ""
-    rolls: tuple[dict[str, Any], ...] = ()
-    record: dict[str, Any] = field(default_factory=dict)
-    arrest: dict[str, Any] = field(default_factory=dict)
-    attacker: str = ""
     used: tuple[Use, ...] = ()
     lacking: str = ""  # what it needs that isn't there any more: it is broken off, and nothing is paid
 
@@ -196,7 +191,7 @@ def finish(document: Mapping[str, Any], ability: Mapping[str, Any], work: Workin
         made, told = _effect(simulation, work)
         changes += made
         lines.append(told)
-    return Finished(changes, lines, band, tuple(rolled.rolls), dict(rolled.record), used=(Use("player", power, here),))
+    return Finished(changes, lines, band=band, rolls=tuple(rolled.rolls), record=dict(rolled.record), used=(Use("player", power, here),))
 
 
 def _natural(rolled: checks.CheckOutcome) -> int:
@@ -310,8 +305,8 @@ def _against(simulation: Mapping[str, Any], work: Working, ward: wards.Ward, row
         told_of, said = wards.told_owner(simulation, ward, changes)
         changes += told_of
         lines += said
-    return Finished(changes, lines, rolled.band, tuple(rolled.rolls), dict(rolled.record), act.arrest, act.attacker,
-                    (Use("player", work.power, ward.place_id, on_owner=True, act_id=act_id_for(turn_key, 0)),))
+    return Finished(changes, lines, band=rolled.band, rolls=tuple(rolled.rolls), record=dict(rolled.record), arrest=act.arrest, attacker=act.attacker,
+                    used=(Use("player", work.power, ward.place_id, on_owner=True, act_id=act_id_for(turn_key, 0)),))
 
 
 __all__ = ["DONE", "Finished", "NOTHING_FOUND", "Working", "begin", "finish", "is_working", "mendable", "seekable"]

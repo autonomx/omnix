@@ -10,7 +10,7 @@ Whatever doesn't fit with staying hidden comes out of it first (``come_out``; se
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -20,6 +20,7 @@ from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.foundation.state.reads import hero_location as _place
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 HIDE, OUT = "hide", "hide:out"
 DIFFICULTY = 10
@@ -43,14 +44,9 @@ class Concealed:
 
 
 @dataclass(frozen=True)
-class Tried:
+class Tried(RuleOutcome):
     """An attempt to hide: what it changes and says, and whether it was one at all (``refused``)."""
 
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    minutes: int = 0
-    rolls: tuple[dict[str, Any], ...] = ()
-    refused: bool = False
     hidden: bool = False
 
 
@@ -202,13 +198,13 @@ def hide(simulation: Mapping[str, Any], *, turn_key: str, turn: int = 0, minute:
                     turn_key=turn_key, law_id="")
     if saw:
         more, said = _seen(simulation, saw, turn=turn)
-        return Tried([*changes, *more], [*lines, *said], minutes, rolls)
+        return Tried([*changes, *more], [*lines, *said], minutes, rolls=rolls)
     if band not in N.DONE_BANDS:
-        return Tried(changes, [*lines, "You find nowhere here that hides you well enough."], minutes, rolls)
+        return Tried(changes, [*lines, "You find nowhere here that hides you well enough."], minutes, rolls=rolls)
     since = (L.now(simulation) if minute is None else minute)
     changes.append(VisitChanged(visit={**current, "manner": "hidden", "band": band}) if current else
                    HeroHid(place_id=_place(simulation), band=band, minute=since))  # type: ignore[arg-type]
-    return Tried(changes, [*lines, HIDDEN if awake else "You are hidden."], minutes, rolls, hidden=True)
+    return Tried(changes, [*lines, HIDDEN if awake else "You are hidden."], minutes, rolls=rolls, hidden=True)
 
 
 def given_away(simulation: Mapping[str, Any], *, turn_key: str, turn: int = 0

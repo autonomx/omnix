@@ -8,7 +8,6 @@ in is the next turn.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -16,20 +15,13 @@ from app.apps.rpg.foundation.state.changes import LockOpened, RegardChanged, Sta
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import places as P
+from app.apps.rpg.rules.outcome import SeenOutcome
 
 OPEN_HOURS = 8  # a lock with no owner to come back stays open this long
 
 
-@dataclass(frozen=True)
-class Picked:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    minutes: int = 0
-    rolls: tuple[dict[str, Any], ...] = ()
-    record: dict[str, Any] = field(default_factory=dict)
-    arrest: dict[str, Any] = field(default_factory=dict)
-    attacker: str = ""
-    refused: bool = False
+class Picked(SeenOutcome):
+    """What a lock tried came to."""
 
 
 def lock_of(simulation: Mapping[str, Any], target_id: str) -> str:

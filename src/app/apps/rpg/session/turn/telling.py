@@ -11,7 +11,7 @@ from app.apps.rpg.rules import finds
 from app.apps.rpg.rules.crime import visiting
 from app.apps.rpg.session.turn.dialogue import speaker_for
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.resolution_acts import MINUTES_PER_TICK, Resolution, next_turn, timed_changes
+from app.apps.rpg.session.turn.resolved import done_in, MINUTES_PER_TICK, refuse, Resolution
 
 
 def tell_story(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
@@ -21,10 +21,8 @@ def tell_story(session: Mapping[str, Any], planned: PlannedAction) -> Resolution
     kept = visiting.refusal(simulation, npc_id) if npc_id else ""
     changes, lines = ([], []) if kept else finds.tell(simulation, npc_id, planned.second_target_id)
     if not changes:
-        return Resolution([next_turn(session)], [kept or "There is nobody here to tell that to now."], refused=True,
-                          told=False)
-    return Resolution(timed_changes(session, changes, MINUTES_PER_TICK), lines, minutes=MINUTES_PER_TICK,
-                      needs="standard_turn", paced=True)
+        return refuse(session, [kept or "There is nobody here to tell that to now."])
+    return done_in(session, MINUTES_PER_TICK, changes, lines, needs="standard_turn", paced=True)
 
 
 __all__ = ["tell_story"]

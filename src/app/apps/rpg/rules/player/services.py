@@ -32,6 +32,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.economy.trade import coins, copper
+from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as _tree
 
@@ -40,11 +41,7 @@ RESPEC_MINUTES = 240  # an evening
 
 
 @dataclass(frozen=True)
-class ServiceOutcome:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    refused: bool = False
-    minutes: int = 0
+class ServiceOutcome(RuleOutcome):
     detail: dict[str, Any] = field(default_factory=dict)
 
 

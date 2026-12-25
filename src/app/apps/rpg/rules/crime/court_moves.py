@@ -15,15 +15,15 @@ the finding falls (``court.finding``).
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import law_book as LB
-from app.apps.rpg.foundation.state.changes import HearingMoved, PresenceChanged, StateChange
+from app.apps.rpg.foundation.state.changes import HearingMoved, PresenceChanged
 from app.apps.rpg.rules.crime import court as C
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 MOST = 4  # moves at a hearing
 MINUTES = 10
@@ -38,12 +38,8 @@ QUESTION = {"intimidate": "Lean on", "notice": "Question"}
 FINDING = "finding"
 
 
-@dataclass(frozen=True)
-class Moved:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    refused: bool = False
-    rolls: tuple[dict[str, Any], ...] = ()
+class Moved(RuleOutcome):
+    """What a move before the court came to."""
 
 
 def _made(row: Mapping[str, Any]) -> set[str]:

@@ -7,7 +7,7 @@ fine); freeing a captive is no offence.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_str as _s
@@ -18,10 +18,10 @@ from app.apps.rpg.foundation.state.changes import (
     OtherDoerMoved,
     PurseChanged,
     RegardChanged,
-    StateChange,
 )
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.intrigue import captives, freeing
+from app.apps.rpg.rules.outcome import SeenOutcome
 
 PREFIX = "free:"
 PAY, SPEAK, THREATEN, DRESS, LOCK, FORCE = "pay", "speak", "threaten", "dress", "lock", "force"
@@ -33,16 +33,10 @@ ONE_AT_A_TIME = "You already lead somebody out: see them safe first."
 
 
 @dataclass(frozen=True)
-class Freeing:
+class Freeing(SeenOutcome):
     """One try. ``arrest``: the law's guards who come for the hero; ``foes``: the captors who do, and ``started``
     whether they strike first; ``frees``: whom winning that fight over the law frees."""
 
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    minutes: int = 0
-    refused: bool = False
-    rolls: tuple[dict[str, Any], ...] = ()
-    arrest: dict[str, Any] = field(default_factory=dict)
     foes: tuple[str, ...] = ()
     started: bool = False
     frees: str = ""

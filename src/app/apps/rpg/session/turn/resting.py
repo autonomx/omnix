@@ -12,7 +12,7 @@ from app.apps.rpg.rules.rest_hours import RestOffer, clock_time
 from app.apps.rpg.rules.waiting import said as said_length
 from app.apps.rpg.session.turn.cut_short import _camp_attacked, _night_cut_short
 from app.apps.rpg.session.turn.nature_stop import cut_to
-from app.apps.rpg.session.turn.resolution_acts import Resolution, next_turn, timed_changes
+from app.apps.rpg.session.turn.resolved import done_in, refuse, Resolution
 from app.apps.rpg.session.turn.suggestions import Suggestion, card
 
 
@@ -34,13 +34,11 @@ def rested(session: Mapping[str, Any], slots: ReadingSlots) -> Resolution:
     simulation = _d(_sections.simulation_state_of(session))
     taken = rest(simulation, slots.rest, slots.until_hour, slots.wait_minutes)
     if taken.refused:
-        return Resolution([next_turn(session)], taken.lines, refused=True, told=False,
-                          choices=tuple(offered(one) for one in taken.offers))
+        return refuse(session, taken.lines, choices=tuple(offered(one) for one in taken.offers))
     flooded = cut_to(session, taken.minutes)  # a flood or a fire comes here first (living-nature.md, 4.4)
     if flooded and taken.kind == "while":
         taken = rest(simulation, "while", None, flooded.minutes)
-    slept = Resolution(timed_changes(session, taken.changes, taken.minutes), taken.lines, minutes=taken.minutes,
-                       needs="rest" if taken.kind == "while" else "sleep")
+    slept = done_in(session, taken.minutes, taken.changes, taken.lines, needs="rest" if taken.kind == "while" else "sleep")
     if taken.kind == "while":
         return slept
     return _camp_attacked(session, taken, flooded) or _night_cut_short(session, slept, taken, flooded)

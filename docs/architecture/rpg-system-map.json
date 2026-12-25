@@ -526,7 +526,7 @@
       "id": "turn_pipeline",
       "label": "Turn pipeline",
       "layer": "session",
-      "summary": "Steps 1-6 of every turn (roadmap §4.1): load the turn-start campaign and fold in pending proposals; plan a PlannedAction (one PipelineMechanic); the owning rule resolves it as StateChange values; the reducer applies them, each stretch of the turn folding into the one TurnWorld (turn_world.py); the body step and the world tick run for the minutes it took, each midnight landing the facts that are due and following what they lead to (rules/later.py FactPass); then what the turn led to (consequences.py, the steps declared in consequence_steps.py, one after another in that order), the local map, what the hero now knows, how people were changed by it and the journal; then the commit stage. Whom each person took the hero for is read once a turn (seen.py, over rules/intrigue/reading.py), and a hero in hiding comes out before an act that can't be done from there (hidden.py). Structured actions (cards, loadout, rewind, grid, settings) skip the intent call.",
+      "summary": "Steps 1-6 of every turn (roadmap §4.1): load the turn-start campaign and fold in pending proposals; plan a PlannedAction (one PipelineMechanic); the owning rule resolves it as StateChange values, which resolved.py makes the turn's Resolution; the reducer applies them, each stretch of the turn folding into the one TurnWorld (turn_world.py); the body step and the world tick run for the minutes it took, each midnight landing the facts that are due and following what they lead to (rules/later.py FactPass); then what the turn led to (consequences.py, the steps declared in consequence_steps.py, one after another in that order), the local map, what the hero now knows, how people were changed by it and the journal; then the commit stage. Whom each person took the hero for is read once a turn (seen.py, over rules/intrigue/reading.py), and a hero in hiding comes out before an act that can't be done from there (hidden.py). Structured actions (cards, loadout, rewind, grid, settings) skip the intent call.",
       "paths": [
         "src/app/apps/rpg/session/turn/",
         "src/app/apps/rpg/session/pipeline.py",
@@ -538,6 +538,7 @@
         "src/app/apps/rpg/session/turn/run.py",
         "src/app/apps/rpg/session/turn/planning.py",
         "src/app/apps/rpg/session/turn/resolution.py",
+        "src/app/apps/rpg/session/turn/resolved.py",
         "src/app/apps/rpg/session/turn/resolvers.py",
         "src/app/apps/rpg/session/turn/proposals.py",
         "src/app/apps/rpg/session/turn/world_tick.py",
@@ -1297,13 +1298,14 @@
       "id": "rules_core",
       "label": "Rules core",
       "layer": "rules",
-      "summary": "What every rule shares: the reading vocabulary (IntentCandidate, SceneView), checks and rolls, consequences and what the hero knows, exploration, settings, how long a wait lasts (waiting.py), the hero's rolls as the play screen shows them (dice.py), the location registry, wording, state hashing and integrity, and the rules' contracts for the contexts above. Facts that wait: later.py puts them by, lands or stops them as a day begins and runs a turn's passes over what facts lead to; deeds.py hangs facts on what the hero does outside a quest; later_game_master.py holds the game master's own to its limits; fact_claims.py finds a narrator's claim of a change the hero can't know.",
+      "summary": "What every rule shares: the reading vocabulary (IntentCandidate, SceneView), what a rule answers with (outcome.py), checks and rolls, consequences and what the hero knows, exploration, settings, how long a wait lasts (waiting.py), the hero's rolls as the play screen shows them (dice.py), the location registry, wording, state hashing and integrity, and the rules' contracts for the contexts above. Facts that wait: later.py puts them by, lands or stops them as a day begins and runs a turn's passes over what facts lead to; deeds.py hangs facts on what the hero does outside a quest; later_game_master.py holds the game master's own to its limits; fact_claims.py finds a narrator's claim of a change the hero can't know.",
       "paths": [
         "src/app/apps/rpg/rules/"
       ],
       "key_files": [
         "src/app/apps/rpg/rules/contracts.py",
         "src/app/apps/rpg/rules/intent/reading.py",
+        "src/app/apps/rpg/rules/outcome.py",
         "src/app/apps/rpg/rules/checks.py",
         "src/app/apps/rpg/rules/rolls.py",
         "src/app/apps/rpg/rules/consequences.py",

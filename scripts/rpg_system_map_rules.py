@@ -6,14 +6,14 @@ from system_map_data import node
 
 RULE_NODES = [
     node("rules_core", "Rules core", "rules",
-         "What every rule shares: the reading vocabulary (IntentCandidate, SceneView), checks and rolls, "
+         "What every rule shares: the reading vocabulary (IntentCandidate, SceneView), what a rule answers with (outcome.py), checks and rolls, "
          "consequences and what the hero knows, exploration, settings, how long a wait lasts (waiting.py), the hero's rolls "
          "as the play screen shows them (dice.py), the location registry, wording, "
          "state hashing and integrity, and the rules' contracts for the contexts above. Facts that wait: later.py puts "
          "them by, lands or stops them as a day begins and runs a turn's passes over what facts lead to; deeds.py hangs "
          "facts on what the hero does outside a quest; later_game_master.py holds the game master's own to its limits; "
          "fact_claims.py finds a narrator's claim of a change the hero can't know.",
-         [A + "rules/"], key_files=[A + "rules/contracts.py", A + "rules/intent/reading.py", A + "rules/checks.py", A + "rules/rolls.py",
+         [A + "rules/"], key_files=[A + "rules/contracts.py", A + "rules/intent/reading.py", A + "rules/outcome.py", A + "rules/checks.py", A + "rules/rolls.py",
                                     A + "rules/consequences.py", A + "rules/later.py", A + "rules/later_game_master.py",
                                     A + "rules/fact_claims.py", A + "rules/hero_knowledge.py", A + "rules/exploration.py",
                                     A + "rules/settings.py", A + "rules/validation/state_hash.py"],

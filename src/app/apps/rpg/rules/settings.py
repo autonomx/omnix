@@ -15,12 +15,13 @@ are a view: what is stored, and what each setting does, is its own row's value.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import SettingsChanged, StateChange
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 
 @dataclass(frozen=True)
@@ -557,11 +558,8 @@ def events_per_day(simulation: Mapping[str, Any]) -> int:
     return EVENTS_PER_DAY.get(settings(simulation)["world_activity"], EVENTS_PER_DAY["standard"])
 
 
-@dataclass(frozen=True)
-class Changed:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    refused: bool = False
+class Changed(RuleOutcome):
+    """What a setting changed did."""
 
 
 def _said(setting: Setting, value: str) -> str:

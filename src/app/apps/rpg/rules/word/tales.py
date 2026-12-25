@@ -22,13 +22,13 @@ Everything the hero tells of their own deeds or tales starts at ``near``: the he
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import BoastTried, PurseChanged, StateChange
 from app.apps.rpg.rules.intrigue import fame as F
+from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.rules.word import records as R
 from app.apps.rpg.rules.word import state as S
 from app.apps.rpg.rules.word import telling as Tl
@@ -43,13 +43,8 @@ CHOICES_MOST = 8
 DIFFICULTY = {"moderate": 13, "hard": 16, "very_hard": 19}
 
 
-@dataclass(frozen=True)
-class Told:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    minutes: int = 0
-    refused: bool = False
-    rolls: tuple[dict[str, Any], ...] = ()
+class Told(RuleOutcome):
+    """What a tale told came to."""
 
 
 def _here(simulation: Mapping[str, Any]) -> tuple[str, str]:

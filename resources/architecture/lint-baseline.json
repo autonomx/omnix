@@ -1,6 +1,6 @@
 {
   "errors": [],
-  "policy_digest": "0f576cabb8680c73ca5e50dd19623c3e38f607330eb024a3e9b82996231c3f74",
+  "policy_digest": "6430ff43b417304aa018803d64bacdbfa782d8831af6fcc619acb4c20f1efc7c",
   "rules": [
     "AL001",
     "AL002",
@@ -1515,7 +1515,7 @@
       "count": 1,
       "fingerprint": "quest.story._Package",
       "lines": [
-        111
+        107
       ],
       "path": "src/app/apps/rpg/rules/arc/choices.py",
       "rule": "AL025"
@@ -1524,9 +1524,9 @@
       "count": 3,
       "fingerprint": "quest.story._Refused",
       "lines": [
-        105,
-        110,
-        112
+        101,
+        106,
+        108
       ],
       "path": "src/app/apps/rpg/rules/arc/choices.py",
       "rule": "AL025"
@@ -1535,7 +1535,7 @@
       "count": 1,
       "fingerprint": "quest.story._secret_free",
       "lines": [
-        111
+        107
       ],
       "path": "src/app/apps/rpg/rules/arc/choices.py",
       "rule": "AL025"
@@ -1544,8 +1544,8 @@
       "count": 2,
       "fingerprint": "quest.story._text",
       "lines": [
-        101,
-        116
+        97,
+        112
       ],
       "path": "src/app/apps/rpg/rules/arc/choices.py",
       "rule": "AL025"
@@ -1554,7 +1554,7 @@
       "count": 1,
       "fingerprint": "quest.story._texts",
       "lines": [
-        111
+        107
       ],
       "path": "src/app/apps/rpg/rules/arc/choices.py",
       "rule": "AL025"
@@ -1800,7 +1800,7 @@
       "count": 1,
       "fingerprint": "economy.trade._offers",
       "lines": [
-        179
+        174
       ],
       "path": "src/app/apps/rpg/rules/crime/steal.py",
       "rule": "AL025"
@@ -1809,7 +1809,7 @@
       "count": 1,
       "fingerprint": "economy.trade._providers_here",
       "lines": [
-        179
+        174
       ],
       "path": "src/app/apps/rpg/rules/crime/steal.py",
       "rule": "AL025"
@@ -1953,9 +1953,9 @@
       "count": 3,
       "fingerprint": "crime.steal._committed",
       "lines": [
-        230,
-        272,
-        308
+        224,
+        266,
+        302
       ],
       "path": "src/app/apps/rpg/rules/intrigue/free_ways.py",
       "rule": "AL025"
@@ -2063,7 +2063,7 @@
       "count": 1,
       "fingerprint": "health.treat._spent",
       "lines": [
-        357
+        353
       ],
       "path": "src/app/apps/rpg/rules/nature/animals.py",
       "rule": "AL025"

@@ -10,7 +10,6 @@ reputed one). Rejoining starts a grade below what the kept renown reaches.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -33,6 +32,7 @@ from app.apps.rpg.rules.brokers import ladder as L
 from app.apps.rpg.rules.brokers import state as S
 from app.apps.rpg.rules.brokers import world as W
 from app.apps.rpg.foundation.state.reads import clock as _minute
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 FRIEND_TRUST = 75  # a friend's trust (real-people.md): who can vouch for the hero
 RIVAL_STANDING = -10  # leaving for a rival
@@ -42,11 +42,8 @@ INTRODUCE = "introduce"
 PROVEN_JOBS = 5  # jobs completed for a broker that stand in for an introduction (Q-1082)
 
 
-@dataclass(frozen=True)
-class Done:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    refused: bool = False
+class Done(RuleOutcome):
+    """What joining, leaving or answering a broker's house did."""
 
 
 def refused(line: str) -> Done:

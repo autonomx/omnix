@@ -18,7 +18,6 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -44,6 +43,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 MIN_HOURS = 8
 MAX_DAYS = 7
@@ -55,13 +55,8 @@ FED_FROM = MIN_HOURS * 60  # a wait this long has the cells' plain food and wate
 KEPT_AT = 40  # and leaves no need above this: well under where one presses, never comfortable
 
 
-@dataclass(frozen=True)
-class Cells:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    minutes: int = 0
-    refused: bool = False
-    rolls: tuple[dict[str, Any], ...] = ()
+class Cells(RuleOutcome):
+    """What an act in the cells came to."""
 
 
 def held(simulation: Mapping[str, Any]) -> dict[str, Any]:

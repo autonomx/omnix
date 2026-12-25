@@ -1,25 +1,23 @@
 """Coin paid for what a person asks (real-people.md, 2): the hero pays an open ask, once."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import PurseChanged, StateChange
+from app.apps.rpg.foundation.state.changes import PurseChanged
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.trade import coins, purse
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 PAY_MINUTES = 2  # handing over the coin a person asked for
 
 
 @dataclass(frozen=True)
-class Payment:
+class Payment(RuleOutcome):
     """Coin paid for what a person asks (real-people.md, 2), or why it was not."""
 
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    refused: bool = False
     minutes: int = PAY_MINUTES
 
 

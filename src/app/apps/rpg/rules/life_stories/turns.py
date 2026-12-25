@@ -7,7 +7,6 @@ experience, the same for every ending (Q-982); one that only made room for other
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_str as _s
@@ -17,17 +16,13 @@ from app.apps.rpg.foundation.state import life_stories_book as B
 from app.apps.rpg.foundation.state.changes import LifeStoriesKept, LifeStoryTold, StateChange
 from app.apps.rpg.rules.life_stories import chapters as C
 from app.apps.rpg.rules.life_stories import record
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 ENDED_XP = 20  # about what stepping into a fight on the road pays
 
 
-@dataclass(frozen=True)
-class Chosen:
+class Chosen(RuleOutcome):
     """What a choice of the player's changes, and the lines it is told in; ``refused`` with the reason in them."""
-
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    refused: bool = False
 
 
 def on(simulation: Mapping[str, Any]) -> bool:

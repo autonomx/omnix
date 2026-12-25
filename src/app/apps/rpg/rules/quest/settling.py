@@ -9,7 +9,7 @@ and returns the changes.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -32,6 +32,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.quest import layers as L, spots
 from app.apps.rpg.foundation.state.reads import people_of as _people
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 MINUTES = 10  # a matter settled is a talk, not a day
 NOBODY_KNOWS_MORE = "Nobody you've found knows more."
@@ -39,12 +40,7 @@ MEANS_TO_FIND_OUT = "You mean to find out."
 
 
 @dataclass(frozen=True)
-class Settled:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    refused: bool = False
-    minutes: int = 0
-    rolls: tuple[dict[str, Any], ...] = ()
+class Settled(RuleOutcome):
     asks: str = ""  # the ending that is asked about first, since it can't be taken back
 
 

@@ -6,9 +6,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import StateChange, TimeAdvanced
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state import access as _sections
-from .resolution_acts import (
-    _expected_within, _wards_saw as _wards_saw, MINUTES_PER_TICK, next_turn, Resolution, seen_at_it as seen_at_it, timed_changes,
-)
+from app.apps.rpg.session.turn.resolved import done_in, MINUTES_PER_TICK, next_turn, Resolution, timed_changes
+from .resolution_acts import _expected_within, _wards_saw as _wards_saw, seen_at_it as seen_at_it
 
 
 def _lived(session: Mapping[str, Any], minutes: int, activity: str, *, stop_at: str, segment: str) -> Any:
@@ -72,7 +71,7 @@ def _meet_spotted(session: Mapping[str, Any], said: str) -> Resolution:
     from app.apps.rpg.rules.party.scouting import meet
 
     met, lines, minutes = meet(_d(_sections.simulation_state_of(session)), turn_key=str(next_turn(session).turn_count))
-    return Resolution(timed_changes(session, met, minutes), [said, *lines], minutes=minutes, needs="standard_turn")
+    return done_in(session, minutes, met, [said, *lines], needs="standard_turn")
 
 
 CAMP_NIGHT_SHARE = 50  # percent of the night slept before a camp is come upon (Q-184)

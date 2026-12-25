@@ -10,7 +10,7 @@ for the resolver to open (``Stolen.arrest``, ``Stolen.attacker``), on the state 
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -29,6 +29,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import record as R
+from app.apps.rpg.rules.outcome import SeenOutcome
 
 MINUTES = 5
 DIFFICULTY = 13  # moderate (section 7)
@@ -42,18 +43,12 @@ HUSH_SHARE = 5  # a keep-quiet ask is a fifth of the fine
 
 
 @dataclass(frozen=True)
-class Stolen:
+class Stolen(SeenOutcome):
     """What a try came to: its changes and lines, and the reactions for the resolver to open on the state it leaves
     (an arrest by these guards of this law; a fight the victim starts)."""
 
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
     minutes: int = MINUTES
-    refused: bool = False
-    rolls: tuple[dict[str, Any], ...] = ()
     act_id: str = ""
-    arrest: dict[str, Any] = field(default_factory=dict)  # {"law_id", "npc_ids"}
-    attacker: str = ""
 
 
 def _refused(line: str) -> Stolen:
@@ -297,12 +292,8 @@ def _committed(simulation: Mapping[str, Any], who: N.Present, *, kind: str, act_
                   arrest=reacted.arrest, attacker=reacted.attacker)
 
 
-@dataclass(frozen=True)
-class Reaction:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    arrest: dict[str, Any] = field(default_factory=dict)
-    attacker: str = ""
+class Reaction(SeenOutcome):
+    """What those who saw a crime do about it."""
 
 
 def react(simulation: Mapping[str, Any], act: ActCommitted, decisions: tuple[dict[str, Any], ...] | list,

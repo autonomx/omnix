@@ -11,14 +11,14 @@ region, teaches nothing (perks-and-styles.md, 3.3). A ``controlled`` place or re
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.changes import CheckResolved, StateChange
+from app.apps.rpg.foundation.state.changes import CheckResolved
 from app.apps.rpg.rules import rolls, weather
 from app.apps.rpg.rules.dice import die
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 KIND = "forecast"  # its row among the hero's checks
 DIFFICULTY = 10
@@ -30,13 +30,8 @@ SEVERE = frozenset({"storm", "blizzard"})
 NEVER_CHANGES = "The air here never changes."
 
 
-@dataclass(frozen=True)
-class Forecast:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    minutes: int = 0
-    refused: bool = False
-    rolls: tuple[dict[str, Any], ...] = ()
+class Forecast(RuleOutcome):
+    """What reading the sky told."""
 
 
 def forecast(simulation: Mapping[str, Any]) -> Forecast:

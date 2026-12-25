@@ -11,7 +11,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.core.d20 import roll_d20
@@ -20,6 +20,7 @@ from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import ActCommitted, BribeTaken, PurseChanged, RegardChanged, StateChange
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 GREEDY = 4
 AGAINST = 11
@@ -29,10 +30,7 @@ BRIBABLE_SEVERITY = 2
 
 
 @dataclass(frozen=True)
-class Bribe:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    refused: bool = False
+class Bribe(RuleOutcome):
     taken: bool = False
     incident_id: str = ""
 

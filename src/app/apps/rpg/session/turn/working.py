@@ -17,6 +17,7 @@ from app.apps.rpg.rules.powers import wards, workings
 from app.apps.rpg.rules.routines import hero_location
 from app.apps.rpg.session.turn import resolution as R
 from app.apps.rpg.session.turn.nature_stop import cut_to
+from app.apps.rpg.session.turn.resolved import done_in, MINUTES_PER_TICK, next_turn, refuse, Resolution, timed_changes
 from app.apps.rpg.world.environment_time import advance_environment_time
 
 
@@ -26,7 +27,7 @@ def _hours(minutes: int) -> str:
 
 
 def _passed(minutes: int) -> TimeAdvanced:
-    return TimeAdvanced(ticks=-(-minutes // R.MINUTES_PER_TICK), minutes=minutes)
+    return TimeAdvanced(ticks=-(-minutes // MINUTES_PER_TICK), minutes=minutes)
 
 
 def _at_its_end(session: Mapping[str, Any], minutes: int, changes: list[StateChange]) -> dict[str, Any]:
@@ -38,17 +39,17 @@ def _at_its_end(session: Mapping[str, Any], minutes: int, changes: list[StateCha
     return {**ended, "simulation_state": {**simulation, "environment": clock}}
 
 
-def worked(session: Mapping[str, Any], ability: Mapping[str, Any], target: str, *, turn_key: str) -> R.Resolution:
+def worked(session: Mapping[str, Any], ability: Mapping[str, Any], target: str, *, turn_key: str) -> Resolution:
     """One turn: it is begun or refused, its hours are lived, and it ends or is broken off."""
     simulation = _d(_sections.simulation_state_of(session))
     work, refusal = workings.begin(session, ability, target)
     if work is None:
-        return R.Resolution([R.next_turn(session)], [refusal], refused=True, told=False)
+        return refuse(session, [refusal])
     name = work.power.name
     who = wards.who_is_there(simulation, work.ward) if work.ward else notice.present(simulation)
     again = checks.retried(simulation, checks.WORKING, work.target, hero_location(simulation), work.power.ability_id)
     # The one roll for a band, met half way through: hunger or a death that stops the hours before it leaves no roll.
-    half = work.minutes // 2 // R.MINUTES_PER_TICK * R.MINUTES_PER_TICK
+    half = work.minutes // 2 // MINUTES_PER_TICK * MINUTES_PER_TICK
     flooded = cut_to(session, work.minutes)  # a flood or a fire comes here first (living-nature.md, 4.4)
     if wayside.in_the_wild(simulation) and (flooded is None or half < flooded.minutes):
         lived = R._lived(session, half, "awake", stop_at="stage", segment="working")
@@ -57,7 +58,7 @@ def worked(session: Mapping[str, Any], ability: Mapping[str, Any], target: str, 
             return _come_upon(session, name, half, lived, card, turn_key)
     lived = R._lived(session, flooded.minutes if flooded else work.minutes, "awake", stop_at="stage", segment="working")
     if lived.died:
-        return R._fell(session, [R.next_turn(session), *lived.changes], [f"{name} is broken off."], lived.died, lived.minutes, told=True)
+        return R._fell(session, [next_turn(session), *lived.changes], [f"{name} is broken off."], lived.died, lived.minutes, told=True)
     if lived.stopped:
         before = survival.stages(simulation)
         after = survival.stages(_d(_sections.simulation_state_of(reduce(dict(session), lived.changes)[0])))
@@ -76,22 +77,21 @@ def worked(session: Mapping[str, Any], ability: Mapping[str, Any], target: str, 
     minutes = work.minutes + more
     # The hours come before their end, as they were lived; the minutes an arrest takes come after.
     later = [_passed(more)] if more else []
-    return R.Resolution([R.next_turn(session), _passed(work.minutes), *lived.changes, *changes, *later],
+    return Resolution([next_turn(session), _passed(work.minutes), *lived.changes, *changes, *later],
                         [f"{_hours(work.minutes)[:1].upper()}{_hours(work.minutes)[1:]} at {name}.", *lines], minutes=minutes,
                         needs="standard_turn", stepped=work.minutes, rolls=done.rolls)
 
 
-def _broken_off(session: Mapping[str, Any], lived: Any, line: str) -> R.Resolution:
-    return R.Resolution(R.timed_changes(session, lived.changes, lived.minutes), [line], minutes=lived.minutes,
-                        needs="standard_turn", stepped=lived.minutes)
+def _broken_off(session: Mapping[str, Any], lived: Any, line: str) -> Resolution:
+    return done_in(session, lived.minutes, lived.changes, [line], needs="standard_turn", stepped=lived.minutes)
 
 
-def _come_upon(session: Mapping[str, Any], name: str, half: int, lived: Any, card: Mapping[str, Any], turn_key: str) -> R.Resolution:
+def _come_upon(session: Mapping[str, Any], name: str, half: int, lived: Any, card: Mapping[str, Any], turn_key: str) -> Resolution:
     """A band comes upon the hero at work: the party is awake, so nobody is surprised, and the working is lost."""
-    so_far = R.timed_changes(session, lived.changes, half)
+    so_far = timed_changes(session, lived.changes, half)
     met, _ = reduce(dict(session), so_far)
     opened, said, fought = wayside.open_encounter(_d(_sections.simulation_state_of(met)), card, turn_key=turn_key, camp=True)
-    return R.Resolution([*so_far, *opened, *([_passed(fought)] if fought else [])],
+    return Resolution([*so_far, *opened, *([_passed(fought)] if fought else [])],
                         [f"{_hours(half)[:1].upper()}{_hours(half)[1:]} into {name} a band comes upon you, and it is broken off. "
                          "Nothing it takes is used up.", *said], minutes=half + fought, needs="standard_turn", stepped=half + fought)
 

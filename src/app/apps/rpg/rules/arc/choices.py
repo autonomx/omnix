@@ -8,7 +8,6 @@ a one-line offer written from what the hero already knows.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
@@ -21,18 +20,15 @@ from app.apps.rpg.foundation.state.changes import (
     ArcSequelOffered,
     ArcStalled,
     ArcStarted,
-    StateChange,
 )
 from app.apps.rpg.rules.arc import threads as _threads
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 CHOICES = ("retry", "let_go", "begin", "decline")
 
 
-@dataclass(frozen=True)
-class Chosen:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    refused: bool = False
+class Chosen(RuleOutcome):
+    """What a choice in the main story did."""
 
 
 def offered(row: Mapping[str, Any]) -> list[str]:

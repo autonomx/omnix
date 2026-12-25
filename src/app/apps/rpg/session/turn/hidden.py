@@ -16,10 +16,9 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.intrigue import following, free_ways, hiding
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.resolution import (
-    MINUTES_PER_TICK, Resolution, _crime_reaction, journey, next_turn, timed_changes, trespassed,
-)
+from app.apps.rpg.session.turn.resolution import _crime_reaction, journey, trespassed
 from app.apps.rpg.foundation.state.reads import simulation_of as _simulation
+from app.apps.rpg.session.turn.resolved import came_to, done_in, MINUTES_PER_TICK, next_turn, refuse, Resolution, timed_changes
 
 _QUIET = frozenset({"wait", "stealth", "steal"})
 PLAIN_SIGHT = "Nobody knows you followed, but there is nothing here to hide behind: you stand in plain sight."
@@ -97,10 +96,7 @@ def stealth(session: Mapping[str, Any], planned: PlannedAction) -> Resolution:
 
     count = next_turn(session).turn_count
     done = act(_simulation(session), planned.target_id, turn_key=f"turn:{count}", turn=count)
-    if done.refused:
-        return Resolution([next_turn(session)], done.lines, refused=True, told=False)
-    return Resolution(timed_changes(session, done.changes, done.minutes), done.lines, minutes=done.minutes,
-                      rolls=done.rolls)
+    return came_to(session, done)
 
 
 def _free(session: Mapping[str, Any], target_id: str) -> Resolution:
@@ -108,7 +104,7 @@ def _free(session: Mapping[str, Any], target_id: str) -> Resolution:
     count = str(next_turn(session).turn_count)
     tried = free_ways.act(_simulation(session), target_id, turn_key=f"turn:{count}")
     if tried.refused:
-        return Resolution([next_turn(session)], tried.lines, refused=True, told=False)
+        return refuse(session, tried.lines)
     if tried.foes:
         came = _captors_fight(session, tried, turn_key=count)
     else:
@@ -118,8 +114,8 @@ def _free(session: Mapping[str, Any], target_id: str) -> Resolution:
         came = ([change.model_copy(update={"combat_state": {**change.combat_state, "frees": tried.frees}})
                  if change is last else change for change in came[0]], came[1], came[2])
     minutes = tried.minutes + came[2]
-    return Resolution(timed_changes(session, [*tried.changes, *came[0]], minutes), [*tried.lines, *came[1]],
-                      minutes=minutes, rolls=tried.rolls, needs="standard_turn")
+    return done_in(session, minutes, [*tried.changes, *came[0]], [*tried.lines, *came[1]], rolls=tried.rolls,
+                needs="standard_turn")
 
 
 def _captors_fight(session: Mapping[str, Any], tried: free_ways.Freeing, *, turn_key: str
@@ -156,10 +152,9 @@ def _follow(session: Mapping[str, Any], npc_id: str) -> Resolution:
     simulation = _simulation(session)
     leg = following.follow(simulation, npc_id, turn_key=f"turn:{next_turn(session).turn_count}")
     if leg.refused:
-        return Resolution([next_turn(session)], leg.lines, refused=True, told=False)
+        return refuse(session, leg.lines)
     if leg.seen:
-        return Resolution(timed_changes(session, leg.changes, leg.wait), leg.lines, minutes=leg.wait, rolls=leg.rolls,
-                          needs="standard_turn")
+        return done_in(session, leg.wait, leg.changes, leg.lines, rolls=leg.rolls, needs="standard_turn")
     name = following.name_of(simulation, npc_id)
     waited = reduce(_later(session, leg.wait), leg.changes)[0]
     door = None
@@ -173,11 +168,10 @@ def _follow(session: Mapping[str, Any], npc_id: str) -> Resolution:
     if not leg.place_id or door is not None:  # its door is all the hero learns
         where = following.place_name(simulation, leg.place_id) if leg.place_id else "their home"
         minutes = leg.wait + following.SEEN_AFTER
-        return Resolution(timed_changes(session, leg.changes, minutes),
-                          [*leg.lines, f"{name} goes into {where}, where you may not go."], minutes=minutes,
-                          rolls=leg.rolls, needs="standard_turn")
+        return done_in(session, minutes, leg.changes, [*leg.lines, f"{name} goes into {where}, where you may not go."],
+                    rolls=leg.rolls, needs="standard_turn")
     if travel.refused:
-        return Resolution([next_turn(session)], travel.lines, refused=True, told=False)
+        return refuse(session, travel.lines)
     planned = PlannedAction(mechanic="travel", target_id=leg.place_id, confirmed=True)
     went = trespassed(waited, journey(waited, travel), planned)
     went = _arrived_behind(waited, went, leg, npc_id, name)

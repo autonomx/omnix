@@ -30,6 +30,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.foundation.state.reads import hero_location as _here
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 DEFAULT_DIFFICULTY = 12
 HAZARD_SHARE = 0.4  # the rooms of a site (not its last) that hold a hazard, met by a check on arriving
@@ -42,13 +43,10 @@ _ROOM_NAMES = ("the entrance", "the first chamber", "the narrow passage", "the d
 
 
 @dataclass(frozen=True)
-class Explored:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
+class Explored(RuleOutcome):
     minutes: int = SEARCH_MINUTES
     # The rolls that found a place, as their dice show them (dice.md); a roll that found nothing is not shown, since
     # it would tell the player something hidden is here.
-    rolls: tuple[dict[str, Any], ...] = ()
 
 
 def site_found(simulation: Mapping[str, Any], place_id: str, told: str = "") -> SiteFound:

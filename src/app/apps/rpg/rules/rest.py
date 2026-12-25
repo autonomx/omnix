@@ -6,7 +6,7 @@ wound a night nearer healing (stakes.md).
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
@@ -24,6 +24,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.combat.stakes import BATTERED, conditions, healing
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.health import effects, injuries
+from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.rules.places.condition import condition_of, out_of_use
 from app.apps.rpg.rules.rest_hours import (
     DARK_MINUTE, LIGHT_MINUTE, LONGEST_ASKED, SHORT_REST, RestOffer, ahead, night_length, unkept,
@@ -37,11 +38,7 @@ RESTS = {"room": (480, -60, 0.5, True), "camp": (480, -40, 0.25, True), "while":
 
 
 @dataclass(frozen=True)
-class RestOutcome:
-    changes: list[StateChange] = field(default_factory=list)
-    lines: list[str] = field(default_factory=list)
-    refused: bool = False
-    minutes: int = 0
+class RestOutcome(RuleOutcome):
     kind: str = ""
     offers: tuple[RestOffer, ...] = ()  # what may be done instead, when the hour named can't be kept
 

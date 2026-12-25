@@ -29,6 +29,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import undertakings_book as book
 from app.apps.rpg.foundation.state.changes import ConversationClosed, DoubtRaised, StateChange, UndertakingLearned
+from app.apps.rpg.rules.outcome import RuleOutcome
 
 DAY = 1440
 FACTS = ("who", "what", "where", "when", "why", "how")
@@ -251,12 +252,8 @@ def talk_topics(simulation: Mapping[str, Any], place: str, minute: int, pool: Se
 
 # -- listening closer -------------------------------------------------------------------------------------------------
 
-@dataclass(frozen=True)
-class Listened:
-    changes: list[StateChange]
-    lines: list[str]
-    refused: bool = False
-    rolls: tuple[dict[str, Any], ...] = ()
+class Listened(RuleOutcome):
+    """What the hero learnt of what someone is up to."""
 
 
 def _refused(line: str) -> Listened:

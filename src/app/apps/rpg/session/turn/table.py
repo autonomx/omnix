@@ -10,7 +10,7 @@ from app.apps.rpg.rules.economy.eaten_again import eaten_already
 from app.apps.rpg.rules.economy.trade import eaten_here
 from app.apps.rpg.rules.intent.reading import ReadingSlots
 from app.apps.rpg.session.turn.planning import PlannedAction
-from app.apps.rpg.session.turn.resolution_acts import Resolution, next_turn
+from app.apps.rpg.session.turn.resolved import refuse, Resolution
 from app.apps.rpg.session.turn.suggestions import card
 
 
@@ -20,7 +20,7 @@ def not_served(session: Mapping[str, Any], planned: PlannedAction, slots: Readin
     if planned.reason == "sell":
         return None
     if said := eaten_here(simulation, planned.target_id, text):
-        return Resolution([next_turn(session)], [said], refused=True, told=False)
+        return refuse(session, [said])
     if slots.topics or (slots.quantity or 1) > 1 or slots.swap:  # for somebody else, several, or for something given
         return None
     said, meal = eaten_already(simulation, planned.target_id, planned.second_target_id, text)
@@ -28,7 +28,7 @@ def not_served(session: Mapping[str, Any], planned: PlannedAction, slots: Readin
         return None
     again = card(f"Buy another {meal}", f"I buy another {meal}.", "buy", planned.target_id,
                  second_target_id=planned.second_target_id)
-    return Resolution([next_turn(session)], [said], refused=True, told=False, choices=(again,))
+    return refuse(session, [said], choices=(again,))
 
 
 __all__ = ["not_served"]
