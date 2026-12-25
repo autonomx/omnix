@@ -97,6 +97,24 @@ def with_lore_additions(payload: dict, additions: dict) -> dict:
     return payload
 
 
+def with_places(payload: dict, places: list, texts: dict) -> dict:
+    """The source world with ``lore-additions.json``'s ``places`` (finds-and-old-stories.md, section 10): fields set by
+    id on a place the world already has (what can be searched there and what is written on it), and a whole row for one
+    it lacks (a hidden room). A place is held in each revision's topology and in the regions topic's own copy of it, so
+    both are written, and with them the words the places and the things name (``texts``): a revision whose tree says
+    what no text of it holds is not launched. Run twice, it writes the same."""
+    from app.apps.rpg.genesis.worlds.generation_jobs import canonical_hash
+
+    regions = next(topic for topic in payload["topics"] if topic["topic_id"] == "regions")
+    for topology in (*(row["document"]["topology"] for row in payload["world_revisions"]), regions["content"]["topology"]):
+        fields = {row["id"]: row for row in places}
+        topology["locations"] = [{**row, **fields.pop(row["id"], {})} for row in topology["locations"]] + list(fields.values())
+    regions["content_hash"] = canonical_hash(regions["content"])
+    for row in payload["world_revisions"]:
+        row["document"]["canon"]["texts"] = texts
+    return payload
+
+
 def with_topology(topology: dict, added: dict) -> None:
     """A topology with an author's places and roads: a new one appended, the fields of one it holds set, by id."""
     for key in ("locations", "routes"):
@@ -223,6 +241,7 @@ def published_world_json(sections: dict, starting_kit: dict) -> dict:
         read_play_sections,
         save_play_sections,
     )
+    from app.apps.rpg.genesis.worlds.find_checks import FIND_NOTES
     from app.apps.rpg.genesis.worlds.play_section_checks import AMMUNITION_NOTES, POWER_NOTES
     from app.apps.rpg.genesis.worlds.power_checks import TREE_NOTES
     from app.apps.rpg.genesis.worlds.world_bundle_export import export_world_bundle
@@ -232,7 +251,7 @@ def published_world_json(sections: dict, starting_kit: dict) -> dict:
 
     def refused(view: dict) -> list[str]:  # what keeps it from publishing, the notes to its author left out
         return [found for found in view.get("findings") or () if found.split(":")[0]
-                not in {*AMMUNITION_NOTES, *POWER_NOTES, *TREE_NOTES}]
+                not in {*AMMUNITION_NOTES, *POWER_NOTES, *TREE_NOTES, *FIND_NOTES}]
 
     materialize = _materializer()
     world_id = materialize.WORLD_ID
@@ -242,9 +261,12 @@ def published_world_json(sections: dict, starting_kit: dict) -> dict:
     named = {str(row.get("id")) for row in sections.get("quests") or ()}
     sold = {str(offer.get("item_id")) for seller in sections["economy"]["providers"] for offer in seller["sells"]
             if str(offer.get("item_id") or "").startswith("item:")}
+    pieces = [piece for story in sections.get("old_stories") or () for piece in story["pieces"]]
+    found = {f"item:{source['id'].removeprefix('thing:')}" for piece in pieces for source in piece["sources"]
+             if source["kind"] == "thing"}  # what lies in a place's spot, under its item's own name
     if (named - {str(row.get("id")) for row in (current.get("document") or {}).get("quests") or ()}
-            or sold - {row["id"] for row in current["references"]["items"]}):
-        # A quest or a thing for sale the lore adds (``with_lore_additions``) reaches the canon when the world is published: publish it
+            or (sold | found) - {row["id"] for row in current["references"]["items"]}):
+        # A quest, a thing for sale or one to find that the lore adds (``with_lore_additions``) reaches the canon when the world is published: publish it
         # first, so the sections may name it.
         first = publish_play_sections(world_id)
         if refused(first):
@@ -315,8 +337,10 @@ def main(argv: list[str] | None = None) -> int:
     worlds.require_disposable_database(args.allow_database)
     worlds.bootstrap()
     # The lore first, as its author wrote it, and the maps of the places it had left without one (EV-8).
-    write_source(with_maps(with_lore_additions(source_world_json(), additions), additions.get("maps") or []))
     sections = json.loads((HERE / "play-sections.json").read_text(encoding="utf-8"))
+    source = with_places(with_lore_additions(source_world_json(), additions), additions.get("places") or [],
+                         sections.get("texts") or {})
+    write_source(with_maps(source, additions.get("maps") or []))
     published = published_world_json(sections, additions.get("starting_kit") or {})
     return write_all(with_heroes(published, additions.get("heroes") or {}))
 

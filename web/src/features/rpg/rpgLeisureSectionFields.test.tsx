@@ -8,7 +8,7 @@ import { PLAY_SECTIONS, describeFinding } from './rpgPlaySectionFields';
 const refs: RpgPlaySectionsReferences = {
   people: [], places: [{ id: 'loc:inn', name: 'The Inn' }], items: [{ id: 'item:cup', name: 'Silver Cup' }], creatures: [], regions: [],
   quests: [], shots: [], settlements: [], groups: [], trades: [], offices: [], making_trades: [], stations: [], goods_groups: [],
-  ground_goods: [], grounds: [], gear_kinds: [], properties: [],
+  ground_goods: [], grounds: [], gear_kinds: [], properties: [], spots: [], inscriptions: [], things: [],
 };
 const names = new Map(Object.values(refs).flat().map((row) => [row.id, row.name]));
 const name = (id: unknown) => names.get(String(id)) ?? String(id);

@@ -617,7 +617,7 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
     """What these rules let the hero do with a carried thing: use it (food or drink, or a thing used up whose effect
     works now; a bomb in a fight), put it on or away (it has a place), drop it,
     offer it for sale (the trade rule finds the buyer, or says there is none), or take it apart or improve it
-    (professions.md, 4.1 and 7)."""
+    (professions.md, 4.1 and 7); and read what is written in it."""
     from app.apps.rpg.rules.crafts import apart, improving
     from app.apps.rpg.rules.interactions.gear import used_up
     from app.apps.rpg.rules.powers import learning, wards
@@ -633,7 +633,10 @@ def pack_actions(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> tupl
     if not usable and (learning.writing_of(simulation, item) or wards.written_in(simulation, item)
                        or writings.held(simulation, item)):
         usable = ("use",)  # read it
-    return (*usable, *wearable, "drop", "sell", *(("improve",) if improving.can_be(simulation, item) else ()),
+    from app.apps.rpg.rules.finds import readable
+
+    look = ("read",) if readable(item) else ()  # a close look: its words (finds-and-old-stories.md, 3.2)
+    return (*look, *usable, *wearable, "drop", "sell", *(("improve",) if improving.can_be(simulation, item) else ()),
             *(("take_apart",) if apart.can_be(simulation, item) else ()))
 
 

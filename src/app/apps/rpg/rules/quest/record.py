@@ -42,14 +42,17 @@ def world_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def unshown(simulation: Mapping[str, Any]) -> list[str]:
-    """Whatever nobody may be told: the world's secrets, and what waits in the hero's quests."""
+    """Whatever nobody may be told: the world's secrets, what waits in the hero's quests, and what they haven't read or
+    found out of old stories."""
+    from app.apps.rpg.rules.finds import withheld as finds_kept
     from app.apps.rpg.rules.secrets import secrets_held
 
     world = world_of(simulation)
     never = [_s(_d(fact).get("text")) for entry in map(_d, _l(world.get("knowledge"))) for fact in _l(entry.get("facts"))
              if _s(_d(fact).get("shares")) == "never"]
     held = [secret for key in ("npcs", "locations", "groups") for secret in secrets_held(world.get(key))]
-    return [text for text in dict.fromkeys([*held, *never, *L.withheld_lines(simulation)]) if text]
+    return [text for text in dict.fromkeys([*held, *never, *L.withheld_lines(simulation),
+                                          *finds_kept(simulation)]) if text]
 
 
 def _name(simulation: Mapping[str, Any], entry_id: str) -> str:

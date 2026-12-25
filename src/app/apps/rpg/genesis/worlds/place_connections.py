@@ -6,7 +6,8 @@ Publication refuses both (``generation_spatial_reachability``). This completes t
 no roads (``lore_sections.lore_routes``): first the pieces are joined, a place to one of its own region where it can
 be, and then roads are added between places of a region, and then between regions, in the order the places are
 listed, until the depth's floor is met. What the model wrote is kept; a target that is no place of the topic, or the
-place itself, is dropped, as no road leads there. Pure: it reads the rows and returns new ones.
+place itself, is dropped, as no road leads there. A hidden place is passed by: its own ``roads`` join it when it is
+found, and a road written to it is dropped (finds-and-old-stories.md, 4.4). Pure: it reads the rows and returns new ones.
 """
 from __future__ import annotations
 
@@ -22,13 +23,15 @@ def completed_connections(
 ) -> tuple[list[dict[str, Any]], list[tuple[str, str]]]:
     """``places`` with their ``connected_place_ids`` completed, and the roads added (each pair in listed order)."""
     rows = [dict(place) for place in places]
-    order = [_text(row.get("id")) for row in rows]
+    order = ["" if row.get("hidden") is True else _text(row.get("id")) for row in rows]
     position = {place_id: index for index, place_id in enumerate(order) if place_id}
     region = {_text(row.get("id")): _text(row.get("region_id")) for row in rows}
     edges: set[tuple[str, str]] = set()
     kept: dict[str, list[str]] = {}
     for row in rows:
         source = _text(row.get("id"))
+        if source not in position:
+            continue
         targets = row.get("connected_place_ids")
         listed = [_text(target) for target in targets] if isinstance(targets, (list, tuple)) else []
         kept[source] = [target for target in dict.fromkeys(listed) if target in position and target != source]

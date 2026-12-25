@@ -568,6 +568,10 @@ def test_seeds_held_for_a_main_story_let_go_are_released() -> None:
     assert withheld_offers(_sim(document))[0] == []
     document = _apply(document, [c.ArcFaded(thread_id=MAIN_THREAD, reason="let_go")])
     assert [change.quest_id for change in withheld_offers(_sim(document))[0]] == ["quest:seed"]
+    _sim(document)["world_model"] |= {  # one that an old story opens waits for that, whatever the main one does
+        "old_stories": [{"id": "story:bell", "comes_of_it": [{"kind": "fact", "fact": "bell_known"}]}],
+        "fact_effects": [{"when": {"bell_known": True}, "quest": {"opens": "quest:seed"}}]}
+    assert withheld_offers(_sim(document))[0] == []
 
 
 # -- review round 3: a group's leader, every way of the reveal stage --------------------------------------------

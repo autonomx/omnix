@@ -22,6 +22,8 @@ launch readiness can say so.
   standing, a quest opened or closed, who a person is moved one step).
 - ``canon.deed_facts``: the facts the hero's deeds outside a quest leave (delayed-consequences.md, 5; ``rules/deeds.py``):
   each a deed of a closed list, whom it is done to, and its ``sets``.
+- ``canon.texts`` and ``canon.old_stories``: its written words, by id, and what happened long ago in its places
+  (finds-and-old-stories.md, 3 and 4; ``rules/finds.py``).
 - ``canon.group_members``: who answers for each group, where the lore does not say.
 - ``canon.budgets``: the level budgets (EV-2, ``rules/budgets.py``): a row per level, of what a hero of it should meet,
   carry and earn; a level the world leaves out is played from the derived row.
@@ -49,6 +51,7 @@ from app.apps.rpg.rules.creature_kinds import Archetype, Kind
 from app.apps.rpg.rules.ecology import Group, SiteKind, Terrain
 
 from .lore_sections import lore_location_rows, lore_rows
+from .play_sections_finds import OldStory, PlaceFinds, WrittenText
 from .play_sections_groups import (
     _word_dump, Broker, ConductLabel, ECONOMY_GROUPS, EconomyFair, EconomySettlement, GroupMembers, Watch, WordWords,
 )
@@ -97,6 +100,9 @@ class WorldPlaySections(_Section):
     illnesses: dict[str, Any] | None = None  # its kinds of illness in its words (disease-and-medicine.md, 13), by kind
     place_works: dict[str, Any] | None = None  # its buildings and public works (building-and-places.md, 12)
     professions: Professions = Field(default_factory=Professions)  # its recipes, what its ground gives, its words for trades (professions.md, 11)
+    texts: dict[str, WrittenText] = Field(default_factory=dict)  # its written words (finds-and-old-stories.md, 3.1)
+    old_stories: tuple[OldStory, ...] = ()  # what happened long ago in its places (4.1)
+    place_finds: tuple[PlaceFinds, ...] = ()  # what else can be searched and read in them (10)
     authored: tuple[str, ...] = ()
 
 
@@ -205,11 +211,21 @@ def parse_play_sections(canon: Mapping[str, Any]) -> tuple[WorldPlaySections, tu
         authored.append("quests")
     for section, section_model in (("fact_effects", FactEffect), ("deed_facts", DeedFacts),
                                    ("group_members", GroupMembers), ("budgets", LevelBudget),
-                                   ("watch", Watch), ("brokers", Broker), ("games", WorldGame)):
+                                   ("watch", Watch), ("brokers", Broker), ("games", WorldGame), ("old_stories", OldStory),
+                                   ("place_finds", PlaceFinds)):
         rows = _rows(canon.get(section))
         if rows:
             parsed[section] = parse(section, section_model, rows)
             authored.append(section)
+    texts: dict[str, WrittenText] = {}
+    for text_id, text in _mapping(canon.get("texts")).items():
+        try:
+            texts[str(text_id)] = WrittenText.model_validate(text)
+        except ValidationError as error:
+            findings.append(f"play_section_invalid:texts[{text_id}]:{_error_code(error)}")
+    if texts:
+        parsed["texts"] = texts
+        authored.append("texts")
     travel = canon.get("travel")
     if isinstance(travel, Mapping) and travel:
         parsed["travel"] = dict(travel)
@@ -284,11 +300,14 @@ def play_section_findings(
     location_ids: set[str],
     region_ids: set[str],
     locations: Iterable[Mapping[str, Any]] = (),
+    barred: Iterable[str] | None = None,
 ) -> tuple[str, ...]:
-    """Release findings: invalid sections, and authored references to people, places or items the world lacks."""
+    """Release findings: invalid sections, and authored references to people, places or items the world lacks.
+    ``barred``: the places nobody may enter uninvited, where the caller has the ground a launch gives them."""
     from .play_section_checks import broker_findings, creature_findings, gear_findings, layer_findings, people_findings
     from .nature_checks import nature_findings
     from .play_section_later import later_findings
+    from .find_checks import find_findings
     from .leisure_checks import leisure_findings
     from .profession_checks import profession_findings
 
@@ -407,6 +426,8 @@ def play_section_findings(
                     unknown.append(f"play_section_bad_fact:quests:{condition.subject}")
     # the places' spots, and the quests that are questions with layers (deep-quests.md, sections 2 and 5)
     unknown += layer_findings(canon, locations, npc_ids=npc_ids, location_ids=location_ids)
+    # its written words and its old stories (finds-and-old-stories.md, section 10)
+    unknown += find_findings(canon, sections, list(locations), barred=None if barred is None else frozenset(barred))
     unknown += later_findings(canon, sections, npc_ids=npc_ids, location_ids=location_ids)
     # creeds and cultures (belief-and-culture.md, sections 3, 5.2, 13)
     unknown += [f"play_section_invalid:belief:{finding.removeprefix('belief_invalid:')}"
@@ -528,6 +549,10 @@ class PlaySectionsDraft(_Section):
     place_works: dict[str, Any] | None = None
     # Its recipes and its trades (professions.md, 11); None leaves the canon's as they are, empty removes them.
     professions: Professions | None = None
+    # Its written words and old stories (finds-and-old-stories.md, 10); None leaves the canon's, empty removes them.
+    texts: dict[str, WrittenText] | None = None
+    old_stories: tuple[OldStory, ...] | None = None
+    place_finds: tuple[PlaceFinds, ...] | None = None
 
 
 def draft_findings(document: Any) -> tuple[PlaySectionsDraft | None, tuple[str, ...]]:
@@ -581,6 +606,9 @@ def play_sections_document(canon: Mapping[str, Any]) -> dict[str, Any]:
         **({"illnesses": dict(sections.illnesses)} if sections.illnesses else {}),
         **({"place_works": dict(sections.place_works)} if sections.place_works else {}),
         **({"professions": sections.professions.kept()} if sections.professions.written() else {}),
+        **({"texts": {text_id: _dump(text) for text_id, text in sections.texts.items()}} if sections.texts else {}),
+        **({"old_stories": [_dump(row) for row in sections.old_stories]} if sections.old_stories else {}),
+        **({"place_finds": [_dump(row) for row in sections.place_finds]} if sections.place_finds else {}),
     }
 
 
@@ -657,6 +685,18 @@ def with_play_sections(canon: Mapping[str, Any], draft: PlaySectionsDraft) -> di
             canon["professions"] = draft.professions.kept()
         else:
             canon.pop("professions", None)
+    if draft.texts is not None:  # finds-and-old-stories.md, section 10
+        canon.pop("texts", None)
+        if draft.texts:
+            canon["texts"] = {text_id: _dump(text) for text_id, text in draft.texts.items()}
+    if draft.old_stories is not None:
+        canon.pop("old_stories", None)
+        if draft.old_stories:
+            canon["old_stories"] = [_dump(row) for row in draft.old_stories]
+    if draft.place_finds is not None:
+        canon.pop("place_finds", None)
+        if draft.place_finds:
+            canon["place_finds"] = [_dump(row) for row in draft.place_finds]
     played = {row.id: row for row in draft.bestiary}
     if played or "bestiary" in canon:
         creatures = []

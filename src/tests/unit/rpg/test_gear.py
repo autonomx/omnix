@@ -207,6 +207,20 @@ def test_the_upgrade_keeps_every_piece_at_least_as_strong_and_worn_where_it_was(
     assert _pack(again) == _pack(v31)  # a load never reshapes it again
 
 
+def test_a_thing_lying_in_a_spot_keeps_its_own_key_and_words() -> None:
+    """The definition it is made from has neither: an old story's piece is known by the key, and read by the words
+    (finds-and-old-stories.md, 3.1 and 4.1)."""
+    from app.apps.rpg.session.upgrades.gear import upgrade_gear
+
+    lying = {"item_id": "item:ledger", "name": "a damp ledger", "qty": 1, "clue": "thing:ledger", "reads": "text:ledger"}
+    document = {"simulation_state": {
+        "world_model": {"items": [{"id": "item:ledger", "name": "Cobbler's Ledger", "type": "misc"}]},
+        "player_state": {"inventory_state": {"items": [], "equipment": {}}},
+        "world_items": {"by_location": {"place:loft": [lying]}}}}
+    row, = upgrade_gear(document)["simulation_state"]["world_items"]["by_location"]["place:loft"]
+    assert (row["name"], row["clue"], row["reads"]) == ("Cobbler's Ledger", "thing:ledger", "text:ledger")
+
+
 def test_a_new_heros_kit_passes_the_upgrade_unchanged_and_a_unique_stays_one() -> None:
     from app.apps.rpg.genesis.worlds.gear_kit import starting_pack, with_definitions
     from app.apps.rpg.session.upgrades.gear import upgrade_gear

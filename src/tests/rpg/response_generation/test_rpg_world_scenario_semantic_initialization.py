@@ -149,7 +149,7 @@ def test_certified_release_and_scenario_initialize_authoritative_starting_state(
     definitions = {definition.map_id: definition}
 
     certified = certify_world_release(world, release, definitions)
-    starting = validate_scenario_against_release(scenario, certified, definitions)
+    starting = validate_scenario_against_release(scenario, certified, definitions, world)
     snapshot = initialize_starting_map_snapshot(
         map_instance_id="campaign:1:map:harbor:1",
         campaign_id="campaign:1",
@@ -206,4 +206,5 @@ def test_release_binding_hash_and_scenario_spawn_are_rejected_before_launch() ->
             invalid,
             release,
             {definition.map_id: definition},
+            world,
         )

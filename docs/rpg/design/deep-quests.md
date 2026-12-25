@@ -107,8 +107,8 @@ tell her. Its hidden truth is good, and the player is handed it by the second st
 - **A clue can be found only once its question is open.** Before that, searching or looking shows its **first sight**,
   if the author gave it one: a line that is true and incomplete (*On a hook, a child's red mitten*). A person asked too
   early puts it aside. Nobody can reach the last answer first by searching a locker on the first day.
-- **Searching never gives away that something is waiting.** Today a good search with nothing lying about says *there is
-  nothing hidden here*. In a place that has spots no search says that any more, whether it names a spot or not: when it
+- **Searching never gives away that something is waiting.** Before this was built, a good search with nothing lying
+  about said *there is nothing hidden here*. In a place that has spots no search says that any more, whether it names a spot or not: when it
   finds nothing it says that nothing stands out, in the same words whether a clue is waiting or not. Every search of a
   spot rolls, and against that spot's own difficulty, since the roll and its difficulty are shown to the player.
 - **Nothing points back at a first sight.** When its question opens, neither the log nor the narrator nor a suggestion

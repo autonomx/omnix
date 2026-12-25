@@ -11,6 +11,7 @@ import { RpgWorldPopulationPanel, type RpgPopulationSettings } from './RpgWorldP
 import { RpgWorldReadiness } from './RpgWorldReadiness';
 import { RpgWorldStoriesPanel } from './RpgWorldStoriesPanel';
 import { PLAY_SECTIONS, describeFinding, worldCoins, type NameOf, type PlaySectionId } from './rpgPlaySectionFields';
+import { withDraftedFinds, withOldStory } from './rpgStorySectionFields';
 import './RpgWorldPlaySections.css';
 
 /**
@@ -37,6 +38,7 @@ function errorText(error: unknown): string {
     if (error.code.startsWith('world_play_sections_conflict')) return 'A newer draft was saved elsewhere. Reload it before saving again.';
     if (error.code.startsWith('world_play_sections_invalid:')) return 'The world cannot publish this draft: it names what the world does not have.';
     if (error.code.startsWith('world_play_sections_need_a_published_revision')) return 'Publish the world once before drafting from its lore.';
+    if (error.code.startsWith('old_story_unavailable')) return 'No model could write a story just now. Check World Forge’s model in the settings, then try again.';
     return error.code || error.message;
   }
   return error instanceof Error ? error.message : 'Something went wrong.';
@@ -84,11 +86,12 @@ export function RpgWorldPlaySectionsPanel({ worldId, storyQuests = true, storyQu
 
   useEffect(() => { if (view) setDraft(view.document); }, [view]);
 
+  const refs = useMemo(() => (view && draft ? withDraftedFinds(view.references, draft) : view?.references), [view, draft]);
   const name: NameOf = useMemo(() => {
     const names = new Map<string, string>();
-    for (const rows of Object.values(view?.references ?? {})) for (const row of rows) names.set(row.id, row.name);
+    for (const rows of Object.values(refs ?? {})) for (const row of rows) names.set(row.id, row.name);
     return (id) => (typeof id === 'string' && id ? names.get(id) ?? id : 'Choose…');
-  }, [view]);
+  }, [refs]);
 
   const accept = (next: RpgPlaySectionsResponse, message: string) => {
     queryClient.setQueryData([QUERY_KEY, worldId], next);
@@ -127,14 +130,28 @@ export function RpgWorldPlaySectionsPanel({ worldId, storyQuests = true, storyQu
     onError: fail,
   });
 
+  const oldStory = useMutation({
+    mutationFn: () => rpgWorldPlaySectionsClient.draftOldStory(worldId),
+    onSuccess: ({ proposal, refused }) => {
+      if (!proposal) {
+        setFeedback(`World Forge wrote no story that holds: ${refused || 'try again'}`);
+        return;
+      }
+      setDraft((current) => (current ? withOldStory(current, proposal) : current));
+      setActive('old_stories');
+      setFeedback(`World Forge wrote “${proposal.story.name}”, with its texts and the places it is found in. Read it, change it, then save.`);
+    },
+    onError: fail,
+  });
+
   if (query.isPending) return <section className="rpg-authoring-page rpg-play-sections" aria-label="How it plays"><p>Loading how this world plays…</p></section>;
   if (query.isError || !view || !draft) return <section className="rpg-authoring-page rpg-play-sections" aria-label="How it plays"><p className="rpg-world-catalog-error">{errorText(query.error)}</p></section>;
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(view.document);
-  const busy = save.isPending || publish.isPending || fromLore.isPending;
+  const busy = save.isPending || publish.isPending || fromLore.isPending || oldStory.isPending;
   const neverPublished = view.published_revision === null;
   const section = PLAY_SECTIONS.find((candidate) => candidate.id === active) ?? PLAY_SECTIONS[0];
-  const context = { refs: view.references, name, coins: worldCoins(draft) };
+  const context = { refs: refs ?? view.references, name, coins: worldCoins(draft) };
   const status = dirty ? 'Unsaved changes' : view.unpublished ? 'Saved, not yet published' : view.saved ? 'Published' : 'As published';
 
   return (
@@ -172,6 +189,7 @@ export function RpgWorldPlaySectionsPanel({ worldId, storyQuests = true, storyQu
 
       <div className="rpg-play-toolbar">
         <button className="rpg-secondary-button" disabled={busy || neverPublished} type="button" onClick={() => fromLore.mutate(draft)}>{fromLore.isPending ? 'Drafting…' : 'Draft empty sections from lore'}</button>
+        <button className="rpg-secondary-button" disabled={busy || neverPublished} type="button" onClick={() => oldStory.mutate()}>{oldStory.isPending ? 'Writing an old story…' : 'Draft an old story'}</button>
         <button className="rpg-secondary-button" disabled={busy || !dirty} type="button" onClick={() => { setDraft(view.document); setInvalid([]); setFeedback(''); }}>Discard changes</button>
         <button className="rpg-primary-button" disabled={busy || !dirty || neverPublished} type="button" onClick={() => save.mutate()}>{save.isPending ? 'Saving…' : 'Save draft'}</button>
         <button className="rpg-primary-button" disabled={busy || dirty || !view.unpublished || view.findings.length > 0} type="button" onClick={() => publish.mutate()}>{publish.isPending ? 'Publishing…' : 'Publish'}</button>

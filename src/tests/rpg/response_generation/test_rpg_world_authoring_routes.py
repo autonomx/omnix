@@ -205,3 +205,29 @@ def test_play_sections_save_names_each_error_and_a_newer_save(monkeypatch) -> No
     paths = app.openapi()["paths"]
     assert {"/api/rpg/worlds/{world_id}/play-sections", "/api/rpg/worlds/{world_id}/play-sections/publish",
             "/api/rpg/worlds/{world_id}/play-sections/draft-from-lore"} <= set(paths)
+
+
+def test_an_old_story_is_offered_and_no_model_is_said(monkeypatch) -> None:
+    from app.apps.rpg.genesis.worlds.old_story_prompts import OldStoryUnavailable
+
+    answers = {"world:aurelia": {"ok": True, "world_id": "world:aurelia", "proposal": None, "refused": "no reader followed it"},
+               "world:mute": OldStoryUnavailable("no_world_forge_model:none"), "world:gone": KeyError("world_not_found:world:gone"),
+               "world:new": ValueError("world_play_sections_need_a_published_revision:world:new")}
+
+    def propose(world_id: str):
+        answer = answers[world_id]
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr("app.apps.rpg.genesis.worlds.old_story_authoring.propose_old_story", propose)
+    app = FastAPI()
+    include_router_registrar(app, register_rpg_world_authoring_routes)
+    client = TestClient(app)
+    offered = client.post("/api/rpg/worlds/world:aurelia/old-stories/proposal")
+    assert (offered.status_code, offered.json()) == (200, answers["world:aurelia"])
+    mute = client.post("/api/rpg/worlds/world:mute/old-stories/proposal")
+    assert (mute.status_code, mute.json()["detail"]["error"]) == (503, "old_story_unavailable:no_world_forge_model:none")
+    assert client.post("/api/rpg/worlds/world:gone/old-stories/proposal").status_code == 404
+    unpublished = client.post("/api/rpg/worlds/world:new/old-stories/proposal")
+    assert 400 <= unpublished.status_code < 500 and "need_a_published_revision" in unpublished.text

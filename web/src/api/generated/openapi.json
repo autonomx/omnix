@@ -16266,6 +16266,91 @@
         "title": "CombatantHpChanged",
         "type": "object"
       },
+      "ComesOf": {
+        "additionalProperties": false,
+        "description": "One thing that comes of a story known (section 6).",
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 400,
+            "title": "Description",
+            "type": "string"
+          },
+          "entry": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Entry",
+            "type": "string"
+          },
+          "fact": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Fact",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "tell",
+              "knows",
+              "fact",
+              "recognized"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "line": {
+            "default": "",
+            "maxLength": 400,
+            "title": "Line",
+            "type": "string"
+          },
+          "memory": {
+            "default": "",
+            "maxLength": 240,
+            "title": "Memory",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Name",
+            "type": "string"
+          },
+          "npc": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Npc",
+            "type": "string"
+          },
+          "regard": {
+            "default": 0,
+            "maximum": 15,
+            "minimum": -15,
+            "title": "Regard",
+            "type": "integer"
+          },
+          "thing": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Thing",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "npc",
+          "entry",
+          "fact",
+          "thing",
+          "name",
+          "line",
+          "description",
+          "memory",
+          "regard"
+        ],
+        "title": "ComesOf",
+        "type": "object"
+      },
       "CompanionActivityState": {
         "additionalProperties": false,
         "description": "Derived, revisable state. Evidence remains authoritative outside this object.",
@@ -28761,7 +28846,7 @@
           },
           "things": {
             "items": {
-              "$ref": "#/components/schemas/FoundThing"
+              "$ref": "#/components/schemas/app__apps__rpg__genesis__worlds__play_sections_professions__FoundThing"
             },
             "maxItems": 12,
             "minItems": 1,
@@ -29191,34 +29276,75 @@
         "title": "FormalOutcomeBundle",
         "type": "object"
       },
-      "FoundThing": {
+      "FoundSpot": {
         "additionalProperties": false,
         "properties": {
-          "item_id": {
+          "check_difficulty": {
+            "default": 10,
+            "maximum": 30,
+            "minimum": 1,
+            "title": "Check Difficulty",
+            "type": "integer"
+          },
+          "id": {
             "maxLength": 200,
             "minLength": 1,
-            "title": "Item Id",
+            "title": "Id",
             "type": "string"
           },
-          "once": {
-            "default": false,
-            "title": "Once",
-            "type": "boolean"
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
           },
-          "weight": {
-            "default": 1,
-            "maximum": 100,
-            "minimum": 1,
-            "title": "Weight",
-            "type": "integer"
+          "things": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/app__apps__rpg__genesis__worlds__play_sections_finds__FoundThing"
+            },
+            "maxItems": 3,
+            "title": "Things",
+            "type": "array"
           }
         },
         "required": [
-          "item_id",
-          "weight",
-          "once"
+          "id",
+          "name",
+          "check_difficulty",
+          "things"
         ],
-        "title": "FoundThing",
+        "title": "FoundSpot",
+        "type": "object"
+      },
+      "FoundWriting": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "reads": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reads",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "reads"
+        ],
+        "title": "FoundWriting",
         "type": "object"
       },
       "FreezeDatasetRequest": {
@@ -50002,6 +50128,90 @@
         "title": "OfficeFilled",
         "type": "object"
       },
+      "OldStory": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 6,
+            "title": "About",
+            "type": "array"
+          },
+          "comes_of_it": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ComesOf"
+            },
+            "maxItems": 3,
+            "title": "Comes Of It",
+            "type": "array"
+          },
+          "enough": {
+            "items": {
+              "items": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Enough",
+            "type": "array"
+          },
+          "id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "pieces": {
+            "items": {
+              "$ref": "#/components/schemas/StoryPiece"
+            },
+            "maxItems": 5,
+            "minItems": 2,
+            "title": "Pieces",
+            "type": "array"
+          },
+          "told": {
+            "maxLength": 900,
+            "minLength": 1,
+            "title": "Told",
+            "type": "string"
+          },
+          "truth": {
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Truth",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "truth",
+          "pieces",
+          "enough",
+          "told",
+          "about",
+          "comes_of_it"
+        ],
+        "title": "OldStory",
+        "type": "object"
+      },
       "OmnixRouteDecision": {
         "additionalProperties": false,
         "properties": {
@@ -58328,6 +58538,51 @@
         "title": "PhaseEntered",
         "type": "object"
       },
+      "PieceFound": {
+        "additionalProperties": false,
+        "description": "A piece of an old story came to the hero, by the first of its sources that did.",
+        "properties": {
+          "piece_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Piece Id",
+            "type": "string"
+          },
+          "place_id": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "source": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Source",
+            "type": "string"
+          },
+          "story_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Story Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "piece_found",
+            "default": "piece_found",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "story_id",
+          "piece_id",
+          "type",
+          "source",
+          "place_id"
+        ],
+        "title": "PieceFound",
+        "type": "object"
+      },
       "PieceMade": {
         "additionalProperties": false,
         "description": "The hero made one thing; ``counted`` when it gave practice (section 3.3).",
@@ -58356,6 +58611,59 @@
           "counted"
         ],
         "title": "PieceMade",
+        "type": "object"
+      },
+      "PieceSource": {
+        "additionalProperties": false,
+        "description": "Where a piece is found: the same names as a clue's sources (deep-quests.md, 4).",
+        "properties": {
+          "fact": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Fact",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "spot",
+              "place",
+              "inscription",
+              "thing",
+              "person"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "line": {
+            "default": "",
+            "maxLength": 400,
+            "title": "Line",
+            "type": "string"
+          },
+          "way": {
+            "default": "",
+            "enum": [
+              "",
+              "notice"
+            ],
+            "title": "Way",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "way",
+          "fact",
+          "line"
+        ],
+        "title": "PieceSource",
         "type": "object"
       },
       "PieceTakenApart": {
@@ -58643,6 +58951,43 @@
           "line"
         ],
         "title": "PlaceEffect",
+        "type": "object"
+      },
+      "PlaceFinds": {
+        "additionalProperties": false,
+        "description": "What can be searched and read in a place beside what the place's own entry says (section 10): what an old story\nthat was written after the lore puts there.",
+        "properties": {
+          "id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "inscriptions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FoundWriting"
+            },
+            "maxItems": 6,
+            "title": "Inscriptions",
+            "type": "array"
+          },
+          "spots": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FoundSpot"
+            },
+            "maxItems": 6,
+            "title": "Spots",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "spots",
+          "inscriptions"
+        ],
+        "title": "PlaceFinds",
         "type": "object"
       },
       "PlaceGood": {
@@ -59233,6 +59578,34 @@
             "title": "Knowledge",
             "type": "array"
           },
+          "old_stories": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OldStory"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old Stories"
+          },
+          "place_finds": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PlaceFinds"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Finds"
+          },
           "place_works": {
             "anyOf": [
               {
@@ -59284,6 +59657,20 @@
             },
             "title": "Routines",
             "type": "array"
+          },
+          "texts": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/WrittenText"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texts"
           },
           "travel": {
             "anyOf": [
@@ -72504,6 +72891,35 @@
         "title": "RpgFeatureOptions",
         "type": "object"
       },
+      "RpgForgedOldStory": {
+        "description": "An old story as the page takes it in: the story, its texts, and what lies in the places for it.",
+        "properties": {
+          "place_finds": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceFinds"
+            },
+            "title": "Place Finds",
+            "type": "array"
+          },
+          "story": {
+            "$ref": "#/components/schemas/OldStory"
+          },
+          "texts": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/WrittenText"
+            },
+            "title": "Texts",
+            "type": "object"
+          }
+        },
+        "required": [
+          "story",
+          "texts",
+          "place_finds"
+        ],
+        "title": "RpgForgedOldStory",
+        "type": "object"
+      },
       "RpgGameHere": {
         "additionalProperties": false,
         "properties": {
@@ -76909,6 +77325,41 @@
         "title": "RpgObserverProjectionResponse",
         "type": "object"
       },
+      "RpgOldStoryProposalResponse": {
+        "description": "World Forge's old story for the author to read, change and save; not kept until they do.",
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RpgForgedOldStory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refused": {
+            "title": "Refused",
+            "type": "string"
+          },
+          "world_id": {
+            "title": "World Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "world_id",
+          "proposal",
+          "refused"
+        ],
+        "title": "RpgOldStoryProposalResponse",
+        "type": "object"
+      },
       "RpgOpeningChoice": {
         "additionalProperties": false,
         "description": "``under_way``: a story already begun, with its hero, party and journal.",
@@ -77453,7 +77904,7 @@
         "type": "object"
       },
       "RpgPlaySectionsReferences": {
-        "description": "What a section may name: the world's people, places, items, creatures, regions, quests, groups and\nsettlements, the types of shots a seller may sell, the trades there are, and its governments' offices; and, for\nits professions, the trades that make things, the stations, the groups of goods and those a ground bears, the kinds\nof ground, the kinds of gear and what a special material can give one.",
+        "description": "What a section may name: the world's people, places, items, creatures, regions, quests, groups and\nsettlements, the types of shots a seller may sell, the trades there are, and its governments' offices; and, for\nits professions, the trades that make things, the stations, the groups of goods and those a ground bears, the kinds\nof ground, the kinds of gear and what a special material can give one; and, for its old stories, the spots, the\ninscriptions and the marked things a piece can be found by.",
         "properties": {
           "creatures": {
             "items": {
@@ -77495,6 +77946,13 @@
               "$ref": "#/components/schemas/RpgPlaySectionsReference"
             },
             "title": "Groups",
+            "type": "array"
+          },
+          "inscriptions": {
+            "items": {
+              "$ref": "#/components/schemas/RpgPlaySectionsReference"
+            },
+            "title": "Inscriptions",
             "type": "array"
           },
           "items": {
@@ -77567,11 +78025,25 @@
             "title": "Shots",
             "type": "array"
           },
+          "spots": {
+            "items": {
+              "$ref": "#/components/schemas/RpgPlaySectionsReference"
+            },
+            "title": "Spots",
+            "type": "array"
+          },
           "stations": {
             "items": {
               "$ref": "#/components/schemas/RpgPlaySectionsReference"
             },
             "title": "Stations",
+            "type": "array"
+          },
+          "things": {
+            "items": {
+              "$ref": "#/components/schemas/RpgPlaySectionsReference"
+            },
+            "title": "Things",
             "type": "array"
           },
           "trades": {
@@ -77600,7 +78072,10 @@
           "ground_goods",
           "grounds",
           "gear_kinds",
-          "properties"
+          "properties",
+          "spots",
+          "inscriptions",
+          "things"
         ],
         "title": "RpgPlaySectionsReferences",
         "type": "object"
@@ -89607,8 +90082,14 @@
       },
       "SiteFound": {
         "additionalProperties": false,
-        "description": "A hidden place found by exploring (EV-10, ``rules/exploration.py``): it joins the roads, and the hero can go.",
+        "description": "A hidden place found (EV-10, ``rules/exploration.py``; finds-and-old-stories.md, 4.4): it joins the\nworld's places and roads, and the hero can go. ``found_after``: how many places the hero had raised by then, so a map\nlays it after those and before the next; its place's row keeps it, as the mark of one that was found.",
         "properties": {
+          "found_after": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Found After",
+            "type": "integer"
+          },
           "location_id": {
             "minLength": 1,
             "title": "Location Id",
@@ -89629,7 +90110,8 @@
         "required": [
           "location_id",
           "type",
-          "told"
+          "told",
+          "found_after"
         ],
         "title": "SiteFound",
         "type": "object"
@@ -93261,6 +93743,37 @@
         "title": "StoryImportSpeaker",
         "type": "object"
       },
+      "StoryKnown": {
+        "additionalProperties": false,
+        "description": "The hero holds enough of an old story to know what happened, for the first time. ``opened``: the quest its\nfact opens, for the journal.",
+        "properties": {
+          "opened": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Opened",
+            "type": "string"
+          },
+          "story_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Story Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "story_known",
+            "default": "story_known",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "story_id",
+          "type",
+          "opened"
+        ],
+        "title": "StoryKnown",
+        "type": "object"
+      },
       "StoryMove": {
         "properties": {
           "character_id": {
@@ -93769,6 +94282,46 @@
           }
         },
         "title": "StoryPageUpdate",
+        "type": "object"
+      },
+      "StoryPiece": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "line": {
+            "default": "",
+            "maxLength": 400,
+            "title": "Line",
+            "type": "string"
+          },
+          "log": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Log",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/PieceSource"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "sources",
+          "log",
+          "line"
+        ],
+        "title": "StoryPiece",
         "type": "object"
       },
       "StoryPrepared": {
@@ -94480,6 +95033,44 @@
           "id"
         ],
         "title": "StoryStateEdit",
+        "type": "object"
+      },
+      "StoryTold": {
+        "additionalProperties": false,
+        "description": "The hero told somebody it matters to what became of it (section 5.1): once for each person a story names.\n``opened``: the quest that the fact of telling them opens, for the journal.",
+        "properties": {
+          "npc_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Npc Id",
+            "type": "string"
+          },
+          "opened": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Opened",
+            "type": "string"
+          },
+          "story_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Story Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "story_told",
+            "default": "story_told",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "story_id",
+          "npc_id",
+          "type",
+          "opened"
+        ],
+        "title": "StoryTold",
         "type": "object"
       },
       "StoryVersion": {
@@ -98317,6 +98908,89 @@
           "created_at"
         ],
         "title": "TaskRevision",
+        "type": "object"
+      },
+      "TextRead": {
+        "additionalProperties": false,
+        "description": "The hero read a text for the first time: from which thing (its lasting key) or inscription, where, and what that\nwas called, which heads it among the hero's papers when the thing itself is long gone.",
+        "properties": {
+          "name": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Name",
+            "type": "string"
+          },
+          "place_id": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "source": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Source",
+            "type": "string"
+          },
+          "text_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Text Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "text_read",
+            "default": "text_read",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text_id",
+          "type",
+          "name",
+          "source",
+          "place_id"
+        ],
+        "title": "TextRead",
+        "type": "object"
+      },
+      "ThingRecognized": {
+        "additionalProperties": false,
+        "description": "A thing of a story is known for what it is: its name and its description, wherever it lies, and nothing else.",
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Description",
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "const": "thing_recognized",
+            "default": "thing_recognized",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "type",
+          "description"
+        ],
+        "title": "ThingRecognized",
         "type": "object"
       },
       "ThreatAnswered": {
@@ -103564,6 +104238,7 @@
                   "person_read": "#/components/schemas/PersonRead",
                   "person_recovered": "#/components/schemas/PersonRecovered",
                   "phase_entered": "#/components/schemas/PhaseEntered",
+                  "piece_found": "#/components/schemas/PieceFound",
                   "piece_made": "#/components/schemas/PieceMade",
                   "piece_taken_apart": "#/components/schemas/PieceTakenApart",
                   "pilgrimage_begun": "#/components/schemas/PilgrimageBegun",
@@ -103661,7 +104336,9 @@
                   "step_taken": "#/components/schemas/StepTaken",
                   "stock_taken": "#/components/schemas/StockTaken",
                   "stop_made": "#/components/schemas/StopMade",
+                  "story_known": "#/components/schemas/StoryKnown",
                   "story_prepared": "#/components/schemas/StoryPrepared",
+                  "story_told": "#/components/schemas/StoryTold",
                   "strain_counted": "#/components/schemas/StrainCounted",
                   "strongbox_rolled": "#/components/schemas/StrongboxRolled",
                   "strongbox_taken": "#/components/schemas/StrongboxTaken",
@@ -103669,6 +104346,8 @@
                   "supplies_noted": "#/components/schemas/SuppliesNoted",
                   "taboo_broken": "#/components/schemas/TabooBroken",
                   "taken_for": "#/components/schemas/TakenFor",
+                  "text_read": "#/components/schemas/TextRead",
+                  "thing_recognized": "#/components/schemas/ThingRecognized",
                   "threat_answered": "#/components/schemas/ThreatAnswered",
                   "tie_moved": "#/components/schemas/TieMoved",
                   "time_advanced": "#/components/schemas/TimeAdvanced",
@@ -105181,6 +105860,21 @@
                 },
                 {
                   "$ref": "#/components/schemas/TradesTold"
+                },
+                {
+                  "$ref": "#/components/schemas/TextRead"
+                },
+                {
+                  "$ref": "#/components/schemas/PieceFound"
+                },
+                {
+                  "$ref": "#/components/schemas/StoryKnown"
+                },
+                {
+                  "$ref": "#/components/schemas/StoryTold"
+                },
+                {
+                  "$ref": "#/components/schemas/ThingRecognized"
                 },
                 {
                   "$ref": "#/components/schemas/NatureSignTold"
@@ -111623,6 +112317,37 @@
         "title": "WorldTicked",
         "type": "object"
       },
+      "WrittenText": {
+        "additionalProperties": false,
+        "description": "The words of a thing or an inscription, and what the screen draws them on.",
+        "properties": {
+          "form": {
+            "default": "letter",
+            "enum": [
+              "letter",
+              "diary",
+              "notice",
+              "ledger",
+              "inscription",
+              "recording"
+            ],
+            "title": "Form",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "form"
+        ],
+        "title": "WrittenText",
+        "type": "object"
+      },
       "YahooGapperDiscoveryRequest": {
         "additionalProperties": false,
         "properties": {
@@ -111821,6 +112546,74 @@
           "chosen"
         ],
         "title": "YieldedSettled",
+        "type": "object"
+      },
+      "app__apps__rpg__genesis__worlds__play_sections_finds__FoundThing": {
+        "additionalProperties": false,
+        "description": "A thing that lies in a spot: one of the world's items by its id, or a thing of its own.",
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 400,
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "reads": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Reads",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "reads"
+        ],
+        "title": "FoundThing",
+        "type": "object"
+      },
+      "app__apps__rpg__genesis__worlds__play_sections_professions__FoundThing": {
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "once": {
+            "default": false,
+            "title": "Once",
+            "type": "boolean"
+          },
+          "weight": {
+            "default": 1,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Weight",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_id",
+          "weight",
+          "once"
+        ],
+        "title": "FoundThing",
         "type": "object"
       },
       "app__conversation__memory_contracts__MemoryCandidate": {
@@ -138284,6 +139077,52 @@
           }
         },
         "summary": "Rpg Schedule World Materialization"
+      }
+    },
+    "/api/rpg/worlds/{world_id}/old-stories/proposal": {
+      "post": {
+        "description": "An old story for the author to read, change and save with the page (finds-and-old-stories.md, section 10).",
+        "operationId": "rpg_propose_world_old_story_api_rpg_worlds__world_id__old_stories_proposal_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgOldStoryProposalResponse",
+                  "additionalProperties": true,
+                  "title": "Response Rpg Propose World Old Story Api Rpg Worlds  World Id  Old Stories Proposal Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The fields the RPG web client reads; the response is not filtered."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Propose World Old Story",
+        "tags": [
+          "rpg-world"
+        ]
       }
     },
     "/api/rpg/worlds/{world_id}/pictures": {

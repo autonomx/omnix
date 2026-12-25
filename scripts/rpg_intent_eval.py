@@ -55,8 +55,9 @@ from tests.rehearsal.rpg.stats import proportion  # noqa: E402
 
 CORPUS = ROOT / "resources/benchmarks/rpg/intent_corpus"
 HELD_OUT = CORPUS / "held_out.jsonl"
-# Frozen 2026-10-23 (RQ-0.4). Changing the held-out set is a re-freeze: change this pin in a reviewed commit.
-HELD_OUT_SHA256 = "b6c19c4889ed4e173fcf21d527bf8b7c8e0652b305c9744db0b57c2e29be1d2f"
+# Frozen 2026-10-23 (RQ-0.4), again on 2026-10-29 and 2026-12-24 (the corpus's README says why). Changing the held-out
+# set is a re-freeze: change this pin in a reviewed commit.
+HELD_OUT_SHA256 = "ee5d7725d7dbae681dc8f42c0c923482b893d41426a77694587a15b598613aa3"
 STATEFUL_FAMILIES = {"move", "buy", "sell", "attack", "take", "drop", "give", "use_item", "equip", "unequip", "rest",
                      "quest", "practice", "party"}
 

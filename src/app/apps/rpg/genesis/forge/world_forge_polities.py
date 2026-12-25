@@ -173,6 +173,7 @@ def forged_polities(canon: Mapping[str, Any], topology: Mapping[str, Any] | None
     """The canon with each governing faction's ``polity`` block cleaned (the module's rules); a canon with none is
     returned as it was."""
     from app.apps.rpg.genesis.worlds.lore_sections import lore_location_rows, lore_rows
+    from app.apps.rpg.genesis.worlds.published_finds import without_hidden
 
     entities = canon.get("entities")
     rows = entities.values() if isinstance(entities, Mapping) else entities or ()
@@ -181,7 +182,7 @@ def forged_polities(canon: Mapping[str, Any], topology: Mapping[str, Any] | None
     if not governing:
         return dict(canon)
     era = _s(_d(canon.get("travel")).get("era"))
-    locations = lore_location_rows(canon, _d(topology))
+    locations = without_hidden(lore_location_rows(canon, _d(topology)))
     regions = {_s(row.get("id")): _s(row.get("region_id")) for row in locations if _s(row.get("id"))}
     places = set(regions) | {_s(row.get("id")) for row in lore_rows(canon, "regions")} | set(regions.values())
     places.discard("")

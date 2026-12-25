@@ -21,6 +21,7 @@ from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.later import changed_by, known_all
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
 from app.apps.rpg.rules.quest.progress import victories
+from app.apps.rpg.rules.unfound import open_places
 from app.apps.rpg.foundation.state import access as _sections
 
 # The causal runtime's pull: (the runtime, each pressure's pull) -> (the runtime as it leaves it, its event or None).
@@ -355,7 +356,7 @@ def _hunt(simulation: Mapping[str, Any], pressure: Mapping[str, Any]) -> tuple[d
         for lever in map(_d, _l(pressure.get("levers")))
         if _s(lever.get("action")).startswith("defeat:") and _amount(lever) < 0]
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
-    places = sorted(_d(world_model.get("locations")))
+    places = sorted(open_places(world_model))
     hunts = sorted(((lever, creature) for lever, creature in hunts if creature
                     and _s(creature.get("threat")).casefold() not in _UNIQUE
                     and int(creature.get("level") or 1) <= level

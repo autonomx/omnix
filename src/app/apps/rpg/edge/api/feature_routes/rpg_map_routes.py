@@ -576,6 +576,7 @@ def _map_politics(session: dict[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.rules.politics import government
     from app.apps.rpg.rules.politics import state as S
     from app.apps.rpg.rules.politics import war
+    from app.apps.rpg.rules.unfound import open_places
 
     simulation = simulation_state_of(session) or {}
     if not S.has_politics(simulation):
@@ -584,8 +585,8 @@ def _map_politics(session: dict[str, Any]) -> dict[str, Any]:
     polities = S.polities(simulation)
     colour = {pid: index for index, pid in enumerate(sorted(polities))}
     name = {pid: str(row.get("name") or pid) for pid, row in polities.items()}
-    scopes = sorted({*(world.get("locations") or {}), *(str(row.get("region_id") or "") for row in
-                                                        (world.get("locations") or {}).values() if row)} - {""})
+    places = open_places(world)
+    scopes = sorted({*places, *(str(row.get("region_id") or "") for row in places.values())} - {""})
     sovereigns, occupied = {}, {}
     for scope in scopes:
         pid, by = A.sovereign_of(simulation, scope), A.occupier_of(simulation, scope)

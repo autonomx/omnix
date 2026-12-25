@@ -22,12 +22,13 @@ APPROVED_BY = "campaign-wizard"
 _SAFE_ID = re.compile(r"[^A-Za-z0-9_.:-]+")
 # How far along each stage is, for the wizard's progress bar.
 STAGE_PERCENT = {"world": 5, "profile": 10, "generating": 20, "publishing": 80, "maps": 85, "progression": 88, "story": 89,
+                 "old_stories": 89,
                  "opening": 90, "launching": 95, "launched": 100}
 
 
 @dataclass(frozen=True)
 class WizardWorldStep:
-    stage: str  # world, profile, generating, publishing, maps, progression, story, opening, launched
+    stage: str  # world, profile, generating, publishing, maps, progression, story, old_stories, opening, launched
     waiting: bool = False  # on the library's workers: call again later
     world_id: str = ""
     detail: dict[str, Any] = field(default_factory=dict)
@@ -111,6 +112,12 @@ def advance_wizard_world(
         story_attempted,
         story_pending,
     )
+    from app.apps.rpg.genesis.worlds.old_story_authoring import (
+        make_next_old_story,
+        mark_old_stories_pending,
+        old_stories_attempted,
+        old_stories_left,
+    )
     from app.apps.rpg.genesis.worlds.postgres_service import create_world_project
     from app.apps.rpg.genesis.worlds.progression_authoring import (
         make_world_tree,
@@ -191,6 +198,12 @@ def advance_wizard_world(
         return WizardWorldStep("story", world_id=world_id)
     if story_pending(world):
         make_world_main_story(world_id, database=database)
+    # What happened long ago in its places (finds-and-old-stories.md, section 10), the same way: marked, then one story
+    # a step, since each is written, read by somebody who isn't told it, and judged. The next publication has them.
+    if not old_stories_attempted(world) and mark_old_stories_pending(world_id, database=database):
+        return WizardWorldStep("old_stories", world_id=world_id)
+    if old_stories_left(world) and make_next_old_story(world_id, database=database):
+        return WizardWorldStep("old_stories", world_id=world_id)
 
     prepared = prepare_opening_scenarios_for_launch(world_id, database=database)  # idempotent: the openings
     opening = _opening(prepared, str(contract.world_options.starting_location or ""))

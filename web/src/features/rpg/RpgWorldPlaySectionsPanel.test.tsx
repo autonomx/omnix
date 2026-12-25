@@ -99,6 +99,29 @@ describe('RpgWorldPlaySectionsPanel', () => {
     expect(await screen.findByText('Published as revision 3. New campaigns play it.')).toBeInTheDocument();
   });
 
+  it('takes in an old story World Forge wrote, unsaved, and says why there is none', async () => {
+    const story = { id: 'story:boat', name: 'The boat that was mended', truth: 'He waited.', told: 'She set out.', about: [], comes_of_it: [],
+      pieces: [{ id: 'piece-1', log: 'Nine marks.', line: '', sources: [{ kind: 'spot', id: 'spot:boat:1', line: 'Nine cuts.' }] }], enough: [] };
+    const answers = [{ proposal: null, refused: 'the reader could not work it out' }, { refused: '', proposal: { story, texts: {},
+      place_finds: [{ id: 'loc:inn', spots: [{ id: 'spot:boat:1', name: 'the cold hearth', check_difficulty: 10, things: [] }], inscriptions: [] }] } }];
+    const calls = renderPanel((url) => {
+      if (!url.endsWith('/old-stories/proposal')) return jsonResponse(view({ references: { ...view().references, groups: [], spots: [], inscriptions: [], things: [] } }));
+      const answer = answers.shift();
+      return answer ? jsonResponse({ ok: true, world_id: 'world:aurelia', ...answer })
+        : jsonResponse({ detail: { ok: false, error: 'old_story_unavailable:none' } }, 503);
+    });
+    await screen.findByRole('heading', { name: 'How It Plays' });
+    fireEvent.click(screen.getByRole('button', { name: 'Draft an old story' }));
+    expect(await screen.findByText('World Forge wrote no story that holds: the reader could not work it out')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Draft an old story' }));
+    expect(await screen.findByText(/^World Forge wrote “The boat that was mended”/)).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'the cold hearth' })).toBeInTheDocument();
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Draft an old story' }));
+    expect(await screen.findByText(/^No model could write a story just now/)).toBeInTheDocument();
+    expect(calls.some((call) => call.init?.method === 'PUT')).toBe(false);
+  });
+
   it('names what the world lacks, in words, and keeps the draft unpublishable', async () => {
     renderPanel(() => jsonResponse(view({ saved: true, unpublished: true, document: { ...EMPTY, routines: [{ npc_id: 'npc:ghost', schedule: [], goals: [] }] },
       findings: ['play_section_unknown_person:routines:npc:ghost'] })));

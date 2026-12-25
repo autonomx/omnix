@@ -4,6 +4,7 @@ import { ILLNESS_ROWS, readIllnesses, writeIllnesses } from './rpgIllnessSection
 import { conductProblem } from './rpgConductSectionFields';
 import { describePlaceWorks } from './rpgPlaceWorksFields';
 import { PROFESSION_SECTIONS, describeProfession } from './rpgProfessionSectionFields';
+import { STORY_SECTIONS, describeFind } from './rpgStorySectionFields';
 import { LEISURE_SECTIONS, describeLeisure } from './rpgLeisureSectionFields';
 import { leavesFields, PUSHES } from './rpgLeavingFields';
 import { CONDITIONS, conditionText, nextId, text } from './rpgPlaySectionBasics';
@@ -20,7 +21,8 @@ export { CHECK_KINDS, CONDITION_SUBJECTS } from './rpgPlaySectionBasics';
 export type RefKind = keyof RpgPlaySectionsReferences;
 export type PlayRow = Record<string, unknown>;
 export type PlaySectionId = 'currency' | 'economy' | 'routines' | 'knowledge' | 'pressures' | 'bestiary' | 'quests'
-  | 'fact_effects' | 'deed_facts' | 'brokers' | 'word' | 'watch' | 'illnesses' | 'recipes' | 'materials' | 'yields' | 'finds' | 'trade_words' | 'games';
+  | 'fact_effects' | 'deed_facts' | 'brokers' | 'word' | 'watch' | 'illnesses' | 'recipes' | 'materials' | 'yields' | 'finds' | 'trade_words' | 'games'
+  | 'old_stories' | 'texts' | 'place_finds';
 export type NameOf = (id: unknown) => string;
 
 /**
@@ -763,6 +765,7 @@ export const PLAY_SECTIONS: PlaySection[] = [
     write: (draft, rows) => ({ ...draft, deed_facts: rows as never }),
   },
   ...PROFESSION_SECTIONS,
+  ...STORY_SECTIONS,
   ...LEISURE_SECTIONS,
 ];
 
@@ -788,6 +791,8 @@ export function describeFinding(finding: string, name: NameOf): string {
   if (profession) return profession;
   const leisure = describeLeisure(finding, name);
   if (leisure) return leisure;
+  const find = describeFind(finding, name);
+  if (find) return find;
   const [code, section, ...rest] = finding.split(':');
   const subject = rest.join(':');
   const what: Record<string, string> = {

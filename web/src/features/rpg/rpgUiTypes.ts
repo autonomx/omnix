@@ -4,6 +4,7 @@ import type { ItemLook } from './figures/ItemIcon';
 import type { RpgOwnedPreview, RpgPlotsPreview, RpgWorkHerePreview } from './rpgPlaces';
 import type { RpgAnimalPreview } from './rpgAnimal';
 import type { RpgIntriguePreview } from './rpgIntrigue';
+import type { RpgReadablePreview } from './RpgReading';
 
 export interface RpgHeroSummaryPreview {
   avatar: string;
@@ -220,6 +221,8 @@ export interface RpgHerePreview {
   talkingWith?: string;
   /** What people say of the hero, place by place (docs/rpg/design/news-and-reputation.md, 7): hearsay, never numbers. */
   saidOfYou?: RpgSaidOfYouPreview[];
+  /** What can be read here (docs/rpg/design/finds-and-old-stories.md, 9). */
+  readable?: RpgReadablePreview[];
   /** The building work at hand (docs/rpg/design/building-and-places.md, 14). */
   works?: RpgWorkHerePreview[];
   /** The plots to be had here (8). */
@@ -254,6 +257,15 @@ export interface RpgPersonHerePreview {
   like?: RpgPersonLikePreview;
   /** How they look (docs/rpg/design/looks.md), drawn by the parts kit. */
   look?: PersonLook;
+  /** The old stories the hero can tell them (docs/rpg/design/finds-and-old-stories.md, 5.1); absent when none. */
+  tell?: RpgStoryToTellPreview[];
+}
+
+/** An old story to tell a person here; the card is the turn that tells it. */
+export interface RpgStoryToTellPreview {
+  name: string;
+  command: string;
+  card: Record<string, unknown>;
 }
 
 export interface RpgPersonAskPreview {
@@ -358,6 +370,8 @@ export interface RpgInventoryItemPreview {
   category?: string;
   description?: string;
   worn?: boolean;
+  /** It has words on it that the hero hasn't read. */
+  unread?: boolean;
   /** Food's or drink's size and quality, as the rules read it (needs.md): "800 kcal, plain". */
   size?: string;
   /** What the rules say of it (gear-and-items.md section 9): kind, rarity, numbers, properties, use, comparison. */
@@ -473,6 +487,13 @@ export interface RpgOutcomeFactPreview {
   tone?: 'gain' | 'loss' | 'neutral';
 }
 
+/** The words of a written thing the hero read: what kind of thing it is decides how it is drawn. */
+export interface RpgReadingPreview {
+  name: string;
+  form: string;
+  text: string;
+}
+
 export interface RpgStoryMessagePreview {
   id?: string;
   interactionId?: string;
@@ -499,6 +520,8 @@ export interface RpgStoryMessagePreview {
   dice?: RpgDiceRollPreview[];
   /** A roll the game shows before it is made (dice.md, Q-124): Roll plays it. */
   rollOffer?: RpgRollOfferPreview;
+  /** What the hero read this turn, word for word (finds-and-old-stories.md, 9). */
+  reading?: RpgReadingPreview;
   /** On the player's line of a turn read before its story was written: more of it is to come. */
   storyToCome?: boolean;
 }

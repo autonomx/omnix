@@ -25,6 +25,17 @@ def test_the_digest_offers_what_a_story_may_name_and_no_secret() -> None:
     assert "second set" not in json.dumps(digest)  # a speaker's secrets are never sent to the model
 
 
+def test_the_digest_leaves_out_a_quest_that_only_an_old_story_opens() -> None:
+    """The fifth review: the writer read it, could put it in the premise, and was refused if it opened with it."""
+    canon = {**CANON, "quests": [*CANON["quests"], {"id": "quest:ladder", "name": "Where the Ladder Comes Out",
+                                                    "summary": "Ned climbed out of the quarry."}],
+             "old_stories": [{"id": "s", "comes_of_it": [{"kind": "fact", "fact": "k"}]}],
+             "fact_effects": [{"when": {"k": True}, "quest": {"opens": "quest:ladder"}}]}
+    digest = story_digest({"title": "Neon"}, canon, "")
+    assert [row["id"] for row in digest["quests"]] == ["quest:ledgers"]
+    assert "adder" not in json.dumps(digest)
+
+
 def test_a_story_that_names_what_the_world_lacks_is_sent_back_with_the_reason() -> None:
     asked: list[list[dict[str, str]]] = []
 

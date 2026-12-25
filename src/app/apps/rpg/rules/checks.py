@@ -323,7 +323,7 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
     if spots.keeps_spots(simulation, here):
         return *searching.look_around(simulation, here, band, noticing=kind == "notice", people=", ".join(people_seen)), 0
     if not won:
-        return [], ["You find nothing of note."], 0
+        return [], [spots.NOTHING], 0
     lying = _l(_d(_d(simulation.get("world_items")).get("by_location")).get(here))
     ground = [_s(_d(item).get("name")) for item in lying if _s(_d(item).get("name"))]
     lines = []
@@ -340,7 +340,7 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
         lines = [f"You {'see what you came here to watch' if kind == 'notice' else 'find what you came here to look'}"
                  f" for ({asking}).", *(f"Something else, not what you came for. {line}" if line.startswith("Lying here")
                                         else line for line in lines)]
-    return heard, lines or ["You look carefully, and there is nothing hidden here."], 0
+    return heard, lines or [spots.NOTHING], 0
 
 
 def _overheard(simulation: Mapping[str, Any], others: Sequence[str], *, strong: bool) -> tuple[list[StateChange], list[str]]:

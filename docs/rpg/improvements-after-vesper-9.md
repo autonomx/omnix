@@ -714,8 +714,8 @@ with a case for each source and each kind of return. Where it is more than the p
   here" is the right answer; the measurement's list of names is from an older starter town. Without those 13 it is 480
   of 485, lower bound 97.6%, which meets the goal. The list was put right after the
   measurement, at the merge: Mira is called by her name or "the informant". The intent measurement shares the list, so its
-  later scores can't be set beside earlier ones to the last line. Its frozen lines still speak of a serving girl; whether
-  to relabel or drop them is the owner's choice ([the label review](../measurements/rpg-intent-label-review-2026-10-26.md)).
+  later scores can't be set beside earlier ones to the last line. Its frozen lines spoke of a serving girl too; the owner
+  had them renamed on 2026-12-24, 17 of 1,200 ([the corpus's README](../../resources/benchmarks/rpg/intent_corpus/README.md)).
   No turn failed, came out empty or gave away a secret. In nine turns in Aurelia, Captain Rhea or Miri was "she",
   though that world stated no pronouns for either. It states "she/her" for both since the merge.
 - *A first run was thrown away.* The model stopped answering after 179 turns, and the rest was stock lines. The script

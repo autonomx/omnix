@@ -86,7 +86,7 @@ def test_things_are_put_down_where_the_hero_stands_and_picked_up_again() -> None
 
 @pytest.mark.parametrize("kind", ["search", "notice"])
 def test_a_search_names_what_lies_where_the_hero_stands_and_nothing_from_elsewhere(kind) -> None:
-    nothing = "You look carefully, and there is nothing hidden here."
+    nothing = "Nothing stands out."
     campaign = _campaign(items=[BREAD])
     before = campaign["simulation_state"]
     before["world_items"]["by_location"]["loc:there"] = [dict(POTION)]
@@ -96,7 +96,7 @@ def test_a_search_names_what_lies_where_the_hero_stands_and_nothing_from_elsewhe
     found = check(after, kind, turn_key="t", difficulty=1)
     assert "Lying here: Lantern Bread." in found.lines and nothing not in found.lines
     missed = check(after, kind, turn_key="t", difficulty=99)
-    assert missed.band == "failure" and "You find nothing of note." in missed.lines
+    assert missed.band == "failure" and "Nothing stands out." in missed.lines
     assert not any("Lantern Bread" in line for line in missed.lines)
 
 

@@ -40,6 +40,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state.undertakings_book import pot_of
 from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.rules.unfound import open_places
 
 KIND = "burgle"
 ANSWERS = ("owes", "short")
@@ -81,7 +82,7 @@ def targets(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list
     own = {npc_id, *K.close_kin(simulation, npc_id)}
     children = K.minors(simulation)  # nothing with a child as victim (section 7)
     found = []
-    for place in sorted(_d(world.get("locations"))):
+    for place in sorted(open_places(world)):
         if M.settlement_of(simulation, place) != settlement or not P.has_strongbox_at(simulation, place):
             continue
         if own & {P.box_owner(simulation, place), *P.household(world, place)} or P.box_owner(simulation, place) in children:

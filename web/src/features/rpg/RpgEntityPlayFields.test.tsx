@@ -3,6 +3,40 @@ import { describe, expect, it, vi } from 'vitest';
 import { RpgEntityPlayFields, withClearedFields } from './RpgEntityPlayFields';
 
 describe('RpgEntityPlayFields', () => {
+  it('writes what a thing has to read, and takes it out when it is emptied', () => {
+    const onChange = vi.fn();
+    render(<RpgEntityPlayFields entity={{ id: 'item:letter', kind: 'item', reads: 'text:letter' }} title="Letter" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText(/^Marked as/), { target: { value: 'clue:letter' } });
+    expect(onChange).toHaveBeenLastCalledWith({ id: 'item:letter', kind: 'item', reads: 'text:letter', clue: 'clue:letter' });
+    fireEvent.change(screen.getByLabelText(/^Has these words/), { target: { value: '' } });
+    expect(onChange).toHaveBeenLastCalledWith({ id: 'item:letter', kind: 'item' });
+  });
+
+  it('writes a place that has to be found, the ways into it, and whose room it was', () => {
+    const start = { id: 'place:cellar', kind: 'location' };
+    const kept: { entity: Record<string, unknown> } = { entity: start };
+    const form = () => <RpgEntityPlayFields entity={kept.entity} title="Cellar" onChange={(next) => { kept.entity = next; }} />;
+    const { rerender } = render(form());
+    const after = (act: () => void) => { act(); rerender(form()); };
+    expect(screen.queryByLabelText(/^How hard/)).not.toBeInTheDocument();
+    after(() => fireEvent.click(screen.getByLabelText(/^Has to be found/)));
+    after(() => fireEvent.change(screen.getByLabelText(/^How hard/), { target: { value: '14' } }));
+    after(() => fireEvent.click(screen.getByRole('button', { name: 'Add a way in' })));
+    after(() => fireEvent.change(screen.getByLabelText('From (a place id)'), { target: { value: 'place:mill' } }));
+    after(() => fireEvent.change(screen.getByLabelText(/^How long/), { target: { value: '5 minutes' } }));
+    expect(kept.entity).toEqual({ ...start, hidden: true, difficulty: 14, roads: [{ to: 'place:mill', travel_time: '5 minutes' }] });
+    after(() => fireEvent.click(screen.getByLabelText(/^Has to be found/)));
+    after(() => fireEvent.change(screen.getByLabelText(/^The room of somebody gone/), { target: { value: 'Old Ann' } }));
+    after(() => fireEvent.change(screen.getByLabelText('Who may go in'), { target: { value: 'private' } }));
+    after(() => fireEvent.click(screen.getByRole('button', { name: 'Add an inscription' })));
+    after(() => fireEvent.change(screen.getByLabelText(/^On what/), { target: { value: 'a stone' } }));
+    after(() => fireEvent.change(screen.getByLabelText(/^Its words/), { target: { value: 'text:stone' } }));
+    expect(kept.entity).toEqual({ ...start, left_by: 'Old Ann', access: 'private',
+      inscriptions: [{ id: 'place:cellar:inscription:1', name: 'a stone', reads: 'text:stone' }] });
+    after(() => fireEvent.click(screen.getByRole('button', { name: 'Remove' })));
+    expect(kept.entity).toEqual({ ...start, left_by: 'Old Ann', access: 'private' });
+  });
+
   it("writes an item's gear: the slot it is worn in and its numbers", () => {
     const onChange = vi.fn();
     const { rerender } = render(<RpgEntityPlayFields entity={{ id: 'item:blade', kind: 'item' }} title="Blade" onChange={onChange} />);

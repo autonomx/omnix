@@ -254,6 +254,7 @@ def read_choice(document: Mapping[str, Any], text: str) -> str:
 
 # -- what a line asks a person about, and the step it answers (rules/dialogue/plan.py's words, before EV-9) ------
 _NEWS = re.compile(r"\b(news|rumou?rs?|gossip|word going about|what is going on)\b")
+_TOLD = re.compile(r"\b(tell|told|became of|found out)\b")
 _WEATHER = re.compile(r"\b(weather|rain|snow|storm|the sky|sky)\b")
 _WORK = re.compile(r"\b(work|jobs?|tasks?|help|quests?|errands?|hire|bount(y|ies)|contracts?|need (of|from) me|"
                    r"anything i can do)\b")
@@ -329,6 +330,11 @@ def read_topics(simulation: Mapping[str, Any], speaker_id: str, text: str) -> tu
         from app.apps.rpg.rules.dialogue.plan import WEATHER, speaker_topics
 
         topics += [WEATHER] if WEATHER in dict(speaker_topics(simulation, speaker_id)) else []
+    if _TOLD.search(text.casefold()):  # what became of it, told to somebody it matters to (finds-and-old-stories.md, 5.1)
+        from app.apps.rpg.rules.finds import tell_topics
+
+        topics += [topic for topic, said in tell_topics(simulation, speaker_id)
+                   if asked & meaning_words(said.partition(": ")[2])]
     topics += _named_in(world, text, speaker_id)
     return tuple(dict.fromkeys(topic for topic in topics if topic))
 

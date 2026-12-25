@@ -35,7 +35,7 @@ READS_ITSELF = {"law_turn", "guise_tied", "broker_outcomes", "word_deeds", "aske
                 "resistance_turn"}
 NOBODY = {"moved_on", "turn_facts", "facts_lead_on", "epilogue", "credit_turn", "property_turn", "belief_course",
           "party_deeds", "company", "conduct_moved", "causes_learned", "layer_turn", "opening", "judged", "asking", "bottoms",
-          "aftermath", "told_of_trades", "time_held"}  # the hero's own, or those who know them
+          "aftermath", "told_of_trades", "time_held", "finds_turn"}  # the hero's own, or those who know them
 
 
 def _masked(seen: str = B.FOOLED, told: bool = False) -> dict:

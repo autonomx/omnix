@@ -287,3 +287,133 @@ It didn't check every reader of the world's places nor every caller of `settleme
 `standing.py` and the works' queue in full; the World Forge creator's modules; the drafting of the main story beyond
 `arc/acts.py`; or the shipped worlds' creatures and stored atlases. Step 2 begins by going through the readers.
 The twelfth draft's own changes weren't read again.
+
+## Reviews of the build
+
+The five steps as they stood on branch `rpg-finds` on 2026-12-24. Two agents read the code, each one half of it, and
+ran probes of their own. What each round found was mended on the branch, with a test for each point.
+
+### First round, 2026-12-24
+
+**In play (reading, finding, telling, hidden places, what is withheld). Verdict: not satisfied.** One major finding, one
+minor. It looked for a leak in payloads and prompts and found none.
+
+**Written worlds (the loader, the checks, the editor, World Forge, the lore). Verdict: not satisfied.** Three major
+findings, five minor.
+
+| Review point | What was done |
+|---|---|
+| Play 1, major. Two stories known in one turn that lead to the same hidden place find it twice, which the reducer refuses | Mended: what one turn's stories lead to is given once |
+| Play 2, minor. The journal lists a story by a place where a piece lies, even when that piece was found elsewhere, which says that something is there | Mended: by the place where its first piece was found, which the story keeps (section 7, `at`), else by a place it is about that the hero has been to |
+| Worlds 1, major. The lore panel names a quest that a story opens, and the readable things, before anything is found | Mended: both are kept out of the lore until the hero has come upon them (`come_across`) |
+| Worlds 2, major. If a world can't be read at World Forge's second step, the state that is written then loses the first story | Mended: a step changes what is kept at the moment of writing. Two steps at once keep both their stories |
+| Worlds 3, major. The barred places are looked for among the open ones only. A piece may lie in a hidden room that is private, or whose only way in is through somebody's house | Mended: hidden places are read too, and one is barred when every way into it is |
+| Worlds 4, minor. A hidden place's difficulty isn't checked | Mended: 1 to 20, or refused |
+| Worlds 5, minor. The editor's new ids are free only in their own list | Mended: free in the whole draft, and an older row keeps its id |
+| Worlds 6, minor. World Forge's writer is sent people kept from players, names with a secret in them, and the quests that a story opens | Mended |
+| Worlds 7, minor. The plan says a text may have a `name` | Corrected in section 16 |
+| Worlds 8, minor. A fact that a rule wants to be false counts as opening its quest | Mended |
+
+**Found by the watch in the same round** (`--canaries`, widened to the quests that stories open and to the lore):
+
+- the rooms of a site the game master invented were on the map, and named in a report, before the site was found;
+- a waiting quest's title was in the lists of the intent and the game master's prompts.
+
+Both are mended. Two shipped stories were changed as well, because readers given an `enough` set missed them: the hoist
+stone on the Market Road now says what the owners paid for, and the lanterns in Vesper-9 say whose they were.
+
+### Second round, 2026-12-24
+
+**In play. Verdict: not satisfied.** Both findings of the first round are mended. One new major finding, three minor.
+
+**Written worlds. Verdict: satisfied.** All eight findings of the first round are mended. One new minor finding.
+
+| Review point | What was done |
+|---|---|
+| Play 1, major. A quest that a story opens by a fact's effect alone, with no `requires` of its own, is still offered in talk before the story is known | Mended where it is decided whether a quest may be offered (`rules/consequences.quest_open`), which its giver and the game master both ask. The main story's own offers leave it out too |
+| Play 2, minor. A quest the hero already has counts as waiting while its fact isn't true, so it is missing from the lists | Mended: a quest in the log waits for nothing, unless it was only made and never offered. The watch over the suite does the same |
+| Play 3, minor. An opened quest comes back into the lore as an entry, without its page | Mended |
+| Play 4, minor. One lying copy with a story's mark takes an ordinary item, and all its other copies, out of the lore | Mended: the item stays if a copy without the mark lies anywhere, or if the marked copy has a name of its own |
+| Worlds 1, minor. A page of the lore about the waiting quest and somebody else as well is shown, and may say what the quest asks for | Mended: the release refuses such a page (`hidden_checks.told_early_findings`) |
+
+The three shipped worlds keep out of the lore exactly what they did before the fourth change: five entries on the
+Market Road, two in Aurelia and three in Vesper-9.
+
+**Found by the targeted tests in the same round.** Two tables that say how a step or a reason treats a hero in disguise
+had no row for this build: `finds_turn` writes only what the hero knows, and `told_story` moves the regard for whoever
+the person takes the hero for (section 5). Both rows are written; the code did this already. A third table, in
+`test_lives_ways.py`, has no row for `places/condition:turned_out`. That was so before this branch began and is mended
+on main.
+
+### Third round, 2026-12-24
+
+**In play. Verdict: not satisfied.** All of the second round's findings are mended. One new major finding, four minor.
+The reviewer of the written worlds was satisfied in the second round and was not asked again.
+
+| Review point | What was done |
+|---|---|
+| 1, major. A quest that waits for an old story is still offered when it is a companion's own story (`personal_story`) | Mended (`rules/party/stories.py`): the offer asks `quest_open`, as every other one does. Until the quest may be offered, no other story is written in its place |
+| 2, minor. A new campaign's log can start with such a quest | Mended: the release refuses one that is an opening quest of a place or that a story seed leads to, and a main story that begins with one is refused where it is checked |
+| 3, minor. A marked copy with a name of its own kept its item in the lore, though the item's own name and description may be what tells. The second round's change brought this in | Mended: a name shows nothing. The item stays only if another copy without the mark lies somewhere, somebody sells it or a creature carries it |
+| 4, minor. The check for pages that tell a quest too early refused innocent worlds: a quest called "The Ferry" refused any page with a ferry | Mended: an article doesn't count as a word, and the title is looked for only in rows that name the quest |
+| 5, minor. The same check read no world written as rows of people, places and things | Mended: it reads the lore as a new campaign gets it, entries included |
+
+The three shipped worlds still keep the same five, two and three entries out of the lore, and pass the new checks.
+
+### Fourth round, 2026-12-24
+
+**In play. Verdict: satisfied.** All of the third round's findings are mended. Two new minor findings, both mended here
+and reviewed in the fifth round.
+
+| Review point | What was done |
+|---|---|
+| 1, minor. A companion whose own quest the world has closed for good never has a story, and so can never be wed. The third round's change brought this in | Mended (`rules/consequences.quest_shut`): a quest that is closed or forbidden counts as none of theirs. The game master may write another, and a vow waits only for that |
+| 2, minor. A page that names the quest and a person had the quest's title looked for in everything about that person | Mended: only the page counts as naming the quest |
+
+### Fifth round, 2026-12-24
+
+The last of the five rounds the owner allowed. The reviewer of the written worlds read again what had changed there since
+the second round.
+
+**In play. Verdict: satisfied.** Both of the fourth round's findings are mended, and `quest_open` answers as it did
+before it was split (80,000 answers on made-up campaigns compared).
+
+**Written worlds. Verdict: satisfied.** The findings of rounds 1 and 2 stay mended. Two new minor findings.
+
+The two findings about written worlds were mended after this round, with tests, and have not been reviewed.
+
+| Review point | What was done |
+|---|---|
+| Worlds 1, minor. The check for lore that tells a quest too early looked only for the whole objective, to the letter: its first sentence alone passed, and so did a line break or a curly apostrophe | Mended: each sentence of five words or more is looked for as well, whatever its line breaks, apostrophes and closing mark. A paraphrase still passes, and section 16 of the plan now says so |
+| Worlds 2, minor. The main story's writer was shown the quests that wait for an old story, and was refused if a draft began with one | Mended (`main_story_drafting.story_digest`): it isn't shown a quest that can't begin a story. The editor's form still lists them |
+| Play 1, minor, older than this branch. A companion whose own story has failed can never be wed, though `party.md` asks only for a story that has ended and wasn't abandoned | Mended on the owner's word (2026-12-24): a story that failed is behind them like one that was completed (`rules/party/romance.py`). One that the hero gave up still isn't |
+
+## The nine shipped stories, 2026-12-24
+
+**Outside review of the stories, handed over by the owner (2026-12-24).** Verdict: keep the nine. Fix the source model,
+what each sufficient set shows and the validation of consequences. The review was written from the stories as a reader
+sees them (their pieces, truth, `told` and reactions), and each point was checked against the build.
+
+| Review point | What was done |
+|---|---|
+| A piece should be able to have several sources, people included | Built already: one to six sources, a person's fact among them (section 4.2). Six of the nine have a piece that somebody can also tell |
+| Every `enough` set must show by itself all that `told` says | Taken. The release refuses a name a set never shows (`story_grounds.told_problems`), and World Forge holds every statement against every set with a call of its own. In its first full run on the nine, that call asked for something in 11 of their 13 sets; on the texts as they ship it asks for nothing. In some the pieces now show more, in others `told` claims less |
+| A person's reaction needs a tie the world already has | Taken (`story_grounds.tell_problems` and the same call). Orik's brother stands in what Orik knows. Three others were wrong and are mended: Bran's loan to the miller and Dex's yearly guest are now things they know, and Elyra, who grew from a tree, no longer speaks of having been a girl |
+| More variety: not every mystery should end in a hidden act of heroism | Taken for World Forge: ten kinds of story, asked for in turn (section 10). The nine are kept, as the review advised, and still lean that way |
+| Say what each kind of consequence does, `recognized` above all | It was defined (section 5); it now also says that it is no reward |
+| World Forge: physical plausibility, and pieces worth reading by themselves | The first is looked for by the call; the second is asked of the writer and left to whoever reads the draft |
+| Test every `enough` set separately, and keep the targets of 8 in 10 and 2 in 10 | Done so before and now (`scripts/rpg_old_story_eval.py`), with what each set doesn't show beside it |
+
+**Second outside review, of the mended stories, handed over by the owner (2026-12-24).** Verdict: keep all nine and don't
+rewrite them; correct the sets that aren't enough, give the pieces independent sources, and test drafts for variety and
+for what their sets show.
+
+| Review point | What was done |
+|---|---|
+| Nine lanterns: the names and the lanterns don't show that the nine were Odile's own dead | Mended: the tag on each lantern now says whose it was and what took them |
+| Two winters of letters: the tree and the notices don't show who wrote the letters | Mended: they are no longer enough. The tree stays as an extra piece. The copybook now has Hale's name in it, and his desk is a second source of the same piece |
+| The hundred of Skybridge: the stone and the poles don't show that the garrison had gone | Mended: the sill by the poles counts supper for one, nine times |
+| Whatever a story tells must be shown by every set, as an absolute rule | Taken. The grounds call now names each claim and says which finds of each set show it, and code decides (`old_story_reader.unshown_claims`). Before, the model gave one verdict on the whole, and had passed the poles. The new call, on the nine with every set and every source, also asked for something in The last miller, The fifth name, The keeper who slept and One lift a night. Their pieces now show more or their stories tell less |
+| Each source should establish a piece by itself, by its own method and text | Built already as a list of sources; now said as a rule (section 4.1) and tested: every set is held against `told` once with each source. What Rhea, Tomas and Oda say, the bell-cairns and the kitchen poles now give as much as the pieces they stand in for |
+| The sword of The keeper who slept must be in the world before the story says whose it was | Mended: the keepers' wall gives a sword of the Watch for ten winters, Captain Bryn says that Hanne Orr took hers with her, and its description fits a watchman's sword |
+| A player shouldn't be able to foresee what kind of thing comes out; most of the nine turn on somebody hiding something | Taken for World Forge: somebody who isn't told which kind was asked for reads the draft, and refuses one of another kind, or one that turns on something hidden where its kind doesn't. The nine still lean that way, as the review accepts |

@@ -12,7 +12,7 @@ from app.security.tenant_context import current_tenant
 from app.apps.rpg.foundation.persistence.rpg_campaign_bible_repository import campaign_bible_hash
 from app.persistence.unit_of_work import unit_of_work
 from app.apps.rpg.foundation.llm_app_gateway import build_app_llm_gateway
-from app.apps.rpg.genesis.worlds.published_canon_projection import project_published_canon
+from app.apps.rpg.genesis.worlds.published_canon_projection import project_published_canon, with_what_was_found
 from app.prompts import prompt_template
 from app.apps.rpg.foundation.safe_values import copy_state, clean_text
 from app.apps.rpg.foundation.state import access as _sections
@@ -153,6 +153,7 @@ def load_campaign_lore(
             stored = work.campaign_bibles.get(context, campaign_id, for_update=True)
             bible = deepcopy(stored["document"] if stored is not None else portable)
             binding = work.world_scenarios.get_campaign_binding(context, campaign_id)
+            world_canon: dict[str, Any] = {}
             if binding is not None:
                 world_revision = work.world_scenarios.get_world_revision(
                     context,
@@ -172,11 +173,12 @@ def load_campaign_lore(
                         canon_revision=int(binding.get("world_revision") or 1),
                         topology=_mapping(revision_document.get("topology")),
                     )
-                    bible = _merge_published_world_canon(
-                        world_canon,
-                        bible,
-                        campaign_id=campaign_id,
-                    )
+            if world_canon := with_what_was_found(world_canon, session):
+                bible = _merge_published_world_canon(
+                    world_canon,
+                    bible,
+                    campaign_id=campaign_id,
+                )
             generated_document_id: str | None = None
             generated = False
             if ensure_current_location:
@@ -595,12 +597,12 @@ def regenerate_campaign_lore_document(
             )
             world_canon = _mapping(revision_document.get("canon"))
             if world_canon:
-                published_bible = project_published_canon(
+                published_bible = with_what_was_found(project_published_canon(
                     world_canon,
                     campaign_id=campaign_id,
                     canon_revision=int(binding.get("world_revision") or 1),
                     topology=_mapping(revision_document.get("topology")),
-                )
+                ), hydrated)
                 canonical_source = next(
                     (
                         row

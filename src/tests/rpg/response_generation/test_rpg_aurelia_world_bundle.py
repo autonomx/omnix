@@ -101,12 +101,13 @@ def test_aurelia_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
     # gave two of its creatures their grounds by season and two what they eat, and Valecourt its water meadows
     # (living-nature.md, 9: as adopted, with the sections), and two from the re-export that gave its openings a weapon
     # to start with and its people their pronouns (improvements-after-vesper-9.md, 2 and 5: as adopted, with the
-    # sections); a map definition and a scenario revision belong to one world revision, and the last has each opening
+    # sections), and three from the re-export that gave it its old stories (finds-and-old-stories.md, 10: as adopted,
+    # with the copybook, with the stories); a map definition and a scenario revision belong to one world revision, and the last has each opening
     # twice: as adopted, and with its weapon; and the recommended one once more, with its three heroes
     # (opening-screen.md, 1.4).
-    assert [row["revision"] for row in payload.world_revisions] == list(range(1, 51))
-    assert len(payload.map_definitions) == 350
-    assert len(payload.scenario_revisions) == 154
+    assert [row["revision"] for row in payload.world_revisions] == list(range(1, 54))
+    assert len(payload.map_definitions) == 371
+    assert len(payload.scenario_revisions) == 163
     assert len(manifest["characters"]) == 12  # with Valecourt's foundry master and engine warden
     assert len(manifest["factions"]) == 6
     assert len(revision["adventure_seeds"]) == 5
@@ -126,13 +127,13 @@ def test_aurelia_sample_world_bundle_is_import_ready(tmp_path: Path) -> None:
     latest = payload.world_revisions[-1]["document"]
     assert len(latest["canon"]["routines"]) == 12  # a day for each of its twelve people
     assert len(latest["canon"]["economy"]["providers"]) == 6  # its shops, Valecourt's forge among them
-    assert len(latest["canon"]["fact_effects"]) == 23 and len(latest["canon"]["group_members"]) == 5  # EV-1
+    assert len(latest["canon"]["fact_effects"]) == 24 and len(latest["canon"]["group_members"]) == 5  # EV-1
     assert {row["simulation_readiness"] for row in latest["blueprint_requirements"]} == {"certified"}
     newest = {}
     for row in payload.scenario_revisions:
         newest[row["document"]["scenario_id"]] = max(newest.get(row["document"]["scenario_id"], 0), row["revision"])
     assert {row["document"]["world_revision"] for row in payload.scenario_revisions
-            if row["revision"] == newest[row["document"]["scenario_id"]]} == {50}  # every opening plays the latest
+            if row["revision"] == newest[row["document"]["scenario_id"]]} == {53}  # every opening plays the latest
     assert payload.world_releases[0]["document"]["certification"]["launch_ready"] is True
     assert all(
         row["document"]["compatible_release"] == 1

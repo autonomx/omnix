@@ -129,6 +129,7 @@ def bed_of(simulation: Mapping[str, Any], npc_id: str, schedule: Sequence[Any] =
     one who has moved town, their work in the new one, else its first place."""
     from app.apps.rpg.rules.homes import moved_to
     from app.apps.rpg.rules.occupation import work_of
+    from app.apps.rpg.rules.unfound import was_found
     from app.apps.rpg.rules.word.travel import places_of, settlement_of
 
     world = _d(_sections.world_model_of(simulation))
@@ -138,7 +139,7 @@ def bed_of(simulation: Mapping[str, Any], npc_id: str, schedule: Sequence[Any] =
         work = work_of(simulation, npc_id)
         if work is not None and work.place and settlement_of(world, work.place) == town:
             return work.place
-        return next(iter(places_of(world, town)), "")
+        return next((place for place in places_of(world, town) if not was_found(_d(locations.get(place)))), "")
     slept = next((_s(_d(step).get("location_id")) for step in schedule if _s(_d(step).get("state")) == "asleep"), "")
     for place in (slept, _s(person.get("home_id") or person.get("home")), _s(person.get("location_id"))):
         if place in locations:
