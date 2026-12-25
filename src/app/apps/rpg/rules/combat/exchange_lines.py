@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.apps.rpg.rules.combat.alike import told_apart
 from app.apps.rpg.rules.combat.runtime_core import participant, safe_dict, safe_int, safe_list, safe_str
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.economy import currency
@@ -12,7 +13,7 @@ def fighter_name(combat_state: dict[str, Any], actor_id: str, *, subject: bool) 
     if actor_id == "player":
         return "You" if subject else "you"
     row = participant(combat_state, actor_id)
-    name = safe_str(row.get("name")) or "your foe"
+    name = told_apart(combat_state, actor_id) or "your foe"
     # A creature is one of its kind ("the Echo Wolf"); a companion, a person or a champion goes by its own name.
     beast = row.get("summoned_by") or row.get("animal") and not row.get("own_name")
     if ((safe_str(row.get("side")) == "enemy" or beast) and safe_str(row.get("kind")) != "person"
@@ -203,6 +204,10 @@ def _act(combat_state: dict[str, Any], entry: dict[str, Any]) -> str:
         return f"{who} is too big for the way there, and stoops to go on."
     if kind == "no_way_round":
         return f"{who} finds no way round {fighter_name(combat_state, safe_str(entry.get('target_id')), subject=False)}."
+    if kind == "no_guard":
+        ward = fighter_name(combat_state, safe_str(entry.get("target_id")), subject=False)
+        alone = "" if entry.get("guarded") else f" Nobody is guarding {'you' if ward == 'you' else 'them'}."
+        return f"{who} can't get to {ward}.{alone}"
     if kind == "order_lapsed":
         power = safe_str(entry.get("ability")) or "a power"
         return f"{who} was told to use {power}, and can't now."

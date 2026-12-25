@@ -1,6 +1,6 @@
 """A published world as a campaign begins in it: its places on their ground, its things defined, its stalls stocked and
 its economy founded (docs/rpg/design/professions.md, section 11). The launch builds a campaign from these, and the notes of
-a release ask the same two functions what a hero could do in the world, so the two can't come apart. They are two because
+a release ask the same functions what a hero could do in the world, so the two can't come apart. They are several because
 the launch makes its weather, and the rest of the campaign, in between."""
 from __future__ import annotations
 
@@ -97,6 +97,16 @@ def begun_world(revision: Any, world: Mapping[str, Any], opening: Any, hero: Her
     world_model = with_powers(world_model, hero.tree)  # what a foe's own power is called
     world_model, tools = with_things(world_model, hero.tree, path_id=hero.path_id, known=hero.known, pack=pack)
     return world_model, [*pack, *tools]  # with what powers ask to have to hand
+
+
+def begun_ruins(simulation: dict[str, Any], world_model: Mapping[str, Any], environment: Mapping[str, Any]) -> None:
+    """The ruins its author wrote, and that the hero knows of them, put into a beginning ``simulation``."""
+    from app.apps.rpg.foundation.state import places_book
+    from app.apps.rpg.rules.places import authored
+
+    if world_model.get("place_works"):
+        minute = int(_record(environment).get("absolute_minutes") or 0)
+        simulation["place_works"] = {**places_book.empty(), **authored.opening(world_model["place_works"], minute)}
 
 
 def begun_economy(revision: Any, world: Mapping[str, Any], simulation: dict[str, Any], environment: Mapping[str, Any],

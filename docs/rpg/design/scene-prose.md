@@ -411,6 +411,20 @@ published-world and production-turn goldens (all PostgreSQL; the scratch contain
 the 15 GB floor), and the model gates (the before/after sample, N1 with the judge re-calibrated, EV-13, S1, F1, F3)
 and U1.
 
+## Since the improvements after Vesper-9 (2026-12-24)
+
+Beside the last two turns, the writer is handed `told_before`: the start of up to four older tellings, those told in this
+place first, then the newest (`session/scene_telling.py`), so a detail once told is not chosen again some other way. Each
+timeline row keeps the place it was told in. Turns left behind by a rewind are not among them.
+
+That alone didn't stop the repeats: in a 50-turn stay the same things came up as often as before. So code also counts the
+small things of the last thirty tellings of the place and names those told three times, or twice in the last ten, at most
+24, as `worn_out`, for the writer to leave out. It is a list of words (the one or two that stand after "the", "his" and the
+like outside what is said), without the names of the place and of people. With only the last ten counted, a thing came
+back as soon as it was off the list. `scripts/rpg_scenery_eval.py` measures it: the most repeated detail comes in 8 to 15 of
+50 tellings now, against 12 to 26 before ([figures](../../measurements/rpg-scenery-2026-12-24.json)). The goal of 10 is met
+in two or three of six stays. What still comes back is what a room is made of, such as an inn's bar and its hearth.
+
 ## Out of scope
 
 - A different narration model (storytelling.md keeps that a separate choice).

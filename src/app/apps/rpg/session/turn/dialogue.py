@@ -44,7 +44,7 @@ from app.apps.rpg.foundation.state import access as _sections
 
 logger = logging.getLogger(__name__)
 _LINE_PROMPT = prompt_template(
-    "rpg.ai_compact_dialogue.plan", "49",
+    "rpg.ai_compact_dialogue.plan", "52",
     "Answer as the speaker in the PLAN, a person first and their work second, as a small scene from a novel at the "
     "LENGTH below, in the present tense and the third person (outside their words the hero is \"you\", never \"the "
     "hero\"): what they do as they answer, the words they say in "
@@ -54,8 +54,10 @@ _LINE_PROMPT = prompt_template(
     "their hands hold their own things or the place's, never a thing the hero asks after or the story speaks "
     "of unless the PLAN puts it with them, and they do nothing with consequences (leave, attack, give or take) the "
     "PLAN does not hold. The scene may carry ambient detail (light, sound, smell, warmth) and ordinary set dressing "
-    "(furniture, tools, the clutter of their work) that fit the place and the hour: scenery for their hands, never "
-    "handed to the hero or made a clue, reward, weapon or way out, and adding no person or danger. It reacts to what the hero just did and said, and ends on an "
+    "(furniture, tools, the clutter of their work) that fit where_they_talk (the place, and whether it is under a roof: "
+    "someone away from their own work has none of it about them) and the hour: scenery for their hands, never "
+    "handed to the hero or made a clue, reward, weapon or way out, and adding no person or danger. Scenery stays with "
+    "whoever has it, and says no fact (an hour, a price, a number, whose something is). It reacts to what the hero just did and said, and ends on an "
     "open moment from the scene (they wait on the hero's answer, a look, a thing half said), never on something "
     "new. Prefer one or two concrete details to adjectives, and avoid stock phrases. After the scene, three last lines "
     "and nothing more. First: " + "OFFERS: {{\"offers\": [{{\"thing\": \"...\", \"holds\": 0}}]}}" + ", listing each thing "
@@ -94,6 +96,8 @@ _LINE_PROMPT = prompt_template(
     "gladly or grudgingly, as they are, in this line, and ask nothing more for it: it is paid. "
     "When brushes_the_hero_off is set, they will not talk to the hero today: "
     "a short brush-off, nothing more. right_now is how they are at the moment (busy, at ease, worried, just woken): let it show. "
+    "When it says the hero's words woke them, the scene opens on them asleep and coming awake, slow and unready, and "
+    "never on someone who was up and about. "
     "travels_with_the_hero, when set, means they are one of the hero's own party, on the road with them: \"we\" is the "
     "party, how_they_are is how they are in body now, and others_in_the_party how the rest are; asked how they or "
     "the party are, they answer from it, as one of them, and never as someone at work here. "
@@ -139,13 +143,21 @@ _LINE_PROMPT = prompt_template(
     "close, and what they want done and where it goes on, and never disown it. "
     "Asked of a place, a person or a sickness, they may tell what "
     "common_knowledge holds, in their own way: asked where a person is, they say found_at, and now_gone_to when it is "
-    "there, however grudgingly, and never that they don't know. When what_these_words_do names a step, the hero's words do it now: "
+    "there, however grudgingly, and never that they don't know. service_now and service_hours are when somebody's work "
+    "can be had (their own too, in people_here): asked, they give those hours and no others, and where they are \"not known\" "
+    "or not there at all, they say that they don't know when; no hour, day or number the PLAN does not hold is theirs to "
+    "give. When what_these_words_do names a step, the hero's words do it now: "
     "answer as one to whom it has just been done, never asking for it again or for it to be done elsewhere. Its "
     "what_follows is what happens next and is told right after your words: speak and act as one going along with it, "
     "never doubting or refusing it nor asking a price, a favour or a condition for it, and leave its telling to the game. It is true from this line on, whatever they said "
     "before in this_scene: asked what it answers, they never say they do not know, nor send the hero to ask elsewhere. "
+    "not_settled is what is still open between them and the hero: they speak of it as open, never as agreed, decided, "
+    "promised or done, whatever this_scene sounds like; with their_part, they do not agree to it in this answer either. "
+    "What offers_quest holds is asked, not agreed: the hero has not taken it on. "
     "Speak to and of the hero as hero names them, with no gendered address (lass, lad, sir, madam) their pronouns "
-    "do not call for, and speak of anyone else as they, unless WORLD_DATA calls them he or she. When hero holds no name, the speaker has never heard it: they speak to the hero as to someone "
+    "do not call for. people_here and common_knowledge say what each person is called (she/her, he/him, they/them), "
+    "the speaker among them: tell and speak of each so, and never otherwise. Someone whose pronouns are not stated is "
+    "called by name or by what they are, never he or she: a name tells nothing of it. When hero holds no name, the speaker has never heard it: they speak to the hero as to someone "
     "whose name they do not know, never call them by any name, and may ask it when it comes naturally. "
     "hero's to_them, when it is there, is what the hero is to the speaker by blood or marriage (\"their child\"): the two "
     "have known each other all along, and they speak to the hero as such a one does, in keeping with stance and "
@@ -173,7 +185,10 @@ _LINE_PROMPT = prompt_template(
     "them. This is one scene, going on: answer in light of this_scene (what was "
     "just said here, to them and to others present), earlier_with_them, just_happened and scene_so_far (the last "
     "turns here as the hero saw them told), in its mood, and repeat none of it: no phrase, gesture, image, detail "
-    "or saying of theirs again. "
+    "or saying of theirs again. told_before is how older turns began, there only so that you choose other gestures, "
+    "sounds and details than they did: answer nothing in it. worn_out names the things and gestures told again and "
+    "again here: outside their words, tell none of them, by that name or another, even where the speaker's own work or "
+    "place is described with it, unless PLAYER is about it. Take something not told yet, or give them fewer gestures. "
     "What is marked small talk there was said idly, and nothing in it is established: go along with it and add to it as "
     "people do, and make nothing of it: no task, errand, offer, promise, danger or news. When small_talk_joined is set, "
     "the hero has just joined small talk the speaker was having with its with: said is what the hero heard of it, "
@@ -575,7 +590,7 @@ def _scene_as_known(simulation: Mapping[str, Any], session: Mapping[str, Any], p
     """The scene the speaker answers in, told without the hero's name when they have not heard it (Q-128). It holds only
     what they were there for and missed nothing in, and the person who may add a word too, since one call writes both
     (conduct-and-character.md, step 1b)."""
-    from app.apps.rpg.session.scene_telling import scene_so_far
+    from app.apps.rpg.session.scene_telling import scene_so_far, told_before, worn_details
 
     also_id = _s(_d(plan.joining.get("also")).get("speaker_id"))
     scene = {**scene_context(simulation, _d(_sections.runtime_state_of(session)), plan.speaker_id, also_id),
@@ -585,6 +600,10 @@ def _scene_as_known(simulation: Mapping[str, Any], session: Mapping[str, Any], p
     told = scene_so_far(session, "", [plan.speaker_id, also_id], to_a_person=True)
     if told:
         scene = {**scene, "scene_so_far": told}
+    if before := told_before(session, "", [plan.speaker_id, also_id]):
+        scene = {**scene, "told_before": before}
+    if worn := worn_details(session, "", [plan.speaker_id, also_id], to_a_person=True):
+        scene = {**scene, "worn_out": worn}
     name = _s(hero.get("name"))
     return scene if not name or plan.hero.get("name") == name else unnamed(scene, name)
 

@@ -27,6 +27,11 @@ def whole_sentences(text: str) -> str:
     return text if end <= 40 or not text[end + 1:].strip(" \"'\u201d\u2019)") else text[:end + 1]
 
 
+def the(name: str) -> str:
+    """A name after "the", said once: "the Resin Queen" is not told as "the the Resin Queen"."""
+    return name if name.casefold().startswith("the ") else f"the {name}"
+
+
 def in_sentence(label: str) -> str:
     """A label as it reads inside a sentence: an article the world capitalized for a list ("A night's lodging") is
     lowered; a name ("Healing Potion") is kept as written."""

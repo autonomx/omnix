@@ -32,7 +32,8 @@ from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
 from app.apps.rpg.rules.wording import sentence
 
-WAR_ACTS = {"battle": "battle", "besieged": "siege", "occupied": "occupied", "liberated": "liberated"}
+WAR_ACTS = {"battle": "battle", "besieged": "siege", "occupied": "occupied", "liberated": "liberated",
+            "left": "liberated", "rising_failed": "battle"}
 
 
 def _polity(simulation: Mapping[str, Any], polity_id: str) -> dict[str, Any]:

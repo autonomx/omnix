@@ -124,6 +124,10 @@ class NeedsChanged(_Change):
     by: Literal["", "act", "counter", "pack"] = Field(default="", exclude_if=lambda by: not by)
     # The goods group of what was eaten or drunk (section 5.1's ``eat:`` and ``drink:`` taboos), left out when none.
     goods: str = Field(default="", exclude_if=lambda goods: not goods)
+    # What was eaten, by its id and its name: kept with the minute, so that the same meal isn't bought twice by one
+    # line typed twice (improvements-after-vesper-9.md, 1). Left out when the hero ate nothing with a name.
+    food_id: str = Field(default="", exclude_if=lambda food_id: not food_id)
+    food: str = Field(default="", exclude_if=lambda food: not food)
 
 
 class NeedsSet(_Change):
@@ -194,6 +198,15 @@ class WaterskinChanged(_Change):
     type: Literal["waterskin_changed"] = "waterskin_changed"
     draughts: int = Field(ge=0)
     quality: Literal["clean", "foul"] = "clean"
+
+
+class SuppliesNoted(_Change):
+    """The party was told how its food or its drink stands (party.md, 4): ``low``, ``gone``, or filled up past that
+    again, when the next word of it may come."""
+
+    type: Literal["supplies_noted"] = "supplies_noted"
+    need: Literal["hunger", "thirst"]
+    level: Literal["", "low", "gone"] = ""
 
 
 class ResourcesChanged(_Change):

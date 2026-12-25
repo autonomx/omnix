@@ -195,6 +195,10 @@ def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied:
         from app.apps.rpg.rules.brokers.ladder import member_at
 
         return member_at(simulation, _s(condition["member"]), _s(condition.get("grade")))
+    if condition.get("ambush"):  # a patrol of an occupied place's garrison, beaten for this quest (politics.md, 14)
+        from app.apps.rpg.rules.politics.resistance import ambushed
+
+        return ambushed(simulation, _s(condition.get("quest"))) is True
     return False
 
 

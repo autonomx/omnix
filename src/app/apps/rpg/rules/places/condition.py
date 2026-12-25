@@ -115,6 +115,16 @@ def closed_providers(simulation: Mapping[str, Any]) -> set[str]:
             if not is_derived(provider) and out_of_use(simulation, _s(_d(row).get("location_id")))}
 
 
+def ruined_providers(simulation: Mapping[str, Any]) -> set[str]:
+    """Who has nothing left to sell from: their place lies in ruins. One that is only shut opens again once mended."""
+    if not any_hurt(simulation):
+        return set()
+    from app.apps.rpg.rules.economy.markets import is_derived
+
+    return {provider for provider, row in sorted(_d(world_of(simulation).get("providers")).items())
+            if not is_derived(provider) and ruined(simulation, _s(_d(row).get("location_id")))}
+
+
 def closed_holders(simulation: Mapping[str, Any]) -> set[str]:
     """The holders of the economy that are closed for retail (section 3.3): an authored seller, and the hero's own
     business, at a place that can't be used."""
@@ -282,4 +292,4 @@ def turned_out(simulation: Mapping[str, Any], place_ids: Iterable[str], minute: 
 __all__ = ["DISPLACED", "MARKS", "any_hurt", "building_of", "buildings_of", "closed_holders", "closed_providers",
            "condition_of",
            "conditions", "described", "is_building", "line_of", "open_ground", "out_of_use", "place_name", "row_of", "ruined",
-           "settlement_of", "stand_in", "told", "turned_out", "world_of"]
+           "ruined_providers", "settlement_of", "stand_in", "told", "turned_out", "world_of"]

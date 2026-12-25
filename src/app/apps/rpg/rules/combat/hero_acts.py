@@ -620,6 +620,21 @@ def throw(scene: Scene, target_ref: str, does: Mapping[str, int], *, name: str, 
     return ""
 
 
+def none_left(scene: Scene, target_ref: str) -> bool:
+    """Whether the points left pay for no other blow at a foe, nor for what has to come before one: an empty weapon
+    loaded, or a way to a foe out of reach. Whoever keeps fighting then has ended their turn (Q-1083)."""
+    combat, left, target = scene.combat, hero_turn.left(scene.combat), target_for(scene, target_ref)
+    held = shots.in_hand(scene.simulation, combat)
+    how = manner(scene, target, held=held) if target else Manner()
+    if how.refused:
+        return left < (blow_price(scene.simulation) if shots.can_reload(held) else shots.reload_price(scene.simulation, held))
+    if target and not gets_there(scene, target, ranged=how.ranged, squares=how.squares)[0]:
+        return left < how.price(scene.simulation)
+    if scene.on_map:
+        return left < blow_price(scene.simulation) and len(scene.ground.heros_ways(combat, most=left)) < 2
+    return left < (blow_price(scene.simulation) if held_fast(scene) else points.CLOSE_IN)
+
+
 def reload(scene: Scene) -> str:
     """The weapon in hand loaded again from the pack (ammunition.md, 3)."""
     held = shots.in_hand(scene.simulation, scene.combat)
@@ -905,5 +920,5 @@ def could_still(scene: Scene, costs: Sequence[int]) -> bool:
 
 
 __all__ = ["Manner", "NONE_IN_REACH", "PINNED", "SILENCED", "Scene", "THROWN_SQUARES", "WHOLE_TURN", "ability",
-           "ally_named", "attack", "called", "charge", "close_in", "could_still", "get_clear", "gets_there", "held_fast", "manner", "meant", "reload", "shoots", "shot_range",
+           "ally_named", "attack", "called", "charge", "close_in", "could_still", "get_clear", "gets_there", "held_fast", "manner", "meant", "none_left", "reload", "shoots", "shot_range",
            "step", "target_for", "throw"]

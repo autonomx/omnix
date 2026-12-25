@@ -136,9 +136,9 @@ def test_trade_keeps_one_purse_and_sells_only_what_the_world_offers(play) -> Non
     play.turn("I sell my Healing Potion to Brindle Gearwing.")
     assert play.purse() == purse - 36 + 15  # bought at 30 and the roads' fifth, sold back at half the list price
     play.turn("I sell my Iron Dagger to Brindle Gearwing.")
-    # the kit dagger is a made knife (gear-and-items.md): it sells by its value, not the old catalog's
-    assert "You sell the Iron Dagger to Brindle Gearwing for 4 silver." in play.model.told()
-    assert play.purse() == purse - 36 + 15 + 40
+    # the kit dagger is a made knife (gear-and-items.md), of the hero's level: it sells by its value
+    assert "You sell the Iron Dagger to Brindle Gearwing for 1 gold, 2 silver." in play.model.told()
+    assert play.purse() == purse - 36 + 15 + 120
     play.turn("go to Wayfarers' Guild")  # First Night in Aurelia pays 20 silver and the Wayfarer Sigil
     play.turn("I register with the Wayfarers' Guild.")  # joining the guild, its broker's request (guilds-and-fixers.md, 6)
     play.turn("I ask Miri Kestrel to join my party.")  # its last step: a first companion, who asks a wage
@@ -174,11 +174,9 @@ def test_a_worlds_creatures_fight_blow_by_blow_with_companions(play) -> None:
     told = play.model.told()
     # Met at the pass's level, its rank may name it ("Young Echo Wolf", enemies.md, 8).
     assert "The fight begins: you against the " in told and "Echo Wolf." in told, told
-    # Liora is not yet beside the wolf: her first turn closes on it (combat.md, part 3), and she strikes after.
-    assert "Liora Fen closes on the " in told, told
-    play.whole_turn("attack")
-    told = play.model.told()
+    # Everybody in the fight has a square (fight-tactics.md, 4), and hers is beside the wolf: she strikes at once.
     assert "Liora Fen misses the " in told or "Liora Fen hits the " in told, told
+    play.whole_turn("attack")
     assert clock_minute(play.stored()) > clock  # needs rise by the hour from it (needs.md), not by the turn
     hero = play.combat()["participants"]["player"]
     assert play.hp() == hero["hp"]
@@ -230,7 +228,7 @@ def test_a_hero_of_a_world_to_come_sets_out_with_its_kind_of_gear_and_a_purse(la
     """The third playtest: a cyberpunk hero of Vesper-9 set out with a travel cloak, an iron dagger and no coin."""
     play = launch("vesper")
     carried = play.inventory()
-    assert "Utility Knife" in carried and "Rain Cloak" in carried
+    assert "Utility Knife" in carried and "Courier Slicker" in carried
     assert "Iron Dagger" not in carried and "Travel Cloak" not in carried
     assert play.purse() > 0  # the opening names no purse: the build's
     opening = next(quest for quest in play.public()["quests"] if quest.get("title") == "A Day for a Bunk")  # Q-144

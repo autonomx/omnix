@@ -33,7 +33,7 @@ from app.apps.rpg.rules import held_abilities, rolls, routines
 from app.apps.rpg.rules.ability_use import FightEffect
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.combat.campaign_mechanics import instantiate_campaign_creature
-from app.apps.rpg.rules.combat.exchange_lines import each, exchange, summed
+from app.apps.rpg.rules.combat.exchange_lines import each, exchange, fighter_name, summed
 from app.apps.rpg.rules.combat.spoils import beaten, learned, seen, spoils
 from app.apps.rpg.rules.powers import harm as harms
 from app.apps.rpg.rules.powers.finding import danger_read
@@ -46,7 +46,7 @@ from app.apps.rpg.rules.combat.runtime_core import (
 )
 from app.apps.rpg.rules.dice import die
 from app.apps.rpg.rules.combat import (
-    companion_powers, distance, fight_perks, foe_powers, habits, hero_acts, hero_leaves, hero_turn, leftovers, points, quickened,
+    companion_powers, distance, fight_perks, foe_powers, going_nowhere, habits, hero_acts, hero_leaves, hero_turn, leftovers, points, quickened,
     shots, ways_out,
 )
 from app.apps.rpg.foundation.state import access as _sections
@@ -83,7 +83,7 @@ from app.apps.rpg.rules.combat.fighters import (
 )
 from app.apps.rpg.rules.combat.hero_acts import Scene
 from app.apps.rpg.rules.combat.meetings import encounter_foe, named_encounter, not_met_here, still_wanted
-from app.apps.rpg.rules.combat.others import advance, member_role_of, until_hero
+from app.apps.rpg.rules.combat.others import advance, placed_as, until_hero
 from app.apps.rpg.rules.crime.notice import present
 from app.apps.rpg.rules.nature import winning
 from app.apps.rpg.rules.nature.in_fight import animal_in_fight, as_it_stands, came_of_it
@@ -121,6 +121,7 @@ class FightTurn:
     open: bool = False  # the hero's turn goes on: no minute has passed, and no one is told yet
     path: tuple[tuple[int, int], ...] = ()  # the hero's way over the map, from where they stood
     asks: tuple[str, ...] = ()  # refused, to ask first: the foes that would strike as the hero leaves them
+    word: str = ""  # said beside the telling, never in it: that the fight is going nowhere (``going_nowhere.py``)
     catching: tuple[str, ...] = ()  # refused, to ask first: those of their own side an area would catch
 
 
@@ -401,7 +402,12 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         _carried(scene)
         _settled(scene)
     guards: list[StateChange] = []
+    word = ""
     if not scene.ended:
+        going_nowhere.began(combat)
+        if action == "keep_striking" and hero_acts.none_left(scene, target_ref):
+            action = "end_turn"  # and only that: they never strike and then lose the turn (Q-1083)
+            scene.said.append("You have no points left for another blow, so your turn ends.")
         refused = _acts(scene, action, target_ref=target_ref, ability=ability, ability_name=ability_name, parley=parley,
                         weakness=weakness, blows=blows, cost=cost, thing=thing, a_turn=a_turn, to=to, turned=turned,
                         guards=guards, harm=harm)
@@ -425,12 +431,16 @@ def fight(simulation: Mapping[str, Any], *, action: Action, target_ref: str = ""
         _settled(scene)
         scene.report["other_turns"] = begun
     scene.read()  # whoever fell gives up their square
+    if not still_open and not scene.ended:  # the hero's next turn begins
+        going_nowhere.began(combat)
+        word = going_nowhere.said(scene.simulation, combat)
     if scene.ended == "fled":  # broken away from, or carried off: a boss is kept as it was left
         ways_out.left_behind(combat, living_enemy_ids(combat))
     if scene.ended:
         closed(simulation, combat, turn_key)
     told = _told(scene, action, turn, kept, still_open=still_open, log_start=log_start, regard=regard, recorded=recorded,
                  guards=guards, fighting=fighting)
+    told = replace(told, word=word) if word else told
     if fighting:
         return told
     let, lines = gave_up_in.left_over(simulation, but=[*settled, *_struck(regard)])  # before the record is written over
@@ -586,7 +596,7 @@ def _joined(scene: Scene, *, leaving: bool = False) -> None:
     if not scene.on_map:
         return
     left = leftovers.left_behind(scene.combat) if leaving else []
-    scene.ground.enter(scene.combat, role_of=lambda npc_id: member_role_of(scene.simulation, npc_id), leaving=leaving)
+    scene.ground.enter(scene.combat, role_of=lambda npc_id: placed_as(scene.simulation, npc_id), leaving=leaving)
     if not distance.on_the_grid(scene.combat):
         scene.said.extend(left)
     scene.read()
@@ -730,9 +740,9 @@ def _told(scene: Scene, action: str, turn: dict[str, Any], kept: list[Any], *, s
     entries += [*exchange(report, _sections.world_model_of(simulation)), *held_abilities.told(let_slip),
                 *([quickened.WEARS_OFF] if worn_off else []), *scene.noted, *came_round, *won,
                 *practice_lines, *taken_lines, *charged]
-    entries += [f"The {_s(participant(combat, _s(_d(row).get('actor_id'))).get('name'))} changes: {_s(_d(row).get('told'))}"
+    entries += [f"{fighter_name(combat, _s(_d(row).get('actor_id')), subject=True)} changes: {_s(_d(row).get('told'))}"
                 if _s(_d(row).get("told")) else
-                f"The {_s(participant(combat, _s(_d(row).get('actor_id'))).get('name'))} fights on, more fiercely."
+                f"{fighter_name(combat, _s(_d(row).get('actor_id')), subject=True)} fights on, more fiercely."
                 for row in _l(combat.get("combat_log"))[log_start:] if _d(row).get("kind") == "phase"]
     if standing or not still_open:
         lines = summed([*kept, *entries])

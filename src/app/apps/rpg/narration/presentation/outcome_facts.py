@@ -49,6 +49,7 @@ from app.apps.rpg.foundation.state.changes import (
     Wed,
 )
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.combat.alike import told_apart
 from app.apps.rpg.rules.crafts import trades
 from app.apps.rpg.rules.economy import currency
 from app.apps.rpg.rules.health import course, words as health_words
@@ -323,10 +324,10 @@ def outcome_facts(changes: Sequence[StateChange], document: Mapping[str, Any] | 
             # A fight going on: each foe's health as the turn leaves it, once (the playtest: the card told only the
             # hero's wounds, so eight rounds against the Rootbound Knight read as eight misses).
             facts = [fact for fact in facts if not (fact.kind == "fight" and fact.text.endswith(" health"))]
-            for row in _d(change.combat_state.get("participants")).values():
-                row = _d(row)
+            for actor_id, row in _d(change.combat_state.get("participants")).items():
+                row, called = _d(row), told_apart(change.combat_state, actor_id)
                 if _s(row.get("side")) == "enemy" and int(row.get("max_hp") or 0) > 0 and _s(row.get("status")) != "gone":
-                    facts.append(OutcomeFact(kind="fight", text=f"{_s(row.get('name')) or 'The foe'}: "
+                    facts.append(OutcomeFact(kind="fight", text=f"{called[:1].upper() + called[1:] or 'The foe'}: "
                                              f"{max(0, int(row.get('hp') or 0))} of {int(row['max_hp'])} health"))
         elif isinstance(change, CombatAdvanced) and change.combat_state.get("active") is not True:
             ended = _s(change.combat_state.get("ended_reason"))

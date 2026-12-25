@@ -8,7 +8,7 @@ from . import coin_book as _book, tries_book
 from .changes import (
     ExperienceGained, HpChanged, ItemAdded, ItemDropped, ItemEquipped, ItemPickedUp, ItemRemoved, ItemUnequipped,
     AttributesWorn, BodyClocked, EffectEnded, EffectGained, Foraged, MaximumsChanged, DeviceUsed, PowerFound,
-    PowerLawTold, WardOpened, WorkingDone, TrailChanged, NeedsChanged, NeedsSet, WaterskinChanged, PurseChanged,
+    PowerLawTold, WardOpened, WorkingDone, TrailChanged, NeedsChanged, NeedsSet, SuppliesNoted, WaterskinChanged, PurseChanged,
     SkillProgressed, StateChange, ConditionsChanged, ItemImproved, HeroNameHeard, LevelReached, DefeatRecorded,
     CampaignEnded, RestTaken, ServiceUsed, AbilityEnded, AbilityHeld, AbilityUsed, CheckResolved, HotbarChanged,
     AugmentInstalled, AugmentRemoved, PerkUsed, PointsRefunded, PointsSpent, RevisionRestored, ResourcesChanged,
@@ -202,6 +202,9 @@ def apply_hero(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - on
         survival = dict(writer.get(("simulation_state", "survival")) or {})
         for need in ("hunger", "thirst", "fatigue"):
             survival[need] = max(0, min(NEED_MOST, int(survival.get(need) or 0) + getattr(change, need)))
+        if change.food:
+            now = int(writer.get(("simulation_state", "environment", "absolute_minutes")) or 0)
+            survival["last_eaten"] = {"id": change.food_id, "name": change.food, "minute": now}
         writer.set(("simulation_state", "survival"), survival)
     elif isinstance(change, NeedsSet):
         survival = dict(writer.get(("simulation_state", "survival")) or {})
@@ -209,7 +212,7 @@ def apply_hero(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - on
             if most is not None:
                 survival[need] = min(int(survival.get(need) or 0), most)
         writer.set(("simulation_state", "survival"), survival)
-    elif isinstance(change, (BodyClocked, AttributesWorn, EffectGained, EffectEnded, Foraged, WaterskinChanged)):
+    elif isinstance(change, (BodyClocked, AttributesWorn, EffectGained, EffectEnded, Foraged, SuppliesNoted, WaterskinChanged)):
         _body(writer, change)
     elif isinstance(change, MaximumsChanged):
         _set_factors(writer, {"hp": change.hp, "stamina": change.stamina, "mana": change.mana})
@@ -297,6 +300,7 @@ def apply_powers(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - 
 def _restore(writer: _Writer, change: RevisionRestored) -> None:
     """The earlier document's game, put back: the sheet and the simulation whole, the runtime sections a section
     owns, and the turn count; the rest of the runtime (bookkeeping, narrations) is the campaign's as it is now."""
+    from app.apps.rpg.foundation.state.left_behind import TURNS_LEFT_BEHIND, after_return
     from app.apps.rpg.foundation.state.sections import SECTION_PATHS
 
     earlier = change.document
@@ -312,6 +316,7 @@ def _restore(writer: _Writer, change: RevisionRestored) -> None:
         runtime.pop(key, None)
         if key in before:
             runtime[key] = copy_state(before[key])
+    runtime[TURNS_LEFT_BEHIND] = after_return(before)  # what was told since then tells of what no longer happened
     writer.set(("runtime_state",), runtime)
     manifest = raw_manifest if isinstance(raw_manifest := earlier.get("manifest"), dict) else {}
     for key in ("turn_count", "current_turn"):
@@ -507,6 +512,9 @@ def _body(writer: _Writer, change: Any) -> None:
         survival["foraged"] = searched
     elif isinstance(change, WaterskinChanged):
         survival["waterskin"] = {"draughts": change.draughts, "quality": change.quality}
+    elif isinstance(change, SuppliesNoted):
+        told = {need: level for need, level in dict(survival.get("supplies") or {}).items() if need != change.need}
+        survival["supplies"] = {**told, **({change.need: change.level} if change.level else {})}
     writer.set(("simulation_state", "survival"), survival)
 
 

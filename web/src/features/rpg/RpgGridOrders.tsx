@@ -118,6 +118,7 @@ export function RpgGridOrders({ companionId, name, unseen, holds, foes, onComman
       <strong>{name}{unseen ? ' (out of your sight)' : ''}</strong>
       <button type="button" className="rpg-grid-action" onClick={() => tell('follow me.', 'follow')}>Follow me</button>
       <button type="button" className="rpg-grid-action" onClick={() => tell('guard me.', 'guard')}>Guard me</button>
+      <button type="button" className="rpg-grid-action" onClick={() => tell('hang back.', 'back')}>Hang back</button>
       {foes.map((foe) => (
         <button type="button" className="rpg-grid-action" key={foe.id} onClick={() => tell(`go round ${foe.name}.`, 'flank', foe.id)}>
           Go round {foe.name}

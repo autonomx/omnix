@@ -157,6 +157,14 @@ def _to_v80_nature(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_nature(document)
 
 
+def _to_v81_ease(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 81 (docs/rpg/improvements-after-vesper-9.md): the coarse ration on every provisions stall
+    (``session/upgrades/ease.py``)."""
+    from app.apps.rpg.session.upgrades.ease import upgrade_ease
+
+    return upgrade_ease(document)
+
+
 SINCE_62: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
     (62, _to_v62_undertakings),
     (63, _to_v63_others),
@@ -177,6 +185,7 @@ SINCE_62: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
     (78, _to_v78_a_storys_concern),
     (79, _to_v79_leisure),
     (80, _to_v80_nature),
+    (81, _to_v81_ease),
 )
 
 __all__ = ["SINCE_62"]

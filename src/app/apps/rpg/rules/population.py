@@ -18,6 +18,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.foundation.state.sections import COIN_WORTH, Purse, copper_in
 from app.apps.rpg.rules.dialogue.profiles import checked_profile
 from app.apps.rpg.foundation.state.changes import (
@@ -227,7 +228,8 @@ def checked_package(answer: Mapping[str, Any], inputs: Mapping[str, Any],
         numbered[number] = npc_id
         if _s(person.get("tie")):
             asked_ties[npc_id] = (_s(person.get("tie")), person.get("of"))
-        kept.append({"id": npc_id, "name": name, **({"age": age} if age is not None else {}),
+        kept.append({"id": npc_id, "name": name, **pronouns.for_made(person, person.get("line")),
+                     **({"age": age} if age is not None else {}),
                      "job": _s(person.get("job")).strip()[:CAPS["job"]], "workplace": workplace,
                      "household": _s(person.get("household")).strip()[:CAPS["household"]],
                      "line": _s(person.get("line")).strip()[:CAPS["line"]], "day": day, "sells": sells,
@@ -381,7 +383,7 @@ def _rows(person: Mapping[str, Any], unit: Mapping[str, Any], locations: Mapping
     based = workplace if workplace != HOME else anchor
     row = {"id": npc_id, "name": name, "role": _s(person.get("job")), "description": _s(person.get("line")),
            "location_id": based, "household": _s(person.get("household")), "light": True,
-           "made": _s(unit.get("id"))}
+           "made": _s(unit.get("id")), **pronouns.for_made(person)}
     hire = _d(person.get("hire"))
     # a want they would pay a stranger to see done: a hireable goal a broker's board may list (guilds-and-fixers.md, 7)
     goals = [{"goal_id": f"goal:{npc_id}:hire", "summary": _s(hire.get("summary")), "priority": 2, "beats": [],

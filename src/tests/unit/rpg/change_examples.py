@@ -201,6 +201,7 @@ def _examples(doc: dict) -> list:
         (c.AttributesWorn(worn={"hunger": {"strength": 1}}), doc), (c.EffectGained(kind="well_fed", expires_at=9), doc),
         (c.EffectEnded(kind="well_fed"), reduce(doc, [c.EffectGained(kind="well_fed", expires_at=9)])[0]),
         (c.Foraged(location_id=here, day=1, kind="water"), doc), (c.WaterskinChanged(draughts=2), doc),
+        (c.SuppliesNoted(need="thirst", level="low"), doc),
         (c.MaximumsChanged(hp=95), doc),
         (c.QuestStatusChanged(quest_id="quest:voices-in-the-phone", status="active"), doc),
         (c.QuestPlaceReached(quest_id="quest:first-night-in-aurelia", location_id="location:aurelia:starfall-village"), doc),
@@ -587,6 +588,7 @@ def _home_examples(doc: dict, npc: str, tie: dict, tied: dict) -> list:
     return [
         (c.FamilyScene(scene={"kind": "home", "day": 4, "place": "loc:home", "children": [npc]}), doc),
         (c.ChildNamed(npc_id=child, name="Wren"), newborn),
+        (c.HelpGiven(npc_id=npc, what="meal", day=5), doc),
         (c.CarerSet(carer_id="carer:hand:s", carer=carer), doc),
         (c.CarerRemoved(carer_id="carer:hand:s", why="let_go", day=5), hired),
         (c.CarerPaid(carer_id="carer:hand:s", day=7, amount=6, paid=True), hired),

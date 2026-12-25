@@ -296,7 +296,10 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
             return TradeOutcome(lines=[f"{name} has nothing new to tell you."], refused=True, kind="refused")
     purse = _purse(simulation)
     if purse < price:
-        return TradeOutcome(lines=[f"You cannot afford {label}: it costs {coins(price, simulation)} and you have {coins(purse, simulation)}."],
+        from app.apps.rpg.rules.economy.thrift import pointed_to
+
+        return TradeOutcome(lines=[f"You cannot afford {label}: it costs {coins(price, simulation)} and you have {coins(purse, simulation)}.",
+                                   *pointed_to(simulation, offer)],
                             refused=True, kind="refused")
     effects = _d(offer.get("effects"))
     # Goods by the count asked, as many as are left and the purse covers; a meal or a drink is one for each who eats
@@ -337,7 +340,8 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
         eating = [(npc_id, member) for npc_id, member in table[:count] if npc_id]
         if len(eating) < count:  # the hero is one of those eating
             eased, said = survival.eaten(simulation, fed, now=now, roll_key=f"{_s(offer.get('offer_id'))}:{now}",
-                                         by="counter")  # eaten at the counter, it is chosen (belief-and-culture.md, 6)
+                                         by="counter",  # eaten at the counter, it is chosen (belief-and-culture.md, 6)
+                                         what=(_s(offer.get("offer_id")), label))
             changes += eased
             lines.append(" ".join(part for part in (f"It eases your {fed['need']}.", said) if part))
         changes += [MemberNeedsChanged.model_validate({"npc_id": npc_id, fed["need"]: -int(fed["points"])})
@@ -811,6 +815,7 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
     # Trade goods (kind ``goods``, world-economy.md) are priced by their market, not by this cap.
     cheapest = None if _s(_d(item.get("gear")).get("kind")) == "goods" else cheapest_offer(simulation, definition_id)
     if cheapest is not None:
+        cheapest = min(cheapest, market_trade.least_at_stalls(simulation, definition_id) or cheapest)
         paid = max(1, min(paid, int(cheapest * fraction)))
     account = paid_by(simulation, shop)
     paid = in_hand(simulation, account, paid)

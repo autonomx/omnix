@@ -132,7 +132,7 @@ def fought(session: Mapping[str, Any], action: str, *, after: Mapping[str, Any] 
     return turn, Resolution(timed_changes(session, [*spent, *again, *turn.changes, *seen.changes], turn.minutes),
                             [*turn.lines, *seen.lines],
                             minutes=turn.minutes, needs="standard_turn" if turn.minutes else None, told=not turn.open,
-                            map_event=event, rolls=tuple(turn.report.get("rolls") or ()))
+                            notices=(turn.word,) if turn.word else (), map_event=event, rolls=tuple(turn.report.get("rolls") or ()))
 
 
 def _price_again(document: Mapping[str, Any], spent: Sequence[StateChange]) -> list[StateChange]:

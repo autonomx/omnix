@@ -163,6 +163,7 @@
    "characters": [
     {
      "id": "npc:bran",
+     "pronouns": "he/him",
      "name": "Bran",
      "species": "human",
      "role": "innkeeper of the Rusty Flagon",
@@ -196,6 +197,7 @@
     },
     {
      "id": "npc:mira",
+     "pronouns": "she/her",
      "name": "Mira",
      "species": "human",
      "role": "curious local informant and would-be companion",
@@ -225,6 +227,7 @@
     },
     {
      "id": "npc:elara",
+     "pronouns": "she/her",
      "name": "Elara",
      "species": "human",
      "role": "merchant of the market square",
@@ -258,6 +261,7 @@
     },
     {
      "id": "npc:aldric",
+     "pronouns": "he/him",
      "name": "Captain Aldric",
      "species": "human",
      "role": "captain of the town watch",
@@ -285,6 +289,7 @@
     },
     {
      "id": "npc:tomas",
+     "pronouns": "he/him",
      "name": "Tomas",
      "species": "human",
      "role": "porter of the market square",
@@ -323,6 +328,7 @@
     },
     {
      "id": "npc:thorin",
+     "pronouns": "he/him",
      "name": "Thorin Ironfist",
      "species": "dwarf",
      "role": "warrior and sworn companion",
@@ -350,6 +356,7 @@
     },
     {
      "id": "npc:elandra",
+     "pronouns": "she/her",
      "name": "Elandra",
      "species": "elf",
      "role": "mage and companion",
@@ -378,6 +385,7 @@
     },
     {
      "id": "npc:kael",
+     "pronouns": "he/him",
      "name": "Kael",
      "species": "human",
      "role": "rogue and companion",
@@ -404,6 +412,7 @@
     },
     {
      "id": "npc:bryn",
+     "pronouns": "she/her",
      "name": "Captain Bryn",
      "species": "human",
      "role": "captain of the Northern Watch",
@@ -430,6 +439,7 @@
     },
     {
      "id": "npc:marta",
+     "pronouns": "she/her",
      "name": "Marta",
      "species": "human",
      "role": "keeper of the Frosted Flagon",
@@ -467,6 +477,7 @@
     },
     {
      "id": "npc:wenna",
+     "pronouns": "she/her",
      "name": "Wenna",
      "roams": true,
      "species": "human",
@@ -769,6 +780,17 @@
       "provider_id": "npc:bran",
       "location_id": "location:market-road:rusty-flagon",
       "sells": [
+       {
+        "offer_key": "shared-bed",
+        "service": "lodging",
+        "name": "Shared bed",
+        "description": "Half of a straw bed in the loft over the stable, and whoever comes for the other half.",
+        "price": {
+         "copper": 3
+        },
+        "stock": 8,
+        "restock_per_day": 8
+       },
        {
         "offer_key": "common-room-cot",
         "service": "lodging",
@@ -5726,6 +5748,17 @@
   "currency": {
    "silver": 10
   },
+  "equipment": [
+   {
+    "slot": "Weapon",
+    "id": "kit:iron-dagger",
+    "level": 3
+   },
+   {
+    "slot": "Cloak",
+    "id": "kit:travel-cloak"
+   }
+  ],
   "inventory": [
    {
     "id": "item:trail-rations",

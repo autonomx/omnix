@@ -13,9 +13,8 @@ from typing import Any
 # What the form writes (web/src/features/rpg/RpgEntityPlayFields.tsx, PLAY_FIELDS), and those only the JSON writes today.
 PLAY_FIELDS = (
     "equipment", "points", "covers", "passes_for", "disguise_kit", "callers", "wards", "location_id", "aliases", "group_id",
-    "recruitable", "personal_story", "age_band", "kin", "profile", "captive", "wanted_by", "power_user", "harm", "teaches_powers",
-    "teaches_patterns",
-    "moves", "food_of",
+    "recruitable", "personal_story", "pronouns", "age_band", "kin", "profile", "captive", "wanted_by", "power_user", "harm", "teaches_powers",
+    "teaches_patterns", "moves", "food_of",
 )
 
 

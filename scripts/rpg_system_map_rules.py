@@ -229,7 +229,10 @@ RULE_NODES = [
          "honours_sanctuary and a bloc's devout mark are kept. Schism (rules/politics/schism.py, 10.3): a "
          "theocratic or sect polity's challenge whose success founds a runtime creed built by code, a break-away "
          "polity keeping it and the record belief's resolver reads, all politics' state, in one batch. A question of "
-         "who governs, an office, a sitting, shares or a war is answered from the state (rules/politics/told.py).",
+         "who governs, an office, a sitting, shares or a war is answered from the state (rules/politics/told.py). Loyal "
+         "people of an occupied place give the hero work against it: word, food and ambushes on the garrison, then a "
+         "promise to fight in the rising, whose chance also grows with the weeks its sovereign pays "
+         "(rules/politics/resistance.py).",
          [A + "rules/politics/"], key_files=[A + "rules/politics/authority.py", A + "rules/politics/effective.py", A + "rules/politics/state.py",
                                              A + "rules/politics/kits.py", A + "rules/politics/polities.py", A + "rules/politics/card.py",
                                              A + "rules/politics/day.py", A + "rules/politics/issues.py",
@@ -237,7 +240,8 @@ RULE_NODES = [
                                              A + "rules/politics/succession.py", A + "rules/politics/challenges.py",
                                              A + "rules/politics/allegiance.py", A + "rules/politics/acts.py",
                                              A + "rules/politics/relations.py", A + "rules/politics/corporate.py",
-                                             A + "rules/politics/war.py", A + "rules/politics/government.py",
+                                             A + "rules/politics/war.py", A + "rules/politics/resistance.py",
+                                             A + "rules/politics/government.py",
                                              A + "rules/politics/tellings.py", A + "rules/politics/anathema.py",
                                              A + "rules/politics/schism.py", A + "rules/politics/told.py",
                                              A + "genesis/forge/world_forge_polities.py",
@@ -252,6 +256,7 @@ RULE_NODES = [
                 "src/tests/rpg/worlds/test_world_polities.py", "src/tests/rpg/playthrough/test_politics_launch.py",
                 "src/tests/unit/rpg/test_politics_day.py", "src/tests/unit/rpg/test_politics_influence.py",
                 "src/tests/unit/rpg/test_politics_diplomacy.py", "src/tests/unit/rpg/test_politics_war.py",
+                "src/tests/unit/rpg/test_politics_resistance.py", "src/tests/rpg/playthrough/test_resistance.py",
                 "src/tests/unit/rpg/test_politics_government.py", "src/tests/unit/rpg/test_politics_forge.py",
                 "src/tests/unit/rpg/test_politics_cards.py", "src/tests/unit/rpg/test_politics_tellings.py",
                 "src/tests/unit/rpg/test_belief_schism.py",

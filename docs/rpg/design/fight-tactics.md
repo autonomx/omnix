@@ -325,7 +325,7 @@ What a companion does without being told, by the role they have today (`member_r
 | front | the three of today in their order: whoever goes for the one of the party worst hurt, the hero's own target, the first. But the first of them they can strike this turn without leaving the reach of a foe; else, when none of the three can be struck so, the first in their reach in the order of the fight. Only with nobody in reach do they set out for one farther than a turn's walk | beside them, by choice opposite someone of the party. So a front holds the foe that stands before them, and doesn't turn their back on it to help elsewhere unless told to |
 | protector | the ward as today; then whoever goes for the ward, if in reach, else whoever is | beside the one they guard, by choice on a square from which a foe is in reach, else on the side of the nearest foe; they strike whoever is in reach from there. To get to a ward who stands without them they leave the reach of one foe and take its blow; with two or more they stay and fight |
 | ranged | as today, among those they see | `keep_away`'s five lines (section 6), without a change. Line 1 stands above section 5's rule for companions: they leave the one foe beside them and take its blow |
-| keeps back | only who came for them | the square farthest from the nearest foe that they can walk to without leaving anyone's reach |
+| keeps back | only who came for them | the square farthest from the nearest foe that they can walk to without leaving anyone's reach. Told to guard somebody or to hold a square, they strike as anyone with that order does (added in the review of `rpg-after-vesper`) |
 
 The code has a fifth word, `support`, that nobody is given: `others._role` never says that one can heal, because a companion with a mending power uses it before their role is asked. It stays so.
 
@@ -349,7 +349,8 @@ cheapest square it reaches from, if their points pay for both and they leave no 
 
 | Order | In a fight on the map |
 |---|---|
-| `guard` | goes beside that person and stays with them |
+| `guard` | goes beside that person and stays with them, takes the blows meant for them, and strikes whoever attacks them, else whoever is in reach. When they can't get there the turn says so once, and that nobody is guarding that person, unless another is |
+| `back` ("hang back") | keeps away from the foes and stays at the back: no first blow, no free blow and no power aimed at a foe, and no walking off to mend. One who struck them last and is in their reach they strike. With every way out past a foe's reach they stay where they are |
 | `flank` | goes to a square opposite one of the party beside their target. If there is none in reach, they go beside it as usual, and the turn says they couldn't get round. With a foe named, it is that foe they go round, every round while that one stands (section 21, the review of the build) |
 | `strike` | as today, for one turn, walking there if they must, also away from another foe |
 | `power` | as today: used at the start of their turn, **from the square they stand on**, before any walk (section 4); one that mends is walked for, as above. An order that can't be carried out so is refused when it is given (`companion_powers.on_whom`), with what is in the way: too far, not in sight. If that comes about only later, before their turn, the order lapses as it does today (`chosen` passes it over), and the turn says so, which is new. With the power used or lapsed, the rest of the turn is their role's or their standing order's |
@@ -370,7 +371,7 @@ the nearest to the companion that can be held. The reading gives the key in a sl
 - **If the way closes later,** or somebody comes to stand on the square, she goes as near as she can and strikes what she reaches from there. The order stays, and each turn she tries again. If she is pushed off it, she goes back.
 - **A square under a locked power** (section 11) is held all the same: she was told to.
 
-An order costs what it does today. In a text fight `stay` is still refused, and the answer says why.
+An order costs what it does today. In a text fight `stay` is still refused, and the answer says why. The answer to an order says what the companion will do, and which order of before it ends ("Mira stops guarding you. Mira will hang back …").
 
 **Falling back together** (`get_clear` with the party) becomes a walk for each of them: each companion goes as far from the foes as their points take them, and each foe left strikes as they part, as today. **That walk is their coming turn**: without that, whoever is `front` would walk straight back in the same command, since the companions play right after the hero. `get_clear` writes `walked_back` on each who walked, `_turn_of` takes it off and passes that turn over,
 and from the next one on they do what their role does. It is an order to all, so a held square is given up with it: the loop in `fight._told` that takes `hold_at` back at the end of a fight does so here too. One who is pinned, down or has nowhere to go stays, and has their turn. Scenario 31.
@@ -852,7 +853,7 @@ six ways of playing, 60 times each, and keeps the best way's figures in `scripts
 
 The room made no difference, which is the plan's point. Standing and striking was the best way in 24 of the 48 fights, letting them come in 17, shooting in 6.
 
-**Step 2, a square for everybody.** Document version 73. A row says whose square it holds by `cell`; a companion's row has the side `party`, a road guard's `ally`. Two fights that were under way in text at the upgrade go on in text: a
+**Step 2, a square for everybody.** Document version 73 on that branch, 76 since the merge. A row says whose square it holds by `cell`; a companion's row has the side `party`, a road guard's `ally`. Two fights that were under way in text at the upgrade go on in text: a
 fight comes onto the map when it begins or when the hero's next command finds the ground (section 3).
 
 **Step 3, companions on the map.** What the note left open, and what was taken:

@@ -13,6 +13,7 @@ from .world_forge_ordinary_life import ordinary_life_components
 from .world_forge_planning import planning_contract_metadata
 from .world_forge_profiles import DomainDefinition, FieldDefinition, GenreProfile
 from .world_forge_spatial_routes import minimum_route_count
+from app.apps.rpg.foundation.state.pronouns import CHOICES
 from app.apps.rpg.rules.combat.points import BASE, PRICE_LEAST, PRICE_MOST
 from app.apps.rpg.rules.crafts.trades import MASONRY as _MASONRY, TRADES as _TRADES
 from app.apps.rpg.rules.economy.figures import BASE as _GOODS
@@ -115,6 +116,9 @@ _DOSSIER_FIELDS: dict[str, tuple[FieldDefinition, ...]] = {
         FieldDefinition(field_id="age_band", value_type="enum", semantic_role="kin_age_band",
                         enum_values=("child", "youth", "adult", "elder"),
                         description="Their age: a child, a youth, an adult (most people) or an elder."),
+        FieldDefinition(field_id="pronouns", value_type="enum", semantic_role="pronouns", enum_values=CHOICES,
+                        description="What everyone calls them; state it for every person, the same as your text uses "
+                                    "(improvements-after-vesper-9.md, 5)."),
     ),
     "groups": (
         _field("values", "structured_object", required=True, role="profile_values",

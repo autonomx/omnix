@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.state.sections import COIN_WORTH, copper_in
 from app.apps.rpg.rules.interactions import gear
 
 COPPER = COIN_WORTH
-STAPLE_IDS = ("item:ration", "item:snack", "item:waterskin")
+STAPLE_IDS = ("item:ration", "item:coarse-ration", "item:snack", "item:waterskin")
 # What a pack row keeps of its definition beside the snapshot: a description, food's and drink's size and quality.
 KEPT_FIELDS = ("description", "kcal", "ml", "quality", "food_of", "augment_id", "permit",
                "device_uses", "teaches_powers",  # a permit: the access it gives; a device, a writing (powers.md, 3 and 9)

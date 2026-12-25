@@ -43,6 +43,7 @@ FIRST_POINTS = {"common": 2, "uncommon": 3, "rare": 4, "epic": 5, "legendary": 5
 REPEATS = 5  # the first five of a definition count in themselves; after them the day's first
 DAY_MOST = 5
 LESSON_POINTS, APART_POINTS, MASONRY_POINTS = 2, 1, 1
+MASONRY_HOURS = 4  # the full hours of one go at a building that give a point of masonry
 ABLE_AT, MASTER_AT, ALONE_AT = 40, 200, 300
 ALONE = "alone"  # the last of a trade, learned by practice alone
 HOUR = 60
@@ -255,6 +256,23 @@ def practised(simulation: Mapping[str, Any], trade: str, points: int, *, repeat:
     return Progress(change, gained, lines)
 
 
+# -- the hands of a building work (3.2, and building-and-places.md, 6.6) ------------------------------------------------
+def builders_term(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """What the hero's masonry or carpentry adds to a day's work on a building: the better of the two, as a term."""
+    best = max((MASONRY, CARPENTRY), key=lambda trade: BONUS.get(level(simulation, trade), 0))
+    bonus = BONUS.get(level(simulation, best), 0)
+    return [{"label": word(simulation, best).capitalize(), "value": bonus}] if bonus else []
+
+
+def built(simulation: Mapping[str, Any], hours: int) -> Progress:
+    """What one go of ``hours`` at a building teaches of masonry: a point for every four full ones. They begin the trade,
+    unless the hero has three already or has given masonry up: then they are only paid work."""
+    points = hours // MASONRY_HOURS * MASONRY_POINTS
+    if points < 1 or MASONRY not in held(simulation) and (MASONRY in left(simulation) or not free(simulation, MASONRY)):
+        return Progress(None, 0, [])
+    return practised(simulation, MASONRY, points)
+
+
 def next_step(simulation: Mapping[str, Any], trade: str) -> str:
     """What the next level of a trade asks, in one line for the page."""
     row = held(simulation).get(trade)
@@ -293,8 +311,9 @@ def left(simulation: Mapping[str, Any]) -> list[str]:
 
 
 __all__ = ["ABLE_AT", "ALONE", "ALONE_AT", "APART_POINTS", "BONUS", "CARPENTRY", "COOKING", "DAY_MOST", "FINE_WORK",
-           "HEALING", "HOUR", "LESSON_POINTS", "LEVELS", "LEVEL_WORDS", "MASONRY", "MASONRY_POINTS", "MASTER_AT",
-           "NEEDS", "OPENS", "Progress", "SMITHING", "TRADES", "TRADE_OF", "WEAVING", "WORDS", "day_points",
+           "HEALING", "HOUR", "LESSON_POINTS", "LEVELS", "LEVEL_WORDS", "MASONRY", "MASONRY_HOURS", "MASONRY_POINTS", "MASTER_AT",
+           "NEEDS", "OPENS", "Progress", "SMITHING", "TRADES", "TRADE_OF", "WEAVING", "WORDS", "builders_term", "built",
+           "day_points",
            "definitions_of", "fired_by", "free", "held", "hours_told", "is_master", "left", "level", "made_count", "minutes_left",
            "next_step", "opens", "part", "patterns", "piece_points", "practice", "practised", "rank",
            "repeated_today", "shots_trade", "spent", "three_already", "today", "too_long", "trade_of",

@@ -77,7 +77,7 @@ def worked(session: Mapping[str, Any], ability: Mapping[str, Any], target: str, 
     # The hours come before their end, as they were lived; the minutes an arrest takes come after.
     later = [_passed(more)] if more else []
     return R.Resolution([R.next_turn(session), _passed(work.minutes), *lived.changes, *changes, *later],
-                        [f"{_hours(work.minutes)[:1].upper()}{_hours(work.minutes)[1:]} at {name}.", *lived.said, *lines], minutes=minutes,
+                        [f"{_hours(work.minutes)[:1].upper()}{_hours(work.minutes)[1:]} at {name}.", *lines], minutes=minutes,
                         needs="standard_turn", stepped=work.minutes, rolls=done.rolls)
 
 

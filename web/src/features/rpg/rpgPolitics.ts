@@ -30,6 +30,15 @@ export interface RpgCourtCardPreview {
   matter?: { issue: string; sitting: number; proposals: string[]; blocs: Array<{ name: string; stance: string }>; chosen?: string };
 }
 
+/** An office the hero holds: its duties, what it lets them do and its pay, kept apart. */
+export interface RpgPostPreview {
+  office: string;
+  polity: string;
+  duties: string;
+  lets: string;
+  pay: string;
+}
+
 export interface RpgWarCardPreview {
   sides: [string, string];
   aim: string;
@@ -42,6 +51,7 @@ export interface RpgWarCardPreview {
 
 export interface RpgPoliticsPreview {
   here?: RpgPolityCardPreview;
+  posts: RpgPostPreview[];
   courts: RpgCourtCardPreview[];
   wars: RpgWarCardPreview[];
   /** Proclamations and battle tellings the hero heard, newest first (politics.md, section 24). */
@@ -121,8 +131,12 @@ export function buildPolitics(session: Record<string, unknown> | undefined): Rpg
   const politics = recordValue(session?.politics);
   if (!politics) return undefined;
   const here = polityCard(politics.here);
+  const posts = records(politics.posts).map((row) => ({
+    office: text(row.office), polity: text(row.polity), duties: text(row.duties), lets: text(row.lets), pay: text(row.pay),
+  }));
   const courts = records(politics.courts).map(courtCard);
   const wars = records(politics.wars).map(warCard);
   const heard = texts(politics.heard);
-  return here || courts.length || wars.length || heard.length ? { ...(here ? { here } : {}), courts, wars, heard } : undefined;
+  return here || posts.length || courts.length || wars.length || heard.length
+    ? { ...(here ? { here } : {}), posts, courts, wars, heard } : undefined;
 }

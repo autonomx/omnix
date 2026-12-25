@@ -151,6 +151,11 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
     "treat": ("care for someone hurt or ill (the hero themself when aimed at no one): dress a wound, set a broken "
               "limb, nurse the sick, give a remedy, or look them over for what ails them; also asking a healer here to "
               "do it", frozenset({"", "person"})),
+    "attempt": ("something harmless the hero does that none of the others does: sing, dance, wink at nobody in "
+                "particular, kick a stone, sit by the fire, write in a journal, try one's hand at a thing the hero never "
+                "learned; only when the line plainly "
+                "says what the hero does. Never an unclear line, a question, or one of the others whose target is not "
+                "in SCENE", frozenset({""})),
     "game": ("play a game with someone here, for nothing or for coin (dice, cards, a board, an arm-wrestle, a match of "
              "skill), aimed at the one the line names (\"I play Tom at dice\" at Tom), or at nothing when it names no one; give "
              "back the stake just won from them, or let them keep it (\"keep your stake\": this, not lend); or "
@@ -165,16 +170,30 @@ _CHECK_SAID = {"pick_a_lock": "pick_lock", "recall": "recall_lore"}  # a kind as
 _SAID_TO = frozenset({"talk", "party", "order"})  # what a line does by speaking to its target
 # Orders whose line in the story reads too widely for the prompt: "hang back in a fight" left them behind for good.
 _ORDERS_MEAN = {"stay": "wait at this place, left behind while the hero goes elsewhere without them (never what to do in a "
-                        "fight: 'if we fight, hang back and stay safe' is guard)",
-                "guard": "stand guard over the hero or one of the party; in a fight, keep close, or hang back out of it"}
+                        "fight: 'if we fight, hang back and stay safe' is back)",
+                "guard": "stand guard over the hero or one of the party; in a fight, keep close to them and strike whoever "
+                         "attacks them",
+                "back": "in a fight, keep out of it: 'hang back', 'get back', 'stay out of it'"}
 # In a fight on the map with somebody to order, holding a place there is what "stay" means (fight-tactics.md, 8).
 _HOLDS = {"stay": "hold where they stand in this fight, or at one of PLACES (\"hold the door\", \"stay by the stairs\")"}
 _PROMPT = prompt_template(
-    "rpg.turn_intent.readings", "66",
+    "rpg.turn_intent.readings", "67",
     "Read what the player means, as up to three readings, most likely first. Each is one of FAMILIES and, when it is "
     "aimed at something, the id of a thing in SCENE (never one that is not listed). Reply with JSON only: "
     "{{\"readings\": [{{\"family\": \"...\", \"target_id\": \"...\", \"second_target_id\": \"...\", \"check\": \"...\", "
-    "\"confidence\": 0.0, \"asks\": false, \"slots\": {{}}}}], \"question\": \"\"}}. "
+    "\"confidence\": 0.0, \"asks\": false, \"slots\": {{}}}}], \"then\": {{}}, \"question\": \"\"}}. "
+    "then is empty for almost every line. Only when the line has the hero do one act and after it a second, separate one "
+    "(\"I buy a lamp and walk to the mill\", \"I pay Maud and ask about the road\", \"I hit him and step back\", \"I finish "
+    "my bread and drink from the well\", \"Ines, guard Dace. Dace, shoot the archer\"), readings are of the first act alone and "
+    "then is the second: its family, target_id, second_target_id, check, confidence, asks and slots as a reading has "
+    "them, and said, the line's own words for it (\"walk to the mill\"); its confidence is how plainly the line says the hero "
+    "does it, not whether it can be done yet. Two acts are never two entries of readings: those are ways to understand the "
+    "same act; what a second companion is told to do in the same line (\"while Ines covers me\") is then. then stays empty for one act told in two verbs "
+    "(\"I take a seat and finish my soup\", \"I walk over and greet her\", \"I draw my knife and stab him\", \"I snatch up the jug and hurl it at him\"; getting into place or getting "
+    "ready, as by taking up, opening or putting on something, is never the first act), for an act with its manner, its reason or what it is meant to "
+    "bring about (\"I pay him to keep quiet\", \"I hide and wait for them to pass\"), for one act on two things (\"I take the rope and the lamp\") or one order to both companions (\"I want them both to hide\"), for "
+    "putting one thing away to take up another, for a thing traded for another, and for what the hero only plans, "
+    "remembers or says will come later (\"I rest; tomorrow we go to the mill\"). "
     "check, for the check family, is persuade, intimidate, deceive, haggle, sneak, climb, pick_lock, recall_lore, "
     "search or notice. "
     "second_target_id is the person here a thing is given to, the seller bought from, or the buyer sold to; something "
@@ -295,8 +314,9 @@ _PROMPT = prompt_template(
     "kin wed when HERO names them the hero's partner. Idioms and figures of speech mean what they mean "
     "(\"give it a rest\" is no rest; \"break a leg\" is no attack). A wish about how the "
     "story is told or goes from here, said to no one in SCENE (\"less combat, please, and more intrigue\", \"keep the "
-    "narration shorter\", \"no spiders\"), is no act and no free action: it is status storyteller, asks false. Give no reading for what none of FAMILIES does (a "
-    "song, a gesture, a passing thought; going over what the hero knows of something, "
+    "narration shorter\", \"no spiders\"), is no act and no attempt: it is status storyteller, asks false. What the hero plainly does that none of the other "
+    "FAMILIES does is attempt; an unclear line and a question with nobody to answer it are no attempt, and get no reading "
+    "(going over what the hero knows of something, "
     "\"what do I know of the abbey?\" too, is check recall_lore, aimed at it, and asks is false; but what people the hero "
     "has watched or overheard are up to, \"what were those two planning?\", asked of no one, is status doings, and "
     "where someone is, \"where is my mother now?\", \"where can I find the smith?\", is look, aimed at them, asks true). A refusal or a declined offer (\"no thanks\", \"not now\", \"forget it\") is talk, "
@@ -310,7 +330,7 @@ _PROMPT = prompt_template(
     "to have. While someone here is being talked with, a line said to them (\"you\", their name) that asks for, "
     "asks after or acts on something not in SCENE (a dish or drink they spoke of, a thing they mentioned: \"can I "
     "have that broth you offered?\", \"I eat the stew you set out\") is talk with them, asked of them: they answer "
-    "whether it can be had. It is no question back to the player, and no free action. "
+    "whether it can be had. It is no question back to the player, and no attempt. "
     "Words in quotation marks are the hero speaking them: the line is talk, to the person they name or address, "
     "else the one being talked with, whatever small action goes with them ('\"Rough night?\" I slide onto a stool' "
     "is talk), unless that action is itself another of FAMILIES ('\"Stand back!\" I swing at the guard' is an "
@@ -324,7 +344,7 @@ _PROMPT = prompt_template(
 # were put to; said among FAMILIES' meanings, the model mostly left it out (2026-12-23).
 _SLOTS_KEY, _SLOTS_RULE = "\"asks\": false, \"slots\"", "slots hold only what the line says: "
 _PLANS_PROMPT = prompt_template(
-    "rpg.turn_intent.readings_with_plans", "11",
+    "rpg.turn_intent.readings_with_plans", "12",
     _PROMPT.text.replace(_SLOTS_KEY, "\"asks\": false, \"wonders\": false, \"slots\"").replace(
         _SLOTS_RULE,
         "wonders is only for a reading of the undertaking family, and left out of every other: true when the line puts it to "

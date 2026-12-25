@@ -35,7 +35,7 @@ REASONS = ("stall", "scene_ended", "returned", DIRECTED)
 KINDS = ("gm_fact", "gm_complication", "gm_quest_offer", "gm_move_person", "gm_encounter", "gm_beat", "gm_rumour",
          "gm_invent", "gm_economic_event")
 _PROMPT = prompt_template(
-    "rpg.game_master.direction", "14",
+    "rpg.game_master.direction", "15",
     "You are the game master of a role-playing campaign. Decide what should happen next in the world, and why: pace "
     "a stalled story with a complication or an opportunity, bring a past choice back, move a person toward their "
     "goals (bring the next beat of a goal forward), send word about, set an encounter, or offer a quest. Propose at "
@@ -53,7 +53,7 @@ _PROMPT = prompt_template(
     "yours holds leads nowhere); gm_encounter {{\"creature_id\"}}; gm_beat {{\"npc_id\", "
     "\"goal_id\"}}; gm_rumour {{\"location_id\", \"told\"}}; gm_invent, only when the story needs someone or "
     "something WORLD lacks, {{\"family\": person|place|item|creature|quest, \"name\", \"description\", \"play\"}} "
-    "with play as BUDGETS bounds it: a person {{\"location_id\", \"role\", \"schedule\", \"knowledge\"}}, a place "
+    "with play as BUDGETS bounds it: a person {{\"location_id\", \"role\", \"schedule\", \"knowledge\", \"pronouns\" (she/her, he/him or they/them)}}, a place "
     "{{\"roads\": [{{\"to\", \"travel_time\"}}]}}, an item {{\"type\", \"equipment\", \"location_id\" or "
     "\"seller_id\" and \"price_copper\", \"points\"}} (" + POINTS_RULE + "), a creature (a kind that lives where the hero is) {{\"kind\", "
     "\"archetype\", \"group\", \"traits\", \"weakness\", \"terrains\"}} with no number (code makes them), a quest {{\"giver_id\", \"objective\", \"steps\", \"reward\"}}. Propose nothing when nothing "
@@ -111,7 +111,7 @@ def _palette(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
     own = reserved(simulation)  # someone's own story: theirs to ask, at friend (party.md, 7)
     view = {
-        "people": {npc_id: {**{key: _d(row).get(key) for key in ("name", "role", "location_id")},
+        "people": {npc_id: {**{key: _d(row).get(key) for key in ("name", "role", "location_id", "pronouns") if key != "pronouns" or _d(row).get(key)},
                             "goals": text_goals(simulation, _s(npc_id), _d(row).get("goals"))
                             if _d(row).get("goals") is not None else None}
                    for npc_id, row in _d(world.get("npcs")).items()},

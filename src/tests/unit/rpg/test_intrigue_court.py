@@ -104,6 +104,22 @@ def test_an_arrest_says_when_going_quietly_is_to_a_hearing_and_offers_one_otherw
     assert offered("assault", bench=False)["law:go_quietly"] == "Go quietly"
 
 
+def test_an_arrest_answered_by_asking_for_a_hearing_is_told_from_going_quietly() -> None:
+    from app.apps.rpg.rules.combat.fight import fight
+    from app.apps.rpg.rules.crime.arrest import open_arrest
+
+    def ended(kind: str, action: str) -> str:
+        doc = _did(_bench(_at(SQUARE, present=(ALDRIC,))), (MIRA, "report_later"), kind=kind)
+        opened = open_arrest(_sim(doc), TOWN, [ALDRIC], turn_key="t-arrest")
+        assert opened is not None
+        doc = reduce(doc, opened[0])[0]
+        doc = reduce(doc, fight(_sim(doc), action=action, turn_key="t-answer").changes)[0]
+        assert cells.held(_sim(doc))
+        return str(access.combat_state_of(_sim(doc)).get("ended_reason"))
+
+    assert ended("theft", "ask_hearing") == "asked_hearing" and ended("theft", "go_quietly") == "went_quietly"
+
+
 # -- scenario 9: who saw it, and who says so --------------------------------------------------------------------------
 
 

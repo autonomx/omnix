@@ -161,15 +161,17 @@ def worn_out() -> Outcome:
                           "barely stand. Rest, and look for work tomorrow."], refused=True)
 
 
-def went(simulation: Mapping[str, Any], employer: str, turn_key: str) -> tuple[int, str, dict[str, Any]]:
-    """How a stretch of work for ``employer`` goes: its rate in thousandths, the roll in words and as its die."""
+def went(simulation: Mapping[str, Any], employer: str, turn_key: str, *skill: Mapping[str, Any]
+         ) -> tuple[int, str, dict[str, Any]]:
+    """How a stretch of work for ``employer`` goes: its rate in thousandths, the roll in words and as its die. ``skill``:
+    what else helps the hero's hands there, as a term of the roll."""
     from app.apps.rpg.rules.checks import DIFFICULTIES
     from app.apps.rpg.rules.dice import die
     from app.apps.rpg.rules.settings import check_shift
 
     target = DIFFICULTIES["moderate"] + check_shift(simulation)
     natural = rolls.d20(f"work.{employer}|{turn_key}").natural
-    terms = [rolls.attribute_term(simulation, "strength", "dexterity")]
+    terms = [rolls.attribute_term(simulation, "strength", "dexterity"), *map(dict, skill)]
     bonus = rolls.total(terms)
     total = natural + bonus
     rate = (F.WORK_WELL_K if total >= target + 5 or natural == 20 else

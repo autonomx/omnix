@@ -270,7 +270,7 @@ def test_a_sally_costs_the_besiegers_bands_heart_and_a_day_and_is_counted_once()
     _, events = _war_day(document, day + W.HOLD_DAYS)
     assert events == []  # a day later than it would have fallen
     _, events = _war_day(document, day + W.HOLD_DAYS + 1)
-    assert events == [{"kind": "occupied", "place": town, "by": HAVEN}]
+    assert events == [{"kind": "occupied", "place": town, "by": HAVEN, "how": "held"}]
 
 
 def test_a_sally_driven_back_changes_nothing_and_one_against_a_failing_host_lifts_the_siege() -> None:
@@ -334,7 +334,7 @@ def test_an_occupation_ends_when_its_garrison_is_gone() -> None:
     assert A.occupier_of(_sim(document), town) == HAVEN
     _sim(document)["politics"]["forces"].clear()
     document, events = _war_day(document, _day(document) + 6)
-    assert {"kind": "liberated", "place": town} in events and A.occupier_of(_sim(document), town) == ""
+    assert {"kind": "left", "place": town} in events and A.occupier_of(_sim(document), town) == ""
 
 
 def test_a_levy_without_a_war_is_no_more_than_its_treasury_keeps_and_goes_home() -> None:

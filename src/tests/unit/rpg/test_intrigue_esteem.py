@@ -23,7 +23,7 @@ AS_THEY_SEE_IT = {
 THE_HERO_S_OWN = {
     "edge/api/payloads/player_view.py", "narration/lore_links.py", "narration/presentation/dialogue_quality_text.py",
     "rules/aspirations/back.py", "rules/aspirations/further.py", "rules/brokers/members.py", "rules/character/company.py", "rules/crafts/teachers.py", "rules/crime/cells_ways.py", "rules/crime/court_moves.py", "rules/economy/credit.py",
-    "rules/family/acts.py", "rules/family/card.py", "rules/family/home.py", "rules/family/news.py",
+    "rules/family/acts.py", "rules/family/card.py", "rules/family/help.py", "rules/family/home.py", "rules/family/news.py",
     "rules/family/outcomes.py", "rules/intrigue/captives_day.py", "rules/intrigue/esteem.py", "rules/intrigue/looks.py", "rules/life_stories/picture.py", "rules/party/callings.py",
     "rules/party/deeds.py", "rules/party/join.py", "rules/party/members.py", "rules/party/pairs.py",
     "rules/party/romance.py", "rules/party/stories.py", "rules/politics/acts.py", "rules/politics/government.py", "rules/politics/told.py",

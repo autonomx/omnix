@@ -389,3 +389,19 @@ reviewed the merge. The campaign's document is version 75: a campaign gets the `
 | The intent prompt | Version 59, and 5 with people's plans: every side had changed it |
 | Two files that passed 1,000 lines | What a line trades is in `session/turn/intent_deals.py`, the words of a property in `rules/economy/property_words.py`. Nothing in them changed |
 | The Aurelia bundle | Exported again from both sides' sections: 42 revisions |
+
+## The merge of building and professions, 2026-12-24
+
+An agent read how the two features met each other, stealth, life stories and the Vesper-9 fixes (merges `0f5fd1f7a8` and
+`359d0426b7`), on the branch `rpg-after-vesper`. It read the code and ran nothing. Nothing blocking.
+
+| Review point | What was done |
+|---|---|
+| Major. "I pick up the timber and the stone" measured the whole of the hero's room for each, so both were taken where only one fits | Taken: what is picked up first takes its room before the next is asked (`each_of`, `pick_up` in `rules/interactions/items.py`) |
+| Minor. The release's notes on trades began their campaign without the ruins the author wrote, so a seller whose place lies in ruins counted as one that sells | Taken: launch and notes put the ruins in by one function (`begun_ruins` in `genesis/worlds/beginning.py`) |
+| Wording. A hero in town but outside their own workshop is told "There is no forge here to rent" | **Not taken.** It is true, and one has to be inside (building-and-places.md, 8.3) |
+
+Traced and found sound: who claims a line, the hours of a day shared between paid work, building work and trades, ruined
+places in play, orders whose shopkeeper dies, clearing and burning, the daily steps, the order of the upgrades, word and
+politics, secrets, and the web files both had changed. Not checked: the whole of the merged intent prompt, and anything by
+running it.

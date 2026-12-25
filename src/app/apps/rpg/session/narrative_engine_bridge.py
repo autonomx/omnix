@@ -457,7 +457,7 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
     from app.apps.rpg.rules.intrigue.hiding import concealed
     from app.apps.rpg.rules.intrigue.telling import before_the_court, for_the_narrator
     from app.apps.rpg.rules.noticing import here_now, in_the_dark
-    from app.apps.rpg.session.scene_telling import moment, scene_so_far, told_why, witnesses_of
+    from app.apps.rpg.session.scene_telling import moment, scene_so_far, told_before, told_why, witnesses_of, worn_details
 
     session = _mapping(result.get("session"))
     simulation = _mapping(_sections.simulation_state_of(session))
@@ -495,6 +495,10 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
     so_far = scene_so_far(session, interaction_id, scene_now["awake"])
     if so_far:
         told["scene_so_far"] = so_far
+    if before := told_before(session, interaction_id, scene_now["awake"]):
+        told["told_before"] = before
+    if worn := worn_details(session, interaction_id, scene_now["awake"]):
+        told["worn_out"] = worn
     if result.get("told_cause") is True or told_why(session, interaction_id):
         told["hero_knows_why"] = True  # delayed-consequences.md, 8: the cause is the hero's alone
     return told
@@ -503,7 +507,8 @@ def _scene_telling(result: Mapping[str, Any], mode: str, interaction_id: str) ->
 def _creatures_here(result: Mapping[str, Any], mode: str, evidence: Sequence[EvidenceRecord]) -> dict[str, Any]:
     """What the creatures the turn's outcome names are, for the writer (``scene_telling.creatures_told``); none, no
     key. A person's answer is the dialogue call's, which is told what the person knows."""
-    from app.apps.rpg.session.scene_telling import creatures_told, fighting_with, people_fought
+    from app.apps.rpg.rules.noticing import here_now
+    from app.apps.rpg.session.scene_telling import creatures_told, fighting_with, people_fought, people_told
 
     if mode == "dialogue":
         return {}
@@ -511,8 +516,10 @@ def _creatures_here(result: Mapping[str, Any], mode: str, evidence: Sequence[Evi
     happened = " ".join(  # what happened, not the lore brought along with it
         row.content for row in evidence if row.authority is AuthorityClass.CONFIRMED_TURN)
     simulation = _mapping(_sections.simulation_state_of(session))
-    told, people = creatures_told(simulation, happened), people_fought(simulation, happened)
-    return {**({"creatures_here": told} if told else {}), **({"people_fought": people} if people else {}), **(fighting_with(session, happened) if mode == "combat" else {})}
+    now = here_now(simulation)
+    found = {"creatures_here": creatures_told(simulation, happened), "people_fought": people_fought(simulation, happened),
+             "people_here": people_told(simulation, happened, [*now["awake"], *now["asleep"]])}
+    return {**{key: rows for key, rows in found.items() if rows}, **(fighting_with(session, happened) if mode == "combat" else {})}
 
 
 def _generate(

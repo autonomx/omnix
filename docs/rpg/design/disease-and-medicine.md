@@ -1210,3 +1210,7 @@ next caravan, and the gates close behind it, with no case of it the game didn't 
   hurt or sick speaker is told how they are. An infected wound that isn't dressed is called that.
 - **What goes round here** is named as here, and the outbreak's word names the sickness and the place.
 - A pressure that lowers a region's health never writes a minus zero, which PostgreSQL doesn't keep.
+- **A sick hero who asks a companion to look after them** (2026-12-24) is answered by the rule: a companion with the
+  healer's calling treats them, and any other says they are no healer and offers to stand guard while one is found
+  (`rules/health/treat.py`). What they say about it is told to the dialogue as a fact, so that nobody promises a care
+  they can't give (`rules/health/asked.py` `care_given`).

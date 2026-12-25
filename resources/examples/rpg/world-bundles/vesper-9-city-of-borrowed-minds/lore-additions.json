@@ -4,6 +4,7 @@
       "entities": [
         {
           "id": "ent:actors:ines-okoro",
+          "pronouns": "she/her",
           "kind": "actor",
           "name": "Ines Okoro",
           "short_summary": "A freelance guide and bodyguard walks newcomers through the drowned districts for a day rate.",
@@ -34,6 +35,7 @@
         },
         {
           "id": "ent:actors:pell-sato",
+          "pronouns": "he/him",
           "kind": "actor",
           "name": "Pell Sato",
           "short_summary": "A platform vendor sells stim patches, ration bars, and dry socks from a converted ticket kiosk.",
@@ -60,6 +62,7 @@
         },
         {
           "id": "ent:actors:dex-marlowe",
+          "pronouns": "he/him",
           "kind": "actor",
           "name": "Dex Marlowe",
           "short_summary": "A bunkhouse keeper rents capsule bunks and hot noodles in the station's dead corridors.",
@@ -86,6 +89,7 @@
         },
         {
           "id": "ent:actors:nell-kessick",
+          "pronouns": "she/her",
           "kind": "actor",
           "name": "Nell Kessick",
           "short_summary": "A fixer who runs gigs from a corner booth at the Undertone.",
@@ -114,6 +118,7 @@
         },
         {
           "id": "ent:actors:dell-lomax",
+          "pronouns": "he/him",
           "kind": "actor",
           "name": "Dell Lomax",
           "short_summary": "A crane hand on Juno Rask's crew, broad and careful, who swears he worked last night.",
@@ -142,6 +147,7 @@
         },
         {
           "id": "ent:actors:wil-tarrow",
+          "pronouns": "he/him",
           "kind": "actor",
           "name": "Wil Tarrow",
           "short_summary": "A slinger on the crane four crew who has held the night picket since the strike began.",
@@ -170,6 +176,7 @@
         },
         {
           "id": "ent:actors:sefa-hask",
+          "pronouns": "she/her",
           "kind": "actor",
           "name": "Sefa Hask",
           "short_summary": "A salvage sorter below the seawall who used to be the best crane operator on the docks.",
@@ -198,6 +205,7 @@
         },
         {
           "id": "ent:actors:imre",
+          "pronouns": "he/him",
           "kind": "actor",
           "name": "Imre",
           "short_summary": "A day broker who works from a folding stool on the seawall road, with a case of other people's hours.",
@@ -224,6 +232,7 @@
         },
         {
           "id": "ent:actors:oda-brandt",
+          "pronouns": "she/her",
           "kind": "actor",
           "name": "Oda Brandt",
           "short_summary": "One of the union's Old Guard, forty years on the docks, who eats at the end of the long table.",
@@ -252,6 +261,7 @@
         },
         {
           "id": "ent:actors:halden-ferris",
+          "pronouns": "he/him",
           "kind": "actor",
           "name": "Halden Ferris",
           "short_summary": "A Continuity Authority hearing officer who judges the station's cases from a closed ticket window.",
@@ -1673,6 +1683,19 @@
             "Low-value account",
             "Role tool"
           ],
+          "starting_kit": {
+            "equipment": [
+              {
+                "slot": "Weapon",
+                "id": "kit:utility-knife",
+                "level": 3
+              },
+              {
+                "slot": "Cloak",
+                "id": "ent:equipment_vehicles:courier-slicker"
+              }
+            ]
+          },
           "image_role": "cover",
           "image_prompt": "Cyberpunk RPG concept art for Last Call at the Undertone. A crowded underground club in an industrial pump chamber at closing time, mixed crowd, huge speaker machinery, humid neon haze, a newcomer at the bar beside a mechanic-priest's repair bench. Grounded industrial design, physically credible materials, rainy neon atmosphere, visible ordinary use and inequality, cinematic composition, rich but readable detail. No rendered text, logos, watermarks, UI overlays, or modern photography artifacts."
         }
@@ -2217,10 +2240,57 @@
     }
   },
   "amend": {
+    "opening_scenarios": {
+      "entities": [
+        {
+          "id": "ent:opening_scenarios:borrowed-night",
+          "starting_kit": {
+            "equipment": [
+              {
+                "slot": "Weapon",
+                "id": "kit:utility-knife",
+                "level": 3
+              },
+              {
+                "slot": "Cloak",
+                "id": "ent:equipment_vehicles:courier-slicker"
+              }
+            ]
+          }
+        },
+        {
+          "id": "ent:opening_scenarios:black-rain-rising",
+          "starting_kit": {
+            "equipment": [
+              {
+                "slot": "Weapon",
+                "id": "kit:utility-knife",
+                "level": 3
+              },
+              {
+                "slot": "Cloak",
+                "id": "ent:equipment_vehicles:courier-slicker"
+              }
+            ],
+            "inventory": [
+              {
+                "id": "ent:equipment_vehicles:union-meal-chit",
+                "quantity": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
     "actors": {
       "entities": [
         {
+          "id": "ent:actors:juno-rask",
+          "pronouns": "she/her"
+        },
+        {
           "id": "ent:actors:brother-static",
+          "pronouns": "he/him",
           "ties": [
             {
               "with": "ent:actors:oren-pike",
@@ -2301,6 +2371,7 @@
         },
         {
           "id": "ent:actors:ilya-sorn",
+          "pronouns": "he/him",
           "ties": [
             {
               "with": "ent:actors:tamsin-rho",
@@ -2338,6 +2409,7 @@
         },
         {
           "id": "ent:actors:mara-vey",
+          "pronouns": "she/her",
           "ties": [
             {
               "with": "ent:actors:tamsin-rho",
@@ -2371,6 +2443,7 @@
         },
         {
           "id": "ent:actors:nadi-vale",
+          "pronouns": "she/her",
           "ties": [
             {
               "with": "ent:actors:pell-sato",
@@ -2403,6 +2476,7 @@
         },
         {
           "id": "ent:actors:oren-pike",
+          "pronouns": "he/him",
           "ties": [
             {
               "with": "ent:actors:mara-vey",
@@ -2463,6 +2537,7 @@
         },
         {
           "id": "ent:actors:selene-kade",
+          "pronouns": "she/her",
           "trades": [
             {
               "trade": "healing",
@@ -2478,6 +2553,7 @@
         },
         {
           "id": "ent:actors:tamsin-rho",
+          "pronouns": "she/her",
           "ties": [
             {
               "with": "ent:actors:mara-vey",

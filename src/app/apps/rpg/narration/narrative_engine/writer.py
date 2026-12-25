@@ -287,6 +287,12 @@ def writer_payload(
         so_far = [str(text) for text in request.metadata.get("scene_so_far") or () if str(text).strip()]
         if so_far:
             payload["scene_so_far"] = so_far
+        before = [str(text) for text in request.metadata.get("told_before") or () if str(text).strip()]
+        if before:
+            payload["told_before"] = before
+        worn = [str(word) for word in request.metadata.get("worn_out") or () if str(word).strip()]
+        if worn:
+            payload["worn_out"] = worn
         if request.metadata.get("hero_knows_why") is True:  # delayed-consequences.md, 8
             payload["forbidden_rules"].append(
                 "Why something came about, where the outcome or scene_so_far says the hero knows why, is known to the "
@@ -307,8 +313,19 @@ def writer_payload(
         if people:
             payload["people_fought"] = people
             payload["forbidden_rules"].append(
-                "people_fought are human beings the hero is fighting: call each by name or \"they\", never \"it\", \"the "
-                "thing\" or a machine or creature. how_they_stand is how hurt they look now, never a claim.")
+                "people_fought are human beings the hero is fighting: call each by name, or as pronouns says, else "
+                "\"they\", never \"it\", \"the thing\" or a machine or creature. Two of one name are told apart (\"the "
+                "first\", \"the second\"): keep to which one the evidence means. how_they_stand is how hurt they look "
+                "now, never a claim.")
+        called = [dict(row) for row in request.metadata.get("people_here") or () if isinstance(row, Mapping)]
+        if called:
+            payload["people_here"] = called
+            payload["forbidden_rules"].append(
+                "people_here says what each person is called: she/her, he/him or they/them, and never otherwise. Someone "
+                "whose pronouns are not stated is called by name, or by what they are (\"the smith\"), never \"he\" or "
+                "\"she\": their name tells nothing of it. A person listed is not for that a part of what happens. now says "
+                "whether they are awake, and service_now and service_hours when their work can be had: an hour that is "
+                "\"not known\" or not given is never told.")
         fights_with = request.metadata.get("hero_fights_with")
         if isinstance(fights_with, Mapping) and fights_with:
             payload["hero_fights_with"] = dict(fights_with)
@@ -425,8 +442,8 @@ def _mapping(value: Any) -> Mapping[str, Any]:
 
 # Parts of the request that are no evidence: a claim that cites one of them by name cites nothing, and is held to its
 # beat's own evidence, as a claim with no citation is (the 2026-12-22 play: a second writing for each).
-_NO_EVIDENCE = frozenset({"player_input", "scene_so_far", "moment", "hero", "known_stories", "hero_reputation_here",
-                          "authoritative_outcome", "must_answer"})
+_NO_EVIDENCE = frozenset({"player_input", "scene_so_far", "told_before", "worn_out", "moment", "hero", "known_stories",
+                          "hero_reputation_here", "authoritative_outcome", "must_answer"})
 
 
 def _claims(

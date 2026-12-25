@@ -13,13 +13,14 @@ from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import PurseChanged, StateChange
-from app.apps.rpg.rules.combat import distance, hero_turn, summoning
+from app.apps.rpg.rules.combat import afflictions, distance, hero_turn, summoning
 from app.apps.rpg.rules.combat.exchange_lines import fighter_name
 from app.apps.rpg.rules.combat.hero_acts import PINNED, WHOLE_TURN, Scene, held_fast
 from app.apps.rpg.rules.combat.others import settle
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.runtime_core import combat_seed, living_enemy_ids, living_party_ids, participant
 from app.apps.rpg.rules.dice import die
+from app.apps.rpg.rules.wording import the
 
 PARLEY_DIFFICULTY = "hard"  # talking a foe down (persuading or intimidating it) is hard (encounters.md)
 
@@ -202,16 +203,26 @@ def pay(scene: Scene) -> str:
     return ""
 
 
-def go_quietly(scene: Scene, *, asked: bool = False) -> str:
-    """The cells (crime-and-law.md, 10), ``asked`` for a hearing before the court (stealth-and-intrigue.md, 13)."""
+def _to_the_cells(simulation: Mapping[str, Any], combat: Mapping[str, Any], *, asked: bool = False) -> tuple[Any, Any, Any]:
     from app.apps.rpg.rules.crime.cells import jail
 
     from app.apps.rpg.rules.intrigue.arrests import named
 
-    law = _s(scene.combat.get("law"))
-    name = named(scene.simulation, law)
-    went, said = jail(name.simulation if name else scene.simulation, law, went_quietly=True,
-                      hunters=bool(scene.combat.get("hunters")), asked=asked)
+    law = _s(combat.get("law"))
+    name = named(simulation, law)
+    went, said = jail(name.simulation if name else simulation, law, went_quietly=True, hunters=bool(combat.get("hunters")),
+                      asked=asked)
+    return name, went, said
+
+
+def may_go_quietly(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> bool:
+    """Whether it is an arrest, by a law with cells to go to, and the hero's turn is still whole."""
+    return bool(_s(combat.get("law")) and not hero_turn.acted(combat) and _to_the_cells(simulation, combat)[1])
+
+
+def go_quietly(scene: Scene, *, asked: bool = False) -> str:
+    """The cells (crime-and-law.md, 10), ``asked`` for a hearing before the court (stealth-and-intrigue.md, 13)."""
+    name, went, said = _to_the_cells(scene.simulation, scene.combat, asked=asked)
     if went and name:
         went = [*name.changes, *went]
         scene.combat.pop("guise", None)
@@ -219,7 +230,8 @@ def go_quietly(scene: Scene, *, asked: bool = False) -> str:
         return "There are no cells to take you to. Pay, talk, break away, or fight."
     scene.changes.extend(went)
     scene.said.extend(said)
-    _ends(scene, "combat_went_quietly", "went_quietly")
+    heard = asked and any(getattr(change, "awaiting", False) for change in went)
+    _ends(scene, "combat_went_quietly", "went_quietly", why="asked_hearing" if heard else "")
     return ""
 
 
@@ -304,6 +316,16 @@ def avoid(scene: Scene, kind: str) -> str:
     return ""
 
 
+def _barring(combat: Mapping[str, Any]) -> list[str]:
+    """The foes no one breaks away from, but one that has no way to the hero (EV-2, a finale)."""
+    return [foe for foe in living_enemy_ids(dict(combat))
+            if participant(dict(combat), foe).get("no_escape") and not distance.walled_off(combat, foe)]
+
+
+def may_break_away(combat: Mapping[str, Any]) -> bool:
+    """Whether the hero may try it now: ``break_away`` would refuse nothing."""
+    pinned = afflictions.has(participant(dict(combat), "player"), "pinned")
+    return not (_barring(combat) or pinned or hero_turn.acted(combat))
 def handle(scene: Scene) -> str:
     """Food held out to a beast that means no harm (living-nature.md, 5.2): the first try at winning it. Whatever comes of
     it the meeting is over, with no blow struck, unless the beast turns on the hero: then the fight goes on."""
@@ -340,9 +362,8 @@ def break_away(scene: Scene) -> str:
     foe that has no way to the hero."""
     combat = scene.combat
     foe_ids = living_enemy_ids(combat)
-    barring = [foe for foe in foe_ids if participant(combat, foe).get("no_escape") and not distance.walled_off(combat, foe)]
-    if barring:  # EV-2, a finale: breaking away is refused, and no time passes
-        return (f"There is no breaking away from the {_s(participant(combat, barring[0]).get('name')) or 'foe'}: this fight "
+    if barring := _barring(combat):  # EV-2, a finale: breaking away is refused, and no time passes
+        return (f"There is no breaking away from {the(_s(participant(combat, barring[0]).get('name')) or 'foe')}: this fight "
                 "ends with one of you. Strike, guard, or use something you carry.")
     scene.report["foe_ids"] = foe_ids
     if passing(combat):  # before any blow the hero goes on, with no roll (enemies.md, 3)
@@ -403,4 +424,5 @@ def left_behind(combat: dict[str, Any], foe_ids: list[str]) -> None:
         combat["left"] = left
 
 
-__all__ = ["avoid", "blooded", "break_away", "bribe", "can_pay", "carried", "go_quietly", "handle", "left_behind", "passing", "pay"]
+__all__ = ["avoid", "blooded", "break_away", "bribe", "can_pay", "carried", "go_quietly", "handle", "left_behind",
+           "may_break_away", "may_go_quietly", "passing", "pay"]

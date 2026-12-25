@@ -161,6 +161,7 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
     from app.apps.rpg.rules.economy.crime import law_turn
     from app.apps.rpg.rules.economy.property import property_turn
     from app.apps.rpg.rules.economy.story import shortage_offers
+    from app.apps.rpg.rules.politics.resistance import turn as resistance_turn
     from app.apps.rpg.rules.ambient_talk import conversations
     from app.apps.rpg.rules.brokers.outcomes import outcomes as broker_outcomes
     from app.apps.rpg.rules.brokers.visits import visits as broker_visits
@@ -228,6 +229,8 @@ def turn_consequences(document: dict[str, Any], applied: list[StateChange], *,
                                                 pull=lambda runtime, pulls, cause: pull_levers(runtime, pulls,
                                                                                                cause=cause)),
                  lambda simulation: pressure_offers(simulation) if met else ([], []),
+                 # work against an occupier: done, lost, over, or offered by someone loyal (politics.md, 14)
+                 lambda simulation: resistance_turn(simulation, [*applied, *changes], met=met),
                  # hauling contracts: offered, lapsed, or their surety forfeit (world-economy.md, 13)
                  lambda simulation: haul_offers(simulation) if met else ([], []),
                  # a piece ordered of the hero: settled wherever they are, offered where they are seen (professions.md, 9)

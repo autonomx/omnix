@@ -34,6 +34,7 @@ _TREATMENT = ((re.compile(r"(?i)\bdress my wounds?\b"), "dress"),
               (re.compile(r"(?i)\b(give me a|take my) remedy\b"), "dose"),
               (re.compile(r"(?i)\blook (me|myself) over\b"), "examine"))
 # A hunt for one more of a kind just beaten (enemies.md, 15): an explore reading, as the intent prompt has it.
+_DOES = re.compile(r"(?i)^\s*(?:i|we)\s+\w")
 _ANOTHER = re.compile(r"(?i)\bhunt for another\b")
 CLARIFICATIONS = {
     "give_without_item": "What do you want to give, and to whom?",
@@ -145,6 +146,9 @@ def read_line(document: Mapping[str, Any], text: str) -> dict[str, Any]:
                  "move_without_place": "move"}.get(reading.reason, "talk")
         return {"readings": [], "question": question, "question_about": about}
     if planned is None or planned.mechanic in {"clarify", "act"}:
+        # What the hero plainly does and the grammar has no word for is an attempt, as the intent prompt has it.
+        if _DOES.match(text) and not text.rstrip().endswith("?"):
+            return {"readings": [{"family": "attempt", "target_id": "", "second_target_id": "", "confidence": 0.95, "slots": {}}]}
         return {"readings": []}
     family = _family(reading, planned)
     if not family:

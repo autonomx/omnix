@@ -11,6 +11,7 @@ from app.apps.rpg.rules.ranks import AFFIXES, rank_of
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition, instantiate_campaign_creature
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.blows import weapon_material
+from app.apps.rpg.rules.wording import sentence, the
 
 
 def defeats(step: Any) -> list[str]:
@@ -90,7 +91,7 @@ def not_met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> str
     from app.apps.rpg.rules.nature.ranges import lives_today
 
     if ecology.master_beaten(simulation, kind):  # a region's master, once beaten, is gone for the campaign
-        return f"The {name} is gone: it fell, and its land is quieter for it."
+        return f"{sentence(the(name))} is gone: it fell, and its land is quieter for it."
     if _sent_here(simulation, kind, here) or room_foe(simulation) == kind:  # a quest's, or the room's own encounter
         return ""
     if not routines.is_wild(simulation):
@@ -101,7 +102,7 @@ def not_met_here(simulation: Mapping[str, Any], enemy: Mapping[str, Any]) -> str
         if here in lairs and not _has_rooms(simulation, here):  # a lair that is a place: met there (section 10)
             return ""
         if ecology.site_of(simulation, here) in lairs or here in lairs:  # a lair of rooms: its last room's (above)
-            return f"The {name} is not here. It waits deeper in its lair."
+            return f"{sentence(the(name))} is not here. It waits deeper in its lair."
         return f"No {name} is here. It is met in its own lair, or where a quest sends you after it."
     if ecology.lives_at(simulation, definition, here):
         return ""

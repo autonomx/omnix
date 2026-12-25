@@ -56,6 +56,7 @@ class ItemOutcome:
     minutes: int = 0
     rolls: tuple[dict[str, Any], ...] = ()  # a treatment's roll as its die shows it, and as the outcome's card has it
     record: dict[str, Any] = field(default_factory=dict)
+    bulk: int = 0  # the room that what was picked up takes, for the next thing of the same line
 
 
 NO_TIME = "There is no time for that in a fight: you can take a weapon or a shield in hand, and the rest waits."
@@ -153,7 +154,8 @@ def use_item(simulation: Mapping[str, Any], item_id: str, *, turn_key: str = "",
         if fed:  # by its size and quality (needs.md, Q-79): a good meal leaves the hero well fed; spoiled food may sicken
             verb = "eat" if fed["need"] == "hunger" else "drink"
             eased, said = survival.eaten(simulation, fed, now=routines.clock(simulation), roll_key=turn_key or _id(item),
-                                         by="act")  # the hero's own eating (belief-and-culture.md, 6)
+                                         by="act",  # the hero's own eating (belief-and-culture.md, 6)
+                                         what=(_id(item), name))
             return ItemOutcome([*used, *eased], [" ".join(part for part in (
                 f"You {verb} the {name}. It eases your {fed['need']}.", said) if part)], minutes=minutes)
     if effect == "heal":
@@ -336,7 +338,7 @@ def kept_where_laid(simulation: Mapping[str, Any], location: str) -> bool:
 
 
 def drop_item(simulation: Mapping[str, Any], item_id: str, *, quantity: int | None = None,
-              everything: bool = False) -> ItemOutcome:
+              everything: bool = False, taken: int = 0) -> ItemOutcome:
     item = _find(_pack(simulation), item_id)
     if not item:
         return ItemOutcome(lines=["You carry nothing like that."], refused=True)
@@ -404,7 +406,8 @@ def give_item(simulation: Mapping[str, Any], item_id: str, recipient_id: str, *,
 
 
 def pick_up(simulation: Mapping[str, Any], item_id: str, *, quantity: int | None = None,
-            everything: bool = False) -> ItemOutcome:
+            everything: bool = False, taken: int = 0) -> ItemOutcome:
+    """Something lying here put in the pack, as far as there is room beside the bulk ``taken`` by the same line."""
     location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     from app.apps.rpg.rules.quest import spots
 
@@ -426,21 +429,23 @@ def pick_up(simulation: Mapping[str, Any], item_id: str, *, quantity: int | None
     from app.apps.rpg.rules.economy import carrying
 
     wanted = _quantity(quantity, everything, _count(item))
-    quantity = carrying.fits(simulation, item, wanted)  # trade goods take room (professions.md, 8.4)
+    quantity = carrying.fits(simulation, item, wanted, taken=taken)  # trade goods take room (professions.md, 8.4)
     if not quantity:
-        return ItemOutcome(lines=[carrying.no_room(simulation, item)], refused=True)
+        return ItemOutcome(lines=[carrying.no_room(simulation, item, taken=taken)], refused=True)
     name = _s(item.get("name")) or _id(item)
     return ItemOutcome([ItemPickedUp(item_id=_id(item), quantity=quantity, location_id=location,
                                      owner=_s(item.get("owner")))],
                        [f"You pick up the {name} and stow it in your pack." if quantity == wanted else
-                        f"You pick up {quantity} × {name}; you have no room for the other {wanted - quantity}."])
+                        f"You pick up {quantity} × {name}; you have no room for the other {wanted - quantity}."],
+                       bulk=quantity * carrying.item_bulk(simulation, item))
 
 
 def each_of(act: Callable[..., ItemOutcome], simulation: Mapping[str, Any], item_id: str,
             also: Iterable[tuple[str, int]], *, quantity: int | None = None, everything: bool = False) -> ItemOutcome:
     """Several things picked up or put down by one line: what can be is, and what cannot is said beside it."""
-    rows = [act(simulation, item_id, quantity=quantity, everything=everything),
-            *(act(simulation, other, quantity=many or None, everything=everything) for other, many in also)]
+    rows: list[ItemOutcome] = []
+    for other, many in ((item_id, quantity), *((other, many or None) for other, many in also)):
+        rows.append(act(simulation, other, quantity=many, everything=everything, taken=sum(row.bulk for row in rows)))
     done = [row for row in rows if not row.refused]
     return ItemOutcome([change for row in done for change in row.changes],
                        list(dict.fromkeys(line for row in [*done, *(row for row in rows if row.refused)] for line in row.lines)),

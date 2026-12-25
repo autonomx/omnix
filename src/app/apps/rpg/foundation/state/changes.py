@@ -30,7 +30,7 @@ from .changes_brokers import (
 from .changes_family import (
     Apprenticed, CareChanged, CarerPaid, CarerRemoved, CarerSet, ChildBorn, ChildExpected, ChildNamed, ClosenessChanged,
     ConflictResolved, ConflictTold, ConversationClosed, ConversationHeard, ConversationJoined, EstateSettled,
-    ExpectingHomeChosen, FamilyScene, FeudEnded, FeudMet, FeudSworn, HeroKinMade, HomeLost, HomeSet, HouseholdOwed,
+    ExpectingHomeChosen, FamilyScene, FeudEnded, FeudMet, FeudSworn, HelpGiven, HeroKinMade, HomeLost, HomeSet, HouseholdOwed,
     KinLearned, KinNewsNamed, KinNewsSent, KinTied, KinUntied, LivesExpected, LivesNamed, LivesSeason, MarriageAsked, MarriageEnded,
     MatchDeclined, MatchMade, MilestoneReached, NewsHeard, PersonBorn, PersonDied, RebandedTold, RelationCaused,
     StallKept, StrainCounted, Wed, WordPassed,
@@ -45,7 +45,7 @@ from .changes_hero import (
     EndedBy as EndedBy, ExperienceGained, Foraged, HeroNameHeard, HotbarChanged, HpChanged, ItemAdded, ItemDropped,
     ItemEquipped, ItemPickedUp, ItemRemoved, ItemUnequipped, LevelReached, MaximumsChanged, NeedsChanged, NeedsSet,
     PerkUsed, PointsRefunded, PointsSpent, PowerFound, PowerLawTold, PurseChanged, ResourcesChanged, RestTaken,
-    ServiceUsed, SkillProgressed, TrailChanged, WardOpened, WaterskinChanged, WorkingDone,
+    ServiceUsed, SkillProgressed, SuppliesNoted, TrailChanged, WardOpened, WaterskinChanged, WorkingDone,
 )
 from .changes_intrigue import (
     CaptiveFreed, CaptiveLed, CaptiveTaken, CaptiveTold, CaptorsGone, GuiseDropped, GuiseLooked, GuiseMade, GuiseTied,
@@ -137,7 +137,7 @@ StateChange = Annotated[
     PurseChanged | ItemAdded | ItemRemoved | ItemDropped | ItemPickedUp | ItemEquipped | ItemUnequipped
     | HpChanged | ExperienceGained | SkillProgressed | LocationChanged | PresenceChanged | TimeAdvanced
     | TurnCounted | TurnPlayed | NeedsChanged | NeedsSet | BodyClocked | AttributesWorn | MaximumsChanged | EffectGained
-    | EffectEnded | Foraged | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft | CompanionDied
+    | EffectEnded | Foraged | SuppliesNoted | WaterskinChanged | QuestStatusChanged | QuestPlaceReached | CompanionJoined | CompanionLeft | CompanionDied
     | CompanionPaid | CompanionWageMissed | CompanionFlagged | CompanionKindChanged | PartyReacted
     | PairRegardChanged | UltimatumOpened | UltimatumAnswered
     | PersonFinished | YieldedSettled | CompanionReturned | MemberNeedsChanged | EncounterSpotted
@@ -184,7 +184,7 @@ StateChange = Annotated[
     | KinTied | KinUntied | ConflictTold | ConflictResolved | RebandedTold | WordPassed | KinNewsSent | KinLearned
     | KinNewsNamed
     | NewsHeard | FeudSworn | FeudMet | FeudEnded | EstateSettled | Wed | MarriageEnded | MarriageAsked | HomeSet
-    | HomeLost | HouseholdOwed | ChildExpected | ChildBorn | HeroKinMade | FamilyScene | ChildNamed | CarerSet | CarerRemoved | CarerPaid | Apprenticed
+    | HomeLost | HelpGiven | HouseholdOwed | ChildExpected | ChildBorn | HeroKinMade | FamilyScene | ChildNamed | CarerSet | CarerRemoved | CarerPaid | Apprenticed
     | ExpectingHomeChosen | StrainCounted | StallKept | MatchMade | MatchDeclined | RelationCaused | CareChanged | ClosenessChanged
     | MilestoneReached | ConversationHeard | ConversationJoined | ConversationClosed
     | WorkChanged

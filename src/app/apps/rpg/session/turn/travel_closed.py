@@ -113,7 +113,7 @@ def crossed(simulation: Mapping[str, Any], event_id: str, *, turn_key: str, acro
     something to eat that the water spoils. It turns nobody back. ``across`` False: they stopped before the far end."""
     from app.apps.rpg.foundation.core.d20 import deterministic_roll
     from app.apps.rpg.rules.checks import DIFFICULTIES, check
-    from app.apps.rpg.rules.survival import _edible
+    from app.apps.rpg.rules.survival import edible
     from app.apps.rpg.rules.wayside import HAZARD_DAMAGE
 
     kind = next(event["kind"] for event in events_of(simulation) if event["id"] == event_id)
@@ -129,7 +129,7 @@ def crossed(simulation: Mapping[str, Any], event_id: str, *, turn_key: str, acro
         if damage:
             changes.append(HpChanged(delta=-damage))
             lines.append(f"It costs you {damage} health.")
-        food = _edible(simulation, "hunger") if kind == FLOOD else []
+        food = edible(simulation, "hunger") if kind == FLOOD else []
         if food:
             changes.append(ItemRemoved(item_id=str(food[0][0].get("item_id") or ""), quantity=1))
             lines.append(f"The water spoils some of what you carry: {food[0][0].get('name') or 'food'} x1.")

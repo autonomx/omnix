@@ -25,6 +25,7 @@ from typing import Any, Callable, Iterator, Mapping, Sequence
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import FactLearned, StateChange
+from app.apps.rpg.foundation.state.places_book import BUILT_PREFIX
 from app.apps.rpg.rules.consequences import moved_people
 from app.apps.rpg.rules.wording import seen_doing
 
@@ -239,8 +240,11 @@ def hero_location(simulation: Mapping[str, Any]) -> str:
 
 def is_wild(simulation: Mapping[str, Any], location_id: str = "") -> bool:
     """Whether no one lives at the place (the hero's, by default): where the world's creatures are met (encounters.md).
-    A stranger met on the road, or one kept who roams there (Q-86), lives nowhere."""
+    A stranger met on the road, or one kept who roams there (Q-86), lives nowhere. A building put up in play stands
+    in its settlement, whoever lives in it."""
     here = location_id or hero_location(simulation)
+    if here.startswith(BUILT_PREFIX):
+        return False
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
     return bool(here) and not any(_s(_d(person).get("location_id")) == here and not _d(person).get("stranger")
                                   and _d(person).get("roams") is not True for person in people.values())

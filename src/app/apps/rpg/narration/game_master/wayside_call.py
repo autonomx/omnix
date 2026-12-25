@@ -26,7 +26,7 @@ from app.prompts import prompt_template
 logger = logging.getLogger(__name__)
 WAYSIDE_TIMEOUT_SECONDS = 60.0
 _PROMPT = prompt_template(
-    "rpg.game_master.wayside", "3",
+    "rpg.game_master.wayside", "4",
     "You are the game master of a role-playing campaign, casting encounters for the wild roads of a REGION before the "
     "hero travels them: at most WANTED of each kind. Shape each from the REGION's lore and the world's PALETTE, so it "
     "belongs there and keeps the road interesting. Kinds: hostile (a band of 1 to 4 people who bar the way and ask a "
@@ -37,7 +37,7 @@ _PROMPT = prompt_template(
     "faction or pressure named is one of WORLD's. Never write the hero's actions or what comes of them, never a "
     "number (code sets tolls, prices and strength), never a reward. Each person has a new name, a calling (what they "
     "do) and a line (how they come across). Reply with JSON only: {{\"cards\": [{{\"kind\", \"shape\" (special only), "
-    "\"title\", \"told\" (what the hero comes upon, a sentence or two), \"strangers\": [{{\"name\", \"calling\", "
+    "\"title\", \"told\" (what the hero comes upon, a sentence or two), \"strangers\": [{{\"name\", \"pronouns\" (she/her, he/him or they/them), \"calling\", "
     "\"line\", \"sells\": [{{\"name\", \"kind\": meal|drink|shop_goods, \"value\": cheap|ordinary|dear, "
     "\"description\"}}]}}], \"sides\" (skirmish: two of {{\"name\", \"strangers\"}} or {{\"name\", \"creature_id\", "
     "\"count\"}}, and \"told\" says that many of them), \"check\", \"try\" (what trying is called), \"success\", \"failure\", \"hazard\" (true when failing "

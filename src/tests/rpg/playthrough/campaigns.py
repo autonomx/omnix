@@ -108,10 +108,11 @@ def _launch_scenario(world_id: str, scenario_match: str, player: dict[str, Any],
 
 
 def launch_aurelia(tmp_path, monkeypatch, *, opening: str = "gateborn",
-                   gameplay: dict[str, Any] | None = None) -> tuple[str, str]:
+                   gameplay: dict[str, Any] | None = None,
+                   new_game: dict[str, Any] | None = None) -> tuple[str, str]:
     """Aurelia from its bundle, launched from an opening ("Gateborn: First Light" by default): (session, world)."""
     world_id = _import_and_adopt(AURELIA, tmp_path, monkeypatch, name="aurelia-play")
-    return _launch_scenario(world_id, opening, {"name": "Wren", "pronouns": "they/them"}, gameplay), world_id
+    return _launch_scenario(world_id, opening, {"name": "Wren", "pronouns": "they/them"}, gameplay, new_game), world_id
 
 
 def launch_vesper(tmp_path, monkeypatch, *, opening: str = "", new_game: dict[str, Any] | None = None) -> tuple[str, str]:

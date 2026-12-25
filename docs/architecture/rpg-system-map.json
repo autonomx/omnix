@@ -1614,7 +1614,7 @@
       "id": "politics",
       "label": "Politics",
       "layer": "rules",
-      "summary": "Who holds power over a place (sovereign, law, market, customs, occupier) through the region > settlement > location chain, each policy's authority and revenue recipient, the watch rows the crime rules read, and policies laid over the economy's derived laws; the political kits as data, polities authored from a world's polity blocks (built at launch, their treasuries minted once) or founded in play, their checks, the polity card, and the political day at each midnight's close: legitimacy, the agenda and code-made proposals, sittings and votes, decisions in effect the next day; succession to vacant offices, challenges below 25 legitimacy, settlements' allegiance and secession, and the hero's petitions, favours, bribes and backing (the politics mechanic); relations, offers, vassalage and grants between polities, and corporations' boards, control and dividends; war without the hero's scenes: levies, marches, battles, sieges whose blockade closes the economy's routes, occupation, risings, captives and peace. Anathema (rules/politics/anathema.py, belief-and-culture.md 10.2): the faith issue brings excommunicate or pardon to a sitting (a devout bloc leans to act), the anathemas rows only politics writes, removal at a subject's death or fall, and the ruler's daily anathema cause; a polity block's creed and honours_sanctuary and a bloc's devout mark are kept. Schism (rules/politics/schism.py, 10.3): a theocratic or sect polity's challenge whose success founds a runtime creed built by code, a break-away polity keeping it and the record belief's resolver reads, all politics' state, in one batch. A question of who governs, an office, a sitting, shares or a war is answered from the state (rules/politics/told.py).",
+      "summary": "Who holds power over a place (sovereign, law, market, customs, occupier) through the region > settlement > location chain, each policy's authority and revenue recipient, the watch rows the crime rules read, and policies laid over the economy's derived laws; the political kits as data, polities authored from a world's polity blocks (built at launch, their treasuries minted once) or founded in play, their checks, the polity card, and the political day at each midnight's close: legitimacy, the agenda and code-made proposals, sittings and votes, decisions in effect the next day; succession to vacant offices, challenges below 25 legitimacy, settlements' allegiance and secession, and the hero's petitions, favours, bribes and backing (the politics mechanic); relations, offers, vassalage and grants between polities, and corporations' boards, control and dividends; war without the hero's scenes: levies, marches, battles, sieges whose blockade closes the economy's routes, occupation, risings, captives and peace. Anathema (rules/politics/anathema.py, belief-and-culture.md 10.2): the faith issue brings excommunicate or pardon to a sitting (a devout bloc leans to act), the anathemas rows only politics writes, removal at a subject's death or fall, and the ruler's daily anathema cause; a polity block's creed and honours_sanctuary and a bloc's devout mark are kept. Schism (rules/politics/schism.py, 10.3): a theocratic or sect polity's challenge whose success founds a runtime creed built by code, a break-away polity keeping it and the record belief's resolver reads, all politics' state, in one batch. A question of who governs, an office, a sitting, shares or a war is answered from the state (rules/politics/told.py). Loyal people of an occupied place give the hero work against it: word, food and ambushes on the garrison, then a promise to fight in the rising, whose chance also grows with the weeks its sovereign pays (rules/politics/resistance.py).",
       "paths": [
         "src/app/apps/rpg/rules/politics/"
       ],
@@ -1636,6 +1636,7 @@
         "src/app/apps/rpg/rules/politics/relations.py",
         "src/app/apps/rpg/rules/politics/corporate.py",
         "src/app/apps/rpg/rules/politics/war.py",
+        "src/app/apps/rpg/rules/politics/resistance.py",
         "src/app/apps/rpg/rules/politics/government.py",
         "src/app/apps/rpg/rules/politics/tellings.py",
         "src/app/apps/rpg/rules/politics/anathema.py",
@@ -1658,6 +1659,8 @@
         "src/tests/unit/rpg/test_politics_influence.py",
         "src/tests/unit/rpg/test_politics_diplomacy.py",
         "src/tests/unit/rpg/test_politics_war.py",
+        "src/tests/unit/rpg/test_politics_resistance.py",
+        "src/tests/rpg/playthrough/test_resistance.py",
         "src/tests/unit/rpg/test_politics_government.py",
         "src/tests/unit/rpg/test_politics_forge.py",
         "src/tests/unit/rpg/test_politics_cards.py",

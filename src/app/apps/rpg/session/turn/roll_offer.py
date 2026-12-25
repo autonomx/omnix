@@ -54,17 +54,18 @@ def offer_card(planned: Any, reading: Any, played: Mapping[str, Any] | None = No
     chose, when it was one; what they confirmed with it stays confirmed, and is not asked again (fight-tactics.md, 15)."""
     from app.apps.rpg.session.turn.planning import means_fields
     from app.apps.rpg.session.turn.run import card_action
+    from app.apps.rpg.session.turn.second_act import with_then
 
     said = card_action(reading)
     if planned.mechanic == "check":
-        return {"family": "check", "check": planned.reason,
-                **({"target_id": planned.target_id} if planned.target_id else {}),
-                **({"slots": said["slots"]} if "slots" in said else {})}
+        return with_then({"family": "check", "check": planned.reason,
+                          **({"target_id": planned.target_id} if planned.target_id else {}),
+                          **({"slots": said["slots"]} if "slots" in said else {})}, planned)
     played = dict(played or {})
     # What an act of a trade was asked about and agreed to goes along, or the roll would ask again (professions.md, 6.1).
-    return {**said, **means_fields(played), **{key: played[key] for key in CONFIRMED if key in played},
-            **({"agreed": list(planned.agreed)} if planned.agreed else {}),
-            **({"enter": planned.entering} if planned.entering else {})}
+    return with_then({**said, **means_fields(played), **{key: played[key] for key in CONFIRMED if key in played},
+                      **({"agreed": list(planned.agreed)} if planned.agreed else {}),
+                      **({"enter": planned.entering} if planned.entering else {})}, planned)
 
 
 def roll_offer(session: Mapping[str, Any], resolution: Any, card: Mapping[str, Any]) -> dict[str, Any] | None:

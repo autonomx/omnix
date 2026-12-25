@@ -14,6 +14,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.politics import authority as A
+from app.apps.rpg.rules.politics import posts
 from app.apps.rpg.rules.politics import state as S
 from app.apps.rpg.rules.politics.sitting import SEAT_KINDS
 from app.apps.rpg.rules.wording import sentence
@@ -21,6 +22,9 @@ from app.apps.rpg.rules.wording import sentence
 HERO = S.HERO
 
 _GROUND = r"(?:city|town|village|district|ward|levels|quarter|settlement|region|realm|kingdom|land|streets|laws?|here)"
+# An occupied place's own words: "the occupation", never "your occupation" or "the resistance to poison".
+_OCCUPIED = (r"(?:\b(?:the|this|an?|any)\s+(?:occupation|occupiers?|uprising|rising|resistance)\b(?!\s+(?:to|of|price|sun|moon|tide|water)s?\b)"
+             r"|\b(?:weaken|beat|against|drive out|throw out|rid of|fight)\s+the\s+garrison\b)")
 _ASKS = re.compile(
     r"\bwho\s+(?:\w+\s+){0,2}?(?:governs?|rules?)\b"
     r"|\bwho(?:'s| is)?\s+(?:\w+\s+){0,2}?(?:runs?|controls?|in charge of)\s+(?:the |this |these )?" + _GROUND + r"\b"
@@ -32,7 +36,8 @@ _ASKS = re.compile(
     r"|\bwho(?:'s| is)\s+(?:winning|losing)\b"
     r"|\b(?:what|how|who|when|can|is|are)\b.{0,60}\b(?:siege|besieg\w+)\b"
     r"|\b(?:what|how)\b.{0,20}\bcan i\b.{0,40}\b(?:war|army|armies|siege|battle)\b"
-    r"|\b(?:how|where|what|which|are|is)\b.{0,60}\b(?:an?|any|public|political|vacant|open)\s+"
+    r"|\b(?:what|how|who|when|can|could|will|is|are)\b.{0,60}" + _OCCUPIED
+    + r"|\b(?:how|where|what|which|are|is)\b.{0,60}\b(?:an?|any|public|political|vacant|open)\s+"
     r"(?:\w+\s+)?(?:office|offices|council seats?|seats? on)\b"
     r"|\b(?:what|which|any)\b.{0,30}\b(?:offices?|seats?|posts?)\b.{0,20}\b(?:do i|have i|am i|i)\b"
     r"|\bdo i (?:hold|have)\b.{0,30}\b(?:offices?|seats?)\b"
@@ -53,7 +58,7 @@ def asked_of_shares(text: str) -> bool:
     return bool(text.rstrip(" \"\u201d").endswith("?") and _SHARES.search(text))
 
 
-_WAR = re.compile(r"\bwar\b|\b(?:siege|besieg\w+)\b|\b(?:winning|losing)\b", re.IGNORECASE)
+_WAR = re.compile(_OCCUPIED + r"|\bwar\b|\b(?:siege|besieg\w+)\b|\b(?:winning|losing)\b", re.IGNORECASE)
 _SITTING = re.compile(r"\b(?:decided?|votes?|voted|settled?|ruled?|passe?d?|come to)\b", re.IGNORECASE)
 _SAT = re.compile(r"\b(?:councils?|boards?|sittings?|sessions?)\b", re.IGNORECASE)
 
@@ -92,15 +97,12 @@ def _and(parts: list[str]) -> str:
 
 
 def _allows(simulation: Mapping[str, Any], polity_id: str, office: Mapping[str, Any]) -> str:
-    """What an office lets the hero do, as the end of its line: "What does my office as councillor let me do?" was
-    answered with every faction's regard."""
+    """How a seat's vote stands now, as the end of its line: "What does my office as councillor let me do?" was
+    answered with every faction's regard. ``posts.said`` follows with what the office is."""
     from app.apps.rpg.rules.politics import government
 
-    kind = _s(office.get("kind"))
-    if kind in ("ruler", "chair"):
-        return ": its sittings are yours to decide"
-    if kind != "seat" or not government.council_seat(simulation, polity_id):
-        return ": an office of trust, with no vote at its sittings"
+    if _s(office.get("kind")) != "seat" or not government.council_seat(simulation, polity_id):
+        return ""
     return _before(simulation, polity_id, ": a vote")
 
 
@@ -160,7 +162,8 @@ def own_offices(simulation: Mapping[str, Any]) -> list[str]:
         for office_id, office in sorted(offices.items()):
             title = _s(_d(office).get("title")) or office_id
             if _s(_d(office).get("holder")) == HERO:
-                lines.append(f"You hold the office of {title} in {name}{_allows(simulation, pid, _d(office))}.")
+                lines.append(f"You hold the office of {title} in {name}{_allows(simulation, pid, _d(office))}. "
+                             + posts.said(row, office_id))
             elif _s(_d(_d(row.get("backed")).get(office_id)).get("candidate")) == HERO:
                 lines.append(f"You stand for the office of {title} in {name}, which its next sitting may fill.")
         if shares := int(_d(row.get("shares")).get(HERO) or 0):
@@ -281,7 +284,9 @@ def war_told(simulation: Mapping[str, Any]) -> list[str]:
             named.add(polity_id)
             lines += [f"{sentence(_s(S.polity(simulation, polity_id).get('name')))} is at war with {_and(foes)}.",
                       *wars_told(simulation, polity_id, here)]
-    return [*dict.fromkeys(lines), *_acts_open(simulation)] or ["No one who governs here is at war."]
+    from app.apps.rpg.rules.politics import resistance
+
+    return [*dict.fromkeys(lines), *resistance.told(simulation, here), *_acts_open(simulation)] or ["No one who governs here is at war."]
 
 
 def wars_told(simulation: Mapping[str, Any], polity_id: str, here: str) -> list[str]:
@@ -305,7 +310,8 @@ def wars_told(simulation: Mapping[str, Any], polity_id: str, here: str) -> list[
                 f"{name(sides[0])} means to take {called(aim)}" if aim else f"{name(sides[0])} began it")
         won = [(side, int(_d(row.get("won")).get(side) or 0)) for side in sides]
         fought = "; ".join(f"{name(side)} has won {count} {'battle' if count == 1 else 'battles'}" for side, count in won if count)
-        lines.append(f"{over}; {fought or ('no battle was fought for it' if taken else 'no battle has been fought yet')}.")
+        line = f"{over}; {fought or ('no battle was fought for it' if taken else 'no battle has been fought yet')}."
+        lines.append(line[:1].upper() + line[1:])
         lines += [f"{called(_s(_d(siege).get('place')))} is under siege{_falls(simulation, _d(siege), armies)}."
                   for _, siege in sorted(S.part(simulation, S.SIEGES).items())
                   if _s(_d(armies.get(_s(_d(siege).get("by")))).get("polity")) in sides]
@@ -360,7 +366,7 @@ def _acts_open(simulation: Mapping[str, Any]) -> list[str]:
 
     present = {_s(npc) for npc in _d(_sections.present_npc_state_of(simulation)).get("present_npc_ids") or ()}
     words = [label[0].lower() + label[1:] for _, label, need in government.offers(simulation, present)
-             if _s(need.get("kind")) in ("side", "siege", "tactic")]
+             if _s(need.get("kind")) in ("side", "siege", "tactic", "ambush", "promise")]
     return [f"You could {', '.join(words[:-1]) + ' or ' + words[-1] if len(words) > 1 else words[0]}."] if words else []
 
 

@@ -102,7 +102,8 @@ export function buildRpgFight(session: unknown, heroName: string): RpgFightPrevi
     return {
       id,
       ...(figure ? { figure } : {}),
-      name: id === 'player' ? heroName || 'You' : String(row.name ?? id),
+      // of two foes of one name, which one the telling means
+      name: id === 'player' ? heroName || 'You' : `${String(row.name ?? id)}${typeof row.which === 'string' && row.which ? ` (${row.which})` : ''}`,
       side: row.side === 'enemy' ? 'enemy' : 'party',
       hp,
       maxHp,

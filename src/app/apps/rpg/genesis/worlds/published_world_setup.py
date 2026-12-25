@@ -20,6 +20,7 @@ from typing import Any, Iterable, Mapping
 from .lore_sections import lore_rows
 from .world_play_sections import authorship, parse_play_sections
 from app.apps.rpg.foundation.safe_values import clean_text
+from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.rules.combat.habits import HABITS
 from app.apps.rpg.rules.ecology import SITE_KINDS, TERRAINS
 from app.apps.rpg.rules.powers.contract import SOURCES
@@ -62,6 +63,7 @@ def session_world_model(revision: Any, scenario: Any, *, present_at_start: Itera
             # themselves, which stays on the server (edge/api/payloads/player_view.py).
             **{key: value for key, value in {
                 "species": clean_text(character.get("species")),
+                "pronouns": pronouns.of(character),  # as the author states them; none, and none is guessed
                 "personality": [clean_text(trait) for trait in _rows_or_texts(character.get("personality"))],
                 "speech_style": clean_text(character.get("speech_style")),
                 "goals": [clean_text(goal) for goal in _rows_or_texts(character.get("goals"))],
@@ -410,7 +412,8 @@ def opening_kit(
     inventory: Iterable[Mapping[str, Any]],
 ) -> dict[str, Any]:
     """The opening's starting items and purse, keeping the build's equipped gear so the hero can still fight; an
-    opening that equips the hero itself (``equipment``: slot and item) carries that gear instead."""
+    opening that equips the hero itself (``equipment``: slot and item, and the ``level`` it was made at) carries that
+    gear instead."""
 
     canon = _mapping(getattr(revision, "canon", None))
     resources = _mapping(getattr(scenario, "starting_resources", None))
@@ -422,7 +425,7 @@ def opening_kit(
     for row in authored:
         item = _pack_row(canon, clean_text(row.get("id")))
         worn.append({"slot": clean_text(row.get("slot")) or "Gear", "name": item["name"]})
-        items.append(item)
+        items.append({**item, "level": int(row["level"])} if row.get("level") else item)
     for raw in resources.get("inventory") or ():
         item_id = clean_text(raw if isinstance(raw, str) else _mapping(raw).get("id"))
         if not item_id:

@@ -59,6 +59,8 @@
         "sells": [
           {"offer_key": "night", "service": "lodging", "name": "A capsule bunk for the night",
            "description": "A capsule bunk off every current map.", "price": {"silver": 2}, "stock": 8, "restock_per_day": 8},
+          {"offer_key": "shared-bunk", "service": "lodging", "name": "A shared bunk for the night",
+           "description": "A bunk by the pump room that two people sleep in turns, and the mattress never gets cold.", "price": {"copper": 3}, "stock": 8, "restock_per_day": 8},
           {"offer_key": "noodles", "service": "meal", "name": "Hot noodles", "description": "A bowl of hot noodles.",
            "price": {"copper": 6}}
         ]
@@ -68,7 +70,17 @@
         "location_id": "ent:places:undertone",
         "sells": [
           {"offer_key": "repair", "service": "repair", "name": "Ride repair", "description": "A bike or a cab that broke down on the road, brought in and set running again.",
-           "price": {"silver": 4}}
+           "price": {"silver": 4}},
+          {"offer_key": "shared-cot", "service": "lodging", "name": "A shared cot for the night",
+           "description": "A cot among the donated machines, next to whoever else had nowhere to go.", "price": {"copper": 3}, "stock": 8, "restock_per_day": 8}
+        ]
+      },
+      {
+        "provider_id": "ent:actors:oda-brandt",
+        "location_id": "ent:places:tidebreak-docks",
+        "sells": [
+          {"offer_key": "shared-bunk", "service": "lodging", "name": "A shared bunk for the night",
+           "description": "A bunk in the crew loft that the night picket leaves warm.", "price": {"copper": 3}, "stock": 8, "restock_per_day": 8}
         ]
       },
       {
@@ -496,13 +508,13 @@
     {"id": "ent:threats:echo-sick", "kind": "humanoid", "archetype": "skirmisher", "group": "solitary", "behaviour": "flees_when_hurt", "terrains": ["ruin", "underground"], "regions": ["ent:regions:sump-levels", "ent:regions:glassline-corridor"], "encounter_weight": 1, "levels": {"low": 1, "high": 2}, "family": "echo-sick", "champion_names": ["the One Who Knows Your Name"], "weakness_effect": "morale", "moves": "press", "tactics": "nearest"},
     {"id": "ent:threats:glass-wasps", "kind": "construct", "archetype": "swarm", "group": "swarm", "behaviour": "ambushes", "terrains": ["ruin", "water"], "site_kinds": ["ruin"], "regions": ["ent:regions:glassline-corridor", "ent:regions:drowned-ward", "ent:regions:forge-quarter"], "encounter_weight": 6, "levels": {"low": 2, "high": 4}, "family": "glass wasp", "champion_names": ["the Resin Queen"], "weakness_effect": "stun", "moves": "surround", "pace": "quick"},
     {"id": "ent:threats:pale-choir-drones", "kind": "construct", "archetype": "ranged", "group": "solitary", "behaviour": "guards", "terrains": ["ruin", "underground"], "site_kinds": ["ruin"], "regions": ["ent:regions:glassline-corridor"], "encounter_weight": 1, "levels": {"low": 3, "high": 4}, "family": "pale choir", "champion_names": ["the Matron"], "weakness_effect": "stun", "loot": [{"item_id": "ent:equipment_vehicles:stim-patch", "chance": 0.6}], "moves": "hold", "size": 2, "pace": "slow"},
-    {"id": "ent:threats:nullborn", "kind": "humanoid", "archetype": "skirmisher", "group": "pair", "behaviour": "guards", "terrains": ["water", "ruin"], "regions": ["ent:regions:drowned-ward"], "encounter_weight": 1, "levels": {"low": 3, "high": 3}, "family": "nullborn", "champion_names": ["the Uncounted"], "weakness_effect": "morale", "moves": "hold"},
+    {"id": "ent:threats:nullborn", "kind": "humanoid", "archetype": "skirmisher", "group": "pair", "behaviour": "guards", "terrains": ["water", "ruin"], "regions": ["ent:regions:drowned-ward"], "encounter_weight": 1, "levels": {"low": 1, "high": 3}, "family": "nullborn", "champion_names": ["the Uncounted"], "weakness_effect": "morale", "moves": "hold"},
     {"id": "ent:threats:scrubber-drone", "kind": "construct", "archetype": "swarm", "group": "swarm", "behaviour": "calls_allies", "terrains": ["underground"], "site_kinds": ["sewer"], "regions": ["ent:regions:sump-levels"], "encounter_weight": 10, "levels": {"low": 1, "high": 2}, "family": "scrubber", "champion_names": ["Unit Nine"]},
     {"id": "ent:threats:sludge-mender", "kind": "aberration", "archetype": "guardian", "group": "solitary", "behaviour": "guards", "terrains": ["underground", "water"], "site_kinds": ["sewer"], "regions": ["ent:regions:sump-levels"], "encounter_weight": 3, "levels": {"low": 2, "high": 3}, "family": "mender", "champion_names": ["the Great Seal"]},
     {"id": "ent:threats:hollowed-courier", "kind": "humanoid", "archetype": "brute", "group": "pair", "behaviour": "fights", "terrains": ["ruin", "underground"], "site_kinds": ["ruin"], "regions": ["ent:regions:glassline-corridor", "ent:regions:sump-levels"], "encounter_weight": 3, "levels": {"low": 2, "high": 3}, "family": "hollowed", "champion_names": ["the Woman Who Was Asked"], "weakness_effect": "morale", "loot": [{"item_id": "ent:equipment_vehicles:stim-patch", "chance": 0.25}, {"item_id": "ent:equipment_vehicles:ration-bar", "chance": 0.3}]},
     {"id": "ent:threats:lockdown-warden", "kind": "construct", "archetype": "guardian", "group": "solitary", "behaviour": "guards", "terrains": ["ruin"], "site_kinds": ["tower", "ruin"], "regions": ["ent:regions:forge-quarter", "ent:regions:glassline-corridor"], "encounter_weight": 3, "levels": {"low": 3, "high": 5}, "family": "warden", "champion_names": ["Warden of Nothing"], "resists": ["plain steel"], "loot": [{"item_id": "ent:equipment_vehicles:stim-patch", "chance": 0.4}]},
     {"id": "ent:threats:grey-bloom", "kind": "construct", "archetype": "swarm", "group": "swarm", "behaviour": "fights", "terrains": ["ruin", "coast"], "site_kinds": ["ruin"], "regions": ["ent:regions:forge-quarter"], "encounter_weight": 6, "levels": {"low": 3, "high": 4}, "family": "bloom", "champion_names": ["the Frost That Eats"]},
-    {"id": "ent:threats:vat-hound", "kind": "beast", "archetype": "striker", "group": "pack", "behaviour": "calls_allies", "terrains": ["water", "ruin"], "site_kinds": ["ruin"], "regions": ["ent:regions:drowned-ward"], "grounds": [{"seasons": ["summer"], "terrains": ["ruin"], "regions": ["ent:regions:forge-quarter"]}], "encounter_weight": 6, "levels": {"low": 3, "high": 5}, "family": "vat hound", "diet": "meat", "large": true, "champion_names": ["Specimen One"]},
+    {"id": "ent:threats:vat-hound", "kind": "beast", "archetype": "striker", "group": "pack", "behaviour": "calls_allies", "terrains": ["water", "ruin"], "site_kinds": ["ruin"], "regions": ["ent:regions:drowned-ward"], "grounds": [{"seasons": ["summer"], "terrains": ["ruin"], "regions": ["ent:regions:forge-quarter"]}], "encounter_weight": 6, "levels": {"low": 1, "high": 5}, "family": "vat hound", "diet": "meat", "large": true, "champion_names": ["Specimen One"]},
     {"id": "ent:threats:the-quorum", "kind": "aberration", "archetype": "guardian", "group": "solitary", "behaviour": "calls_allies", "terrains": ["ruin"], "site_kinds": ["tower"], "unique": true, "regions": ["ent:regions:crown-spires"], "encounter_weight": 1, "levels": {"low": 9, "high": 9}, "family": "quorum", "signature": "the Quorum's Last Voice", "weakness_effect": "morale", "entrance": "Every screen on the floor lights with a different face, and all of them say your name at once."}
   ],
   "deed_facts": [

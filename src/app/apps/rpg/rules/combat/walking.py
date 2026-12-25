@@ -11,6 +11,7 @@ from app.apps.rpg.rules.combat import afflictions, distance, ground_harm, leftov
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.combat.fighters import member_shoots
 from app.apps.rpg.rules.combat.runtime_core import participant
+from app.apps.rpg.rules.combat.tactics import last_striker, ordered_back
 
 Cell = tuple[int, int]
 Conditions = dict[str, list[dict[str, Any]]]
@@ -56,6 +57,8 @@ def reacts(simulation: Mapping[str, Any], combat: dict[str, Any], conditions: Co
         return None
     if not _by_hand(simulation, combat, striker):
         return None
+    if ordered_back(combat, striker) and foe_id != last_striker(combat, at={striker}, side="enemy"):
+        return None  # told to hang back, they strike only one who attacks them
     participant(combat, striker)["reacted"] = True
     return strike(simulation, combat, conditions, striker, foe_id, kind="reaction")
 

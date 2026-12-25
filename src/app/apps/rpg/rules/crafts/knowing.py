@@ -125,15 +125,16 @@ def _sources(simulation: Mapping[str, Any], places: set[str], everything: bool,
 def _from_offers(simulation: Mapping[str, Any], places: set[str], everything: bool, add: Any, again: set[str]) -> None:
     from app.apps.rpg.rules.crime.law import settlement_of
     from app.apps.rpg.rules.economy import offers
+    from app.apps.rpg.rules.places.condition import ruined_providers
 
     world, towns = _world(simulation), _towns(simulation, places)
-    providers, reached = _d(world.get("providers")), {}
+    providers, reached, gone = _d(world.get("providers")), {}, ruined_providers(simulation)
     for who, offer, added in offers.offered(world):
         if who not in reached:
             place = _s(_d(providers.get(who)).get("location_id"))
             reached[who] = everything or place in places or bool(place) and (settlement_of(world, place) or place) in towns
         definition_id = _s(added.get("item_id") or added.get("definition_id"))
-        if reached[who] and definition_id and not offers.lost(simulation, who, offer):
+        if reached[who] and definition_id and who not in gone and not offers.lost(simulation, who, offer):
             add(definition_id, f"offer:{who}")
             if offers.refills(offer):
                 again.add(definition_id)
@@ -210,6 +211,7 @@ def _grounds(simulation: Mapping[str, Any], places: set[str], everything: bool, 
     """The groups of goods that a market the hero has seen trades, or that a ground they have seen bears."""
     from app.apps.rpg.rules.crafts import stands
     from app.apps.rpg.rules.economy import market_trade
+    from app.apps.rpg.rules.places.condition import ruined_providers
 
     found = {M.group_of(simulation, one) for one in sold}
     model, towns = market_trade.model_of(simulation), _towns(simulation, places)
@@ -217,8 +219,9 @@ def _grounds(simulation: Mapping[str, Any], places: set[str], everything: bool, 
     if everything:
         found |= {_s(_d(row).get("group")) for row in goods.values()}
     else:
-        for holder in map(_d, _d(model.get("holders")).values()):
-            if _s(holder.get("settlement")) in towns:
+        gone = ruined_providers(simulation)
+        for holder_id, holder in ((key, _d(row)) for key, row in _d(model.get("holders")).items()):
+            if holder_id not in gone and _s(holder.get("settlement")) in towns:
                 found |= {_s(_d(goods.get(_s(key))).get("group")) for key in _l(holder.get("deals"))}
     for place in places:
         found |= stands.bears(simulation, place)

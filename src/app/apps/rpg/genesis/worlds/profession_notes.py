@@ -14,7 +14,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.rules.aspirations import trades as craft
 from app.apps.rpg.rules.crafts import acts, knowing, patterns as P, recipes as R, teachers, trades as T
 
-from .beginning import Hero, begun_economy, begun_world
+from .beginning import Hero, begun_economy, begun_ruins, begun_world
 from .lore_sections import lore_rows
 from .profession_checks import measured, ranges
 from .published_places import published_locations
@@ -67,6 +67,7 @@ def begun(revision: Any, world: Mapping[str, Any], openings: Sequence[Any], tree
         "quest_state": {"quests": [{**world_quest_row(quest, start), "status": "available"}
                                    for quest in lore_rows(canon, "quests") if _s(quest.get("id"))]},
     }
+    begun_ruins(simulation, world_model, environment)
     begun_economy(revision, world, simulation, environment)
     return simulation
 

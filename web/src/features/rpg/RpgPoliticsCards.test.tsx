@@ -18,6 +18,8 @@ const session = {
       vassalages: [{ liege: 'the Town Council', vassal: 'the Ford' }],
       wars: ['Frost Haven'], sitting: { day: 9, matter: 'crime on its streets', proposals: ['a larger watch'] },
     },
+    posts: [{ office: 'reeve', polity: 'the Town Council', duties: 'To decide what comes before its sittings.',
+      lets: 'Leave your steward standing orders.', pay: 'It pays no wage.' }],
     courts: [{
       polity: 'the Town Council', office: 'reeve', treasury: 1200, due: 2, due_total: 300,
       forces: [{ strength: 4, at: 'Frostpine Hollow', orders: 'hold', commanded: true }],
@@ -51,6 +53,10 @@ describe('RpgPoliticsCards', () => {
     expect(court).toHaveTextContent('the traders: firmly for');
     expect(court).toHaveTextContent('On the shortage: relief for the households');
     expect(court).toHaveTextContent('(yours to command)');
+    const post = screen.getByRole('region', { name: 'Your post: reeve' });
+    expect(post).toHaveTextContent('DutiesTo decide what comes before its sittings.');
+    expect(post).toHaveTextContent('What it lets you doLeave your steward standing orders.');
+    expect(post).toHaveTextContent('PayIt pays no wage.');
     const war = screen.getByRole('region', { name: 'War: Frost Haven against the Town Council' });
     expect(war).toHaveTextContent('Under siege: Frostpine Hollow.');
     expect(screen.getByRole('region', { name: 'Heard in the street' })).toHaveTextContent('a larger watch');

@@ -119,6 +119,13 @@ def normalize_survival_state(value: Any, *, enabled_default: bool = True) -> dic
     skin = _safe_dict(raw.get("waterskin"))
     normalized["waterskin"] = {"draughts": _whole(skin.get("draughts")),
                                "quality": "foul" if skin.get("quality") == "foul" else "clean"}
+    if (meal := _safe_dict(raw.get("last_eaten"))).get("name"):  # what a line may ask for again (economy/eaten_again.py)
+        normalized["last_eaten"] = {"id": str(meal.get("id") or ""), "name": str(meal["name"]),
+                                    "minute": _whole(meal.get("minute"))}
+    told = {need: str(level) for need, level in _safe_dict(raw.get("supplies")).items()
+            if need in ("hunger", "thirst") and level in ("low", "gone")}
+    if told:  # what the party was last told of its food and drink (rules/party/supplies.py)
+        normalized["supplies"] = told
     return normalized
 
 
@@ -486,7 +493,6 @@ class Elapsed:
     minutes: int = 0
     stopped: str = ""
     died: str = ""
-    said: list[str] = field(default_factory=list)  # what the members ate and drank before it
 
 
 def _stage(need: str, bar: int, minutes: int, span_minutes: int, never: bool) -> int:

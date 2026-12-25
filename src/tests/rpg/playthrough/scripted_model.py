@@ -184,6 +184,7 @@ class ScriptedRoleModel:
         self._queued: dict[Role, list[Answer]] = {}
         self.calls: list[ModelCall] = []
         self.writer_payloads: list[dict[str, Any]] = []
+        self.readings: dict[str, Any] = {}  # a line, and the raw answer the intent model gives it
         self.session_id = ""  # the campaign the scenario plays: its lines are read against it (EV-9)
 
     # -- scripting ---------------------------------------------------------------------------------
@@ -194,6 +195,11 @@ class ScriptedRoleModel:
     def queue(self, role: Role, *values: Answer) -> None:
         """Answer the next calls of this role with ``values``, in order, then fall back to ``answer``."""
         self._queued.setdefault(role, []).extend(values)
+
+    def reads(self, line: str, answer: Any) -> None:
+        """Read this very line so, before any grammar: the intent call's whole answer, or a string sent as it is (a broken
+        one)."""
+        self.readings[line] = answer
 
     def roles(self, since: int = 0) -> list[str]:
         return [call.role.value for call in self.calls[since:]]
@@ -223,6 +229,9 @@ class ScriptedRoleModel:
         return read_line(document, call.player_text) if document else {}
 
     def _render(self, call: ModelCall) -> str:
+        if call.role is Role.INTENT and call.player_text in self.readings:
+            given = self.readings[call.player_text]
+            return given if isinstance(given, str) else json.dumps(given)
         if call.role is Role.INTENT:
             # What the grammar reads and the game acted on is read so; anything else is the scenario's to script, as
             # the model's fallback was before every line went to it.

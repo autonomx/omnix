@@ -1,7 +1,8 @@
 """How fast a hero grows, for four ways of spending points (docs/rpg/design/perks-and-styles.md, 3.1;
 docs/rpg/improvements-after-vesper-9.md, section 4).
 
-``rpg_balance_sim``'s reasonable player plays whole campaigns, each until level 9 or ``--turns`` turns. Its points go
+A simulated player plays whole campaigns, each until level 9 or ``--turns`` turns: ``rpg_balance_sim``'s ordinary one,
+or (``--player fights``) one that goes looking for fights with its path's own weapon (``rpg_pacing_fighter``). Points go
 
 - ``today``: where that player puts them (a waiting skill, then strength or dexterity, then an ability);
 - ``skills``: a skill whose bar is full, then an ability, then an attribute;
@@ -28,6 +29,7 @@ import argparse
 import json
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -37,11 +39,13 @@ for path in (ROOT / "scripts", ROOT / "src"):
         sys.path.insert(0, str(path))
 
 import rpg_balance_sim as sim  # noqa: E402
+import rpg_pacing_fighter as fighter  # noqa: E402
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s  # noqa: E402
 
 WORLDS = ("aurelia", "vesper-9", "starter")
 WAYS = ("today", "skills", "evenly", "abilities")
+PLAYERS = ("ordinary", "fights")
 WANTED_LEVEL, LAST_LEVEL, WANTED_RANK = 8, 9, 4
 LANDED, MEASURED, MEETS = 0.20, 10, 0.80  # turns that land a blow; campaigns for a way to count; how many must meet it
 OLD_TURNS = 500  # figures kept only to compare with older ones
@@ -251,14 +255,16 @@ def _earned(row: Mapping[str, Any]) -> int:
     return sum(growth_tree.practice_needed(rank) for rank in range(filled)) + int(row.get("xp") or 0)
 
 
-def play(asked: tuple[dict[str, Any], str, int, int]) -> dict[str, Any]:
-    """One campaign, spent in one way, watched to its end."""
-    session, way, number, turns = asked
+def play(asked: tuple[dict[str, Any], str, int, int, str]) -> dict[str, Any]:
+    """One campaign, spent in one way by one player, watched to its end."""
+    session, way, number, turns, player = asked
     from app.apps.rpg.rules.combat import fight
     from app.apps.rpg.rules.player import progression
 
     state = _d(session.get("state"))
     session = {**session, "state": {**state, "turn_count": int(state.get("turn_count") or 0) + 1_000 * number}}
+    if player == "fights":
+        session = fighter.armed(session, main_skill(session))
     watch, spender = Watch(session), Spender(way)
     kept = (sim._point_to_spend, sim._whole_turn, progression.practice, fight._practice)
 
@@ -273,8 +279,8 @@ def play(asked: tuple[dict[str, Any], str, int, int]) -> dict[str, Any]:
         watch.landed |= {_s(skill) for skill in _l(turn.get("landed"))}
         return kept[3](simulation, turn)
 
-    def whole_turn(document: dict[str, Any], text: str, turn: int) -> tuple[dict[str, Any], bool]:
-        after, played = kept[1](document, text, turn)
+    def whole_turn(document: dict[str, Any], text: str, turn: int, book: Any = None) -> tuple[dict[str, Any], bool]:
+        after, played = kept[1](document, text, turn, book)
         watch.seen(after)
         if int(sim._player(after).get("level") or 1) >= LAST_LEVEL:
             raise _Reached
@@ -283,8 +289,10 @@ def play(asked: tuple[dict[str, Any], str, int, int]) -> dict[str, Any]:
     sim._whole_turn, progression.practice, fight._practice = whole_turn, practice, blows
     if way != "today":
         sim._point_to_spend = spender.line
+    ways = fighter.looking_for_fights(session, watch.main) if player == "fights" else nullcontext()
     try:
-        sim.simulate(session, turns=turns, checkpoints=())
+        with ways:
+            sim.simulate(session, turns=turns, checkpoints=())
     except _Reached:
         pass
     finally:
@@ -298,7 +306,8 @@ def judged(rows: list[dict[str, Any]]) -> dict[str, Any]:
         return sim._median([row[key] for row in rows if row.get(key) is not None])
 
     struck = [row for row in rows if row["landed"] >= LANDED]
-    reached = [row for row in struck if WANTED_LEVEL in row["levels"] or row["fourth_level"]]
+    # One that stopped short of the level is not measured either way, or only those that had the rank would be counted.
+    reached = [row for row in struck if any(level >= WANTED_LEVEL for level in row["levels"])]
     meets = [row for row in reached if row["fourth_level"] and row["fourth_level"] <= WANTED_LEVEL]
     ended = [row for row in rows if row["last_open"] is not None]
     offered = sum(sum(row["offered"].values()) for row in rows)
@@ -325,10 +334,10 @@ def judged(rows: list[dict[str, Any]]) -> dict[str, Any]:
                    for key in ("level", "main_rank", "lost_share")}}
 
 
-def measure(session: Mapping[str, Any], *, ways: tuple[str, ...] = WAYS, campaigns: int = 20, turns: int = 1_500,
-            jobs: int = 8) -> dict[str, dict[str, Any]]:
+def measure(session: Mapping[str, Any], *, ways: tuple[str, ...] = WAYS, campaigns: int = 20, turns: int = 2_500,
+            jobs: int = 8, player: str = "ordinary") -> dict[str, dict[str, Any]]:
     """Every way's campaigns from one start."""
-    asked = [(dict(session), way, number, turns) for way in ways for number in range(campaigns)]
+    asked = [(dict(session), way, number, turns, player) for way in ways for number in range(campaigns)]
     if jobs <= 1:
         rows = [play(one) for one in asked]
     else:
@@ -342,19 +351,29 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--world", action="append", choices=WORLDS)
+    parser.add_argument("--start", action="append", metavar="WORLD=FILE",
+                        help="a launched campaign saved as JSON, in place of launching the world")
+    parser.add_argument("--player", choices=PLAYERS, default="ordinary")
     parser.add_argument("--way", action="append", choices=WAYS)
     parser.add_argument("--campaigns", type=int, default=20)
-    parser.add_argument("--turns", type=int, default=1_500)
+    parser.add_argument("--turns", type=int, default=2_500)
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--out", type=Path)
     asked = parser.parse_args()
-    worlds.require_disposable_database()
-    worlds.bootstrap()
-    worlds.install_scripted_model()  # for the launches alone
+    starts = {}
+    for start in asked.start or ():
+        world, _, path = start.partition("=")
+        document = json.loads(Path(path).read_text(encoding="utf-8"))
+        starts[world] = document.get("session", document)
+    if not starts:
+        worlds.require_disposable_database()
+        worlds.bootstrap()
+        worlds.install_scripted_model()  # for the launches alone
+        starts = {world: worlds.load(worlds.launch(world)) for world in asked.world or WORLDS}
     found = {}
-    for world in asked.world or WORLDS:
-        found[world] = measure(worlds.load(worlds.launch(world)), ways=tuple(asked.way or WAYS),
-                               campaigns=asked.campaigns, turns=asked.turns, jobs=asked.jobs)
+    for world, document in starts.items():
+        found[world] = measure(document, ways=tuple(asked.way or WAYS), campaigns=asked.campaigns, turns=asked.turns,
+                               jobs=asked.jobs, player=asked.player)
         for way, row in found[world].items():
             print(world, way, json.dumps(row), flush=True)
     if asked.out:

@@ -28,7 +28,7 @@ ASKS = {  # asks ``captives.unknown_place`` itself, or is handed it
     "rules/routines.py", "rules/dialogue/plan.py", "rules/powers/workings.py", "session/turn/resolution.py",
     "session/turn/suggestions.py", "rules/intrigue/captives.py", "rules/quest/record.py", "rules/player/requests.py",
     "rules/dialogue/quests_told.py", "rules/places/clearing.py",
-    "rules/quest/held.py"}
+    "rules/dialogue/reach.py", "rules/quest/held.py"}
 HERE = {  # only who is at the hero's own place, or at a place somebody already stands in
     "rules/ambient_talk_topics.py", "rules/arc/acts.py", "rules/crime/court_moves.py", "rules/crime/discover.py",
     "rules/crime/notice.py", "rules/crime/places.py", "rules/crime/reach.py", "rules/crime/scene.py",
@@ -37,6 +37,7 @@ HERE = {  # only who is at the hero's own place, or at a place somebody already 
     "edge/api/feature_routes/rpg_npc_spatial_routes.py", "rules/word/brought.py",
     "session/turn/world_tick.py", "rules/health/asked.py",
     "rules/life_stories/learning.py",  # the keeper of the counter the hero stands at, living by their own day: nobody held is
+    "rules/family/help.py",  # and whoever gives the hero a bed in the home they both stand in
     "rules/health/healers.py"}  # and healers: nobody held is one who could be asked
 OWN = {  # the world's own days: who meets, learns, works and tells whom, nothing of it said with a place
     "rules/aspirations/day.py", "rules/aspirations/lessons.py", "rules/social/together.py",

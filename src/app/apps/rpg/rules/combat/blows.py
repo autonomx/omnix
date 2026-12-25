@@ -7,7 +7,7 @@ from typing import Any, Mapping, Sequence
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import held_abilities, rolls
-from app.apps.rpg.rules.combat.campaign_mechanics import instantiate_campaign_creature
+from app.apps.rpg.rules.combat.campaign_mechanics import one_like
 from app.apps.rpg.rules.combat.runtime_core import (
     combat_seed,
     deterministic_roll,
@@ -284,7 +284,7 @@ def phase_entered(simulation: Mapping[str, Any], combat: dict[str, Any], actor_i
         if phase.get("calls_ally"):
             kin = sum(1 for row in _d(combat.get("participants")).values()
                       if _s(_d(row).get("definition_id")) == _s(actor.get("definition_id")))
-            ally = instantiate_campaign_creature(simulation, _s(actor.get("definition_id")), instance_index=kin + 1)
+            ally = one_like(simulation, actor, kin + 1)
             if ally is not None:
                 ally = habits.recalled(simulation, habits.fitted(foe_powers.joined(simulation, in_fight_size(ally)), later=True))
                 ally_id = _s(ally["actor_id"])

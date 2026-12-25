@@ -40,7 +40,7 @@ _SHAPE = (
     "it asking\", \"answer\": \"the whole answer, in one to three sentences\", \"parts\": {{\"A\": \"one thing that is "
     "true\", \"B\": \"another\"}}, \"scope\": \"local\", \"keeper\": \"id or key of whoever holds the answer\", "
     "\"rests_on\": [\"fact id\", \"fact id\"], "
-    "\"people\": [{{\"key\": \"weigher\", \"name\": \"...\", \"description\": \"...\", \"role\": \"weigher\", "
+    "\"people\": [{{\"key\": \"weigher\", \"name\": \"...\", \"pronouns\": \"she/her\", \"description\": \"...\", \"role\": \"weigher\", "
     "\"location_id\": \"place id or key\", \"schedule\": [{{\"from_hour\": 6, \"to_hour\": 18, \"location_id\": \"place "
     "id or key\", \"activity\": \"...\"}}], \"profile\": {{\"bio\": \"two to four sentences\", \"temperament\": "
     "{{\"warmth\": 2, \"caution\": 4, \"greed\": 3, \"candour\": 2, \"temper\": 3}}, \"interests\": [\"...\"], "
@@ -115,7 +115,7 @@ _RULES = (
     "fact by its id. Anybody else of the world's doesn't exist for you: don't name them. Where a record says "
     "keeps_something, there is something about them you aren't told: leave them (LEAVE_OUT has their names) out of the answer, its parts "
     "and the loose end; they may still bring word, or mind. New "
-    "people and places are yours to bring in, as many as ROOM says, each with a name and a key, and a new person's five traits are whole numbers from 1 to 5; the simplest answer is "
+    "people and places are yours to bring in, as many as ROOM says, each with a name and a key, and a new person's five traits are whole numbers from 1 to 5, and their pronouns (she/her, he/him or they/them) are those your own text calls them by; the simplest answer is "
     "often about those already there. Anything you say about somebody there already that isn't on their record (a tie, "
     "where they were, what they did) goes in new_lines, one row for each person and no more: kind is tie (with other and tie), "
     "was_at (with place and days_ago), did (with days_ago) or is. Nowhere else do you say more about them "
@@ -132,7 +132,7 @@ _RULES = (
 )
 _AGAIN = "PREVIOUS, when given, is your last draft and why it was refused: mend that, and keep what was right. "
 _LAYER = prompt_template(
-    "rpg.game_master.layer", "4",
+    "rpg.game_master.layer", "6",
     "You are the game master of a role-playing campaign. The hero is getting to the bottom of QUEST's last question, "
     "and when it is answered something still won't add up: LOOSE_END. Write what lies under it: the next question of "
     "the same quest, with its answer, the clues to it and what can be done about it. It must hold with everything the "
@@ -144,7 +144,7 @@ _LAYER = prompt_template(
     + "\nCONTEXT: ",
 )
 _FIRST = prompt_template(
-    "rpg.game_master.first_layer", "4",
+    "rpg.game_master.first_layer", "6",
     "You are the game master of a role-playing campaign. The hero's conversation gave a LEAD: write the quest it "
     "becomes, told as a question worth asking, with something under it. Not an errand: nobody asks for a thing to be "
     "fetched or a message to be carried. The one the lead is about asks it, or is why it is asked. " + _HERO_RULE

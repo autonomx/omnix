@@ -73,8 +73,9 @@ arc of their own.
 - **Fights** (`rules/combat/fight.py`): companions take part in the initiative order and fight with their calling's
   numbers (a scout or a guard as a fighter, a guide as the hardy). The damage setting applies to blows on them. If
   the hero is defeated, companions who are there end up `battered`. A win together gives each companion still
-  standing `RegardChanged(+2, "fought_beside")`. `guard` and `flank` are the only orders the fight reads.
-- **Orders** (`ORDERS`): watch, guard, stay, follow, scout and flank. No rule reads watch, stay or scout. "Wait here"
+  standing `RegardChanged(+2, "fought_beside")`. The fight reads `guard`, `flank` and `back` ("hang back", added
+  after the Vesper-9 playthrough); see fight-tactics.md, section 8.
+- **Orders** (`ORDERS`): watch, guard, stay, follow, scout, flank and back. No rule reads watch, stay or scout. "Wait here"
   is stored, but `rules/routines` keeps every companion with the hero.
 - **Talk** (real-people.md, Q-138): a companion is always `friendly`. They ask nothing, share facts others would sell,
   know all of the hero's quests and never react to a threat. Routines and the main story treat them as protected.
@@ -1145,6 +1146,14 @@ D. **Combat depth**, after step 4, once fights with a levelled party have been p
 
 Each step ships with its scenarios and the focused tests. Steps 1, 2 and 6 run the full RPG gate, and so do step C's
 part 2 and step D.
+
+## Since the improvements after Vesper-9 (2026-12-24)
+
+- **Food and water come round to everybody** (`rules/survival.py`): over each stretch of time the hero and the members
+  with them eat and drink from one pack, each when they need to, and a member is not left thirsty beside a full skin.
+- **Running short is said in time** (`rules/party/supplies.py`): once when food or water is low for the party, and once
+  when it is gone. It is said again only after the party has filled up past the mark. A hero alone is told nothing: the
+  needs on their own sheet say it.
 
 ## Out of scope
 

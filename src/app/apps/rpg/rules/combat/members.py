@@ -14,7 +14,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.rules.combat import afflictions, companion_powers, distance, ground_turns, points, shooting, walking
 from app.apps.rpg.rules.combat.fighters import blow_price
 from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids, participant
-from app.apps.rpg.rules.combat.tactics import front_targets, last_striker, member_target
+from app.apps.rpg.rules.combat.tactics import front_targets, guard_of, last_striker, member_target
 
 # Strikes with the points left: whom, the points, whether from afar; the points left then, and how the fight ended.
 Strikes = Callable[[str, int, bool], tuple[int, str]]
@@ -160,7 +160,7 @@ def _played(play: _Turn) -> None:
             _lapses(play)
     if play.over:
         return
-    if row.pop("stays_by", None) and not (sent or row.get("post") or row.get("ordered_guard") or row.get("goes_round")
+    if row.pop("stays_by", None) and not (row.get("holds_back") and not _beside(play, "player")) and not (sent or row.get("post") or row.get("ordered_guard") or row.get("goes_round")
                                           or row.get("power_order") or play.pinned):
         _stays_by(play)
         return
@@ -173,7 +173,7 @@ def _played(play: _Turn) -> None:
     if row.get("ordered_guard") and not sent:
         _guards(play, leaving=True)
         return
-    if not mends and not sent and not play.used and _mends_afar(play):
+    if not mends and not sent and not play.used and not row.get("holds_back") and _mends_afar(play):
         return
     if not play.over:
         _by_role(play, sent)
@@ -197,11 +197,11 @@ def _lapses(play: _Turn) -> None:
 
 def _stays_by(play: _Turn) -> None:
     """The hero stood guard over them: this turn they stay beside the hero, and strike whom they reach from there
-    (section 7)."""
+    (section 7). One told to hang back goes at nobody for it."""
     way = None
     if not _beside(play, "player"):
         way = play.ground.to_side(play.combat, play.actor_id, "player")
-    elif not play.shoots and not play.reached:
+    elif not play.shoots and not play.reached and not play.row.get("holds_back"):
         way = play.ground.to_strike_beside(play.combat, play.actor_id, "player", living_enemy_ids(play.combat),
                                            play.left - play.price)
     play.goes(way, toward="player", how="beside")
@@ -235,8 +235,9 @@ def _keeps_post(play: _Turn) -> None:
 def _guards(play: _Turn, *, leaving: bool) -> None:
     """Beside the one they guard: with nobody in reach, where they get to a foe from, if there is such a square; else on
     the side of the nearest foe where they can choose. By an order they walk away from whoever stands before them; by
-    their role past one foe, whose blow they take, and with two or more they stay."""
-    ward = _s(play.row.get("guards"))
+    their role past one foe, whose blow they take, and with two or more they stay. One ordered to it who can't get there
+    says so, once, for the hero counts on a guard (improvements-after-vesper-9.md, 6)."""
+    ward, no_way = _s(play.row.get("guards")), False
     if ward and not play.pinned:
         way = None
         if not play.reached and not play.shoots and play.role != "keeps_back":
@@ -244,10 +245,17 @@ def _guards(play: _Turn, *, leaving: bool) -> None:
                                                play.left - play.price)
         if way is None and not _beside(play, ward) and (leaving or len(play.reached) < 2):
             way = play.ground.to_side(play.combat, play.actor_id, ward, before=True)
+            no_way = way is None
             way = way if way is not None else _toward(play, ward)
         play.goes(way, toward=ward, how="beside")
     if play.over:
         return
+    if not ward or _beside(play, ward):
+        play.row.pop("no_guard", None)
+    elif leaving and (no_way or play.pinned) and distance.in_the_fight(participant(play.combat, ward)) and (
+            _s(play.row.get("no_guard")) != ward):
+        play.row["no_guard"] = ward
+        play.says("no_guard", target_id=ward, guarded=bool(guard_of(play.combat, ward)))
     going = last_striker(play.combat, at={ward}, side="enemy") if ward else ""
     _strikes_who_is_there(play, first=going)
 

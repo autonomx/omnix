@@ -60,14 +60,14 @@ def stays_hidden(session: Mapping[str, Any], planned: PlannedAction) -> bool:
 
 
 def out_first(planned: PlannedAction, session: Mapping[str, Any],
-              resolve: Callable[[Mapping[str, Any]], Resolution | None]) -> Resolution | None:
+              resolve: Callable[[Mapping[str, Any]], Resolution]) -> Resolution:
     """The action, after coming out of hiding where it needs that. One refused leaves the hero hidden."""
     simulation = _simulation(session)
     if hiding.concealed(simulation) is None or stays_hidden(session, planned):
         return resolve(session)
     out, said = hiding.come_out(simulation, turn=next_turn(session).turn_count)
     resolved = resolve(reduce(dict(session), out)[0])
-    if resolved is None or resolved.refused:
+    if resolved.refused:
         return resolved
     return replace(resolved, changes=[*out, *resolved.changes], lines=[*said, *resolved.lines])
 

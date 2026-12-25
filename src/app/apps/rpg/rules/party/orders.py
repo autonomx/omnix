@@ -19,7 +19,7 @@ from app.apps.rpg.rules.powers.contract import only_leaves
 
 # A companion's standing orders (EV-9: the reading names one), and how the hero's line says it.
 ORDERS = {"watch": "keep watch", "guard": "stand guard", "stay": "wait here", "follow": "follow", "scout": "scout ahead",
-          "flank": "flank the foe", "strike": "strike at"}  # strike: one turn, at a foe named (party.md, 3)
+          "flank": "flank the foe", "back": "hang back", "strike": "strike at"}  # strike: one turn, at a foe named (party.md, 3)
 POWER = POWER_PICK  # an order that names one of their powers is this and the power's id (powers.md, 8)
 
 
@@ -34,14 +34,44 @@ def order(simulation: Mapping[str, Any], npc_id: str, stance: str = "", *, targe
 
     On the map (``ground``; fight-tactics.md, 8) ``stay`` is to hold a square, the one named (``cell``) or the one they
     stand on, also when the words named a place there is none of (``unplaced``); ``follow`` calls them back to the
-    hero's side; and ``flank`` may name the foe to go round, whom they keep to while that one stands. A new order takes the place of an earlier turn's to mend somebody."""
+    hero's side; ``back`` keeps them out of the fight, on the map or not; and ``flank`` may name the foe to go round, whom they keep to while that one stands. A new order takes the place of an earlier turn's to mend somebody, and says which standing order it ends."""
     given = _ordered(simulation, npc_id, stance, target=target, ground=ground, cell=cell, unplaced=unplaced)
     fight = _d(_sections.combat_state_of(simulation))
     before = _d(_d(member(simulation, npc_id)).get("power_order"))
+    if given is not None and not given.refused:
+        given = _in_place_of(simulation, fight, npc_id, given)
     if given is None or given.refused or not before or fight.get("active") is not True or int(
             before.get("round") or 0) in {0, int(fight.get("round") or 1)}:
         return given
     return replace(given, changes=[CompanionOrdered(npc_id=npc_id, order="use a power", stance="power"), *given.changes])
+
+
+def _in_place_of(simulation: Mapping[str, Any], fight: Mapping[str, Any], npc_id: str, given: RequestOutcome) -> RequestOutcome:
+    """The order's line with the standing order it ends in front: "Ines leaves Juno's side and will hang back". Nothing
+    for a blow or a power of one turn, after which they go on as they were told, or for the same order again."""
+    companion = _d(member(simulation, npc_id))
+    name = _s(companion.get("name")) or npc_id
+    new = next((change for change in given.changes if isinstance(change, CompanionOrdered)), None)
+    if new is None or not given.lines or new.stance in {"strike", "power"}:
+        return given
+    held, stance, ward = _d(companion.get("hold_at")), _s(companion.get("stance")), _s(companion.get("guards")) or "player"
+    square = held.get("cell") if held and fight.get("active") is True and _s(held.get("encounter")) == _s(fight.get("encounter_id")) else None
+    ward_name = _s(_d(member(simulation, ward)).get("name")) or "them"
+    left = ""
+    if square is not None:
+        left = "" if new.stance == "hold" and list(new.cell or ()) == list(square) else "leaves the place they held"
+    elif stance == "guard" and new.stance == "hold":  # the guard is theirs again once the place is given up
+        stands = _d(_d(fight.get("participants")).get(npc_id)).get("cell")
+        left = "" if list(new.cell or ()) == list(stands or ()) else (
+            "leaves your side" if ward == "player" else f"leaves {ward_name}'s side")
+    elif stance == "guard" and (new.stance, new.target or "player") != ("guard", ward):
+        left = "stops guarding you" if ward == "player" else f"leaves {ward_name}'s side"
+    elif stance != new.stance:
+        left = {"back": "stops hanging back", "scout": "stops scouting ahead", "watch": "stops keeping watch",
+                "flank": "gives up the flank"}.get(stance, "")
+    if not left:
+        return given
+    return replace(given, lines=[given.lines[0].replace(f"{name} ", f"{name} {left} and ", 1), *given.lines[1:]])
 
 
 def _ordered(simulation: Mapping[str, Any], npc_id: str, stance: str, *, target: str, ground: Any,
@@ -65,6 +95,11 @@ def _ordered(simulation: Mapping[str, Any], npc_id: str, stance: str, *, target:
                               minutes=0)
     fight = _d(_sections.combat_state_of(simulation))
     foes = set(living_enemy_ids(dict(fight))) if fight.get("active") is True else set()
+    if stance == "back":
+        return RequestOutcome(
+            [CompanionOrdered(npc_id=npc_id, order=ORDERS[stance], stance=stance)],
+            [f"{name} will hang back{'' if foes else ' in a fight'} and keep away from the foes, striking only one who attacks them."],
+            minutes=0)
     if foes and target not in foes:  # named by its kind, as the scene lists it
         from app.apps.rpg.rules.combat.hero_acts import meant
 
@@ -95,7 +130,10 @@ def _ordered(simulation: Mapping[str, Any], npc_id: str, stance: str, *, target:
                                   minutes=0)
         ward_name = _s(ward.get("name")) or target
         return RequestOutcome([CompanionOrdered(npc_id=npc_id, order=f"guard {ward_name}", stance="guard",
-                                                target=target)], [f"{name} will guard {ward_name}."], minutes=0)
+                                                target=target)], [_guarding(fight, name, ward_name, on_map)], minutes=0)
+    if stance == "guard":
+        return RequestOutcome([CompanionOrdered(npc_id=npc_id, order=words, stance=stance)],
+                              [_guarding(fight, name, "you", on_map)], minutes=0)
     if stance == "stay":
         if on_map:
             return _hold(fight, npc_id, name, ground, cell, unplaced)
@@ -109,6 +147,16 @@ def _ordered(simulation: Mapping[str, Any], npc_id: str, stance: str, *, target:
                    } if on_map and stance == "follow" else {}
     return RequestOutcome([CompanionOrdered(npc_id=npc_id, order=words, stance=stance, **called_back)],
                           [f"{name} comes to your side."] if called_back else [f"{name} will {words}." if stance != "follow" else f"{name} follows your lead."], minutes=0)
+
+
+def _guarding(fight: Mapping[str, Any], name: str, ward: str, on_map: bool) -> str:
+    """What to guard somebody is: on the map only a guard beside them takes their blows (fight-tactics.md, 7)."""
+    does = f"{name} will guard {ward}."
+    if fight.get("active") is True and not on_map:
+        return f"{does} They take the blows meant for {ward} and strike whoever attacks {ward}."
+    beside = "you" if ward == "you" else "them"
+    return (f"{does} Beside {beside}, {name} takes the blows meant for {ward} and strikes whoever attacks {ward}, or else "
+            "whoever is in reach.")
 
 
 def _hold(fight: Mapping[str, Any], npc_id: str, name: str, ground: Any, cell: tuple[int, int] | None, unplaced: bool

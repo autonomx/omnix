@@ -1166,6 +1166,39 @@ Three distinct states for each place (Q-347, Q-356):
     sovereign's law back);
   - **lost:** the resistance's influence is halved, and its named people are captured.
 
+**As designed for play** (improvements-after-vesper-9.md, 7). What the hero can do about an occupation, built in
+`rules/politics/resistance.py`. The numbers are first values.
+
+- **Who gives the work:** a living, grown person whose home is the occupied place, in no office or bloc of the
+  occupier's: first those tied to the sovereign (its offices, watch, blocs and groups), then any resident while the
+  place's allegiance to its sovereign is above 0. Whoever gave the last job there stays the one to ask. A hero in an
+  office of the occupier's is offered nothing. With nobody loyal left there is no work, and asked, the game says so and
+  what else would end the occupation: the garrison beaten or gone, or a peace.
+- **The jobs are quests,** offered like a trader's load by a loyal person the hero stands with: one open at a time in a
+  place, one offered a day, an untaken one lapsing after a day, all of them ended with the occupation. They pay no coin.
+  - While the resistance is under 30, **carry word** to another of the place's people or **bring food** to the one who
+    asks, in turn: each done raises it by 10.
+  - At 30 or more, while the garrison is too strong for a rising, **an ambush on a patrol**: the act
+    `politics:ambush:<place>`, three checks of d20 + half the hero's level against 11, two of them needed. Won, the
+    garrison loses a quarter of the bands that took the place (a half rounded up, at least 1), never its last. Lost, the
+    garrison loses nothing and the job is over; another is offered another day. A fourth check is for not being seen: a
+    hero who fails it has committed `sabotage` under the occupier's law. One ambush a day. It isn't offered against a
+    last band.
+  - Once a rising is possible there is no job: the promise takes its place.
+- **The promise** `politics:promise:<place>`: whoever gives the work asks the hero to fight in the rising, names the
+  night and says that it can fail. It is kept with the place and the week (`hero.rising`). It counts if the hero is
+  anywhere in that settlement when the week is rolled, asleep or not, and not on the road. The roll ends it.
+- **Paid weeks:** at each week's end the sovereign sends the resistance a week's upkeep of one band, to the place's
+  households, when its treasury keeps four such weeks behind it. A payment the economy made counts one week
+  (`occupied.<place>.paid`); a lost rising starts the count again.
+- **The chance** each week: 15%, + 10 points while the hero counts, + 5 for each week paid, at the Politics setting's
+  rate (Turbulent half as much again), at most 90%. On Calm a rising is rolled only where the hero counts, at the
+  Normal rate.
+- **The night itself** has no scene of its own. The day's close tells how it went, a lost rising too, and that the hero
+  was in it. A garrison that leaves is told as leaving, and no longer as thrown out.
+- **Deferred:** wounds from an ambush, a partisan encounter without the hero, and the capture of the resistance's named
+  people after a lost rising.
+
 **Sovereignty changes** (a peace that cedes, a grant, a sale):
 
 - the new sovereign's kit decides which authorities it takes (section 4);
@@ -1945,4 +1978,8 @@ of travel give the world that ten days of living would have.
 - **War on the ground.** Forces are said in people, not bands. The hero has one part in a day's fighting at a place, and
   a sally that tells costs the besiegers bands and heart. Soldiers standing in a place are seen on coming in and
   on looking round.
-- Open: no act answers an occupation once it stands, and an officer's post states no duty or pay.
+- **What a post is** (2026-12-24): taking one, being given one or being elected to one says its duties, what it lets the
+  hero do, and that it pays no wage (`rules/politics/posts.py`); a card on the politics tab says the same. The words
+  come from the polity's own row, so they never promise what the post can't do.
+- An occupation is answered by the resistance's work, ambushes and a promised rising (section 14, *As designed for
+  play*).

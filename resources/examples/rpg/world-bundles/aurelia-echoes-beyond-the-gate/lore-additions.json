@@ -31,6 +31,19 @@
     ]
   },
   "names_prices": true,
+  "starting_kit": {
+    "equipment": [
+      {
+        "slot": "Weapon",
+        "id": "kit:iron-dagger",
+        "level": 3
+      },
+      {
+        "slot": "Cloak",
+        "id": "kit:travel-cloak"
+      }
+    ]
+  },
   "map_atlas": {
     "version": 1,
     "source": "lore",
@@ -572,7 +585,32 @@
     "characters": {
       "characters": [
         {
+          "id": "npc:archon-malrec",
+          "pronouns": "he/him"
+        },
+        {
+          "id": "npc:brindle-gearwing",
+          "pronouns": "he/him"
+        },
+        {
+          "id": "npc:miri-kestrel",
+          "pronouns": "she/her"
+        },
+        {
+          "id": "npc:orik-stonewake",
+          "pronouns": "he/him"
+        },
+        {
+          "id": "npc:seraphine-valecourt",
+          "pronouns": "she/her"
+        },
+        {
+          "id": "npc:vael-ardyn",
+          "pronouns": "he/him"
+        },
+        {
           "id": "npc:liora-fen",
+          "pronouns": "she/her",
           "personal_story": "quest:the-wardens-last-patrol",
           "profile": {
             "bio": "The gatewardens who raised Liora vanished in the last Meridian flare, and she has walked newcomers out of Starfall Grove ever since. She counts the ones she lost more often than the ones she saved, and she would rather walk beside someone than wave them off.",
@@ -616,6 +654,7 @@
         },
         {
           "id": "npc:captain-rhea-sunward",
+          "pronouns": "she/her",
           "power_user": "magic",
           "teaches_powers": [
             "searing_arc"
@@ -623,6 +662,7 @@
         },
         {
           "id": "npc:elyra-moonroot",
+          "pronouns": "she/her",
           "power_user": "magic",
           "teaches_powers": [
             "root_memory",
@@ -643,6 +683,7 @@
         },
         {
           "id": "npc:cassia-venn",
+          "pronouns": "she/her",
           "power_user": "magic",
           "teaches_powers": [
             "gatebearer"
@@ -650,6 +691,7 @@
         },
         {
           "id": "npc:naia-of-the-open-hand",
+          "pronouns": "she/her",
           "heals": true,
           "power_user": "magic",
           "teaches_powers": [
@@ -659,6 +701,7 @@
         },
         {
           "id": "npc:hollis-brask",
+          "pronouns": "he/him",
           "trades": [
             {
               "trade": "smithing",

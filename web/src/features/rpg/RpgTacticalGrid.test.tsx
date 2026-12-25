@@ -301,6 +301,8 @@ describe('RpgTacticalGrid as the world rail’s minimap', () => {
     expect(screen.queryByRole('button', { name: /^Move here/ })).toBeNull();
     fireEvent.click(within(orders).getByRole('button', { name: 'Go round Wolf' }));
     expect(onCommand).toHaveBeenLastCalledWith('Bram, go round Wolf.', { family: 'order', target_id: 'npc:bram', second_target_id: 'enemy:wolf', slots: { order: 'flank' } });
+    fireEvent.click(within(orders).getByRole('button', { name: 'Hang back' }));
+    expect(onCommand).toHaveBeenLastCalledWith('Bram, hang back.', { family: 'order', target_id: 'npc:bram', slots: { order: 'back' } });
 
     fireEvent.keyDown(screen.getByRole('img', { name: /grid, 12 by 8/ }), { key: 'Escape' });
     expect(screen.queryByRole('region', { name: 'Orders for Bram' })).toBeNull();
