@@ -120,3 +120,27 @@ Codex never read this plan: its usage limit was reached. The agent's verdict is 
 What it didn't check: nothing was run; Aurelia's places one by one; whether an image job's time limit now has to cover
 the load too; how paintings look, and whether FLUX.2 klein follows the guide; cloud servers beyond the refusal, and other
 services taking the image model's memory; accessibility and the phone layout.
+
+## The build, 2026-12-25
+
+A Claude agent, not the one that reviewed the plan, read all seven steps on branch
+`rpg-opening-screen`.
+
+**Round 1.** Verdict: not satisfied, for one blocking point.
+
+| Review point | What was done |
+|---|---|
+| R1-1, blocking. An answer kept from an earlier visit to the title could count the same absence twice | Fixed: visits are numbered over all of them, and *All campaigns* looks the last played time up afresh |
+| R1-2. A picture asked for just before entering a world could still be posted | Fixed: it isn't posted, or is given up |
+| R1-3. A painting job could be tried again after its model was let go | Fixed: its failures are final |
+| R1-4. The menu's button lost the focus after a rename or a save | Fixed |
+| R1-5. The world's lore opened from play changed the address | Fixed |
+| R1-6. A missing image service had two reasons | Fixed: one |
+
+**Round 2.** Verdict: satisfied. No blocking or major point is open, and the fixes broke nothing it could find.
+
+| Review point | What was done |
+|---|---|
+| R2-1, minor. Leaving and coming back while the resume turn is still running can send a second one for the same absence | **Not taken,** an accepted limit: at most 12 more ticks, 120 minutes of game time. The bound would need the clock read on the turn's path, and the plan leaves the resume turn as it is |
+
+What it didn't check: real paintings, a real model choosing scenery, and the look in a browser.
