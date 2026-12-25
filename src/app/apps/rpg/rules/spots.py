@@ -14,6 +14,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.unfound import still_hidden
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.party_book import all_members
 
 # Where a thing is that lies nowhere: with the hero, in a law's evidence chest, or worn by a member the hero lent it to.
 CARRIED, HELD, LENT = "carried", "held", "lent"
@@ -145,7 +146,6 @@ def thing(simulation: Mapping[str, Any], key: str) -> tuple[str, dict[str, Any]]
     when it is nowhere the hero could reach."""
     from app.apps.rpg.foundation.state import law_book
     from app.apps.rpg.rules.crime import law
-    from app.apps.rpg.rules.party.members import all_members
 
     if not key:
         return "", {}
@@ -162,7 +162,7 @@ def thing(simulation: Mapping[str, Any], key: str) -> tuple[str, dict[str, Any]]
 
 def owner_of_thing(simulation: Mapping[str, Any], location_id: str, row: Mapping[str, Any]) -> str:
     """Whose a thing on the ground is: its spot's owner first, then the place's ("" when nobody's, or the hero's)."""
-    from app.apps.rpg.rules.crime.places import owner_of
+    from app.apps.rpg.rules.whose_place import owner_of
 
     if _s(row.get("owner")) == "hero":
         return ""

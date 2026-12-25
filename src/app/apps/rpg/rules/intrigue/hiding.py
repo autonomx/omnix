@@ -21,6 +21,7 @@ from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.foundation.state.reads import hero_location as _place
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.foundation.state.undertakings_book import live
 
 HIDE, OUT = "hide", "hide:out"
 DIFFICULTY = 10
@@ -118,7 +119,6 @@ def _names(simulation: Mapping[str, Any], npc_ids: Sequence[str]) -> str:
 def _asked(simulation: Mapping[str, Any], npc_ids: Sequence[str], place_id: str) -> list[StateChange]:
     """Found where anybody may be: a little trust, once a day each, and a doubt for whoever has something going."""
     from app.apps.rpg.rules.undertakings.doubts import raised_by
-    from app.apps.rpg.rules.undertakings.steps import live
 
     today = L.today(simulation)
     already = _d(S.part_of(simulation).get("found"))

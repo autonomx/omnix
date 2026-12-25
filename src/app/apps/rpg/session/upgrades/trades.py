@@ -19,6 +19,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, crafts_book as C
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 
 def upgrade_trades(document: dict[str, Any]) -> dict[str, Any]:
@@ -97,7 +98,6 @@ def _carried(document: dict[str, Any], simulation: dict[str, Any]) -> set[str]:
 def _sold_here(simulation: dict[str, Any], world: dict[str, Any]) -> set[str]:
     """What the shops of the settlement the hero is in sell; of the place alone where it is in none."""
     from app.apps.rpg.rules.economy.offers import offered
-    from app.apps.rpg.rules.word.travel import settlement_of
 
     here = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     town = settlement_of(world, here)

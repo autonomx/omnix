@@ -14,7 +14,7 @@ from app.apps.rpg.rules import ability_use
 from app.apps.rpg.rules.combat import afflictions, distance, walking
 from app.apps.rpg.rules.combat.tactics import GUARD_DEFENCE, guard_of, steps_in
 from app.apps.rpg.rules.party import orders
-from app.apps.rpg.rules.party.members import member
+from app.apps.rpg.foundation.state.party_book import member
 from tests.support.rpg_grid import GridFight, ground
 from tests.unit.rpg.test_companion_powers import DART, HUSH, _heal
 from tests.unit.rpg.test_foe_powers import BRAM, MIRA, SPARK, _hag, _met

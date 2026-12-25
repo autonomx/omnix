@@ -25,9 +25,11 @@ from typing import Any
 from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.rules.economy import carrying, figures as F, market_trade, quotes
+from app.apps.rpg.rules.economy import carrying, market_trade, quotes
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.settlements import land_of
 
 FENCES = re.compile(r"\b(fence|smuggler|thief|thieves|cutpurse|receiver|black.?market|fixer|underworld)", re.I)
 SMUGGLING = "smuggling"
@@ -38,8 +40,6 @@ def faction_name(simulation: Mapping[str, Any], faction: str) -> str:
 
 
 def _settlement_of(simulation: Mapping[str, Any], location: str) -> str:
-    from app.apps.rpg.rules.survival import land_of
-
     return _s(land_of(_d(_d(_world(simulation).get("locations")).get(location))).get("settlement"))
 
 

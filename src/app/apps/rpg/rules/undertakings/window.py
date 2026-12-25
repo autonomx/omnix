@@ -33,8 +33,9 @@ from app.apps.rpg.foundation.state.changes import (
     UndertakingSettled,
     WindowOpened,
 )
-from app.apps.rpg.rules.life_stories import causes
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.foundation.state import causes_book as causes
+from app.apps.rpg.rules import undertaking_figures as F
+from app.apps.rpg.foundation.state.undertakings_book import live
 
 DAY = 1440
 
@@ -48,8 +49,6 @@ def _minute(window: Mapping[str, Any]) -> int:
 
 def due(simulation: Mapping[str, Any], before: int, after: int) -> list[tuple[int, str]]:
     """The windows whose minute falls in ``[before, after)`` and that are not yet settled, by minute, then id."""
-    from app.apps.rpg.rules.undertakings.steps import live
-
     found = []
     for undertaking_id, row in live(simulation).items():
         window = _d(row.get("window"))
@@ -93,7 +92,6 @@ def settle(simulation: Mapping[str, Any], undertaking_id: str, minute: int, *, s
     from app.apps.rpg.rules.direction import protected
     from app.apps.rpg.rules.undertakings.choose import KINDS
     from app.apps.rpg.rules.undertakings.played import role
-    from app.apps.rpg.rules.undertakings.steps import live
 
     row = live(simulation).get(undertaking_id) or {}
     module = KINDS.get(_s(row.get("kind")))

@@ -14,7 +14,8 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import people_memory as PM
 from app.apps.rpg.rules.crafts import acts, making, materials as M, patterns, recipes, repute, stands, trades as T
 from app.apps.rpg.rules.crime import law as L, steal
-from app.apps.rpg.rules.economy import carrying, figures as F, market_trade, property as holdings, trade as shops
+from app.apps.rpg.rules.economy import carrying, market_trade, property as holdings, trade as shops
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.interactions.items import equip_item, use_item
 from tests.unit.rpg.crafts_world import (CITY, FINE, KNIFE, SMITH, SWORD, forge_city, give, goods, next_day, pattern,
                                          trade)
@@ -388,7 +389,7 @@ def test_what_there_is_room_for_is_fetched_from_a_house(monkeypatch: pytest.Monk
 
 def test_a_thief_answers_for_the_goods_they_had_room_for(monkeypatch: pytest.MonkeyPatch) -> None:
     """Scenario 45, its second half."""
-    from app.apps.rpg.rules.quest import spots
+    from app.apps.rpg.rules import spots
 
     doc = forge_city()
     monkeypatch.setattr(spots, "owner_of_thing", lambda *_args: SMITH)

@@ -14,6 +14,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 
 from . import world as W
+from app.apps.rpg.foundation.state.settlements import settlement_at
 
 
 def _annual_today(calendar: Mapping[str, Any], rows: Any, day: int) -> list[dict[str, Any]]:
@@ -160,7 +161,7 @@ def crowd(simulation: Mapping[str, Any], place: str, minute: int) -> str:
         held = creed_day(simulation, creed_id, day)
         if held:
             return _s(held.get("name"))
-    settlement = W.settlement_of(simulation, place) or place
+    settlement = settlement_at(simulation, place) or place
     held = festival_here(simulation, settlement, day)
     if held and fair_place(simulation, settlement) == place:
         return _s(held.get("name"))

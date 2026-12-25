@@ -18,7 +18,7 @@ from app.apps.rpg.narration.chatter_sickness import problem as sickness_problem
 from app.apps.rpg.narration.talk_lines import without_directions, words
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, labelled_prompt
 from app.apps.rpg.rules.chatter import ChatterPlan
-from app.apps.rpg.rules.economy.currency import MEDIEVAL
+from app.apps.rpg.rules.currency import MEDIEVAL
 from app.apps.rpg.rules.nature.claims import claimed as land_claimed
 from app.apps.rpg.rules.nature.land import FLOOD, WILDFIRE
 from app.prompts import prompt_template

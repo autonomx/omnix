@@ -40,8 +40,8 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules.interactions.gear_items import definition_id_of
-from app.apps.rpg.rules.arc import threads as _threads
-from app.apps.rpg.rules.life_stories import moves
+from app.apps.rpg.foundation.state import arc_book as _threads
+from app.apps.rpg.rules import story_moves as moves
 from app.apps.rpg.rules.quest import story as _story
 
 ACT_LIMITS = _story.Limits(creatures=0)  # an act invents no creature: it names one of the bestiary's (Q-87)

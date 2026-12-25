@@ -46,7 +46,8 @@ def remembers(simulation: Mapping[str, Any], npc_id: str, trade: str) -> bool:
 def told_here(simulation: Mapping[str, Any], trade: str) -> bool:
     """Whether the word that the hero made a master's piece of the trade has come to this settlement and names them."""
     from app.apps.rpg.rules.economy.market_trade import market_here
-    from app.apps.rpg.rules.word import records, state as S
+    from app.apps.rpg.rules.word import records
+    from app.apps.rpg.foundation.state import word_book as S
     from app.apps.rpg.rules.word.telling import telling
 
     here = market_here(simulation)

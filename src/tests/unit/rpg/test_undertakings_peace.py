@@ -10,8 +10,8 @@ import pytest
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import social_book as B
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.dialogue import disposition
-from app.apps.rpg.rules.life_stories import causes
+from app.apps.rpg.foundation.state import bond
+from app.apps.rpg.foundation.state import causes_book as causes
 from app.apps.rpg.rules.social import ties
 from app.apps.rpg.rules.undertakings import beside, bent, peace, peacing, steps
 from app.apps.rpg.rules.undertakings.kinds import make_peace, talk
@@ -30,7 +30,7 @@ KEY = B.key(ELARA, TOMAS)
 def trusts(monkeypatch) -> dict[str, int]:
     trust: dict[str, int] = {}
     monkeypatch.setattr(bent, "character_of", _character())
-    monkeypatch.setattr(disposition, "trust_of", lambda _, npc: trust.get(npc, 0))
+    monkeypatch.setattr(bond, "shown_trust", lambda _, npc: trust.get(npc, 0))
     return trust
 
 

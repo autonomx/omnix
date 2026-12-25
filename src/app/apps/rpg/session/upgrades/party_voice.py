@@ -9,10 +9,10 @@ from itertools import combinations
 from typing import Any
 
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.party_book import active_members
 
 
 def upgrade_party_voice(document: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.party.members import active_members
     from app.apps.rpg.rules.party.pairs import baseline, key
 
     simulation = _sections.simulation_state_of(document)

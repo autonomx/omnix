@@ -138,7 +138,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state.coin_book import POT_PREFIX
 from app.apps.rpg.foundation.state.facts_book import known_as_it_is
-from app.apps.rpg.rules.word.state import heard, words
+from app.apps.rpg.foundation.state.word_book import heard, words
 
 # Every change this plan adds, and whether the report carries it: ``UndertakingLearned`` and ``HeroPartChanged`` are
 # sent, as the hero has them; the rest are not, what members hold against the hero least of all. The payload test

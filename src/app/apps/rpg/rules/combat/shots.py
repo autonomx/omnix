@@ -18,9 +18,11 @@ from app.apps.rpg.foundation.safe_values import copy_state, safe_dict as _d, saf
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import ItemAdded, ItemRemoved, ItemUnequipped, StateChange
 from app.apps.rpg.foundation.state.sections import PLAYER_STATE
-from app.apps.rpg.rules.combat import distance, points
+from app.apps.rpg.rules.combat import distance
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.interactions import ammunition, gear_items
 from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
+from app.apps.rpg.rules.settings import ammunition_counted
 
 LOW = 5  # at so few the count is marked, and told
 
@@ -57,13 +59,6 @@ class InHand:
         return self.empty and self.carried > 0
 
 
-def counted(simulation: Mapping[str, Any]) -> bool:
-    """Whether the campaign counts ammunition (Q-645)."""
-    from app.apps.rpg.rules.settings import ammunition_counted
-
-    return ammunition_counted(simulation)
-
-
 def _id(item: Mapping[str, Any]) -> str:
     return _s(item.get("item_id") or item.get("id"))
 
@@ -79,7 +74,7 @@ def in_hand(simulation: Mapping[str, Any], combat: Mapping[str, Any] | None = No
         return InHand(item)
     if is_thrown(item):
         return InHand(item, shoots=True, thrown=True, carried=ammunition.quantity(item))
-    kind = ammunition.taken_by(simulation, item) if counted(simulation) else None
+    kind = ammunition.taken_by(simulation, item) if ammunition_counted(simulation) else None
     if kind is None:
         return InHand(item, shoots=True)
     holds = ammunition.holds(simulation, item)
@@ -160,7 +155,7 @@ def used(simulation: Mapping[str, Any], combat: dict[str, Any], held: InHand) ->
 def _thrown(simulation: Mapping[str, Any], combat: dict[str, Any], held: InHand) -> tuple[list[StateChange], list[str]]:
     from app.apps.rpg.rules.interactions.items import pools_after_leaving
 
-    if not counted(simulation):
+    if not ammunition_counted(simulation):
         return [], []
     item, rows = dict(held.item), combat.setdefault("thrown", [])
     lying = next((row for row in rows if _id(_d(row)) == _id(item)), None)
@@ -238,5 +233,5 @@ def gathered(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> tuple[
     return changes, [f"You gather {' and '.join(found)}."] if found else []
 
 
-__all__ = ["InHand", "LOW", "bare", "can_reload", "counted", "gathered", "in_hand", "is_thrown", "matters", "refusal",
+__all__ = ["InHand", "LOW", "bare", "can_reload", "gathered", "in_hand", "is_thrown", "matters", "refusal",
            "reload_price", "reloaded", "tried", "used", "uses", "view"]

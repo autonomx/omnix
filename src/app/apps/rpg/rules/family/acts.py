@@ -30,6 +30,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.player.requests import RequestOutcome
 from app.apps.rpg.rules.wording import sentence
 from app.apps.rpg.foundation.state.reads import hero_location as _here
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 TERM_DAYS = {"brisk": 60, "lifelike": 270}  # a season at Brisk, nine months at Lifelike (Q-386)
 LEAVER_COST, KIN_LEAVER_COST = -10, -5
@@ -82,7 +83,7 @@ def _place_kind_ok(simulation: Mapping[str, Any], place: str) -> bool:
 
 def wed(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     from app.apps.rpg.rules.dialogue.profiles import marriage_wish, profile_of
-    from app.apps.rpg.rules.family.kin import conflicts
+    from app.apps.rpg.foundation.state.kin import conflicts
 
     name, day = _name(simulation, npc_id), K.today(simulation)
     tie = K.partner_tie(simulation, K.HERO, npc_id)
@@ -110,7 +111,6 @@ def wed(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
             return RequestOutcome(lines=[f"{name}'s {('kin' if len(cold) > 1 else _name(simulation, cold[0]))} "
                                          "must bless it first, and they do not think well of you yet."])
     made: list[StateChange] = [Wed(tie_id=_s(tie.get("id")), day=day, place=place)]
-    from app.apps.rpg.rules.crime.law import settlement_of
     from app.apps.rpg.rules.economy.trade import purse
 
     settlement = settlement_of(_d(_sections.world_model_of(simulation)), place)
@@ -185,7 +185,6 @@ def end_marriage(simulation: Mapping[str, Any], npc_id: str, *, with_romance: bo
 
 
 def set_home(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
-    from app.apps.rpg.rules.crime.law import settlement_of
     from app.apps.rpg.rules.economy.property import keeps_here
 
     here, day = _here(simulation), K.today(simulation)
@@ -239,7 +238,7 @@ def keep_home(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
 
 def ask_child(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     from app.apps.rpg.rules.dialogue.profiles import children_wish, profile_of
-    from app.apps.rpg.rules.family.kin import conflicts
+    from app.apps.rpg.foundation.state.kin import conflicts
 
     name, day = _name(simulation, npc_id), K.today(simulation)
     if K.partner_tie(simulation, K.HERO, npc_id).get("state") not in K.CURRENT:
@@ -312,7 +311,7 @@ TALK_ROUND_TRUST, TALK_ROUND_AFFECTION = -20, 40
 
 
 def _coin(simulation: Mapping[str, Any], amount: int) -> str:
-    from app.apps.rpg.rules.economy import currency
+    from app.apps.rpg.rules import currency
 
     return currency.say(_d(_sections.world_model_of(simulation)), amount)
 
@@ -420,7 +419,6 @@ def blood_price(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     from app.apps.rpg.foundation.state.changes import FeudEnded, PurseChanged
     from app.apps.rpg.rules.crime.bounties import private_withdrawn
     from app.apps.rpg.rules.family.matches import feud_rival
-    from app.apps.rpg.rules.crime.law import settlement_of
     from app.apps.rpg.rules.economy.trade import purse
 
     feud = next((key for key, row in sorted(_d(K.family_of(simulation).get("feuds")).items())

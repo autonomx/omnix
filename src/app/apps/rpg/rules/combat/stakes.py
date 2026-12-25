@@ -12,6 +12,8 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict, safe_list, safe_str
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.foundation.state.reads import is_hardcore
+from app.apps.rpg.foundation.state.party_book import active_members
 
 DEFEAT_HOURS = 8
 DEFEAT_HP_SHARE = 0.25
@@ -23,15 +25,6 @@ WOUNDED = "wounded"
 WOUNDING_SHARE = 0.4  # a blow taking more than this share of max HP in one go wounds
 WOUNDED_PENALTY = 1
 WOUND_RESTS = 2
-
-
-def is_hardcore(simulation_state: dict[str, Any]) -> bool:
-    return safe_dict(_sections.campaign_rules_of(simulation_state)).get("hardcore") is True
-
-
-def campaign_ended(simulation_state: dict[str, Any]) -> dict[str, Any]:
-    """How the campaign ended ({} while it goes on)."""
-    return safe_dict(_sections.campaign_end_of(simulation_state))
 
 
 def conditions(actor: dict[str, Any]) -> list[dict[str, Any]]:
@@ -58,8 +51,6 @@ def healing(simulation_state: dict[str, Any], actor_id: str, amount: int) -> int
 
 def _party(simulation_state: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
     """The hero and the companions with them (not those told to wait elsewhere: party.md, 3), as stored (read only)."""
-    from app.apps.rpg.rules.party.members import active_members
-
     player = safe_dict(_sections.player_state_of(simulation_state))
     members: list[tuple[str, dict[str, Any]]] = [("player", player)]
     for companion in active_members(simulation_state):
@@ -181,16 +172,5 @@ def setback_turn(document: Mapping[str, Any], *, reason: str, now: int, turn_key
     return Setback(changes, record=fell.record, lines=lines, minutes=fell.minutes)
 
 
-__all__ = [
-    "Setback",
-    "battered",
-    "setback",
-    "setback_turn",
-    "BATTERED",
-    "DEFEAT_HOURS",
-    "WOUNDED",
-    "campaign_ended",
-    "conditions",
-    "healing",
-    "is_hardcore",
-]
+__all__ = ["Setback", "battered", "setback", "setback_turn", "BATTERED", "DEFEAT_HOURS", "WOUNDED",
+           "conditions", "healing", "is_hardcore"]

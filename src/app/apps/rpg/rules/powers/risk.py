@@ -11,8 +11,8 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.combat import points
-from app.apps.rpg.rules.combat.runtime_core import combat_seed, deterministic_roll, hurt, participant
+from app.apps.rpg.rules import action_points as points
+from app.apps.rpg.rules.fight_core import combat_seed, deterministic_roll, hurt, participant
 from app.apps.rpg.rules.powers import contract, world
 
 ANSWERS = {contract.BACKLASH: "A 1 on its die turns part of it on you.",

@@ -22,10 +22,12 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.rules.economy import figures as F, market_trade, quotes
+from app.apps.rpg.rules.economy import market_trade, quotes
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import quest_rows as _quests
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.broker_record import live_of, open_rows_of
 
 SOURCE = "shortage"
 NEWS = "news"  # the counters' word of prices, by market and the market it came from
@@ -243,7 +245,7 @@ def facts(simulation: Mapping[str, Any]) -> dict[str, Any]:
     what each is short of and has plenty of, ruined sellers, closed routes, the events under way and the price news
     here. Facts to describe and build on, never to set."""
     from app.apps.rpg.rules.economy import events as _events, routes
-    from app.apps.rpg.rules.economy.markets import HOLDER_PREFIX
+    from app.apps.rpg.rules.economy_figures import HOLDER_PREFIX
     from app.apps.rpg.rules.nature.known import believed
     from app.apps.rpg.rules.nature.roads import KNOWN
 
@@ -413,7 +415,7 @@ def open_shortage(simulation: Mapping[str, Any], market: str, day: int) -> dict[
     """The shortage ``market`` asks help with on ``day``, without the hero there (guilds-and-fixers.md, 7): one a
     broker already listed, else a new one within the regional limits and cooldowns, counting quest rows and the
     registry once each; {} when none."""
-    from app.apps.rpg.rules.brokers import opportunities, state as brokers_state
+    from app.apps.rpg.foundation.state import broker_record as brokers_state
 
     if not market_trade.active(simulation):
         return {}
@@ -423,8 +425,8 @@ def open_shortage(simulation: Mapping[str, Any], market: str, day: int) -> dict[
             return {**facts, "opportunity_id": _s(row.get("id"))}
     model = market_trade.model_of(simulation)
     region = _s(_d(_d(model.get("settlements")).get(market)).get("region"))
-    open_ones = [_d(q.get(SOURCE)) for q in opportunities.open_rows_of(simulation, SOURCE)]
-    open_ones += [_d(row.get("facts")) for row in opportunities.live_of(simulation, SOURCE)]
+    open_ones = [_d(q.get(SOURCE)) for q in open_rows_of(simulation, SOURCE)]
+    open_ones += [_d(row.get("facts")) for row in live_of(simulation, SOURCE)]
     if len(open_ones) >= F.SHORT_QUEST_ALL or sum(1 for row in open_ones if _s(row.get("region")) == region
                                                   ) >= F.SHORT_QUEST_REGION:
         return {}

@@ -16,7 +16,8 @@ from typing import Any
 from app.apps.rpg.foundation.core.seasons import calendar_figures, day_of_year_for, season_on
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.rules.economy import events as _events, figures as F
+from app.apps.rpg.rules.economy import events as _events
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy.households import Dealer, Local, figures
 from app.apps.rpg.rules.economy.markets import MAKER, RETAIL
 from app.apps.rpg.foundation.safe_values import whole as _int

@@ -27,6 +27,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.intrigue import captives, freeing
 from app.apps.rpg.foundation.safe_values import whole_of_number as _int
+from app.apps.rpg.foundation.state.party_book import active_members, member
 
 DAY = 24 * 60
 AWAY_AFTER = 14  # days a companion is held before they get away on their own
@@ -55,14 +56,14 @@ def _with_the_hero(simulation: Mapping[str, Any], place_id: str = "") -> bool:
 
 def _back(simulation: Mapping[str, Any], npc_id: str, how: str, *, place_id: str, since: int, rejoin: bool
           ) -> CaptiveFreed:
-    from app.apps.rpg.rules.party.members import limit
+    from app.apps.rpg.rules.settings import party_size as limit
 
     return CaptiveFreed(npc_id=npc_id, how=how, place_id=place_id, rejoin=rejoin, limit=limit(simulation),  # type: ignore[arg-type]
                         since=since)
 
 
 def _room(simulation: Mapping[str, Any]) -> bool:
-    from app.apps.rpg.rules.party.members import active_members, limit
+    from app.apps.rpg.rules.settings import party_size as limit
 
     return len(active_members(simulation)) < limit(simulation)
 
@@ -157,7 +158,6 @@ def _last_day(simulation: Mapping[str, Any], npc_id: str, row: Mapping[str, Any]
 
 def captives_day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None = None) -> Made:
     """The day's part, at its start; ``hero_at`` is "" while the hero is on the road."""
-    from app.apps.rpg.rules.party.members import member
     from app.apps.rpg.rules.routines import hero_location
 
     kept = CB.rows(captives.part(simulation))
@@ -197,7 +197,6 @@ def captives_day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None
 def _help_gone(simulation: Mapping[str, Any], day: int | None) -> list[StateChange]:
     """What a companion brought is no use any more: the hero is out, the helper is gone, or the next day has ended."""
     from app.apps.rpg.rules.crime import cells
-    from app.apps.rpg.rules.party.members import member
 
     brought = _d(captives.part(simulation).get(CB.HELP))
     if not brought:

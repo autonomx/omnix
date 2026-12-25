@@ -36,15 +36,15 @@ class Use:
 
 def owner_of(world: Mapping[str, Any], place: str) -> str:
     """Whose places it is one of: the group a restricted place belongs to, else whoever owns it; "" for nobody's."""
-    from app.apps.rpg.rules.crime import places
+    from app.apps.rpg.rules import whose_place
 
-    return places.group_of_place(world, place) or places.owner_of(world, place)
+    return whose_place.group_of_place(world, place) or whose_place.owner_of(world, place)
 
 
 def theirs(simulation: Mapping[str, Any], place: str, npc_id: str, creature_kind: str = "") -> bool:
     """Whether someone fought at a place is one of its owner's people there, or one of the machines that stand in it."""
     from app.apps.rpg.rules.consequences import group_members
-    from app.apps.rpg.rules.crime import places
+    from app.apps.rpg.rules import whose_place
 
     world = _d(_sections.world_model_of(simulation))
     owner = owner_of(world, place)
@@ -52,7 +52,7 @@ def theirs(simulation: Mapping[str, Any], place: str, npc_id: str, creature_kind
         return False
     if creature_kind == "construct" and not npc_id:
         return True
-    return bool(npc_id) and (npc_id == owner or npc_id in {*places.household(world, place), *places.workers(world, place)}
+    return bool(npc_id) and (npc_id == owner or npc_id in {*whose_place.household(world, place), *whose_place.workers(world, place)}
                              or group_members(simulation).get(npc_id) == owner)
 
 

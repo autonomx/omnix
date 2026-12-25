@@ -21,6 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.reads import places_of as _locations
 from app.apps.rpg.foundation.state.reads import hero_level
+from app.apps.rpg.foundation.state.settlements import land_of
 
 Terrain = Literal["road", "fields", "forest", "jungle", "hills", "mountain", "snow", "volcanic", "swamp", "desert",
                   "coast", "water", "underground", "ruin"]
@@ -134,8 +135,6 @@ def is_unique(definition: Mapping[str, Any]) -> bool:
 
 
 def _land(place: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.survival import land_of
-
     return land_of(place)
 
 

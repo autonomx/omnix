@@ -13,6 +13,7 @@ from app.apps.rpg.foundation.core.wayside_spots import route_id_of
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.reads import places_of as places
+from app.apps.rpg.foundation.state.settlements import settlement_at as settlement_of
 
 FLOOD, WILDFIRE = "flood", "wildfire"
 KINDS = (FLOOD, WILDFIRE)
@@ -54,7 +55,6 @@ def under_sky(simulation: Mapping[str, Any], place: str) -> bool:
 def settlement(simulation: Mapping[str, Any], place: str) -> str:
     """The settlement a place is in, its own id for one that is a settlement; "" for a place in none."""
     from app.apps.rpg.rules.ecology import _land
-    from app.apps.rpg.rules.places.condition import settlement_of
 
     return settlement_of(simulation, place) or (place if _s(_land(_d(places(simulation).get(place))).get("settlement")) else "")
 
@@ -66,7 +66,7 @@ def _own_land(row: Mapping[str, Any]) -> bool:
 
 
 def open_country(simulation: Mapping[str, Any], place: str) -> bool:
-    from app.apps.rpg.rules.places.condition import is_building
+    from app.apps.rpg.rules.whose_place import is_building
 
     return (_own_land(_d(places(simulation).get(place))) and not settlement(simulation, place)
             and under_sky(simulation, place) and not is_building(simulation, place))

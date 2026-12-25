@@ -20,6 +20,7 @@ from app.apps.rpg.session.turn.seen import first_seen
 
 from .test_crime_reach import SQUARE, TOMAS, _at, _sim
 from .test_intrigue_law import LOOK, OTHER, _hooded
+from app.apps.rpg.foundation.state.bond import held_back, own_trust, shown_trust
 
 RPG = Path(__file__).resolve().parents[4] / "src" / "app" / "apps" / "rpg"
 # Every reason a rule gives a regard, as the code writes it (section 7, "What the writers write").
@@ -84,7 +85,7 @@ def test_a_mask_s_blow_moves_the_mask_s_trust_and_not_the_hero_s() -> None:
     made = _marked(doc, _regard(), _memory())
     after = reduce(doc, made)[0]
     sim = _sim(after)
-    assert E.own_trust(sim, TOMAS) == 0 and S.taken(sim, TOMAS)["trust"] == -10 == E.trust_met(sim, TOMAS)
+    assert own_trust(sim, TOMAS) == 0 and S.taken(sim, TOMAS)["trust"] == -10 == E.trust_met(sim, TOMAS)
     [row] = P.memories_kept(sim, TOMAS)
     assert row["guise"]["look"] == LOOK and row["subject"] == LOOK and "hero" not in row["text"] and "knew" not in row
     assert P.memories_shown(sim, TOMAS) == []
@@ -94,7 +95,7 @@ def test_somebody_who_knows_and_is_quiet_keeps_both_back() -> None:
     doc = _doc(B.KNOWS)
     after = reduce(doc, _marked(doc, _regard(), _memory()))[0]
     sim = _sim(after)
-    assert S.held(sim, TOMAS) == -10 and E.shown_trust(sim, TOMAS) == 0 and E.own_trust(sim, TOMAS) == -10
+    assert held_back(sim, TOMAS) == -10 and shown_trust(sim, TOMAS) == 0 and own_trust(sim, TOMAS) == -10
     [row] = P.memories_kept(sim, TOMAS)
     assert row["knew"] is True and row["text"].startswith("The hero, ") and P.memories_shown(sim, TOMAS) == []
 
@@ -126,12 +127,12 @@ def test_finding_out_openly_costs_the_hero_and_ends_the_guise_s_trust() -> None:
     look = c.GuiseLooked(npc_id=TOMAS, look=LOOK, seen="knows", day=1, told=True)
     made = _marked(doc, look, c.TakenFor(npc_id=TOMAS, gone=True))
     sim = _sim(reduce(doc, made)[0])
-    assert E.shown_trust(sim, TOMAS) == -A.LOSS and not S.taken(sim, TOMAS)
+    assert shown_trust(sim, TOMAS) == -A.LOSS and not S.taken(sim, TOMAS)
     [row] = P.memories_kept(sim, TOMAS)
     assert row["event"] == A.FOUND_OUT and row["text"].endswith("was the hero.") and "guise" not in row
     # and the same said by the hero costs less
     owned = _marked(doc, look.model_copy(update={"owned": True}), c.TakenFor(npc_id=TOMAS, gone=True))
-    assert E.shown_trust(_sim(reduce(doc, owned)[0]), TOMAS) == -A.LOSS_TOLD
+    assert shown_trust(_sim(reduce(doc, owned)[0]), TOMAS) == -A.LOSS_TOLD
 
 
 def test_finding_out_a_look_they_never_dealt_with_costs_nothing() -> None:
@@ -146,13 +147,13 @@ def test_what_was_kept_back_comes_out_when_they_deal_with_the_hero() -> None:
     quiet = _marked(doc, c.GuiseLooked(npc_id=TOMAS, look=LOOK, seen="knows", day=1), c.TakenFor(npc_id=TOMAS, gone=True))
     doc = reduce(doc, quiet)[0]
     sim = _sim(doc)
-    assert S.held(sim, TOMAS) == -A.LOSS_HELPED and E.shown_trust(sim, TOMAS) == 0 and A.keeps_quiet(sim, TOMAS)
+    assert held_back(sim, TOMAS) == -A.LOSS_HELPED and shown_trust(sim, TOMAS) == 0 and A.keeps_quiet(sim, TOMAS)
     assert not any(isinstance(change, c.RegardChanged) for change in reported(quiet, before=doc, after=doc))
     bare = reduce(doc, [c.GuiseDropped(look=LOOK)])[0]
     said = c.DialogueExchanged(npc_id=TOMAS, name="Tomas", player_line="Hello.", npc_line="You.")
     made = _marked(bare, said)
     sim = _sim(reduce(bare, made)[0])
-    assert S.held(sim, TOMAS) == 0 and E.shown_trust(sim, TOMAS) == -A.LOSS_HELPED and not A.keeps_quiet(sim, TOMAS)
+    assert held_back(sim, TOMAS) == 0 and shown_trust(sim, TOMAS) == -A.LOSS_HELPED and not A.keeps_quiet(sim, TOMAS)
     assert [row["event"] for row in P.memories_shown(sim, TOMAS)] == [A.FOUND_OUT]
     assert _marked(reduce(bare, made)[0], said) == [said]  # once
 
@@ -187,7 +188,7 @@ def test_a_quest_given_to_the_mask_and_ended_elsewhere_is_the_mask_s() -> None:
                         c.TakenFor(npc_id=TOMAS, look="face", name="Tam", day=1)])[0]
     made = A.as_seen(_sim(bare), [_regard(-10, "failed:quest:x")], away)
     sim = _sim(reduce(bare, made)[0])
-    assert S.taken(sim, TOMAS)["trust"] == 0 and E.own_trust(sim, TOMAS) == 0
+    assert S.taken(sim, TOMAS)["trust"] == 0 and own_trust(sim, TOMAS) == 0
 
 
 def test_the_steps_after_the_action_mark_what_they_make() -> None:
@@ -208,7 +209,7 @@ def test_a_look_named_where_they_live_is_found_out_and_kept() -> None:
     doc = reduce(doc, [c.TakenFor(npc_id=TOMAS, look=LOOK, day=1), c.GuiseTied(look=LOOK, to=home, how="seen", day=1)])[0]
     made = A.names_heard(_sim(doc))
     sim = _sim(reduce(doc, A.as_seen(_sim(doc), made, read(_sim(doc))))[0])
-    assert S.held(sim, TOMAS) == -A.LOSS and not S.taken(sim, TOMAS) and A.names_heard(sim) == []
+    assert held_back(sim, TOMAS) == -A.LOSS and not S.taken(sim, TOMAS) and A.names_heard(sim) == []
 
 
 def test_words_say_whom_they_saw() -> None:

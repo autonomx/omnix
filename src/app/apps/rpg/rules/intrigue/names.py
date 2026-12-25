@@ -55,7 +55,7 @@ def _somebody_known(simulation: Mapping[str, Any], name: str, listener: str) -> 
     """Whether the name is that of a person of this world whom ``listener`` knows: somebody of their settlement, of
     their group, their kin, or the listener themself."""
     from app.apps.rpg.rules.crime.law import world_of
-    from app.apps.rpg.rules.family.kin import kin_of
+    from app.apps.rpg.foundation.state.kin import kin_of
 
     world = world_of(simulation)
     people = _d(world.get("npcs"))

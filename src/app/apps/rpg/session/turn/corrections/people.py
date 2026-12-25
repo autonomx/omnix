@@ -12,6 +12,7 @@ from app.apps.rpg.session.turn.intent_help import help_asked as _help_asked
 from app.apps.rpg.session.turn.intent_line import Line, ModelReading, correction, settled, told, where_they_are
 from app.apps.rpg.session.turn.intent_prompt import TRUSTED
 from app.apps.rpg.session.turn.naming import given_to_away, named_here, named_in, put_to_here, words_of
+from app.apps.rpg.foundation.state.party_book import active_members
 
 # Close kin spoken to by the tie: as a line opens ("Mother, ..."), or as whom it is said to ("I ask my mother ...").
 _KIN = r"(?:mother|mum|mom|mama|ma|father|dad|papa|pa|sister|brother|son|daughter|husband|wife)\b"
@@ -95,7 +96,7 @@ def listens_to_plans(line: Line) -> ModelReading | None:
 @correction("Mother, it's good to see you. Sit with me a while?")
 def kin_not_flirted_with(line: Line) -> Readings | None:
     """It was read as flirting: warmth to the hero's own blood or guardian is never that, however it is worded."""
-    from app.apps.rpg.rules.family.kin import kin_of
+    from app.apps.rpg.foundation.state.kin import kin_of
 
     if not any(row.family == "talk" and row.slots.manner == "flirting" for row in line.readings):
         return None
@@ -184,7 +185,7 @@ def who_rules_asked(line: Line) -> ModelReading | None:
 def _kin_spoken_to(line: Line) -> str:
     """The hero's close kin a line is said to by their tie ("Mother, ...", "I ask my mother ..."): the one its best
     reading, talk, is aimed at or is about; "" when the line speaks to nobody so."""
-    from app.apps.rpg.rules.family.kin import kin_of
+    from app.apps.rpg.foundation.state.kin import kin_of
 
     if not _KIN_CALLED.search(line.text):
         return ""
@@ -270,8 +271,6 @@ def said_to_the_hearer(line: Line) -> ModelReading | None:
     """It was asked back which "it": a question read as nothing at all, put while the hero talks with someone, is put to
     them. And so is a line wholly in quotation marks, or to a companion beside the hero when they talk with no one:
     "They'd given up.", said over a body, was asked back whom the hero was speaking to."""
-    from app.apps.rpg.rules.party.members import active_members
-
     spoken = _wholly_spoken(line.text)
     if line.rows or not (spoken or line.is_question):
         return None

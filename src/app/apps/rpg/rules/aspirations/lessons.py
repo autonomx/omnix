@@ -29,8 +29,10 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import aspirations_book as B
 from app.apps.rpg.foundation.state.changes import LessonsCounted, LessonsEnded, StateChange, TradeLevelMoved
 from app.apps.rpg.rules.aspirations import trades as T
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.rules import undertaking_figures as F
 from app.apps.rpg.rules.undertakings.steps import ON_THE_ROAD
+from app.apps.rpg.foundation.state.aspirations_book import lessons
+from app.apps.rpg.foundation.state.place_condition import out_of_use
 
 DAY = 1440
 SCHOOLED_K = 800  # of those days, where there is a school
@@ -50,10 +52,6 @@ class Lesson(NamedTuple):
 
 def _part(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return _d(_sections.aspirations_of(simulation))
-
-
-def lessons(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
-    return {_s(key): _d(row) for key, row in sorted(_d(_part(simulation).get(B.LESSONS)).items())}
 
 
 def _on(row: Mapping[str, Any], day: int) -> bool:
@@ -216,7 +214,6 @@ def arrangement(simulation: Mapping[str, Any], *, teacher: str, pupil: str, trad
     six days of the week by the seed; None when they share no free hour."""
     from app.apps.rpg.rules.aspirations.nature import roll
     from app.apps.rpg.rules.occupation import free_hours
-    from app.apps.rpg.rules.places.condition import out_of_use
 
     common = sorted(set(free_hours(simulation, teacher)) & set(free_hours(simulation, pupil)))
     if not common or not place or out_of_use(simulation, place):
@@ -244,7 +241,6 @@ def _together_at_work(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> 
     """Two minutes in the hours both work the same place at work of the lesson's trade, or []: none at a workplace
     that is shut or ruined (building-and-places.md, 3.2)."""
     from app.apps.rpg.rules.occupation import work_of
-    from app.apps.rpg.rules.places.condition import out_of_use
 
     trade = _s(row.get("trade"))
     theirs, mine = _work_of_trade(simulation, _s(row.get("teacher")), trade), work_of(simulation, _s(row.get("pupil")))

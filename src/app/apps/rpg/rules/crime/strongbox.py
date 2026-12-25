@@ -16,6 +16,7 @@ from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import ItemAdded, PurseChanged, StateChange, StrongboxRolled, StrongboxTaken
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import places as P
+from app.apps.rpg.rules import whose_place
 
 WEEK_DAYS = 7
 COIN_MEALS = (2, 10)  # what a strongbox holds, in meals, rolled a week
@@ -42,7 +43,7 @@ def coin_in(simulation: Mapping[str, Any], place_id: str) -> int:
 
 def _things(simulation: Mapping[str, Any], owner: str, key: str) -> list[dict[str, Any]]:
     """Up to ``MOST_THINGS`` things of the owner's trade: made as their offers' items are, at the offer's price."""
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
     from app.apps.rpg.rules.economy.trade import bought_items, copper
 
     offers = [_d(offer) for offer in _l(_d(L.world_of(simulation).get("offers")).get(owner))
@@ -64,7 +65,7 @@ def _things(simulation: Mapping[str, Any], owner: str, key: str) -> list[dict[st
 def filled(simulation: Mapping[str, Any], place_id: str) -> list[StateChange]:
     """The week's filling, when the strongbox has none yet this week: its things rolled, its coin topped up from the
     owner's account to the week's roll (never more than the account holds)."""
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
     from app.apps.rpg.rules.economy import market_trade
 
     from app.apps.rpg.rules.crime import chest
@@ -76,7 +77,7 @@ def filled(simulation: Mapping[str, Any], place_id: str) -> list[StateChange]:
     if settlement and chest.empty_until(simulation, place_id) > L.today(simulation):
         return []  # a market chest emptied stays empty its days, whatever the week (undertakings.md, section 6)
     world = L.world_of(simulation)
-    owner = "" if settlement else P.owner_of(world, place_id)
+    owner = "" if settlement else whose_place.owner_of(world, place_id)
     key = f"crime:haul:{place_id}:{this_week}"
     coins, owner_account = 0, ""
     if market_trade.active(simulation) and (owner or settlement):

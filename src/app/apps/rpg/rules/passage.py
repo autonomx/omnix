@@ -112,9 +112,9 @@ def decided(simulation: Mapping[str, Any], line: Mapping[str, Any], legs: Sequen
     carries; a fellow passenger the wayside's traveller chance by the whole moving time, none when the destination's
     deck has no traveller. One roll decides which, if either; a second, where."""
     from app.apps.rpg.rules import weather
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
     from app.apps.rpg.rules.economy.carrying import worth
-    from app.apps.rpg.rules.economy.figures import LOAD_WORTH_DOUBLES
+    from app.apps.rpg.rules.economy_figures import LOAD_WORTH_DOUBLES
     from app.apps.rpg.rules.lines import routes_of
     from app.apps.rpg.rules.pressures import dangerous
     from app.apps.rpg.rules.settings import amount

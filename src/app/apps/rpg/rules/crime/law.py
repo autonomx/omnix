@@ -22,7 +22,9 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.safe_values import whole_of_number as _int
 from app.apps.rpg.foundation.state.reads import clock as now
-from app.apps.rpg.foundation.state.world_view import WorldView
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.authorities import watch_policy
+from app.apps.rpg.foundation.state.politics_book import world_with_watch
 
 MINUTES_PER_DAY = 24 * 60
 NO_ROUTE_DAYS = 3  # word between two towns of a law that no route joins
@@ -37,8 +39,6 @@ HOSTILE_BAND = -50  # standing at or below which the law's group is hostile (STA
 def world_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The world model as the law reads it: its watch rows as they hold today (politics.md, section 4: an
     occupier's rows in place of the authored ones, a suppressed law's rows left out; unchanged without politics)."""
-    from app.apps.rpg.rules.politics.authority import world_with_watch
-
     return world_with_watch(simulation, _d(_sections.world_model_of(simulation)))
 
 
@@ -53,15 +53,9 @@ def today(simulation: Mapping[str, Any]) -> int:
 
 def meal(simulation: Mapping[str, Any]) -> int:
     """The world's meal, in coins: the law counts fines in meals."""
-    from app.apps.rpg.rules.economy.pricing import staple_price
+    from app.apps.rpg.rules.pricing import staple_price
 
     return staple_price(world_of(simulation), "meal")
-
-
-def settlement_of(world: Mapping[str, Any], place_id: str) -> str:
-    from app.apps.rpg.rules.survival import land_of
-
-    return _s(land_of(WorldView(world).place(place_id).row).get("settlement"))
 
 
 def rows(world: Mapping[str, Any]) -> list[dict[str, Any]]:
@@ -272,10 +266,9 @@ def scale(simulation: Mapping[str, Any], law_id: str) -> float:
         return SCALE[setting]
     world = world_of(simulation)
     level = strictness(world, law_id)
-    from app.apps.rpg.rules.politics import state as _politics
+    from app.apps.rpg.foundation.state import politics_book as _politics
 
     if _politics.policies(simulation):  # a crackdown steps its law up (politics.md, section 8)
-        from app.apps.rpg.rules.politics.effective import watch_policy
 
         step = watch_policy(simulation, [_s(row.get("location_id")) for row in rows(world)
                                          if law_of_row(row) == law_id])["strictness"]

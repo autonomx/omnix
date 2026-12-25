@@ -23,6 +23,9 @@ from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.foundation.state.reads import fighting as _fighting
 from app.apps.rpg.foundation.state.reads import place_name as _name
 from app.apps.rpg.foundation.state.reads import simulation_of as _simulation
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.place_condition import out_of_use
+from app.apps.rpg.foundation.state.party_book import active_members, ORDERS, waiting_members
 
 ABED = "You are gravely ill. You can rest, eat and drink, talk and be cared for, and no more."
 _CHECKS = frozenset({"climb", "search"})
@@ -49,15 +52,11 @@ class Way:
 
 
 def _settlement(simulation: Mapping[str, Any], place: str) -> str:
-    from app.apps.rpg.rules.word.travel import settlement_of
-
     return settlement_of(_d(_sections.world_model_of(simulation)), place)
 
 
 def _companions_abed(simulation: Mapping[str, Any], *, waiting: bool) -> list[dict[str, Any]]:
     """The companions at grave who travel with the hero, or (``waiting``) who wait where the hero is."""
-    from app.apps.rpg.rules.party.members import active_members, waiting_members
-
     here = routines.hero_location(simulation)
     rows = [row for row in waiting_members(simulation) if _s(row.get("waiting_at")) == here] if waiting \
         else active_members(simulation)
@@ -74,7 +73,7 @@ def _together(document: Mapping[str, Any]) -> Mapping[str, Any]:
 
 
 def _returned(simulation: Mapping[str, Any]) -> list[StateChange]:
-    from app.apps.rpg.rules.party.members import active_members, limit
+    from app.apps.rpg.rules.settings import party_size as limit
 
     ill = _companions_abed(simulation, waiting=True)
     most = max(limit(simulation), len(active_members(simulation)) + len(ill))
@@ -168,8 +167,6 @@ def to_help(document: Mapping[str, Any]) -> bool:
 
 def _beds(simulation: Mapping[str, Any], settlement: str) -> list[str]:
     """The places of a settlement with rooms to sleep in."""
-    from app.apps.rpg.rules.places.condition import out_of_use
-
     providers = _d(_d(_sections.world_model_of(simulation)).get("providers"))
     found = [_s(_d(row).get("location_id")) for row in providers.values() if "lodging" in _l(_d(row).get("service_kinds"))]
     return sorted({place for place in found if place and not out_of_use(simulation, place) and _settlement(simulation, place) == settlement})
@@ -255,8 +252,6 @@ def moved_along(document: Mapping[str, Any], target: str, at: int) -> tuple[list
     """The hero's own move to a healer's place, to one with beds from one that is neither, or to the stop where the
     line to help leaves (``Way.quay``), takes along a companion at grave who waits here: they go on waiting, there, so
     no room in the party is needed. To a stop where nothing would take them, they don't come."""
-    from app.apps.rpg.rules.party.orders import ORDERS
-
     simulation = _simulation(document)
     ill = _companions_abed(simulation, waiting=True)
     here = routines.hero_location(simulation)

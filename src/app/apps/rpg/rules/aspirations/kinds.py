@@ -14,7 +14,6 @@ for the same, and for beginning a ``venture`` or an ``employment`` for an aspira
 """
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -25,14 +24,12 @@ from app.apps.rpg.foundation.state.changes import AspirationMoved, StateChange
 from app.apps.rpg.rules.aspirations import lessons as L
 from app.apps.rpg.rules.aspirations import nature as N
 from app.apps.rpg.rules.aspirations import trades as T
-from app.apps.rpg.rules.health.healers import is_healer
+from app.apps.rpg.rules.occupation import needed_work
 
 PERSON_DAYS = 120
 SETTLEMENT_DAYS = 300
 SETTLEMENT_LEAST = 5
 EVENING = 18
-NEEDED = {"mending": re.compile(r"\b(smith|tinker|mender|repair|cobbler|wright)", re.I),
-          "officiating": re.compile(r"\b(priest|priestess|officiant|cleric|celebrant|chaplain)", re.I)}
 
 
 def _part(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -93,17 +90,6 @@ def person_due(simulation: Mapping[str, Any], npc_id: str, day: int) -> bool:
 
 def due(simulation: Mapping[str, Any], npc_id: str, settlement: str, day: int) -> bool:
     return person_due(simulation, npc_id, day) and settlement_due(simulation, settlement, day)
-
-
-def needed_work(simulation: Mapping[str, Any], npc_id: str) -> set[str]:
-    """What someone's work gives a settlement that it can't do without: mending, officiating, healing."""
-    from app.apps.rpg.rules.occupation import role_of
-
-    role = role_of(simulation, npc_id)
-    found = {need for need, words in NEEDED.items() if words.search(role)}
-    if is_healer(simulation, npc_id):
-        found.add("healing")
-    return found
 
 
 def essential_alone(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> bool:

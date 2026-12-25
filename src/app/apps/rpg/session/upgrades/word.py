@@ -22,6 +22,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 MINUTES_PER_DAY = 24 * 60
 OLD_NO_ROUTE_DAYS = 3
@@ -35,7 +36,7 @@ def _clock(simulation: dict[str, Any]) -> int:
 def legacy_word_days(world: dict[str, Any], from_place: str, to_place: str) -> int:
     """The law's word before version 53 (crime-and-law.md): 0 within one settlement, else the shortest route's days
     over every route, at least 1; 3 with no route."""
-    from app.apps.rpg.rules.crime.law import route_minutes, settlement_of
+    from app.apps.rpg.rules.crime.law import route_minutes
 
     one, other = settlement_of(world, from_place) or from_place, settlement_of(world, to_place) or to_place
     if one == other:
@@ -71,7 +72,7 @@ def _notices(simulation: dict[str, Any]) -> None:
 
 
 def _settlement_for(simulation: dict[str, Any], place: str) -> str:
-    from app.apps.rpg.rules.word.travel import nearest_settlement, settlement_of
+    from app.apps.rpg.rules.word.travel import nearest_settlement
 
     world = _d(_sections.world_model_of(simulation))
     return settlement_of(world, place) or nearest_settlement(simulation, place)[0]
@@ -109,7 +110,7 @@ def _rumours(simulation: dict[str, Any], section: dict[str, Any], day: int) -> N
 
 
 def upgrade_word(document: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.word import state as S
+    from app.apps.rpg.foundation.state import word_book as S
 
     simulation = _sections.simulation_state_of(document)
     if not isinstance(simulation, dict) or isinstance(_sections.word_of(simulation), dict):

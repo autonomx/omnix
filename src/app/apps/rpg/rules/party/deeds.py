@@ -30,7 +30,8 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
-from app.apps.rpg.rules.party.members import active_members, all_members, bond, held_members, person
+from app.apps.rpg.rules.party.members import bond
+from app.apps.rpg.foundation.state.party_book import active_members, all_members, held_members, person
 from app.apps.rpg.foundation.state.reads import party_of as _party
 
 # deed: (the leanings it favours, the leanings it opposes)

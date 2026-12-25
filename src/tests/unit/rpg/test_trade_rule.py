@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.economy.trade import buy, buys_line, coins, sell, stock_left, swap
 from tests.support.rpg_reading import bought, sold
+from app.apps.rpg.foundation.state.party_book import active_members
 
 OFFERS = {
     "npc:orik": [
@@ -524,8 +525,6 @@ def _with_company(purse=100, **hungers):
 
 
 def test_meals_bought_for_so_many_feed_the_companions_too_whoever_is_hungriest_first() -> None:
-    from app.apps.rpg.rules.party.members import active_members
-
     campaign = _with_company(dace=20, ines=60)
     both = buy(campaign["simulation_state"], "npc:orik:meal", quantity=3)
     assert both.lines[0].startswith("You pay 2 silver, 4 copper to Orik Stonewake for 3 × ")
@@ -541,8 +540,6 @@ def test_meals_bought_for_so_many_feed_the_companions_too_whoever_is_hungriest_f
 
 
 def test_a_meal_bought_for_a_companion_is_theirs_and_one_who_has_eaten_lets_the_hungry_eat() -> None:
-    from app.apps.rpg.rules.party.members import active_members
-
     campaign = _with_company(dace=20, ines=60)
     theirs = buy(campaign["simulation_state"], "npc:orik:meal", "npc:dace")
     assert "Dace eats it." in theirs.lines and not any("eases your" in line for line in theirs.lines)

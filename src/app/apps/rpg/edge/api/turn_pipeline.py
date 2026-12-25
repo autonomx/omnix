@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.response_trace_headers import finalize_rpg_trace_he
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.session.jobs.foreground_context import new_submission_id
 from app.apps.rpg.session.turn.request import TurnKind, TurnRequest
+from app.apps.rpg.foundation.state.reads import campaign_ended
 
 logger = logging.getLogger(__name__)
 
@@ -300,7 +301,6 @@ def _run_rpg_turn(turn: TurnRequest, delivery: TurnDelivery) -> dict[str, Any]:
 
     with rpg_pipeline_span("turn.campaign_ended_gate") as span:
         # A hardcore campaign ends when the hero falls; it plays no more turns (RQ-5.1).
-        from app.apps.rpg.rules.combat.stakes import campaign_ended
 
         ended = campaign_ended(_sections.simulation_state_of(launch_session) or {})
         span["ended"] = bool(ended)

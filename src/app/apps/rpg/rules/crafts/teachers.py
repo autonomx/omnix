@@ -14,6 +14,7 @@ from app.apps.rpg.foundation.state.world_view import world_view
 from app.apps.rpg.rules.aspirations import trades as P
 from app.apps.rpg.rules.crafts import trades as T
 from app.apps.rpg.rules.economy.livelihood import Outcome
+from app.apps.rpg.foundation.state.bond import own_trust as trust_of, shown_trust
 
 LESSON_MINUTES = 120
 LESSON_WAGES = 2  # times the place's hourly wage, for each hour
@@ -42,8 +43,6 @@ def here(simulation: Mapping[str, Any]) -> list[str]:
 
 
 def bond_of(simulation: Mapping[str, Any], npc_id: str) -> int:
-    from app.apps.rpg.rules.dialogue.disposition import trust_of
-
     return trust_of(simulation, npc_id)
 
 
@@ -60,7 +59,6 @@ def keeps_shop(simulation: Mapping[str, Any], npc_id: str) -> bool:
 def would_teach(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether somebody would teach the hero, as far as the hero can tell: without the grudge they keep to themself, and
     never one who takes the hero for somebody else. What a page shows."""
-    from app.apps.rpg.rules.intrigue.esteem import shown_trust
     from app.apps.rpg.rules.intrigue.gate import only_knows
 
     return not only_knows(simulation, npc_id) and will_teach(simulation, npc_id, shown_trust(simulation, npc_id))
@@ -126,7 +124,8 @@ def had_lesson_today(simulation: Mapping[str, Any]) -> bool:
 
 def price(simulation: Mapping[str, Any], npc_id: str) -> int:
     """What a lesson costs: twice the place's hourly wage for each of its hours; nothing from a friend."""
-    from app.apps.rpg.rules.economy import figures as F, market_trade
+    from app.apps.rpg.rules.economy import market_trade
+    from app.apps.rpg.rules import economy_figures as F
     from app.apps.rpg.rules.economy.livelihood import hourly_k
 
     if is_friend(simulation, npc_id):

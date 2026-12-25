@@ -29,6 +29,8 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.deeds import Read, read
 from app.apps.rpg.foundation.state.reads import fighting as _fighting
+from app.apps.rpg.foundation.state.undertakings_book import live
+from app.apps.rpg.foundation.state.party_book import all_members
 
 GREAT_GIFT_MEALS = 10  # a gift worth this many meals is the plain act, not the small one
 CONFESSED_DAYS = 30  # turning oneself in counts once in so many days
@@ -199,8 +201,6 @@ class _Turn:
                 self.settled.append(npc_id)
 
     def undertaking(self, change: Any) -> dict[str, Any]:
-        from app.apps.rpg.rules.undertakings.steps import live
-
         return live(self.before).get(change.undertaking_id, {})
 
     def knew(self, change: Any) -> bool:
@@ -234,7 +234,7 @@ class _Turn:
                                and not self.asked_for(change)))
 
     def given(self, npc_id: str, copper: int) -> None:
-        from app.apps.rpg.rules.economy.pricing import staple_price
+        from app.apps.rpg.rules.pricing import staple_price
 
         meal = staple_price(_sections.world_model_of(self.before), "meal")
         if copper >= meal:
@@ -292,8 +292,6 @@ class _Turn:
 
 
 def _members(simulation: Mapping[str, Any]) -> set[str]:
-    from app.apps.rpg.rules.party.members import all_members
-
     return {_s(row.get("npc_id")) for row in all_members(simulation)}
 
 

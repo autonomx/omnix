@@ -25,11 +25,13 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.rules.economy import figures as F, market_trade, quotes
+from app.apps.rpg.rules.economy import market_trade, quotes
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy.livelihood import Outcome
 from app.apps.rpg.rules.wording import sentence
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.place_condition import building_of, out_of_use, place_name
 
 HELD, ENDED, SOLD, SEIZED = "held", "ended", "sold", "seized"
 RENT, OWN = "rent", "own"
@@ -56,8 +58,6 @@ def title(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     """A holding as the hero hears it: "your house in Valecourt", or the name its building has."""
     kind = _s(row.get("kind"))
     if row.get("place_id"):
-        from app.apps.rpg.rules.places.condition import place_name
-
         name = place_name(simulation, _s(row.get("place_id")))
         if name:
             return f"{name}, your {kind} in {market_trade.market_name(simulation, _s(row.get('settlement')))}"
@@ -93,8 +93,6 @@ def owns(simulation: Mapping[str, Any], kind: str, market: str) -> bool:
 def usable(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
     """Whether a holding can be lived and worked in: one at a place that is shut or ruined can't
     (building-and-places.md, 3.1); a holding with no place of its own always can."""
-    from app.apps.rpg.rules.places.condition import out_of_use
-
     return not out_of_use(simulation, _s(row.get("place_id")))
 
 
@@ -102,7 +100,6 @@ def within(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
     """Whether the hero is where a holding can be used: in the building it is, or a room of it; anywhere in its
     settlement for one that is no building on the map (building-and-places.md, 8.3)."""
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.places.condition import building_of
 
     place = _s(row.get("place_id"))
     here = routines.hero_location(simulation) if place else ""
@@ -193,7 +190,6 @@ def _only_knows(simulation: Mapping[str, Any], seller: str) -> str:
 def _lodging_here(simulation: Mapping[str, Any], wanted: str = "") -> tuple[str, str]:
     """Someone here who lets rooms: (their provider id, name); the one ``wanted`` (them, or a bed they offer) first."""
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.places.condition import out_of_use
 
     world = _world(simulation)
     location = routines.hero_location(simulation)
@@ -500,7 +496,7 @@ def _keep(simulation: Mapping[str, Any], action: str, target_id: str, quantity: 
                        [f"You leave {units} × {_s(item.get('name'))} at {title(simulation, holdings(simulation)[place])}."])
     # things left at a room or house here are fetched whatever became of it since (a room let out, a house sold)
     market = market_trade.market_here(simulation)
-    from app.apps.rpg.rules.quest.spots import shown_ground
+    from app.apps.rpg.rules.spots import shown_ground
 
     floors = shown_ground(simulation)  # nothing that lies in a part of the place the hero hasn't been through
     places = [key for key, row in sorted(holdings(simulation).items())
@@ -699,7 +695,7 @@ def _seller_here(simulation: Mapping[str, Any], target_id: str) -> tuple[str, st
 
 def _stake(simulation: Mapping[str, Any], target_id: str, money: str) -> Outcome:
     from app.apps.rpg.foundation.state.changes import ContractTaken, HoldingChanged, PurseChanged
-    from app.apps.rpg.rules.economy.currency import read
+    from app.apps.rpg.rules.currency import read
     from app.apps.rpg.rules.economy.trade import coins, purse
 
     holder, name = _seller_here(simulation, target_id)
@@ -791,7 +787,6 @@ def property_turn(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     if not market_trade.active(simulation):
         return [], []
     from app.apps.rpg.rules.places.bought import told
-    from app.apps.rpg.rules.places.condition import out_of_use
 
     today = market_trade.today(simulation)
     book = market_trade.book_of(simulation)

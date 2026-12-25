@@ -31,13 +31,14 @@ from app.apps.rpg.foundation.state.changes import (
     PresenceChanged, QuestStatusChanged, RegardChanged, StallKept, StateChange, WordPassed,
 )
 from app.apps.rpg.foundation.state.family_book import DEATH_CHANGES
-from app.apps.rpg.rules.family.kin import lineage_of
+from app.apps.rpg.foundation.state.kin import lineage_of
 from app.apps.rpg.rules.family.told_of import (
     Told, heard_as, its_id, of_a_killing, of_a_quest_done, of_a_rescue, of_an_attack, turned_out,
 )
 from app.apps.rpg.rules.intrigue.reading import Reading
 from app.apps.rpg.rules.quest.layers import served
 from app.apps.rpg.foundation.state.reads import hero_location as _hero_place
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 WORD_SHARE, WORD_MOST = 5, 10
 HEARERS_MOST = 12
@@ -409,8 +410,6 @@ def _descendants(simulation: Mapping[str, Any], person: str, rule: str) -> set[s
 def estates(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> list[StateChange]:
     """Each dead person's estate this turn, to its first living heir (the same settlement first), else the
     settlement's treasury; held for a child heir."""
-    from app.apps.rpg.rules.crime.law import settlement_of
-
     book = _d(_sections.world_economy_of(simulation))
     world = _d(_sections.world_model_of(simulation))
     day = K.today(simulation)

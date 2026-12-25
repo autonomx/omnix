@@ -18,7 +18,7 @@ from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state.aspirations_book import ENDED as WISH_OVER
+from app.apps.rpg.foundation.state.aspirations_book import ENDED as WISH_OVER, lessons
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleBegan
 from app.apps.rpg.rules.life_stories import events as E
 
@@ -297,7 +297,6 @@ def at_odds_with(concern: Mapping[str, Any], npc_id: str, simulation: Mapping[st
 def under_way(story: Mapping[str, Any], simulation: Mapping[str, Any]) -> bool:
     """Whether somebody is doing something about it now: a plan for it, or the lessons a wish is made of, or an asking
     for them, or the hero making peace over it."""
-    from app.apps.rpg.rules.aspirations.lessons import lessons
     from app.apps.rpg.rules.aspirations.nature import row_of
     from app.apps.rpg.rules.undertakings.peace import trying
     from app.apps.rpg.rules.undertakings.troubles import section

@@ -7,6 +7,7 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import intrigue_book as B
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 
 def part_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -43,11 +44,6 @@ def looked(simulation: Mapping[str, Any], npc_id: str, look: str) -> dict[str, A
     return _d(_d(_d(part_of(simulation).get("looks")).get(look)).get(npc_id))
 
 
-def held(simulation: Mapping[str, Any], npc_id: str) -> int:
-    """How trust in the hero has moved, unshown, with somebody who has seen through a look (section 7)."""
-    return int(_d(part_of(simulation).get("held")).get(npc_id) or 0)
-
-
 def names_of(simulation: Mapping[str, Any], look: str, settlement: str = "") -> list[str]:
     """The names a look has gone by, the last used last; a bare face's are the settlement's own."""
     if look == B.FACE:
@@ -57,7 +53,7 @@ def names_of(simulation: Mapping[str, Any], look: str, settlement: str = "") -> 
 
 def here(simulation: Mapping[str, Any], place: str = "") -> str:
     """The settlement the hero is in; where there is none, the region, else the place itself (section 16)."""
-    from app.apps.rpg.rules.crime.law import settlement_of, world_of
+    from app.apps.rpg.rules.crime.law import world_of
     from app.apps.rpg.rules.routines import hero_location
 
     world, place = world_of(simulation), place or hero_location(simulation)

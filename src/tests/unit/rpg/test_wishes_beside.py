@@ -7,13 +7,13 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.rules.aspirations import further, nature, view
-from app.apps.rpg.rules.aspirations import lessons as L
-from app.apps.rpg.rules.dialogue import disposition
+from app.apps.rpg.foundation.state import bond
 from app.apps.rpg.rules.undertakings import beside, bent, confiding_wish, wishing
 from tests.unit.rpg.test_aspirations_further import FOUND, SHORT, WISH, _days, _two_towns
 from tests.unit.rpg.test_aspirations_getting_there import BRINDLE, ORIK, _character
 from tests.unit.rpg.test_occupation import SQUARE
 from tests.unit.rpg.test_undertakings_law import _apply, _sim
+from app.apps.rpg.foundation.state.aspirations_book import lessons
 
 KNOWS = c.AspirationLearned(npc_id=BRINDLE, aspiration_id=WISH, how="told", day=1)
 
@@ -23,7 +23,7 @@ def trusts(monkeypatch) -> dict[str, int]:
     """Nobody warm enough to teach a stranger, everybody plain enough to tell, and how far each trusts the hero."""
     trust: dict[str, int] = {}
     monkeypatch.setattr(bent, "character_of", _character(warmth=2, candour=4))
-    monkeypatch.setattr(disposition, "trust_of", lambda _, npc: trust.get(npc, 0))
+    monkeypatch.setattr(bond, "shown_trust", lambda _, npc: trust.get(npc, 0))
     return trust
 
 
@@ -93,10 +93,10 @@ def test_asked_for_somebody_they_dont_know_they_say_yes_to_a_hero_they_trust(tru
     after = _apply(document, made.changes)
     step = nature.row_of(_sim(after), BRINDLE)["steps"][0]
     assert (step["how"], step["with"], step["hero"]) == ("agreed" if yes else "refused", ORIK, "carried")
-    assert bool(L.lessons(_sim(after))) is yes
+    assert bool(lessons(_sim(after))) is yes
     if yes:
         assert made.lines == ["Orik Stonewake says yes. Orik Stonewake will teach Brindle Gearwing."]
-        assert [row["hero"] for row in L.lessons(_sim(after)).values()] == ["carried"]
+        assert [row["hero"] for row in lessons(_sim(after)).values()] == ["carried"]
     else:
         assert "they don't know Brindle Gearwing, and your word isn't enough" in made.lines[0]
         assert _offered(after) == []  # asked and refused: not again for half a year
@@ -108,7 +108,7 @@ def test_one_the_hero_asked_says_they_would_but_nothing_begins_while_a_trouble_c
     made = _move(document, "carry")
     assert made.lines == ["Orik Stonewake would. Brindle Gearwing has something else to settle before it can begin."]
     after = _apply(document, made.changes)
-    assert not L.lessons(_sim(after)) and nature.row_of(_sim(after), BRINDLE)["asking"]["hero"] == "carried"
+    assert not lessons(_sim(after)) and nature.row_of(_sim(after), BRINDLE)["asking"]["hero"] == "carried"
 
 
 def test_a_pupil_is_found_for_somebody_who_wants_to_pass_it_on_and_both_wishes_take_the_step(trusts) -> None:

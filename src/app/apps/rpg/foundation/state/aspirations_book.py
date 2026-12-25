@@ -28,7 +28,10 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d
+from app.apps.rpg.foundation.safe_values import safe_list as _l
+from app.apps.rpg.foundation.safe_values import safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
 
 PEOPLE = "people"
 TRADES = "trades"
@@ -226,10 +229,10 @@ def apply(part: Any, change: Any) -> dict[str, Any]:
     from app.apps.rpg.foundation.state.changes import (
         AspirationLearned,
         AspirationMoved,
+        ChangesSeen,
         LessonsAgreed,
         LessonsCounted,
         LessonsEnded,
-        ChangesSeen,
         SettlementLeft,
         TradeLevelMoved,
     )
@@ -290,8 +293,12 @@ def lesson_of(part: Mapping[str, Any], pupil: str) -> dict[str, Any]:
     return next((dict(_d(row)) for row in _d(_d(part).get(LESSONS)).values() if _s(_d(row).get("pupil")) == pupil), {})
 
 
-__all__ = ["ENDED", "FROM", "KINDS", "KNOWN", "LEFT_MOST", "LESSONS", "LESSONS_MOST", "LEVELS", "PAST_MOST", "PEOPLE",
-           "PEOPLE_MOST", "PERSON_TRADES_MOST", "PUPILS_MOST", "SEEN_AT_ONCE", "SEEN_MOST", "SHARES", "STATES", "STEP", "STEPS",
-           "STEPS_MOST", "TRADES",
-           "TRADES_MOST", "TRADE_LIST", "TRIED_MOST", "TURNED", "TURNS", "WORDS", "AspirationsRefused", "apply",
-           "lesson_of", "part_of"]
+def lessons(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """The lessons under way, by id."""
+    return {_s(key): _d(row) for key, row in sorted(_d(_d(_sections.aspirations_of(simulation)).get(LESSONS)).items())}
+
+
+__all__ = ["ENDED", "FROM", "KINDS", "KNOWN", "LEFT_MOST", "LESSONS", "LESSONS_MOST", "LEVELS", "PAST_MOST",
+           "PEOPLE", "PEOPLE_MOST", "PERSON_TRADES_MOST", "PUPILS_MOST", "SEEN_AT_ONCE", "SEEN_MOST", "SHARES",
+           "STATES", "STEP", "STEPS", "STEPS_MOST", "TRADE_LIST", "TRADES", "TRADES_MOST", "TRIED_MOST",
+           "TURNED", "TURNS", "WORDS", "apply", "AspirationsRefused", "lesson_of", "lessons", "part_of"]

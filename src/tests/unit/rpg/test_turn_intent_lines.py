@@ -48,7 +48,7 @@ def test_raising_an_attribute_read_unsure_as_an_ability_of_no_name_is_growth(mon
 def test_a_question_surely_put_to_someone_elsewhere_and_a_meal_with_kin_are_no_nothing(monkeypatch) -> None:
     """The Vesper-9 playthrough: "Mother, I'm starving. Is there anything to eat?", with her across the city, came to
     nothing; "I eat with my mother at home" was told the hero has no home to make."""
-    from app.apps.rpg.rules.family import kin
+    from app.apps.rpg.foundation.state import kin
     from app.apps.rpg.session.turn import intent
 
     monkeypatch.setattr(kin, "kin_of", lambda *_args, **_kwargs: {"npc:mother": {"word": "parent", "close": True}})
@@ -75,7 +75,7 @@ def test_a_question_surely_put_to_someone_elsewhere_and_a_meal_with_kin_are_no_n
 
 def test_warmth_to_the_heros_own_mother_is_never_flirting(monkeypatch) -> None:
     """The Vesper-9 playthrough: "Mother, it's good to see you. Sit with me a while?" was read as flirting."""
-    from app.apps.rpg.rules.family import kin
+    from app.apps.rpg.foundation.state import kin
     from app.apps.rpg.session.turn import intent
 
     said = '{"readings": [{"family": "talk", "target_id": "npc:bran", "confidence": 0.9, "slots": {"manner": "flirting"}}]}'

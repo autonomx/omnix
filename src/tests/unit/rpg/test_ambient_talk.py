@@ -518,7 +518,7 @@ def test_what_is_said_of_the_hero_is_talked_of_as_hearsay() -> None:
     """The hero's reputation where the locals live (ambient-talk.md, 3, the_hero; news-and-reputation.md, 7): one topic
     a settlement, its key moving with the reading, told as what is said, never as seen."""
     from app.apps.rpg.rules.word import records as R
-    from app.apps.rpg.rules.word import state as S
+    from app.apps.rpg.foundation.state import word_book as S
 
     village = "location:aurelia:starfall-village"
     document = _room()

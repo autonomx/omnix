@@ -10,7 +10,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.rules.combat import distance
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition, instantiate_campaign_creature
 from app.apps.rpg.rules.combat.fighters import ALLY, in_fight_size
-from app.apps.rpg.rules.combat.runtime_core import participant
+from app.apps.rpg.rules.fight_core import participant
 from app.apps.rpg.rules.powers.leavings import Leaves
 
 WITHIN = 2  # squares from its maker: with none of those free, nobody can be called

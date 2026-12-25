@@ -13,8 +13,9 @@ from app.apps.rpg.foundation.core.determinism import deterministic_rng
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import BriefRefused, QuestAdded, QuestStatusChanged, StateChange, StoryPrepared
-from app.apps.rpg.rules.brokers import state as S
-from app.apps.rpg.rules.brokers import world as W
+from app.apps.rpg.foundation.state import broker_record as S
+from app.apps.rpg.rules import broker_world as W
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 LONG_FROM_TOP = 2  # the top two grades write a long story; epic is never used (section 7)
 
@@ -42,7 +43,7 @@ def brief_subject(simulation: Mapping[str, Any], row: Mapping[str, Any], day: in
             subjects.append(f"master:{creature}")
     for npc_id, goal in O.hireable_goals(simulation):
         place = _s(_d(_d(world.get("npcs")).get(npc_id)).get("location_id"))
-        if W.settlement_of(world, place) in served:
+        if settlement_of(world, place) in served:
             subjects.append(f"goal:{npc_id}:{_s(goal.get('goal_id'))}")
     subjects = sorted(set(subjects)) or [_s(row.get("id"))]
     return subjects[deterministic_rng(f"broker:brief:{_s(row.get('id'))}:{day}").randrange(len(subjects))]

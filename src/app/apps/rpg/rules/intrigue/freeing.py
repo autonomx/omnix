@@ -22,6 +22,8 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.intrigue import captives
 from app.apps.rpg.foundation.state.reads import person_name as name_of
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.party_book import member
 
 RESCUED = "rescued"
 RESCUED_TRUST = 20
@@ -44,7 +46,7 @@ def leading(simulation: Mapping[str, Any]) -> str:
 def freed(simulation: Mapping[str, Any], npc_id: str, how: str, *, regard: bool = True) -> tuple[list[StateChange], list[str]]:
     """A captive freed by the hero, where the hero stands beside them; nothing for somebody nobody holds."""
     from app.apps.rpg.rules.crime import law as L
-    from app.apps.rpg.rules.party.members import limit, member
+    from app.apps.rpg.rules.settings import party_size as limit
 
     row = captives.row_of(simulation, npc_id)
     if not row:
@@ -111,14 +113,14 @@ def grudge(simulation: Mapping[str, Any], npc_id: str, fought: Collection[str]) 
 def _settlement(simulation: Mapping[str, Any], place_id: str) -> str:
     from app.apps.rpg.rules.crime import law as L
 
-    return L.settlement_of(L.world_of(simulation), place_id) or L.law_at(simulation, place_id)
+    return settlement_of(L.world_of(simulation), place_id) or L.law_at(simulation, place_id)
 
 
 def safe(simulation: Mapping[str, Any], here: str) -> bool:
     """Whether whoever the hero leads is out of reach here of those who held them: in a settlement that isn't where
     they were held, or at home, on no ground of theirs; a law's prisoner, on another law's ground or where none is."""
     from app.apps.rpg.rules.crime import law as L
-    from app.apps.rpg.rules.crime.places import group_of_place
+    from app.apps.rpg.rules.whose_place import group_of_place
     from app.apps.rpg.rules.party.join import home
 
     row = _d(captives.part(simulation).get(CB.LED))

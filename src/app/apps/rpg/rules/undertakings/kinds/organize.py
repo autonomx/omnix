@@ -16,6 +16,8 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import OthersPetitioned, StateChange
 from app.apps.rpg.rules.undertakings.kinds import talk as T
+from app.apps.rpg.foundation.state.settlements import settlement_at as settlement_of
+from app.apps.rpg.foundation.state.authorities import sovereign_of
 
 KIND = "organize"
 ANSWERS = ("short", "wronged")
@@ -47,8 +49,7 @@ def issue_of(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> str:
 
 def polity_of(simulation: Mapping[str, Any], settlement: str) -> str:
     """The polity that sits over the settlement and has a sitting to press, or ''."""
-    from app.apps.rpg.rules.politics import state as P
-    from app.apps.rpg.rules.politics.authority import sovereign_of
+    from app.apps.rpg.foundation.state import politics_book as P
 
     if not P.has_politics(simulation):
         return ""
@@ -73,7 +74,7 @@ def _grieved(simulation: Mapping[str, Any], settlement: str, issue: str) -> list
 def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:
     """(issue, the two to four who join) for each grievance of theirs two more here share, while the polity has no
     people's petition already waiting."""
-    from app.apps.rpg.rules.politics import state as P
+    from app.apps.rpg.foundation.state import politics_book as P
     from app.apps.rpg.rules.undertakings.troubles import open_of
 
     polity_id = polity_of(simulation, settlement)
@@ -107,7 +108,7 @@ follows = T.follows
 
 
 def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: int) -> list[StateChange]:
-    from app.apps.rpg.rules.politics import state as P
+    from app.apps.rpg.foundation.state import politics_book as P
 
     if T.failed(undertaking):
         return T.ended(undertaking, today, "failed", {"step": T.failed(undertaking)})
@@ -128,7 +129,7 @@ def _crowd(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], polity
            count: int, today: int) -> list[StateChange]:
     """A crowd of five or more pressing their polity is noticed (Q-730): word released where they live, naming none
     of them."""
-    from app.apps.rpg.rules.meeting_places import public_places, settlement_of
+    from app.apps.rpg.rules.meeting_places import public_places
     from app.apps.rpg.rules.politics.day import ISSUE_WORDS
     from app.apps.rpg.rules.routines import hero_location
     from app.apps.rpg.rules.word import records as R

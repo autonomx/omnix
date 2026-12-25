@@ -28,9 +28,9 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     standing_band,
 )
-from app.apps.rpg.rules.brokers import ladder as L
-from app.apps.rpg.rules.brokers import state as S
-from app.apps.rpg.rules.brokers import world as W
+from app.apps.rpg.rules import broker_ladder as L
+from app.apps.rpg.foundation.state import broker_record as S
+from app.apps.rpg.rules import broker_world as W
 from app.apps.rpg.foundation.state.reads import clock as _minute
 from app.apps.rpg.rules.outcome import RuleOutcome
 
@@ -57,7 +57,7 @@ def today(simulation: Mapping[str, Any]) -> int:
 
 
 def meal(simulation: Mapping[str, Any]) -> int:
-    from app.apps.rpg.rules.economy.pricing import staple_price
+    from app.apps.rpg.rules.pricing import staple_price
 
     return staple_price(_d(_sections.world_model_of(simulation)), "meal")
 

@@ -70,7 +70,7 @@ def write_story(session_id: str, document: Mapping[str, Any], broker_id: str, *,
     """A broker's pending brief written as a story and proposed (``broker_story``); nothing when the brief is gone or
     the writing failed."""
     from app.apps.rpg.narration.game_master.director_call import write_draft
-    from app.apps.rpg.rules.brokers import state as S
+    from app.apps.rpg.foundation.state import broker_record as S
     from app.apps.rpg.rules.brokers.stories import brief_prompt
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -141,7 +141,8 @@ def write_words(session_id: str, document: Mapping[str, Any], broker_id: str, da
 def jobs_wanted(document: Mapping[str, Any]) -> list[tuple[str, str]]:
     """The broker jobs the committed campaign waits for, as (why, key): a story for each pending brief, keyed by the
     brief; words for each broker with listings due, keyed by broker and attempt day. Each runs once."""
-    from app.apps.rpg.rules.brokers import state as S, world as W
+    from app.apps.rpg.rules import broker_world as W
+    from app.apps.rpg.foundation.state import broker_record as S
     from app.apps.rpg.rules.brokers.members import today
     from app.apps.rpg.rules.brokers.words import waiting
 

@@ -8,7 +8,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.rules import held_abilities, rolls
 from app.apps.rpg.rules.ranks import flee_share, rank_of
 from app.apps.rpg.rules.combat.campaign_mechanics import one_like
-from app.apps.rpg.rules.combat.runtime_core import (
+from app.apps.rpg.rules.fight_core import (
     combat_seed,
     current_actor_id,
     default_target_for_actor,
@@ -21,26 +21,10 @@ from app.apps.rpg.rules.combat.runtime_core import (
 from app.apps.rpg.rules.combat.runtime_turns import next_turn
 from app.apps.rpg.rules.combat.tactics import foe_target, member_role, member_target, ordered_back, prey
 from app.apps.rpg.rules.combat import (
-    afflictions,
-    companion_powers,
-    distance,
-    fight_perks,
-    foe_casting,
-    foe_powers,
-    ground_harm,
-    ground_turns,
-    habit_turns,
-    habits,
-    hero_turn,
-    lost_turns,
-    members,
-    nerve,
-    points,
-    quickened,
-    shooting,
-    summoning,
-    walking,
+    afflictions, companion_powers, distance, fight_perks, foe_casting, foe_powers, ground_harm, ground_turns,
+    habit_turns, habits, hero_turn, lost_turns, members, nerve, quickened, shooting, summoning, walking,
 )
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.foundation.state.world_view import world_view
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.powers import leavings

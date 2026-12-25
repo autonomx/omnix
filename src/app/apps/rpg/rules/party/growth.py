@@ -8,7 +8,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state.changes import CompanionLevelled, StateChange
-from app.apps.rpg.rules.party.members import all_members, person
+from app.apps.rpg.foundation.state.party_book import all_members, person
 
 
 def levelled(simulation: Mapping[str, Any], hero_level: int) -> tuple[list[StateChange], list[str]]:

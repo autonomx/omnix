@@ -332,7 +332,7 @@ world-economy.md phase 8 is built (`rules/economy/crime.py`, `laws.py`):
 
 - **A law record per faction** in the economy's book (`coin_book.LAW`, scope `faction:<id>`). `at_customs` records
   under **the customs row's own faction** (`laws.checked` requires one). `law_turn` collects by the faction of the
-  watch row where the hero stands (`laws.faction_of`). Each record counts `offences` and lists `bounties`
+  watch row where the hero stands (`authorities.watch_group`). Each record counts `offences` and lists `bounties`
   (`{payee, amount, why, day}`), written whole by `LawRecorded`. Only smuggling writes to it.
 - **Treasuries:** each settlement has a funded treasury (`treasury:<settlement>`, started with its watch's wages, and
   paying them). A faction has a treasury (`treasury:<faction>`) only when it has a customs law, and it starts at 0.

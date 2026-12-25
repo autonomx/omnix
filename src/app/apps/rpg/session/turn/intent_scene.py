@@ -9,6 +9,7 @@ from app.apps.rpg.session.turn.naming import (
     named_in as _named_in,
     words_of as _words,
 )
+from app.apps.rpg.foundation.state.party_book import active_members, powers_of as held
 
 _MY_HOME = re.compile(r"\bmy (?:own )?(?:\w+ )?(?:room|house|home|lodgings?|bed|bunk|flat|apartment)\b"
                       r"|\b(?:go|goes|head|walk|ride|drive|run|return|get) (?:straight )?(?:back )?home\b", re.I)
@@ -88,7 +89,7 @@ def _hero_rows(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """What the hero already holds that SCENE lists only when it is here (intent prompt v29, from the owed intent
     gates of 2026-12-17): the passage they hold on a line, their rides and where each stands, their close kin by tie,
     and the powers of those who travel with them, with the order that asks for each (powers.md, 8). Without it "I rejoin the coach" names nothing the reader may suppose, and "keep our home" no one's spouse."""
-    from app.apps.rpg.rules.family.kin import kin_of
+    from app.apps.rpg.foundation.state.kin import kin_of
     from app.apps.rpg.rules.lines import line_of
     from app.apps.rpg.rules.passage import trip_of
     from app.apps.rpg.rules.rides import definition_of, place_of, ride_id_of, ride_rows
@@ -117,8 +118,6 @@ def _hero_rows(simulation: Mapping[str, Any]) -> dict[str, Any]:
            if row.get("close")]
     if kin:
         out["kin"] = kin[:12]
-    from app.apps.rpg.rules.party.member_powers import held
-    from app.apps.rpg.rules.party.members import active_members
     from app.apps.rpg.rules.party.orders import POWER
 
     theirs = [{"who": _s(row.get("npc_id")), "power": _s(power.get("name")), "order": f"{POWER}{_s(power.get('ability_id'))}"}

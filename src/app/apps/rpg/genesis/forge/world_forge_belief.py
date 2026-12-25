@@ -52,7 +52,7 @@ def creed_contract() -> dict[str, Any]:
     """What the creeds architect may write on a faith, an ancestor cult, a philosophy or an ideology."""
     from app.apps.rpg.rules.belief import world as W
     from app.apps.rpg.rules.dialogue.profiles import LEANINGS, STANCES
-    from app.apps.rpg.rules.player.tree import CHECK_KINDS
+    from app.apps.rpg.rules.check_kinds import CHECK_KINDS
 
     return {
         "field": "creed",
@@ -91,7 +91,7 @@ def _creed(entity: Mapping[str, Any], block: Mapping[str, Any], places: set[str]
     row: dict[str, Any] = {"id": ids[_s(entity.get("id"))], "name": _s(entity.get("name")),
                            "description": _s(block.get("description")) or _s(entity.get("short_summary"))}
     from app.apps.rpg.rules.dialogue.profiles import LEANINGS, STANCES
-    from app.apps.rpg.rules.player.tree import CHECK_KINDS
+    from app.apps.rpg.rules.check_kinds import CHECK_KINDS
 
     for key in ("followers_called", "secret"):
         if _s(block.get(key)):

@@ -55,7 +55,7 @@ def _line_ways(simulation: Mapping[str, Any]) -> tuple[dict[str, set[str]], set[
 def _net(simulation: Mapping[str, Any], minute: int) -> dict[str, list[_Road]]:
     """Every road the hero can take at a minute, events left out, by the place it leaves from."""
     from app.apps.rpg.rules.ways import WALKING, road_open
-    from app.apps.rpg.rules.word.travel import route_edges
+    from app.apps.rpg.rules.ways import route_edges
 
     lines, anywhere = _line_ways(simulation)
     out: dict[str, list[_Road]] = {}

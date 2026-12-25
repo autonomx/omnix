@@ -27,6 +27,8 @@ from app.apps.rpg.rules.player.services import ServiceOutcome
 from app.apps.rpg.rules.powers import contract
 from app.apps.rpg.rules.powers.things import DAY
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.party_book import active_members
 
 TO_FIND = "to_find"  # in the world model's ``powers``: a row for each power that has to be found
 FIRST_TIER = 2  # tier 1 needs no finding
@@ -91,7 +93,7 @@ def taught(row: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 
 def price(world_model: Mapping[str, Any], tier: int, terms: Mapping[str, Any] | None = None) -> int:
     """What a teacher asks, and what a plain writing costs, in copper: the author's price, else five meals a tier."""
-    from app.apps.rpg.rules.economy.pricing import median_meal
+    from app.apps.rpg.rules.pricing import median_meal
     from app.apps.rpg.rules.rides import half_up
 
     meals = contract.number(_d(terms).get("price"))
@@ -320,7 +322,7 @@ def _stall_for(simulation: Mapping[str, Any], ways: list[Way]) -> str:
     """The stall that sells a plain writing once a power's own ways are lost: the nearest to where the last of them was
     that the hero can reach by open roads; near the start for a power its world put nowhere."""
     from app.apps.rpg.rules import permits
-    from app.apps.rpg.rules.economy.staples import STALL_PREFIX
+    from app.apps.rpg.rules.economy_figures import STALL_PREFIX
 
     world = _world(simulation)
     starts = [ways[-1].place] if ways and ways[-1].place else [_s(world.get("start_location_id"))]
@@ -331,7 +333,7 @@ def _stall_for(simulation: Mapping[str, Any], ways: list[Way]) -> str:
 def _lost_today(simulation: Mapping[str, Any], ways: list[Way]) -> bool:
     """Whether a power's last way went only today: its plain writing is for sale from the next dawn. A sale is dated by
     the seller's count, a death by the word of it; one nobody can date is taken as past."""
-    from app.apps.rpg.rules.word import state as word_state
+    from app.apps.rpg.foundation.state import word_book as word_state
 
     today = routines.clock(simulation) // DAY
     stock, words = _d(_d(simulation.get("trade")).get("stock")), word_state.words(simulation)
@@ -347,7 +349,6 @@ def _lost_today(simulation: Mapping[str, Any], ways: list[Way]) -> bool:
 def carried(simulation: Mapping[str, Any], ability_id: str) -> bool:
     """Whether the party carries a writing of a power."""
     from app.apps.rpg.rules.interactions.items import inventory_items
-    from app.apps.rpg.rules.party.members import active_members
 
     theirs = (_d(row) for one in active_members(simulation) for row in _l(_d(_d(one).get("inventory")).get("items")))
     return any(ability_id in writing_of(simulation, row) for row in (*inventory_items(simulation), *theirs))
@@ -380,16 +381,15 @@ def for_sale(simulation: Mapping[str, Any], stall: str) -> list[dict[str, Any]]:
 
 def _region(simulation: Mapping[str, Any], place: str) -> str:
     """What the part of the world a place lies in is called: its region, else its settlement, else the place."""
-    from app.apps.rpg.rules.crime import law
 
     world = _world(simulation)
     places = _d(world.get("locations"))
     row = _d(places.get(place))
-    return _s(row.get("region_name")) or _s(_d(places.get(law.settlement_of(world, place))).get("name")) or _s(row.get("name"))
+    return _s(row.get("region_name")) or _s(_d(places.get(settlement_of(world, place))).get("name")) or _s(row.get("name"))
 
 
 def _known(simulation: Mapping[str, Any], way: Way) -> bool:
-    from app.apps.rpg.rules.economy.staples import is_stall
+    from app.apps.rpg.rules.economy_figures import is_stall
     from app.apps.rpg.rules.hero_knowledge import known_entries
 
     known = known_entries(simulation)

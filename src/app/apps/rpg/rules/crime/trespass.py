@@ -33,9 +33,10 @@ from app.apps.rpg.foundation.state.world_view import WorldView
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import places as P
+from app.apps.rpg.rules import whose_place
 from app.apps.rpg.rules.crime import record as R
 from app.apps.rpg.rules.outcome import SeenOutcome
-from app.apps.rpg.rules.places.condition import condition_of
+from app.apps.rpg.foundation.state.place_condition import condition_of
 from app.apps.rpg.rules.powers import wards
 from app.apps.rpg.rules.routines import hero_location
 
@@ -77,7 +78,7 @@ def entry(simulation: Mapping[str, Any], place_id: str, *, entering: str = "", a
 
     world = L.world_of(simulation)
     condition = condition_of(simulation, place_id)
-    closing = (arrives is not None and P.access(world, place_id) == "shop" and condition not in OUT_OF_USE
+    closing = (arrives is not None and whose_place.access(world, place_id) == "shop" and condition not in OUT_OF_USE
                and not P.open_at(world, place_id, arrives, days=P.days_now(simulation))
                and not P.let_in(simulation, place_id))
     ward = wards.bar(simulation, place_id, minute=arrives) if place_id != hero_location(simulation) else None
@@ -121,7 +122,7 @@ def _household_decision(simulation: Mapping[str, Any], place_id: str) -> str:
 
 def _decide(simulation: Mapping[str, Any], npc_id: str, *, place_id: str, owner: str, law_id: str) -> str:
     world = L.world_of(simulation)
-    if npc_id in P.household(world, place_id):
+    if npc_id in whose_place.household(world, place_id):
         return _household_decision(simulation, place_id)
     return N.decide(simulation, npc_id, victim_id=owner, law_id=law_id, took=False)
 
@@ -153,7 +154,7 @@ def entered(simulation: Mapping[str, Any], place_id: str, *, entering: str, turn
 
     world = L.world_of(simulation)
     law_id = L.law_at(simulation, place_id)
-    owner = P.owner_of(world, place_id)
+    owner = whose_place.owner_of(world, place_id)
     present = routines.present_now(simulation)[1]
     who = N.present(simulation, owner if owner in present else "")
     changes: list[StateChange] = []
@@ -210,7 +211,7 @@ def guised(simulation: Mapping[str, Any], place_id: str, *, turn_key: str) -> En
     believer = vouched(simulation, place_id)
     act_id = S.act_id_for(turn_key, 0)
     act = ActCommitted(act_id=act_id, law_id=L.law_at(simulation, place_id), kind="impersonation", place_id=place_id,
-                       victim_id=P.owner_of(world, place_id), present=[*who.awake, *who.sleepers],
+                       victim_id=whose_place.owner_of(world, place_id), present=[*who.awake, *who.sleepers],
                        companions=list(N.companions_at(simulation)), decisions=[], band="success", outcome="done",
                        day=L.today(simulation), minute=L.now(simulation), guise=marks.shown_now(simulation))
     current = {"place_id": place_id, "act_id": act_id, "manner": "guised", "band": "success", "warned": False,

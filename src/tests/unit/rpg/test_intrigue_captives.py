@@ -11,6 +11,7 @@ from app.apps.rpg.rules.party import members
 from app.apps.rpg.session.turn.world_tick import world_tick
 
 from tests.unit.rpg.test_crime_reach import ALDRIC, FLAGON, SQUARE, TOMAS, TOWN, _at, _sim
+from app.apps.rpg.foundation.state.party_book import active_members, all_members, held_members, waiting_members
 
 MIRA, KAEL, ELARA, BRAN = "npc:mira", "npc:kael", "npc:elara", "npc:bran"
 CAVE = "location:market-road:the-glimmerdeep"
@@ -48,7 +49,7 @@ def _turned(doc: dict, day: int, **more: object) -> tuple[dict, list, list[str]]
 
 
 def _row(doc: dict) -> dict:
-    return next(row for row in members.all_members(_sim(doc)) if row["npc_id"] == MIRA)
+    return next(row for row in all_members(_sim(doc)) if row["npc_id"] == MIRA)
 
 
 # -- who takes them ------------------------------------------------------------------------------------------------
@@ -60,8 +61,8 @@ def test_the_road_s_captors_carry_a_companion_off_to_the_nearest_site() -> None:
     assert row["place_id"] == captives_taken.lair(_sim(_at(FROST)), FROST) == CAVE and row["by"] == "way:1"
     assert row["others"] == ["way:2", "way:3"] and not row.get("known")
     assert row["ransom"] == 40 * L.meal(sim)  # twenty meals, for each level and one
-    assert MIRA not in [one["npc_id"] for one in (*members.active_members(sim), *members.waiting_members(sim))]
-    assert MIRA in members.held_members(sim)
+    assert MIRA not in [one["npc_id"] for one in (*active_members(sim), *waiting_members(sim))]
+    assert MIRA in held_members(sim)
     where = routines.whereabouts(sim, L.now(sim))
     assert {where[npc].location_id for npc in (MIRA, *WAYS)} == {CAVE}
     assert captives.unknown_place(sim) == {MIRA, *WAYS}
@@ -79,7 +80,7 @@ def test_the_watch_holds_them_until_the_morning_and_beasts_take_nobody() -> None
     made, lines = captives_day.let_go(_sim(held), after=DAY + 8 * 60)
     assert lines == ["Mira is let go, and is with you again."]
     free = _sim(reduce(held, made)[0])
-    assert not captives.rows(free) and [row["npc_id"] for row in members.active_members(free)] == [MIRA]
+    assert not captives.rows(free) and [row["npc_id"] for row in active_members(free)] == [MIRA]
 
 
 def test_the_clock_lets_a_helper_out_at_eight_and_the_world_s_people_hold_theirs_in_place() -> None:
@@ -108,10 +109,10 @@ def test_a_companion_nothing_was_done_for_gets_away_after_fourteen_days() -> Non
     assert not any(isinstance(change, c.CaptiveFreed) for change in _turned(doc, 13)[1])
     back, made, lines = _turned(doc, 14)
     assert _row(back)["hp"] == 1 and members.bond(_sim(back), MIRA) == 40 and "you never came" in lines[0]
-    assert [row["npc_id"] for row in members.active_members(_sim(back))] == [MIRA]
+    assert [row["npc_id"] for row in active_members(_sim(back))] == [MIRA]
     cold = _caught(doc=_with_mira(trust=0))
     left, made, lines = _turned(cold, 14)
-    assert members.all_members(_sim(left)) == [] and "went home" in lines[0]
+    assert all_members(_sim(left)) == [] and "went home" in lines[0]
     # and the captors are gone the day after, as the hero isn't where they were
     gone, made, _ = _turned(back, 15)
     assert [change.gone for change in made if isinstance(change, c.CaptorsGone)] == [list(WAYS)]
@@ -178,7 +179,7 @@ def test_a_fight_won_over_all_who_watch_them_frees_a_companion() -> None:
     assert not any(isinstance(change, c.CaptiveFreed) for change in made)  # one of them still stands there
     made, lines = captives_day.captives_turn(_sim(doc), _won(WAYS))
     freed = reduce(doc, made)[0]
-    assert lines == ["Mira is free."] and [row["npc_id"] for row in members.active_members(_sim(freed))] == [MIRA]
+    assert lines == ["Mira is free."] and [row["npc_id"] for row in active_members(_sim(freed))] == [MIRA]
     assert members.bond(_sim(freed), MIRA) == 80
 
 

@@ -11,6 +11,7 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state.bond import AT_EASE, at_least
 from app.apps.rpg.rules import rolls
+from app.apps.rpg.foundation.state.party_book import active_members
 
 # calling: the words of a role that name it
 CALLINGS: dict[str, frozenset[str]] = {
@@ -51,7 +52,7 @@ def help_terms(simulation: Mapping[str, Any], kind: str, target_id: str = "") ->
     """What the members with the hero add to a check (party.md, 3): +1 for one whose calling fits it and whose bond
     is at least at ease, +2 for two or more, named on the dice by who helps; and a member scouting ahead adds to a
     search. Never the check's own target."""
-    from app.apps.rpg.rules.party.members import active_members, bond
+    from app.apps.rpg.rules.party.members import bond
 
     helping = [row for row in active_members(simulation)
                if _s(row.get("npc_id")) != target_id and kind in HELPS.get(calling(row), frozenset())
@@ -71,8 +72,6 @@ def help_terms(simulation: Mapping[str, Any], kind: str, target_id: str = "") ->
 
 
 def _on(simulation: Mapping[str, Any], stance: str) -> dict[str, Any] | None:
-    from app.apps.rpg.rules.party.members import active_members
-
     return next((row for row in active_members(simulation) if _s(row.get("stance")) == stance
                  and int(row.get("hp") or 0) > 0), None)
 
@@ -80,7 +79,7 @@ def _on(simulation: Mapping[str, Any], stance: str) -> dict[str, Any] | None:
 def watch_notices(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[str, bool]:
     """Whether the member keeping watch sees what comes at the camp (Q-184): a seeded roll named ``watch_notice``
     against their calling. Their name and the outcome; ("", False) with no one on watch (the party is asleep)."""
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
 
     watcher = _on(simulation, "watch")
     if watcher is None:
@@ -93,7 +92,7 @@ def watch_notices(simulation: Mapping[str, Any], *, turn_key: str) -> tuple[str,
 def scout_spots(simulation: Mapping[str, Any], *, turn_key: str) -> str:
     """The name of the member scouting ahead who spots what waits on the road before it starts (party.md, 3): a
     seeded roll named ``scout_ahead`` against their calling; "" when none is scouting, or they miss it."""
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
 
     scout = _on(simulation, "scout")
     if scout is None:

@@ -11,7 +11,7 @@ from app.apps.rpg.genesis.worlds.lore_sections import lore_rows
 from app.apps.rpg.genesis.worlds.play_section_checks import debt_findings
 from app.apps.rpg.genesis.worlds.published_opening_state import _debts
 from app.apps.rpg.rules.crime.law import meal
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.rules import undertaking_figures as F
 from app.apps.rpg.rules.undertakings.troubles import lapses, open_of, troubles
 from tests.unit.rpg.test_undertakings_law import ELARA, MIRI, TOMAS, _document, _sim
 

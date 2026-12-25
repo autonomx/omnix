@@ -50,7 +50,7 @@ class Kind:
 
 _KINDS: tuple[Kind, ...] = (
     # Weapons: their numbers from the main hand's band, written for a blow of four points; a kind's price, not its
-    # damage, makes it light or heavy (action-points.md, 3: ``rules/combat/points.py``).
+    # damage, makes it light or heavy (action-points.md, 3: ``rules/action_points.py``).
     Kind("knife", WEAPON, "main_hand", 0.0, 0.34, 0, 1, (), words=("knife", "dagger", "dirk", "stiletto", "shiv")),
     Kind("blade", WEAPON, "main_hand", 0.0, 0.4, 0, 1, (), words=(
         "sword", "sabre", "saber", "blade", "falchion", "cutlass", "longsword", "shortsword", "scimitar", "rapier",

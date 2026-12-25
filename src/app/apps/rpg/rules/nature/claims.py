@@ -2,7 +2,7 @@
 
 ``telling`` is what the hero knows of the events where they are, sentence by sentence: never the record, which holds the
 whole course. ``claimed`` refuses prose that has a flood or a wildfire the hero knows nothing of. It is made for precision
-over reach, as ``rules/family/claims.py`` is: a flood of light, a burning hearth and a man who fears a flood are none.
+over reach, as ``rules/life_claims.py`` is: a flood of light, a burning hearth and a man who fears a flood are none.
 """
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
-from app.apps.rpg.rules.family.claims import _SENTENCE, _counts
+from app.apps.rpg.rules.life_claims import _SENTENCE, _counts
 from app.apps.rpg.rules.nature.known import about, believed
 from app.apps.rpg.rules.nature.land import FLOOD, WILDFIRE, places
 

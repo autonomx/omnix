@@ -31,6 +31,7 @@ from .travel_means import (
     _starts, _took, _way as _way, CAMP_AFTER as CAMP_AFTER, Choice, choice_of, DEFAULT, LAST_PUSH as LAST_PUSH,
     marching_minutes, means_action, MOST_ROADS, STOP as STOP, TravelResolution, walk as walk, Walked as Walked,
 )
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 
 def resolve_travel(planned: PlannedAction, document: Mapping[str, Any], *, offer_stock: bool = True) -> TravelResolution:
@@ -64,7 +65,6 @@ def _through_gates(planned: PlannedAction, document: Mapping[str, Any], went: Tr
     from app.apps.rpg.rules.crime.law import law_at
     from app.apps.rpg.rules.crime.quarantine import broke_out
     from app.apps.rpg.rules.politics.effective import quarantined
-    from app.apps.rpg.rules.word.travel import settlement_of
     from app.apps.rpg.session.turn import bed
     from app.apps.rpg.session.turn.suggestions import card
 
@@ -524,7 +524,7 @@ STOCK_MOST = 10  # the most rations, and waterskins, stocked up for one journey 
 
 def _staples_here(simulation: Mapping[str, Any]) -> dict[str, tuple[dict[str, Any], dict[str, Any]]]:
     """The provisions stall's ration and waterskin offers where the hero stands, by staple."""
-    from app.apps.rpg.rules.economy.staples import is_stall
+    from app.apps.rpg.rules.economy_figures import is_stall
     from app.apps.rpg.rules.economy.trade import offers_of, sellers_here
 
     found: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}

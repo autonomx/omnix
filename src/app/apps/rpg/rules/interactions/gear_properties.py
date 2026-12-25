@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.rules.budgets import bonus_most
-from app.apps.rpg.rules.health.kits import KITS, SPREADS
+from app.apps.rpg.rules.illness_kits import KITS, SPREADS
 from app.apps.rpg.rules.interactions import gear
 from app.apps.rpg.rules.powers.harm import KINDS
 

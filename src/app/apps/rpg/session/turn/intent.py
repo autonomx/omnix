@@ -39,6 +39,7 @@ from app.apps.rpg.session.turn.intent_scene import (
     SCENE_MOST as SCENE_MOST, _all_growth as _all_growth, _each_named as _each_named, _foes, _hero_rows, _level_choices,
     _scene_rows, choice_names,
 )
+from app.apps.rpg.foundation.state.party_book import ORDERS
 
 logger = logging.getLogger(__name__)
 INTENT_TIMEOUT_SECONDS = 10.0
@@ -72,7 +73,6 @@ def read_with_model(document: Mapping[str, Any], scene: SceneView, text: str) ->
 def _prompt(document: Mapping[str, Any], simulation: Mapping[str, Any], scene: SceneView, text: str, *, choices: list[str],
             places: Mapping[str, str], foes: list[str]) -> str:
     """The intent call's prompt: the scene and what the hero has at hand as data, and the player's line."""
-    from app.apps.rpg.rules.party.orders import ORDERS
     from app.apps.rpg.rules.wayside import under_way
 
     held, template = _hero_rows(simulation), _PROMPT

@@ -18,6 +18,7 @@ from app.apps.rpg.rules.dialogue.plan import BUYS
 from app.apps.rpg.rules.intent.reading import STATUS_TOPICS, IntentCandidate, ReadingSlots, SceneView
 from app.apps.rpg.session.turn.intent_prompt import CHECK_KINDS, FAMILIES, TRUSTED, _CHECK_SAID, _SAID_TO
 from app.apps.rpg.session.turn.naming import called as _called, words_of as _words
+from app.apps.rpg.foundation.state.party_book import ORDERS
 
 
 def _broken(raw: str) -> bool:
@@ -47,7 +48,7 @@ def _slots(raw: Mapping[str, Any], *, target: str, scene: SceneView, choices: li
     """The slots a reading names that the scene and the rules can take; each other one is dropped. ``places``: what the
     words of the line may name to hold (fight-tactics.md, 8); a square, and the way a barrier runs from it, is a card's
     or a click's alone, and dropped from what a model read."""
-    from app.apps.rpg.rules.party.orders import ORDERS, POWER
+    from app.apps.rpg.rules.party.orders import POWER
     from app.apps.rpg.session.turn.companion_orders import ELSEWHERE
 
     kept: dict[str, Any] = {}

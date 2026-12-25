@@ -7,7 +7,7 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import clean_text
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.economy import currency as _currency
+from app.apps.rpg.rules import currency as _currency
 from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 
 
@@ -42,7 +42,7 @@ def _market_words(session: Mapping[str, Any]) -> dict[str, Any]:
 def _life_facts(session: Mapping[str, Any]) -> dict[str, Any]:
     """Who of the world's people is dead, has wed, has a child, for the claim check that refuses a narration claiming
     one that wasn't committed (living-world.md, section 6)."""
-    from app.apps.rpg.rules.family.claims import facts
+    from app.apps.rpg.rules.life_claims import facts
 
     found = facts(_sections.simulation_state_of(session))
     return {"life_facts": found} if found else {}

@@ -33,6 +33,7 @@ from app.apps.rpg.foundation.state.reads import clock as now
 from app.apps.rpg.foundation.state.reads import world_of
 from app.apps.rpg.rules.outcome import SeenOutcome
 from app.apps.rpg.rules.wording import sentence as capital
+from app.apps.rpg.foundation.state.settlements import settlement_at
 
 CHANCE, SKILL, BODY = "chance", "skill", "body"
 KINDS = (CHANCE, SKILL, BODY)
@@ -208,7 +209,7 @@ def highest_stake(simulation: Mapping[str, Any], market: str) -> int:
 
 
 def day_limit(simulation: Mapping[str, Any], market: str) -> int:
-    from app.apps.rpg.rules.economy import figures as F
+    from app.apps.rpg.rules import economy_figures as F
     from app.apps.rpg.rules.economy.livelihood import hourly_k
 
     return max(1, F.half_up(DAY_HOURS * hourly_k(simulation, market), K))
@@ -297,18 +298,18 @@ def most(simulation: Mapping[str, Any], who: str) -> Most:
 def _place_is_open(simulation: Mapping[str, Any], who: str, here: str) -> bool:
     """A public place that is open, or a home that is the hero's or theirs."""
     from app.apps.rpg.rules import meeting_places
-    from app.apps.rpg.rules.crime import places as P
+    from app.apps.rpg.rules import whose_place
     from app.apps.rpg.rules.economy.property import home_place
 
     world = world_of(simulation)
-    if here and (here == home_place(simulation) or who in P.household(world, here)):
+    if here and (here == home_place(simulation) or who in whose_place.household(world, here)):
         return True
-    return P.access(world, here) == "public" and meeting_places.open_for(simulation, here, now(simulation))
+    return whose_place.access(world, here) == "public" and meeting_places.open_for(simulation, here, now(simulation))
 
 
 def not_with(simulation: Mapping[str, Any], who: str) -> str:
     """Why ``who``, who is here, doesn't sit down to a game with the hero now; "" when they do."""
-    from app.apps.rpg.rules import meeting_places, routines
+    from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.notice import asleep
     from app.apps.rpg.rules.dialogue.disposition import trust_met
     from app.apps.rpg.rules.occupation import work_of
@@ -325,7 +326,7 @@ def not_with(simulation: Mapping[str, Any], who: str) -> str:
         return f"{name} wants nothing to do with you, and least of all a game."
     if _i(B.of_day(part(simulation).get(B.SITTINGS), who, day).get("count")) >= SITTINGS_A_DAY:
         return f"{name} has played enough with you for one day."
-    if not meeting_places.settlement_of(simulation, here) or routines.is_wild(simulation, here):
+    if not settlement_at(simulation, here) or routines.is_wild(simulation, here):
         return "" if own else "Out here you can play with those who travel with you."
     if not own:
         work = work_of(simulation, who)
@@ -372,7 +373,7 @@ def which_game(simulation: Mapping[str, Any], who: str, text: str, stake: int = 
 
 def stake_named(simulation: Mapping[str, Any], money: str) -> int | None:
     """The stake a line names, 0 for none; ``None`` for coin with no sum in it ("a few coins")."""
-    from app.apps.rpg.rules.economy import currency
+    from app.apps.rpg.rules import currency
 
     text = _s(money).strip()
     if not text or text.casefold() in {"nothing", "for nothing", "0", "none", "no coin", "fun", "for fun"}:

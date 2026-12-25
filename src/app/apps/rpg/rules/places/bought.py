@@ -17,6 +17,8 @@ from app.apps.rpg.rules.economy import market_trade, works as W
 from app.apps.rpg.rules.places import clearing, condition as C, plots, raising, rooms
 from app.apps.rpg.rules.places.dealings import MINUTES, PREFIX, STOP, Card, Outcome, refused_with
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.settlements import settlement_at
+from app.apps.rpg.foundation.state.place_condition import condition_of, place_name
 
 FIND = f"{PREFIX}find:"
 
@@ -30,7 +32,7 @@ def empty(simulation: Mapping[str, Any], kind: str, market: str) -> str:
     model = market_trade.model_of(simulation)
     found = [place for place in _d(C.world_of(simulation).get("locations"))
              if raising.built_of(simulation, place).get("kind") == kind and not raising.is_heros(simulation, place)
-             and market_of(model, C.settlement_of(simulation, place)) == market
+             and market_of(model, settlement_at(simulation, place)) == market
              and not holding_at(simulation, place)[0] and not clearing.ordered(simulation, place)]
     return min(found, key=_number, default="")
 
@@ -101,7 +103,7 @@ def repair_cost(simulation: Mapping[str, Any], place_id: str) -> int:
     """What mending a building would still cost at the most; 0 for a sound one."""
     from app.apps.rpg.rules.places.works import needs_at
 
-    condition = C.condition_of(simulation, place_id) if place_id else ""
+    condition = condition_of(simulation, place_id) if place_id else ""
     if condition not in W.CONDITION_K:
         return 0
     book, model = market_trade.book_of(simulation), market_trade.model_of(simulation)
@@ -109,14 +111,14 @@ def repair_cost(simulation: Mapping[str, Any], place_id: str) -> int:
     if work and not W.open_rows(book)[work].get("bee"):
         return W.lacks(W.open_rows(book)[work])
     kind, needs, scale_k, crew = needs_at(simulation, place_id, condition)
-    return W.lacks(W.new_row(model, kind=kind, settlement=C.settlement_of(simulation, place_id), payer=_book.HERO,
+    return W.lacks(W.new_row(model, kind=kind, settlement=settlement_at(simulation, place_id), payer=_book.HERO,
                              needs=needs, day=0, place_id=place_id, scale_k=scale_k, crew=crew))
 
 
 def hurt_words(simulation: Mapping[str, Any], place_id: str) -> str:
     """What is wrong with a building, in a sentence of its own; "" for a sound one."""
-    condition = C.condition_of(simulation, place_id) if place_id else ""
-    return f"{C.place_name(simulation, place_id)} is {condition}." if condition in W.CONDITION_K else ""
+    condition = condition_of(simulation, place_id) if place_id else ""
+    return f"{place_name(simulation, place_id)} is {condition}." if condition in W.CONDITION_K else ""
 
 
 def asked_to_buy(simulation: Mapping[str, Any], kind: str, place_id: str, price: int) -> tuple[str, tuple[Card, ...]]:
@@ -147,7 +149,7 @@ def asked_to_sell(simulation: Mapping[str, Any], key: str, row: Mapping[str, Any
                    and _s(work.get("payer")) == _book.HERO and _int(work.get("paid")) > 0), None)
     if sure or mended is None:
         return "", ()
-    name = C.place_name(simulation, place)
+    name = place_name(simulation, place)
     return (f"{coins(mended[1], simulation)} of yours is in the repairs of {name}, and goes with it. Give the repairs up first "
             "and what is left of it comes back to you.",
             (Card("Sell it all the same", f"I sell {name} as it is, repairs and all.", key,

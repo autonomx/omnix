@@ -112,7 +112,7 @@ def begin_main_story(simulation: Mapping[str, Any], *, main_story: Mapping[str, 
     if not main_story:
         return []
     force = dict(_d(main_story.get("force")))
-    from app.apps.rpg.rules.arc.threads import force_name
+    from app.apps.rpg.foundation.state.arc_book import force_name
 
     force["name"] = force_name(simulation, _s(force.get("id"))) or _s(force.get("name"))
     throughline = {key: main_story[key] for key in ("title", "premise", "question", "tone") if main_story.get(key)}
@@ -128,7 +128,7 @@ def begin_main_story(simulation: Mapping[str, Any], *, main_story: Mapping[str, 
 def withheld_offers(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
     """A seed held back with no giver (Q-118), offered once: from the turn after the main thread's act 1 ended (or
     the thread itself did, as when the player lets it go), the first turn the hero is at one of its places."""
-    from app.apps.rpg.rules.arc.threads import threads
+    from app.apps.rpg.foundation.state.arc_book import threads
     from app.apps.rpg.rules.finds import quests_waiting
     from app.apps.rpg.rules.routines import hero_location
 

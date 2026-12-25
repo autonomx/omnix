@@ -18,6 +18,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import MemberChanged, StateChange, StepTaken, UndertakingSettled
+from app.apps.rpg.foundation.state.undertakings_book import live
 
 MAY = ("collect", "help", "investigate", "make_peace", "raise_coin", "search")
 ORDINARY = ("owes", "short")  # what of ordinary life's troubles may fall to them
@@ -26,7 +27,7 @@ CAUSE = "settled_life"  # why a plan of theirs was dropped
 
 def seated(simulation: Mapping[str, Any]) -> set[str]:
     """Whoever sits on a council or chairs it, or acts for someone who does."""
-    from app.apps.rpg.rules.politics import state as politics
+    from app.apps.rpg.foundation.state import politics_book as politics
     from app.apps.rpg.rules.politics.sitting import SEAT_KINDS
 
     return {politics.acting(_d(office)) for polity in politics.polities(simulation).values()
@@ -35,7 +36,7 @@ def seated(simulation: Mapping[str, Any]) -> set[str]:
 
 def settled_lives(simulation: Mapping[str, Any]) -> set[str]:
     """Everyone in either group, whatever else may keep them out."""
-    from app.apps.rpg.rules.arc import threads
+    from app.apps.rpg.foundation.state import arc_book as threads
 
     return (seated(simulation) | threads.kept_people(simulation)) - {"", "hero"}
 
@@ -66,11 +67,10 @@ def begun_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """What those who came to lead a settled life were in the middle of: a plan of theirs that isn't one of the six is
     dropped, somebody else's they leave. Asked first in the day, before coin is raised or anything is settled. One
     already done runs out its days."""
-    from app.apps.rpg.rules.undertakings import steps as S
 
     now = settled_lives(simulation)
     out: list[StateChange] = []
-    for undertaking_id, row in S.live(simulation).items():
+    for undertaking_id, row in live(simulation).items():
         if row.get("end") or allows(row):
             continue
         members = [_d(one) for one in _l(row.get("members")) if _d(one).get("in") is not False]

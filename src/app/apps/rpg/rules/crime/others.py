@@ -55,6 +55,9 @@ from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.foundation.state.reads import seed_of as _seed
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.world_view import world_view
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.undertakings_book import live
+from app.apps.rpg.foundation.state.social_book import leads
 
 DAY = L.MINUTES_PER_DAY
 DIFFICULTY, MOST_WITNESSES, NIGHT = 13, 4, -2  # as the hero's (crime/steal.difficulty)
@@ -410,7 +413,6 @@ def _watched(simulation: Mapping[str, Any], law_id: str, place: str) -> bool:
 def _pieces(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[dict[str, Any]]:
     """What there is for the watch to find, in the order it goes: those who saw it, those who saw a step, a tool."""
     from app.apps.rpg.rules.acquaintance import NONE, knows
-    from app.apps.rpg.rules.undertakings.steps import live
 
     tried = {(_s(piece.get("kind")), _s(piece.get("source"))) for piece in _l(row.get("evidence"))}
     found: list[dict[str, Any]] = []
@@ -428,7 +430,6 @@ def _pieces(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[dict[
         if _s(step.get("does")) == "get_tool" and _s(step.get("state")) == "done" and row.get("band") == "failure":
             found.append({"kind": "tool", "source": f"tool:{_s(step.get('step'))}", "points": {who: "name"}})
     if undertaking:  # those who have heard of it (social-life.md, section 6): never evidence, only whom to ask next
-        from app.apps.rpg.rules.social.telling import leads
 
         found += leads(simulation, _s(undertaking.get("id")), [source for _, source in tried])
     return [piece for piece in found if (piece["kind"], piece["source"]) not in tried]
@@ -468,7 +469,7 @@ def hideout(simulation: Mapping[str, Any], act: Mapping[str, Any], npc: str, day
     start = _s(act.get("place_id"))
     places = []
     for place in sorted(_d(world.get("locations"))):
-        if L.settlement_of(world, place) or L.law_at(simulation, place) or chest.visited(simulation, place):
+        if settlement_of(world, place) or L.law_at(simulation, place) or chest.visited(simulation, place):
             continue
         minutes = L.route_minutes(world, start, place)
         if minutes is not None and 0 < minutes <= HIDE_MINUTES:
@@ -506,7 +507,7 @@ def _returned(simulation: Mapping[str, Any], row: Mapping[str, Any], spent: dict
     from app.apps.rpg.rules.economy import market_trade
 
     source = _s(row.get("from"))
-    to = market_trade.payee(simulation, source, B.households_of(L.settlement_of(_world(simulation),
+    to = market_trade.payee(simulation, source, B.households_of(settlement_of(_world(simulation),
                                                                                _s(row.get("place_id"))))) \
         if source else ""
     return _paid_from_pot(simulation, row, to, int(row.get("coins") or 0), "the watch gives back a haul", spent)

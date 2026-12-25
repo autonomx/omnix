@@ -24,6 +24,8 @@ from app.apps.rpg.rules.crime import court as C
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.bond import shown_trust
 
 MOST = 4  # moves at a hearing
 MINUTES = 10
@@ -73,8 +75,8 @@ def judge_price(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> int:
 def respected(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether their word counts double: they hold an office, own a place, or keep a chest."""
     from app.apps.rpg.rules.crime.chest import keeper_of
-    from app.apps.rpg.rules.crime.places import owner_of
-    from app.apps.rpg.rules.politics import state as P
+    from app.apps.rpg.rules.whose_place import owner_of
+    from app.apps.rpg.foundation.state import politics_book as P
 
     if any(P.acting(_d(office)) == npc_id for government in P.polities(simulation).values()
            for office in _d(_d(government).get("offices")).values()):
@@ -89,17 +91,16 @@ def callable_for(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[
     of the witnesses read out."""
     from app.apps.rpg.foundation.state.kinship import minors
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.dialogue.asks import gone
-    from app.apps.rpg.rules.intrigue.esteem import shown_trust
+    from app.apps.rpg.rules.routines import gone
 
     world, here = L.world_of(simulation), _s(row.get("place_id"))
-    town, young = L.settlement_of(world, here) or here, minors(simulation)
+    town, young = settlement_of(world, here) or here, minors(simulation)
     out = {_s(row.get("judge_id")), *(npc for who in _d(row.get("witnesses")).values() for npc in _l(who))}
     found = []
     for npc, where in routines.whereabouts(simulation, L.now(simulation)).items():
         trust = shown_trust(simulation, npc)
         if (trust < TRUSTED or npc in out or npc in young or not where.location_id or gone(simulation, npc)
-                or (L.settlement_of(world, where.location_id) or where.location_id) != town
+                or (settlement_of(world, where.location_id) or where.location_id) != town
                 or where.activity == "held"):
             continue
         found.append((-trust, npc))

@@ -33,6 +33,8 @@ from app.apps.rpg.foundation.state.reads import person_name as _name
 from app.apps.rpg.rules.crime import cells
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.outcome import SeenOutcome
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.party_book import active_members, waiting_members
 
 TRUSTED = 25  # a turnkey who can be talked round more easily, and a companion who will come
 EASIER = 16
@@ -121,18 +123,17 @@ def _near(simulation: Mapping[str, Any], place_id: str) -> bool:
     from app.apps.rpg.rules import routines
 
     here = routines.hero_location(simulation)
-    town = L.settlement_of(L.world_of(simulation), here)
+    town = settlement_of(L.world_of(simulation), here)
     if place_id == here:
         return True
     if town:
-        return L.settlement_of(L.world_of(simulation), place_id) == town
+        return settlement_of(L.world_of(simulation), place_id) == town
     return bool(place_id) and L.law_at(simulation, place_id) == _s(cells.held(simulation).get("law_id"))
 
 
 def helpers(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The companions the hero can ask today: one asking a day, whatever the answer, and one helper at a time."""
     from app.apps.rpg.rules.intrigue import captives
-    from app.apps.rpg.rules.party.members import waiting_members
 
     if brought(simulation) or captives.part(simulation).get(CB.HELP_ASKED) == L.today(simulation):
         return []
@@ -157,7 +158,7 @@ def _asked(simulation: Mapping[str, Any], npc_id: str) -> cells.Cells:
 def _with_help(simulation: Mapping[str, Any], kind: str, *, turn_key: str) -> cells.Cells:
     """A try at the lock or past the turnkey, with what a companion brought if anybody has."""
     from app.apps.rpg.rules.intrigue.captives_taken import accomplice, cleared
-    from app.apps.rpg.rules.party.members import active_members, limit
+    from app.apps.rpg.rules.settings import party_size as limit
 
     helper = _s(brought(simulation).get("npc_id"))
     if not helper:

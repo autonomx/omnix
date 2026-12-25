@@ -18,6 +18,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import MarketGoodsMoved, PurseChanged, StateChange, UndertakingEnded
+from app.apps.rpg.foundation.state.undertakings_book import stake_of
 
 ENDS_ITSELF = ("burgle", "revenge", "sabotage")  # the kinds whose ``follows`` still has something to do
 
@@ -32,7 +33,6 @@ def pot_holds(simulation: Mapping[str, Any], undertaking: Mapping[str, Any]) -> 
 def given_back(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], have: int) -> int:
     """What of the pot goes back to the hero, now that the plan is over without having done what it was for."""
     from app.apps.rpg.rules.undertakings.kinds import raise_coin, talk
-    from app.apps.rpg.rules.undertakings.kinds.venture import stake_of
 
     stake = min(have, stake_of(undertaking))
     cause = _d(_d(undertaking.get("end")).get("cause"))

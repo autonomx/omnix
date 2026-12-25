@@ -14,6 +14,8 @@ from app.apps.rpg.rules.economy import market_trade, works as W
 from app.apps.rpg.rules.places import clearing, condition as C, grounds, raising
 from app.apps.rpg.rules.places.dealings import MINUTES, PREFIX, Outcome, place_at_hand, refused_with
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.settlements import settlement_at
+from app.apps.rpg.foundation.state.place_condition import any_hurt, conditions, place_name, row_of, ruined
 
 KEEP = f"{PREFIX}keep:"
 WARNED_DAYS = 30
@@ -23,19 +25,19 @@ def _ruins(simulation: Mapping[str, Any]) -> list[tuple[str, str, dict[str, Any]
     """The hero's ruins nobody works on: the place, its holding, and the day since when it lies like that."""
     from app.apps.rpg.rules.economy.property import holding_at
 
-    if not C.any_hurt(simulation) or not market_trade.active(simulation):
+    if not any_hurt(simulation) or not market_trade.active(simulation):
         return []
     out = []
     works = W.rows(market_trade.book_of(simulation)).values()
-    for place in sorted(C.conditions(simulation)):
-        if not C.ruined(simulation, place) or not raising.is_heros(simulation, place):
+    for place in sorted(conditions(simulation)):
+        if not ruined(simulation, place) or not raising.is_heros(simulation, place):
             continue
         key, row = holding_at(simulation, place)
         here = [work for work in works if _s(work.get("place_id")) == place]
         if not key or not raising.built_of(simulation, place) or any(work.get("state") == W.OPEN for work in here) \
                 or clearing.ordered(simulation, place, since=row.get("since")):
             continue
-        since = max(_int(_d(C.row_of(simulation, place)).get("since")), _int(row.get("since")), _int(row.get("kept")),
+        since = max(_int(_d(row_of(simulation, place)).get("since")), _int(row.get("since")), _int(row.get("kept")),
                     *(_int(work.get("closed")) for work in here))
         out.append((place, key, row, since))
     return out
@@ -49,7 +51,7 @@ def _year(simulation: Mapping[str, Any]) -> int:
 
 def warned(simulation: Mapping[str, Any], day: int) -> list[str]:
     """The hero's ruins whose last month has begun."""
-    if not C.any_hurt(simulation) or not market_trade.active(simulation):
+    if not any_hurt(simulation) or not market_trade.active(simulation):
         return []
     year = _year(simulation)
     return [place for place, _, _, since in _ruins(simulation) if day >= since + year - WARNED_DAYS]
@@ -66,14 +68,14 @@ def keep(simulation: Mapping[str, Any], place_id: str) -> Outcome:
     from app.apps.rpg.rules.economy.property import holding_at
 
     key, row = holding_at(simulation, place_id)
-    if not key or not C.ruined(simulation, place_id):
+    if not key or not ruined(simulation, place_id):
         return refused_with("That is no ruin of yours.")
     if not place_at_hand(simulation, place_id):
-        return refused_with(f"You are too far from {C.place_name(simulation, place_id)} for that.")
+        return refused_with(f"You are too far from {place_name(simulation, place_id)} for that.")
     if place_id not in keepable(simulation):
         return refused_with("Nobody means to clear it away; there is no need to ask yet.")
     return Outcome([HoldingChanged(holding_id=key, record={**row, "kept": market_trade.today(simulation)})],
-                   [f"{C.place_name(simulation, place_id)} is left as it is for another year."], MINUTES)
+                   [f"{place_name(simulation, place_id)} is left as it is for another year."], MINUTES)
 
 
 def ruins_day(simulation: Mapping[str, Any], day: int, number: int) -> tuple[list[StateChange], list[str]]:
@@ -93,10 +95,10 @@ def ruins_day(simulation: Mapping[str, Any], day: int, number: int) -> tuple[lis
         market = _s(row.get("settlement"))
         if place not in late or not market:
             continue
-        name = C.place_name(simulation, place)
+        name = place_name(simulation, place)
         who = "council" if market in governed else "neighbours"
         made, heard = R.told(simulation, f"lying:{place}:{since}",
-                             f"The {who} in {C.place_name(simulation, C.settlement_of(simulation, place)) or 'the town'} will "
+                             f"The {who} in {place_name(simulation, settlement_at(simulation, place)) or 'the town'} will "
                              f"have the ruin of {name} cleared away if nobody rebuilds it within the month.",
                              [place], source="places", subjects=[place], day=day, minute=day * T.MINUTES_PER_DAY,
                              pending=changes)

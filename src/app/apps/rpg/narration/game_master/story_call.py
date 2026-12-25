@@ -282,7 +282,7 @@ def _weaving(simulation: Mapping[str, Any], thread_id: str) -> dict[str, Any]:
     if not thread_id:
         return {}
     from app.apps.rpg.narration.game_master.arc_call import public_record
-    from app.apps.rpg.rules.arc.threads import revealed, thread
+    from app.apps.rpg.foundation.state.arc_book import revealed, thread
 
     row = thread(simulation, thread_id) or {}
     throughline = _d(row.get("throughline"))

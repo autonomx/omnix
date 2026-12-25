@@ -7,7 +7,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
-from app.apps.rpg.rules.combat import distance, points
+from app.apps.rpg.rules.combat import distance
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.tactics import tactics_of
 from app.apps.rpg.world.map_grid_contracts import GridPoint
 from app.apps.rpg.world.tactical_ground import apart, body_at, steps

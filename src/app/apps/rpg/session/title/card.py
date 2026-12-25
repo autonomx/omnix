@@ -16,8 +16,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import weather
 from app.apps.rpg.rules.dialogue.scene import part_of_day
-from app.apps.rpg.rules.party.members import active_members
-from app.apps.rpg.rules.places.condition import place_name
+from app.apps.rpg.foundation.state.party_book import active_members
+from app.apps.rpg.foundation.state.place_condition import place_name
 from app.apps.rpg.rules.places.scenery import plain_scene, scene_of
 from app.apps.rpg.world.looks import campaign_style, hero_look, person_look, style_of
 

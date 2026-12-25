@@ -26,6 +26,7 @@ from app.apps.rpg.narration.game_master.chronicle_digest import RULE as CHRONICL
 from app.apps.rpg.narration.world_data import ECONOMY_RULE, RULE as WORLD_DATA_RULE, world_prompt
 from app.apps.rpg.rules.unfound import open_places
 from app.prompts import prompt_template
+from app.apps.rpg.foundation.state.party_book import personal_stories as reserved
 
 logger = logging.getLogger(__name__)
 DIRECTION_TIMEOUT_SECONDS = 60.0
@@ -105,9 +106,8 @@ def _palette(simulation: Mapping[str, Any]) -> dict[str, Any]:
     level = int(_d(_sections.player_state_of(simulation)).get("level") or 1)
     creatures = _d(_d(_sections.campaign_mechanics_of(simulation)).get("creatures"))
     from app.apps.rpg.rules.aspirations.view import text_goals
-    from app.apps.rpg.rules.economy import currency
+    from app.apps.rpg.rules import currency
     from app.apps.rpg.rules.finds import quests_waiting
-    from app.apps.rpg.rules.party.stories import reserved
     from app.apps.rpg.rules.places.telling import place_read
     from app.apps.rpg.rules.routines import goals, next_beat
 
@@ -140,7 +140,7 @@ def _state(document: Mapping[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.rules import later_game_master
     from app.apps.rpg.rules.consequences import names_a_secret_here, world_facts
     from app.apps.rpg.rules.direction import protected, stall, wishes
-    from app.apps.rpg.rules.life_stories import moves
+    from app.apps.rpg.rules import story_moves as moves
     from app.apps.rpg.rules.later import today
     from app.apps.rpg.rules.routines import companions, hero_location, present_now
 
@@ -206,7 +206,7 @@ def _outbreaks(simulation: Mapping[str, Any]) -> dict[str, Any]:
     (disease-and-medicine.md, section 9); no key for none."""
     from app.apps.rpg.rules.economy.story import region_here
     from app.apps.rpg.rules.economy.market_trade import model_of
-    from app.apps.rpg.rules.health.kits import DAY
+    from app.apps.rpg.rules.illness_kits import DAY
     from app.apps.rpg.rules.health.outbreaks import running
     from app.apps.rpg.rules.routines import clock
 
@@ -280,7 +280,7 @@ def checked(document: Mapping[str, Any], rows: list[dict[str, Any]]) -> tuple[li
     from app.apps.rpg.rules import later_game_master
     from app.apps.rpg.rules.contracts import secrets_held
     from app.apps.rpg.rules.direction import protected
-    from app.apps.rpg.rules.life_stories import moves
+    from app.apps.rpg.rules import story_moves as moves
     from app.apps.rpg.rules.secrets import names_a_secret
 
     simulation = _d(_sections.simulation_state_of(document))

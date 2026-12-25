@@ -196,7 +196,7 @@ def _prompt_secrets(prompt: str, secrets: list[str]) -> list[str]:
 
 def _leaks(document: dict[str, Any], thread_id: str, truth: str, prompt: str, secrets: list[str]) -> dict[str, Any]:
     from app.apps.rpg.edge.api.payloads.player_view import player_session_view
-    from app.apps.rpg.rules.arc import threads
+    from app.apps.rpg.foundation.state import arc_book as threads
     from app.apps.rpg.rules.arc.view import stories_view
 
     simulation = _sim(document)
@@ -228,7 +228,8 @@ def _secret_named(package: dict[str, Any], secrets: list[str]) -> list[dict[str,
 
 def _refusal(document: dict[str, Any], thread_id: str, payload: dict[str, Any]) -> str:
     """Why the check refused an act: its own reason (the fold only stalls the thread)."""
-    from app.apps.rpg.rules.arc import acts, threads
+    from app.apps.rpg.rules.arc import acts
+    from app.apps.rpg.foundation.state import arc_book as threads
     from app.apps.rpg.rules.quest import story
 
     row = threads.thread(_sim(document), thread_id) or {}
@@ -326,7 +327,7 @@ def _move(session_id: str, document: dict[str, Any], thread_id: str, ground: int
           captured: Captured, secrets: list[str]) -> tuple[dict[str, Any], dict[str, Any]]:
     from app.apps.rpg.foundation.state import changes as c
     from app.apps.rpg.narration.game_master import arc_call
-    from app.apps.rpg.rules.arc import threads
+    from app.apps.rpg.foundation.state import arc_book as threads
     from app.apps.rpg.rules.arc.clock import fold_move, ground_changes
     from app.apps.rpg.rules.routines import clock
 
@@ -360,7 +361,8 @@ def climb(session_id: str, document: dict[str, Any], captured: Captured, *,
           to_finale: bool = False, tries: int = TRIES) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
     from app.apps.rpg.foundation.state import changes as c
     from app.apps.rpg.narration.game_master import arc_call
-    from app.apps.rpg.rules.arc import acts, threads
+    from app.apps.rpg.rules.arc import acts
+    from app.apps.rpg.foundation.state import arc_book as threads
     from app.apps.rpg.rules.arc.setup import MAIN_THREAD
     from app.apps.rpg.rules.routines import clock
 
@@ -447,7 +449,8 @@ def _world_facts(document: dict[str, Any]) -> dict[str, Any]:
 
 def premises(session_id: str, document: dict[str, Any], captured: Captured) -> list[dict[str, Any]]:
     from app.apps.rpg.narration.game_master import arc_call
-    from app.apps.rpg.rules.arc import acts, threads
+    from app.apps.rpg.rules.arc import acts
+    from app.apps.rpg.foundation.state import arc_book as threads
     from app.apps.rpg.rules.arc.setup import MAIN_THREAD, begin_main_story
     from app.apps.rpg.rules.quest import story
 

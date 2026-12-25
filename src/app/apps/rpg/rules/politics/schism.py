@@ -37,11 +37,12 @@ from app.apps.rpg.foundation.state.changes import (
     TreasuryRequested,
 )
 from app.apps.rpg.rules.politics import authority as A
-from app.apps.rpg.rules.politics import kits as K
+from app.apps.rpg.rules import political_kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import polities as P
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 KIND = "schism"
 KITS = ("theocratic", "sect")
@@ -69,7 +70,7 @@ def backer_in(simulation: Mapping[str, Any], polity_id: str, bloc_id: str) -> tu
     bloc = _d(_d(S.polity(simulation, polity_id).get("blocs")).get(bloc_id))
     for person in sorted(_s(npc) for npc in _l(bloc.get("members"))):
         home = _s(_d(people.get(person)).get("home_location_id") or _d(people.get(person)).get("location_id"))
-        settlement = home if home in ground else A.settlement_of(world, home)
+        settlement = home if home in ground else settlement_of(world, home)
         if alive(simulation, person) and settlement in ground:
             return person, settlement
     return "", ""

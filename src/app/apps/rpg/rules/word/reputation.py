@@ -15,9 +15,10 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.intrigue import fame as F
 from app.apps.rpg.rules.intrigue.seen_as import Seen
-from app.apps.rpg.rules.word import state as S
+from app.apps.rpg.foundation.state import word_book as S
 from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 SHARE = {"here": 1.0, "near": 0.75, "far": 0.5, "distant": 0.25}
 FADE_DAYS, FADE_FLOOR = 90, 0.1  # a word's share halves every 90 days; under a tenth it counts no more (Q-415)
@@ -134,8 +135,8 @@ def person_settlement(simulation: Mapping[str, Any], npc_id: str) -> str:
     world = T.world_of(simulation)
     person = _d(_d(world.get("npcs")).get(npc_id))
     for place in (_s(person.get("location_id")), _s(person.get("home_id") or person.get("home"))):
-        if place and T.settlement_of(world, place):
-            return T.settlement_of(world, place)
+        if place and settlement_of(world, place):
+            return settlement_of(world, place)
     place = _s(person.get("location_id"))
     return T.nearest_settlement(simulation, place)[0] if place else ""
 
@@ -213,7 +214,7 @@ def heard_here(simulation: Mapping[str, Any], npc_id: str = "", *, whose: Seen |
         return {}
     world = T.world_of(simulation)
     settlement = (person_settlement(simulation, npc_id) if npc_id
-                  else T.settlement_of(world, hero_location(simulation)) or T.nearest_settlement(
+                  else settlement_of(world, hero_location(simulation)) or T.nearest_settlement(
                       simulation, hero_location(simulation))[0])
     day = day_of(simulation)
     read = reputation(simulation, settlement, day, whose)
@@ -234,7 +235,7 @@ def talk_of_you(simulation: Mapping[str, Any]) -> list[str]:
     if not read:
         return []
     here = hero_location(simulation)
-    settlement = T.settlement_of(T.world_of(simulation), here) or T.nearest_settlement(simulation, here)[0]
+    settlement = settlement_of(T.world_of(simulation), here) or T.nearest_settlement(simulation, here)[0]
     known = ", ".join(_s(trait) for trait in read["known_for"])
     said = [("y" + line[1:] if line.startswith("You ") else line).rstrip(".")
             for line in told_of_hero(simulation, settlement, day_of(simulation), hero_name="you")]

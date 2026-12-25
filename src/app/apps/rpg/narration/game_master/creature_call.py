@@ -20,7 +20,7 @@ from app.apps.rpg.foundation.model_records import attach_kept, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.proposals import Proposal
-from app.apps.rpg.rules.combat.points import BASE, PRICE_LEAST, PRICE_MOST
+from app.apps.rpg.rules.action_points import BASE, PRICE_LEAST, PRICE_MOST
 from app.apps.rpg.narration.world_data import RULE as WORLD_DATA_RULE, world_prompt
 from app.prompts import prompt_template
 

@@ -28,7 +28,7 @@ from app.apps.rpg.foundation.state.changes import (
     QuestStepCompleted,
     StateChange,
 )
-from app.apps.rpg.rules.arc import threads as _threads
+from app.apps.rpg.foundation.state import arc_book as _threads
 from app.apps.rpg.rules.arc.clock import ground_changes, prologue_over
 from app.apps.rpg.rules.arc.growth import candidate_asked, stories_ended, woven
 from app.apps.rpg.rules.arc.setup import withheld_offers

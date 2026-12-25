@@ -8,12 +8,14 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c, coin_book as B
 from app.apps.rpg.foundation.state.reducer import ChangeRejected
-from app.apps.rpg.rules.economy import figures as F, market_trade, works as W, world as economy_world
+from app.apps.rpg.rules.economy import market_trade, works as W, world as economy_world
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules import weather
 from app.apps.rpg.rules.environment import timeline
-from app.apps.rpg.rules.places import condition as C, grounds, works as P
+from app.apps.rpg.rules.places import grounds, works as P
 from tests.unit.rpg import places_world as w
 from tests.unit.rpg.test_world_economy import _founded
+from app.apps.rpg.foundation.state.place_condition import condition_of
 
 FIRST = "work:town:1"
 
@@ -280,7 +282,7 @@ def test_a_villages_ruin_is_mended_by_its_neighbours_and_the_word_goes_round() -
             told = [change.word["id"] for change in changes if isinstance(change, c.WordMade)]
             break
     assert opened.row["place_id"] == w.INN and (whole.place_id, whole.condition, whole.cause) == (w.INN, "sound", "repair")
-    assert C.condition_of(w.sim(doc), w.INN) == "sound" and told == [f"place:whole:{w.INN}:{day}"]
+    assert condition_of(w.sim(doc), w.INN) == "sound" and told == [f"place:whole:{w.INN}:{day}"]
 
 
 def test_a_place_that_got_worse_needs_more_and_one_whole_again_needs_no_work() -> None:

@@ -45,7 +45,7 @@ FINDERS: dict[str, tuple[str, ...]] = {
     "treat": ("rules.health.treat.may_ask",),
     "settle": ("rules.quest.settling.settle", "rules.quest.minding.offers"),
     "craft": ("rules.crafts.teachers.why_not",),
-    "broker": ("rules.brokers.world.keeper_here",),
+    "broker": ("rules.broker_world.keeper_here",),
     "game": ("rules.leisure.not_with",),
     "party": ("rules.party.join.join",),
     "romance": ("rules.party.romance.ask", "rules.party.romance.part"),

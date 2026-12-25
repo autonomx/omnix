@@ -16,6 +16,7 @@ from app.apps.rpg.rules.undertakings import bent, waiting
 from tests.unit.rpg.test_aspirations_getting_there import BRINDLE, GUILD, ORIK, _ambitious, _character, _lesson, _wish
 from tests.unit.rpg.test_occupation import SQUARE
 from tests.unit.rpg.test_undertakings_law import _apply, _document, _sim
+from app.apps.rpg.foundation.state.aspirations_book import lessons
 
 DAY = 1440
 GROVE = "location:aurelia:arrival-grove"
@@ -67,7 +68,7 @@ def test_thirty_days_without_anybody_then_the_word_goes_out_and_three_days_later
     row = nature.row_of(_sim(document), BRINDLE)
     assert [(one["n"], one["how"]) for one in row["steps"]] == [(1, "found_nobody"), (2, "agreed")]
     assert row["steps"][-1]["with"] == ORIK and not row.get("asking")
-    [lesson] = L.lessons(_sim(document)).values()
+    [lesson] = lessons(_sim(document)).values()
     assert (lesson["teacher"], lesson["pupil"], lesson["at"], lesson["way"]) == (ORIK, BRINDLE, GROVE, {"there": 20, "back": 20})
     assert len(lesson["weekdays"]) == 3 and lesson["hour"] in travel.EVENING
 
@@ -79,7 +80,7 @@ def test_somebody_who_teaches_nobody_is_never_asked_and_one_who_turned_cold_in_b
     document, _ = _days(_two_towns(), 1, FOUND + 1)
     monkeypatch.setattr(bent, "character_of", _character(warmth=2, caution=2))
     after, seen = _days(document, FOUND + 2, FOUND + 4)
-    assert seen[0] == (FOUND + 4, BRINDLE, "refused") and not L.lessons(_sim(after))
+    assert seen[0] == (FOUND + 4, BRINDLE, "refused") and not lessons(_sim(after))
     assert ("teacher", ORIK) in A.tried_with(nature.row_of(_sim(after), BRINDLE), FOUND + 5)
 
 
@@ -110,7 +111,7 @@ def test_one_who_wants_to_learn_no_trade_in_particular_takes_the_one_somebody_ne
 
 def test_no_asking_begins_while_forty_lessons_are_taken(monkeypatch) -> None:
     document, _ = _days(_two_towns(), 1, FOUND)
-    monkeypatch.setattr(further.L, "lessons", lambda _: {f"lesson:{n}": {} for n in range(B.LESSONS_MOST)})
+    monkeypatch.setattr(further, "lessons", lambda _: {f"lesson:{n}": {} for n in range(B.LESSONS_MOST)})
     assert _days(document, FOUND + 1, FOUND + 5)[1] == []
 
 
@@ -137,7 +138,7 @@ def test_the_way_there_the_hour_and_the_way_home_fit_into_one_stretch_of_the_pup
 def _travelled(document: dict) -> tuple[dict, dict, int]:
     """(the campaign with their lessons, the lesson, the first day one falls on)."""
     document, _ = _days(document, 1, FOUND + 4)
-    [lesson] = L.lessons(_sim(document)).values()
+    [lesson] = lessons(_sim(document)).values()
     return document, lesson, next(day for day in range(FOUND + 5, FOUND + 13) if day % 7 in lesson["weekdays"])
 
 
@@ -172,7 +173,7 @@ def test_lessons_that_lapse_are_a_step_and_that_teacher_was_tried() -> None:
     row = nature.row_of(_sim(after), BRINDLE)
     assert [one["how"] for one in row["steps"]][-1] in ("broken_off", "set_aside", "given_up")
     assert "broken_off" in [one["how"] for one in row["steps"]] and ("teacher", ORIK) in A.tried_with(row, late)
-    assert lesson["id"] not in L.lessons(_sim(after))
+    assert lesson["id"] not in lessons(_sim(after))
 
 
 @pytest.mark.parametrize(("who", "to"), [(ORIK, SQUARE), (ORIK, "elsewhere"), (BRINDLE, "elsewhere")])
@@ -186,7 +187,7 @@ def test_lessons_break_off_when_the_teacher_moves_home_or_the_pupil_leaves_for_a
     assert not [one for one in changes if isinstance(one, c.LessonsCounted)]
     step = next(one for one in changes if isinstance(one, c.AspirationMoved))
     assert (step.turn, step.step["with"], step.step["why"]) == ("broken_off", ORIK, "gone")
-    assert not L.lessons(_sim(_apply(moved, changes)))
+    assert not lessons(_sim(_apply(moved, changes)))
 
 
 def test_a_pupil_who_comes_to_live_in_the_teachers_town_goes_on_and_has_no_road_to_them() -> None:
@@ -201,7 +202,7 @@ def test_a_pupil_who_comes_to_live_in_the_teachers_town_goes_on_and_has_no_road_
 def test_a_teacher_who_is_only_away_with_the_hero_has_not_moved() -> None:
     document, lesson, day = _travelled(_two_towns())
     _sim(document)["world_model"]["npcs"][ORIK]["location_id"] = SQUARE
-    assert lesson["id"] in L.lessons(_sim(_apply(document, L.counted(_sim(document), day + 1))))
+    assert lesson["id"] in lessons(_sim(_apply(document, L.counted(_sim(document), day + 1))))
 
 
 # -- an asking that nobody goes on with ----------------------------------------------------------------------------------

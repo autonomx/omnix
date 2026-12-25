@@ -23,6 +23,9 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import aspirations_book as A
 from app.apps.rpg.foundation.state import social_book as B
 from app.apps.rpg.foundation.state.changes import PeaceMoved, RegardChanged, StateChange
+from app.apps.rpg.foundation.state.bond import own_trust as trust_of
+from app.apps.rpg.foundation.state.undertakings_book import live
+from app.apps.rpg.foundation.state.social_book import heard_by
 
 DAY = 1440
 DAYS = 7  # how long whoever was spoken to stays ready, and how long after an hour one of them couldn't come to
@@ -93,7 +96,6 @@ def known_pairs(simulation: Mapping[str, Any]) -> dict[str, tuple[str, str]]:
     while something stands between them."""
     from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules.aspirations.view import known as wish_known
-    from app.apps.rpg.rules.social.telling import heard_by
     from app.apps.rpg.rules.undertakings import need
     from app.apps.rpg.rules.undertakings.troubles import troubles
 
@@ -123,7 +125,6 @@ def known_pairs(simulation: Mapping[str, Any]) -> dict[str, tuple[str, str]]:
 def plan_of(simulation: Mapping[str, Any], one: str, other: str) -> dict[str, Any]:
     """A go-between's plan under way for the two, whichever of them asked for it; else {}."""
     from app.apps.rpg.rules.undertakings.kinds import talk as T
-    from app.apps.rpg.rules.undertakings.steps import live
 
     return next((row for row in live(simulation).values() if _s(row.get("kind")) == "make_peace" and not row.get("end")
                  and {T.leader(row), _s(_d(row.get("aim")).get("with"))} == {one, other}), {})
@@ -135,7 +136,7 @@ def _places(simulation: Mapping[str, Any], one: str, other: str, homes: Mapping[
     """Where the two could meet: each one's market, where either works, and where the hero is, if anybody may go in."""
     from app.apps.rpg.rules import meeting_places as M
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime.places import access
+    from app.apps.rpg.rules.whose_place import access
     from app.apps.rpg.rules.occupation import work_of
 
     world = _d(_sections.world_model_of(simulation))
@@ -223,7 +224,7 @@ def standing(trust: int) -> int:
 def _mended(simulation: Mapping[str, Any], one: str, other: str, day: int) -> list[StateChange]:
     """Peace made, by the hero: what a go-between's peace writes, and what either wanted of it reached."""
     from app.apps.rpg.rules.aspirations.day import moved as wish_moved
-    from app.apps.rpg.rules.life_stories import causes
+    from app.apps.rpg.foundation.state import causes_book as causes
     from app.apps.rpg.rules.undertakings.kinds import make_peace
 
     wishes = {npc: wish_between(simulation, npc, them) for npc, them in ((one, other), (other, one))}
@@ -236,7 +237,6 @@ def _mended(simulation: Mapping[str, Any], one: str, other: str, day: int) -> li
 def settle(simulation: Mapping[str, Any], name: str, *, since: int, on_road: bool) -> tuple[list[StateChange], list[str]]:
     """What became of the hour the hero named, at its last minute: the roll, where all three were there."""
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.dialogue.disposition import trust_of
     from app.apps.rpg.rules.undertakings.finding import person_name
     from app.apps.rpg.rules.undertakings.kinds import make_peace, talk as T
 
@@ -359,8 +359,6 @@ def _said_day(simulation: Mapping[str, Any], name: str, row: Mapping[str, Any], 
 
 def _pruned(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> dict[str, Any]:
     """The row without what counts no longer."""
-    from app.apps.rpg.rules.social.telling import heard_by
-
     one, other = (_s(npc) for npc in _l(row.get("pair")))
     kept = dict(row)
     if "again" in kept and day >= int(kept.get("again") or 0):

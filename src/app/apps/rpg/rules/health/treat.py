@@ -28,13 +28,15 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import checks, routines
 from app.apps.rpg.rules.health import course as C
-from app.apps.rpg.rules.health import healers, injuries, kits, words
+from app.apps.rpg.rules.health import healers, injuries, words
+from app.apps.rpg.rules import illness_kits as kits
 from app.apps.rpg.rules.health.effects import HERO, rows_of
-from app.apps.rpg.rules.health.kits import DAY
+from app.apps.rpg.rules.illness_kits import DAY
 from app.apps.rpg.rules.health.sick import off_work
 from app.apps.rpg.rules.health.supplies import BANDAGE, REMEDY, SPLINT, remedy_key, stall_remedies
 from app.apps.rpg.foundation.state.reads import person_name as _name
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 DRESS, SET, NURSE, DOSE, EXAMINE = "dress", "set", "nurse", "dose", "examine"
 TREATMENTS = (DRESS, SET, NURSE, DOSE, EXAMINE)
@@ -434,8 +436,6 @@ def _dose(simulation: _Row, who: _Patient, ailment: str, now: int, item: _Row | 
 
 # -- a healer's ----------------------------------------------------------------------------------------------------------
 def _settlement(simulation: _Row) -> str:
-    from app.apps.rpg.rules.word.travel import settlement_of
-
     return settlement_of(_d(_sections.world_model_of(simulation)), routines.hero_location(simulation))
 
 
@@ -652,7 +652,7 @@ def _asked(ask: _Asked, treatment: str, ailment: str) -> Treated:
 def treat(simulation: _Row, treatment: str, *, patient: str = "", healer: str = "", ailment: str = "",
           item: _Row | None = None, turn_key: str = "") -> Treated:
     """One treatment: the hero's own hands, or a healer asked. A healer of the hero's own party helps the hero's hands
-    (``party/callings.py``) and is asked for no fee; a companion who is none says so, and offers to stand guard. ``item``: the very supply used, when one was."""
+    (``callings.py``) and is asked for no fee; a companion who is none says so, and offers to stand guard. ``item``: the very supply used, when one was."""
     if treatment not in TREATMENTS:
         return _no(WHICH)
     actor = patient or HERO

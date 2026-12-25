@@ -15,7 +15,8 @@ from app.apps.rpg.genesis.worlds.play_section_checks import layer_findings
 from app.apps.rpg.genesis.worlds.published_world_setup import world_quest_row
 from app.apps.rpg.rules import checks
 from app.apps.rpg.rules.arc import growth
-from app.apps.rpg.rules.quest import layers as L, spots
+from app.apps.rpg.rules.quest import layers as L
+from app.apps.rpg.rules import spots
 from app.apps.rpg.rules.quest.layer_checks import Known, layer_problems, spot_problems, spots_and_things
 
 from .deep_quest_walk import Walk as QuestWalk, everywhere, one_place

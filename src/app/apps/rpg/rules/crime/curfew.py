@@ -14,6 +14,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state import law_book as _law_book
 from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.foundation.state.authorities import curfew_at
 
 NIGHT_FROM, NIGHT_UNTIL = 22 * 60, 5 * 60  # minutes of the day
 MINUTES_PER_DAY = 24 * 60
@@ -34,7 +35,6 @@ def out_after_curfew(simulation: Mapping[str, Any], *, minute: int) -> list[Stat
     from app.apps.rpg.rules import routines, weather
     from app.apps.rpg.rules.crime.acts import seen_by_all
     from app.apps.rpg.rules.crime.steal import react
-    from app.apps.rpg.rules.politics.effective import curfew_at
 
     night = night_of(minute)
     here = routines.hero_location(simulation)

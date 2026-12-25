@@ -17,7 +17,7 @@ from app.apps.rpg.foundation.state import kinship as K
 
 from . import creeds as C
 from . import cultures as U
-from . import state as St
+from app.apps.rpg.foundation.state import belief_record as St
 from . import world as W
 
 HEARD_CAP = 2  # what was heard there, judged by the tenets: -2..+2
@@ -33,7 +33,7 @@ PROFANED, RENOUNCED = "profaned", "renounced"
 
 def _heard(simulation: Mapping[str, Any], settlement: str, day: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Word's reputation of the hero at ``settlement`` and the records that have arrived there and still count."""
-    from app.apps.rpg.rules.word import state as WS
+    from app.apps.rpg.foundation.state import word_book as WS
     from app.apps.rpg.rules.word.reputation import reputation
 
     read = reputation(simulation, settlement, day)
@@ -85,7 +85,7 @@ def _anathema(simulation: Mapping[str, Any], creed_id: str, settlement: str, day
     rows = _d(_d(_sections.politics_of(simulation)).get("anathemas"))
     words = {_s(row.get("word")) for row in map(_d, rows.values())
              if _s(row.get("subject")) == K.HERO and _s(row.get("creed")) == creed_id}
-    from app.apps.rpg.rules.word import state as WS
+    from app.apps.rpg.foundation.state import word_book as WS
     from app.apps.rpg.rules.word.telling import arrived
 
     return any(word and arrived(WS.word(simulation, word), settlement, day) for word in sorted(words))

@@ -73,7 +73,7 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] | Non
     rooms), with no fight under way nor an encounter here, on one seeded roll against each allowed kind's chance.
     An encounter the hero walked away from does not stand in the way: the turn ends it (``passed``) before this one
     opens. A flood or a wildfire brings its own first, at a settlement's edge too (living-nature.md, 4.5)."""
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
     from app.apps.rpg.rules.nature import situations
     from app.apps.rpg.rules.pressures import dangerous
     from app.apps.rpg.rules.settings import amount
@@ -101,7 +101,7 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] | Non
     if not cards:
         return None
     from app.apps.rpg.rules.economy.carrying import worth
-    from app.apps.rpg.rules.economy.figures import K, LOAD_WORTH_DOUBLES
+    from app.apps.rpg.rules.economy_figures import K, LOAD_WORTH_DOUBLES
 
     roll = deterministic_roll(f"wayside|{here}|{turn_key}", 1, 100)
     edge, danger = 0, dangerous(simulation, region)
@@ -160,7 +160,7 @@ def camp_due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] 
     """A hostile band that comes at the hero's camp in the night (Q-184, party.md, 3), or ``None``, on a seeded roll
     of its chance; a ward worked on the camp halves that, never to nothing (powers.md, 10), and so does an animal that
     keeps watch, once for both (living-nature.md, 5.4)."""
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
     from app.apps.rpg.rules.nature.animals import keeps_watch
     from app.apps.rpg.rules.powers.wards import camp_warded
 
@@ -174,7 +174,7 @@ def camp_due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] 
 def band_within(simulation: Mapping[str, Any], hours: int, *, turn_key: str) -> dict[str, Any] | None:
     """The hostile band that comes upon hours spent awake at work in the wild (powers.md, 10), or ``None``: a camp's own
     chance, by the hours' share of a night of eight."""
-    from app.apps.rpg.rules.combat.runtime_core import combat_seed, deterministic_roll
+    from app.apps.rpg.rules.fight_core import combat_seed, deterministic_roll
 
     card, chance = _camp_chance(simulation)
     seed = combat_seed({}, "power:band", _s(_sections.rng_seed_of(simulation)), turn_key, routines.hero_location(simulation))
@@ -185,7 +185,7 @@ def toll_for(simulation: Mapping[str, Any]) -> int:
     """What a band asks to let the hero pass (Q-90): a fifth of their purse and of the trade goods' worth they carry,
     within two and forty of the world's meals."""
     from app.apps.rpg.rules.economy.carrying import worth
-    from app.apps.rpg.rules.economy.pricing import staple_price
+    from app.apps.rpg.rules.pricing import staple_price
     from app.apps.rpg.rules.economy.trade import purse
 
     meal = staple_price(_sections.world_model_of(simulation) or {}, "meal")
@@ -517,7 +517,7 @@ def _stood_aside(simulation: Mapping[str, Any], encounter: Mapping[str, Any], *,
                  ) -> tuple[list[StateChange], list[str]]:
     """Others' fight the hero stays out of, settled there and then (Q-88): a seeded result weighed on the two sides'
     strength; the side that lost thinks less of the hero, and that is all it leads to."""
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
 
     sides = [_d(side) for side in _l(encounter.get("sides"))]
     if len(sides) != 2:
@@ -536,7 +536,7 @@ def _try(simulation: Mapping[str, Any], encounter: dict[str, Any], *, turn_key: 
     think better of the hero, and remember it), and what a flood or a wildfire would have done is lessened; failed, a
     hazard hurts. One the hero has let run past its time ends untried."""
     from app.apps.rpg.rules.checks import DIFFICULTIES, check
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
     from app.apps.rpg.rules.nature import situations
 
     if not situations.still(simulation, encounter):
@@ -633,7 +633,7 @@ def _holdup_aside(simulation: Mapping[str, Any], encounter: Mapping[str, Any]) -
     """The guards against the band, the hero standing aside: the guards win at the line's guards share on a seeded
     roll; else the band takes its toll in coin, what the purse holds of it. Goods are never taken."""
     from app.apps.rpg.foundation.state.changes import PurseChanged
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
     from app.apps.rpg.rules.economy.trade import coins, purse
 
     roll = deterministic_roll(f"passage|{_s(encounter.get('trip_id'))}|aside", 1, 1000)

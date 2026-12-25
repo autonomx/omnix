@@ -24,7 +24,8 @@ from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import MemberChanged, StateChange, StepPlanned, StepTaken
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.rules import undertaking_figures as F
+from app.apps.rpg.foundation.state.undertakings_book import live
 
 MINUTES_PER_DAY = 1440
 PLAN_DAYS = 7  # how far ahead a step is looked for
@@ -40,11 +41,6 @@ class Reserved:
     activity: str
     undertaking_id: str
     step_id: str
-
-
-def live(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
-    return {_s(key): _d(row) for key, row in
-            sorted(_d(_d(_sections.undertakings_of(simulation)).get("live")).items())}
 
 
 def innocent(step: Mapping[str, Any]) -> str:

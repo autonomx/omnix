@@ -15,6 +15,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import CaravanRobbed, StateChange, TroubleSettled
 from app.apps.rpg.rules.undertakings.kinds import talk as T
+from app.apps.rpg.foundation.state.settlements import region_holding as region_of
 
 KIND = "rob"
 ANSWERS = ("short", "owes")
@@ -33,7 +34,6 @@ def marks(simulation: Mapping[str, Any], settlement: str) -> list[str]:
     from app.apps.rpg.foundation.state import access as _sections
     from app.apps.rpg.rules.economy.caravans import TRAVELLING, under_way
     from app.apps.rpg.rules.economy.markets import economy_of
-    from app.apps.rpg.rules.politics.authority import region_of
 
     world = _d(_sections.world_model_of(simulation))
     region = region_of(world, settlement)

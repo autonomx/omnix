@@ -11,13 +11,14 @@ from app.apps.rpg.genesis.worlds.world_play_sections import (
 )
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.arc.acts import fact_scope
-from app.apps.rpg.rules.arc import threads
+from app.apps.rpg.foundation.state import arc_book as threads
 from app.apps.rpg.rules.consequences import authored_outcome, effects_come, world_facts
 from app.apps.rpg.rules.later import FactPass, known_all
 from app.apps.rpg.rules.places import authored, condition as C, serving
 from app.apps.rpg.rules.places.aftermath import aftermath
 from app.apps.rpg.session.turn.turn_world import TurnWorld
 from tests.unit.rpg.places_world import BARN, BRINDLE, DAY, GROVE, HALL, INN, LOFT, SMITHY, TOWN, document, hurt, made, sim
+from app.apps.rpg.foundation.state.place_condition import condition_of
 
 SECTION = {
     "settlements": {TOWN: {"plots": 4, "public_works": [{"kind": "granary", "place_id": BARN}]}},
@@ -127,7 +128,7 @@ def test_an_outcome_comes_about_once_when_its_facts_come_to_hold() -> None:
     assert (change.place_id, change.condition, change.cause, change.line) == (
         SMITHY, "ruined", "author", "The forge stands open to the sky.")
     fallen = made(lit, change)
-    assert C.condition_of(sim(fallen), LOFT) == "ruined"
+    assert condition_of(sim(fallen), LOFT) == "ruined"
     whole = made(fallen, c.PlaceConditionChanged(place_id=SMITHY, condition="sound", cause="repair", day=9))
     assert not [row for row in _come(sim(whole))[0] if isinstance(row, c.PlaceConditionChanged)]
     again = {**SECTION, "place_outcomes": [{**SECTION["place_outcomes"][0], "once": False}]}
@@ -166,7 +167,7 @@ def test_the_day_scheduler_folds_the_outcome_and_what_follows() -> None:
     work = TurnWorld.of(doc, FactPass(sim(doc)))
     work.fold([c.FactSet(fact_id="the_fire", value="set")])
     work.lead_on("")
-    assert C.condition_of(work.simulation, SMITHY) == "ruined"
+    assert condition_of(work.simulation, SMITHY) == "ruined"
 
 
 def test_the_section_goes_into_a_revision_and_out_again() -> None:

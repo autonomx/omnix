@@ -37,12 +37,13 @@ from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.combat.exchange_lines import each, exchange, fighter_name, summed
 from app.apps.rpg.rules.combat.spoils import beaten, learned, spoils
 from app.apps.rpg.rules.powers import harm as harms
-from app.apps.rpg.rules.combat.runtime_core import current_actor_id, living_enemy_ids, participant
+from app.apps.rpg.rules.fight_core import current_actor_id, living_enemy_ids, participant
 from app.apps.rpg.rules.dice import die
 from app.apps.rpg.rules.combat import (
-    companion_powers, distance, fight_perks, foe_powers, going_nowhere, habits, hero_acts, hero_leaves, hero_turn, leftovers, points, quickened,
-    shots, ways_out,
+    companion_powers, distance, fight_perks, foe_powers, going_nowhere, habits, hero_acts, hero_leaves, hero_turn,
+    leftovers, quickened, shots, ways_out,
 )
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.foundation.state.reads import people_of
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.aftermath import (

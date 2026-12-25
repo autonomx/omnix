@@ -21,7 +21,7 @@ OFFICES_MOST, BLOCS_MOST = 8, 6
 
 def polity_contract() -> dict[str, Any]:
     """What the faction architect may write on a faction that governs ground or acts as a power in one."""
-    from app.apps.rpg.rules.politics import kits as K
+    from app.apps.rpg.rules import political_kits as K
     from app.apps.rpg.rules.politics import polities as P
 
     return {
@@ -81,7 +81,7 @@ def cleaned(block: Mapping[str, Any], *, era: str, places: set[str], people: set
             self_id: str, creeds: set[str] = frozenset()) -> dict[str, Any]:
     """One faction's ``polity`` block as the world can hold it: its ``creed`` only one of the world's ``creeds``
     (belief-and-culture.md, section 13)."""
-    from app.apps.rpg.rules.politics import kits as K
+    from app.apps.rpg.rules import political_kits as K
 
     kit = K.kit_of(block, era)
     out: dict[str, Any] = {"kit": kit.id,

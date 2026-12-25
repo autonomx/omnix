@@ -9,7 +9,7 @@ from app.apps.rpg.foundation.state.changes import HealthNoted
 from app.apps.rpg.narration.chatter_lines import _PROMPT, PROMPT_MOST, SYSTEM, check, read_reply, told_of
 from app.apps.rpg.rules import ambient_talk, chatter
 from app.apps.rpg.rules.dialogue.disposition import mood, state_of_mind
-from app.apps.rpg.rules.health.kits import DAY
+from app.apps.rpg.rules.illness_kits import DAY
 from app.apps.rpg.rules.health.talk import HEALER_NOTES, Sickness, healer_note, shows, sickness_for
 
 from .health_worlds import DACE, INFIRMARY, MIRA, OSK, SQUARE, WEN, after, campaign, ill, outbreak

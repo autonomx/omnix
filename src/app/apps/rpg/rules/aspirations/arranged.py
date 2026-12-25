@@ -17,6 +17,7 @@ from app.apps.rpg.rules.aspirations import lessons as L
 from app.apps.rpg.rules.aspirations import nature as N
 from app.apps.rpg.rules.aspirations import trades as T
 from app.apps.rpg.rules.aspirations import travel, turns, wish_steps
+from app.apps.rpg.foundation.state.aspirations_book import lessons
 
 NO_HOUR, NO_ROOM = "no_hour", "no_room"
 TRAVEL_DAYS = 3  # days a week for one who travels to it
@@ -77,7 +78,7 @@ def arranged(simulation: Mapping[str, Any], *, teacher: str, pupil: str, trade: 
     lesson = _lesson(simulation, teacher, pupil, trade, place, day, lesson_id, undertaking_id)
     if lesson is None:
         return NO_HOUR, []
-    if not T.room(simulation, pupil, trade) or len(L.lessons(simulation)) >= B.LESSONS_MOST:
+    if not T.room(simulation, pupil, trade) or len(lessons(simulation)) >= B.LESSONS_MOST:
         return NO_ROOM, []
     out: list[StateChange] = [LessonsAgreed(lesson={**lesson, **({"hero": hero} if hero else {})})]
     if trade not in T.levels(simulation, pupil):

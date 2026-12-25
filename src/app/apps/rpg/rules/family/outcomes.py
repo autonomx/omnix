@@ -23,7 +23,7 @@ from app.apps.rpg.foundation.state.changes import (
     ConflictResolved, ConflictTold, HoldingChanged, KinTied, KinUntied, MarriageAsked, RebandedTold, RomanceEnded,
     RomanceStageChanged, StateChange,
 )
-from app.apps.rpg.rules.family.kin import conflicts
+from app.apps.rpg.foundation.state.kin import conflicts
 
 
 def couple_tie(npc_id: str, day: int) -> dict[str, Any]:

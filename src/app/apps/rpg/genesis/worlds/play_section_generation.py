@@ -269,7 +269,7 @@ def _brokers(canon: Mapping[str, Any], model: Mapping[str, Any], genre: str) -> 
     someone the world's lore places in one of its groups (its membership rows, a group's members or leader, a
     person's own group), at their place, with that membership written beside it. None when the lore grounds no one
     in a group: the checker never assumes one, and launch gives the genre's broker then."""
-    from app.apps.rpg.rules.brokers.world import kit_broker
+    from app.apps.rpg.rules.broker_world import kit_broker
     groups, people, held = group_ids_of(canon), _d(model.get("npcs")), _groups_held(canon, model)
     found = sorted((group, npc) for npc, group in held.items() if group in groups and npc in people
                    and _d(people[npc]).get("dead") is not True)

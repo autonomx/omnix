@@ -7,7 +7,7 @@ import re
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Sequence
 
-from app.apps.rpg.rules.economy import currency as _currency
+from app.apps.rpg.rules import currency as _currency
 from app.apps.rpg.rules.secrets import meaning_overlap as _overlap, meaning_words as _words, names_a_secret as _names_a_secret
 
 if TYPE_CHECKING:

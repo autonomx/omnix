@@ -12,7 +12,8 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.quest_layers import COLD, SHOWN, TAKEN
-from app.apps.rpg.rules.quest import layers as L, spots
+from app.apps.rpg.rules.quest import layers as L
+from app.apps.rpg.rules import spots
 
 MOST = 12  # lines of each: a long quest's early clues are left out before its late ones
 

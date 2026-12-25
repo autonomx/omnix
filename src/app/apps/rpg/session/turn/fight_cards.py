@@ -11,8 +11,10 @@ from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.ability_use import FightEffect
 from app.apps.rpg.rules.combat import (
-    afflictions, aims, distance, fight_perks, hero_acts, hero_turn, offers, points, shots, ways_out,
+    afflictions, aims, distance, fight_perks, hero_acts, hero_turn, offers, shots, ways_out,
 )
+from app.apps.rpg.rules import settings
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.wording import the
 
 MAX_MOVES, MAX_ABILITIES = 10, 3
@@ -88,7 +90,7 @@ def _strikes(document: Mapping[str, Any], simulation: Mapping[str, Any], combat:
 
     def uses(foe: Mapping[str, Any]) -> str:  # a thrown weapon strikes by hand at one beside the hero
         by_hand = held.thrown and distance.in_reach(combat, _s(foe.get("actor_id")))
-        return "" if by_hand or held.thrown and not shots.counted(simulation) else shots.uses(held)
+        return "" if by_hand or held.thrown and not settings.ammunition_counted(simulation) else shots.uses(held)
 
     offered = [_at(blow, combat, f"Attack {the(_s(foe.get('name')))}", f"I attack {the(_s(foe.get('name')))}.", "attack",
                    _ref(foe), uses=uses(foe)) for foe in near[:2]]

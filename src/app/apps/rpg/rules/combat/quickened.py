@@ -14,7 +14,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state.changes import EffectEnded, EffectGained, StateChange
 from app.apps.rpg.rules import survival
-from app.apps.rpg.rules.combat.points import QUICKENED_TURNS
+from app.apps.rpg.rules.action_points import QUICKENED_TURNS
 
 TARGET = "points"
 KIND = f"{survival.BOOST}{TARGET}"

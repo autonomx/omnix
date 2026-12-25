@@ -110,9 +110,9 @@ def _check(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, leve
 def pocket(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str, n: int = 0) -> Stolen:
     """A try at a person's purse: coin only, one try a day (Q-256)."""
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.dialogue.asks import gone
+    from app.apps.rpg.rules.routines import gone
     from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
 
     world = L.world_of(simulation)
     person = WorldView(world).person(npc_id).row
@@ -397,7 +397,7 @@ def owned_floor_thing(simulation: Mapping[str, Any], item_id: str) -> dict[str, 
 
 def _owned_thing(simulation: Mapping[str, Any], item_id: str) -> tuple[str, dict[str, Any], str]:
     """The place whose ground holds it, its row, and whose it is."""
-    from app.apps.rpg.rules.quest import spots
+    from app.apps.rpg.rules import spots
 
     for place, row in spots.within_reach(simulation) if item_id else ():
         if _s(row.get("item_id") or row.get("id") or row.get("name")) == item_id:

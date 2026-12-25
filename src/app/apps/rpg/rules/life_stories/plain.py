@@ -17,7 +17,8 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.aspirations_book import WORDS
 from app.apps.rpg.rules.life_stories import bearing as M
-from app.apps.rpg.rules.life_stories import causes, chapters as C, opening, part
+from app.apps.rpg.rules.life_stories import chapters as C, opening, part
+from app.apps.rpg.foundation.state import causes_book as causes
 from app.apps.rpg.rules.life_stories import events as E
 from app.apps.rpg.rules.wording import sentence as said
 

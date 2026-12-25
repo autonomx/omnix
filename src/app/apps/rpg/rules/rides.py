@@ -201,7 +201,7 @@ def resolved(world: Mapping[str, Any], world_model: Mapping[str, Any], *, legacy
     rides (the world's own, else its era kit's, the world's renames and removals applied) with their money in whole
     copper at the world's meal, its storage fees and its tank fuel; ``legacy`` adds today's two carriers (a running
     campaign's upgrade). Deterministic: the same world gives the same definitions."""
-    from app.apps.rpg.rules.economy.pricing import median_meal
+    from app.apps.rpg.rules.pricing import median_meal
     from app.apps.rpg.rules.eras import era_of
 
     authored = _d(world.get("travel")) or _d(world_model.get("travel_authored"))

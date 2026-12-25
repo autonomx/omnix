@@ -367,7 +367,7 @@ Tune foes only after it merges, against a new baseline.
 
 **In the code**
 - An employer takes a hand for at most 4 hours a day, and the hero can work at most 10 hours a day, which making things,
-  gathering and lessons in a trade now draw on too (`rules/economy/figures.py`, `hours_left_today`). At the rate seen, a
+  gathering and lessons in a trade now draw on too (`rules/economy_figures.py`, `hours_left_today`). At the rate seen, a
   full day with three employers pays about 12 credits.
 - Vesper-9's one priced bed, a capsule bunk, is written as 20 credits, before the local price level changes it.
 - The wage is the settlement's own (`hourly_k` in `rules/economy/livelihood.py`), paid from the employer's cash, with a

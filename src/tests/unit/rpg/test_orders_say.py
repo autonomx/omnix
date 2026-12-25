@@ -8,7 +8,7 @@ from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.rules.combat import afflictions, walking
 from app.apps.rpg.rules.combat.others import member_role_of, placed_as
 from app.apps.rpg.rules.party import orders
-from app.apps.rpg.rules.party.members import member
+from app.apps.rpg.foundation.state.party_book import member
 from tests.support.rpg_grid import GridFight
 from tests.unit.rpg.test_companions_on_the_grid import (
     BACK, BOW, FRONT, KNIGHT, ROOM, SHARP, T1, T2, _by, _fight, _row, _say, _struck, _together, _turn,

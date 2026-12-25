@@ -24,8 +24,9 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import AnathemaDeclared, AnathemaLifted, StateChange
-from app.apps.rpg.rules.politics import kits as K
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.rules import political_kits as K
+from app.apps.rpg.foundation.state import politics_book as S
+from app.apps.rpg.foundation.state.settlements import settlement_at
 
 ISSUE = "faith"
 DECLARE, PARDON = "excommunicate", "pardon"
@@ -65,16 +66,15 @@ def creed_of(simulation: Mapping[str, Any], polity_id: str) -> str:
 
 
 def _seat_settlement(simulation: Mapping[str, Any], polity_id: str) -> str:
-    from app.apps.rpg.rules.belief import world as W
 
     seat = _s(S.polity(simulation, polity_id).get("seat"))
-    return W.settlement_of(simulation, seat) or seat
+    return settlement_at(simulation, seat) or seat
 
 
 def _unforgiven_words(simulation: Mapping[str, Any], creed_id: str) -> list[Mapping[str, Any]]:
     """The hero's profaned words against ``creed_id`` that the creed's forgiveness has not reached."""
-    from app.apps.rpg.rules.belief import state as B
-    from app.apps.rpg.rules.word import state as WS
+    from app.apps.rpg.foundation.state import belief_record as B
+    from app.apps.rpg.foundation.state import word_book as WS
 
     through = B.forgiven_through(simulation, creed_id)
     out = []
@@ -110,7 +110,7 @@ def signal(simulation: Mapping[str, Any], polity_id: str, day: int) -> tuple[int
         return 0, "", ""
     held = row_of(simulation, polity_id, HERO)
     if held:
-        from app.apps.rpg.rules.belief import state as B
+        from app.apps.rpg.foundation.state import belief_record as B
 
         # forgiven for every profanation of the creed, before the declaration or after it: the way back stays open
         forgiven = B.forgiven_through(simulation, creed_id) is not None and not _unforgiven_words(simulation, creed_id)
@@ -193,7 +193,7 @@ def _devout_influence(polity: Mapping[str, Any]) -> int:
 def cause(simulation: Mapping[str, Any], polity_id: str, day: int) -> tuple[list[str], int | None]:
     """The ``anathema`` cause today for ``polity_id`` (its subjects: the declaring polities) and its base (None for
     the kit's own; −1 where the devout blocs are weak)."""
-    from app.apps.rpg.rules.word import state as WS
+    from app.apps.rpg.foundation.state import word_book as WS
     from app.apps.rpg.rules.word import telling as T
 
     polity = S.polity(simulation, polity_id)

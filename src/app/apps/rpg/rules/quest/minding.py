@@ -36,10 +36,12 @@ from app.apps.rpg.foundation.state.quest_layers import asked_word, last_push
 from app.apps.rpg.foundation.state.sections import copper_in
 from app.apps.rpg.rules import later
 from app.apps.rpg.rules.intrigue.reading import Reading
-from app.apps.rpg.rules.quest import layers as L, spots
+from app.apps.rpg.rules.quest import layers as L
+from app.apps.rpg.rules import spots
 from app.apps.rpg.rules.quest.layer_steps import clue_named
 from app.apps.rpg.rules.quest.progress import QuestNotice
 from app.apps.rpg.foundation.state.reads import person_name as _name
+from app.apps.rpg.foundation.state.social_book import heard_by
 
 AWAY_MINUTES = 60  # what is done behind the hero's back takes an hour from the asking
 THREAT_REGARD = -10
@@ -135,8 +137,6 @@ def word_stands(simulation: Mapping[str, Any], about: str) -> bool:
 def _knows_since(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mapping[str, Any]) -> int | None:
     """The minute whoever minds came to know the hero asks (on, after what they did last); None while they don't. What
     they were told by others is old enough by the time it reaches them."""
-    from app.apps.rpg.rules.social.telling import heard_by
-
     npc = _s(minder(layer).get("npc"))
     asked = int(_d(layer.get("asked")).get(npc, -1))
     if asked > last_push(layer):

@@ -14,6 +14,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import places_book as B
 from app.apps.rpg.foundation.state.changes import PlaceRaised, StateChange
 from app.apps.rpg.rules.places import condition as C
+from app.apps.rpg.foundation.state.place_condition import place_name
 
 NAME_MOST, WORDS_MOST = 60, 200
 PLAYER = "player"  # ``owner_id`` of the hero's own places
@@ -115,7 +116,7 @@ def public_name(simulation: Mapping[str, Any], settlement: str, kind: str) -> st
     from app.apps.rpg.rules.places.standing import WALL, name_of
 
     what = "gatehouse" if kind == WALL else name_of(simulation, kind)
-    town = C.place_name(simulation, settlement)
+    town = place_name(simulation, settlement)
     return words_of(f"{town} {what[:1].upper()}{what[1:]}" if town else f"The {what}", NAME_MOST)
 
 

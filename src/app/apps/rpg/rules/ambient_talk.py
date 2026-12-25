@@ -242,7 +242,7 @@ def _hearing(simulation: Mapping[str, Any], topic: _Topic, lead: str, *, revisio
         lead_id = next((change.lead_id for change in noted if isinstance(change, LeadNoted)), "")
         return [shared, *noted], lead_id
     if topic.kind == "news":
-        from app.apps.rpg.rules.word import state as S
+        from app.apps.rpg.foundation.state import word_book as S
 
         word = _d(S.words(simulation).get(_s(topic.row.get("word_id"))))
         if not word:

@@ -223,7 +223,7 @@ def numbers_at(definition: Mapping[str, Any], level: int) -> dict[str, Any]:
 
 
 def _attacks_at(definition: Mapping[str, Any], grown: float, shape: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.combat.points import attacks_of
+    from app.apps.rpg.rules.action_points import attacks_of
 
     attacks = [dict(attack) for attack in attacks_of(definition)]
     if not attacks:

@@ -24,6 +24,11 @@ from app.apps.rpg.rules.places import causes, condition as C, serving
 from app.apps.rpg.rules.places.authored import PUBLIC_WORKS, place_row, size_of
 from app.apps.rpg.rules.places.grounds import councils, market_of
 from app.apps.rpg.foundation.safe_values import whole as _number
+from app.apps.rpg.foundation.state.settlements import settlement_at
+from app.apps.rpg.foundation.state.authorities import occupier_of, sovereign_of
+from app.apps.rpg.foundation.state.place_condition import (
+    any_hurt, building_of, condition_of, conditions, out_of_use, place_name,
+)
 
 AT_ONCE = {"town": 2, "district": 2, "city": 3}  # the settlement's own mends open at a time; 1 anywhere smaller
 _WALLS = re.compile(r"\b(walls?|gates?|gatehouse|palisade|ramparts?)\b", re.IGNORECASE)
@@ -59,7 +64,7 @@ def station_at(simulation: Mapping[str, Any], place_id: str) -> bool:
 
 def _inside(simulation: Mapping[str, Any], place_id: str, provider: Mapping[str, Any]) -> bool:
     at = _s(provider.get("location_id"))
-    return bool(at) and (at == place_id or C.building_of(simulation, at) == place_id)
+    return bool(at) and (at == place_id or building_of(simulation, at) == place_id)
 
 
 class _Town:
@@ -75,13 +80,13 @@ class _Town:
     def last(self, place_id: str, kind: str) -> bool:
         """Whether a place would give what nowhere else in the settlement gives now."""
         return place_id in self.kinds[kind] and not any(
-            place != place_id and not C.out_of_use(self.simulation, place) for place in self.kinds[kind])
+            place != place_id and not out_of_use(self.simulation, place) for place in self.kinds[kind])
 
 
 def needs_at(simulation: Mapping[str, Any], place_id: str, condition: str, town: _Town | None = None
              ) -> tuple[str, W.Needs, int, int]:
     """What mending a place in ``condition`` takes: the kind of work, its needs, their scale and its crew."""
-    town = town or _Town(simulation, C.settlement_of(simulation, place_id))
+    town = town or _Town(simulation, settlement_at(simulation, place_id))
     big = town.big(place_id)
     return (W.REBUILD if condition == B.RUINED else W.REPAIR, W.WORKSHOP if station_at(simulation, place_id) else W.HOUSE,
             W.CONDITION_K[condition] * (2 if big else 1), W.CREW_BIG if big else W.CREW)
@@ -106,7 +111,7 @@ def _public(simulation: Mapping[str, Any], place_id: str, town: _Town) -> bool:
     built = _d(_d(_d(C.world_of(simulation).get("locations")).get(place_id)).get("built"))
     if built:  # what was put up in play is what it was ordered as, whatever it is called
         return _s(built.get("kind")) in PUBLIC_WORKS
-    name = C.place_name(simulation, place_id)
+    name = place_name(simulation, place_id)
     return (place_id in town.kinds[serving.COUNCIL] or place_id in town.kinds[serving.WORSHIP]
             or bool(_WALLS.search(name) or _MARKET.search(name)) and not holder_at(simulation, place_id))
 
@@ -117,13 +122,13 @@ def task_of(simulation: Mapping[str, Any], place_id: str, *, town: _Town | None 
     if heros_place(simulation, place_id):
         return Task(_book.HERO)
     model = market_trade.model_of(simulation)
-    town = town or _Town(simulation, C.settlement_of(simulation, place_id))
+    town = town or _Town(simulation, settlement_at(simulation, place_id))
     market = market_of(model, town.id) if town.id else ""
     if not market:
         return None
     holder = holder_at(simulation, place_id)
     public = _public(simulation, place_id, town)
-    if holder and not public and C.condition_of(simulation, place_id) == B.DAMAGED:
+    if holder and not public and condition_of(simulation, place_id) == B.DAMAGED:
         return Task(holder)
     if not holder and not public:
         return Task(_book.households_of(market))
@@ -140,13 +145,13 @@ def _penniless(simulation: Mapping[str, Any], model: Mapping[str, Any], market: 
 
 def _nobodys(simulation: Mapping[str, Any], place_id: str, town: _Town) -> bool:
     """A ruin nobody needs: no service, no worker, no sleeper, nothing public."""
-    from app.apps.rpg.rules.crime import places as P
+    from app.apps.rpg.rules import whose_place
 
     world = C.world_of(simulation)
-    return (C.condition_of(simulation, place_id) == B.RUINED and not _public(simulation, place_id, town)
+    return (condition_of(simulation, place_id) == B.RUINED and not _public(simulation, place_id, town)
             and not any(place_id in places for places in town.kinds.values())
             and not any(_inside(simulation, place_id, _d(row)) for row in _d(world.get("providers")).values())
-            and not P.sleepers(world, place_id) and not P.workers(world, place_id))
+            and not whose_place.sleepers(world, place_id) and not whose_place.workers(world, place_id))
 
 
 def missed(simulation: Mapping[str, Any], settlement: str, ruins: Sequence[str]) -> list[str]:
@@ -160,9 +165,10 @@ def missed(simulation: Mapping[str, Any], settlement: str, ruins: Sequence[str])
 # -- the week's queue -------------------------------------------------------------------------------------------------
 def _kit_of(simulation: Mapping[str, Any], settlement: str) -> str:
     """The kit of whoever holds the town: its occupier, else its sovereign; "" for nobody."""
-    from app.apps.rpg.rules.politics import authority, kits, state as S
+    from app.apps.rpg.rules import political_kits as kits
+    from app.apps.rpg.foundation.state import politics_book as S
 
-    who = authority.occupier_of(simulation, settlement) or authority.sovereign_of(simulation, settlement)
+    who = occupier_of(simulation, settlement) or sovereign_of(simulation, settlement)
     return kits.kit_of(S.polity(simulation, who)).id if who else ""
 
 
@@ -171,7 +177,7 @@ def queue(simulation: Mapping[str, Any], settlement: str, hurt: Sequence[str], t
     the council house, then shops, services and what is public, then the rest. A warlord has the walls done first and
     nothing for the shrine; a civic council the lodging and the healer (section 11)."""
     book, kit = market_trade.book_of(simulation), _kit_of(simulation, settlement)
-    rows = C.conditions(simulation)
+    rows = conditions(simulation)
     found = []
     for place in hurt:
         if (W.open_on(book, place, W.MENDS) or place_row(simulation, place).get("no_repair")
@@ -181,7 +187,7 @@ def queue(simulation: Mapping[str, Any], settlement: str, hurt: Sequence[str], t
         if kit == "warlord" and shrine:
             continue
         served = place in town.kinds[serving.HEALING] or place in town.kinds[serving.LODGING]
-        if (kit == "warlord" and _WALLS.search(C.place_name(simulation, place)) or kit == "civic" and served):
+        if (kit == "warlord" and _WALLS.search(place_name(simulation, place)) or kit == "civic" and served):
             first = -1
         elif (town.last(place, serving.HEALING) or town.last(place, serving.LODGING)
               or place in town.kinds[serving.COUNCIL]):
@@ -200,14 +206,14 @@ def _begun(simulation: Mapping[str, Any], settlement: str) -> int:
 
 def ordered(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     """The mends the settlements begin on ``day``, once a week."""
-    if day % max(1, market_trade.week(simulation)) or not C.any_hurt(simulation):
+    if day % max(1, market_trade.week(simulation)) or not any_hurt(simulation):
         return []
     model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
     if not model or not book:
         return []
     by_town: dict[str, list[str]] = {}
-    for place in C.conditions(simulation):
-        by_town.setdefault(C.settlement_of(simulation, place), []).append(place)
+    for place in conditions(simulation):
+        by_town.setdefault(settlement_at(simulation, place), []).append(place)
     governed = councils(simulation, model)
     number, changes = _number(book.get(_book.WORKS_OPENED)), []
     for settlement, hurt in sorted(by_town.items()):
@@ -232,7 +238,7 @@ def _opened(simulation: Mapping[str, Any], model: Mapping[str, Any], book: Mappi
             work_id: str, market: str, day: int, town: _Town) -> list[StateChange]:
     from app.apps.rpg.rules.economy.world import spare
 
-    kind, needs, scale_k, crew = needs_at(simulation, place_id, C.condition_of(simulation, place_id), town)
+    kind, needs, scale_k, crew = needs_at(simulation, place_id, condition_of(simulation, place_id), town)
     row = W.new_row(model, kind=kind, settlement=market, payer=task.payer, needs=needs, day=day, place_id=place_id,
                     scale_k=scale_k, crew=crew, bee=task.bee)
     changes: list[StateChange] = [BuildingOpened(work_id=work_id, row=row)]
@@ -300,7 +306,7 @@ def answered(simulation: Mapping[str, Any], applied: Iterable[Any], day: int) ->
         work_id = W.open_on(book, place, W.MENDS)
         if not work_id:
             continue
-        now = C.condition_of(simulation, place)
+        now = condition_of(simulation, place)
         row = W.open_rows(book)[work_id]
         if now not in W.CONDITION_K:
             ended = given_up(poorer(simulation, spent), work_id, day)
@@ -334,7 +340,7 @@ def places_day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None =
     whole = []
     for key, row in ended.items():
         place = _s(row.get("place_id"))
-        if row["state"] == W.DONE and row.get("kind") in W.MENDS and C.condition_of(after, place) in W.CONDITION_K:
+        if row["state"] == W.DONE and row.get("kind") in W.MENDS and condition_of(after, place) in W.CONDITION_K:
             change = PlaceConditionChanged(place_id=place, condition=B.SOUND, cause="repair", day=day)
             changes.append(change)
             after = causes.with_condition(after, change)
@@ -342,7 +348,7 @@ def places_day(simulation: Mapping[str, Any], day: int, *, hero_at: str | None =
         back = _number(row.get(_book.CASH)) if _s(row.get("payer")) == _book.HERO else 0
         if back:
             changes.append(PurseChanged(delta_copper=back, reason="building", counterparty=key))
-        if row["state"] == W.DONE or row.get("kind") not in W.MENDS or C.condition_of(simulation, place) in W.CONDITION_K:
+        if row["state"] == W.DONE or row.get("kind") not in W.MENDS or condition_of(simulation, place) in W.CONDITION_K:
             lines += said(simulation, row, back, hero_at=hero_at)  # one the place no longer needed was told of then
     for change in causes.damage(after, day, mended=whole):
         changes.append(change)
@@ -365,18 +371,18 @@ def said(simulation: Mapping[str, Any], row: Mapping[str, Any], back: int, *, he
     if not theirs and not _number(_d(row.get("given")).get(_book.HERO)):
         return []
     here = hero_location(simulation) if hero_at is None else hero_at
-    name = C.place_name(simulation, _s(row.get("place_id"))) or _s(row.get("what")) or "the building"
-    town = C.settlement_of(simulation, _s(row.get("place_id"))) if row.get("place_id") else _s(row.get("settlement"))
+    name = place_name(simulation, _s(row.get("place_id"))) or _s(row.get("what")) or "the building"
+    town = settlement_at(simulation, _s(row.get("place_id"))) if row.get("place_id") else _s(row.get("settlement"))
     rest = f" {coins(back)} of what you put in comes back to you." if back else ""
     if row["state"] == W.DONE and row.get("kind") in (W.BUILD, W.CLEAR, W.EXTEND):  # told in midnight.py, rooms.py
         return [f"{coins(back)} of what you put into {name} comes back to you."] if back else []
     if row["state"] == W.DONE:
-        near = bool(town) and bool(here) and C.settlement_of(simulation, here) == town
+        near = bool(town) and bool(here) and settlement_at(simulation, here) == town
         raised = row.get("kind") == W.RAISE
         done = f"{name[:1].upper()}{name[1:]} is finished" if raised else f"The work on {name} is done"
-        where = C.place_name(simulation, town) if raised and not near else ""
+        where = place_name(simulation, town) if raised and not near else ""
         return [f"{done}{f' in {where}' if where else ''}.{rest}"] if not near or back else []
-    whole = row.get("kind") in W.MENDS and C.condition_of(simulation, _s(row.get("place_id"))) == B.SOUND
+    whole = row.get("kind") in W.MENDS and condition_of(simulation, _s(row.get("place_id"))) == B.SOUND
     return [f"There is no more work to do on {name}.{rest}" if whole else f"The work on {name} has been given up.{rest}"]
 
 

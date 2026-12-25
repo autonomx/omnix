@@ -17,7 +17,7 @@ from app.apps.rpg.foundation.state.sections import copper_in
 from app.apps.rpg.rules.crime import arrest, law as crime_law
 from app.apps.rpg.rules.crime import record
 from app.apps.rpg.rules.economy import carrying, crime, laws, market_trade, quotes, trade
-from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 
 FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "aurelia.json.gz"

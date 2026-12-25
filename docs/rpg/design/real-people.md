@@ -346,7 +346,7 @@ shield.
 **What they ask** (Q-132). Version 1 has two ways:
 - **Coin.** For a fact, only when greed ≥ 2. For a quest way, always, so no way is check-only. The amount is the
   world's price for a meal, times the weight, times greed / 3, rounded up, and never less than 1 copper. The meal's
-  price is `median_meal` (`rules/economy/pricing.py`), which staples are already priced from: the middle of the
+  price is `median_meal` (`rules/pricing.py`), which staples are already priced from: the middle of the
   world's own meal offers, or 6 copper where it has none. It is worked in copper and shown in the world's coins. An `item` way asks the item's `price` instead (section 3). The amount is fixed when the ask
   is made.
 - **A check,** always, except for a `for_price` fact, which is coin only at its author's price. The player chooses

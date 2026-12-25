@@ -27,10 +27,12 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import LoanChanged
-from app.apps.rpg.rules.economy import figures as F, market_trade, quotes
+from app.apps.rpg.rules.economy import market_trade, quotes
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy.livelihood import Outcome
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.bond import own_trust as trust_of
 
 HERO = _book.HERO
 OPEN, REPAID, SEIZED, DEFAULTED = "open", "repaid", "seized", "defaulted"
@@ -54,8 +56,6 @@ def loans(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def _trust(simulation: Mapping[str, Any], npc_id: str) -> int:
-    from app.apps.rpg.rules.dialogue.disposition import trust_of
-
     return trust_of(simulation, npc_id)
 
 
@@ -120,7 +120,7 @@ _WHOLE = re.compile(r"\b(?:all|every\w*|full|fully|whole|entire\w*|owe|owed|debt
 
 def money_of(simulation: Mapping[str, Any], text: str) -> int:
     """The coin a line's words name, in copper (0: none)."""
-    from app.apps.rpg.rules.economy.currency import read
+    from app.apps.rpg.rules.currency import read
 
     amounts = read(_world(simulation), text) if text else []
     return sum(amounts) if amounts else 0
@@ -166,7 +166,7 @@ def act(simulation: Mapping[str, Any], action: str, *, target_id: str = "", mone
     amount = money_of(simulation, money)
     whole = action == "repay" and whole_sum(money)  # "everything I owe him": the whole debt
     if money.strip() and amount <= 0 and not whole:  # an amount named but not read: never move what was not asked
-        from app.apps.rpg.rules.economy.currency import say
+        from app.apps.rpg.rules.currency import say
 
         return Outcome(lines=[f"How much? Name it in coin, as in \"{say(_world(simulation), 25)}\"."], refused=True)
     if action == "repay":
@@ -361,7 +361,7 @@ def _give(simulation: Mapping[str, Any], target_id: str, amount: int) -> Outcome
     ceiling (``rules/interactions/items``). The Vesper 9 playthrough's "I give my mother 5 credits" was a loan she would
     not take."""
     from app.apps.rpg.foundation.state.changes import PurseChanged, RegardChanged
-    from app.apps.rpg.rules.economy.pricing import median_meal
+    from app.apps.rpg.rules.pricing import median_meal
     from app.apps.rpg.rules.economy.trade import coins, purse
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.dialogue.asks import coin_asked, payable_asks

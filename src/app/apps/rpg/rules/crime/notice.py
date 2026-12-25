@@ -183,7 +183,7 @@ def notices_in(simulation: Mapping[str, Any], scene: Scene, *, band: str, kind: 
     notice table at the action check's band, scaled by the Law setting and the row's strictness and lessened by cover
     (``watched``: night halves it) except for the victim; on a failure everyone notices, the sleepers too. ``others``:
     the band anybody but the victim notices it at, where that isn't the act's own (a theft from hiding)."""
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
 
     world = L.world_of(simulation)
     who, law_id, step = scene.present, scene.law_id, scene.cover

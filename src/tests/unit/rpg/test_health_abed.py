@@ -6,9 +6,9 @@ import pytest
 
 from app.apps.rpg.rules.health import day, healers
 from app.apps.rpg.rules.party.join import leave
-from app.apps.rpg.rules.party.members import active_members, waiting_members
+from app.apps.rpg.foundation.state.party_book import active_members, waiting_members
 from app.apps.rpg.rules.party.orders import order
-from app.apps.rpg.rules.word.travel import settlement_of
+from app.apps.rpg.foundation.state.settlements import settlement_of
 from app.apps.rpg.session.turn import bed
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolution import resolve_turn

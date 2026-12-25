@@ -15,8 +15,9 @@ from app.apps.rpg.foundation.state.changes import BrokerKeeperSet, GroupMemberAd
 from app.apps.rpg.rules.brokers import board as Board
 from app.apps.rpg.rules.brokers import floor as Floor
 from app.apps.rpg.rules.brokers import members as M
-from app.apps.rpg.rules.brokers import state as S
-from app.apps.rpg.rules.brokers import world as W
+from app.apps.rpg.foundation.state import broker_record as S
+from app.apps.rpg.rules import broker_world as W
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 
 def _here(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
@@ -59,7 +60,7 @@ def visits(simulation: Mapping[str, Any], applied: Sequence[StateChange] = ()) -
     lines: list[str] = []
     day = M.today(simulation)
     world = _d(_sections.world_model_of(simulation))
-    settlement = W.settlement_of(world, routines.hero_location(simulation))
+    settlement = settlement_of(world, routines.hero_location(simulation))
     reported = {_s(getattr(change, "broker_id", "")) for change in applied
                 if getattr(change, "type", "") == "broker_report_requested"}
     for row in W.brokers(simulation):

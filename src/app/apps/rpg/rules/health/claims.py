@@ -2,7 +2,7 @@
 
 ``telling`` is the party's conditions in the world's words and the outbreak where the hero stands, as the place's mood:
 never a course's future. ``facts`` and ``claimed`` refuse a narration that says someone fell ill or was cured when no
-turn committed it, by subject and for precision over reach, as ``rules/family/claims.py`` does for lives and deaths
+turn committed it, by subject and for precision over reach, as ``rules/life_claims.py`` does for lives and deaths
 (whose check refuses an uncommitted death of a sickness as any other).
 """
 from __future__ import annotations
@@ -14,10 +14,12 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
-from app.apps.rpg.rules.family.claims import NAME_LEAST, _counts, _ENDS, _SENTENCE, name_words
+from app.apps.rpg.rules.life_claims import NAME_LEAST, _counts, _ENDS, _SENTENCE, name_words
 from app.apps.rpg.rules.health import course as C
 from app.apps.rpg.rules.health.effects import HERO, rows_of
-from app.apps.rpg.rules.health.kits import DAY
+from app.apps.rpg.rules.illness_kits import DAY
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.party_book import all_members
 
 YOU = "you"
 _ILLNESS = r"(?i:fever|flu|pox|plague|cough|flux|sickness|illness|infection|contagion)"
@@ -31,12 +33,11 @@ _SAID_CURED = re.compile(r"\b(?i:cured?|cures|recover\w*|no longer (?:ill|sick)|
 
 def telling(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """``party`` (who, and how they are, in words) and ``place`` (the outbreak there, as a mood); {} for neither."""
-    from app.apps.rpg.rules.health import kits, outbreaks
+    from app.apps.rpg.rules.health import outbreaks
+    from app.apps.rpg.rules import illness_kits as kits
     from app.apps.rpg.rules.health.words import told
-    from app.apps.rpg.rules.party.members import all_members
     from app.apps.rpg.rules.routines import clock, hero_location
-    from app.apps.rpg.rules.word import state as W
-    from app.apps.rpg.rules.word.travel import settlement_of
+    from app.apps.rpg.foundation.state import word_book as W
 
     now, world = clock(simulation), _d(_sections.world_model_of(simulation))
     party = []

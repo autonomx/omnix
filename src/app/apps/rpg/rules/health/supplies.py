@@ -11,8 +11,8 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.sections import Purse
-from app.apps.rpg.rules.economy import figures as F
-from app.apps.rpg.rules.health import kits
+from app.apps.rpg.rules import economy_figures as F
+from app.apps.rpg.rules import illness_kits as kits
 
 BANDAGE, SPLINT, REMEDY = "bandage", "splint", "remedy"
 MEDICINE = "medicine"  # the economy's group, whose base prices them

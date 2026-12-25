@@ -8,7 +8,8 @@ import json
 import pytest
 
 from app.apps.rpg.foundation.state import changes as c
-from app.apps.rpg.rules.arc import acts, threads
+from app.apps.rpg.rules.arc import acts
+from app.apps.rpg.foundation.state import arc_book as threads
 from app.apps.rpg.rules.arc.clock import ground_changes
 from app.apps.rpg.rules.arc.setup import MAIN_THREAD, begin_main_story, checked_main_story, withheld_offers
 from app.apps.rpg.rules.arc.turn import arc_turn

@@ -51,10 +51,10 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.alike import told_apart
 from app.apps.rpg.rules.crafts import trades
-from app.apps.rpg.rules.economy import currency
+from app.apps.rpg.rules import currency
 from app.apps.rpg.rules.health import course, words as health_words
 from app.apps.rpg.rules.health.effects import rows_of
-from app.apps.rpg.rules.party.members import member
+from app.apps.rpg.foundation.state.party_book import member
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.interactions import ammunition
 

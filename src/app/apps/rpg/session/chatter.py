@@ -24,6 +24,7 @@ from app.apps.rpg.rules.chatter import ChatterPlan, after_talking, choose, pair_
 from app.apps.rpg.session.chatter_hold import writing
 from app.config.env import env_int
 from app.runtime.cancellation import CancellationToken
+from app.apps.rpg.foundation.state.reads import campaign_ended
 
 logger = logging.getLogger(__name__)
 
@@ -155,7 +156,6 @@ def make_conversation(session_id: str) -> dict[str, Any]:
 def _begin(session_id: str) -> _Began | dict[str, Any]:
     """Plan and claim in one transaction, with neither lock held: nobody waits while it plans."""
     from app.apps.rpg.foundation.state import access as sections
-    from app.apps.rpg.rules.combat.stakes import campaign_ended
 
     with _work(keep=True) as (work, context):
         campaign = work.rpg.get_campaign(context, session_id, read_only=True)

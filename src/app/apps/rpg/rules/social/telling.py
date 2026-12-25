@@ -25,7 +25,7 @@ person's card (``rules/social/view.py``), the watch (``leads``, where "they say"
 """
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import stable_sub_index
@@ -36,6 +36,9 @@ from app.apps.rpg.foundation.state import social_book as B
 from app.apps.rpg.foundation.state.changes import PrivateHeard, StateChange
 from app.apps.rpg.foundation.state.quest_layers import ASKED
 from app.apps.rpg.rules.social import ties
+from app.apps.rpg.foundation.state.social_book import heard_by
+from app.apps.rpg.foundation.state.causes_book import brought
+from app.apps.rpg.foundation.state.undertakings_book import live
 
 KEPT_DAYS = 30
 DETAILS = ("hour", "place", "name")  # the order they drop out in
@@ -44,12 +47,6 @@ CAUTIOUS = 4
 WEAKER = {"saw": "told", "told": "they_say", "they_say": "they_say"}
 EVICT = {"they_say": 1, "told": 2, "saw": 3}
 OVER = "over"  # what a hero's row is, told by whose trouble it was that it is behind them; gone the next day
-
-
-def heard_by(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
-    part = _d(_sections.social_of(simulation))
-    rows = _l(part.get(B.HERO_HEARD)) if npc_id == B.HERO else _l(_d(part.get(B.HEARD)).get(npc_id))
-    return [_d(row) for row in rows]
 
 
 def _character(simulation: Mapping[str, Any], npc_id: str) -> Any:
@@ -87,7 +84,6 @@ def _harms(simulation: Mapping[str, Any], teller: str, subject: str) -> bool:
 
 def _own(simulation: Mapping[str, Any], teller: str, day: int) -> list[dict[str, Any]]:
     """What ``teller`` knows first-hand: their own open troubles, a quarrel they are in, a step they saw done."""
-    from app.apps.rpg.rules.undertakings.steps import live
     from app.apps.rpg.rules.undertakings.troubles import open_of
 
     found = []
@@ -169,7 +165,6 @@ def worth(simulation: Mapping[str, Any], teller: str, listener: str, day: int) -
 def _open_matter(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
     """About a plan under way, an unsolved crime or an open trouble."""
     from app.apps.rpg.rules.crime.others import acts
-    from app.apps.rpg.rules.undertakings.steps import live
     from app.apps.rpg.rules.undertakings.troubles import troubles
 
     about = _s(row.get("about"))
@@ -184,7 +179,6 @@ def _open_matter(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
 def settled(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
     """The matter is settled or no longer on record."""
     from app.apps.rpg.rules.crime.others import acts
-    from app.apps.rpg.rules.undertakings.steps import live
     from app.apps.rpg.rules.undertakings.troubles import troubles
 
     about, what = _s(row.get("about")), _s(row.get("what"))
@@ -263,7 +257,6 @@ ROAD_BEHIND = ", now that the roads choke trade"  # life-stories.md, section 5: 
 
 def roads(simulation: Mapping[str, Any]) -> set[str]:
     """The troubles the road is behind."""
-    from app.apps.rpg.rules.life_stories.road import brought
     from app.apps.rpg.rules.undertakings.troubles import troubles
 
     return {key for key, row in troubles(simulation).items() if brought(row)}
@@ -337,25 +330,6 @@ def forgotten(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
 # -- what reads it ---------------------------------------------------------------------------------------------------
 
-def knowers(simulation: Mapping[str, Any], about_prefix: str) -> dict[str, dict[str, Any]]:
-    """Who has heard of something about ``about_prefix`` (a plan, a step), by person: their row."""
-    found: dict[str, dict[str, Any]] = {}
-    for npc, rows in sorted(_d(_d(_sections.social_of(simulation)).get(B.HEARD)).items()):
-        for row in map(_d, _l(rows)):
-            if _s(row.get("about")).startswith(about_prefix):
-                found.setdefault(_s(npc), row)
-    return found
-
-
-def leads(simulation: Mapping[str, Any], about_prefix: str, asked: Sequence[str]) -> list[dict[str, Any]]:
-    """What the watch can ask about a plan behind a crime: each who has heard of it and isn't asked yet, a ``hearsay``
-    piece that names no one (it is never evidence) and says who told them (``next``), those whose teller was asked
-    already first, so the watch goes back along the way the word came."""
-    asked_set = set(asked)
-    rows = [(npc, row) for npc, row in knowers(simulation, about_prefix).items() if npc not in asked_set]
-    rows.sort(key=lambda pair: (_s(pair[1].get("from")) not in asked_set, pair[0]))
-    return [{"kind": "hearsay", "source": npc, "points": {}, "next": _s(row.get("from"))} for npc, row in rows]
-
-
-__all__ = ["OVER", "OWN_STATEMENTS", "ROAD_BEHIND", "STATEMENTS", "heard", "roads", "shares", "statement", "DETAILS", "KEPT_DAYS", "forgotten", "heard_by", "knowers", "involved", "leads", "quarrel_of", "room_for_hero", "settled", "tells_to", "told",
-           "worth"]
+__all__ = ["OVER", "OWN_STATEMENTS", "ROAD_BEHIND", "STATEMENTS", "heard", "roads", "shares", "statement",
+           "DETAILS", "KEPT_DAYS", "forgotten", "heard_by", "involved", "quarrel_of", "room_for_hero",
+           "settled", "tells_to", "told", "worth"]

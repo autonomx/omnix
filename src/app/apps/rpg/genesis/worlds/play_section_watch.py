@@ -14,6 +14,7 @@ from pydantic import ValidationError
 
 from .world_play_sections import Watch, group_ids_of
 from app.apps.rpg.foundation.safe_values import clean_text, safe_dict as _d, safe_list as _l
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 _GUARD = re.compile(r"\b(guard|watch|watchman|constable|sheriff|marshal|patrol)\b", re.IGNORECASE)
 _PEOPLE_MOST, _PLACES_MOST = 8, 4  # those a watch names, and the places a district has a row for beside its busiest
@@ -42,7 +43,6 @@ def _works_at(model: Mapping[str, Any], npc_id: str) -> str:
 def draft_watch(canon: Mapping[str, Any], model: Mapping[str, Any], held: Mapping[str, str]) -> list[dict[str, Any]]:
     """The rows for a world whose places stand on their ground (``intrigue_checks.grounded_model``); ``held``: the
     group each person answers for. Settlements in the order of their ids."""
-    from app.apps.rpg.rules.crime.law import settlement_of
     from app.apps.rpg.rules.economy.staples import settlements
 
     there: dict[str, dict[str, list[str]]] = {}

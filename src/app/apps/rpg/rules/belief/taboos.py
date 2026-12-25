@@ -23,7 +23,7 @@ from app.apps.rpg.foundation.state.changes import (
 
 from . import cultures as U
 from . import days as D
-from . import state as S
+from app.apps.rpg.foundation.state import belief_record as S
 from . import world as W
 from app.apps.rpg.foundation.state.reads import hero_location as _hero_place
 

@@ -19,7 +19,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, facts_book
 from app.apps.rpg.rules import consequences, routines
-from app.apps.rpg.rules.family.claims import NAME_LEAST, name_words
+from app.apps.rpg.rules.life_claims import NAME_LEAST, name_words
 from app.apps.rpg.foundation.state.reads import places_of as _places
 
 DEARER, CHEAPER, SHUT, OPEN, GONE, BACK = "dearer", "cheaper", "shut", "open", "gone", "back"
@@ -150,7 +150,7 @@ def _dead(simulation: Mapping[str, Any], person: str) -> bool:
 
 def _heard_of(simulation: Mapping[str, Any], person: str) -> bool:
     """Whether the hero has heard any word about this person: it may be what the narrator speaks of."""
-    from app.apps.rpg.rules.word import state
+    from app.apps.rpg.foundation.state import word_book as state
 
     return any(state.heard(simulation, word_id) for word_id, row in state.words(simulation).items()
                if person == _s(row.get("actor")) or person in [_s(item) for item in _l(row.get("subjects"))])

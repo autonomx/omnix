@@ -32,10 +32,12 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules import later, routines
-from app.apps.rpg.rules.conduct import ways as conduct_ways
+from app.apps.rpg.rules import conduct_marks
 from app.apps.rpg.rules.quest import director, story
 from app.apps.rpg.rules.quest.marks import way_marks, way_row
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.politics_book import ambushed
+from app.apps.rpg.foundation.state.party_book import personal_stories as reserved
 
 FAILED_REGARD = -10  # a quest failed costs its giver's trust (quests.md)
 # The statuses a quest runs in: set aside by the player, it still runs, for the world keeps going (Q-19).
@@ -192,11 +194,10 @@ def _holds(condition: Mapping[str, Any], simulation: Mapping[str, Any], applied:
                    and (not _s(condition.get("job")) or getattr(change, "job_id", "") == _s(condition["job"]))
                    for change in applied)
     if condition.get("member"):  # a member of a broker, at a grade or above (guilds-and-fixers.md, 14)
-        from app.apps.rpg.rules.brokers.ladder import member_at
+        from app.apps.rpg.rules.broker_ladder import member_at
 
         return member_at(simulation, _s(condition["member"]), _s(condition.get("grade")))
     if condition.get("ambush"):  # a patrol of an occupied place's garrison, beaten for this quest (politics.md, 14)
-        from app.apps.rpg.rules.politics.resistance import ambushed
 
         return ambushed(simulation, _s(condition.get("quest"))) is True
     return False
@@ -222,7 +223,7 @@ def hero_ways(simulation: Mapping[str, Any], step: Mapping[str, Any]) -> list[tu
     by it): every one, but those marked for a conduct that isn't theirs (conduct-and-character.md, 5). Whatever asks
     what can be done now asks this; ``step_ways`` is for what looks back at a way taken, or ahead."""
     return [(index, conditions, told) for index, (conditions, told) in enumerate(step_ways(step))
-            if conduct_ways.open_to(simulation, way_marks(step, index).get(conduct_ways.MARK))]
+            if conduct_marks.open_to(simulation, way_marks(step, index).get(conduct_marks.MARK))]
 
 
 class QuestNotice(str):
@@ -508,7 +509,6 @@ def fold_quest_offer(document: Mapping[str, Any], payload: Mapping[str, Any]):
         return refused("the hero already has it")
     if not quest_open(simulation, quest):
         return refused("its facts close it")
-    from app.apps.rpg.rules.party.stories import reserved
 
     if quest_id in reserved(simulation):
         return refused("it is someone's own story, theirs to ask of a friend")  # party.md, 7

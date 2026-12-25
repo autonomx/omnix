@@ -30,7 +30,8 @@ from app.apps.rpg.foundation.state.changes import (
     WaterskinChanged,
 )
 from app.apps.rpg.rules import routines, survival
-from app.apps.rpg.rules.combat import points, quickened
+from app.apps.rpg.rules.combat import quickened
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.stakes import conditions, healing
 from app.apps.rpg.rules.crafts import trades, writings
 from app.apps.rpg.rules.health.injuries import open_wound
@@ -40,6 +41,7 @@ from app.apps.rpg.foundation.state.reads import pack_rows as _pack
 from app.apps.rpg.foundation.state.reads import pack_rows as inventory_items
 from app.apps.rpg.foundation.state.reads import item_id_of as _id
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.foundation.state.party_book import active_members
 
 HEAL_PERCENT = 30  # a common potion's share (gear-and-items.md section 8's table)
 USE_MINUTES = {"food": 10}  # out of a fight: food 10 minutes; a potion, a drink, a herb 1
@@ -317,7 +319,7 @@ pools_after_leaving = _gone  # a worn piece sold (the trade rule): its slot empt
 def kept_where_laid(simulation: Mapping[str, Any], location: str) -> bool:
     """On a floor someone owns, or one someone may own later (a building), the hero's things stay the hero's
     (crime-and-law.md, 6): never claimed by whoever owns the floor afterwards."""
-    from app.apps.rpg.rules.crime.places import building
+    from app.apps.rpg.rules.whose_place import building
 
     return bool(floor_owner(simulation, location)) or building(_d(_sections.world_model_of(simulation)), location)
 
@@ -394,7 +396,7 @@ def pick_up(simulation: Mapping[str, Any], item_id: str, *, quantity: int | None
             everything: bool = False, taken: int = 0) -> ItemOutcome:
     """Something lying here put in the pack, as far as there is room beside the bulk ``taken`` by the same line."""
     location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
-    from app.apps.rpg.rules.quest import spots
+    from app.apps.rpg.rules import spots
 
     reach = spots.within_reach(simulation)  # the open floor and the searched spots (deep-quests.md, 2)
     ground = [row for _, row in reach]
@@ -439,7 +441,7 @@ def each_of(act: Callable[..., ItemOutcome], simulation: Mapping[str, Any], item
 
 def floor_owner(simulation: Mapping[str, Any], location: str) -> str:
     """The name of whoever owns what lies on the place's floor (``rules/crime/places.owner_of``), or ""."""
-    from app.apps.rpg.rules.crime.places import owner_of
+    from app.apps.rpg.rules.whose_place import owner_of
 
     world = _d(_sections.world_model_of(simulation))
     owner = owner_of(world, location)
@@ -546,8 +548,6 @@ def _member_worn(row: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def _with_you(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any] | None:
-    from app.apps.rpg.rules.party.members import active_members
-
     return next((row for row in active_members(simulation) if _s(row.get("npc_id")) == npc_id), None)
 
 

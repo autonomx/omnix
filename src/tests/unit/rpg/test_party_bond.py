@@ -333,7 +333,7 @@ def test_naming_a_yielded_person_after_the_fight_finishes_them_and_a_mercy_membe
     from app.apps.rpg.rules import routines
     from tests.support.rpg_fights import fight
     from app.apps.rpg.rules.combat.yielded import yielded
-    from app.apps.rpg.rules.dialogue.asks import gone
+    from app.apps.rpg.rules.routines import gone
     from app.apps.rpg.rules.people_memory import SAW_KILLING
 
     simulation = _after_a_won_fight(_simulation(members=[_member(DACE)], trust={DACE: 30},

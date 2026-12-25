@@ -22,11 +22,12 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.rules import rolls
-from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.markets import MAKER
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.foundation.state.settlements import land_of
 
 # What a maker of a group is called, as a place to work.
 WORKPLACES = {"food": "growers", "drink": "brewers", "fuel": "fuel makers", "cloth": "weavers", "metal": "metalworkers",
@@ -235,7 +236,6 @@ def payer_for_place(simulation: Mapping[str, Any], location: str, amount: int) -
     """``bounty_payer``'s rule for a place rather than a giver (crime-and-law.md, 0c): who pays or keeps ``amount``
     for something at ``location``, and whether it holds it."""
     from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules.survival import land_of
 
     if not market_trade.active(simulation):
         return "", True

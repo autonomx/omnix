@@ -11,9 +11,10 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.rules.combat import afflictions, companion_powers, distance, ground_turns, points, shooting, walking
+from app.apps.rpg.rules.combat import afflictions, companion_powers, distance, ground_turns, shooting, walking
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.fighters import blow_price
-from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids, participant
+from app.apps.rpg.rules.fight_core import living_enemy_ids, participant
 from app.apps.rpg.rules.combat.tactics import front_targets, guard_of, last_striker, member_target
 
 # Strikes with the points left: whom, the points, whether from afar; the points left then, and how the fight ended.

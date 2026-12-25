@@ -33,7 +33,8 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
-from app.apps.rpg.rules.party.members import active_members, all_members, bond, held_members, member, person
+from app.apps.rpg.rules.party.members import bond
+from app.apps.rpg.foundation.state.party_book import active_members, all_members, held_members, member, person
 from app.apps.rpg.rules.quest.layers import served
 from app.apps.rpg.rules.routines import MINUTES_PER_DAY
 from app.apps.rpg.foundation.state.reads import quest_rows as _logged
@@ -100,12 +101,6 @@ def authored(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, dict[str,
     if quest_shut(simulation, {**quest, "quest_id": quest_id}):
         return None
     return quest_id, quest
-
-
-def reserved(simulation: Mapping[str, Any]) -> set[str]:
-    """The world's quests that are someone's own story: offered by this rule only, never in ordinary talk."""
-    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
-    return {_s(_d(row).get("personal_story")) for row in people.values() if _s(_d(row).get("personal_story"))}
 
 
 def _ending_member(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> str:

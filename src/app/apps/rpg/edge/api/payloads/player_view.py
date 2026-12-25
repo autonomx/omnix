@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_mapping as _mapping
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.party_book import member
 
 SIMULATION_VIEW = frozenset({
     "player_state", "survival", "climate_survival", "combat_state", "quest_state", "present_npc_state",
@@ -173,7 +175,7 @@ def player_session_view(session: Any) -> Any:
 def _without_marks(view: dict[str, Any], simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The view with nothing in it that says which thing holds a clue, nor what lies in a spot the hero hasn't
     searched (deep-quests.md, 6)."""
-    from app.apps.rpg.rules.quest import spots
+    from app.apps.rpg.rules import spots
 
     ground = view["simulation_state"].get("world_items")
     if isinstance(ground, Mapping) and isinstance(ground.get("by_location"), Mapping):
@@ -190,7 +192,7 @@ def _reputation(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     in words and up to two things said, as hearsay; ``here`` marks the hero's own settlement, the line on the place's
     card (build step 3). Never a number. [] where no one has heard of them."""
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.word import state as W
+    from app.apps.rpg.foundation.state import word_book as W
     from app.apps.rpg.rules.word import travel as T
     from app.apps.rpg.rules.word.records import day_of
     from app.apps.rpg.rules.word.reputation import level_word, reputation, told_of_hero, trait_word
@@ -199,8 +201,8 @@ def _reputation(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
         return []
     world = T.world_of(simulation)
     places = [routines.hero_location(simulation), *routines.visited(simulation)]
-    here = T.settlement_of(world, places[0])
-    settlements = list(dict.fromkeys(T.settlement_of(world, place) for place in places if T.settlement_of(world, place)))
+    here = settlement_of(world, places[0])
+    settlements = list(dict.fromkeys(settlement_of(world, place) for place in places if settlement_of(world, place)))
     day = day_of(simulation)
     names = {key: str(_mapping(row).get("name") or key)
              for key, row in [*_mapping(world.get("regions")).items(), *_mapping(world.get("locations")).items()]}
@@ -222,9 +224,8 @@ def _politics(simulation: Mapping[str, Any]) -> dict[str, Any]:
     what each post they hold is (politics.md, section 21); {} in a world that keeps no politics."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.law import today
-    from app.apps.rpg.rules.politics import authority as A
     from app.apps.rpg.rules.politics import posts
-    from app.apps.rpg.rules.politics import state as S
+    from app.apps.rpg.foundation.state import politics_book as S
     from app.apps.rpg.rules.politics.card import court_cards, polity_card, war_cards
 
     if not S.has_politics(simulation):
@@ -234,7 +235,7 @@ def _politics(simulation: Mapping[str, Any]) -> dict[str, Any]:
     relations = _mapping(simulation.get("relationship_state"))
     met = {str(npc): str(_mapping(npcs.get(npc)).get("name") or npc) for npc in relations if npc in npcs}
     location = routines.hero_location(simulation)
-    here = A.settlement_of(world, location) or location
+    here = settlement_of(world, location) or location
     groups = {str(row.get("id") or ""): str(row.get("name") or "")
               for row in (*(world.get("factions") or ()), *(world.get("groups") or ())) if isinstance(row, Mapping)}
     card = polity_card(simulation, here, met=met, names=groups)
@@ -392,7 +393,6 @@ def _with_powers_to_learn(state: Mapping[str, Any], simulation: Mapping[str, Any
     party, tree = state.get("party"), _mapping(state.get("ability_tree"))
     if not isinstance(party, list) or not any(isinstance(row, Mapping) and row.get("learn") for row in party):
         return dict(state)
-    from app.apps.rpg.rules.party.members import member
     from app.apps.rpg.rules.party.member_powers import open_to
     from app.apps.rpg.rules.powers.contract import told
 

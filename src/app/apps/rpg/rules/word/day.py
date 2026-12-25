@@ -18,9 +18,10 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import StateChange, WordDropped, WordHushed, WordTransmitted
 from app.apps.rpg.rules.word import records as R
-from app.apps.rpg.rules.word import state as S
+from app.apps.rpg.foundation.state import word_book as S
 from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 DROP_DAYS = 60  # the world's word is dropped this long after its last arrival (Q-425)
 
@@ -114,7 +115,7 @@ def _bodies(simulation: Mapping[str, Any], *, before: int, after: int) -> list[S
                        and npc not in party and npc != dead and not N.asleep(world, npc, after)), "")
         if not finder:
             continue
-        settlement = T.settlement_of(world, place) or T.nearest_settlement(simulation, place, after)[0]
+        settlement = settlement_of(world, place) or T.nearest_settlement(simulation, place, after)[0]
         if settlement:
             out += R.found(simulation, word_id, settlement=settlement, day=after // T.MINUTES_PER_DAY, minute=after)
     return out

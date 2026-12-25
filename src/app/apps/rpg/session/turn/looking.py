@@ -34,7 +34,8 @@ def look_closer(planned: PlannedAction, session: Mapping[str, Any]) -> Resolutio
     """A look, a search or a use aimed at a spot here, at what is written on the place, or at a thing with a clue or a
     text in it: looked at closely, with no roll. None for a spot, whose look is a search of it with its roll, and for
     every other look, check and use."""
-    from app.apps.rpg.rules.quest import searching, spots
+    from app.apps.rpg.rules.quest import searching
+    from app.apps.rpg.rules import spots
 
     if planned.mechanic == "check" and planned.reason not in {"search", "notice"}:
         return None

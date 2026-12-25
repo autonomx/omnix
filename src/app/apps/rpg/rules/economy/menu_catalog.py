@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 
-from app.apps.rpg.rules.economy.currency import normalize_currency
-from app.apps.rpg.rules.economy.pricing import ITEM_PRICES, SERVICE_PRICES
+from app.apps.rpg.rules.currency import normalize_currency
+from app.apps.rpg.rules.pricing import ITEM_PRICES, SERVICE_PRICES
 from app.apps.rpg.foundation.safe_values import safe_dict as _safe_dict, safe_list as _safe_list
 from app.apps.rpg.foundation.safe_values import clean_text as _safe_str
 

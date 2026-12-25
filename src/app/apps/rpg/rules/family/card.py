@@ -12,7 +12,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import kinship as K
-from app.apps.rpg.rules.places.condition import out_of_use
+from app.apps.rpg.foundation.state.place_condition import out_of_use
 
 CARE_WORDS = {"cared": "cared for at home", "grace": "waiting for someone to care for them",
               "taken_in": "taken in by others", "with": "living with their other parent"}

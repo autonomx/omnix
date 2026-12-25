@@ -43,15 +43,17 @@ from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules.politics import challenges as C
 from app.apps.rpg.rules.politics import corporate as O
 from app.apps.rpg.rules.politics import issues as I
-from app.apps.rpg.rules.politics import kits as K
+from app.apps.rpg.rules import political_kits as K
 from app.apps.rpg.rules.wording import sentence
 from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import relations as R
 from app.apps.rpg.rules.politics import sitting as V
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.rules.politics import succession as U
 from app.apps.rpg.rules.politics import works_matter as B
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.settlements import region_holding, settlement_of
+from app.apps.rpg.foundation.state.authorities import LAW, sovereign_of
 
 ISSUE_WORDS = {"scarcity": "the shortage", "crime": "crime on its streets", "beasts": "the beasts", "treasury":
                "its treasury", "trade": "its trade", "order": "the unrest"}
@@ -121,7 +123,7 @@ def _policies(simulation: Mapping[str, Any], polity_id: str, proposal: I.Proposa
         return _forbidden_power(simulation, polity_id, proposal.name, day)
     world = _d(_sections.world_model_of(simulation))
     out: dict[str, dict[str, Any]] = {}
-    law = {policy: value for policy, value in proposal.policies.items() if A.POLICY_AUTHORITY.get(policy) == A.LAW}
+    law = {policy: value for policy, value in proposal.policies.items() if A.POLICY_AUTHORITY.get(policy) == LAW}
     if law.pop("quarantine", None):
         return {sid: {"quarantine": day} for sid in I.law_settlements(simulation, polity_id)}
     for place in I.law_places(simulation, polity_id) if law else ():  # the law's policies, where it keeps the law
@@ -131,7 +133,7 @@ def _policies(simulation: Mapping[str, Any], polity_id: str, proposal: I.Proposa
             if policy in law:
                 continue
             if policy == "customs":
-                region = A.region_of(world, sid)
+                region = region_holding(world, sid)
                 if region and A.customs_authority_of(simulation, region) == polity_id:
                     out.setdefault(region, {})[policy] = value
                 continue
@@ -156,7 +158,7 @@ def _relief(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str
 def _here(simulation: Mapping[str, Any], polity_id: str) -> bool:
     from app.apps.rpg.rules import routines
 
-    return A.sovereign_of(simulation, routines.hero_location(simulation)) == polity_id
+    return sovereign_of(simulation, routines.hero_location(simulation)) == polity_id
 
 
 def _sit(simulation: Mapping[str, Any], polity_id: str, row: Mapping[str, Any], day: int, legitimacy: int
@@ -363,7 +365,7 @@ def close(simulation: Mapping[str, Any], *, day: int, hero_at: str | None = None
     from app.apps.rpg.rules.politics.told import marching
 
     location = routines.hero_location(state.now)
-    here = A.settlement_of(_d(_sections.world_model_of(state.now)), location) or location
+    here = settlement_of(_d(_sections.world_model_of(state.now)), location) or location
     known = marching(simulation, here)
     lines += [f"Word runs through the streets: {line[0].lower()}{line[1:]}" for line in marching(state.now, here)
               if line not in known]
@@ -429,7 +431,7 @@ def _war_words(simulation: Mapping[str, Any], events: list[dict[str, str]], rule
 
     world = _d(_sections.world_model_of(simulation))
     location = routines.hero_location(simulation)
-    here = A.settlement_of(world, location) or location
+    here = settlement_of(world, location) or location
     names = {pid: _s(_d(row).get("name")) or pid for pid, row in S.polities(simulation).items()}
     places = {pid: _s(_d(row).get("name")) or pid for pid, row in _d(world.get("locations")).items()}
     out = []
@@ -439,7 +441,7 @@ def _war_words(simulation: Mapping[str, Any], events: list[dict[str, str]], rule
             continue
         if here and place == here and not on_road or event["kind"] == "rising_missed":
             prefix = ""
-        elif A.sovereign_of(simulation, place) in ruled:
+        elif sovereign_of(simulation, place) in ruled:
             prefix = MESSENGER
         else:
             continue

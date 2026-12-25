@@ -48,7 +48,7 @@ def keeps_counter(simulation: Mapping[str, Any], npc_id: str) -> bool:
     from app.apps.rpg.rules.economy import ventures
     from app.apps.rpg.rules.homes import moved_to
     from app.apps.rpg.rules.occupation import handed_from, trades_from
-    from app.apps.rpg.rules.word.travel import settlement_of
+    from app.apps.rpg.foundation.state.settlements import settlement_of
 
     trade = trades_from(_world(simulation), npc_id)
     home = moved_to(simulation, npc_id)

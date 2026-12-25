@@ -17,6 +17,8 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.foundation.state.places_book import OUT_OF_USE, RUINED
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.places import condition as C
+from app.apps.rpg.foundation.state.settlements import settlement_at
+from app.apps.rpg.foundation.state.place_condition import building_of, condition_of, out_of_use, place_name
 
 
 def aftermath(simulation: Mapping[str, Any], applied: Iterable[Any], minute: int,
@@ -29,18 +31,18 @@ def aftermath(simulation: Mapping[str, Any], applied: Iterable[Any], minute: int
 
     changes, lines = answered(simulation, changed, minute // C.DAY)
     hit = {change.place_id for change in changed
-           if change.condition in OUT_OF_USE and C.out_of_use(simulation, change.place_id)}
+           if change.condition in OUT_OF_USE and out_of_use(simulation, change.place_id)}
     if not hit:
         return changes, lines
     at = routines.hero_location(simulation) if hero_at is None else hero_at
-    burnt = at if at in hit else C.building_of(simulation, at) if at else ""
-    ground = C.open_ground(simulation, C.settlement_of(simulation, at)) if burnt in hit else ""
+    burnt = at if at in hit else building_of(simulation, at) if at else ""
+    ground = C.open_ground(simulation, settlement_at(simulation, at)) if burnt in hit else ""
     if ground and ground != at and at == routines.hero_location(simulation):
         from app.apps.rpg.rules.crime.trespass import leaving
 
-        name = C.place_name(simulation, ground)
-        fell = "falls in" if C.condition_of(simulation, burnt) == RUINED else "is closed up"
-        lines.append(f"{C.place_name(simulation, burnt)} {fell}, and you get out into {name}.")
+        name = place_name(simulation, ground)
+        fell = "falls in" if condition_of(simulation, burnt) == RUINED else "is closed up"
+        lines.append(f"{place_name(simulation, burnt)} {fell}, and you get out into {name}.")
         changes += leaving(simulation, ground)
         changes.append(LocationChanged(location_id=ground, location_name=name))
         changes.append(PresenceChanged(location_id=ground, present_npc_ids=tuple(

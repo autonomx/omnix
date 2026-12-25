@@ -33,9 +33,11 @@ from typing import TYPE_CHECKING, Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.rules.economy import figures as F, quotes
+from app.apps.rpg.rules.economy import quotes
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy import laws as _laws
-from app.apps.rpg.rules.economy.markets import HOLDER_PREFIX, MAKER
+from app.apps.rpg.rules.economy.markets import MAKER
+from app.apps.rpg.rules.economy_figures import HOLDER_PREFIX
 from app.apps.rpg.rules.economy.routes import other_end
 from app.apps.rpg.foundation.safe_values import whole as _int
 
@@ -196,7 +198,8 @@ def _heard(run: "_Day", market: str, origin: str, news: Mapping[str, Any], seen:
 
 def _teller(owner: str) -> str:
     """Who tells a caravan's word: its owner, as a stranger would know them."""
-    from app.apps.rpg.rules.economy.markets import HOLDER_PREFIX, STALL_NAMES
+    from app.apps.rpg.rules.economy.markets import STALL_NAMES
+    from app.apps.rpg.rules.economy_figures import HOLDER_PREFIX
 
     if owner.startswith(HOLDER_PREFIX):
         group = owner.rsplit(":", 1)[-1]

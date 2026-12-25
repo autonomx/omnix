@@ -25,7 +25,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import BoardMoved, PurseChanged, StateChange
 from app.apps.rpg.rules.politics import authority as A
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.foundation.safe_values import whole as _int
 
 HERO = "hero"

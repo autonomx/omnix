@@ -83,7 +83,7 @@ def readable(row: Mapping[str, Any]) -> bool:
 def to_read_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """What there is to read where the hero stands, on the place and in the open: each with its id, its name and
     whether it was read. Nothing that lies in a spot nobody has searched."""
-    from app.apps.rpg.rules.quest import spots
+    from app.apps.rpg.rules import spots
 
     lying = [row for _, row in spots.within_reach(simulation) if readable(row)]
     rows = [(_s(row.get("item_id") or row.get("id")), row) for row in lying]
@@ -217,7 +217,7 @@ def _comes_of(simulation: Mapping[str, Any], story: Mapping[str, Any], facts: di
     from app.apps.rpg.rules.exploration import site_found
     from app.apps.rpg.rules.unfound import still_hidden
     from app.apps.rpg.rules.hero_knowledge import known_entries
-    from app.apps.rpg.rules.quest import spots
+    from app.apps.rpg.rules import spots
 
     changes: list[StateChange] = []
     source = f"story:{_s(story.get('id'))}"
@@ -448,7 +448,7 @@ def come_across(simulation: Mapping[str, Any]) -> tuple[list[dict[str, Any]], li
     """The quests and the things that the lore names only from here on: those of ``quests_opened`` that wait for nothing
     any more, and what there is to read or is a piece of a story that they carry or see before them."""
     from app.apps.rpg.rules.economy.trade import carried
-    from app.apps.rpg.rules.quest import spots
+    from app.apps.rpg.rules import spots
 
     stories, world = _stories(simulation), _world(simulation)
     keys, rows = things_of(stories), _d(world.get("quests"))

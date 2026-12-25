@@ -17,9 +17,10 @@ from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.intrigue import fame as F
-from app.apps.rpg.rules.word import state as S
+from app.apps.rpg.foundation.state import word_book as S
 from app.apps.rpg.rules.wording import in_sentence
 from app.apps.rpg.rules.word import travel as T
+from app.apps.rpg.foundation.state.settlements import region_holding as region_of
 
 BANDS = S.BANDS
 KEEPS_NAMES = ("here", "near")
@@ -146,7 +147,7 @@ def _name(simulation: Mapping[str, Any], who: str) -> str:
         return _s(creature.get("name"))
     if named := _region_named(world, who):
         return named
-    from app.apps.rpg.rules.politics.state import polity
+    from app.apps.rpg.foundation.state.politics_book import polity
 
     return _s(polity(simulation, who).get("name")) or who.rsplit(":", 1)[-1].replace("_", " ").replace("-", " ")
 
@@ -164,8 +165,6 @@ def name_of(simulation: Mapping[str, Any], who: str) -> str:
 
 
 def _region(simulation: Mapping[str, Any], place: str) -> str:
-    from app.apps.rpg.rules.politics.authority import region_of
-
     world = T.world_of(simulation)
     region = region_of(world, place)
     regions = _d(world.get("regions"))

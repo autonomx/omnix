@@ -45,7 +45,7 @@ def _waiting(simulation: Mapping[str, Any]) -> list[tuple[dict[str, Any], str, d
 
 def against(simulation: Mapping[str, Any], act: Mapping[str, Any], npc: str) -> int:
     """The points against them before anybody speaks: the hero's table over the watch's evidence."""
-    from app.apps.rpg.rules.dialogue.asks import gone
+    from app.apps.rpg.rules.routines import gone
 
     pieces = [piece for piece in map(_d, _l(act.get("evidence"))) if piece.get("found") and npc in _d(piece.get("points"))]
     kinds = {_s(piece.get("kind")) for piece in pieces}

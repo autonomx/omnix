@@ -11,6 +11,7 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.reads import region_of
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 SOURCES = ("authored", "pressure", "master", "shortage", "haul", "wanted", "person", "story")
 DEFAULT_GROUP_PREFIX = "group:broker:"
@@ -101,12 +102,6 @@ def keepers(row: Mapping[str, Any]) -> list[str]:
     return [_s(npc) for npc in _l(row.get("keeper_ids")) if _s(npc)]
 
 
-def settlement_of(world: Mapping[str, Any], place_id: str) -> str:
-    from app.apps.rpg.rules.survival import land_of
-
-    return _s(land_of(_d(_d(world.get("locations")).get(place_id))).get("settlement"))
-
-
 def home_settlement(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     """The broker's own settlement: its first place's, else its first keeper's."""
     world = _d(_sections.world_model_of(simulation))
@@ -194,7 +189,7 @@ def households_of(world: Mapping[str, Any]) -> dict[str, int]:
 
 
 def kit_of(genre: str) -> dict[str, Any]:
-    from app.apps.rpg.rules.player.player_progression_state import genre_kind
+    from app.apps.rpg.rules.eras import genre_kind
 
     return KITS["future"] if genre_kind(genre) == "future" else KITS["fantasy"]
 

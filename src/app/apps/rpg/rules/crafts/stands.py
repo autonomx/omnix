@@ -15,6 +15,7 @@ from app.apps.rpg.foundation.state import crafts_book as C
 from app.apps.rpg.rules.crafts import materials as M, trades as T
 from app.apps.rpg.rules.unfound import open_places
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.settlements import land_of
 
 BEARS: dict[str, tuple[str, ...]] = {
     "mine": ("metal", "stone"), "cave": ("stone", "materials"),
@@ -48,8 +49,6 @@ def _authored(simulation: Mapping[str, Any], key: str) -> list[dict[str, Any]]:
 
 
 def _land(simulation: Mapping[str, Any], place_id: str) -> dict[str, Any]:
-    from app.apps.rpg.rules.survival import land_of
-
     return land_of(_d(_d(_world(simulation).get("locations")).get(place_id)))
 
 
@@ -205,7 +204,8 @@ def room(simulation: Mapping[str, Any], group: str) -> int:
 
 def refusal(simulation: Mapping[str, Any], place_id: str, good: str, now: int) -> tuple[str, str]:
     """(the good a go here is for, why there can't be one now or "")."""
-    from app.apps.rpg.rules.economy import carrying, figures as F
+    from app.apps.rpg.rules.economy import carrying
+    from app.apps.rpg.rules import economy_figures as F
 
     rich = _rich(simulation, place_id)
     if not rich:
@@ -239,7 +239,8 @@ def gather(simulation: Mapping[str, Any], good: str = "", *, turn_key: str, now:
     from app.apps.rpg.rules import rolls, routines, weather
     from app.apps.rpg.rules.checks import DIFFICULTIES
     from app.apps.rpg.rules.dice import die
-    from app.apps.rpg.rules.economy import carrying, figures as F
+    from app.apps.rpg.rules.economy import carrying
+    from app.apps.rpg.rules import economy_figures as F
     from app.apps.rpg.rules.economy.livelihood import Outcome
     from app.apps.rpg.rules.nature import burnt
     from app.apps.rpg.rules.settings import check_shift

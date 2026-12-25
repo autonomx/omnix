@@ -32,9 +32,12 @@ from app.apps.rpg.foundation.state.changes import (
     WarMoved,
 )
 from app.apps.rpg.rules.politics import authority as A
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.politics_book import ambushed
+from app.apps.rpg.foundation.state.authorities import occupier_of, sovereign_of
 
 SOURCE = "resistance"
 NEEDED, RAISED, FULL = 30, 10, 100  # the influence a rising needs, what a job adds to it, and the most there is
@@ -100,7 +103,7 @@ def loyal(simulation: Mapping[str, Any], place: str) -> list[str]:
     from app.apps.rpg.rules.politics import allegiance
     from app.apps.rpg.rules.politics.succession import members
 
-    occupier, sovereign = A.occupier_of(simulation, place), A.sovereign_of(simulation, place)
+    occupier, sovereign = occupier_of(simulation, place), sovereign_of(simulation, place)
     if not occupier or not sovereign:
         return []
     world = _world(simulation)
@@ -108,7 +111,7 @@ def loyal(simulation: Mapping[str, Any], place: str) -> list[str]:
     away = theirs | set(routines.companions(simulation)) | set(S.part(simulation, S.CAPTIVES))
     residents = [npc for npc, row in sorted(_d(world.get("npcs")).items())
                  if npc not in away and _d(row).get("dead") is not True and not is_minor(simulation, npc)
-                 and A.settlement_of(world, _s(_d(row).get("home_location_id") or _d(row).get("location_id"))) == place]
+                 and settlement_of(world, _s(_d(row).get("home_location_id") or _d(row).get("location_id"))) == place]
     own = [npc for npc in residents if npc in ties]
     stands = allegiance.of(simulation, place)["value"] > 0
     return [*own, *(npc for npc in residents if npc not in ties)] if stands else own
@@ -116,7 +119,7 @@ def loyal(simulation: Mapping[str, Any], place: str) -> list[str]:
 
 def serves_occupier(simulation: Mapping[str, Any], place: str) -> bool:
     """Whether the hero holds an office of whoever occupies ``place``."""
-    offices = _d(S.polity(simulation, A.occupier_of(simulation, place)).get("offices"))
+    offices = _d(S.polity(simulation, occupier_of(simulation, place)).get("offices"))
     return any(_s(_d(office).get("holder")) == S.HERO for office in offices.values())
 
 
@@ -142,7 +145,7 @@ def _here(simulation: Mapping[str, Any]) -> str:
     from app.apps.rpg.rules import routines
 
     location = routines.hero_location(simulation)
-    return A.settlement_of(_world(simulation), location) or location
+    return settlement_of(_world(simulation), location) or location
 
 
 def _record(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -264,12 +267,6 @@ def _seen(simulation: Mapping[str, Any], turn_key: str) -> list[StateChange]:
     guise = shown_now(simulation)
     offence = offence.model_copy(update={"guise": guise}) if guise else offence
     return [offence, *R.reported(simulation, offence.model_dump(), how="named")]
-
-
-def ambushed(simulation: Mapping[str, Any], quest_id: str) -> bool | None:
-    """How the ambush of a quest went, or None while it wasn't tried (a step's ``ambush`` condition)."""
-    done = _d(_record(simulation).get("ambush"))
-    return bool(done.get("won")) if quest_id and _s(done.get("quest")) == quest_id else None
 
 
 # -- the jobs, a step of the turn's consequences ------------------------------------------------------------------
@@ -468,7 +465,7 @@ def told(simulation: Mapping[str, Any], place: str) -> list[str]:
         last = next((_s(quest.get("giver_id")) for quest in reversed(_jobs(simulation, place))), "")
         near = set(routines.present_at(simulation, routines.hero_location(simulation), routines.clock(simulation)))
         who = last if last in those else next((npc for npc in those if npc in near), those[0])
-        name, theirs = _person_name(simulation, who), _polity_name(simulation, A.sovereign_of(simulation, place))
+        name, theirs = _person_name(simulation, who), _polity_name(simulation, sovereign_of(simulation, place))
         lines.append(f"{name} is still loyal to {theirs}: whoever promises them to fight in it, and is there, makes it "
                      "likelier." if possible(row, _int(garrison(simulation, row)[1].get("strength"))) else
                      f"{name} is still loyal to {theirs} and would have work against {whose} for someone who came to "
@@ -519,7 +516,7 @@ def payments(simulation: Mapping[str, Any], places: Sequence[str], *, day: int, 
     ``upkeep`` (a week of one band), out of a treasury that keeps ``WEEKS_KEPT`` such weeks behind it."""
     out: dict[str, dict[str, Any]] = {}
     for place in places:
-        sovereign = A.sovereign_of(simulation, place)
+        sovereign = sovereign_of(simulation, place)
         treasury = A.treasury_of_polity(sovereign)
         cash = _book.cash_of(_d(_sections.world_economy_of(simulation)), treasury)
         if f"{_OBLIGATION}{place}" in S.part(simulation, S.OBLIGATIONS):

@@ -13,6 +13,10 @@ from app.apps.rpg.foundation.state.changes import QUEST_ENDED
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import seed_of as _seed
 from app.apps.rpg.foundation.state.world_view import WorldView, world_view
+from app.apps.rpg.foundation.state.settlements import land_of
+from app.apps.rpg.foundation.state.social_book import heard_by
+from app.apps.rpg.foundation.state.party_book import member, relation
+from app.apps.rpg.foundation.state.place_condition import condition_of
 
 KINDS = ("guarded", "undertaking", "hook", "news", "quest", "worry", "the_hero", "pair", "private", "small_talk")  # Q-435
 LEARN_KINDS = frozenset({"guarded", "hook", "news"})  # the kinds whose ``must_say`` the hero learns
@@ -62,8 +66,6 @@ def earshot(simulation: Mapping[str, Any], place_id: str) -> str:
     """A place's earshot (section 3): its author's ``talk``, else by its kind. A venue of a city's district (a club, a
     clinic) is a building with no town to stand in, which the atlas keeps as a site with a settlement: the district
     (``population_unit.unit_at``). Only venues are such sites."""
-    from app.apps.rpg.rules.survival import land_of
-
     place = world_view(simulation).place(place_id).row
     authored = _s(place.get("talk"))
     if authored in EARSHOTS:
@@ -239,7 +241,7 @@ def pointer_live(simulation: Mapping[str, Any], npc_id: str, quest_id: str) -> b
 
 def _quests(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
     from app.apps.rpg.rules.dialogue.plan import names_an_amount, offerable
-    from app.apps.rpg.rules.economy import currency
+    from app.apps.rpg.rules import currency
 
     world = _d(_sections.world_model_of(simulation))
     coins = currency.units(world)
@@ -273,8 +275,6 @@ def _worry_pointer(simulation: Mapping[str, Any], npc_id: str, goal_id: str) -> 
 
 def worries(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
     from app.apps.rpg.rules.health.talk import shows
-    from app.apps.rpg.rules.party.members import member
-    from app.apps.rpg.rules.places.condition import condition_of
     from app.apps.rpg.rules.places.talk import on_mind
     from app.apps.rpg.rules.survival import NEED_CRITICAL_AT, NEEDS
 
@@ -381,7 +381,7 @@ def _reputation(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]
     memories. Its key moves with the reading, so a changed reputation is talked of again. Whoever its words are about
     is its subjects: never talked of in their hearing (section 3), named in the hearsay or not."""
     from app.apps.rpg.rules.intrigue.fame import met
-    from app.apps.rpg.rules.word import state as W
+    from app.apps.rpg.foundation.state import word_book as W
     from app.apps.rpg.rules.word.records import day_of
     from app.apps.rpg.rules.word.reputation import heard_here, person_settlement, reputation
 
@@ -418,8 +418,6 @@ def _split(simulation: Mapping[str, Any], pair_key: str) -> str:
 
 def _move_at(simulation: Mapping[str, Any], npc_id: str, deed: str) -> int:
     """A companion's own kept bond move at ``deed`` (their relation row's last moves), 0 when none is kept."""
-    from app.apps.rpg.rules.party.members import relation
-
     moves = [int(_d(row).get("delta") or 0) for row in _l(relation(simulation, npc_id).get("history"))
              if _s(_d(row).get("deed")) == deed and int(_d(row).get("delta") or 0)]
     return moves[-1] if moves else 0
@@ -527,7 +525,7 @@ def _private(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
         return []
     names = names_of(simulation)
     day = here.minute // 1440
-    have = {(_s(row.get("about")), _s(row.get("what"))) for row in telling.heard_by(simulation, SB.HERO)}
+    have = {(_s(row.get("about")), _s(row.get("what"))) for row in heard_by(simulation, SB.HERO)}
     record, roads = troubles(simulation), telling.roads(simulation)
     out = []
     people = sorted(here.locals)

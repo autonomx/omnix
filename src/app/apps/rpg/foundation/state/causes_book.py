@@ -7,9 +7,16 @@ change with no cause stands by itself:** it can be told, and nobody has the cred
 """
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+from typing import Any
 
-from app.apps.rpg.foundation.state.changes import HomeMoved, StateChange, TroubleSettled, WorkChanged
+from app.apps.rpg.foundation.safe_values import safe_dict
+from app.apps.rpg.foundation.state.changes import (
+    HomeMoved,
+    StateChange,
+    TroubleSettled,
+    WorkChanged,
+)
 
 PLAN, LOAN, GIFT, MEETING, ROAD, PEACE = "plan", "loan", "gift", "meeting", "road", "peace"
 TROUBLE = "trouble"  # an earlier trouble that ended (``undertakings/leaves``), when no plan ended it
@@ -24,4 +31,9 @@ def stamped(changes: Iterable[StateChange], kind: str, cause_id: str) -> list[St
             and getattr(change, "how", "") != "lapsed" else change for change in changes]
 
 
-__all__ = ["GIFT", "LOAN", "MEETING", "PEACE", "PLAN", "ROAD", "TROUBLE", "stamped"]
+def brought(trouble: Mapping[str, Any]) -> bool:
+    """Whether the road is what is behind a trouble."""
+    return safe_dict(trouble.get("cause")).get("from") == ROAD
+
+
+__all__ = ["GIFT", "LOAN", "MEETING", "PEACE", "PLAN", "ROAD", "TROUBLE", "brought", "stamped"]

@@ -13,7 +13,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import CombatAdvanced, StateChange
 from app.apps.rpg.rules.combat import distance, foe_powers
 from app.apps.rpg.rules.combat.exchange_lines import fighter_name
-from app.apps.rpg.rules.combat.runtime_core import participant
+from app.apps.rpg.rules.fight_core import participant
 from app.apps.rpg.rules.powers import world
 
 

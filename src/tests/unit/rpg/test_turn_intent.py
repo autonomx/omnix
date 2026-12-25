@@ -357,7 +357,7 @@ def test_the_reader_is_told_what_the_hero_holds_that_the_scene_may_not_list(monk
     close kin reach the call as HERO, so "I rejoin the coach" and "keep our home" name something; wider kin don't."""
     from app.apps.rpg.foundation import llm_app_gateway
     from app.apps.rpg.rules import lines, passage, rides
-    from app.apps.rpg.rules.family import kin
+    from app.apps.rpg.foundation.state import kin
     from app.apps.rpg.session.turn import intent
 
     prompts: list[str] = []

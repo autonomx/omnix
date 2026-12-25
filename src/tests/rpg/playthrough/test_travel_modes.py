@@ -116,7 +116,7 @@ def _bandits_on_the_trade_road(play: Any) -> None:
 
 def _held_up(monkeypatch: pytest.MonkeyPatch) -> None:
     """The trip's one event decided a hold-up, where its line has a road a band may wait on (section 10)."""
-    from app.apps.rpg.rules.combat import runtime_core
+    from app.apps.rpg.rules import fight_core as runtime_core
 
     rolled = runtime_core.deterministic_roll
 

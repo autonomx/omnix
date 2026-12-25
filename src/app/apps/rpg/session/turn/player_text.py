@@ -9,6 +9,7 @@ from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.wording import in_sentence
 from app.apps.rpg.session.turn.planning import PlannedAction, lets_go, plan_action
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.party_book import ORDERS
 
 if TYPE_CHECKING:
     from app.apps.rpg.session.turn.intent_line import ModelReading
@@ -151,8 +152,6 @@ def command_for(reading: IntentCandidate, scene: SceneView, called: Mapping[str,
     if reading.family == "attempt":
         return "just do as I said"
     if reading.family == "order" and name:
-        from app.apps.rpg.rules.party.orders import ORDERS
-
         aimed = names.get(reading.second_target_id or "", "")
         return f"{name}, {ORDERS.get(reading.slots.order, 'follow')}" + (f" {aimed}" if aimed else "")
     if reading.family in {"pay", "law", "broker", "politics", "word", "rite", "undertaking", "settle", "build", "animal"} and name:

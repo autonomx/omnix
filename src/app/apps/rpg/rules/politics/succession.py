@@ -31,9 +31,10 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import OfficeFilled, StateChange
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import people_of as _people
+from app.apps.rpg.foundation.state.politics_book import watch_rows
 
 BACKING = 8  # support a point of the hero's standing with the polity adds to whom they back (section 18; owner 2026-12-12)
 HERO = "hero"
@@ -47,8 +48,6 @@ def alive(simulation: Mapping[str, Any], person: str) -> bool:
 
 def members(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
     """Everyone tied to the polity, by id: its holders, its watch, its blocs' named members, its group's members."""
-    from app.apps.rpg.rules.politics.authority import watch_rows
-
     row = S.polity(simulation, polity_id)
     found = {_s(_d(office).get("holder")) for office in _d(row.get("offices")).values()}
     for watch in watch_rows(simulation):
@@ -73,7 +72,7 @@ def _line_first(simulation: Mapping[str, Any], office: Mapping[str, Any], candid
     """The heir of a ``kin`` office: the first candidate in ``lineage_of``'s order (family.md, section 10)."""
     if _s(office.get("eligibility")) != "kin" or not predecessor(simulation, office):
         return candidates[0]
-    from app.apps.rpg.rules.family.kin import lineage_of, lineage_rule
+    from app.apps.rpg.foundation.state.kin import lineage_of, lineage_rule
 
     order = lineage_of(simulation, predecessor(simulation, office), lineage_rule(simulation, office))
     return min(candidates, key=lambda person: (order.index(person) if person in order else len(order), person))
@@ -89,7 +88,7 @@ def eligible(simulation: Mapping[str, Any], polity_id: str, office: Mapping[str,
     elif rule == "bloc_backed":
         found = {_s(npc) for bloc in _d(row.get("blocs")).values() for npc in _l(_d(bloc).get("members"))}
     elif rule == "kin":
-        from app.apps.rpg.rules.family.kin import lineage_of, lineage_rule
+        from app.apps.rpg.foundation.state.kin import lineage_of, lineage_rule
 
         last = predecessor(simulation, office)
         found = set(lineage_of(simulation, last, lineage_rule(simulation, office))) if last else set()

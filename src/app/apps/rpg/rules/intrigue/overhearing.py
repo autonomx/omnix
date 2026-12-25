@@ -79,7 +79,7 @@ def _guarded(world: Mapping[str, Any]) -> dict[str, dict[str, dict[str, Any]]]:
 
 def _kept_back(simulation: Mapping[str, Any], text: str, pair: tuple[str, str]) -> bool:
     """Whether it tells a secret of anybody but the two, or a name a thread of the story hasn't brought out."""
-    from app.apps.rpg.rules.arc import threads
+    from app.apps.rpg.foundation.state import arc_book as threads
     from app.apps.rpg.rules.secrets import names_a_secret, secrets_held
 
     others = {npc: row for npc, row in _d(L.world_of(simulation).get("npcs")).items() if npc not in pair}

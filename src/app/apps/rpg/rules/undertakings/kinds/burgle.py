@@ -38,10 +38,11 @@ from app.apps.rpg.foundation.state.changes import (
     UndertakingEnded,
     UndertakingSettled,
 )
-from app.apps.rpg.foundation.state.undertakings_book import pot_of
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.foundation.state.undertakings_book import busy, pot_of
+from app.apps.rpg.rules import undertaking_figures as F
 from app.apps.rpg.rules.unfound import open_places
 from app.apps.rpg.foundation.state.reads import seed_of as _seed
+from app.apps.rpg.foundation.state.settlements import settlement_at
 
 KIND = "burgle"
 ANSWERS = ("owes", "short")
@@ -73,6 +74,7 @@ def targets(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list
     from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules import meeting_places as M
     from app.apps.rpg.rules.crime import places as P
+    from app.apps.rpg.rules import whose_place
 
     world = _d(_sections.world_model_of(simulation))
     home = _home(simulation, npc_id, settlement)
@@ -80,9 +82,9 @@ def targets(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list
     children = K.minors(simulation)  # nothing with a child as victim (section 7)
     found = []
     for place in sorted(open_places(world)):
-        if M.settlement_of(simulation, place) != settlement or not P.has_strongbox_at(simulation, place):
+        if settlement_at(simulation, place) != settlement or not P.has_strongbox_at(simulation, place):
             continue
-        if own & {P.box_owner(simulation, place), *P.household(world, place)} or P.box_owner(simulation, place) in children:
+        if own & {P.box_owner(simulation, place), *whose_place.household(world, place)} or P.box_owner(simulation, place) in children:
             continue
         way = M.way(simulation, home, place) if home else 0
         if way is not None and way <= F.MEETING_REACH:
@@ -105,7 +107,6 @@ def _partner(simulation: Mapping[str, Any], npc_id: str, settlement: str, day: i
     from app.apps.rpg.foundation.state import kinship as K
     from app.apps.rpg.rules.occupation import workmates
     from app.apps.rpg.rules.undertakings.bent import character_of
-    from app.apps.rpg.rules.undertakings.choose import busy
     from app.apps.rpg.rules.undertakings.people import residents, unasked
 
     rng = rng_for(_seed(simulation), day, "undertakings:partner", stable_sub_index(key))

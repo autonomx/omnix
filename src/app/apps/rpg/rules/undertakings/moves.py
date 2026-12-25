@@ -40,7 +40,9 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.rules.undertakings import doubts as D
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.rules import undertaking_figures as F
+from app.apps.rpg.foundation.state.bond import own_trust as trust_of
+from app.apps.rpg.foundation.state.undertakings_book import live
 
 DAY = 1440
 MOVES = ("ask_in", "help", "spoil", "advise", "ask_about", "warn", "inform", "turn", "answer_need", "threaten",
@@ -97,7 +99,6 @@ class _At:
 def _at(simulation: Mapping[str, Any], undertaking_id: str, turn_key: str) -> _At | None:
     from app.apps.rpg.rules import ambient_talk, routines
     from app.apps.rpg.rules.undertakings.finding import known
-    from app.apps.rpg.rules.undertakings.steps import live
 
     row = live(simulation).get(undertaking_id)
     if row is None or undertaking_id not in known(simulation):
@@ -158,8 +159,6 @@ def _tells(at: _At, npc: str, facts: Sequence[str]) -> list[StateChange]:
 
 
 def _trust(at: _At, npc: str) -> int:
-    from app.apps.rpg.rules.dialogue.disposition import trust_of
-
     return trust_of(at.simulation, npc)
 
 
@@ -419,13 +418,14 @@ def _known(at: _At) -> list[dict[str, Any]]:
 def affected(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[str]:
     """Who it would land on: a strongbox's owner and the household of its place."""
     from app.apps.rpg.rules.crime import places as P
+    from app.apps.rpg.rules import whose_place
     from app.apps.rpg.rules.crime.law import world_of
 
     place = _s(_d(row.get("aim")).get("place"))
     if not place or _s(row.get("kind")) not in ("burgle", "sabotage"):
         return []
     owner = P.box_owner(simulation, place)
-    return sorted({npc for npc in (owner, *P.household(world_of(simulation), place)) if npc})
+    return sorted({npc for npc in (owner, *whose_place.household(world_of(simulation), place)) if npc})
 
 
 def warn(at: _At, target: str) -> Moved:
@@ -785,7 +785,6 @@ def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     from app.apps.rpg.rules.undertakings import beside
     from app.apps.rpg.rules.undertakings.card import title_of
     from app.apps.rpg.rules.undertakings.finding import known
-    from app.apps.rpg.rules.undertakings.steps import live
 
     out = []
     rows = known(simulation)
@@ -828,10 +827,8 @@ def told(simulation: Mapping[str, Any], applied: Sequence[StateChange],
     """A member who trusts the hero far enough, holds nothing against them and has just spoken with them brings it up
     and asks them in (section 8: being told): the hero learns what it is. Once: only while the hero has no part. Nobody asks in whoever they take for a stranger."""
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.dialogue.disposition import trust_of
     from app.apps.rpg.rules.intrigue.as_seen import show_first
     from app.apps.rpg.rules.intrigue.quests import takes_for_another
-    from app.apps.rpg.rules.undertakings.steps import live
 
     spoken = {change.npc_id for change in applied if isinstance(change, DialogueExchanged)}
     if not spoken:

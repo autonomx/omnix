@@ -9,12 +9,14 @@ from app.apps.rpg.rules import consequences, occupation, rest, routines, weather
 from app.apps.rpg.rules.crime import places as P
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.places import condition as C
+from app.apps.rpg.rules import whose_place
 from app.apps.rpg.rules.places import known as K
 from app.apps.rpg.rules.undertakings import view
 
 from .places_world import (
     BARN, BRINDLE, CITY, DAY, GROVE, GUILD, HALL, INN, LOFT, MIRI, ORIK, SMITHY, TOWN, at_minute, document,
     hurt, made, sim)
+from app.apps.rpg.foundation.state.place_condition import any_hurt, condition_of
 
 
 def _at(doc: dict, place: str) -> dict:
@@ -26,13 +28,13 @@ def _at(doc: dict, place: str) -> dict:
 
 def test_a_place_with_no_row_is_sound_and_a_room_takes_its_building_s() -> None:
     doc = document()
-    assert C.condition_of(sim(doc), SMITHY) == "sound" and not C.any_hurt(sim(doc))
+    assert condition_of(sim(doc), SMITHY) == "sound" and not any_hurt(sim(doc))
     burnt = hurt(doc, SMITHY, "shut")
-    assert C.condition_of(sim(burnt), LOFT) == "shut"
-    assert C.condition_of(sim(hurt(burnt, LOFT, "damaged")), LOFT) == "shut"
-    assert C.condition_of(sim(hurt(doc, LOFT, "ruined")), SMITHY) == "sound"
+    assert condition_of(sim(burnt), LOFT) == "shut"
+    assert condition_of(sim(hurt(burnt, LOFT, "damaged")), LOFT) == "shut"
+    assert condition_of(sim(hurt(doc, LOFT, "ruined")), SMITHY) == "sound"
     whole = made(burnt, c.PlaceConditionChanged(place_id=SMITHY, condition="sound", cause="repair", day=9))
-    assert not C.any_hurt(sim(whole)) and C.condition_of(sim(whole), LOFT) == "sound"
+    assert not any_hurt(sim(whole)) and condition_of(sim(whole), LOFT) == "sound"
 
 
 def test_the_same_condition_and_an_unknown_place_are_refused() -> None:
@@ -45,8 +47,8 @@ def test_the_same_condition_and_an_unknown_place_are_refused() -> None:
 
 def test_what_a_building_is() -> None:
     state = sim(document())
-    assert C.is_building(state, SMITHY) and C.is_building(state, GUILD)
-    assert not C.is_building(state, TOWN) and not C.is_building(state, GROVE)
+    assert whose_place.is_building(state, SMITHY) and whose_place.is_building(state, GUILD)
+    assert not whose_place.is_building(state, TOWN) and not whose_place.is_building(state, GROVE)
     assert C.buildings_of(state, TOWN) == sorted([SMITHY, LOFT, INN, HALL, BARN, GUILD])
 
 

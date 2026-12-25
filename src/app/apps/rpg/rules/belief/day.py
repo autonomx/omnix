@@ -18,7 +18,7 @@ from app.apps.rpg.foundation.state.changes import (
     BeliefPruned, PenanceLapsed, PilgrimageEnded, SanctuaryLeft, StateChange,
 )
 
-from . import state as S
+from app.apps.rpg.foundation.state import belief_record as S
 from app.apps.rpg.foundation.safe_values import whole_or_none as _int
 
 MINUTES_PER_DAY = 1440

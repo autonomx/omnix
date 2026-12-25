@@ -21,7 +21,7 @@ from app.apps.rpg.rules.ecology import SITE_KINDS, TERRAINS
 from app.apps.rpg.rules.nature.animal_food import DIETS
 from app.apps.rpg.rules.powers.contract import SOURCES
 from app.apps.rpg.rules.social.ties import AUTHORED_MOST
-from app.apps.rpg.rules.undertakings.figures import WRITTEN_MEALS_MOST
+from app.apps.rpg.rules.undertaking_figures import WRITTEN_MEALS_MOST
 
 CHOICE_ROLE = "play_choice"  # the semantic role of these fields: code's to read, never prose
 CHOICES_DROPPED = "choices_dropped"  # where a revision's provenance keeps what was left out

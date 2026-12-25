@@ -11,8 +11,8 @@ import math
 from collections.abc import Mapping
 from typing import Any, NamedTuple
 
-from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.foundation.state import access as _sections, settlements
+from app.apps.rpg.rules import undertaking_figures as F
 
 DAY = 1440
 WAY_MOST = 120
@@ -38,7 +38,7 @@ def minutes(simulation: Mapping[str, Any], start: str, goal: str, minute: int | 
     if start == goal:
         return 0
     world = safe_dict(_sections.world_model_of(simulation))
-    here, there = W.settlement_of(world, start), W.settlement_of(world, goal)
+    here, there = settlements.settlement_of(world, start), settlements.settlement_of(world, goal)
     reached = W.on_foot(simulation, {start}, minute, seasons=seasons)
     if goal in reached:
         return reached[goal]

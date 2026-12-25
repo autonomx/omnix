@@ -16,7 +16,9 @@ from typing import Any
 from app.apps.rpg.foundation.core.seasons import calendar_figures, day_of_year_for
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.settlements import (
+    region_at, region_holding as region_of, settlement_at, settlement_of,
+)
 
 KINDS = ("faith", "ancestors", "philosophy", "ideology", "cult")
 DEVOTIONS = ("none", "lax", "observant", "devout", "zealous")
@@ -83,23 +85,11 @@ def any_belief(simulation: Mapping[str, Any]) -> bool:
     return bool(creeds(simulation) or cultures(simulation))
 
 
-def settlement_of(simulation: Mapping[str, Any], place: str) -> str:
-    from app.apps.rpg.rules.politics.authority import settlement_of as _settlement
-
-    return _settlement(_world(simulation), place) if place else ""
-
-
-def region_of(simulation: Mapping[str, Any], place: str) -> str:
-    from app.apps.rpg.rules.politics.authority import region_of as _region
-
-    return _region(_world(simulation), place) if place else ""
-
-
 def place_entry(simulation: Mapping[str, Any], place: str) -> dict[str, Any]:
     """The belief entry that governs ``place``: its settlement's own, else its region's ({} where neither has one)."""
     places = _d(block(simulation).get("places"))
-    settlement = settlement_of(simulation, place) or place
-    for scope in (settlement, region_of(simulation, place)):
+    settlement = settlement_at(simulation, place) or place
+    for scope in (settlement, region_at(simulation, place)):
         if scope and _d(places.get(scope)):
             return _d(places.get(scope))
     return {}
@@ -136,7 +126,7 @@ def creed_at(simulation: Mapping[str, Any], location: str) -> str:
 def primary_place(simulation: Mapping[str, Any], creed_id: str, settlement: str) -> str:
     """The creed's ``primary`` observance place in ``settlement`` (its only one where it has one), else ""."""
     here = [row for row in observance_places(simulation, creed_id)
-            if settlement and settlement_of(simulation, row["location"]) == settlement]
+            if settlement and settlement_at(simulation, row["location"]) == settlement]
     if len(here) == 1:
         return here[0]["location"]
     return next((row["location"] for row in here if row.get("primary") is True), "")
@@ -275,7 +265,7 @@ def _contest(row: Mapping[str, Any]) -> dict[str, str]:
 
 def _creed(raw: Mapping[str, Any], *, calendar: Mapping[str, Any], locations: Mapping[str, Any],
            findings: list[str]) -> dict[str, Any]:
-    from app.apps.rpg.rules.player.tree import CHECK_KINDS
+    from app.apps.rpg.rules.check_kinds import CHECK_KINDS
 
     creed_id = _s(raw.get("id"))
     where = f"creeds.{creed_id}"
@@ -463,8 +453,6 @@ def creed_choices(raw: Any, locations: Mapping[str, Any] | None = None) -> list[
     world's places (``locations``, by id) where it is held, read as the launch reads them (the place's settlement's
     entry, else its region's), in id order; a creed's ``secret`` is never among them. Given grounded places
     (``published_launch.opening_creeds``), it is the launch's check and the wizard's offer at once."""
-    from app.apps.rpg.rules.politics.authority import region_of, settlement_of
-
     locations = _d(locations)
     world = {"locations": locations}
     regions = {_s(_d(row).get("region_id")) for row in locations.values()} - {""}

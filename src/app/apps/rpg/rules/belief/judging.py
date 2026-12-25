@@ -18,6 +18,7 @@ from app.apps.rpg.foundation.state.changes import MemoryNoted, RegardChanged, St
 from . import creeds as C
 from . import cultures as U
 from . import world as W
+from app.apps.rpg.foundation.state.party_book import person
 
 COLUMNS = ("lax", "observant", "devout", "zealous")
 TABLE = {  # what was seen: a move by column (integers, no rounding)
@@ -107,7 +108,6 @@ def judging(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> tu
         return [], []
     party = set(routines.companions(simulation)) | set(routines.with_hero(simulation))
     strict = W.mode(simulation) == "strict"
-    from app.apps.rpg.rules.party.members import person
 
     made: list[StateChange] = []
     for npc_id, move in sorted(seen_moves(simulation, changes, strict=strict).items()):

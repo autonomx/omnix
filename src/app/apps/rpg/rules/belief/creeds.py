@@ -21,8 +21,9 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
 
-from . import state as _state
+from app.apps.rpg.foundation.state import belief_record as _state
 from . import world as W
+from app.apps.rpg.foundation.state.settlements import settlement_at
 
 GENERATIONS = 4  # how far up a lineage is read (Q-544)
 # A rolled devotion (section 4, step 3), in thousandths: lax 40%, observant 35%, devout 20%, zealous 5%.
@@ -54,7 +55,7 @@ def first_home(simulation: Mapping[str, Any], person: str) -> str:
 
 def first_settlement(simulation: Mapping[str, Any], person: str) -> str:
     home = first_home(simulation, person)
-    return W.settlement_of(simulation, home) or home
+    return settlement_at(simulation, home) or home
 
 
 def _home_roll(simulation: Mapping[str, Any], person: str) -> str:

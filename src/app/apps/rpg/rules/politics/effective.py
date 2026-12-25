@@ -22,10 +22,11 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.economy import figures as F
-from app.apps.rpg.rules.politics import authority as A
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.rules import economy_figures as F
+from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.authorities import MARKET, market_authority_set, nearest_policy
 
 TAX_STEPS = {"none": 0, "light": 500, "usual": 1000, "heavy": 1500, "crushing": 2000}  # thousandths of the derived
 GUARD_STEPS = ("down", "usual", "up")
@@ -38,15 +39,6 @@ class EffectiveLaws:
 
     laws: list[dict[str, Any]] = field(default_factory=list)
     settlements: dict[str, dict[str, Any]] = field(default_factory=dict)  # {sid: {tax_k, faction, guards}}
-
-
-def _nearest(simulation: Mapping[str, Any], place: str, policy: str) -> Any:
-    table = S.policies(simulation)
-    for scope in A.chain(simulation, place):
-        row = _d(table.get(scope))
-        if policy in row:
-            return row[policy]
-    return None
 
 
 def _stepped(base: int, step: Any, *, floor_base: int) -> int:
@@ -106,9 +98,9 @@ def effective_laws(simulation: Mapping[str, Any], model: Mapping[str, Any]) -> E
     settlements: dict[str, dict[str, Any]] = {}
     for sid, place in sorted(places.items()):
         place = _d(place)
-        tax = _nearest(simulation, sid, "tax")
-        guards = _nearest(simulation, sid, "guards")
-        market = A.market_authority_set(simulation, sid)
+        tax = nearest_policy(simulation, sid, "tax")
+        guards = nearest_policy(simulation, sid, "guards")
+        market = market_authority_set(simulation, sid)
         settlements[sid] = {
             "tax_k": _int(place.get("tax_k")) if tax is None else _stepped(_int(place.get("tax_k")), tax,
                                                                            floor_base=F.MARKET_TAX_K),
@@ -116,19 +108,6 @@ def effective_laws(simulation: Mapping[str, Any], model: Mapping[str, Any]) -> E
             "guards": _int(place.get("guards")) if guards is None else _guards(_int(place.get("guards")), guards),
         }
     return EffectiveLaws(laws=sorted(laws, key=lambda row: _s(row.get("id"))), settlements=settlements)
-
-
-def watch_policy(simulation: Mapping[str, Any], places: list[str]) -> dict[str, Any]:
-    """The law authority's policies over a law's places (section 8: strictness and curfew aren't laws of the market):
-    ``strictness`` "up" or "down" where any of them holds one (up first), and the places under a ``curfew``."""
-    steps = {_s(_nearest(simulation, place, "strictness")) for place in places}
-    return {"strictness": "up" if "up" in steps else "down" if "down" in steps else "",
-            "curfew": sorted(place for place in places if _nearest(simulation, place, "curfew") is True)}
-
-
-def curfew_at(simulation: Mapping[str, Any], place: str) -> bool:
-    """Whether a curfew holds at the place (crackdown, section 8)."""
-    return bool(S.policies(simulation)) and _nearest(simulation, place, "curfew") is True
 
 
 def quarantined(simulation: Mapping[str, Any], day: int | None = None) -> frozenset[str]:
@@ -160,7 +139,6 @@ def shut_between(simulation: Mapping[str, Any], here: str, there: str, day: int 
     shut = quarantined(simulation, day)
     if not shut:
         return ""
-    from app.apps.rpg.rules.word.travel import settlement_of
 
     world = _d(_sections.world_model_of(simulation))
     one, other = settlement_of(world, here), settlement_of(world, there)
@@ -168,7 +146,7 @@ def shut_between(simulation: Mapping[str, Any], here: str, there: str, day: int 
 
 
 def _touched(simulation: Mapping[str, Any]) -> bool:
-    return bool(S.policies(simulation)) or any(A.MARKET in _d(row) for row in S.authority(simulation).values())
+    return bool(S.policies(simulation)) or any(MARKET in _d(row) for row in S.authority(simulation).values())
 
 
 # What a holder deals in while its place can't be used (building-and-places.md, 3.3): nothing sold or taken in, no
@@ -211,5 +189,5 @@ def effective_model(simulation: Mapping[str, Any], model: dict[str, Any], day: i
     return {**model, "laws": laws.laws, "settlements": places}
 
 
-__all__ = ["EffectiveLaws", "GUARD_STEPS", "RULE_POLICIES", "TAX_STEPS", "curfew_at", "effective_laws",
-           "effective_model", "quarantine_at", "quarantined", "shut_between", "watch_policy"]
+__all__ = ["EffectiveLaws", "GUARD_STEPS", "RULE_POLICIES", "TAX_STEPS", "effective_laws", "effective_model",
+           "quarantine_at", "quarantined", "shut_between"]

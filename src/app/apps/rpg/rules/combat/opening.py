@@ -15,7 +15,8 @@ from app.apps.rpg.foundation.state.changes import EcologyAdvanced, RegardChanged
 from app.apps.rpg.foundation.state.reads import people_of
 from app.apps.rpg.foundation.state.world_view import world_view
 from app.apps.rpg.rules import rolls, routines
-from app.apps.rpg.rules.combat import distance, foe_powers, habits, hero_acts, points
+from app.apps.rpg.rules.combat import distance, foe_powers, habits, hero_acts
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.aftermath import already_down
 from app.apps.rpg.rules.combat.campaign_mechanics import instantiate_campaign_creature
 from app.apps.rpg.rules.combat.command import Command, FightTurn, Opening, refused
@@ -24,7 +25,7 @@ from app.apps.rpg.rules.combat.fighters import (
     stances, taking, worn_armor,
 )
 from app.apps.rpg.rules.combat.meetings import encounter_foe, named_encounter, not_met_here, still_wanted
-from app.apps.rpg.rules.combat.runtime_core import build_initiative_order, deterministic_roll
+from app.apps.rpg.rules.fight_core import build_initiative_order, deterministic_roll
 from app.apps.rpg.rules.combat.spoils import seen
 from app.apps.rpg.rules.crime.notice import present
 from app.apps.rpg.rules.dice import die

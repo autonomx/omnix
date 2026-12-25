@@ -57,7 +57,7 @@ def stake_said(simulation: Mapping[str, Any], text: str) -> tuple[str, str, str]
     trade"), or cashes: (the deal, the seller, the coin as said). Nothing else of the scene goes by a stall's name, so a
     reading had no one to aim at. Three empty strings for any other line."""
     from app.apps.rpg.foundation.state import access as _sections
-    from app.apps.rpg.rules.economy.currency import coin_words_pattern
+    from app.apps.rpg.rules.currency import coin_words_pattern
 
     if text.rstrip(" \"\u201d").endswith("?") or not _STAKES.search(text) or not market_trade.active(simulation):
         return "", "", ""

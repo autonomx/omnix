@@ -10,12 +10,13 @@ from app.apps.rpg.genesis.worlds.published_opening_state import _held, _not_held
 from app.apps.rpg.rules.crime import cells
 from app.apps.rpg.rules.economy import trade
 from app.apps.rpg.rules.intrigue import captives, captives_taken, freeing
-from app.apps.rpg.rules.party import join, members
+from app.apps.rpg.rules.party import join
 from app.apps.rpg.rules.undertakings.view import reported
 
 from tests.unit.rpg.test_crime_reach import ALDRIC, FLAGON, SQUARE, TOWN, _at, _sim
 from tests.unit.rpg.test_intrigue_captives import CAVE, KAEL, MILL, MIRA, WAYS, _caught, _fled, _there
 from tests.unit.rpg.test_intrigue_held_by_world import _launched
+from app.apps.rpg.foundation.state.party_book import active_members
 
 
 def _here(doc: dict, place: str, *present: str) -> dict:
@@ -46,7 +47,7 @@ def test_the_one_led_out_who_joins_is_led_no_longer() -> None:
     doc = _led()
     assert captives.led(_sim(doc)) == KAEL
     doc = reduce(doc, join.bonded(_sim(doc), c.CompanionJoined(npc_id=KAEL, name="Kael")))[0]
-    assert captives.led(_sim(doc)) == "" and [row["npc_id"] for row in members.active_members(_sim(doc))] == [KAEL]
+    assert captives.led(_sim(doc)) == "" and [row["npc_id"] for row in active_members(_sim(doc))] == [KAEL]
 
 
 def test_the_one_led_out_slips_away_when_the_watch_takes_the_hero() -> None:

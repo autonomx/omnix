@@ -11,6 +11,7 @@ from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules.intrigue import names as N, state as S
 from app.apps.rpg.rules.intrigue.looks import Looked, meet
 from app.apps.rpg.rules.intrigue.seen_as import disguised
+from app.apps.rpg.foundation.state.party_book import person
 
 
 @dataclass(frozen=True)
@@ -22,8 +23,6 @@ class Approach:
 
 
 def _name_of(simulation: Mapping[str, Any], npc_id: str) -> str:
-    from app.apps.rpg.rules.party.members import person
-
     return _s(person(simulation, npc_id).get("name")) or "They"
 
 

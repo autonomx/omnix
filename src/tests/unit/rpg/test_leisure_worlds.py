@@ -18,10 +18,11 @@ from app.apps.rpg.genesis.worlds.play_section_publication import (
 from app.apps.rpg.genesis.worlds.service import compile_world_release, compile_world_revision
 from app.apps.rpg.genesis.worlds.world_play_sections import PlaySectionsDraft, play_section_findings
 from app.apps.rpg.rules import contests as K
-from app.apps.rpg.rules import leisure, meeting_places
+from app.apps.rpg.rules import leisure
 from app.apps.rpg.rules.population import unit_count
 from tests.rpg.playthrough.campaigns import AURELIA, BUNDLES, VESPER, bundle_bytes
 from tests.unit.rpg.test_crafts_worlds import _published
+from app.apps.rpg.foundation.state.settlements import settlement_at
 
 
 def _unpublished(data: dict[str, Any]) -> tuple[Any, list[Any]]:
@@ -66,7 +67,7 @@ def test_each_festival_has_a_contest_in_a_town(world: dict[str, Any]) -> None:
              for day in culture["festivals"]}
     assert len(named) == 2
     held: dict[str, int] = {}
-    towns = {meeting_places.settlement_of(simulation, place) for place in simulation["world_model"]["locations"]} - {""}
+    towns = {settlement_at(simulation, place) for place in simulation["world_model"]["locations"]} - {""}
     for settlement in sorted(towns):
         for day in range(1, 367):
             contest = K.contest_of(simulation, settlement, day)

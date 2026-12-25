@@ -11,9 +11,10 @@ from typing import Any
 from app.apps.rpg.foundation.core.d20 import deterministic_roll
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.rules import held_abilities
-from app.apps.rpg.rules.combat import distance, foe_powers, leftovers, points
+from app.apps.rpg.rules.combat import distance, foe_powers, leftovers
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.blows import phase_entered
-from app.apps.rpg.rules.combat.runtime_core import combat_seed, hurt, participant
+from app.apps.rpg.rules.fight_core import combat_seed, hurt, participant
 from app.apps.rpg.rules.powers import harm as harms
 
 

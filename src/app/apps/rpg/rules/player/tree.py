@@ -17,9 +17,10 @@ from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.combat import afflictions
-from app.apps.rpg.rules.combat.points import ABILITY_LEAST, AUGMENT_MOST, PRICE_MOST, QUICKENED_MOST
+from app.apps.rpg.rules.action_points import ABILITY_LEAST, AUGMENT_MOST, PRICE_MOST, QUICKENED_MOST
 from app.apps.rpg.rules.powers import contract
 from app.apps.rpg.foundation.safe_values import whole_or_none as _number
+from app.apps.rpg.rules.check_kinds import CHECK_COVERED_BY, CHECK_KINDS
 
 # -- the vocabulary ----------------------------------------------------------------------------------------------------
 CAPABILITIES = ("combat", "recon", "influence", "technical", "survival", "knowledge", "support", "custom")
@@ -43,11 +44,6 @@ AUTHORED_OPS = ("resource_delta", "modify_next_check", "apply_status", "clear_st
                 "unlock_scene_affordance", "quicken")
 COST_RESOURCES = ("stamina", "mana")  # an ability is paid in stamina or the world's power ("power" is read as mana)
 SKILL_ROLES = ("weapon", "defense", "check", "power")
-CHECK_KINDS = ("persuade", "intimidate", "deceive", "haggle", "sneak", "climb", "pick_lock", "recall_lore", "search",
-               "notice", "steal", "medicine", "handle")
-# A check kind a world's skills may not list, and the kind whose skill covers it (crime-and-law.md, 7, Q-257: stealing
-# is under the stealth skill; handling beasts under the one that notices, living-nature.md, 5.2).
-CHECK_COVERED_BY = {"steal": "sneak", "handle": "notice"}
 # What an ability's ``modify_next_check`` counts on, by the name its author writes (edge-reactions-and-sustain.md, 4.2):
 # the kinds of checks, or the blows below. An author's tree may hold no other name; one already installed plays on
 # (``counts_on``).
@@ -415,7 +411,7 @@ def effect_check_errors(tree: Mapping[str, Any]) -> list[str]:
 def clearable() -> tuple[str, ...]:
     """What an ability's ``clear_status`` may name besides a fight's conditions (``contract.clears``) for a rule to keep
     it (disease-and-medicine.md, 8, Q-504): an open wound, or a kind of illness."""
-    from app.apps.rpg.rules.health.kits import KITS
+    from app.apps.rpg.rules.illness_kits import KITS
 
     return ("wounded", *KITS)
 

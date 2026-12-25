@@ -15,7 +15,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.quest_layers import MOST_LAYERS, layers_of
 from app.apps.rpg.rules import later
-from app.apps.rpg.rules.player.tree import CHECK_KINDS
+from app.apps.rpg.rules.check_kinds import CHECK_KINDS
 from app.apps.rpg.rules.quest.arrival import _reward_xp
 
 FEWEST_PARTS, MOST_PARTS = 2, 4

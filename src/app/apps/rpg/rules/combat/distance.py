@@ -17,7 +17,7 @@ import re
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.combat.runtime_core import living_actor_ids, living_enemy_ids, living_party_ids, participant
+from app.apps.rpg.rules.fight_core import living_actor_ids, living_enemy_ids, living_party_ids, participant
 from app.apps.rpg.rules.combat.tactics import foe_target
 
 ENGAGED_SHOT = -2  # a ranged blow while the shooter stands beside a foe (a core named term)
@@ -357,7 +357,7 @@ def across(combat: Mapping[str, Any], actor_id: str, target_id: str) -> str:
 def can_react(combat: Mapping[str, Any], actor_id: str) -> bool:
     """Whether a fighter has a reaction to give (3.1): once between their turns, and none for one who is down, gone,
     stunned, reeling or breaking."""
-    from app.apps.rpg.rules.combat.conditions import actor_has_condition
+    from app.apps.rpg.rules.fight_conditions import actor_has_condition
 
     row = participant(dict(combat), actor_id)
     return bool(row) and in_the_fight(row) and not any(row.get(name) for name in (

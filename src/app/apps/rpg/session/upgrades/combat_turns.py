@@ -31,7 +31,8 @@ def upgrade_combat_turns(document: dict[str, Any]) -> dict[str, Any]:
 
 
 def _fight(simulation: dict[str, Any], combat: dict[str, Any]) -> None:
-    from app.apps.rpg.rules.combat import hero_turn, points
+    from app.apps.rpg.rules.combat import hero_turn
+    from app.apps.rpg.rules import action_points as points
     from app.apps.rpg.rules.combat.lost_turns import from_the_old_note
 
     from_the_old_note(combat)

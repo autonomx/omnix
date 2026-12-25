@@ -12,6 +12,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import CaptiveTaken, CaptorsGone, StateChange
 from app.apps.rpg.rules.intrigue import captives
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 LET_GO_AT = 8 * 60  # the morning a law lets a helper go
 _OUT_OF_IT = {"yielded", "fled", "left", "defeated"}
@@ -40,7 +41,7 @@ def lair(simulation: Mapping[str, Any], here: str) -> str:
             continue
         if site_of(simulation, place_id) != place_id or not site_kind_of(simulation, place_id):
             continue
-        if L.settlement_of(world, place_id) or L.law_at(simulation, place_id):
+        if settlement_of(world, place_id) or L.law_at(simulation, place_id):
             continue
         minutes = L.route_minutes(world, here, place_id)
         if minutes is not None:

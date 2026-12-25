@@ -34,7 +34,7 @@ def spot(simulation: Mapping[str, Any], *, foe: str = "", card: Mapping[str, Any
     """A road's creature (``foe``) or a wayside card about to open where the hero has come from ``came_from``, seen
     first by the member scouting ahead (``callings.scout_spots``); ``None`` when no one scouts, or they miss it (it
     opens as ever)."""
-    from app.apps.rpg.rules.party.callings import scout_spots
+    from app.apps.rpg.rules.callings import scout_spots
 
     who = scout_spots(simulation, turn_key=turn_key)
     if not who or not (foe or card):

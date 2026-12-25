@@ -12,7 +12,9 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import weather
 from app.apps.rpg.rules.economy import growth, works as W
 from app.apps.rpg.rules.places import condition as C
-from app.apps.rpg.rules.politics import authority as _authority, state as _politics
+from app.apps.rpg.foundation.state import politics_book as _politics
+from app.apps.rpg.foundation.state.place_condition import any_hurt, ruined
+from app.apps.rpg.foundation.state.authorities import sovereign_of
 
 DAY = 1440
 WORK_FROM, WORK_TO = 6 * 60, 18 * 60  # the hours a storm has to take more than half of
@@ -38,7 +40,7 @@ def besieged(simulation: Mapping[str, Any], model: Mapping[str, Any]) -> dict[st
 def councils(simulation: Mapping[str, Any], model: Mapping[str, Any]) -> frozenset[str]:
     """The settlements somebody rules or taxes; the others have a treasury in the book and nobody to spend it."""
     return frozenset(sid for sid, row in _d(model.get("settlements")).items()
-                     if _d(row).get("tax_k") or _authority.sovereign_of(simulation, sid))
+                     if _d(row).get("tax_k") or sovereign_of(simulation, sid))
 
 
 def stormy(simulation: Mapping[str, Any], place: str, day: int) -> bool:
@@ -99,10 +101,10 @@ def losing(simulation: Mapping[str, Any], model: Mapping[str, Any], day: int) ->
     for war in _politics.part(simulation, _politics.WARS).values():
         found |= {market_of(model, _s(place)) for place, stormed in _d(_d(war).get("stormed")).items()
                   if isinstance(stormed, int) and since <= stormed <= day}
-    if C.any_hurt(simulation):
+    if any_hurt(simulation):
         for market in _d(model.get("settlements")):
             stands = C.buildings_of(simulation, market)
-            ruins = missed(simulation, market, [place for place in stands if C.ruined(simulation, place)])
+            ruins = missed(simulation, market, [place for place in stands if ruined(simulation, place)])
             if ruins and len(ruins) * RUINED_PART >= len(stands):
                 found.add(market)
     return frozenset(found - {""})

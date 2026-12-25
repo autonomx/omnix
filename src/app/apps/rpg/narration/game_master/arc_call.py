@@ -33,7 +33,7 @@ from app.apps.rpg.narration.game_master.story_call import (
 from app.apps.rpg.narration.game_master.chronicle_digest import RULE as CHRONICLE_RULE, with_chronicle
 from app.apps.rpg.narration.world_data import ECONOMY_RULE, RULE as WORLD_DATA_RULE, world_prompt
 from app.apps.rpg.rules.arc.view import public_record
-from app.apps.rpg.rules.arc import threads as _threads
+from app.apps.rpg.foundation.state import arc_book as _threads
 from app.apps.rpg.rules.arc.acts import ACT_LIMITS, HISTORY_TOPICS, act_givers
 from app.apps.rpg.rules.quest.story import MAX_CONDITIONS, MAX_STAGES, MIN_STAGES, PERCENT_MOST, SHARES
 from app.prompts import prompt_template
@@ -423,7 +423,7 @@ def write_start(session_id: str, document: Mapping[str, Any], thread_id: str, re
 def write_move(session_id: str, document: Mapping[str, Any], thread_id: str, revision: int) -> dict[str, Any]:
     """A force move (``gm_arc_move``); a failed call is recorded as a move that did not come."""
     from app.apps.rpg.rules.direction import protected
-    from app.apps.rpg.rules.life_stories import moves
+    from app.apps.rpg.rules import story_moves as moves
 
     simulation = _d(_sections.simulation_state_of(document))
     row = _threads.thread(simulation, thread_id)

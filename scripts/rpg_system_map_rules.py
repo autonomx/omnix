@@ -32,10 +32,13 @@ RULE_NODES = [
          "pushes (ground_harm.py), and who strikes or steps out of it (ground_turns.py); a creature a power calls (summoning.py); "
          "what the hero's perks do in a fight (fight_perks.py); "
          "abilities; creature kinds, ranks, groups, ecology, designs and loot; wayside encounters.",
-         [A + "rules/combat/", A + "rules/ability_use.py", A + "rules/creature_kinds.py", A + "rules/designs.py",
+         [A + "rules/combat/",
+          A + "rules/action_points.py",
+          A + "rules/fight_conditions.py",
+          A + "rules/fight_core.py", A + "rules/ability_use.py", A + "rules/creature_kinds.py", A + "rules/designs.py",
           A + "rules/ecology.py", A + "rules/groups.py", A + "rules/loot.py", A + "rules/ranks.py", A + "rules/wayside.py",
           A + "rules/wayside_cards.py"],
-         key_files=[A + "rules/combat/fight.py", A + "rules/combat/command.py", A + "rules/combat/opening.py", A + "rules/combat/points.py", A + "rules/ability_use.py", A + "rules/wayside.py"],
+         key_files=[A + "rules/combat/fight.py", A + "rules/combat/command.py", A + "rules/combat/opening.py", A + "rules/action_points.py", A + "rules/ability_use.py", A + "rules/wayside.py"],
          tests=["src/tests/unit/rpg/test_fight.py", "src/tests/unit/rpg/test_companions_on_the_grid.py", "src/tests/unit/rpg/test_ground_of_a_fight.py", "src/tests/unit/rpg/test_encounters.py"],
          docs=["docs/rpg/design/combat.md", "docs/rpg/design/fight-tactics.md", "docs/rpg/design/action-points.md", "docs/rpg/design/ammunition.md", "docs/rpg/design/edge-reactions-and-sustain.md",
                "docs/rpg/design/enemies.md", "docs/rpg/design/encounters.md", "docs/rpg/design/stakes.md"]),
@@ -115,7 +118,10 @@ RULE_NODES = [
          "(access.py: its shops and life_stories/road.py both go by it), the two hours a keeper short of coin shuts sooner "
          "(early.py: routines.days_of loses them), currency, the economy's day, "
          "caravans and routes, hauling, livelihood, crafting, credit, property, laws over trade, the crime economy.",
-         [A + "rules/economy/"], key_files=[A + "rules/economy/trade.py", A + "rules/economy/markets.py", A + "rules/economy/world.py"],
+         [A + "rules/economy/",
+          A + "rules/currency.py",
+          A + "rules/economy_figures.py",
+          A + "rules/pricing.py"], key_files=[A + "rules/economy/trade.py", A + "rules/economy/markets.py", A + "rules/economy/world.py"],
          tests=["src/tests/unit/rpg/test_trade_rule.py", "src/tests/unit/rpg/test_world_economy.py",
                 "src/tests/unit/rpg/test_early_closing.py"],
          docs=["docs/rpg/design/economy.md", "docs/rpg/design/world-economy.md"]),
@@ -149,9 +155,13 @@ RULE_NODES = [
          "(perks.py), the workers on the floor (floor.py), the broker's cut and what a broke payer owes (money.py). In the "
          "consequences visits.py posts a first board and names keeper and workers, and outcomes.py, among the last, settles "
          "the jobs that ended. stories.py and words.py take the game master's stories and wordings as proposals.",
-         [A + "rules/brokers/", A + "foundation/state/broker_book.py", A + "session/upgrades/brokers.py"],
+         [A + "rules/brokers/",
+          A + "foundation/state/broker_record.py",
+          A + "rules/broker_ladder.py",
+          A + "rules/broker_perks.py",
+          A + "rules/broker_world.py", A + "foundation/state/broker_book.py", A + "session/upgrades/brokers.py"],
          key_files=[A + "rules/brokers/opportunities.py", A + "rules/brokers/board.py", A + "rules/brokers/jobs.py",
-                    A + "rules/brokers/money.py", A + "rules/brokers/outcomes.py", A + "rules/brokers/ladder.py",
+                    A + "rules/brokers/money.py", A + "rules/brokers/outcomes.py", A + "rules/broker_ladder.py",
                     A + "foundation/state/broker_book.py"],
          invariants=["The first claim of an opportunity, by any route, closes every listing and offer of it.",
                      "What the client pays is what the hero keeps plus the broker's cut; the broker never pays a reward."],
@@ -168,7 +178,8 @@ RULE_NODES = [
          "court_moves.py, court_card.py), lies told there that come out (perjury.py), other people's hearings "
          "(others_court.py). The cells' other ways out, the one who helps and the chest of evidence are cells_ways.py; "
          "calling on the law's prisoners is visiting.py.",
-         [A + "rules/crime/", A + "foundation/state/others_book.py"],
+         [A + "rules/crime/",
+          A + "rules/whose_place.py", A + "foundation/state/others_book.py"],
          key_files=[A + "rules/crime/steal.py", A + "rules/crime/record.py", A + "rules/crime/tick.py",
                     A + "rules/crime/others.py", A + "rules/crime/scene.py", A + "rules/crime/court.py",
                     A + "rules/crime/cells_ways.py"],
@@ -272,8 +283,11 @@ RULE_NODES = [
          "people of an occupied place give the hero work against it: word, food and ambushes on the garrison, then a "
          "promise to fight in the rising, whose chance also grows with the weeks its sovereign pays "
          "(rules/politics/resistance.py).",
-         [A + "rules/politics/"], key_files=[A + "rules/politics/authority.py", A + "rules/politics/effective.py", A + "rules/politics/state.py",
-                                             A + "rules/politics/kits.py", A + "rules/politics/polities.py", A + "rules/politics/card.py",
+         [A + "rules/politics/",
+          A + "foundation/state/authorities.py",
+          A + "foundation/state/politics_book.py",
+          A + "rules/political_kits.py"], key_files=[A + "rules/politics/authority.py", A + "rules/politics/effective.py", A + "foundation/state/politics_book.py",
+                                             A + "rules/political_kits.py", A + "rules/politics/polities.py", A + "rules/politics/card.py",
                                              A + "rules/politics/day.py", A + "rules/politics/issues.py",
                                              A + "rules/politics/legitimacy.py", A + "rules/politics/sitting.py",
                                              A + "rules/politics/succession.py", A + "rules/politics/challenges.py",
@@ -305,7 +319,7 @@ RULE_NODES = [
          "Kin as data: ties between people (partners, parents, siblings, guardians) with stable ids, from a world's "
          "people, population's households and play; the tie graph, partner states, ages, bands and shields read in "
          "foundation/state/kinship.py (the reducer holds the one-partner invariant and refuses every change with harms "
-         "against a child or a youth); current kin, their history and lineage (rules/family/kin.py), which politics' "
+         "against a child or a youth); current kin, their history and lineage (foundation/state/kin.py), which politics' "
          "kin eligibility reads; ties from romance's vows and endings in the consequence step; children's safety where "
          "the owners filter first (fold-ins, the narrator's claims, the hero's acts); authored kin checked. What kin "
          "do (rules/family/news.py): word passed once, news of a death drawn before its ties end and landing on a "
@@ -322,19 +336,21 @@ RULE_NODES = [
          "terms and takes elders by age (PersonDied: the estate, then news from its own place and day, then the "
          "ties ended) under the World lives setting; world children born on the due day (PersonBorn) and named off "
          "the turn (lives_name folded as LivesNamed). Who of them has died, wed or had a child is the narrator's "
-         "life_facts (rules/family/claims.py: facts, and claimed, the check that refuses an uncommitted one; a "
+         "life_facts (rules/life_claims.py: facts, and claimed, the check that refuses an uncommitted one; a "
          "figure of speech, a hedge or a question claims nothing). Funerals (rules/family/funerals.py, "
          "belief-and-culture.md 11): one a death with kin news, a reading of place and day; attending is the kin "
          "act (FuneralAttended), remembered by each recipient as their news lands (FuneralRemembered). The "
          "family customs resolve field by field, the home culture's first (rules/belief/cultures.family_custom).",
-         [A + "rules/family/"], key_files=[A + "foundation/state/kinship.py", A + "foundation/state/family_book.py",
-                                           A + "rules/family/kin.py", A + "rules/family/outcomes.py",
+         [A + "rules/family/",
+          A + "foundation/state/kin.py",
+          A + "rules/life_claims.py"], key_files=[A + "foundation/state/kinship.py", A + "foundation/state/family_book.py",
+                                           A + "foundation/state/kin.py", A + "rules/family/outcomes.py",
                                            A + "rules/family/safety.py", A + "rules/family/ages.py",
                                            A + "rules/family/checks.py", A + "rules/family/news.py",
                                            A + "rules/family/acts.py", A + "rules/family/home.py",
                                            A + "rules/family/hero_kin.py", A + "rules/family/scenes.py",
                                            A + "rules/family/matches.py", A + "rules/family/card.py",
-                                           A + "rules/family/lives.py", A + "rules/family/claims.py",
+                                           A + "rules/family/lives.py", A + "rules/life_claims.py",
                                            A + "rules/family/funerals.py", A + "session/upgrades/family.py",
                                            A + "session/upgrades/world_lives.py"],
          invariants=["A person has at most one current partner (couple or wed), and none wed while a separated tie "
@@ -387,7 +403,8 @@ RULE_NODES = [
          "a person a beat or the game master moves bringing word from the place before the move, a traveller on the "
          "road telling the hero (a hearing), a lost caravan's word due when it was. Rumours (rules/rumours.py) are a "
          "reader over it.",
-         [A + "rules/word/"],
+         [A + "rules/word/",
+          A + "foundation/state/word_book.py"],
          key_files=[A + "rules/word/records.py", A + "rules/word/travel.py", A + "rules/word/telling.py",
                     A + "rules/word/reputation.py", A + "rules/word/deeds.py", A + "rules/word/tales.py",
                     A + "rules/word/day.py", A + "rules/word/world.py", A + "rules/word/kit.py", A + "rules/word/brought.py",
@@ -429,9 +446,10 @@ RULE_NODES = [
          "day's taboos broken (the belief section, foundation/state/belief_book.py). A world's creeds and cultures are "
          "its play section ``belief``, checked at release; the World Forge writes them from its cultures and "
          "\"Creeds and Beliefs\" stages (genesis/forge/world_forge_belief.py).",
-         [A + "rules/belief/"],
+         [A + "rules/belief/",
+          A + "foundation/state/belief_record.py"],
          key_files=[A + "rules/belief/world.py", A + "rules/belief/creeds.py", A + "rules/belief/cultures.py",
-                    A + "rules/belief/state.py", A + "rules/belief/telling.py", A + "rules/belief/taboos.py",
+                    A + "foundation/state/belief_record.py", A + "rules/belief/telling.py", A + "rules/belief/taboos.py",
                     A + "rules/belief/judging.py", A + "rules/belief/standing.py", A + "rules/belief/acts.py",
                     A + "rules/belief/course.py", A + "rules/belief/day.py", A + "rules/belief/days.py",
                     A + "rules/belief/law.py",
@@ -531,7 +549,8 @@ RULE_NODES = [
          "richest stall; people's goods in homes, crime.others' haul) and smuggle (goods carried past a customs post "
          "into another region and sold at full price, or seized). "
          "The report leaves all of it out but what the hero learned and their part (view.reported).",
-         [A + "rules/undertakings/", A + "rules/meeting_places.py", A + "rules/acquaintance.py", A + "rules/economy/ventures.py", A + "rules/homes.py",
+         [A + "rules/undertakings/",
+          A + "rules/undertaking_figures.py", A + "rules/meeting_places.py", A + "rules/acquaintance.py", A + "rules/economy/ventures.py", A + "rules/homes.py",
           A + "foundation/state/undertakings_book.py", A + "foundation/state/homes_book.py"],
          key_files=[A + "rules/undertakings/choose.py", A + "rules/undertakings/steps.py", A + "rules/undertakings/finding.py",
                     A + "rules/undertakings/moves.py", A + "rules/undertakings/doubts.py",
@@ -579,8 +598,10 @@ RULE_NODES = [
          "(turns.py). A chapter's words are the model's (narration/game_master/life_story_call.py, a job after the turn), "
          "from a brief of what the hero knows (brief.py), held against it before they are kept (telling.py); code's plain "
          "words (plain.py) tell it only where no model can be reached. The card in the Quests tab (card.py).",
-         [A + "rules/life_stories/", A + "foundation/state/life_stories_book.py"],
-         key_files=[A + "rules/life_stories/moves.py", A + "rules/life_stories/road.py", A + "rules/life_stories/causes.py",
+         [A + "rules/life_stories/",
+          A + "foundation/state/causes_book.py",
+          A + "rules/story_moves.py", A + "foundation/state/life_stories_book.py"],
+         key_files=[A + "rules/story_moves.py", A + "rules/life_stories/road.py", A + "foundation/state/causes_book.py",
                     A + "rules/undertakings/settled_life.py", A + "rules/undertakings/need.py",
                     A + "rules/undertakings/giving.py", A + "rules/undertakings/leaves.py",
                     A + "rules/undertakings/confiding.py", A + "rules/undertakings/peace.py",
@@ -700,11 +721,12 @@ RULE_NODES = [
          "days, severity and target of cases; each day it draws them from the settlement's people, exposes the "
          "party once a day, and may be carried on by an arrival or a caravan; those laid up stay home and off work "
          "(sick.py). A council that keeps a town's law may shut its gates (rules/crime/quarantine.py).",
-         [A + "rules/health/", A + "foundation/state/health_book.py", A + "session/upgrades/health.py",
+         [A + "rules/health/",
+          A + "rules/illness_kits.py", A + "foundation/state/health_book.py", A + "session/upgrades/health.py",
           T + "bed.py", T + "health_told.py", A + "rules/crime/quarantine.py", A + "narration/chatter_sickness.py",
           A + "edge/api/payloads/health_view.py"],
          key_files=[A + "rules/health/course.py", A + "rules/health/day.py", A + "rules/health/treat.py",
-                    A + "rules/health/outbreaks.py", A + "rules/health/kits.py", T + "bed.py",
+                    A + "rules/health/outbreaks.py", A + "rules/illness_kits.py", T + "bed.py",
                     A + "rules/crime/quarantine.py"],
          invariants=["A time split anywhere comes to the same: every roll is seeded by the person, the illness and its day.",
                      "Nobody dies of an illness the player wasn't told was grave at least twelve hours before.",
@@ -735,7 +757,8 @@ RULE_NODES = [
          "can bear and raises (politics/works_matter.py is its vote), gifts.py is one the hero gives. "
          "economy/growth.py counts how each settlement's season went and lets its households grow or shrink, laid over the "
          "economy's model with economy/households.py's figures.",
-         [A + "rules/places/", A + "foundation/state/places_book.py", A + "foundation/state/works_book.py",
+         [A + "rules/places/",
+          A + "foundation/state/place_condition.py", A + "foundation/state/places_book.py", A + "foundation/state/works_book.py",
           A + "rules/economy/works.py", A + "rules/economy/works_day.py", A + "rules/economy/obligations_day.py",
           A + "rules/economy/growth.py",
           A + "session/turn/building.py", A + "session/turn/plots.py", A + "world/map_raised.py",
@@ -775,7 +798,8 @@ RULE_NODES = [
          "who yielded go is a turn of its own (rules/combat/yielded.py, mechanic spare). Who was there and who missed "
          "something is kept with each turn (rules/noticing.py, foundation/state/witnesses.py), and every reader that "
          "tells a person what happened, talk, narration and word among them, asks it first.",
-         [A + "rules/conduct/", A + "rules/deeds.py", A + "rules/noticing.py", A + "foundation/state/conduct_book.py",
+         [A + "rules/conduct/",
+          A + "rules/conduct_marks.py", A + "rules/deeds.py", A + "rules/noticing.py", A + "foundation/state/conduct_book.py",
           A + "foundation/state/witnesses.py", A + "session/upgrades/conduct.py"],
          key_files=[A + "rules/deeds.py", A + "rules/conduct/counting.py", A + "rules/conduct/ways.py",
                     A + "rules/noticing.py", A + "foundation/state/conduct_book.py"],
@@ -821,7 +845,9 @@ RULE_NODES = [
          "what the hero read, what the pieces found make known and what comes of that, who can be told of a story and what that does "
          "(session/turn/telling.py is its turn), and what no model may be told; "
          "unfound.py keeps the places an author hid apart from the world's until they are found.",
-         [A + "rules/quest/", A + "rules/finds.py", A + "rules/unfound.py", A + "rules/arc/", A + "rules/pressures.py", A + "rules/inventions.py", A + "rules/direction.py"],
+         [A + "rules/quest/",
+          A + "rules/spots.py", A + "rules/finds.py", A + "rules/unfound.py", A + "rules/arc/",
+          A + "foundation/state/arc_book.py", A + "rules/pressures.py", A + "rules/inventions.py", A + "rules/direction.py"],
          key_files=[A + "rules/quest/progress.py", A + "rules/quest/story.py", A + "rules/quest/layers.py", A + "rules/quest/written.py", A + "rules/finds.py", A + "rules/unfound.py", A + "rules/arc/turn.py", A + "rules/direction.py"],
          tests=["src/tests/unit/rpg/test_quest_steps.py", "src/tests/unit/rpg/test_story_arc.py", "src/tests/unit/rpg/test_story_pacing.py",
                 "src/tests/unit/rpg/test_deep_quest_rules.py", "src/tests/unit/rpg/test_deep_quest_written.py", "src/tests/unit/rpg/test_finds_reading.py",
@@ -830,14 +856,17 @@ RULE_NODES = [
     node("party", "Party", "rules",
          "Who travels with the hero: joining and leaving, callings and orders, deeds and bonds, pairs, growth and "
          "paths, romance, personal stories, interjections, scouting, the party's daily upkeep.",
-         [A + "rules/party/"], key_files=[A + "rules/party/join.py", A + "rules/party/deeds.py", A + "rules/party/upkeep.py"],
+         [A + "rules/party/",
+          A + "foundation/state/party_book.py",
+          A + "rules/callings.py"], key_files=[A + "rules/party/join.py", A + "rules/party/deeds.py", A + "rules/party/upkeep.py"],
          tests=["src/tests/unit/rpg/test_party_joining.py"], docs=["docs/rpg/design/party.md"]),
     node("hero", "Hero, gear & needs", "rules",
          "The hero's progression and growth tree, requests (quests, practice, status), services, items and gear, "
          "equipment, rest, survival and needs, the level's budgets. Perks, the passive abilities the rules ask after by name "
          "(perks.py, player/perk_check.py), styles, the lines of abilities on one skill that end in a mastery "
          "(player/styles.py), and abilities that last, readied for a check or sustained (held_abilities.py).",
-         [A + "rules/player/", A + "rules/interactions/", A + "rules/rest.py", A + "rules/survival.py",
+         [A + "rules/player/",
+          A + "rules/check_kinds.py", A + "rules/interactions/", A + "rules/rest.py", A + "rules/survival.py",
           A + "rules/survival_body.py", A + "rules/budgets.py", A + "rules/perks.py", A + "rules/held_abilities.py"],
          key_files=[A + "rules/player/progression.py", A + "rules/player/tree.py", A + "rules/interactions/items.py",
                     A + "rules/interactions/gear.py", A + "rules/rest.py", A + "rules/perks.py", A + "rules/player/styles.py",

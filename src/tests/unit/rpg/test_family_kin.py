@@ -9,7 +9,8 @@ import pytest
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
-from app.apps.rpg.rules.family import ages, kin, safety
+from app.apps.rpg.rules.family import ages, safety
+from app.apps.rpg.foundation.state import kin
 from app.apps.rpg.rules.family.outcomes import family_consequences
 
 
@@ -389,7 +390,7 @@ def test_the_upgrade_takes_a_child_out_of_fight_romance_and_vows():
 
 
 def test_a_minor_heir_holds_the_office_under_a_regent_until_grown():
-    from app.apps.rpg.rules.politics import state as S
+    from app.apps.rpg.foundation.state import politics_book as S
     from app.apps.rpg.rules.politics import succession
 
     people = {"npc:lord": _person("npc:lord", dead=True, kin=[{"id": "kin:l-k", "tie": "child", "with": "npc:kid"},

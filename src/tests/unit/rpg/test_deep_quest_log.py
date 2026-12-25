@@ -10,7 +10,8 @@ from app.apps.rpg.edge.api.payloads.player_view import player_session_view
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.narration.presentation.outcome_facts import outcome_facts
 from app.apps.rpg.narration.presentation.turn_outcome import build_turn_outcome
-from app.apps.rpg.rules.quest import log, matters, spots
+from app.apps.rpg.rules.quest import log, matters
+from app.apps.rpg.rules import spots
 from app.apps.rpg.rules.quest.settling import settle
 from app.apps.rpg.rules.undertakings.view import reported
 from app.apps.rpg.session.turn.suggestions import suggestions

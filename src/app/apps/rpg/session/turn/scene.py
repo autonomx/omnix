@@ -298,9 +298,10 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
     for funeral_id, name in funeral_choices(state):  # a death's funeral held here today (belief-and-culture.md, 11)
         add(funeral_id, "rite", (name, name.removeprefix("attend ")), True)
     from app.apps.rpg.rules.crime import places as crime_places
+    from app.apps.rpg.rules import whose_place
 
     if location_id and crime_places.has_strongbox(world, location_id):  # a private place's or shop's (section 6)
-        owner = _s(_d(_d(world.get("npcs")).get(crime_places.owner_of(world, location_id))).get("name"))
+        owner = _s(_d(_d(world.get("npcs")).get(whose_place.owner_of(world, location_id))).get("name"))
         add(crime_places.strongbox_id(location_id), "strongbox",
             ("strongbox", *((f"{owner}'s strongbox",) if owner else ())), True)
     elif location_id and crime_places.has_strongbox_at(state, location_id):  # a market chest (undertakings.md, 6)
@@ -326,7 +327,8 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
         add(item_id, "item", _names(item.get("name"), _label(item_id),
                                     *(f"my {kind}" for kind in _kind_names(_s(item.get("name"))))), True)
     from app.apps.rpg.rules.finds import inscriptions_here, quests_waiting
-    from app.apps.rpg.rules.quest import matters, spots
+    from app.apps.rpg.rules.quest import matters
+    from app.apps.rpg.rules import spots
 
     # The parts of the place a search is aimed at (deep-quests.md, 2), and what is written on it, to be read.
     for spot in (*spots.spots_here(state), *inscriptions_here(state)):

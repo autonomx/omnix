@@ -15,7 +15,8 @@ from app.apps.rpg.narration.game_master import direction_call
 from app.apps.rpg.rules import chronicle, consequences, later
 from app.apps.rpg.rules.quest.story import public_change
 from app.apps.rpg.rules.undertakings.view import reported
-from app.apps.rpg.rules.word import records, state as words, telling
+from app.apps.rpg.rules.word import records, telling
+from app.apps.rpg.foundation.state import word_book as words
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 from app.apps.rpg.session.turn.turn_world import facts_lead_on
 from app.apps.rpg.session.turn.world_tick import world_tick

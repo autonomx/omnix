@@ -12,7 +12,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.d20 import deterministic_roll
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.health.kits import DAY
+from app.apps.rpg.rules.illness_kits import DAY
 
 BROKEN_ARM, BROKEN_LEG, CRACKED_RIBS, CONCUSSION = "broken_arm", "broken_leg", "cracked_ribs", "concussion"
 WOUNDED = "wounded"

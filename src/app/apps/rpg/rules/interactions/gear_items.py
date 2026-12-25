@@ -98,7 +98,7 @@ def derived(world: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
 def authored_points(row: Mapping[str, Any]) -> int | None:
     """What an item's author wrote as its price in points (``points``); None when they wrote none, or none that can
     be one (``price_problem``)."""
-    from app.apps.rpg.rules.combat.points import PRICE_LEAST, PRICE_MOST
+    from app.apps.rpg.rules.action_points import PRICE_LEAST, PRICE_MOST
 
     value = row.get("points")
     return value if isinstance(value, int) and not isinstance(value, bool) and PRICE_LEAST <= value <= PRICE_MOST else None
@@ -108,7 +108,7 @@ def price_problem(row: Mapping[str, Any], *, owed: bool) -> str:
     """What is wrong with an item's price in points (action-points.md, 3): one outside the bounds, or none on a weapon
     or a thing to use where one is ``owed`` (a world that says its things name their prices; whatever is designed in
     play). "" for nothing. ``row`` is a resolved definition, its ``gear`` derived."""
-    from app.apps.rpg.rules.combat.points import PRICE_LEAST, PRICE_MOST
+    from app.apps.rpg.rules.action_points import PRICE_LEAST, PRICE_MOST
 
     if row.get("points") is not None and authored_points(row) is None:
         return f"its points are a whole number from {PRICE_LEAST} to {PRICE_MOST}"

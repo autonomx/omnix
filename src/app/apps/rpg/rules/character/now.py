@@ -12,7 +12,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.seasons import calendar_figures, day_of_year_for
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state import access as _sections, settlements
 from app.apps.rpg.foundation.state import character_book as B
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.changes import CharacterChanged
@@ -34,12 +34,6 @@ def part(simulation: Mapping[str, Any]) -> dict[str, Any]:
 
 def row_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     return _d(_d(part(simulation).get(B.CHANGED)).get(npc_id))
-
-
-def on_a_bent(simulation: Mapping[str, Any]) -> set[str]:
-    """Whose change was laid over their bent: they are read through it as someone whose bent is kept is, however many
-    are kept (Q-850)."""
-    return {npc for npc, row in _d(part(simulation).get(B.CHANGED)).items() if _d(row).get("bent") is True}
 
 
 def over(simulation: Mapping[str, Any], npc_id: str, profile: P.Profile) -> P.Profile:
@@ -94,7 +88,7 @@ def settlement_of(simulation: Mapping[str, Any], npc_id: str) -> str:
     world = T.world_of(simulation)
     row = _d(_d(world.get("npcs")).get(npc_id))
     home = _s(row.get("home_id") or row.get("home") or row.get("location_id"))
-    return moved_to(simulation, npc_id) or T.settlement_of(world, home)
+    return moved_to(simulation, npc_id) or settlements.settlement_of(world, home)
 
 
 def quarter_of(simulation: Mapping[str, Any], day: int) -> tuple[int, int]:
@@ -145,5 +139,5 @@ def made(simulation: Mapping[str, Any], npc_id: str, move: Move, because: Mappin
         bent=has_no_profile(simulation, npc_id), swayed=swayed)
 
 
-__all__ = ["Move", "has_spoken", "made", "may_change", "offered", "on_a_bent", "over", "part", "person",
-           "quarter_free", "quarter_of", "result", "row_of", "settlement_of", "year_free"]
+__all__ = ["Move", "has_spoken", "made", "may_change", "offered", "over", "part", "person", "quarter_free",
+           "quarter_of", "result", "row_of", "settlement_of", "year_free"]

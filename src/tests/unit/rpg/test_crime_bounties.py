@@ -19,6 +19,7 @@ from app.apps.rpg.rules.crime.tick import law_tick
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.trade import purse
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
+from app.apps.rpg.foundation.state.law_book import BOUNTY_HUNTERS
 
 FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "starter.json.gz"
 SQUARE = "location:market-road:market-square"
@@ -191,7 +192,7 @@ def test_hunters_ride_the_laws_roads_and_bring_the_hero_in() -> None:
     assert H.due(_sim(_hunted(FAR)), turn_key=key) == ""  # beyond the law's roads
     changes, lines, _ = H.met(_sim(doc), TOWN, turn_key=key)
     opened = _of(changes, c.EncounterOpened)[0]
-    assert opened.encounter["kind"] == H.KIND and opened.encounter["law_id"] == TOWN and "bounty hunters" in lines[0]
+    assert opened.encounter["kind"] == BOUNTY_HUNTERS and opened.encounter["law_id"] == TOWN and "bounty hunters" in lines[0]
     doc = _apply(doc, changes)
     sim = _sim(doc)
     combat = sim["combat_state"]
@@ -462,7 +463,7 @@ def test_a_journey_onto_the_laws_road_meets_its_hunters(monkeypatch) -> None:
     monkeypatch.setattr(H, "BASE_CHANCE", 100)
     went = resolve_turn(PlannedAction(mechanic="travel", target_id=northern), doc, "")
     opened = _of(went.changes, c.EncounterOpened)
-    assert opened and opened[0].encounter["kind"] == H.KIND
+    assert opened and opened[0].encounter["kind"] == BOUNTY_HUNTERS
     after, _ = reduce(doc, went.changes)
     assert _sim(after)["combat_state"]["hunters"] and routines.hero_location(_sim(after)) == northern
 
@@ -482,7 +483,7 @@ def test_publication_checks_a_wanted_persons_terms() -> None:
 def test_a_private_bounty_is_an_avengers_own_price_ridden_for_from_their_region() -> None:
     """family.md, section 5: a feud's avenger who can pay posts a price with no incident, from their own account;
     its hunters bring no cells and take no bribe, and its end gives the reserve back."""
-    from app.apps.rpg.rules.brokers.opportunities import person_account
+    from app.apps.rpg.rules.economy.market_trade import person_account
 
     doc = _at()
     sim = _sim(doc)

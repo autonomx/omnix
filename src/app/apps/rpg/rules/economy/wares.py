@@ -4,9 +4,10 @@ import re
 from typing import Any, Iterable, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.economy import currency, market_trade
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules import currency
 from app.apps.rpg.rules.economy.access import choked
-from app.apps.rpg.rules.economy import figures as _figures
+from app.apps.rpg.rules import economy_figures as _figures
 from app.apps.rpg.rules.economy import markets as _markets
 from app.apps.rpg.rules.consequences import closed_providers, price_factor, waived
 from app.apps.rpg.rules.interactions import ammunition
@@ -15,6 +16,7 @@ from app.apps.rpg.rules.routines import MINUTES_PER_DAY
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship
 from app.apps.rpg.foundation.state.sections import COIN_WORTH
+from app.apps.rpg.foundation.state.settlements import land_of, settlement_of
 
 COPPER = COIN_WORTH
 # What moves a price (economy.md): an offer nearly gone, a region whose trade the roads choke, a seller who trusts the
@@ -41,8 +43,6 @@ def _providers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     from app.apps.rpg.rules.homes import living, moved_to
     from app.apps.rpg.rules.intrigue import captives
     from app.apps.rpg.rules.occupation import handed
-    from app.apps.rpg.rules.survival import land_of
-    from app.apps.rpg.rules.word.travel import settlement_of
 
     world = _d(_sections.world_model_of(simulation))
     location = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
@@ -92,11 +92,11 @@ def sellers_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 def _offers(simulation: Mapping[str, Any], provider: Mapping[str, Any]) -> list[dict[str, Any]]:
     provider_id = _s(provider.get("provider_id"))
     offers = [_d(offer) for offer in _l(_d(_d(_sections.world_model_of(simulation)).get("offers")).get(provider_id))]
-    if provider_id.startswith(_markets.PERMITS_PREFIX):  # the licences of the laws in force (powers.md, section 9)
+    if provider_id.startswith(_figures.PERMITS_PREFIX):  # the licences of the laws in force (powers.md, section 9)
         from app.apps.rpg.rules.crime import licences
 
         offers += [_markets.permit_offer(provider_id, row)
-                   for row in licences.for_sale(simulation, provider_id.removeprefix(_markets.PERMITS_PREFIX))]
+                   for row in licences.for_sale(simulation, provider_id.removeprefix(_figures.PERMITS_PREFIX))]
     if provider_id.startswith("stall:"):  # a power whose every teacher and writing is lost (powers.md, section 9)
         from app.apps.rpg.rules.powers import learning
 
@@ -161,7 +161,7 @@ def price_of(simulation: Mapping[str, Any], provider: Mapping[str, Any], offer: 
         factor, why = factor * TRUSTED_DISCOUNT, [*why, "you are trusted"]
     if haggled(simulation, provider_id):
         factor, why = factor * HAGGLE_DISCOUNT, [*why, "you haggled"]
-    from app.apps.rpg.rules.brokers.perks import discount
+    from app.apps.rpg.rules.broker_perks import discount
 
     percent, broker = discount(simulation, provider_id)  # a broker's members' price here (guilds-and-fixers.md, 12)
     if percent:
@@ -184,7 +184,7 @@ def discount_of(simulation: Mapping[str, Any], provider: Mapping[str, Any]) -> t
         factor, why = factor * TRUSTED_DISCOUNT, [*why, "you are trusted"]
     if haggled(simulation, provider_id):
         factor, why = factor * HAGGLE_DISCOUNT, [*why, "you haggled"]
-    from app.apps.rpg.rules.brokers.perks import discount
+    from app.apps.rpg.rules.broker_perks import discount
 
     member_percent, broker = discount(simulation, provider_id)  # a broker's members' price (guilds-and-fixers.md, 12)
     if member_percent:
@@ -363,7 +363,7 @@ def _seen(simulation: Mapping[str, Any], offer: Mapping[str, Any]) -> tuple[str,
     item = items[0]
     kind = ammunition.types_of(simulation).get(ammunition.offered_type(simulation, item))
     if kind is not None:  # shots: how many the hero has of them already (ammunition.md, 9)
-        from app.apps.rpg.rules.combat.shots import counted
+        from app.apps.rpg.rules.settings import ammunition_counted as counted
 
         return (f"you have {ammunition.count(simulation, kind.id)}" if counted(simulation) else "shots aren't counted here",)
     snap = gear_of(simulation, {"item_id": _s(item.get("item_id")), "name": _s(item.get("name")),

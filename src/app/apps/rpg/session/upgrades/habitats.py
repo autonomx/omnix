@@ -13,7 +13,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.ecology import derived_habitats, invented_land
-from app.apps.rpg.rules.survival import LAND
+from app.apps.rpg.foundation.state.settlements import LAND
 
 
 def upgrade_habitats(document: dict[str, Any]) -> dict[str, Any]:

@@ -12,7 +12,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.animal_book import STAYING, WITH
-from app.apps.rpg.rules.family.claims import _SENTENCE, _counts
+from app.apps.rpg.rules.life_claims import _SENTENCE, _counts
 from app.apps.rpg.rules.nature import animals, winning
 
 _BESIDE = (r"(?:at|by|to) (?:your|the hero's) (?:side|heels?|feet|knee)|beside (?:you|the hero)|next to (?:you|the hero)")

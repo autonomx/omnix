@@ -147,7 +147,7 @@ def today(simulation: Mapping[str, Any]) -> int:
 
 def minutes_left(simulation: Mapping[str, Any]) -> int:
     """What is left of the day's ten hours of work, for hire or for oneself (3.5)."""
-    from app.apps.rpg.rules.economy import figures as F
+    from app.apps.rpg.rules import economy_figures as F
     from app.apps.rpg.rules.economy.livelihood import worked_today
 
     hours = _d(part(simulation).get(C.HOURS))

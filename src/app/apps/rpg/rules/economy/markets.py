@@ -30,23 +30,26 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.sections import Purse, copper_in
-from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy import laws as _laws
 from app.apps.rpg.rules.economy import routes as _routes
 from app.apps.rpg.rules.economy.households import Dealer, Local, figures, split
-from app.apps.rpg.rules.economy.pricing import median_meal
-from app.apps.rpg.rules.economy.staples import STALL_PREFIX, is_stall, settlements
+from app.apps.rpg.rules.pricing import median_meal
+from app.apps.rpg.rules.economy.staples import settlements
+from app.apps.rpg.rules.economy_figures import STALL_PREFIX
 from app.apps.rpg.rules.health.supplies import supply_definitions, supply_offers
 from app.apps.rpg.rules.nature import sold as beasts_sold
+from app.apps.rpg.foundation.state.settlements import land_of
+from app.apps.rpg.rules.economy_figures import (
+    ANIMALS_PREFIX, HOLDER_PREFIX, MAKER_PREFIX, PERMITS_PREFIX, VEHICLES_PREFIX, is_derived,
+)
+from app.apps.rpg.foundation.state.authorities import watch_group
 
 ECONOMY = "economy"  # the world model's economy profile
 VERSION = 1
 WORLD_SEASONAL = "economy_seasonal"  # the world model's authored seasonal groups (section 11)
 WORLD_FAIRS = "economy_fairs"  # and its fairs
 WORLD_SETTLEMENTS = "economy_settlements"  # and what its settlements are to its trade: class, wares made (section 25)
-HOLDER_PREFIX = "holder:"
-MAKER_PREFIX = "maker:"
-ANIMALS_PREFIX = "animals:"
 GOODS_PREFIX = "goods:"
 MARKET_KIND = "market_goods"  # a market stall's offers' service kind
 HIRE_KIND = "hire"
@@ -64,9 +67,7 @@ STALL_NAMES = {"food": "Food stall", "drink": "Drink stall", "fuel": "Fuel stall
                "arms": "Arms stall", "armour": "Armour stall", "medicine": "Medicine stall",
                "luxury": "Fine goods stall", "livestock": "Livestock pen", "materials": "Materials stall"}
 ANIMALS_NAME = "Animal and cart seller"
-VEHICLES_PREFIX = "vehicles:"  # a settlement's seller of rides that are not animals (travel-modes.md, section 15)
 VEHICLES_NAME = "Vehicle dealer"
-PERMITS_PREFIX = "permits:"  # a settlement's permit office: the permits sold there (travel-modes.md, phase 3)
 PERMITS_NAME = "Permit office"
 HIRED = "_hired"  # a hired carrier's definition: its owned one's id with this suffix, kept apart in the pack
 
@@ -85,8 +86,6 @@ def economy_of(world_model: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _land(place: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.survival import land_of
-
     return land_of(place)
 
 
@@ -179,11 +178,6 @@ def is_made_seller(provider_id: str) -> bool:
     from app.apps.rpg.rules.population import is_made
 
     return is_made(provider_id)
-
-
-def is_derived(provider_id: str) -> bool:
-    return (provider_id.startswith((HOLDER_PREFIX, MAKER_PREFIX, ANIMALS_PREFIX, VEHICLES_PREFIX, PERMITS_PREFIX))
-            or is_stall(provider_id))
 
 
 def ride_catalogue(world_model: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
@@ -308,7 +302,7 @@ def derive(world_model: Mapping[str, Any], simulation: Mapping[str, Any], genre:
                                            "positions": 0, "working": 0}
         place = found.place
         places[sid] = {"size": size, "class": wealth, "region": region, "anchor": anchor, "households": place["households"],
-                       "faction": _laws.faction_of(world_model, sid, anchor), "tax_k": tax_k, "guards": place["guards"],
+                       "faction": watch_group(world_model, sid, anchor), "tax_k": tax_k, "guards": place["guards"],
                        "start_cash": place["start_cash"], "received": received, "demand_k": place["demand_k"],
                        "accept": accept, "shares_k": place["shares_k"], "targets": place["targets"],
                        "capacity": place["capacity"], "wage_k": wage_k}
@@ -375,7 +369,7 @@ def _days_per_year(simulation: Mapping[str, Any]) -> int:
 def _seasonal(world_model: Mapping[str, Any], genre: str, goods: Mapping[str, Any]) -> list[str]:
     """The groups whose making follows the seasons (section 11, Q-238): the world's ``economy.seasonal``, else its
     genre's default: food, except in a world to come (no fields to harvest)."""
-    from app.apps.rpg.rules.player.player_progression_state import genre_kind
+    from app.apps.rpg.rules.eras import genre_kind
 
     authored = world_model.get(WORLD_SEASONAL)
     groups = {_s(_d(row).get("group")) for row in goods.values()}

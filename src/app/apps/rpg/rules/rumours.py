@@ -15,6 +15,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 NEWS = "news"  # the topic a line asks a person for what is going about
 TOLD_AT_ONCE = 2  # the words one answer or one purchase tells
@@ -23,7 +24,7 @@ GM_WEIGHT_MOST = 3  # the most a game master's rumour may weigh (section 10)
 
 def rumours(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The words going about, oldest first."""
-    from app.apps.rpg.rules.word import state as S
+    from app.apps.rpg.foundation.state import word_book as S
 
     return sorted(S.words(simulation).values(), key=lambda row: (int(row.get("day") or 0), _s(row.get("id"))))
 
@@ -33,12 +34,12 @@ def news_here(simulation: Mapping[str, Any], place_id: str) -> list[dict[str, An
     none shares the nearest's) whose telling there is better than the best the hero has heard, in band or in naming,
     the most notable first, then the newest, at most ``TOLD_AT_ONCE``. Each row is the word with ``settlement``."""
     from app.apps.rpg.rules.word import records as R
-    from app.apps.rpg.rules.word import state as S
+    from app.apps.rpg.foundation.state import word_book as S
     from app.apps.rpg.rules.word import telling as Tl
     from app.apps.rpg.rules.word import travel as T
 
     world = T.world_of(simulation)
-    settlement = T.settlement_of(world, place_id) or T.nearest_settlement(simulation, place_id)[0]
+    settlement = settlement_of(world, place_id) or T.nearest_settlement(simulation, place_id)[0]
     if not settlement:
         return []
     day = R.day_of(simulation)
@@ -73,7 +74,7 @@ def news_told(simulation: Mapping[str, Any]) -> list[str]:
     asking somebody."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.word import records as R
-    from app.apps.rpg.rules.word import state as S
+    from app.apps.rpg.foundation.state import word_book as S
     from app.apps.rpg.rules.word import telling as Tl
 
     day, heard = R.day_of(simulation), []

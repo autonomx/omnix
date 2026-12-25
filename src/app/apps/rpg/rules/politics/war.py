@@ -54,13 +54,18 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import AuthorityChanged, StateChange, WarMoved
 from app.apps.rpg.rules.politics import authority as A
-from app.apps.rpg.rules.politics import kits as K
+from app.apps.rpg.rules import political_kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import posts
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import seed_of as _seed
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.settlements import region_holding, settlement_of
+from app.apps.rpg.foundation.state.politics_book import watch_rows
+from app.apps.rpg.foundation.state.authorities import (
+    LAW, OCCUPIER, RESISTANCE, occupier_of, sovereign_of, sovereignty_set,
+)
 
 RAISE_DAYS, BAND, MORALE, SUPPLY = 3, 10, 60, 10
 LEVY_DAYS = 14  # how long a treasury must keep the bands it raises, and how long a levy stands without a war
@@ -106,7 +111,7 @@ def enemies(simulation: Mapping[str, Any], a: str, b: str) -> bool:
 def _friendly(simulation: Mapping[str, Any], polity_id: str, place: str) -> bool:
     from app.apps.rpg.rules.politics.relations import ALLY, state_of
 
-    holder = A.occupier_of(simulation, place) or A.sovereign_of(simulation, place)
+    holder = occupier_of(simulation, place) or sovereign_of(simulation, place)
     return holder == polity_id or (bool(holder) and state_of(simulation, polity_id, holder) == ALLY)
 
 
@@ -172,7 +177,7 @@ def blockaded(simulation: Mapping[str, Any]) -> set[str]:
 
 def _band_upkeep(simulation: Mapping[str, Any]) -> int:
     """A band's day: a meal a soldier, in copper."""
-    from app.apps.rpg.rules.economy.pricing import median_meal
+    from app.apps.rpg.rules.pricing import median_meal
 
     return BAND * max(1, median_meal(_world(simulation)))
 
@@ -193,7 +198,7 @@ def levy_bands(simulation: Mapping[str, Any], polity_id: str, *, at_war: bool = 
 def seat_of(simulation: Mapping[str, Any], polity_id: str) -> str:
     row = S.polity(simulation, polity_id)
     ground = G.ground_settlements(simulation, polity_id)
-    seat = A.settlement_of(_world(simulation), _s(row.get("seat"))) or _s(row.get("seat"))
+    seat = settlement_of(_world(simulation), _s(row.get("seat"))) or _s(row.get("seat"))
     return seat if seat in ground else (ground[0] if ground else "")
 
 
@@ -231,9 +236,9 @@ def declared(simulation: Mapping[str, Any], polity_id: str, target: str, issue: 
     from app.apps.rpg.rules.politics.relations import WAR, key
 
     world = _world(simulation)
-    mine = {A.region_of(world, sid) for sid in G.ground_settlements(simulation, polity_id)}
+    mine = {region_holding(world, sid) for sid in G.ground_settlements(simulation, polity_id)}
     theirs = G.ground_settlements(simulation, target)
-    place = next((sid for sid in theirs if A.region_of(world, sid) in mine), theirs[0] if theirs else "")
+    place = next((sid for sid in theirs if region_holding(world, sid) in mine), theirs[0] if theirs else "")
     aim = "conquest" if issue == "ambition" and place else "punishment"
     war_id = f"war:{polity_id}:{target}:{day}"
     out: list[StateChange] = [WarMoved(
@@ -292,7 +297,7 @@ def _walled(simulation: Mapping[str, Any], place: str, day: int) -> int:
     """How much a place's walls add to whoever holds it, in thousandths (building-and-places.md, 10.1 and 11): 1500 for
     a town, 1650 for any place that raised a wall of its own, 1000 for a village and for whatever has its walls broken
     (its wall's place shut or ruined; with no such place, 30 days after it was stormed)."""
-    from app.apps.rpg.rules.economy import figures as F
+    from app.apps.rpg.rules import economy_figures as F
     from app.apps.rpg.rules.places import standing
 
     raised = [work for work in standing.all_here(simulation, place, day) if work.kind == standing.WALL]
@@ -312,7 +317,7 @@ def _stormed_lately(simulation: Mapping[str, Any], place: str, day: int) -> bool
 def _watch_walls(simulation: Mapping[str, Any], place: str, day: int) -> int:
     """What a storming reckons a place's own watch behind: a town's walls as they are, anywhere else never less than
     a town's, as before there were palisades."""
-    from app.apps.rpg.rules.economy import figures as F
+    from app.apps.rpg.rules import economy_figures as F
 
     level = _walled(simulation, place, day)
     town = _s(_d(_d(_model(simulation).get("settlements")).get(place)).get("size")) in F.TOWNS
@@ -395,7 +400,7 @@ def _orders(run: _Day) -> None:
         polity = _s(force.get("polity"))
         if _s(_d(force.get("orders")).get("objective")) == "capture":
             continue
-        besieged = [row for row in run.sieges.values() if A.sovereign_of(run.simulation, _s(row.get("place"))) == polity]
+        besieged = [row for row in run.sieges.values() if sovereign_of(run.simulation, _s(row.get("place"))) == polity]
         target = next((_s(row.get("place")) for row in sorted(besieged, key=lambda row: _s(row.get("place")))
                        if _int(_d(run.forces.get(_s(row.get("by")))).get("strength")) <= _int(force.get("strength"))), "")
         if target and _d(force.get("orders")).get("target") != target:
@@ -424,7 +429,7 @@ def _march(run: _Day) -> None:
 def _battle(run: _Day, place: str, sides: dict[str, list[str]]) -> None:
     """One battle at ``place`` between two polities' forces there."""
     first, second = sorted(sides)
-    holder = A.occupier_of(run.simulation, place) or A.sovereign_of(run.simulation, place)
+    holder = occupier_of(run.simulation, place) or sovereign_of(run.simulation, place)
     rng = _rng(run.simulation, run.day, "war:battle", place)
     walls = _walled(run.simulation, place, run.day)
     power = {side: sum(_power(run.simulation, run.forces[fid], place, walled_k=walls if side == holder else 1000,
@@ -499,8 +504,8 @@ def _battles(run: _Day) -> None:
 def _occupy(run: _Day, place: str, by: str, force_id: str, how: str) -> None:
     """``how`` the town fell: ``gate``, ``held``, ``starved`` or ``stormed``, the only one that breaks its buildings
     (building-and-places.md, 4)."""
-    sovereign = A.sovereign_of(run.simulation, place)
-    rows = [row for row in A.watch_rows(run.simulation) if A.settlement_of(_world(run.simulation),
+    sovereign = sovereign_of(run.simulation, place)
+    rows = [row for row in watch_rows(run.simulation) if settlement_of(_world(run.simulation),
                                                                           _s(_d(row).get("location_id"))) == place
             or _s(_d(row).get("location_id")) == place]
     for row in rows:
@@ -508,7 +513,7 @@ def _occupy(run: _Day, place: str, by: str, force_id: str, how: str) -> None:
         run.set("watch_overlay", location, {**_d(row), "group_id": by, "npc_ids": [], "occupied_by": by})
     legitimacy = _int(S.polity(run.simulation, sovereign).get("legitimacy"), 60)
     force = run.forces.get(force_id) or {}
-    run.authority.append(AuthorityChanged(scope=place, authority={A.OCCUPIER: by, A.LAW: by, A.RESISTANCE: sovereign}))
+    run.authority.append(AuthorityChanged(scope=place, authority={OCCUPIER: by, LAW: by, RESISTANCE: sovereign}))
     war_id = run.war_of(by, sovereign)
     if war_id:
         war = dict(run.wars[war_id])
@@ -533,7 +538,7 @@ def _lifted(run: _Day) -> None:
     sovereign."""
     for siege_id, siege in sorted(run.sieges.items()):
         place, force = _s(siege.get("place")), run.forces.get(_s(siege.get("by"))) or {}
-        polity, sovereign = _s(force.get("polity")), A.sovereign_of(run.simulation, place)
+        polity, sovereign = _s(force.get("polity")), sovereign_of(run.simulation, place)
         if not force or _s(force.get("at")) != place or polity == sovereign or not run.at_war(polity, sovereign):
             run.set("sieges", siege_id, None)
 
@@ -545,8 +550,8 @@ def _sieges(run: _Day) -> None:
         place, polity = _s(orders.get("target")), _s(force.get("polity"))
         if _s(force.get("at")) != place or _s(orders.get("objective")) != "capture" or not place:
             continue
-        sovereign = A.sovereign_of(run.simulation, place)
-        if A.occupier_of(run.simulation, place) == polity or sovereign == polity or not run.at_war(polity, sovereign):
+        sovereign = sovereign_of(run.simulation, place)
+        if occupier_of(run.simulation, place) == polity or sovereign == polity or not run.at_war(polity, sovereign):
             continue
         defenders = [other for other, row in run.forces.items() if _s(row.get("at")) == place
                      and run.at_war(polity, _s(row.get("polity")))]
@@ -607,13 +612,13 @@ def _liberated(run: _Day, war_id: str, place: str) -> None:
     war = dict(run.wars[war_id])
     held = {key: value for key, value in _d(war.get("occupied")).items() if key != place}
     run.set("wars", war_id, {**war, "occupied": held})
-    sovereign = A.sovereign_of(run.simulation, place)  # a sovereign that won the place has its law back (section 4)
-    law = sovereign if A.sovereignty_set(run.simulation, place) and A.LAW in _kit(run.simulation, sovereign).takes \
+    sovereign = sovereign_of(run.simulation, place)  # a sovereign that won the place has its law back (section 4)
+    law = sovereign if sovereignty_set(run.simulation, place) and LAW in _kit(run.simulation, sovereign).takes \
         else None
-    run.authority.append(AuthorityChanged(scope=place, authority={A.OCCUPIER: None, A.LAW: law, A.RESISTANCE: None}))
+    run.authority.append(AuthorityChanged(scope=place, authority={OCCUPIER: None, LAW: law, RESISTANCE: None}))
     restored = A.watch_taken(run.simulation, place, sovereign) if law else {}
     for location, row in sorted(run.overlay.items()):
-        if _s(_d(row).get("occupied_by")) and (location == place or A.settlement_of(_world(run.simulation), location) == place):
+        if _s(_d(row).get("occupied_by")) and (location == place or settlement_of(_world(run.simulation), location) == place):
             run.set("watch_overlay", location, restored.get(location))
 
 
@@ -741,12 +746,12 @@ def ended(simulation: Mapping[str, Any], war_id: str, day: int, *, ceded: str = 
     if ceded:
         takes = _kit(simulation, to).takes
         run.authority.append(AuthorityChanged(scope=ceded, authority={
-            A.LAW: None, **A.taken(takes, to), A.OCCUPIER: None, A.RESISTANCE: None}))
-        for location, row in sorted((A.watch_taken(simulation, ceded, to) if A.LAW in takes else {}).items()):
+            LAW: None, **A.taken(takes, to), OCCUPIER: None, RESISTANCE: None}))
+        for location, row in sorted((A.watch_taken(simulation, ceded, to) if LAW in takes else {}).items()):
             run.set("watch_overlay", location, row)
     for siege_id, siege in sorted(run.sieges.items()):  # its sieges lifted
         force = run.forces.get(_s(siege.get("by"))) or {}
-        sides = {_s(force.get("polity")), A.sovereign_of(run.simulation, _s(siege.get("place")))}
+        sides = {_s(force.get("polity")), sovereign_of(run.simulation, _s(siege.get("place")))}
         if not force or _s(force.get("war")) == war_id or sides == {a, b}:
             run.set("sieges", siege_id, None)
     for fid, force in sorted(run.forces.items()):

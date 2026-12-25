@@ -24,7 +24,8 @@ from app.apps.rpg.foundation.state.changes import (
     AspirationMoved, CharacterChanged, HeroPartChanged, HomeMoved, LoanChanged, PeaceMoved, StateChange, StepTaken,
     TroubleBegan, TroubleEased, TroubleSettled, UndertakingSettled, WorkChanged,
 )
-from app.apps.rpg.rules.life_stories import causes, part
+from app.apps.rpg.rules.life_stories import part
+from app.apps.rpg.foundation.state import causes_book as causes
 
 PLAN, OVER, NEW, WISH, LOAN = "plan", "trouble_over", "trouble_new", "wish", "loan"
 HOME, WORK, CELL, DEATH, CHARACTER, COIN, FOLD = "home", "work", "cell", "death", "character", "coin", "fold"

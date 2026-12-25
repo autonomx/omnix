@@ -14,7 +14,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.core.d20 import roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.combat.runtime_core import (
+from app.apps.rpg.rules.fight_core import (
     combat_seed, living_party_ids, participant,
 )
 from app.apps.rpg.rules.combat.tactics import leader

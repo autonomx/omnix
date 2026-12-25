@@ -14,7 +14,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.genesis.worlds.gear_kit import starting_pack
 from app.apps.rpg.rules import permits
-from app.apps.rpg.rules.economy.staples import STALL_PREFIX, STAPLES_KIND
+from app.apps.rpg.rules.economy.staples import STAPLES_KIND
+from app.apps.rpg.rules.economy_figures import STALL_PREFIX
 from app.apps.rpg.rules.interactions import gear, gear_items
 from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.rules.powers import contract, things

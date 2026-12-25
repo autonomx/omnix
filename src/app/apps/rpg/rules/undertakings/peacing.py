@@ -21,6 +21,8 @@ from app.apps.rpg.foundation.state import social_book as B
 from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules.undertakings import peace as P
 from app.apps.rpg.foundation.state.reads import today as _day
+from app.apps.rpg.foundation.state.social_book import heard_by
+from app.apps.rpg.foundation.state.bond import own_trust as trust_of
 
 SPEAK_FOR = "speak_for"
 BRING = "bring_together"
@@ -59,8 +61,6 @@ def _knows_plan(simulation: Mapping[str, Any], undertaking_id: str) -> bool:
 
 def _speaking(simulation: Mapping[str, Any], pair: tuple[str, str], row: Mapping[str, Any], here: Collection[str],
               day: int) -> list[dict[str, Any]]:
-    from app.apps.rpg.rules.dialogue.disposition import trust_of
-
     if row.get("try") or day < int(row.get("again") or 0) or _sided_lately(row, day):
         return []
     out = []
@@ -75,7 +75,7 @@ def _speaking(simulation: Mapping[str, Any], pair: tuple[str, str], row: Mapping
 
 def _bringing(simulation: Mapping[str, Any], row: Mapping[str, Any], here: Collection[str]) -> list[dict[str, Any]]:
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.undertakings.figures import MOVE_MINUTES
+    from app.apps.rpg.rules.undertaking_figures import MOVE_MINUTES
     from app.apps.rpg.rules.undertakings.kinds.talk import leader
 
     attempt = P.as_of(simulation, row, _day(simulation))
@@ -117,8 +117,6 @@ def _siding(simulation: Mapping[str, Any], pair: tuple[str, str], row: Mapping[s
 
 def _told_by(simulation: Mapping[str, Any], speaker: str, of: str, row: Mapping[str, Any]) -> dict[str, Any]:
     """What ``speaker`` told the hero of their quarrel with ``of``, not passed on yet; or {}."""
-    from app.apps.rpg.rules.social.telling import heard_by
-
     theirs = {B.key(speaker, of), *P.quarrels(simulation, speaker, of)}
     return next((heard for heard in heard_by(simulation, B.HERO)
                  if _s(heard.get("from")) == speaker and not heard.get("overheard") and _s(heard.get("about")) in theirs
@@ -232,7 +230,6 @@ def _tells_in_hand(simulation: Mapping[str, Any], plan: Mapping[str, Any], telle
 
 def _speak_for(simulation: Mapping[str, Any], listener: str, spoken_for: str, day: int) -> Any:
     from app.apps.rpg.rules.aspirations.nature import settlement_of
-    from app.apps.rpg.rules.dialogue.disposition import trust_of
     from app.apps.rpg.rules.undertakings.kinds.talk import leader
     from app.apps.rpg.rules.undertakings.moves import Moved, _no
 

@@ -24,8 +24,8 @@ from app.apps.rpg.foundation.state.changes import (
     UndertakingEnded,
     UndertakingSettled,
 )
-from app.apps.rpg.foundation.state.undertakings_book import pot_of
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.foundation.state.undertakings_book import pot_of, stake_of
+from app.apps.rpg.rules import undertaking_figures as F
 
 KIND = "venture"
 ANSWERS = ("wants_out", "short")
@@ -159,13 +159,6 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
     return [*ventures.opened(simulation, undertaking, today), *answered,
             UndertakingSettled(undertaking_id=undertaking_id, result="worked", cause={"step": "s3"}, day=today),
             UndertakingEnded(undertaking_id=undertaking_id, day=today)]
-
-
-def stake_of(undertaking: Mapping[str, Any]) -> int:
-    """What the hero put toward its sum (``moves.help``): theirs again if it ends without a stall, or when the stall
-    is taken down (section 6)."""
-    return sum(int(_d(one).get("coins") or 0) for one in _l(_d(undertaking.get("hero")).get("did"))
-               if _s(_d(one).get("move")) == "help")
 
 
 def ended(undertaking: Mapping[str, Any], today: int, result: str, cause: Mapping[str, Any], have: int,

@@ -19,7 +19,8 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules.interactions.gear_cards import named as named_item
-from app.apps.rpg.rules.economy import currency as _currency
+from app.apps.rpg.rules import currency as _currency
+from app.apps.rpg.foundation.state.reads import reward_item_id
 
 
 
@@ -66,15 +67,6 @@ def _reward_xp(quest: Mapping[str, Any]) -> int:
     except (TypeError, ValueError):
         stored = 0
     return named + max(0, stored)
-
-
-def reward_item_id(simulation: Mapping[str, Any], reward: str) -> str:
-    """The item a reward line gives: one it names by its id, or the world's own, named exactly as the world names it;
-    "" for a line that is only told ("Brother Static's trust")."""
-    if reward.startswith("item:"):
-        return reward
-    items = (_d(row) for row in _l(_d(_sections.world_model_of(simulation)).get("items")))
-    return next((_s(row.get("id")) for row in items if reward and _s(row.get("name")).casefold() == reward.casefold()), "")
 
 
 def _reward_items(simulation: Mapping[str, Any], quest: Mapping[str, Any], rewards: list[str],

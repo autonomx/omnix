@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import Path
 
-from app.apps.rpg.rules.politics import kits as K
+from app.apps.rpg.rules import political_kits as K
 from app.apps.rpg.rules.politics import polities as P
 from app.apps.rpg.rules.politics import succession
 
@@ -20,7 +20,7 @@ def test_every_kit_is_valid_and_names_no_world() -> None:
         assert set(kit.challenges) <= set(K.CHALLENGES) and "secession" in kit.challenges
         assert kit.nearest in ("feudal", "corporate", "civic", "warlord", "theocratic")
         assert 0 <= kit.aggression_k <= 1000 and kit.tier(0) == kit.tiers[0] and kit.tier(100) == kit.tiers[-1]
-    text = (RPG / "rules" / "politics" / "kits.py").read_text(encoding="utf-8")
+    text = (RPG / "rules" / "political_kits.py").read_text(encoding="utf-8")
     assert not re.search(r"Aurelia|Vesper|Market Road|Valecourt|Synod|Frost Haven", text)  # AL021
 
 

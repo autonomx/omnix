@@ -13,7 +13,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.combat.runtime_core import (
+from app.apps.rpg.rules.fight_core import (
     combat_seed,
     deterministic_roll,
     participant,
@@ -28,6 +28,7 @@ from app.apps.rpg.rules.combat.stakes import (
 )
 from app.apps.rpg.rules.combat.fighters import companions
 from app.apps.rpg.rules.health import course, injuries
+from app.apps.rpg.foundation.state.party_book import ORDERS
 
 
 MINUTES_PER_TURN = 1
@@ -79,7 +80,6 @@ def come_round(simulation: Mapping[str, Any], combat: dict[str, Any], conditions
     hardcore loss, which ends the campaign. Returns what is told and the deaths and waits, which go after the
     fight's own changes."""
     from app.apps.rpg.rules.intrigue.captives_taken import taken
-    from app.apps.rpg.rules.party.orders import ORDERS
     from app.apps.rpg.rules.settings import companions_can_die
 
     if _d(combat.get("defeat")).get("hardcore"):

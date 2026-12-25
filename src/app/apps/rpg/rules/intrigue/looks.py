@@ -12,6 +12,8 @@ from app.apps.rpg.foundation.state import intrigue_book as B
 from app.apps.rpg.foundation.state.changes import GuiseLooked, StateChange, TakenFor
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.seen_as import Seen, coat_known, knows_whom, seen_as
+from app.apps.rpg.foundation.state.bond import own_trust as trust_of
+from app.apps.rpg.foundation.state.party_book import member, relation
 
 CLOSELY, BY_NAME, BY_SIGHT, BY_DESCRIPTION, NOT_AT_ALL = "closely", "by_name", "by_sight", "by_description", "not_at_all"
 RECOGNISE = frozenset({CLOSELY, BY_NAME, BY_SIGHT})  # what seeing through gives them: they know it is the hero
@@ -46,8 +48,8 @@ class Looked:
 def acquaintance(simulation: Mapping[str, Any], npc_id: str) -> str:
     """How well ``npc_id`` knows the hero: the table's row."""
     from app.apps.rpg.foundation.state.kinship import HERO
-    from app.apps.rpg.rules.family.kin import kin_of
-    from app.apps.rpg.rules.party.members import bond, member, relation
+    from app.apps.rpg.foundation.state.kin import kin_of
+    from app.apps.rpg.rules.party.members import bond
     from app.apps.rpg.rules.party.romance import stage_of
     from app.apps.rpg.rules.people_memory import memories_of
     from app.apps.rpg.rules.word.reputation import recognizes
@@ -68,7 +70,7 @@ def described(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether a wanted notice, or word of the hero, has come to where ``npc_id`` is."""
     from app.apps.rpg.rules.crime.law import law_at, legal_status, world_of
     from app.apps.rpg.rules.routines import hero_location
-    from app.apps.rpg.rules.word import state as word_state
+    from app.apps.rpg.foundation.state import word_book as word_state
     from app.apps.rpg.rules.word.records import day_of
     from app.apps.rpg.rules.word.reputation import level, person_settlement
 
@@ -81,7 +83,7 @@ def described(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 def _column(simulation: Mapping[str, Any], look: str, npc_id: str) -> str:
     """The table's column: how well the look holds, one worse beside a companion whom the looker knows closely."""
-    from app.apps.rpg.rules.family.kin import kin_of
+    from app.apps.rpg.foundation.state.kin import kin_of
     from app.apps.rpg.rules.routines import with_hero
 
     if look == B.FACE:
@@ -116,7 +118,6 @@ def chance(simulation: Mapping[str, Any], npc_id: str, look: str) -> int:
 def quiet(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether somebody who knows keeps it to themself: trust of 25 or more, and not one of the two things nobody does
     (the hero killed kin of theirs; ``courting`` is asked where a partner sees it)."""
-    from app.apps.rpg.rules.dialogue.disposition import trust_of
     from app.apps.rpg.foundation.state.kinship import grief_of
 
     return trust_of(simulation, npc_id) >= QUIET_TRUST and not grief_of(simulation, npc_id).get("angry")

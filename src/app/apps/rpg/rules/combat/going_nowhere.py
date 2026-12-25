@@ -12,9 +12,10 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import ItemEquipped
-from app.apps.rpg.rules.combat import hero_turn, points, shots, ways_out
+from app.apps.rpg.rules.combat import hero_turn, shots, ways_out
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.fighters import blow_price, common_blade, numbers_of
-from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids, participant
+from app.apps.rpg.rules.fight_core import living_enemy_ids, participant
 from app.apps.rpg.rules.powers import harm as harms
 
 OVER_ROUNDS = 5  # the pace is that of the last so many

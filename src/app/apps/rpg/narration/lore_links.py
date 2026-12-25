@@ -425,7 +425,7 @@ def _kin_lines(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     """A person's close kin the hero has met, as words ("Aric, their sibling"), and how they and the hero are bound
     (family.md, section 12): never a number or a wish not shown in play."""
     from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.rules.family.kin import conflicts
+    from app.apps.rpg.foundation.state.kin import conflicts
 
     known = _d(simulation.get("relationship_state"))
     people = K.people(simulation)

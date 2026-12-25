@@ -10,6 +10,7 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.crime import law as L, places as P, reach, record as R, steal, strongbox, trespass
+from app.apps.rpg.rules import whose_place
 from app.apps.rpg.rules.crime.tick import law_tick
 
 from .test_crime_places import HOME, ORIK, SMITHY, SQUARE, TOWN, _at, _key, _of, _person, _sim
@@ -720,7 +721,7 @@ def test_a_thing_put_down_in_an_unowned_building_stays_the_heros() -> None:
     haven = "location:market-road:frost-haven"
     doc = _at(haven)
     doc, _ = reduce(doc, [c.ItemAdded(item_id="item:cup", name="Cup", fields={})])
-    assert P.building(_sim(doc)["world_model"], haven) and not P.owner_of(_sim(doc)["world_model"], haven)
+    assert whose_place.building(_sim(doc)["world_model"], haven) and not whose_place.owner_of(_sim(doc)["world_model"], haven)
     dropped = _of(drop_item(_sim(doc), "item:cup").changes, c.ItemDropped)
     assert dropped[0].owner == "hero"
     outside = _at(SQUARE)

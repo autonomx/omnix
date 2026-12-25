@@ -11,7 +11,7 @@ START = "ent:places:001"
 
 
 def test_it_opens_on_its_main_story_with_its_own_quests_in_the_log(launch) -> None:
-    from app.apps.rpg.rules.arc.threads import main_thread
+    from app.apps.rpg.foundation.state.arc_book import main_thread
 
     play = launch("forged")
     assert play.location() == START and play.present()

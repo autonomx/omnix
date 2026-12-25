@@ -5,12 +5,12 @@ from __future__ import annotations
 import pytest
 
 from app.apps.rpg.foundation.state import changes as c
-from app.apps.rpg.rules.arc import threads
+from app.apps.rpg.foundation.state import arc_book as threads
 from app.apps.rpg.rules.aspirations import day as wishes
 from app.apps.rpg.rules.aspirations import kinds as A
 from app.apps.rpg.rules.aspirations import nature, turns, view
 from app.apps.rpg.rules.undertakings import choose, day, ending, people, settled_life, steps, troubles
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.rules import undertaking_figures as F
 from tests.unit.rpg.test_aspirations_getting_there import _ambitious, _wish
 from tests.unit.rpg.test_occupation import SQUARE
 from tests.unit.rpg.test_undertakings_law import DEBT, ELARA, MIRI, ORIK, TOMAS, _apply, _document, _sim

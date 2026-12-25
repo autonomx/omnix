@@ -39,7 +39,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules.politics import issues as I
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.rules.politics import succession as U
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import world_of as _world
@@ -98,10 +98,10 @@ def _sitting_open(row: Mapping[str, Any]) -> str:
 
 def price(simulation: Mapping[str, Any], polity_id: str, office_id: str) -> int:
     """A season of the office's pay: a prosperous position's daily wage (in meals) for a season, x2 for a ruler."""
-    from app.apps.rpg.rules.economy import figures as F
+    from app.apps.rpg.rules import economy_figures as F
     from app.apps.rpg.rules.economy.events import season_length
     from app.apps.rpg.rules.economy.markets import economy_of
-    from app.apps.rpg.rules.economy.pricing import median_meal
+    from app.apps.rpg.rules.pricing import median_meal
 
     world = _world(simulation)
     daily = max(1, median_meal(world)) * 3 * F.WAGE_K["prosperous"] // F.K

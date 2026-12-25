@@ -17,10 +17,11 @@ from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
-from app.apps.rpg.rules.crime import places as P
+from app.apps.rpg.rules import whose_place
 from app.apps.rpg.rules.crime import record as R
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.world_view import WorldView
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 FOUND = frozenset({"theft", "break_in", "burn", "killing", "jailbreak"})
 WORD = {"theft": "Someone robbed {victim} at {place}, and nobody saw who.",
@@ -44,16 +45,16 @@ def _finders(world: Mapping[str, Any], act: Mapping[str, Any]) -> list[str]:
     victim = _s(act.get("victim_id"))
     if _s(act.get("kind")) == "jailbreak":
         guards = [_s(npc) for row in L.rows(world) if L.law_of_row(row) == act.get("law_id") for npc in _l(row.get("npc_ids"))]
-        return list(dict.fromkeys([*guards, *P.household(world, _s(act.get("place_id")))]))
-    return list(dict.fromkeys([*([victim] if victim else []), *P.household(world, _s(act.get("place_id")))]))
+        return list(dict.fromkeys([*guards, *whose_place.household(world, _s(act.get("place_id")))]))
+    return list(dict.fromkeys([*([victim] if victim else []), *whose_place.household(world, _s(act.get("place_id")))]))
 
 
 def _settlement_places(world: Mapping[str, Any], place_id: str) -> list[str]:
-    settlement = L.settlement_of(world, place_id)
+    settlement = settlement_of(world, place_id)
     if not settlement:
         return [place_id]
     return [place_id, *sorted(other for other in _d(world.get("locations"))
-                              if other != place_id and L.settlement_of(world, other) == settlement)]
+                              if other != place_id and settlement_of(world, other) == settlement)]
 
 
 def discoveries(simulation: Mapping[str, Any], *, before: int, after: int, pending: Sequence[StateChange] = ()
@@ -62,7 +63,7 @@ def discoveries(simulation: Mapping[str, Any], *, before: int, after: int, pendi
     ``pending`` (the tick's earlier steps) already makes known."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.word import records as word_records
-    from app.apps.rpg.rules.word import state as word_state
+    from app.apps.rpg.foundation.state import word_book as word_state
     from app.apps.rpg.rules.word.travel import unit
 
     section = L.state(simulation)

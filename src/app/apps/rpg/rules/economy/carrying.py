@@ -15,9 +15,11 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import ItemRemoved, PurseChanged, RideMarked, StateChange
-from app.apps.rpg.rules.economy import figures as F
-from app.apps.rpg.rules.economy.markets import HIRED, HOLDER_PREFIX, economy_of
+from app.apps.rpg.rules import economy_figures as F
+from app.apps.rpg.rules.economy.markets import HIRED, economy_of
+from app.apps.rpg.rules.economy_figures import HOLDER_PREFIX
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.settlements import land_of
 HIRED_UNTIL = "hired_until"  # the campaign day a hired carrier is kept through
 UPKEEP_ON_THE_ROAD = f"{_book.SINK}upkeep_on_the_road"
 
@@ -181,8 +183,6 @@ def food_holder(simulation: Mapping[str, Any], settlement: str) -> str:
 
 
 def _settlement_at(simulation: Mapping[str, Any], place: str) -> str:
-    from app.apps.rpg.rules.survival import land_of
-
     world = _d(_sections.world_model_of(simulation))
     return _s(land_of(_d(_d(world.get("locations")).get(place))).get("settlement"))
 
@@ -336,7 +336,7 @@ def _stolen(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int, cha
     settlement of its region, else of the world, other than the one it was left in when there is another, picked by a
     second roll; {} when it is not, or there is nowhere."""
     from app.apps.rpg.foundation.core.wayside_spots import wayside_spot
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
     from app.apps.rpg.rules.economy.staples import settlements
     from app.apps.rpg.rules.rides import place_of
 

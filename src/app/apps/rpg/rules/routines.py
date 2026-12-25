@@ -29,6 +29,9 @@ from app.apps.rpg.foundation.state.changes import FactLearned, StateChange
 from app.apps.rpg.foundation.state.places_book import BUILT_PREFIX
 from app.apps.rpg.rules.consequences import moved_people
 from app.apps.rpg.rules.wording import seen_doing
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.place_condition import any_hurt, out_of_use
+from app.apps.rpg.foundation.state.party_book import active_members, all_members, waiting_members
 
 MINUTES_PER_DAY = 24 * 60
 HOME = "home"  # a made person's step at home (rules/population.py)
@@ -163,8 +166,6 @@ def with_job(schedule: Sequence[Any], row: Mapping[str, Any]) -> list[dict[str, 
 
 
 def _job_town(world: Mapping[str, Any], place: str) -> str:
-    from app.apps.rpg.rules.word.travel import settlement_of
-
     return settlement_of(world, place)
 
 
@@ -209,23 +210,17 @@ def usual_days(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:
 def companions(simulation: Mapping[str, Any]) -> list[str]:
     """Every member of the party, those told to wait included (party.md, 3): talk, protection and the party's own
     rules read these. Who is with the hero now is ``with_hero``."""
-    from app.apps.rpg.rules.party.members import all_members
-
     return [npc for npc in (_s(row.get("npc_id")) for row in all_members(simulation)) if npc]
 
 
 def with_hero(simulation: Mapping[str, Any]) -> list[str]:
     """The members travelling with the hero (``rules/party/members.active_members``): one told to wait stays where
     they were left (party.md, 3)."""
-    from app.apps.rpg.rules.party.members import active_members
-
     return [npc for npc in (_s(row.get("npc_id")) for row in active_members(simulation)) if npc]
 
 
 def waiting(simulation: Mapping[str, Any]) -> dict[str, str]:
     """The members told to wait, and where each waits."""
-    from app.apps.rpg.rules.party.members import waiting_members
-
     return {_s(row.get("npc_id")): _s(row.get("waiting_at")) for row in waiting_members(simulation)
             if _s(row.get("npc_id"))}
 
@@ -339,8 +334,8 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
 
     # Places that can't be used (building-and-places.md, 3.2): whoever's day, service, lesson or meeting is there, or
     # who was last put there, is at a stand-in; who is in such a scene leaves it.
-    hurt = _places.any_hurt(simulation)
-    leave = hurt and _places.out_of_use(simulation, here)
+    hurt = any_hurt(simulation)
+    leave = hurt and out_of_use(simulation, here)
     found: dict[str, Whereabouts] = {}
     for npc_id, person in people.items():
         kept = _d(index.get(npc_id))
@@ -428,7 +423,7 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
             kept = {} if _was_lent(simulation, npc_id, kept, minute) or _s(kept.get("activity")) in _lent() else kept
             found[npc_id] = Whereabouts(_s(kept.get("location_id")) or _s(_d(person).get("location_id"))
                                         or listed.get(npc_id, ""), _s(kept.get("activity")))
-        if hurt and hold is None and _places.out_of_use(simulation, found[npc_id].location_id):
+        if hurt and hold is None and out_of_use(simulation, found[npc_id].location_id):
             asleep = _s(step.get("state")) == "asleep" and not (service or lesson or meeting or contest)
             found[npc_id] = Whereabouts(_places.stand_in(simulation, found[npc_id].location_id, asleep=asleep),
                                         _places.DISPLACED)
@@ -452,7 +447,6 @@ def _within_gates(simulation: Mapping[str, Any], shut: frozenset[str], npc_id: s
     """``going``, or where they were last put when a quarantine's gates stand between the two (disease-and-medicine.md,
     section 7): someone away stays away, and no one comes in."""
     from app.apps.rpg.rules.health.sick import bed_of
-    from app.apps.rpg.rules.word.travel import settlement_of
 
     world = _d(_sections.world_model_of(simulation))
     kept = _d(_d(_sections.npc_index_of(simulation)).get(npc_id))
@@ -480,7 +474,7 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     from app.apps.rpg.foundation.state.changes import BeatAdvanced, PersonWhereabouts, WhereaboutsChanged
     from app.apps.rpg.foundation.state.proposals import Folded, refused
     from app.apps.rpg.rules.direction import allows, counted, protected
-    from app.apps.rpg.rules.life_stories import moves
+    from app.apps.rpg.rules import story_moves as moves
 
     simulation = _d(_sections.simulation_state_of(document))
     world = _d(_sections.world_model_of(simulation))
@@ -831,7 +825,18 @@ def comings_and_goings(world_model: Mapping[str, Any], before: list[str], after:
     return lines
 
 
-__all__ = ["BEATS_PER_DAY", "MINUTES_PER_DAY", "START_MINUTE", "Whereabouts", "advance", "beat_address", "beat_by_address", "beat_moves",
-           "clock", "comings_and_goings", "companions", "daily_beats", "days_of", "described", "step_at", "fold_beat", "fold_move", "goals",
-           "hero_location", "is_wild", "moves", "next_beat", "next_out", "present_at", "present_now", "reached", "waiting", "whereabouts",
-           "who_is_here", "with_hero", "with_job", "written_days"]
+def gone(simulation: Mapping[str, Any], npc_id: str) -> bool:
+    """Whether the person is gone from the world: no longer among its people, dead (finished by the hero, Q-182), or
+    taken nowhere by the latest move of a beat or the game master (``beat_moves``)."""
+    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    if npc_id not in people or _d(people.get(npc_id)).get("dead") is True:
+        return True
+    moved = beat_moves(simulation).get(npc_id)
+    return moved is not None and moved == ("", "")
+
+
+__all__ = ["BEATS_PER_DAY", "MINUTES_PER_DAY", "START_MINUTE", "advance", "beat_address", "beat_by_address",
+           "beat_moves", "clock", "comings_and_goings", "companions", "daily_beats", "days_of", "described",
+           "fold_beat", "fold_move", "goals", "gone", "hero_location", "is_wild", "moves", "next_beat",
+           "next_out", "present_at", "present_now", "reached", "step_at", "waiting", "whereabouts",
+           "Whereabouts", "who_is_here", "with_hero", "with_job", "written_days"]

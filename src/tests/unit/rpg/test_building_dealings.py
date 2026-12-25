@@ -6,7 +6,8 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c, coin_book as B
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.economy import figures as F, livelihood, works as W
+from app.apps.rpg.rules.economy import livelihood, works as W
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots
 from app.apps.rpg.rules.places import dealings as D, grounds
 from app.apps.rpg.session.turn.building import building, building_cards

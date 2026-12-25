@@ -11,8 +11,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.member_path import POWERS_MOST, power_back_at, powers_held
 from app.apps.rpg.rules import held_abilities
-from app.apps.rpg.rules.party.callings import calling
-from app.apps.rpg.rules.party.members import member
+from app.apps.rpg.rules.callings import calling
+from app.apps.rpg.foundation.state.party_book import member
 from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.rules.powers import bond, contract, learning
 from app.apps.rpg.rules.routines import clock
@@ -68,11 +68,6 @@ def open_to(simulation: Mapping[str, Any], row: Mapping[str, Any], tree: Mapping
                 and (bool(source) and _s(ability.get("power")) == source or bool(does(ability) & fits)))
 
     return [ability for ability_id, ability in growth_tree.abilities(tree).items() if ability_id not in held and allowed(ability)]
-
-
-def held(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
-    """The powers a member of the party has, as the world's tree wrote them."""
-    return powers_held(member(simulation, npc_id) or {})
 
 
 def turned_on_them(simulation: Mapping[str, Any], npc_id: str, ability_id: str) -> bool:

@@ -32,8 +32,10 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.health import course as C
 from app.apps.rpg.rules.health import injuries as I
-from app.apps.rpg.rules.health import kits
-from app.apps.rpg.rules.health.kits import DAY, KITS, SPREADS
+from app.apps.rpg.rules import illness_kits as kits
+from app.apps.rpg.rules.illness_kits import DAY, KITS, SPREADS
+from app.apps.rpg.foundation.state.settlements import region_holding as region_of, settlement_of
+from app.apps.rpg.foundation.state.undertakings_book import busy
 
 RISE, PEAK, WANE = (5, 10), (5, 10), (10, 20)  # days, least and most
 SHARE_K = 50  # of the townspeople fall ill, in thousandths, for each step of severity
@@ -90,7 +92,6 @@ def peopling(simulation: Mapping[str, Any], settlement: str, now: int) -> str:
     """Whether a settlement's made people have come (section 7, "A settlement peopled mid-outbreak"): none folded in,
     their slices still coming, or there: all of them, or a day since the last that came."""
     from app.apps.rpg.rules.population import population_of
-    from app.apps.rpg.rules.word.travel import settlement_of
 
     world = _d(_sections.world_model_of(simulation))
     units = [row for unit, row in sorted(population_of(simulation).items())
@@ -138,7 +139,6 @@ class _Working:
         if self._kept_from is None:
             from app.apps.rpg.rules.consequences import moved_people
             from app.apps.rpg.rules.crime.others import held_now, sought_now
-            from app.apps.rpg.rules.undertakings.choose import busy
 
             self._kept_from = {*held_now(self.simulation, day), *sought_now(self.simulation),
                                *moved_people(self.simulation), *busy(self.simulation)}
@@ -309,7 +309,6 @@ def recovered(simulation: Mapping[str, Any], *, until: int) -> list[StateChange]
 # -- what begins one -----------------------------------------------------------------------------------------------------
 def _grounds(world: Mapping[str, Any]) -> dict[str, str]:
     """Every settlement with a place the campaign knows of, and its region (its own id, where it has none)."""
-    from app.apps.rpg.rules.politics.authority import region_of
     from app.apps.rpg.rules.word.travel import places_of, settlements
 
     locations, found = _d(world.get("locations")), {}

@@ -25,6 +25,7 @@ from app.apps.rpg.genesis.worlds.world_play_sections import play_sections_docume
 from app.apps.rpg.rules.crafts import patterns as P, recipes as R
 from app.apps.rpg.rules.interactions import items
 from tests.unit.rpg.crafts_world import FINE, KNIFE, forge_city, give, pattern, trade
+from app.apps.rpg.foundation.state.place_condition import ruined
 
 FORGE, MINE = "place:forge", "place:mine"
 KNIFE_, BLADE, CROWN, ORE, NOTES = "item:knife", "item:blade", "item:crown-sword", "item:ore", "item:notes"
@@ -179,7 +180,6 @@ def test_a_world_begins_for_its_notes_as_a_campaign_does() -> None:
 def test_the_notes_see_the_ruins_the_author_wrote(monkeypatch: pytest.MonkeyPatch) -> None:
     """A seller whose place lies in ruins sells nothing in the campaign, and the notes have to know it."""
     from app.apps.rpg.genesis.worlds import profession_notes
-    from app.apps.rpg.rules.places.condition import ruined
 
     made = profession_notes.begun_world
 

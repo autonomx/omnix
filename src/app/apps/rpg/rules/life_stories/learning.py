@@ -13,8 +13,9 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import ChangesSeen, StateChange
-from app.apps.rpg.rules.life_stories import causes
+from app.apps.rpg.foundation.state import causes_book as causes
 from app.apps.rpg.rules.life_stories import events as E
+from app.apps.rpg.foundation.state.social_book import heard_by
 
 DID, CARD, HEARD, SAW, TOLD, NOTICED = "did", "card", "heard", "saw", "told", "noticed"
 SEEN_AS = {"own_place": (E.WORK, "stall"), "other_work": (E.WORK, "hand"), "gone": (E.DEATH, "died"),
@@ -80,14 +81,14 @@ def _through(event: Mapping[str, Any], after: Mapping[str, Any], undertaking_id:
 
 
 def _records(simulation: Mapping[str, Any]) -> Mapping[str, Any]:
-    from app.apps.rpg.rules.word.state import records
+    from app.apps.rpg.foundation.state.word_book import records
 
     return records(simulation)
 
 
 def _word_of(simulation: Mapping[str, Any], npc_id: str, acts: Sequence[str], start: str, day: int) -> bool:
     """Whether word of this has reached the hero: a death, or somebody taken up by the law."""
-    from app.apps.rpg.rules.word import state as W
+    from app.apps.rpg.foundation.state import word_book as W
 
     for word_id, row in W.words(simulation).items():
         if npc_id in _l(row.get("subjects")) and (_s(row.get("act")) in acts or word_id.startswith(start)) \
@@ -109,7 +110,7 @@ def _said_over(simulation: Mapping[str, Any], event: Mapping[str, Any]) -> bool:
         return False
     of = {_s(row.get("id")) for row in between(simulation, B.key(_s(_l(event.get("who"))[0]), _s(event["about"])))}
     return any(row.get("what") == telling.OVER and _s(row.get("about")) in of
-               and int(row.get("day") or 0) >= int(event.get("day") or 0) for row in telling.heard_by(simulation, B.HERO))
+               and int(row.get("day") or 0) >= int(event.get("day") or 0) for row in heard_by(simulation, B.HERO))
 
 
 def maker_known(event: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
@@ -126,9 +127,8 @@ def maker_known(event: Mapping[str, Any], after: Mapping[str, Any]) -> bool:
 def said_of(simulation: Mapping[str, Any], trouble_id: str) -> set[str]:
     """What the hero has heard said of a trouble: that they have it, that it is over."""
     from app.apps.rpg.foundation.state import social_book as B
-    from app.apps.rpg.rules.social import telling
 
-    return {_s(row.get("what")) for row in telling.heard_by(simulation, B.HERO) if _s(row.get("about")) == trouble_id}
+    return {_s(row.get("what")) for row in heard_by(simulation, B.HERO) if _s(row.get("about")) == trouble_id}
 
 
 def _shown(event: Mapping[str, Any], changes: Sequence[StateChange]) -> bool:

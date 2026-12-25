@@ -53,7 +53,7 @@ def chronicle(session_id: str, document: Mapping[str, Any]) -> dict[str, Any]:
     read from their conduct each time and never a row of the chronicle (conduct-and-character.md, section 4)."""
     from app.apps.rpg.rules.chronicle import as_read, known
     from app.apps.rpg.rules.conduct.telling import page
-    from app.apps.rpg.rules.word import state as word_state
+    from app.apps.rpg.foundation.state import word_book as word_state
     from app.persistence.unit_of_work import unit_of_work
     from app.runtime.tenant_context import current_tenant
 

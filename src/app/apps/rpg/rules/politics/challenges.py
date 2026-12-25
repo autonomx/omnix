@@ -30,7 +30,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import ChallengeResolved, StateChange
 from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import schism as Sch
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.rules.politics.succession import alive
 from app.apps.rpg.foundation.safe_values import whole as _int
 

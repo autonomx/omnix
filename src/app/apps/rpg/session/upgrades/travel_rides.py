@@ -61,9 +61,11 @@ def split_rows(items: list[Any], number: int) -> tuple[list[Any], int]:
 
 def _sellers(world: dict[str, Any], simulation: dict[str, Any], genre: str) -> dict[str, Any]:
     """The world model with its ride sellers' holders, providers, offers and definitions derived afresh."""
-    from app.apps.rpg.rules.economy.markets import (ANIMALS_PREFIX, ECONOMY, HOLDER_PREFIX, PERMITS_PREFIX, TANK_FUEL,
-                                                    TANK_KIND, VEHICLES_PREFIX, carrier_definitions, derive,
-                                                    market_providers, permit_definitions, tank_fuel_offers)
+    from app.apps.rpg.rules.economy.markets import (
+        ECONOMY, TANK_FUEL, TANK_KIND, carrier_definitions, derive, market_providers, permit_definitions,
+        tank_fuel_offers,
+    )
+    from app.apps.rpg.rules.economy_figures import ANIMALS_PREFIX, HOLDER_PREFIX, PERMITS_PREFIX, VEHICLES_PREFIX
     from app.apps.rpg.rules.interactions.gear_items import derived
 
     if not isinstance(world.get(ECONOMY), dict):
@@ -97,7 +99,8 @@ def _sellers(world: dict[str, Any], simulation: dict[str, Any], genre: str) -> d
 
 def _opened(book: dict[str, Any], world: dict[str, Any]) -> dict[str, Any]:
     """The book with every ride seller it does not hold yet opened through the mint with its working figure."""
-    from app.apps.rpg.rules.economy.markets import ANIMALS_PREFIX, ECONOMY, PERMITS_PREFIX, VEHICLES_PREFIX
+    from app.apps.rpg.rules.economy.markets import ECONOMY
+    from app.apps.rpg.rules.economy_figures import ANIMALS_PREFIX, PERMITS_PREFIX, VEHICLES_PREFIX
 
     for holder, row in sorted(_d(_d(world.get(ECONOMY)).get("holders")).items()):
         if (not str(holder).startswith((ANIMALS_PREFIX, VEHICLES_PREFIX, PERMITS_PREFIX))

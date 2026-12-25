@@ -22,6 +22,7 @@ from app.apps.rpg.foundation.state.changes import (
     FuneralAttended, FuneralRemembered, MemoryNoted, RegardChanged, StateChange,
 )
 from app.apps.rpg.rules.player.requests import RequestOutcome
+from app.apps.rpg.foundation.state.settlements import settlement_at
 
 PREFIX = "funeral:"
 REGARD = 5
@@ -56,11 +57,11 @@ def funeral(simulation: Mapping[str, Any], death: str) -> dict[str, Any]:
     if not records:
         return {}
     home = C.first_home(simulation, death)
-    settlement = W.settlement_of(simulation, home) or home
+    settlement = settlement_at(simulation, home) or home
     creed_id = C.creed_of(simulation, death) if W.creeds(simulation) else ""
     place = (W.primary_place(simulation, creed_id, settlement) if creed_id else "") or settlement
     dues = [int(row.get("due") or 0) for _, row in records
-            if settlement and (W.settlement_of(simulation, _s(row.get("home"))) or _s(row.get("home"))) == settlement]
+            if settlement and (settlement_at(simulation, _s(row.get("home"))) or _s(row.get("home"))) == settlement]
     first = records[0][1]
     day = (min(dues) if dues else due_day(simulation, int(first.get("day") or 0), _s(first.get("place")),
                                           settlement)) + 1
@@ -76,11 +77,10 @@ def _attended(simulation: Mapping[str, Any], death: str, day: int) -> bool:
 
 
 def _here(simulation: Mapping[str, Any], place: str) -> bool:
-    from app.apps.rpg.rules.belief import world as W
     from app.apps.rpg.rules.routines import hero_location
 
     here = hero_location(simulation)
-    return bool(place) and (here == place or W.settlement_of(simulation, here) == place)
+    return bool(place) and (here == place or settlement_at(simulation, here) == place)
 
 
 def held_here(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:

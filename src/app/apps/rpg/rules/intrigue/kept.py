@@ -21,7 +21,7 @@ def look_of(row: Mapping[str, Any]) -> str:
 def looks_named(simulation: Mapping[str, Any]) -> set[str]:
     """Every look that something kept still names."""
     from app.apps.rpg.rules.crime import law as L
-    from app.apps.rpg.rules.word.state import words
+    from app.apps.rpg.foundation.state.word_book import words
 
     law = L.state(simulation)
     found = {_s(_d(row).get("look")) for row in _d(S.part_of(simulation).get("taken")).values()}

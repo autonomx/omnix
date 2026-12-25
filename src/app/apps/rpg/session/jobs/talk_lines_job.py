@@ -118,7 +118,7 @@ def _writing(simulation: Mapping[str, Any], plan: Mapping[str, Any], place_id: s
     from app.apps.rpg.rules.chatter import how_they_speak
     from app.apps.rpg.rules.contracts import secrets_held
     from app.apps.rpg.rules.dialogue.profiles import profile_of
-    from app.apps.rpg.rules.economy import currency
+    from app.apps.rpg.rules import currency
     from app.apps.rpg.rules.secrets import for_the_model, names_a_secret
 
     world = _d(sections.world_model_of(simulation))

@@ -5,13 +5,13 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any, Callable, Mapping
 
-from app.apps.rpg.rules.combat.conditions import (
+from app.apps.rpg.rules.fight_conditions import (
     actor_has_condition,
     remove_status_effects_from_participant,
     tick_start_of_turn_status_effects,
 )
 from app.apps.rpg.rules.combat import leftovers
-from app.apps.rpg.rules.combat.runtime_core import current_actor_id, hurt, safe_dict, safe_int, safe_list, safe_str
+from app.apps.rpg.rules.fight_core import current_actor_id, hurt, safe_dict, safe_int, safe_list, safe_str
 
 
 def next_turn(combat: Mapping[str, Any], *, tick: int = 0,

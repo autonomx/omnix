@@ -26,7 +26,7 @@ from app.apps.rpg.foundation.state.changes import (
     ArcWoke,
     StateChange,
 )
-from app.apps.rpg.rules.arc import threads as _threads
+from app.apps.rpg.foundation.state import arc_book as _threads
 from app.apps.rpg.foundation.state.reads import clock as _now
 
 MINUTES_PER_DAY = _threads.MINUTES_PER_DAY
@@ -220,7 +220,7 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     from app.apps.rpg.rules import later
     from app.apps.rpg.rules.arc.acts import effect_scope
     from app.apps.rpg.rules.direction import BREATH, breathing, protected
-    from app.apps.rpg.rules.life_stories import moves
+    from app.apps.rpg.rules import story_moves as moves
     from app.apps.rpg.rules.quest import story as _story
     from app.apps.rpg.rules.routines import hero_location
 

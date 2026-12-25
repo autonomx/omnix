@@ -31,11 +31,12 @@ from app.apps.rpg.foundation.state.changes import (
     VentureOpened,
     WorkChanged,
 )
-from app.apps.rpg.rules.economy import figures as EF
+from app.apps.rpg.rules import economy_figures as EF
 from app.apps.rpg.rules.economy import market_trade
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.rules import undertaking_figures as F
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.undertakings_book import live, stake_of
 
 RETAIL = "retail"
 
@@ -73,8 +74,6 @@ def pitch_day(simulation: Mapping[str, Any], settlement: str) -> int:
 
 def taken(simulation: Mapping[str, Any], settlement: str, *, exclude: str = "") -> set[str]:
     """The trades a person's stall has here, open or on its way (but the undertaking ``exclude``)."""
-    from app.apps.rpg.rules.undertakings.steps import live
-
     found = {_s(row.get("trade")) for row in stalls(simulation).values()
              if _s(row.get("settlement")) == settlement and not row.get("closed")}
     for row in live(simulation).values():
@@ -118,8 +117,6 @@ def own_stall(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 def profile(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], keeper: str, amount: int, day: int
             ) -> dict[str, Any]:
-    from app.apps.rpg.rules.undertakings.kinds.venture import stake_of
-
     aim = _d(undertaking.get("aim"))
     settlement = _s(aim.get("market"))
     shares = _d(_place(simulation, settlement).get("shares_k"))

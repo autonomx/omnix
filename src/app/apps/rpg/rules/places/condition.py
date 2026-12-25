@@ -12,10 +12,13 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import places_book as B
 from app.apps.rpg.foundation.state.reads import world_of
+from app.apps.rpg.foundation.state.settlements import settlement_at
+from app.apps.rpg.foundation.state.place_condition import any_hurt, building_of, out_of_use, row_of, ruined
+from app.apps.rpg.rules.whose_place import closed_providers, is_building
 
 DISPLACED = "kept from their own place"  # the activity of whoever's place can't be used
 DAY = 1440
@@ -53,75 +56,6 @@ def _part(simulation: Mapping[str, Any]) -> Any:
     return _sections.place_works_of(simulation)
 
 
-def conditions(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
-    """The rows of every place that isn't sound, by id."""
-    return {_s(place): _d(row) for place, row in sorted(B.rows(_part(simulation), B.CONDITIONS).items())}
-
-
-def any_hurt(simulation: Mapping[str, Any]) -> bool:
-    """Whether any place at all isn't sound: with none, nothing here is asked further."""
-    return bool(B.rows(_part(simulation), B.CONDITIONS))
-
-
-def building_of(simulation: Mapping[str, Any], place_id: str) -> str:
-    """The building a room or venue is in, "" for a place in none."""
-    return _s(_d(_locations(simulation).get(place_id)).get("site_id"))
-
-
-def condition_of(simulation: Mapping[str, Any], place_id: str) -> str:
-    """How a place is: ``sound``, ``damaged``, ``shut``, ``ruined``, or ``cleared`` for one taken down."""
-    part = _part(simulation)
-    if not part or not place_id:
-        return B.SOUND
-    own = B.condition_in(part, place_id)
-    if own == B.GONE or not B.rows(part, B.CONDITIONS):
-        return own
-    parent = building_of(simulation, place_id)
-    return B.worse(own, B.condition_in(part, parent)) if parent else own
-
-
-def row_of(simulation: Mapping[str, Any], place_id: str) -> dict[str, Any]:
-    """The row that says how a place is: its own, or its building's when that is the worse; {} for a sound one."""
-    rows = B.rows(_part(simulation), B.CONDITIONS)
-    if not rows:
-        return {}
-    own, parent = _d(rows.get(place_id)), _d(rows.get(building_of(simulation, place_id)))
-    if not own or not parent:
-        return own or parent
-    condition = _s(own.get("condition"))
-    return own if B.worse(condition, _s(parent.get("condition"))) == condition else parent
-
-
-def out_of_use(simulation: Mapping[str, Any], place_id: str) -> bool:
-    """Whether a place is shut or ruined."""
-    return bool(place_id) and condition_of(simulation, place_id) in B.OUT_OF_USE
-
-
-def ruined(simulation: Mapping[str, Any], place_id: str) -> bool:
-    return bool(place_id) and condition_of(simulation, place_id) == B.RUINED
-
-
-def closed_providers(simulation: Mapping[str, Any]) -> set[str]:
-    """Who sells and serves nothing because their place can't be used (section 3.1). A stall the economy made up has no
-    place of its own and stands in the open wherever the market is (3.3)."""
-    if not any_hurt(simulation):
-        return set()
-    from app.apps.rpg.rules.economy.markets import is_derived
-
-    return {provider for provider, row in sorted(_d(world_of(simulation).get("providers")).items())
-            if not is_derived(provider) and out_of_use(simulation, _s(_d(row).get("location_id")))}
-
-
-def ruined_providers(simulation: Mapping[str, Any]) -> set[str]:
-    """Who has nothing left to sell from: their place lies in ruins. One that is only shut opens again once mended."""
-    if not any_hurt(simulation):
-        return set()
-    from app.apps.rpg.rules.economy.markets import is_derived
-
-    return {provider for provider, row in sorted(_d(world_of(simulation).get("providers")).items())
-            if not is_derived(provider) and ruined(simulation, _s(_d(row).get("location_id")))}
-
-
 def closed_holders(simulation: Mapping[str, Any]) -> set[str]:
     """The holders of the economy that are closed for retail (section 3.3): an authored seller, and the hero's own
     business, at a place that can't be used."""
@@ -133,53 +67,12 @@ def closed_holders(simulation: Mapping[str, Any]) -> set[str]:
                                            if _s(row.get("business")) and not usable(simulation, row)}
 
 
-def settlement_of(simulation: Mapping[str, Any], place_id: str) -> str:
-    from app.apps.rpg.rules.word.travel import settlement_of as _settlement
-
-    return _settlement(world_of(simulation), place_id) if place_id else ""
-
-
-def _in_use(world: Mapping[str, Any], place_id: str) -> bool:
-    """Whether somebody sells, works or lives at a place of a district, or it is closed to the public."""
-    from app.apps.rpg.rules import routines
-
-    place = _d(_d(world.get("locations")).get(place_id))
-    if _s(place.get("access")) in {"shop", "private", "restricted"} or _l(place.get("services")):
-        return True
-    if any(_s(_d(row).get("location_id")) == place_id for row in _d(world.get("providers")).values()):
-        return True
-    return any(_s(_d(step).get("location_id")) == place_id
-               for schedule in routines._schedules(world).values() for step in schedule)
-
-
-def is_building(simulation: Mapping[str, Any], place_id: str) -> bool:
-    """Whether a place is a building (section 3.1): its ground says so; or it is a district's, where something is
-    sold, somebody works or lives, or which is closed to the public."""
-    from app.apps.rpg.rules.crime import places as P
-
-    world = world_of(simulation)
-    locations = _d(world.get("locations"))
-    if place_id not in locations:
-        return False
-    if P.building(world, place_id):
-        return True
-    settlement = settlement_of(simulation, place_id)
-    return (bool(settlement) and settlement not in locations and not building_of(simulation, place_id)
-            and _in_use(world, place_id))
-
-
 def buildings_of(simulation: Mapping[str, Any], settlement: str) -> list[str]:
     """A settlement's buildings, by id."""
     from app.apps.rpg.rules.word.travel import places_of
 
     return [place for place in places_of(world_of(simulation), settlement)
             if place != settlement and is_building(simulation, place)]
-
-
-def place_name(simulation: Mapping[str, Any], place_id: str) -> str:
-    """A place's name, a cleared one's too: what an old journal line or a memory still calls it."""
-    name = _s(_d(_locations(simulation).get(place_id)).get("name"))
-    return name or _s(_d(B.rows(_part(simulation), B.CLEARED).get(place_id)).get("name"))
 
 
 def open_ground(simulation: Mapping[str, Any], settlement: str) -> str:
@@ -195,12 +88,12 @@ def open_ground(simulation: Mapping[str, Any], settlement: str) -> str:
 
 def _market(simulation: Mapping[str, Any], settlement: str) -> str:
     """Where a settlement's market stands, if anyone may be there and it can be used."""
-    from app.apps.rpg.rules.crime import places as P
+    from app.apps.rpg.rules import whose_place
     from app.apps.rpg.rules.meeting_places import anchor_of
 
     anchor = anchor_of(simulation, settlement)
     if (anchor not in _locations(simulation) or out_of_use(simulation, anchor)
-            or P.access(world_of(simulation), anchor) != "public"):
+            or whose_place.access(world_of(simulation), anchor) != "public"):
         return ""
     return anchor
 
@@ -215,7 +108,7 @@ def stand_in(simulation: Mapping[str, Any], place_id: str, *, asleep: bool = Fal
         return place_id
     if asleep:
         return HOME if HOME in _locations(simulation) else ""
-    settlement = settlement_of(simulation, place_id)
+    settlement = settlement_at(simulation, place_id)
     if not settlement:
         return place_id
     return _market(simulation, settlement) or open_ground(simulation, settlement) or place_id
@@ -223,7 +116,7 @@ def stand_in(simulation: Mapping[str, Any], place_id: str, *, asleep: bool = Fal
 
 def line_of(simulation: Mapping[str, Any], place_id: str, row: Mapping[str, Any] | None = None) -> str:
     """One line for how a place is, "" for a sound one: its author's, else the table's."""
-    from app.apps.rpg.rules.crime import places as P
+    from app.apps.rpg.rules import whose_place
 
     row = row_of(simulation, place_id) if row is None else _d(row)
     condition = _s(row.get("condition"))
@@ -232,7 +125,7 @@ def line_of(simulation: Mapping[str, Any], place_id: str, row: Mapping[str, Any]
     if _s(row.get("line")):
         return _s(row.get("line"))
     world = world_of(simulation)
-    kind = "shop" if P.workers(world, place_id) else "home" if P.sleepers(world, place_id) else ""
+    kind = "shop" if whose_place.workers(world, place_id) else "home" if whose_place.sleepers(world, place_id) else ""
     cause = _AS_CAUSE.get(_s(row.get("cause")), _s(row.get("cause")))
     return next(text for key in ((condition, cause, kind), (condition, cause, ""), (condition, "", kind),
                                  (condition, "", "")) if (text := _LINES.get(key, "")))
@@ -286,7 +179,6 @@ def turned_out(simulation: Mapping[str, Any], place_ids: Iterable[str], minute: 
     return [WhereaboutsChanged(people=tuple(moved))] if moved else []
 
 
-__all__ = ["DISPLACED", "MARKS", "any_hurt", "building_of", "buildings_of", "closed_holders", "closed_providers",
-           "condition_of",
-           "conditions", "described", "is_building", "line_of", "open_ground", "out_of_use", "place_name", "row_of", "ruined",
-           "ruined_providers", "settlement_of", "stand_in", "told", "turned_out", "world_of"]
+__all__ = ["DISPLACED", "MARKS", "any_hurt", "building_of", "buildings_of", "closed_holders",
+           "closed_providers", "described", "is_building", "line_of", "open_ground", "out_of_use", "row_of",
+           "ruined", "ruined_providers", "stand_in", "told", "turned_out", "world_of"]

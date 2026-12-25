@@ -28,7 +28,8 @@ CARRIED_GOODS = "goods:"
 def probe(canon: Mapping[str, Any], sections: WorldPlaySections) -> dict[str, Any]:
     """As much of a campaign as weighing a recipe reads: the world's things, its recipes, and a market where every group
     of goods is traded at the engine's own price, since a published world brings none of its own (8.1)."""
-    from app.apps.rpg.rules.economy import figures, markets
+    from app.apps.rpg.rules.economy import markets
+    from app.apps.rpg.rules import economy_figures as figures
     from app.apps.rpg.rules.interactions.gear_items import derived
 
     words = published_words(canon)

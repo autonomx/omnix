@@ -27,6 +27,7 @@ if __name__ == "__main__":
 
 import rpg_balance_sim as sim
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state.settlements import land_of
 
 DAYS = 10
 HUNGRY = 60  # the game's own hunger warning
@@ -45,7 +46,8 @@ def prices(level: str) -> Iterator[None]:
     if level != "high":
         yield
         return
-    from app.apps.rpg.rules.economy import figures, quotes, wares
+    from app.apps.rpg.rules.economy import quotes, wares
+    from app.apps.rpg.rules import economy_figures as figures
 
     with patch.object(quotes, "factor", lambda *_, **__: figures.STALL_FACTOR_CAP_K), \
             patch.object(wares, "choked", lambda *_, **__: True):
@@ -96,7 +98,6 @@ def _offers(document: Mapping[str, Any], kinds: set[str]) -> list[tuple[int, dic
     """What is let or sold of these kinds in the hero's settlement: (its price today, the offer, its seller)."""
     from app.apps.rpg.rules.economy.market_trade import market_here
     from app.apps.rpg.rules.economy.trade import offers_of, price_of
-    from app.apps.rpg.rules.survival import land_of
 
     simulation, world = _simulation(document), sim._world(document)
     market, places = market_here(simulation), _d(world.get("locations"))
@@ -127,7 +128,6 @@ def _food(document: Mapping[str, Any]) -> tuple[int, dict[str, Any], dict[str, A
 def _towns(document: Mapping[str, Any]) -> set[str]:
     """Where there is work and a bed is let: the places a hero without either makes for."""
     from app.apps.rpg.rules.economy.trade import offers_of
-    from app.apps.rpg.rules.survival import land_of
 
     simulation, world = _simulation(document), sim._world(document)
     let = {_s(provider.get("location_id")) for provider in map(_d, _d(world.get("providers")).values())

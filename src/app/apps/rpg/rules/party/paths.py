@@ -12,8 +12,8 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state.changes import CompanionPicked, StateChange
 from app.apps.rpg.foundation.state.member_path import PICKS, POWER_PICK, pick_count, picks_waiting
-from app.apps.rpg.rules.party.callings import HELPS, calling
-from app.apps.rpg.rules.party.members import active_members, member
+from app.apps.rpg.rules.callings import HELPS, calling
+from app.apps.rpg.foundation.state.party_book import active_members, member
 from app.apps.rpg.rules.party.member_powers import open_to
 from app.apps.rpg.rules.powers.contract import told
 

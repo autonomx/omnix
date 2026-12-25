@@ -25,10 +25,11 @@ from app.apps.rpg.foundation.state.changes import (
     WordTransmitted,
 )
 from app.apps.rpg.rules.intrigue import fame as F
-from app.apps.rpg.rules.word import state as S
+from app.apps.rpg.foundation.state import word_book as S
 from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
 from app.apps.rpg.foundation.state.reads import clock as minute_of
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 # The changes that set a person dead (section 3): family reads the same set when it is built; a rule that adds a way
 # to die adds its change here.
@@ -69,7 +70,7 @@ def notable(simulation: Mapping[str, Any], subject: str) -> bool:
     if person:
         if person.get("notable") is True or _s(person.get("title")):
             return True
-        from app.apps.rpg.rules.politics import state as P
+        from app.apps.rpg.foundation.state import politics_book as P
 
         for row in P.polities(simulation).values():
             if any(_s(_d(office).get("holder")) == subject for office in _d(_d(row).get("offices")).values()):
@@ -175,7 +176,7 @@ def releases(simulation: Mapping[str, Any], row: Mapping[str, Any], origins: Ite
     later: dict[str, int] = {}
     known = set(T.settlements(world))
     for origin in dict.fromkeys(_s(place) for place in origins if _s(place)):
-        settlement = origin if origin in known else T.settlement_of(world, origin)  # a district's id is its own
+        settlement = origin if origin in known else settlement_of(world, origin)  # a district's id is its own
         if settlement:
             if settlement not in now:
                 now[settlement] = T.transmission(simulation, kind=kind, origin=settlement, day=day, weight=weight,
@@ -246,7 +247,7 @@ def told(simulation: Mapping[str, Any], word_id: str, text: str, places: Iterabl
         return [], []
     first = places[0]
     row = word_row(word_id=word_id, act=act, day=day, minute=minute, source=source, actor=actor, subjects=subjects,
-                   place=first, settlement=T.settlement_of(world, first), base_weight=BASE_WEIGHT.get(act, 1),
+                   place=first, settlement=settlement_of(world, first), base_weight=BASE_WEIGHT.get(act, 1),
                    text=text, text_id=text_id, facts=facts, told_at=places, place_told=place_told)
     sent, due = releases(simulation, row, places, day=day, weight=weight, named=named, minute=minute, always=True)
     changes: list[StateChange] = [made(row, sent, due=due)]
@@ -330,7 +331,7 @@ def expose(simulation: Mapping[str, Any], lie_id: str, settlement: str, day: int
              and change.word.get("id") == lie_id), {})
         row = word_row(word_id=lied_id, act="lied", day=day, minute=minute if minute is not None else day * 1440,
                        source="hero", actor=S.HERO, subjects=_l(lie.get("subjects")), place=settlement,
-                       settlement=T.settlement_of(world, settlement) or settlement, base_weight=weight,
+                       settlement=settlement_of(world, settlement) or settlement, base_weight=weight,
                        described=_s(lie.get("described")) or "a stranger")
         if F.guise_of(lie):  # the lie of somebody the hero passed for is that somebody's
             row["guise"] = dict(F.guise_of(lie))

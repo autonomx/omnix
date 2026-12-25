@@ -31,7 +31,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.foundation.state.quest_layers import layered, layers_of, loose_state
-from app.apps.rpg.rules.arc import threads as _threads
+from app.apps.rpg.foundation.state import arc_book as _threads
 
 WEAVE_ODDS = 3  # 1 in 3 (Q-95)
 WOVEN_GROUND = -1

@@ -28,6 +28,7 @@ from .survival_body import (
     SURVIVAL_MAX as SURVIVAL_MAX, SURVIVAL_STATE_KEY as SURVIVAL_STATE_KEY, WARMED_BACK as WARMED_BACK, WITHOUT,
     worn_points as worn_points,
 )
+from app.apps.rpg.foundation.state.settlements import land_of
 
 
 # -- food and drink (needs.md, Q-78, Q-79): sizes in kcal and ml, quality, and the waterskin -----------------------------
@@ -93,7 +94,7 @@ def eaten(simulation: Mapping[str, Any], fed: Mapping[str, Any], *, now: int, ro
     ``counter``, ``pack``), marked on a hunger-easing change only, a drink carrying none (belief-and-culture.md, 6), as
     is ``what`` was eaten, its id and its name."""
     from app.apps.rpg.foundation.state.changes import NeedsChanged
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
 
     marks = {"by": by, "food_id": what[0], "food": what[1]} if fed["need"] == "hunger" else {}
     marks["goods"] = str(fed.get("goods") or "")
@@ -297,14 +298,6 @@ def _place(simulation: Mapping[str, Any], location_id: str) -> dict[str, Any]:
     from app.apps.rpg.foundation.state import access as _sections
 
     return _safe_dict(_safe_dict(_safe_dict(_sections.world_model_of(simulation)).get("locations")).get(location_id))
-
-
-LAND = "land"  # a world model place's ground (``world/map_atlas.place_fields``): kind, site, size, setting, ...
-
-
-def land_of(place: Mapping[str, Any]) -> dict[str, Any]:
-    """A world model place's ground: kind, site, size, setting, terrain, settlement (absent ones "")."""
-    return _safe_dict(place.get(LAND))
 
 
 def ground_word(land: Mapping[str, Any]) -> str:

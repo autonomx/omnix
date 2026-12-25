@@ -13,7 +13,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import coin_book as _book, places_book as B
 from app.apps.rpg.foundation.state.changes import BuildingOpened, HoldingChanged, StateChange
 from app.apps.rpg.rules.economy import market_trade, works as W
-from app.apps.rpg.rules.places import clearing, condition as C, raising
+from app.apps.rpg.rules.places import clearing, raising
 from app.apps.rpg.rules.places.dealings import (
     FIRST_SHARE,
     MINUTES,
@@ -28,6 +28,8 @@ from app.apps.rpg.rules.places.dealings import (
     refused_with,
     said,
 )
+from app.apps.rpg.foundation.state.party_book import waiting_members
+from app.apps.rpg.foundation.state.place_condition import building_of, condition_of, place_name
 
 ROOM = f"{PREFIX}room:"
 MOST = 3  # on one building
@@ -110,12 +112,10 @@ def guest_rooms(simulation: Mapping[str, Any]) -> set[str]:
 
 def guests(simulation: Mapping[str, Any]) -> set[str]:
     """The members of the party who wait in a guest room of the hero's: one to each building that has one."""
-    from app.apps.rpg.rules.party.members import waiting_members
-
     waiting: dict[str, str] = {}
     for row in sorted(waiting_members(simulation), key=lambda row: _s(row.get("npc_id"))):
         where = _s(row.get("waiting_at"))
-        waiting.setdefault(C.building_of(simulation, where) or where, _s(row.get("npc_id")))
+        waiting.setdefault(building_of(simulation, where) or where, _s(row.get("npc_id")))
     return {waiting[place] for place in guest_rooms(simulation) & set(waiting)}
 
 
@@ -148,14 +148,14 @@ def _refusal(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     place = _s(row.get("place_id"))
     if row.get("state") != HELD or row.get("tenure") != OWN or not raising.is_heros(simulation, place):
         return "That is no building of yours."
-    name = C.place_name(simulation, place)
+    name = place_name(simulation, place)
     if not place_at_hand(simulation, place):
         return f"You are too far from {name} for that."
     if len(rooms_of(row)) >= MOST:
         return f"There is no space for another room at {name}."
     if clearing.ordered(simulation, place, since=row.get("since")):
         return f"{name} is being taken down."
-    if C.condition_of(simulation, place) != B.SOUND:
+    if condition_of(simulation, place) != B.SOUND:
         return f"{name} has to be mended first."
     if W.open_on(market_trade.book_of(simulation), place):
         return f"The work on {name} has to be finished first."
@@ -171,13 +171,13 @@ def can_have(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> list[str]
 
 
 def choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
-    return [(f"{ROOM}{key}:{name}", f"have {ROOMS[name].called} added to {C.place_name(simulation, _s(row['place_id']))}")
+    return [(f"{ROOM}{key}:{name}", f"have {ROOMS[name].called} added to {place_name(simulation, _s(row['place_id']))}")
             for key, row in _holdings(simulation).items() if row.get("place_id") for name in can_have(simulation, row)]
 
 
 def offers(simulation: Mapping[str, Any], key: str, row: Mapping[str, Any]) -> list[Card]:
     """What the player's screen has to press beside a building: what each room it can have would cost."""
-    name = C.place_name(simulation, _s(row.get("place_id")))
+    name = place_name(simulation, _s(row.get("place_id")))
     return [Card(f"Add {ROOMS[room].called}", f"I ask what it would cost to add {ROOMS[room].called} to {name}.",
                  f"{ROOM}{key}:{room}") for room in can_have(simulation, row)]
 
@@ -192,7 +192,7 @@ def act(simulation: Mapping[str, Any], target_id: str, *, money: str = "") -> Ou
     if no:
         return refused_with(no)
     place, what = _s(row.get("place_id")), ROOMS[room].called
-    name = C.place_name(simulation, place)
+    name = place_name(simulation, place)
     if room not in can_have(simulation, row):
         return refused_with(f"There is no place for {what} in a stall." if room not in rooms_of(row) and row.get("kind") == "stall"
                             else f"{name} has {what} already.")
@@ -238,7 +238,7 @@ def added(simulation: Mapping[str, Any], ended: Mapping[str, Mapping[str, Any]]
         if not key or room in rooms_of(row):
             continue
         changes.append(HoldingChanged(holding_id=key, record={**row, "rooms": [*rooms_of(row), room]}))
-        name = C.place_name(simulation, place)
+        name = place_name(simulation, place)
         lines.append(f"{name[:1].upper()}{name[1:]} has {ROOMS[room].called} now.")
     return changes, lines
 

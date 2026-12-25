@@ -20,7 +20,7 @@ ARCS = {
 
 @pytest.mark.parametrize("world", sorted(ARCS))
 def test_a_bundled_world_begins_its_author_s_main_story(launch, world: str) -> None:
-    from app.apps.rpg.rules.arc.threads import main_thread
+    from app.apps.rpg.foundation.state.arc_book import main_thread
 
     title, force, kind, opening, epic = ARCS[world]
     play = launch(world, opening="last-call" if world == "vesper" else "")
@@ -51,7 +51,7 @@ OWN_WAYS_IN = [
 def test_each_opening_begins_the_main_story_on_its_own_first_quest(model, tmp_path, monkeypatch, world: str,
                                                                     opening: str, quest_id: str) -> None:
     from app.apps.rpg.foundation.state import access
-    from app.apps.rpg.rules.arc.threads import main_thread
+    from app.apps.rpg.foundation.state.arc_book import main_thread
     from tests.rpg.playthrough.campaigns import Playthrough, launch_aurelia, launch_vesper, new_starter_game
 
     if world == "starter":
@@ -75,7 +75,7 @@ def test_the_starter_town_holds_back_its_giverless_seeds_while_act_1_runs(launch
     """Q-118: At the Rusty Flagon seeds four quests. Rats in the Cellar is the arc's opening, Bran offers the rumour
     in play, and the two with no giver wait on the main thread until its act 1 ends."""
     from app.apps.rpg.foundation.state import access
-    from app.apps.rpg.rules.arc.threads import main_thread
+    from app.apps.rpg.foundation.state.arc_book import main_thread
 
     play = launch("starter")
     row = main_thread(play.simulation())

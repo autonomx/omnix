@@ -15,6 +15,7 @@ from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.acts.powers import let_go as _let_go, spent_in_a_fight, thrown_at
 from app.apps.rpg.session.turn.resolution import resolve_turn
 from app.apps.rpg.session.turn.resolved import done_in, next_turn, Resolution
+from app.apps.rpg.foundation.state.reads import is_hardcore
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +67,6 @@ def loadout(asked: Asked) -> Answer:
 def rewind(asked: Asked) -> Answer:
     """An undo, or a return to a save point (rewind.md): the earlier revision's game, put back as a new revision."""
     from app.apps.rpg.foundation.state.changes import RevisionRestored
-    from app.apps.rpg.rules.combat.stakes import is_hardcore
     from app.apps.rpg.session.turn.fighting import way_back
     from app.apps.rpg.session.turn.rewind import undo_target
     from app.persistence.unit_of_work import unit_of_work
@@ -209,7 +209,8 @@ def story_arc(asked: Asked) -> Answer:
 def undertaking(asked: Asked) -> Answer:
     """The hero's move in what someone is up to (undertakings.md, sections 8 and 9): listening closer to two people's
     talk, or one of the moves of section 9 on an undertaking the hero knows of."""
-    from app.apps.rpg.rules.undertakings import beside, figures as F
+    from app.apps.rpg.rules.undertakings import beside
+    from app.apps.rpg.rules import undertaking_figures as F
     from app.apps.rpg.rules.undertakings.finding import listen
     from app.apps.rpg.rules.undertakings.moves import MOVES, move
     from app.apps.rpg.rules.undertakings.played import MOVES as DAY_MOVES

@@ -16,7 +16,7 @@ from app.apps.rpg.foundation.state import coin_book as B
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.sections import copper_in
 from app.apps.rpg.rules.economy import events, markets, market_trade, quotes, story, trade
-from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy import world as economy_world
 from app.apps.rpg.rules.interactions.gear_items import make
 from app.apps.rpg.rules.quest.progress import _holds

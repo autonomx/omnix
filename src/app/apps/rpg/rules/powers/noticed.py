@@ -8,10 +8,10 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.combat.runtime_core import participant
-from app.apps.rpg.rules.party import member_powers
+from app.apps.rpg.rules.fight_core import participant
 from app.apps.rpg.rules.powers import contract, trail, wards
 from app.apps.rpg.rules.powers.trail import Use
+from app.apps.rpg.foundation.state.party_book import powers_of
 
 
 def after(simulation: Mapping[str, Any], uses: Sequence[Use], *, fighting: bool = False, who: Any = None) -> Any:
@@ -37,7 +37,7 @@ def in_fight(simulation: Mapping[str, Any], combat: Mapping[str, Any], hero: con
     place = hero_location(simulation)
     used = [(npc, power) for row in rows if row.get("kind") == "ability" and row.get("ability_id")
             and (npc := _s(row.get("actor_id")))
-            for held in member_powers.held(simulation, npc) if _s(held.get("ability_id")) == row["ability_id"]
+            for held in powers_of(simulation, npc) if _s(held.get("ability_id")) == row["ability_id"]
             and (power := contract.power_of(held))]
 
     def at_theirs(user_id: str, power: contract.Power) -> bool:

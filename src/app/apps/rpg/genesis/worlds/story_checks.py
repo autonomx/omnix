@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.family import claims
+from app.apps.rpg.rules import life_claims as claims
 from app.apps.rpg.rules.quest.layer_checks import _ID
 from app.apps.rpg.rules.secrets import meaning_overlap, without_secrets
 

@@ -28,8 +28,8 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.politics import kits as K
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.rules import political_kits as K
+from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.rules.politics import works_matter
 from app.apps.rpg.rules.politics.issues import PROPOSALS
 from app.apps.rpg.foundation.safe_values import whole as _int

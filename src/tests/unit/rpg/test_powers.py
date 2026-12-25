@@ -107,7 +107,7 @@ def test_armour_left_over_from_the_weapons_blow_counts_as_its_kind_lets_it() -> 
     three = [{"op": "resource_delta", "resource": "hp", "target": "enemy", "amount": -12}]
     left = {kind: _done(_power(carried_by="weapon", harm=kind, effect_ops=three), foe, rolled=4, price=3)
             for kind in ("heat", "shock", "mind")}
-    from app.apps.rpg.rules.combat import points
+    from app.apps.rpg.rules import action_points as points
 
     over = 5 - points.share(4, 3)
     assert left == {"heat": 6 - over, "shock": 6 - over // 2, "mind": 6}

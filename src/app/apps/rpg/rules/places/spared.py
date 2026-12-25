@@ -9,6 +9,8 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.places import condition as C
+from app.apps.rpg.foundation.state.settlements import settlement_at
+from app.apps.rpg.foundation.state.place_condition import building_of, out_of_use
 
 QUEST, LAST, HERO, KEPT = "story", "last", "hero", "kept"
 WARNED_DAYS = 10  # how long the hero has known of a siege before their own things there are as open to it as any
@@ -28,13 +30,13 @@ def strings(value: Any) -> Iterable[str]:
 
 
 def _building(simulation: Mapping[str, Any], place_id: str) -> str:
-    return C.building_of(simulation, place_id) or place_id
+    return building_of(simulation, place_id) or place_id
 
 
 def needed(simulation: Mapping[str, Any]) -> set[str]:
     """The buildings a quest taken up or offered, a story's open act or a fact that waits names, those where somebody
     it names works, and those where somebody is held: in the cells, or by people who are no law."""
-    from app.apps.rpg.rules.arc import threads
+    from app.apps.rpg.foundation.state import arc_book as threads
     from app.apps.rpg.rules.crime import cells
     from app.apps.rpg.rules.crime.wanted import delivered
     from app.apps.rpg.rules.intrigue import captives
@@ -66,8 +68,9 @@ def heros(simulation: Mapping[str, Any]) -> set[str]:
 
 def warned(simulation: Mapping[str, Any], settlement: str, day: int) -> bool:
     """Whether the hero has known for ten days of the siege the town is under, or fell to yesterday (section 9.4)."""
-    from app.apps.rpg.rules.politics import state as S
-    from app.apps.rpg.rules.word import state as word, travel as T
+    from app.apps.rpg.foundation.state import politics_book as S
+    from app.apps.rpg.rules.word import travel as T
+    from app.apps.rpg.foundation.state import word_book as word
 
     world = C.world_of(simulation)
     under = {(_s(_d(row).get("place")), int(_d(row).get("since") or 0)) for row in S.part(simulation, S.SIEGES).values()}
@@ -88,7 +91,7 @@ def last_of_kind(simulation: Mapping[str, Any], place_id: str, settlement: str) 
     from app.apps.rpg.rules.places.serving import kinds_in
 
     for places in kinds_in(simulation, settlement).values():
-        still = [place for place in places if not C.out_of_use(simulation, place)]
+        still = [place for place in places if not out_of_use(simulation, place)]
         if place_id in still and len(still) == 1:
             return True
     return False
@@ -100,7 +103,7 @@ def spared(simulation: Mapping[str, Any], place_id: str, day: int) -> str:
 
     if place_row(simulation, place_id).get("keeps"):
         return KEPT
-    settlement = C.settlement_of(simulation, place_id)
+    settlement = settlement_at(simulation, place_id)
     if settlement and last_of_kind(simulation, place_id, settlement):
         return LAST
     if place_id in heros(simulation) and not warned(simulation, settlement, day):

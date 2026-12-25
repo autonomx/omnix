@@ -11,7 +11,7 @@ from app.apps.rpg.rules import deeds
 from app.apps.rpg.rules.economy import credit
 from app.apps.rpg.rules.economy.trade import purse
 from app.apps.rpg.rules.undertakings import day, giving, moves, need
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.rules import undertaking_figures as F
 from app.apps.rpg.rules.undertakings.kinds import raise_coin, venture
 from app.apps.rpg.rules.undertakings.troubles import tried, troubles
 from tests.unit.rpg.test_intrigue_law import _hooded

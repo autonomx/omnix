@@ -446,10 +446,10 @@ def test_a_death_of_age_is_word_where_they_died_and_no_child_dies_of_it() -> Non
 
 def test_the_protected_the_cast_keepers_officeholders_and_the_courted_are_never_paired(monkeypatch) -> None:
     from app.apps.rpg.rules import direction
-    from app.apps.rpg.rules.arc import threads
-    from app.apps.rpg.rules.brokers import world as brokers
+    from app.apps.rpg.foundation.state import arc_book as threads
+    from app.apps.rpg.rules import broker_world as brokers
     from app.apps.rpg.rules.party import romance
-    from app.apps.rpg.rules.politics import state as politics
+    from app.apps.rpg.foundation.state import politics_book as politics
 
     _always(monkeypatch)
     monkeypatch.setattr(direction, "protected", lambda _sim, **_kw: {"npc:ada"})
@@ -541,7 +541,7 @@ def test_after_a_rewind_a_newborn_whose_name_was_undone_is_queued_again_at_its_r
 
 
 def test_the_claim_check_refuses_a_wedding_birth_or_death_not_committed_by_subject() -> None:
-    from app.apps.rpg.rules.family import claims
+    from app.apps.rpg.rules import life_claims as claims
 
     sim = _elders()
     sim["world_model"]["npcs"]["npc:old"]["dead"] = True
@@ -560,7 +560,7 @@ def test_the_claim_check_refuses_a_wedding_birth_or_death_not_committed_by_subje
 
 
 def test_the_claim_check_leaves_figures_of_speech_and_ordinary_words_alone() -> None:
-    from app.apps.rpg.rules.family import claims
+    from app.apps.rpg.rules import life_claims as claims
 
     alive = {"dead": False, "wed": False, "parent": False}
     known = {name: dict(alive) for name in ("Hope", "Ash", "Grace", "Will", "Mara")}
@@ -574,7 +574,7 @@ def test_the_claim_check_leaves_figures_of_speech_and_ordinary_words_alone() -> 
 
 
 def test_a_longer_name_is_checked_by_its_words_too() -> None:
-    from app.apps.rpg.rules.family import claims
+    from app.apps.rpg.rules import life_claims as claims
 
     sim = _simulation({"npc:t": _person("npc:t", "Captain Thorin Ironfist")})
     known = claims.facts(sim)
@@ -605,7 +605,7 @@ CLAIMS_LEFT = ["All hope died.", "Summer died into autumn.", "Harrowgate died wi
 
 
 def test_the_claim_check_is_precise_on_the_reviews_sentences() -> None:
-    from app.apps.rpg.rules.family import claims
+    from app.apps.rpg.rules import life_claims as claims
 
     sim = _simulation({f"npc:{index}": _person(f"npc:{index}", name) for index, name in enumerate(
         ("Mara Ironfist", "Tom", "Hope", "Wil", "Summer Vale", "Ada of Harrowgate", "Hal the Cooper", "Mara"))})

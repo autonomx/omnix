@@ -16,7 +16,8 @@ HEALTH = "health"
 
 
 def _supplied(world: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.economy.markets import ECONOMY, HOLDER_PREFIX
+    from app.apps.rpg.rules.economy.markets import ECONOMY
+    from app.apps.rpg.rules.economy_figures import HOLDER_PREFIX
     from app.apps.rpg.rules.health.supplies import supply_definitions, supply_offers
     from app.apps.rpg.rules.interactions.gear_items import derived
 

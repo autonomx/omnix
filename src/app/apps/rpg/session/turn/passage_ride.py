@@ -49,6 +49,7 @@ from app.apps.rpg.session.turn.world_tick import clock_minute
 from app.apps.rpg.foundation.state.reads import hero_place_kept as _here
 from app.apps.rpg.foundation.state.reads import place_name as _place
 from app.apps.rpg.foundation.state.reads import simulation_of as _sim
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 ASK_WAIT_OVER = 60  # a wait for the departure longer than this is asked first
 
@@ -89,7 +90,6 @@ def _gates(simulation: Mapping[str, Any], here: str, to: str, *, line: Mapping[s
     to, or a night stop between; "" when none, or when the ride never leaves its own settlement. A line goes by a
     quarantined stop on its way without a night there."""
     from app.apps.rpg.rules.politics.effective import quarantined
-    from app.apps.rpg.rules.word.travel import settlement_of
 
     shut = quarantined(simulation)
     world = _d(_sections.world_model_of(simulation))
@@ -290,7 +290,7 @@ def _board(planned: PlannedAction, document: Mapping[str, Any], counted: TurnCou
                                               counterparty=_lines.holder_of(line))]
     if line.get("meals") is True:  # the line feeds its passengers: its holder pays its home's food holder
         from app.apps.rpg.rules.economy.carrying import food_holder
-        from app.apps.rpg.rules.economy.pricing import staple_price
+        from app.apps.rpg.rules.pricing import staple_price
 
         meal_cost = min(price, _lines.meals_on(moving) * len(heads)
                         * staple_price(_d(_sections.world_model_of(simulation)), "meal"))

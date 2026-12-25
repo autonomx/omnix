@@ -28,7 +28,7 @@ from app.apps.rpg.foundation.state.changes import (
     ArcStarted,
     StateChange,
 )
-from app.apps.rpg.rules.arc import threads as _threads
+from app.apps.rpg.foundation.state import arc_book as _threads
 
 _SHOWN_PARTS = ("premise", "question")
 

@@ -27,7 +27,8 @@ from app.apps.rpg.foundation.state.changes import (
     QuestStatusChanged,
     StateChange,
 )
-from app.apps.rpg.rules.quest import layers as L, spots
+from app.apps.rpg.rules.quest import layers as L
+from app.apps.rpg.rules import spots
 from app.apps.rpg.rules.quest.deeper import exhausted, grows_by_writing, kept_short, may_write, written_here
 from app.apps.rpg.rules.quest.progress import QuestNotice, giver_failed
 from app.apps.rpg.foundation.state.reads import hero_location as _here

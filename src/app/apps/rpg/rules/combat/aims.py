@@ -13,7 +13,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import ability_use
 from app.apps.rpg.rules.ability_use import FightEffect
 from app.apps.rpg.rules.combat import areas, distance, hero_acts, hero_leaves, hero_turn, laying, offers
-from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids, participant
+from app.apps.rpg.rules.fight_core import living_enemy_ids, participant
 from app.apps.rpg.rules.powers import harm
 from app.apps.rpg.rules.powers.contract import Power
 from app.apps.rpg.rules.powers.leavings import ACROSS, DOWN

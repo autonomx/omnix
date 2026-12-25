@@ -14,10 +14,11 @@ from app.apps.rpg.rules.politics import allegiance as L
 from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules.politics import challenges as C
 from app.apps.rpg.rules.politics import issues as I
-from app.apps.rpg.rules.politics import kits as K
+from app.apps.rpg.rules import political_kits as K
 from app.apps.rpg.rules.politics import sitting as V
 from app.apps.rpg.rules.politics import succession as U
 from tests.unit.rpg.test_politics_day import COUNCIL, _governed, _polity, _short, _town
+from app.apps.rpg.foundation.state.authorities import law_authority_of, sovereign_of
 
 WEEK = 7
 
@@ -163,8 +164,8 @@ def test_a_settlement_long_below_minus_fifty_with_a_local_leader_may_secede() ->
     assert founded.polity["offices"]["office:ruler"]["holder"] == "npc:mira"
     assert isinstance(treasury, c.TreasuryRequested) and treasury.polity_id == founded.polity_id
     after = reduce(document, [founded, treasury, authority, *watch, reset])[0]
-    assert A.sovereign_of(_sim(after), town) == founded.polity_id
-    assert A.law_authority_of(_sim(after), town) == founded.polity_id  # the frontier's kit takes the law
+    assert sovereign_of(_sim(after), town) == founded.polity_id
+    assert law_authority_of(_sim(after), town) == founded.polity_id  # the frontier's kit takes the law
     assert A.treasury_of_polity(founded.polity_id) in _sim(after)["world_economy"]["treasuries"]
     assert L.of(_sim(after), town) == {"value": L.START, "low_since": None}
     calm = copy.deepcopy(document)

@@ -14,7 +14,8 @@ from app.apps.rpg.foundation.state import access as _sections, crafts_book as C
 from app.apps.rpg.rules import rolls
 from app.apps.rpg.rules.crafts import knowing, making, materials as M, patterns as P, recipes as R, trades as T
 from app.apps.rpg.rules.crafts.asking import Questions
-from app.apps.rpg.rules.economy import figures as F, market_trade
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy.livelihood import Outcome
 
 BACK_K = 300  # of the piece's value, what comes back as goods

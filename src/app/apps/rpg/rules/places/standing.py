@@ -19,12 +19,14 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, coin_book as _book, places_book as B
-from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy import routes as _routes
 from app.apps.rpg.rules.economy import works as W
 from app.apps.rpg.rules.economy.markets import economy_of
 from app.apps.rpg.rules.places import condition as C
 from app.apps.rpg.rules.places.authored import BRIDGE, PUBLIC_WORKS, section_of
+from app.apps.rpg.foundation.state.settlements import settlement_at
+from app.apps.rpg.foundation.state.place_condition import condition_of
 
 GRANARY, WALL, WATCH_HOUSE, MARKET_HALL, SCHOOL, INFIRMARY = (
     "granary", "wall", "watch_house", "market_hall", "school", "infirmary")
@@ -83,7 +85,7 @@ def _today(simulation: Mapping[str, Any], day: int | None) -> int:
 
 
 def _usable(simulation: Mapping[str, Any], place_id: str) -> bool:
-    return not place_id or C.condition_of(simulation, place_id) not in (*B.OUT_OF_USE, B.GONE)
+    return not place_id or condition_of(simulation, place_id) not in (*B.OUT_OF_USE, B.GONE)
 
 
 def all_here(simulation: Mapping[str, Any], settlement: str, day: int | None = None) -> tuple[Standing, ...]:
@@ -122,7 +124,7 @@ def stands_at(simulation: Mapping[str, Any], place: str, kind: str, day: int | N
     """Whether the settlement a place is in has a public work of this kind."""
     if not (_built(simulation) or _authored(simulation)):
         return False
-    return stands(simulation, C.settlement_of(simulation, place) or place, kind, day)
+    return stands(simulation, settlement_at(simulation, place) or place, kind, day)
 
 
 def eased_roads(simulation: Mapping[str, Any], day: int | None = None) -> frozenset[str]:

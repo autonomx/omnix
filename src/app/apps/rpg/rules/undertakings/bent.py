@@ -16,7 +16,8 @@ from typing import Any
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.rules import undertaking_figures as F
+from app.apps.rpg.foundation.state.character_book import on_a_bent
 
 TRAITS = ("warmth", "caution", "greed", "candour", "temper")
 
@@ -53,8 +54,6 @@ def kept(simulation: Mapping[str, Any]) -> set[str]:
 def on_bent(simulation: Mapping[str, Any]) -> set[str]:
     """Everyone read through their bent: those it is kept for, and those a change of character was laid over theirs
     (conduct-and-character.md, section 6; Q-850), however many are kept."""
-    from app.apps.rpg.rules.character.now import on_a_bent
-
     return kept(simulation) | on_a_bent(simulation)
 
 

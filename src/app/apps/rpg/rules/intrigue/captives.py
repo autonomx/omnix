@@ -18,6 +18,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import captives_book as CB
 from app.apps.rpg.foundation.state.changes import CaptiveTold, StateChange
 from app.apps.rpg.foundation.safe_values import whole_of_number as _int
+from app.apps.rpg.foundation.state.party_book import member
 
 HELD = "held"  # the activity of somebody held
 GUARD = "keeping watch"  # and of the road's captors beside them
@@ -60,8 +61,6 @@ def is_held(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 def missed(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether the hero knows that ``npc_id`` is held: one of the party, or told of (section 16)."""
-    from app.apps.rpg.rules.party.members import member
-
     row = row_of(simulation, npc_id)
     return bool(row) and bool(
         row.get("known") or row.get("told_as") or member(simulation, npc_id) is not None)

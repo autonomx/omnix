@@ -17,6 +17,8 @@ from app.apps.rpg.foundation.state import coin_book as _book, places_book as B
 from app.apps.rpg.rules.economy import market_trade, works as W
 from app.apps.rpg.rules.places import condition as C, grounds
 from app.apps.rpg.rules.places.authored import DISTRICT, PLOTS, section_of, size_of
+from app.apps.rpg.foundation.state.authorities import sovereign_of
+from app.apps.rpg.foundation.state.place_condition import building_of, out_of_use, place_name
 
 BUILDS = {"house": W.HOUSE, "workshop": W.WORKSHOP, "stall": W.STALL}  # what the hero can have built
 PLOT_SHARE = 5  # a plot costs a fifth of what that kind of building is bought for there
@@ -111,7 +113,7 @@ def _in_council_house(simulation: Mapping[str, Any], houses: list[str]) -> str:
     from app.apps.rpg.rules.routines import hero_location
 
     here = hero_location(simulation)
-    return next((house for house in houses if house in (here, C.building_of(simulation, here))), "")
+    return next((house for house in houses if house in (here, building_of(simulation, here))), "")
 
 
 def asked_of(simulation: Mapping[str, Any], market: str) -> tuple[str, str]:
@@ -121,17 +123,16 @@ def asked_of(simulation: Mapping[str, Any], market: str) -> tuple[str, str]:
     from app.apps.rpg.rules.intrigue.gate import known_first
     from app.apps.rpg.rules.places import serving
     from app.apps.rpg.rules.politics.acts import holders_here
-    from app.apps.rpg.rules.politics.authority import sovereign_of
     from app.apps.rpg.rules.routines import present_now
     from app.apps.rpg.rules.word.reputation import person_settlement
 
     if not market:
         return "", ""
     houses = [house for house in serving.kinds_in(simulation, market)[serving.COUNCIL]
-              if not C.out_of_use(simulation, house)]
+              if not out_of_use(simulation, house)]
     house = _in_council_house(simulation, houses)
     if house:
-        return C.place_name(simulation, house), ""
+        return place_name(simulation, house), ""
     ruler = sovereign_of(simulation, market)
     people = _d(C.world_of(simulation).get("npcs"))
     held = [person for polity, _, person in holders_here(simulation) if ruler and polity == ruler]
@@ -167,8 +168,7 @@ def barred(simulation: Mapping[str, Any], market: str, *, gift: bool = False) ->
 def _why_barred(simulation: Mapping[str, Any], market: str) -> str:
     from app.apps.rpg.foundation.state.changes import standing_band
     from app.apps.rpg.rules.crime import law
-    from app.apps.rpg.rules.politics import state as S
-    from app.apps.rpg.rules.politics.authority import sovereign_of
+    from app.apps.rpg.foundation.state import politics_book as S
 
     law_id = law.law_at(simulation, market)
     if law.legal_status(simulation, law_id).warrant == "wanted":

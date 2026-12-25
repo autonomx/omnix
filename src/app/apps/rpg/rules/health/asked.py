@@ -12,9 +12,10 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.health import kits
-from app.apps.rpg.rules.health.kits import DAY
+from app.apps.rpg.rules import illness_kits as kits
+from app.apps.rpg.rules.illness_kits import DAY
 from app.apps.rpg.rules.wording import in_sentence, sentence
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 _SICKNESS = r"(?:sick(?:ness(?:es)?)?|ill(?:ness(?:es)?)?|unwell|diseases?|plagues?|epidemics?|contagions?|outbreaks?|fevers?|infections?)"
 _HEALER = r"(?:healers?|doctors?|physicians?|surgeons?|medics?|nurses?|midwi(?:fe|ves)|ripperdocs?|clinics?|hospitals?|infirmary|apothecar(?:y|ies))"
@@ -65,8 +66,6 @@ def _troubles(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def _here(simulation: Mapping[str, Any], place: str) -> str:
-    from app.apps.rpg.rules.word.travel import settlement_of
-
     return settlement_of(_d(_sections.world_model_of(simulation)), place)
 
 

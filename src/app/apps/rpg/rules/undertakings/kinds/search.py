@@ -15,6 +15,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleBegan, TroubleSettled
 from app.apps.rpg.rules.undertakings.kinds import talk as T
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 KIND = "search"
 ANSWERS = ("missing",)
@@ -101,7 +102,6 @@ def lost(simulation: Mapping[str, Any], day: int, pending: int = 0) -> list[Stat
     from app.apps.rpg.rules.crime.others import acts, held_now
     from app.apps.rpg.rules.undertakings.troubles import open_of, troubles
     from app.apps.rpg.rules.word.reputation import person_settlement
-    from app.apps.rpg.rules.word.travel import settlement_of
 
     held = held_now(simulation, day)
     opened = open_of(simulation)

@@ -65,7 +65,7 @@ def cut_change(simulation: Mapping[str, Any], row: Mapping[str, Any], job: Mappi
                ) -> list[StateChange]:
     """The hero paying the broker's reserve its cut, naming the job's quest."""
     from app.apps.rpg.rules.brokers.members import reserve_account
-    from app.apps.rpg.rules.brokers.world import name
+    from app.apps.rpg.rules.broker_world import name
 
     if cut <= 0:
         return []

@@ -25,10 +25,10 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import FactEffectsAdded, InventionAdded, LayerAdded, SpotAdded, StateChange
 from app.apps.rpg.foundation.state.quest_layers import MOST_LAYERS
 
-from app.apps.rpg.rules.life_stories import moves
+from app.apps.rpg.rules import story_moves as moves
 from app.apps.rpg.rules.quest import layers as L
 from app.apps.rpg.rules.quest import record as _record
-from app.apps.rpg.rules.quest import spots as _spots
+from app.apps.rpg.rules import spots as _spots
 from app.apps.rpg.rules.quest.layer_checks import Known, layer_problems
 from app.apps.rpg.rules.quest.story_package import (
     _CHECK_NAMED,
@@ -172,7 +172,7 @@ def _kept(work: _Work, texts: Sequence[str], keeper: str) -> None:
 
 def _untold(work: _Work, texts: Sequence[str]) -> None:
     """Refuse a text that tells what nobody may be told: a secret, a thread's hidden force, its hidden aims."""
-    from app.apps.rpg.rules.arc import threads
+    from app.apps.rpg.foundation.state import arc_book as threads
     from app.apps.rpg.rules.secrets import names_a_secret
 
     others = {**_d(_sections.quest_state_of(work.simulation)),

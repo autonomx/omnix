@@ -8,7 +8,7 @@ import re
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids, living_party_ids, participant
+from app.apps.rpg.rules.fight_core import living_enemy_ids, living_party_ids, participant
 
 TACTICS = ("nearest", "weakest", "caster", "protect", "pack", "avenge")
 # what a creature's name and traits say of how it picks its prey, when its author named no tactics (first fit wins)

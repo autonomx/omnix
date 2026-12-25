@@ -13,7 +13,8 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.sections import copper_in
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.aspirations import lessons as L
-from app.apps.rpg.rules.economy import figures as F, livelihood, property as own, works as W, world as economy_world
+from app.apps.rpg.rules.economy import livelihood, property as own, works as W, world as economy_world
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy.works_day import Works
 from app.apps.rpg.rules.places import (
     authored, condition as C, dealings as D, grounds, known as K, lying, midnight, raising, works as P,
@@ -32,6 +33,8 @@ from tests.unit.rpg.test_building_told import _begun, _there
 from tests.unit.rpg.test_building_works import COUNCIL, FIRST, _opened, _with_work
 from tests.unit.rpg.test_drawn_maps import CITY_LORE, _city
 from tests.unit.rpg.test_world_economy import _founded
+from app.apps.rpg.foundation.state.settlements import settlement_at
+from app.apps.rpg.foundation.state.place_condition import any_hurt, condition_of
 
 TREASURY = f"treasury:{w.TOWN}"
 MILL = "loc:t:mill"
@@ -166,7 +169,7 @@ def test_a_mill_no_road_leads_to_is_refused_and_one_whose_road_closes_later_is_f
         assert w.balanced(doc)
         if w.works(doc)[key]["state"] != W.OPEN:
             break
-    assert w.works(doc)[key]["state"] == W.DONE and C.condition_of(w.sim(doc), MILL) == "sound"
+    assert w.works(doc)[key]["state"] == W.DONE and condition_of(w.sim(doc), MILL) == "sound"
 
 
 # -- thin markets and thin treasuries (scenarios 27, 35 and 37) ---------------------------------------------------------
@@ -453,7 +456,7 @@ def test_a_workshop_in_a_district_stands_on_its_map_as_a_workshop_whatever_it_is
     assert all((drawn[key].x, drawn[key].y) == at for key, at in was.items())
     assert drawn[change.place_id].child_map_id == INTERIOR_PREFIX + change.place_id
     simulation = after["simulation_state"]
-    assert C.settlement_of(simulation, change.place_id) == "reg:sumps"
+    assert settlement_at(simulation, change.place_id) == "reg:sumps"
     assert C.open_ground(simulation, "reg:sumps") in was  # never the hero's own
     hurt = reduce(after, [c.PlaceConditionChanged(place_id=change.place_id, condition="shut", cause="war", day=9)])[0]
     assert C.stand_in(hurt["simulation_state"], change.place_id) in was
@@ -468,7 +471,7 @@ def test_an_old_campaigns_house_is_still_somewhere_in_the_town_and_works_as_befo
     now = upcast_campaign_document(doc)
     assert now["manifest"]["schema_version"] == CURRENT_SCHEMA_VERSION
     simulation = w.sim(now)
-    assert simulation["place_works"] == {} and not C.any_hurt(simulation)
+    assert simulation["place_works"] == {} and not any_hurt(simulation)
     (key, held), = own.holdings(simulation).items()
     assert held["kind"] == "house" and "place_id" not in held
     assert own.home_here(simulation) == "your house in Starfall Village" and own.home_place(simulation) == ""

@@ -16,6 +16,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import aspirations_book as B
 from app.apps.rpg.foundation.state.changes import AspirationMoved
 from app.apps.rpg.foundation.state.reads import today as _day
+from app.apps.rpg.foundation.state.bond import own_trust as trust_of
 
 NAME_ONE = "name_one"
 CARRY = "carry"
@@ -83,12 +84,12 @@ def _label(simulation: Mapping[str, Any], move: str, npc_id: str, other: str, ne
 def offers(simulation: Mapping[str, Any], *, here: Collection[str] | None = None) -> list[dict[str, Any]]:
     """What the hero could do for a wish they know of now: ``person`` is whom they would speak to. For one of the same
     pair somebody here is asked rather than told, since that has its answer at once."""
-    from app.apps.rpg.rules.aspirations import further, lessons
+    from app.apps.rpg.rules.aspirations import further
     from app.apps.rpg.rules.intrigue.gate import only_knows
     from app.apps.rpg.rules.undertakings.giving import _here
 
     wishes = _wishes(simulation)
-    if not wishes or len(lessons.lessons(simulation)) >= B.LESSONS_MOST:
+    if not wishes or len(B.lessons(simulation)) >= B.LESSONS_MOST:
         return []
     here = {npc for npc in (_here(simulation) if here is None else here) if not only_knows(simulation, npc)}
     day, out = _day(simulation), []
@@ -149,7 +150,6 @@ def move(simulation: Mapping[str, Any], name: str, *, trouble_id: str, target: s
     from app.apps.rpg.foundation.state.trial import Trial
     from app.apps.rpg.rules.aspirations import further
     from app.apps.rpg.rules.aspirations.wish_steps import settled
-    from app.apps.rpg.rules.dialogue.disposition import trust_of
     from app.apps.rpg.rules.intrigue.gate import only_knows
     from app.apps.rpg.rules.undertakings.finding import person_name
     from app.apps.rpg.rules.undertakings.giving import _here

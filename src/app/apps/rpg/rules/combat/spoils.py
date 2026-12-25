@@ -16,7 +16,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import EcologyAdvanced, PurseChanged, StateChange
 from app.apps.rpg.rules import loot, routines
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
-from app.apps.rpg.rules.combat.runtime_core import deterministic_roll, participant
+from app.apps.rpg.rules.fight_core import deterministic_roll, participant
 from app.apps.rpg.rules.interactions import ammunition
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.ranks import GROUP_FACTOR, encounter_experience, rank_of

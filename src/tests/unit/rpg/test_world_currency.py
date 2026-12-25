@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.apps.rpg.rules.economy import currency
+from app.apps.rpg.rules import currency
 
 CREDITS = {"currency": {"units": [{"id": "credit", "name": "credit", "plural": "credits", "worth": 1}]}}
 CROWNS = {"currency": {"units": [{"id": "penny", "name": "penny", "plural": "pennies", "worth": 1},

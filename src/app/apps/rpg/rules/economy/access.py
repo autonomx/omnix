@@ -12,6 +12,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 CHOKED_TRADE = 40  # under this trade access a region's shops charge more
 
@@ -29,8 +30,6 @@ def trade_access(simulation: Mapping[str, Any], location_id: str) -> float | Non
 
 def _next_to(world: Mapping[str, Any], place: str) -> list[str]:
     """The first place on each road out of the town ``place`` is in."""
-    from app.apps.rpg.rules.word.travel import settlement_of
-
     town, out = settlement_of(world, place), set()
     if not town:
         return []

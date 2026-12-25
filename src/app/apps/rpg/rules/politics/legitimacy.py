@@ -21,13 +21,15 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy import events as _events
 from app.apps.rpg.rules.politics import authority as A
-from app.apps.rpg.rules.politics import kits as K
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.rules import political_kits as K
+from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.rules.politics.polities import RESTING_LEGITIMACY
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.settlements import region_holding
+from app.apps.rpg.foundation.state.authorities import occupier_of, sovereign_of
 
 BREADTH_K = (0, 1000, 1500, 2000)  # thousandths by subjects: none, one, two, three or more
 DAY_FLOOR, DAY_CEILING = -6, 4
@@ -51,7 +53,7 @@ def resting(simulation: Mapping[str, Any]) -> int:
 
 def ground_settlements(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
     """The economy's settlements whose sovereign is the polity, by id."""
-    return [sid for sid in sorted(_d(_model(simulation).get("settlements"))) if A.sovereign_of(simulation, sid) == polity_id]
+    return [sid for sid in sorted(_d(_model(simulation).get("settlements"))) if sovereign_of(simulation, sid) == polity_id]
 
 
 def _book_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -86,13 +88,13 @@ def causes_today(simulation: Mapping[str, Any], polity_id: str, day: int) -> dic
     unrest = unrest_at(simulation, day)
     from_shortage = {_s(row.get("place")) for row in unrest.values() if _s(row.get("source")) == "shortage"}
     unrest_places = sorted({_s(row.get("place")) for row in unrest.values()}
-                           & (set(places) | {A.region_of(_d(_sections.world_model_of(simulation)), sid) for sid in places}))
+                           & (set(places) | {region_holding(_d(_sections.world_model_of(simulation)), sid) for sid in places}))
     battles = [_d(_d(row).get("last")) for row in S.part(simulation, S.WARS).values()
                if polity_id in (_s(_d(row).get("a")), _s(_d(row).get("b")))]
     found = {"scarcity": [sid for sid in places if short_staples(simulation, sid) and sid not in from_shortage],
              "unrest": unrest_places, "unpaid": unpaid_today(simulation, polity_id, day),
              # its ground held by another's force, each day (section 14)
-             "occupied": [sid for sid in places if A.occupier_of(simulation, sid) not in ("", polity_id)],
+             "occupied": [sid for sid in places if occupier_of(simulation, sid) not in ("", polity_id)],
              # yesterday's battles, as the war's day closes after the polities' (section 16)
              "battle": [_s(row.get("place")) for row in battles if _int(row.get("day"), -1) == day - 1
                         and _s(row.get("winner")) == polity_id],
@@ -162,14 +164,14 @@ def stability_targets(simulation: Mapping[str, Any]) -> dict[str, float]:
     unrest = unrest_at(simulation, day)
     targets: dict[str, float] = {}
     for region in regions:
-        sovereign = A.sovereign_of(simulation, region)
+        sovereign = sovereign_of(simulation, region)
         if not sovereign:
             continue
         legitimacy = _int(S.polity(simulation, sovereign).get("legitimacy"), RESTING_LEGITIMACY)
         running = sum(1 for row in unrest.values()
-                      if _s(row.get("place")) == region or A.region_of(world, _s(row.get("place"))) == region)
+                      if _s(row.get("place")) == region or region_holding(world, _s(row.get("place"))) == region)
         targets[region] = (0.5 * legitimacy + 0.5 * RESTING_LEGITIMACY  # the section's 0.5 × 60
-                           - (OCCUPIED_PENALTY if A.occupier_of(simulation, region) else 0)
+                           - (OCCUPIED_PENALTY if occupier_of(simulation, region) else 0)
                            - UNREST_PENALTY * min(UNREST_MOST, running))
     return targets
 

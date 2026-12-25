@@ -1104,7 +1104,7 @@ Q-843 is the owner's.
   have to be refused every time.
 - Aurelia's *A Page Cut from the Registry* keeps its steps.
 
-**A thing somebody holds (`rules/quest/spots.py`, `layers.py`):**
+**A thing somebody holds (`rules/spots.py`, `layers.py`):**
 
 - A proof in the hero's pack doesn't depend on the spot it came from. The spot can burn down and the thing still counts.
 - What the law holds as evidence isn't gone, since it can be got back. A question that needs it stays open, and an ending

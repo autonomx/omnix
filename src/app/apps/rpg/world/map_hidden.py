@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
 
-from app.apps.rpg.rules.survival import LAND
+from app.apps.rpg.foundation.state.settlements import LAND
 from app.apps.rpg.world.map_atlas import AtlasLore, MapAtlas
 from app.apps.rpg.world.map_raised import found_row, with_raised
 

@@ -25,13 +25,14 @@ from app.apps.rpg.rules.combat.stakes import BATTERED, conditions, healing
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.health import effects, injuries
 from app.apps.rpg.rules.outcome import RuleOutcome
-from app.apps.rpg.rules.places.condition import condition_of, out_of_use
+from app.apps.rpg.foundation.state.place_condition import condition_of, out_of_use
 from app.apps.rpg.rules.rest_hours import (
     DARK_MINUTE, LIGHT_MINUTE, LONGEST_ASKED, SHORT_REST, RestOffer, ahead, night_length, unkept,
 )
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.waiting import said as said_length
 from app.apps.rpg.rules.wording import in_sentence
+from app.apps.rpg.foundation.state.party_book import active_members
 
 # kind: (minutes, fatigue, share of missing HP restored, a full rest)
 RESTS = {"room": (480, -60, 0.5, True), "camp": (480, -40, 0.25, True), "while": (60, -15, 0.0, False)}
@@ -106,7 +107,6 @@ def _full_rest(simulation: Mapping[str, Any], share: float, *, began: int, ends:
     members get back ``share`` of their missing health, as the hero does, half while wounded (party.md, 4) and what an
     illness allows (disease-and-medicine.md, 3). ``began`` and ``ends`` are the rest's own minutes."""
     player = _d(_sections.player_state_of(simulation))
-    from app.apps.rpg.rules.party.members import active_members
 
     # The members resting with the hero; one told to wait rests where they are, at each day's start (party.md, 3).
     party = [("player", player), *((_s(row.get("npc_id")), row) for row in active_members(simulation) if row.get("npc_id"))]

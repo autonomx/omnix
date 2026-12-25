@@ -47,6 +47,7 @@ from .story_package import (
     PERCENT_MOST as PERCENT_MOST, revealed_fact, SETS_MOST as SETS_MOST, SHARES as SHARES,
     STANDING_MOST as STANDING_MOST, STORIES_PER_DAY, STORY_BEATS_PER_DAY, STORY_BEATS_PER_STORY, story_fact,
 )
+from app.apps.rpg.foundation.state.party_book import held_members
 _PUBLIC_KEYS = ("quest_id", "id", "title", "objective", "description", "premise", "status", "giver_id", "offered_by",
                 "tier", "story", "archived", "reward", "rewards", "chapter", "accepted_at_minute", "offered_at_minute",
                 "ended_at_minute", "awaiting_since_minute", "places", "giver_name", "director", "sealed", "personal_of")
@@ -66,8 +67,6 @@ def leads(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 def pending_lead(simulation: Mapping[str, Any]) -> tuple[str, dict[str, Any]] | None:
     """The lead a story is to be written from. One of a companion's own waits while they are held
     (stealth-and-intrigue.md, 15)."""
-    from app.apps.rpg.rules.party.members import held_members
-
     held = held_members(simulation)
     return next(((lead_id, row) for lead_id, row in leads(simulation).items() if row.get("status") == "pending"
                  and not (row.get("kind") == "personal" and row.get("npc_id") in held)), None)
@@ -276,7 +275,7 @@ def story_turn(simulation: Mapping[str, Any], applied: Sequence[StateChange],
 def _thread_ended(simulation: Mapping[str, Any], thread_id: str) -> str:
     """How an act's thread ending ends the act still open (main-story.md, 4 and 7): "failed" when its force won,
     "expired" when the thread faded or merged; "" while it runs, or when it ended by its own finale."""
-    from app.apps.rpg.rules.arc.threads import thread
+    from app.apps.rpg.foundation.state.arc_book import thread
 
     status = _s(_d(thread(simulation, thread_id)).get("status"))
     return "failed" if status == "lost" else "expired" if status in {"faded", "merged"} else ""

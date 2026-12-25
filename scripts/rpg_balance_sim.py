@@ -263,7 +263,7 @@ _BROKER_SOURCES = frozenset({"pressure", "master", "person", "authored"})
 
 
 def _broker_posts(simulation: Mapping[str, Any], broker_id: str = "") -> set[str]:
-    from app.apps.rpg.rules.brokers import world as brokers_world
+    from app.apps.rpg.rules import broker_world as brokers_world
 
     return {_s(place) for row in brokers_world.brokers(simulation) if brokers_world.kept(row)
             and (not broker_id or row.get("id") == broker_id) for place in _l(row.get("location_ids"))}
@@ -272,7 +272,7 @@ def _broker_posts(simulation: Mapping[str, Any], broker_id: str = "") -> set[str
 def _broker_step(session: Mapping[str, Any], quests: list[dict[str, Any]]) -> tuple[str, set[str]]:
     """At a broker's post: a report owed, registering, or a job taken when none is held; else the posts with work.
     Each request is asked only when the broker's own rule would grant it (``deal``), so none is refused over and over."""
-    from app.apps.rpg.rules.brokers import state as brokers_state
+    from app.apps.rpg.foundation.state import broker_record as brokers_state
     from app.apps.rpg.rules.brokers.dealings import choices, deal, parsed
 
     simulation = _d(session.get("simulation_state"))
@@ -293,7 +293,7 @@ def _broker_step(session: Mapping[str, Any], quests: list[dict[str, Any]]) -> tu
         job = _d(brokers_state.listings(simulation, broker_id).get(job_id))
         if parsed(target)[0] == "take" and _s(job.get("source")) in _BROKER_SOURCES:
             return f"I {label[0].lower()}{label[1:]}.", set()
-    from app.apps.rpg.rules.brokers import world as brokers_world
+    from app.apps.rpg.rules import broker_world as brokers_world
 
     posts = set()
     for row in brokers_world.brokers(simulation):
@@ -397,7 +397,8 @@ def _command(session: Mapping[str, Any], turn: int) -> str:
             record = _d(combat.get("hero_turn"))  # action-points.md: the turn's points go into blows, then it ends
             if record.get("acted") and int(record.get("points_left") or 0) < blow_price(simulation):
                 return "I end my turn."
-            from app.apps.rpg.rules.combat import points, shots
+            from app.apps.rpg.rules.combat import shots
+            from app.apps.rpg.rules import action_points as points
 
             held, left = shots.in_hand(simulation, combat), int(record.get("points_left") or 0)
             if held.unloaded and (not record.get("acted") or left >= shots.reload_price(simulation, held)):

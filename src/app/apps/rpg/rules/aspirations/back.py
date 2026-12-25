@@ -18,18 +18,12 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import aspirations_book as B
 from app.apps.rpg.foundation.state.changes import ChangesSeen, SettlementLeft, StateChange
 from app.apps.rpg.foundation.state.world_view import world_view
+from app.apps.rpg.foundation.state.settlements import settlement_here, settlement_of
+from app.apps.rpg.foundation.state.aspirations_book import lessons
 
 AWAY_DAYS = 14
 ORDER = ("own_place", "other_work", "gone", "moved", "pupil")
 CARD_MOST = 6
-
-
-def settlement_here(simulation: Mapping[str, Any]) -> str:
-    """The settlement the hero's place belongs to, '' on the road or in the wilds."""
-    from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.word.travel import settlement_of
-
-    return settlement_of(_d(_sections.world_model_of(simulation)), routines.hero_location(simulation))
 
 
 def _known(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -83,9 +77,7 @@ def _moved_away(simulation: Mapping[str, Any], settlement: str, since: int, met:
 def _new_here(simulation: Mapping[str, Any], settlement: str, since: int, met: set[str],
               waits: list[dict[str, Any]]) -> list[tuple[str, str, int]]:
     from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.rules.aspirations.lessons import lessons
     from app.apps.rpg.rules.occupation import jobs_of
-    from app.apps.rpg.rules.word.travel import settlement_of
 
     world = _d(_sections.world_model_of(simulation))
     work = {(_s(row.get("of")), int(row.get("day") or 0)) for row in waits if row.get("kind") == "work"}

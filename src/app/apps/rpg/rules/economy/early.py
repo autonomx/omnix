@@ -17,6 +17,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 SHORT_DAYS = 30  # how long a keeper goes on as before
 EARLIER = 2  # hours a day
@@ -28,7 +29,6 @@ def _counter(simulation: Mapping[str, Any], npc_id: str) -> str:
     world gave them unless they have moved away from it or taken other work; ``""`` for none."""
     from app.apps.rpg.rules.homes import moved_to
     from app.apps.rpg.rules.occupation import handed_from, jobs_of, trades_from
-    from app.apps.rpg.rules.word.travel import settlement_of
 
     world = _d(_sections.world_model_of(simulation))
     job = _d(jobs_of(simulation).get(npc_id))

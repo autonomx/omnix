@@ -11,7 +11,7 @@ from dataclasses import dataclass, field as made
 from typing import Any, Literal
 
 from app.apps.rpg.rules.ability_use import FightEffect
-from app.apps.rpg.rules.combat import points
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.aftermath import MINUTES_PER_TURN
 from app.apps.rpg.rules.outcome import RuleOutcome
 

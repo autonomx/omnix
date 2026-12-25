@@ -14,11 +14,12 @@ from __future__ import annotations
 import heapq
 import math
 from collections.abc import Mapping
-from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.reads import world_of
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.rules.ways import route_edges
 
 MINUTES_PER_DAY = 1440
 NO_ROUTE_DAYS = 3  # the law's and family's messengers where no open path joins two places (Q-430)
@@ -30,13 +31,6 @@ ERA_MEANS: dict[str, dict[str, Any]] = {
     "modern": {"divisor": 10, "coverage": "all", "bypass": True},  # a world-wide feed
     "future": {"divisor": 10, "coverage": "all", "bypass": True},
 }
-
-
-def settlement_of(world: Mapping[str, Any], place: str) -> str:
-    """The settlement ``place`` is in ("" for a place in none), as crime and the brokers read it."""
-    from app.apps.rpg.rules.crime.law import settlement_of as _settlement
-
-    return _settlement(world, place) if place else ""
 
 
 def unit(world: Mapping[str, Any], place: str) -> str:
@@ -75,45 +69,6 @@ def _covers(means: Mapping[str, Any], settlement: str) -> bool:
 
 def _divided(days: int, divisor: int) -> int:
     return max(1, math.ceil(days / max(1, divisor))) if days > 0 else 0
-
-
-@dataclass(frozen=True)
-class _Edge:
-    """A route one way, as the travel graph builds it (``world/travel_graph.travel_graph_for_state``): what the one road
-    check reads, its route's id and its exact minutes."""
-
-    from_location: str
-    to_location: str
-    route_id: str
-    minutes: int
-    ways: tuple[str, ...]
-    requires: tuple[str, ...]
-    required_flags: tuple[str, ...]
-    blocked_by_flags: tuple[str, ...]
-    closed_in: tuple[str, ...]
-
-
-def route_edges(world: Mapping[str, Any]) -> list[_Edge]:
-    """Every route of the world as edges, one each way it runs (a one-way route one way only), parallel routes kept
-    apart, with the route's id, minutes, ways and permits."""
-    from app.apps.rpg.foundation.core.wayside_spots import route_id_of
-    from app.apps.rpg.rules.ways import minutes_of, one_way, requires_of, ways_of
-
-    locations = _d(world.get("locations"))
-    out = []
-    for route in _l(world.get("routes")):
-        route = _d(route)
-        origin, target = _s(route.get("from")), _s(route.get("to"))
-        if origin not in locations or target not in locations or origin == target:
-            continue
-        common = {"route_id": route_id_of(route), "minutes": minutes_of(route), "ways": tuple(ways_of(route)),
-                  "requires": tuple(requires_of(route)),
-                  "required_flags": tuple(_s(flag) for flag in _l(route.get("required_flags")) if _s(flag)),
-                  "blocked_by_flags": tuple(_s(flag) for flag in _l(route.get("blocked_by_flags")) if _s(flag)),
-                  "closed_in": tuple(_s(season) for season in _l(route.get("closed_in")) if _s(season))}
-        for start, end in ((origin, target),) if one_way(route) else ((origin, target), (target, origin)):
-            out.append(_Edge(from_location=start, to_location=end, **common))
-    return out
 
 
 def _edges(simulation: Mapping[str, Any], minute: int | None, *, ways: frozenset[str] = ALL_WAYS,

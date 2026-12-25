@@ -903,7 +903,7 @@ def _also(simulation: Mapping[str, Any], plan: DialoguePlan, words: str) -> dict
     what was heard here; no secret, price or offer. A line that fails is dropped, and the answer stands without it."""
     from app.apps.rpg.narration.talk_lines import check_also, world_words
     from app.apps.rpg.rules.consequences import names_a_secret_here
-    from app.apps.rpg.rules.economy import currency
+    from app.apps.rpg.rules import currency
 
     other = _d(plan.joining.get("also"))
     if not words or not _s(other.get("speaker_id")) or names_a_secret_here(simulation, words):

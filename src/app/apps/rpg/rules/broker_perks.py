@@ -12,8 +12,8 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.brokers import ladder as L
-from app.apps.rpg.rules.brokers import world as W
+from app.apps.rpg.rules import broker_ladder as L
+from app.apps.rpg.rules import broker_world as W
 
 MOST_DISCOUNT = 20
 

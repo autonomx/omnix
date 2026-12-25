@@ -20,6 +20,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import PersonRead, PlaceRead, StateChange
 from app.apps.rpg.rules import rolls
 from app.apps.rpg.foundation.state.reads import hero_location as _here
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 HELP = 2  # what tracks add to the next hunt, and a want to the next try with them
 HIDDEN = frozenset({"hidden_route", "hidden_context"})
@@ -142,10 +143,11 @@ def _tracks(simulation: Mapping[str, Any], turn_key: str) -> Found:
 
 
 def _word(simulation: Mapping[str, Any]) -> Found:
-    from app.apps.rpg.rules.word import records, state, travel
+    from app.apps.rpg.rules.word import records, travel
+    from app.apps.rpg.foundation.state import word_book as state
 
     here = _here(simulation)
-    settlement = travel.settlement_of(travel.world_of(simulation), here)
+    settlement = settlement_of(travel.world_of(simulation), here)
     day = _day(simulation)
     for word_id, row in sorted(state.words(simulation).items(),
                                key=lambda item: (-int(item[1].get("day") or 0), item[0])) if settlement else ():

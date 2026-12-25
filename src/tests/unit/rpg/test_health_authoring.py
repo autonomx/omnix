@@ -19,7 +19,8 @@ from app.apps.rpg.genesis.worlds.world_play_sections import (
 from app.apps.rpg.rules.combat import aftermath
 from app.apps.rpg.rules.combat.aftermath import sickened
 from app.apps.rpg.rules.combat.campaign_mechanics import instantiate_campaign_creature
-from app.apps.rpg.rules.health import course, kits
+from app.apps.rpg.rules.health import course
+from app.apps.rpg.rules import illness_kits as kits
 from app.apps.rpg.rules.health.healers import is_healer
 from tests.unit.rpg.health_worlds import DACE, DAY, MIRA, OSK, WEN, campaign, member
 from tests.unit.rpg.test_fight import RAT, _document, _until_over

@@ -39,7 +39,8 @@ def upgrade_weather_skies(document: dict[str, Any]) -> dict[str, Any]:
 
 def _with_tents(model: dict[str, Any]) -> dict[str, Any]:
     """Every provisions stall's offers with the tent the stalls sell from version 47 (``rules/economy/staples``)."""
-    from app.apps.rpg.rules.economy.staples import is_stall, stall_offers
+    from app.apps.rpg.rules.economy.staples import stall_offers
+    from app.apps.rpg.rules.economy_figures import is_stall
 
     offers = dict(model["offers"])
     for provider_id, rows in offers.items():

@@ -24,11 +24,11 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     WordsDue,
 )
-from app.apps.rpg.rules.brokers import ladder as L
+from app.apps.rpg.rules import broker_ladder as L
 from app.apps.rpg.rules.brokers import opportunities as O
-from app.apps.rpg.rules.brokers import perks as P
-from app.apps.rpg.rules.brokers import state as S
-from app.apps.rpg.rules.brokers import world as W
+from app.apps.rpg.rules import broker_perks as P
+from app.apps.rpg.foundation.state import broker_record as S
+from app.apps.rpg.rules import broker_world as W
 
 MINUTES_PER_DAY = 24 * 60
 BASE_SLOTS, MOST_SLOTS, MOST_PREVIEWS = 3, 8, 2
@@ -152,7 +152,7 @@ def _source_holds(simulation: Mapping[str, Any], opportunity: Mapping[str, Any])
 
         return _s(facts.get("npc_id")) in set(wanted.wanted(simulation))
     if source == "person":
-        from app.apps.rpg.rules.dialogue.asks import gone
+        from app.apps.rpg.rules.routines import gone
 
         return not gone(simulation, _s(facts.get("npc_id")))
     if source == "master":
@@ -307,7 +307,7 @@ def floor_talk(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int, 
     floor."""
     from app.apps.rpg.rules.brokers.jobs import plain_title
     from app.apps.rpg.rules.word.records import told as told_word
-    from app.apps.rpg.rules.word.state import words
+    from app.apps.rpg.foundation.state.word_book import words
 
     places = [_s(place) for place in _l(row.get("location_ids")) if _s(place)]
     if not places or W.channel(row) == "message":

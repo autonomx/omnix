@@ -19,10 +19,12 @@ from app.apps.rpg.foundation.core.seasons import calendar_figures, season_on
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import BuildingOpened, StateChange
-from app.apps.rpg.rules.economy import figures as F, market_trade, works as W
+from app.apps.rpg.rules.economy import market_trade, works as W
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.places import condition as C, grounds, standing as T
 from app.apps.rpg.rules.places.authored import BRIDGE, DISTRICT, PUBLIC_WORKS, big_enough, roads_out, size_of
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.authorities import sovereign_of
 
 NOTHING = "nothing"
 ANSWERS = {"scarcity": T.GRANARY, "crime": T.WATCH_HOUSE, "order": T.WATCH_HOUSE, "beasts": T.WALL,
@@ -180,8 +182,7 @@ def opened(simulation: Mapping[str, Any], settlement: str, kind: str, day: int, 
 
 def councils_choose(simulation: Mapping[str, Any], day: int, *, ahead: int = 0) -> list[StateChange]:
     """What the settlements with a treasury and no polity open on a season's first day (a year's, when slow)."""
-    from app.apps.rpg.rules.politics import state as S
-    from app.apps.rpg.rules.politics.authority import sovereign_of
+    from app.apps.rpg.foundation.state import politics_book as S
     from app.apps.rpg.rules.politics.issues import MATTER_AT, settlement_signals
 
     amount = develop_k(simulation)

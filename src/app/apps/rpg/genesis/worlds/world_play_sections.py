@@ -45,7 +45,7 @@ from typing import Any, Literal, Mapping
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from app.apps.rpg.rules.budgets import LevelBudget
-from app.apps.rpg.rules.combat.points import FOE_LEAST, FOE_MOST
+from app.apps.rpg.rules.action_points import FOE_LEAST, FOE_MOST
 from app.apps.rpg.rules.contracts import ANYONE, CHECK_KINDS
 from app.apps.rpg.rules.creature_kinds import Archetype, Kind
 from app.apps.rpg.rules.ecology import Group, SiteKind, Terrain
@@ -426,7 +426,7 @@ def play_section_findings(
     # creeds and cultures (belief-and-culture.md, sections 3, 5.2, 13)
     unknown += [f"play_section_invalid:belief:{finding.removeprefix('belief_invalid:')}"
                 for finding in belief_findings(canon, location_ids=location_ids, region_ids=region_ids)]
-    from app.apps.rpg.rules.health.kits import checked as illnesses_checked
+    from app.apps.rpg.rules.illness_kits import checked as illnesses_checked
 
     unknown += [f"play_section_invalid:illnesses:{problem}" for problem in illnesses_checked(canon.get("illnesses"))[1]]
     return tuple(sorted(set((*findings, *unknown))))

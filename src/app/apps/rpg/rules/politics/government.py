@@ -55,15 +55,17 @@ from app.apps.rpg.foundation.state.changes import (
     WarMoved,
 )
 from app.apps.rpg.rules.politics import authority as A
-from app.apps.rpg.rules.politics import kits as K
+from app.apps.rpg.rules import political_kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import posts
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.rules.politics import succession as U
 from app.apps.rpg.rules.politics.acts import rolled
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.reads import hero_level as _level
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.authorities import occupier_of, sovereign_of
 
 HERO = "hero"
 SERVE_TRUST, STAND_TRUST, STAND_BLOC = 50, 25, 15
@@ -81,7 +83,7 @@ def _here(simulation: Mapping[str, Any]) -> str:
     from app.apps.rpg.rules import routines
 
     location = routines.hero_location(simulation)
-    return A.settlement_of(_world(simulation), location) or location
+    return settlement_of(_world(simulation), location) or location
 
 
 def hero_record(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -156,7 +158,7 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
                 out.append((f"politics:serve:{pid}:{office_id}", f"Take the office of {title} in {names[pid]}",
                             {"kind": "serve", "polity": pid, "office": office_id, "ruler": ruler}))
             standing = _s(_d(_d(row.get("backed")).get(office_id)).get("candidate")) == HERO
-            if not standing and _s(office.get("succession")) in ("chosen", "elected") and A.sovereign_of(simulation, here) == pid \
+            if not standing and _s(office.get("succession")) in ("chosen", "elected") and sovereign_of(simulation, here) == pid \
                     and backing_blocs(simulation, pid):
                 out.append((f"politics:stand:{pid}:{office_id}", f"Stand for {title} in {names[pid]}",
                             {"kind": "stand", "polity": pid, "office": office_id}))
@@ -176,7 +178,7 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
     for pid in [*ruled, *boards, *councils]:  # the hero's court, and the votes of their seats (section 17 for a board's)
         row = S.polity(simulation, pid)
         matter = _d(row.get("matter"))
-        if not matter or A.sovereign_of(simulation, here) != pid:
+        if not matter or sovereign_of(simulation, here) != pid:
             continue
         issue = _s(matter.get("issue"))
         brought = [name for name in dict.fromkeys((_s(matter.get("proposal")), _s(matter.get("alternative")))) if name]
@@ -214,12 +216,12 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
         if _s(siege.get("place")) != here:
             continue
         besieger = _s(_d(war.forces(simulation).get(_s(siege.get("by")))).get("polity"))
-        defender = A.sovereign_of(simulation, here)
+        defender = sovereign_of(simulation, here)
         for act, words in (("scout", "Scout the walls"), ("sally", "Join a sally from the walls"),
                            ("gate", "Open a gate to the besiegers")):
             out.append((f"politics:siege:{here}:{act}", words,
                         {"kind": "siege", "act": act, "place": here, "besieger": besieger, "defender": defender}))
-    if here and not A.sovereign_of(simulation, here) and here in _d(_economy(simulation).get("settlements")):
+    if here and not sovereign_of(simulation, here) and here in _d(_economy(simulation).get("settlements")):
         for kit in founding_kits(simulation):
             out.append((f"politics:found:{here}:{kit}", f"Found your own {kit} rule here",
                         {"kind": "found", "place": here, "kit": kit}))
@@ -292,10 +294,10 @@ def founding_blockers(simulation: Mapping[str, Any], place: str, day: int) -> li
     holding = _d(hero_record(simulation).get("holding"))
     if _s(holding.get("place")) != place or day - _int(holding.get("since"), day) < HOLD_DAYS:
         out.append("your band must hold the place a week")
-    if A.occupier_of(simulation, place) or any(_s(row.get("at")) == place for row in war.forces(simulation).values()):
+    if occupier_of(simulation, place) or any(_s(row.get("at")) == place for row in war.forces(simulation).values()):
         out.append("no other force may stand here")
     people = [npc for npc, row in sorted(_d(_world(simulation).get("npcs")).items())
-              if A.settlement_of(_world(simulation), _s(_d(row).get("home_location_id") or _d(row).get("location_id")))
+              if settlement_of(_world(simulation), _s(_d(row).get("home_location_id") or _d(row).get("location_id")))
               == place and _d(row).get("dead") is not True]
     sworn = len(routines.with_hero(simulation)) + sum(1 for npc in people if _trust(simulation, npc) >= SERVE_TRUST)
     if sworn < (SWORN if people else SWORN_EMPTY):
@@ -309,8 +311,8 @@ def founding_blockers(simulation: Mapping[str, Any], place: str, day: int) -> li
 
 def capital(simulation: Mapping[str, Any]) -> int:
     """Eight weeks of a new polity's office pay: a ruler's daily pay, as the political bribe prices it."""
-    from app.apps.rpg.rules.economy import figures as F
-    from app.apps.rpg.rules.economy.pricing import median_meal
+    from app.apps.rpg.rules import economy_figures as F
+    from app.apps.rpg.rules.pricing import median_meal
 
     daily = max(1, median_meal(_world(simulation))) * 3 * F.WAGE_K["prosperous"] // F.K
     return daily * 2 * 7 * CAPITAL_WEEKS
@@ -467,7 +469,7 @@ def held(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     here = _here(simulation)
     record = dict(hero_record(simulation))
     holding = _d(record.get("holding"))
-    ungoverned = bool(here) and not A.sovereign_of(simulation, here) and here in _d(_economy(simulation).get("settlements"))
+    ungoverned = bool(here) and not sovereign_of(simulation, here) and here in _d(_economy(simulation).get("settlements"))
     if ungoverned and _s(holding.get("place")) == here:
         return []
     if not ungoverned and not holding:

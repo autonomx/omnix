@@ -72,7 +72,7 @@ def hero_as_known(simulation: Mapping[str, Any], speaker_id: str, hero: Mapping[
     playthrough's mother answered her own child as a stranger). Somebody who takes them for another
     (stealth-and-intrigue.md, 3) knows only that other: the name they were given and what they see. The names list is
     never written here."""
-    from app.apps.rpg.rules.family.kin import kin_of
+    from app.apps.rpg.foundation.state.kin import kin_of
     from app.apps.rpg.rules.intrigue.seen_as import COVERED, seen_as
     from app.apps.rpg.rules.intrigue.state import words
     from app.apps.rpg.rules.word.reputation import recognizes

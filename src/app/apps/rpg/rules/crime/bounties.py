@@ -231,7 +231,7 @@ def is_private(law_id: str) -> bool:
 
 def private_posted(simulation: Mapping[str, Any], avenger: str) -> list[StateChange]:
     """The avenger's price on the hero's head, or [] when they can't pay 20 meals or one is already open."""
-    from app.apps.rpg.rules.brokers.opportunities import person_account
+    from app.apps.rpg.rules.economy.market_trade import person_account
 
     law_id = private_law(avenger)
     if open_record(simulation, law_id):

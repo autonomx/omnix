@@ -218,7 +218,7 @@ The world already has factions, laws, treasuries and unrest, and nothing **decid
     Valecourt.
   - Vesper-9 counts six, each written with "internal divisions, current objectives, next actions, failure
     responses".
-- **The law** of a place is the group of its watch row (`world_model.watch`, `laws.faction_of`). It is the place's
+- **The law** of a place is the group of its watch row (`world_model.watch`, `authorities.watch_group`). It is the place's
   law (`crime-and-law.md`, Q-250) and its market's faction.
 - **Laws over trade** are the world's rows (`economy_laws`: `market_tax`, `customs`, `licence`, `ban`, `embargo`,
   `monopoly`). They are fixed at authoring, and **derived once** into the stored profile (`world_model.economy`,
@@ -406,7 +406,7 @@ Who has power over a place is five readings, not one. Each may name a different 
 | Authority | Reading | What it decides | Its baseline (today's engine) | What moves it |
 |---|---|---|---|---|
 | **Sovereign** | `sovereign_of(place)` | whose polity the place is: its policies, its sittings, its legitimacy's ground, peace terms over it | the polity whose authored ground holds it (section 5); else none (ungoverned) | peace terms, grants and revocations, a purchase of sovereignty, secession, schism, founding |
-| **Law** | `law_authority_of(place)` | whose law is enforced there: its watch, its record, its arrests | the watch row's group (`laws.faction_of`), as today | the sovereign's appointment, `privatise`, occupation (martial law), liberation |
+| **Law** | `law_authority_of(place)` | whose law is enforced there: its watch, its record, its arrests | the watch row's group (`authorities.watch_group`), as today | the sovereign's appointment, `privatise`, occupation (martial law), liberation |
 | **Market** | `market_authority_of(place)` | who may set its market's policies (tax rate, licence, ban, monopoly) | the sovereign, else nobody (the authored rows stand) | the sovereign's grant or charter (a corporation's arcology market, a free city's charter); occupation (requisitions only, never the rates) |
 | **Customs** | `customs_authority_of(region)` | who levies customs entering a region, to which treasury | the customs row's faction, as today | the region's sovereign by policy; peace terms |
 | **Occupier** | `occupier_of(place)` | whose force holds it now | none | a force taking it; a force leaving or losing; liberation |
@@ -478,7 +478,7 @@ every reader takes the rows straight from the world (`crime/law.py:70-72`, `dial
 **The rules:**
 
 - **Every reader keeps its baseline.** The watch rows through `watch_rows`, the economy's law fields through
-  `effective_laws` (section 8). `laws.faction_of` runs only when the profile is derived (`markets.py:311`), so the
+  `effective_laws` (section 8). `authorities.watch_group` runs only when the profile is derived (`markets.py:311`), so the
   overlay goes on the derived fields, never behind `faction_of`. With no overlay, every answer is exactly today's
   (pinned by the golden).
 - **Each authority changes only by its own events.** A conquest changes the occupier, not the sovereign. A

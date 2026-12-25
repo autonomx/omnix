@@ -13,8 +13,9 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules import perks
-from app.apps.rpg.rules.combat import distance, hero_turn, points
-from app.apps.rpg.rules.combat.runtime_core import HURT, WATCHED, living_actor_ids, participant
+from app.apps.rpg.rules.combat import distance, hero_turn
+from app.apps.rpg.rules import action_points as points
+from app.apps.rpg.rules.fight_core import HURT, WATCHED, living_actor_ids, participant
 from app.apps.rpg.rules.combat.tactics import guard_of, steps_in
 
 TRIED = "tried_by_hero"  # on a foe's row: the hero has tried a blow at them in this fight

@@ -9,18 +9,20 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules import rolls, routines
 from app.apps.rpg.rules.player import tree as growth_tree
-from app.apps.rpg.rules.combat.runtime_core import (
+from app.apps.rpg.rules.fight_core import (
     participant,
 )
 from app.apps.rpg.rules.interactions.equipment_runtime import project_equipment_stats, worn_snapshots
 from app.apps.rpg.rules.survival import attribute_modifier, boost
 from app.apps.rpg.rules.party.paths import hit_bonus
 
-from app.apps.rpg.rules.combat import distance, habits, points
+from app.apps.rpg.rules.combat import distance, habits
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.member_path import powers_held
 from app.apps.rpg.foundation.state.reads import people_of
 from app.apps.rpg.foundation.state.world_view import world_view
+from app.apps.rpg.foundation.state.party_book import active_members, member
 
 
 ALLY = "ally"  # the side of those who fight beside the hero for a turn of the road (encounters.md): never the party
@@ -55,8 +57,6 @@ def hero_hp(simulation: Mapping[str, Any]) -> tuple[int, int]:
 
 def companions(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The members with the hero: one told to wait elsewhere is not in the fight (party.md, 3)."""
-    from app.apps.rpg.rules.party.members import active_members
-
     return [row for row in active_members(simulation) if _s(row.get("npc_id"))]
 
 
@@ -98,7 +98,6 @@ def _calling_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, int]:
 def member_accuracy(simulation: Mapping[str, Any], npc_id: str) -> int:
     """What a companion is rolled to hit with, whatever they hold: their calling's, their levels' as the hero's
     (party.md, 5), their path's hit picks, less one with a need at its worst (party.md, 4)."""
-    from app.apps.rpg.rules.party.members import member
     from app.apps.rpg.rules.survival import at_worst
 
     row = member(simulation, npc_id) or {}
@@ -118,8 +117,6 @@ def common_blade(simulation: Mapping[str, Any], level: int) -> tuple[int, int]:
 
 def member_power_dice(simulation: Mapping[str, Any], npc_id: str) -> tuple[int, int]:
     """A companion's own power's: a common blade's at their level, with nothing of what they hold (powers.md, 8)."""
-    from app.apps.rpg.rules.party.members import member
-
     return common_blade(simulation, max(1, int((member(simulation, npc_id) or {}).get("level") or 1)))
 
 
@@ -235,7 +232,6 @@ def _member_weapon(member: Mapping[str, Any]) -> dict[str, Any]:
 def member_shoots(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether a member of the party holds a weapon that shoots."""
     from app.apps.rpg.rules.interactions.equipment_runtime import item_equipment
-    from app.apps.rpg.rules.party.members import member
 
     weapon = _member_weapon(_d(member(simulation, npc_id)))
     tags = {*map(_s, _l(weapon.get("tags"))), *map(_s, _l(item_equipment(weapon).get("tags")))} if weapon else set()

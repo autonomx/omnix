@@ -35,6 +35,7 @@ from app.apps.rpg.rules.economy.trade import coins, copper
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as _tree
+from app.apps.rpg.foundation.state.party_book import active_members
 
 INSTALL_MINUTES = 60
 RESPEC_MINUTES = 240  # an evening
@@ -64,7 +65,6 @@ def provider_here(simulation: Mapping[str, Any], kinds: list[str], *, only: str 
     one who takes them for somebody else (stealth-and-intrigue.md, 7); then the one the hero ``asked`` comes first, and
     someone of the hero's own party last: "Oren, take my skills apart" was priced by a companion."""
     from app.apps.rpg.rules.intrigue.gate import known_first
-    from app.apps.rpg.rules.party.members import active_members
 
     party = {_s(_d(row).get("npc_id")) for row in active_members(simulation)}
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))

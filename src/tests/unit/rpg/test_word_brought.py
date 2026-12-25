@@ -6,7 +6,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.word import brought as B
 from app.apps.rpg.rules.word import day as D
 from app.apps.rpg.rules.word import records as R
-from app.apps.rpg.rules.word import state as S
+from app.apps.rpg.foundation.state import word_book as S
 from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
 

@@ -11,11 +11,12 @@ from app.apps.rpg.foundation.state import coin_book as book
 from app.apps.rpg.foundation.state import undertakings_book as U_BOOK
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.economy.trade import purse
-from app.apps.rpg.rules.undertakings import choose, day, ending, moves
+from app.apps.rpg.rules.undertakings import day, ending, moves
 from app.apps.rpg.rules.undertakings.kinds import raise_coin, venture
 from app.apps.rpg.rules.undertakings.troubles import troubles
 from tests.unit.rpg.test_occupation import SQUARE
 from tests.unit.rpg.test_undertakings_law import DEBT, ELARA, TOMAS, _apply, _balanced, _document, _sim
+from app.apps.rpg.foundation.state.undertakings_book import busy, stake_of
 
 DAY = 1440
 U = "undertaking:1:0"
@@ -82,7 +83,7 @@ def test_every_stopped_plan_ends_with_its_pot_emptied_and_its_person_free(kind, 
     else:
         document = _apply(document, day.settle_day(_sim(document), 7))
     sim = _sim(document)
-    assert U not in sim["undertakings"]["live"] and TOMAS not in choose.busy(sim)
+    assert U not in sim["undertakings"]["live"] and TOMAS not in busy(sim)
     assert POT not in market_trade.book_of(sim)[book.POTS] and _balanced(document)
     trouble = troubles(sim)[DEBT["id"]]
     assert not trouble.get("answering")
@@ -157,7 +158,7 @@ def test_coin_the_hero_put_in_stays_on_the_list_however_much_else_they_do() -> N
     kept = _row(document)["hero"]["did"]
     assert [one["coins"] for one in kept if one["move"] == "help"] == [5, 13]  # one entry a day, where it first stood
     assert [one["fact"] for one in kept if one["move"] == "ask_about"] == [str(n) for n in range(4, 20)]
-    assert kept[0]["coins"] == 5 and venture.stake_of(_row(document)) == 18
+    assert kept[0]["coins"] == 5 and stake_of(_row(document)) == 18
 
 
 # -- a stall ------------------------------------------------------------------------------------------------------------
@@ -182,7 +183,7 @@ def test_a_stall_with_a_spoiled_step_fails_once_nothing_is_left_to_do() -> None:
     assert (settled.result, settled.cause) == ("failed", {"spoiled": ["s1"]})
     document = _apply(document, made)
     assert purse(_sim(document)) - before == 10 and _balanced(document)
-    assert troubles(_sim(document))[DEBT["id"]]["state"] == "open" and SERAPHINE not in choose.busy(_sim(document))
+    assert troubles(_sim(document))[DEBT["id"]]["state"] == "open" and SERAPHINE not in busy(_sim(document))
 
 
 def test_a_stall_that_opens_answers_what_it_was_for_and_isnt_noted_as_a_way_that_failed() -> None:

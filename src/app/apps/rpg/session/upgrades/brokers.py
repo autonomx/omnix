@@ -52,7 +52,7 @@ def brokers_for(world: dict[str, Any], rows: list[dict[str, Any]]) -> list[dict[
 
 
 def upgrade_brokers(document: dict[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.brokers.world import households_of, with_default_broker, with_keepers
+    from app.apps.rpg.rules.broker_world import households_of, with_default_broker, with_keepers
 
     simulation = _sections.simulation_state_of(document)
     if not isinstance(simulation, dict):

@@ -13,7 +13,7 @@ from app.apps.rpg.foundation.state.changes import (
     FactEffectsAdded, GoalAdded, InventionAdded, KnowledgeAdded, LeadUsed, QuestAdded, SecretAdded, StateChange,
 )
 from app.apps.rpg.rules import later
-from app.apps.rpg.rules.life_stories import moves
+from app.apps.rpg.rules import story_moves as moves
 from app.apps.rpg.rules.wording import to_the_player
 
 MINUTES_PER_DAY = 24 * 60
@@ -672,7 +672,7 @@ def _act_effect(package: _Package, effect: Mapping[str, Any]) -> dict[str, Any] 
         days = row.get("days")
         if days is not None and not (isinstance(days, int) and 1 <= days <= 90):
             raise _Refused("a free offer lasts 1 to 90 days")
-        from app.apps.rpg.rules.places.condition import closed_providers
+        from app.apps.rpg.rules.whose_place import closed_providers
 
         if _s(row.get("provider")) in closed_providers(package.simulation):
             raise _Refused(f"{_s(row.get('provider'))!r} gives nothing: their place is shut or a ruin")

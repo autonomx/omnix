@@ -14,11 +14,12 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import broker_book as B
 from app.apps.rpg.foundation.state.changes import OpportunityClaimed, QuestArchived, QuestStatusChanged, StateChange
-from app.apps.rpg.rules.brokers import state as S
-from app.apps.rpg.rules.brokers import world as W
+from app.apps.rpg.foundation.state import broker_record as S
+from app.apps.rpg.rules import broker_world as W
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.broker_record import LIVE
+from app.apps.rpg.rules.economy.market_trade import person_account
 
-LIVE = frozenset({B.OPEN, B.CLAIMED})
-_OPEN_ROWS = frozenset({"available", "active", "inactive", "awaiting_chapter"})
 # How long a listing lasts by source, in days (section 7); haul and shortage by their own expiry, a pressure and a
 # hireable goal while they hold.
 LAPSE_DAYS = {"master": 14, "story": 14, "authored": 7, "haul": 1, "shortage": 1, "wanted": 14, "pressure": 14,
@@ -40,25 +41,6 @@ def live_subjects(simulation: Mapping[str, Any]) -> set[str]:
 
 def next_number(simulation: Mapping[str, Any], subject: str) -> int:
     return S.counter(simulation, subject) + 1
-
-
-def open_rows_of(simulation: Mapping[str, Any], source: str) -> list[dict[str, Any]]:
-    """The quest rows of a source still open, an opportunity's row counted once with its registry entry."""
-    registry = S.opportunities(simulation)
-    rows = []
-    for row in _l(_d(_sections.quest_state_of(simulation)).get("quests")):
-        row = _d(row)
-        if _s(row.get("source")) != source or _s(row.get("status")) not in _OPEN_ROWS:
-            continue
-        if _s(row.get("opportunity_id")) in registry and registry[_s(row["opportunity_id"])].get("state") in LIVE:
-            continue  # its registry entry counts it
-        rows.append(row)
-    return rows
-
-
-def live_of(simulation: Mapping[str, Any], source: str) -> list[dict[str, Any]]:
-    return [row for row in S.opportunities(simulation).values() if row.get("source") == source
-            and row.get("state") in LIVE]
 
 
 def claim(simulation: Mapping[str, Any], opportunity_id: str, *, route: str, quest_id: str,
@@ -93,7 +75,7 @@ def _opportunity(source: str, subject: str, number: int, level: int, settlement:
 def open_authored(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> list[dict[str, Any]]:
     """A broker's authored job templates (section 7): one opportunity per template at a time; a test template only
     while its grade's promotion waits on its test (or, for joining, to a non-member)."""
-    from app.apps.rpg.rules.brokers import ladder as L
+    from app.apps.rpg.rules import broker_ladder as L
 
     broker_id = _s(row.get("id"))
     live = live_subjects(simulation)
@@ -205,7 +187,7 @@ def open_hauls(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) 
     if not market_trade.active(simulation) or W.channel(row) == "message":
         return []
     world = _d(_sections.world_model_of(simulation))
-    homes = {W.settlement_of(world, _s(place)) for place in _l(row.get("location_ids"))} - {""}
+    homes = {settlement_of(world, _s(place)) for place in _l(row.get("location_ids"))} - {""}
     out = []
     for market in sorted(homes):
         load = hauling.open_haul(simulation, market, day)
@@ -229,7 +211,7 @@ def open_wanted(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int)
     out = []
     for npc_id in wanted.wanted(simulation):
         terms = wanted.terms(simulation, npc_id)
-        places = {W.settlement_of(world, _s(watch.get("location_id"))) for watch in crime_law.rows(world)
+        places = {settlement_of(world, _s(watch.get("location_id"))) for watch in crime_law.rows(world)
                   if crime_law.law_of_row(watch) == terms["law_id"]}
         if not places & served:
             continue
@@ -253,23 +235,6 @@ def hireable_goals(simulation: Mapping[str, Any]) -> list[tuple[str, dict[str, A
             for goal in _l(_d(routine).get("goals")) if _s(_d(goal).get("goal_id")) and _d(_d(goal).get("hire"))]
 
 
-def person_account(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, int]:
-    """Who pays a person's hire and what it can pay: their own holder account within its cash, else their
-    household within 5% of its cash (section 7)."""
-    from app.apps.rpg.foundation.state import coin_book as _book
-    from app.apps.rpg.rules.economy import market_trade
-
-    if not market_trade.active(simulation):
-        return "", 0
-    book = market_trade.book_of(simulation)
-    if _book.part_of(book, npc_id) == _book.HOLDERS:
-        return npc_id, _book.cash_of(book, npc_id)
-    account = market_trade.household_of_person(simulation, npc_id, "")
-    if not account or not _book.part_of(book, account):
-        return "", 0
-    return account, _book.cash_of(book, account) * 5 // 100
-
-
 def hire_level(simulation: Mapping[str, Any], hire: Mapping[str, Any]) -> int:
     if isinstance(hire.get("level"), int):
         return int(hire["level"])
@@ -284,7 +249,7 @@ def hire_level(simulation: Mapping[str, Any], hire: Mapping[str, Any]) -> int:
 def open_people(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) -> list[dict[str, Any]]:
     """Hireable goals (Q-320) of people in the served settlements: open while the person is in the world and the
     subject is not closed; listed while they can pay."""
-    from app.apps.rpg.rules.dialogue.asks import gone
+    from app.apps.rpg.rules.routines import gone
     from app.apps.rpg.rules.brokers.members import meal
 
     world = _d(_sections.world_model_of(simulation))
@@ -293,7 +258,7 @@ def open_people(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int)
     out = []
     for npc_id, goal in hireable_goals(simulation):
         person = _d(_d(world.get("npcs")).get(npc_id))
-        settlement = W.settlement_of(world, _s(person.get("location_id")))
+        settlement = settlement_of(world, _s(person.get("location_id")))
         subject = subject_of("person", npc_id, _s(goal.get("goal_id")))
         if settlement not in served or gone(simulation, npc_id) or S.is_closed(simulation, subject) or subject in live:
             continue
@@ -339,7 +304,7 @@ def gathered(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) ->
     # doors): a source's open half skips a subject already live
     served, regions = set(W.served(simulation, row)), set(W.served_regions(simulation, row))
     world = _d(_sections.world_model_of(simulation))
-    homes = {W.settlement_of(world, _s(place)) for place in _l(row.get("location_ids"))} - {""}
+    homes = {settlement_of(world, _s(place)) for place in _l(row.get("location_ids"))} - {""}
     for opportunity_id, held in S.opportunities(simulation).items():
         source = _s(held.get("source"))
         if held.get("state") != B.OPEN or opportunity_id in found or source in {"authored", "story"}:
@@ -353,6 +318,6 @@ def gathered(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) ->
     return [found[key] for key in sorted(found)]
 
 
-__all__ = ["LAPSE_DAYS", "LIVE", "OPENERS", "claim", "creature_level", "gathered", "hire_level", "hireable_goals", "live_of",
-           "live_subjects", "market_settlements", "next_number", "open_rows_of", "opportunity_id", "person_account",
-           "subject_of"]
+__all__ = ["LAPSE_DAYS", "LIVE", "OPENERS", "claim", "creature_level", "gathered", "hire_level",
+           "hireable_goals", "live_subjects", "market_settlements", "next_number", "opportunity_id",
+           "person_account", "subject_of"]

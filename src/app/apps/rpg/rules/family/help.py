@@ -22,6 +22,9 @@ from app.apps.rpg.rules.player.requests import RequestOutcome
 from app.apps.rpg.rules.rest_hours import DARK_MINUTE, LIGHT_MINUTE
 from app.apps.rpg.foundation.state.reads import clock as _now
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.place_condition import out_of_use, place_name
+from app.apps.rpg.foundation.state.settlements import settlement_here
+from app.apps.rpg.foundation.state.bond import own_trust as trust_of
 
 FRIEND = 75  # trust, the game's own measure of a friend
 MEAL_KCAL = 2500  # a travel ration's worth, a day's food in town
@@ -46,7 +49,6 @@ def night_of(minute: int) -> int:
 def close_to(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether somebody is close enough to the hero to help, and not against them. One who takes the hero for somebody else
     has nobody of theirs in front of them (stealth-and-intrigue.md, 7)."""
-    from app.apps.rpg.rules.dialogue.disposition import trust_of
     from app.apps.rpg.rules.intrigue.gate import fooled
 
     if npc_id not in K.people(simulation) or not K.alive(simulation, npc_id) or K.is_minor(simulation, npc_id) \
@@ -59,7 +61,6 @@ def close_to(simulation: Mapping[str, Any], npc_id: str) -> bool:
 def lives_here(simulation: Mapping[str, Any], npc_id: str) -> str:
     """The settlement the hero stands in when it is the giver's own, else ""."""
     from app.apps.rpg.rules.acquaintance import settlement_of
-    from app.apps.rpg.rules.aspirations.back import settlement_here
 
     here = settlement_here(simulation)
     return here if here and here == settlement_of(simulation, npc_id) else ""
@@ -68,7 +69,7 @@ def lives_here(simulation: Mapping[str, Any], npc_id: str) -> str:
 def _sleeping(simulation: Mapping[str, Any]) -> dict[str, str]:
     """The building each person's day has them asleep in."""
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.crime.places import building
+    from app.apps.rpg.rules.whose_place import building
 
     world, found = _world(simulation), dict[str, str]()
     for npc_id, day in routines.days_of(simulation).items():
@@ -123,8 +124,6 @@ def sells_it(simulation: Mapping[str, Any], npc_id: str, what: str) -> bool:
 
 def home_of(simulation: Mapping[str, Any], npc_id: str) -> str:
     """The place in the world where a person sleeps, while it can be used; "" for one with no such place."""
-    from app.apps.rpg.rules.places.condition import out_of_use
-
     place = _sleeping(simulation).get(npc_id, "")
     return place if place and not out_of_use(simulation, place) else ""
 
@@ -132,7 +131,7 @@ def home_of(simulation: Mapping[str, Any], npc_id: str) -> str:
 def _food(simulation: Mapping[str, Any], settlement: str) -> tuple[MarketGoodsMoved | None, str]:
     """The meal's food bought by the settlement's households from who holds it here, or why it can't be."""
     from app.apps.rpg.foundation.state import coin_book
-    from app.apps.rpg.rules.economy import figures as F
+    from app.apps.rpg.rules import economy_figures as F
     from app.apps.rpg.rules.economy import market_trade, quotes
 
     if not market_trade.active(simulation):
@@ -229,8 +228,6 @@ def bed_refused(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 def bed(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     """The answer of whoever is asked for a bed: it reserves nothing and uses nothing up."""
-    from app.apps.rpg.rules.places.condition import place_name
-
     if why := bed_refused(simulation, npc_id):
         return _no(why)
     where = place_name(simulation, home_of(simulation, npc_id))
@@ -243,7 +240,6 @@ def bed_here(simulation: Mapping[str, Any]) -> tuple[dict[str, Any], HelpGiven |
     """The bed somebody close to the hero gives them in the home they stand in, now that they lie down for the night, as
     ``rules/rest.py`` has a room, and what records it; ``({}, None)`` where there is none. Whoever gives it is there,
     asleep or not."""
-    from app.apps.rpg.rules.places.condition import place_name
     from app.apps.rpg.rules.routines import hero_location, whereabouts
 
     now, here = _now(simulation), hero_location(simulation)

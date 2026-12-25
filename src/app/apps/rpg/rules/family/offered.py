@@ -12,6 +12,7 @@ from app.apps.rpg.rules.dialogue.small_talk import TIES
 from app.apps.rpg.rules.economy import thrift
 from app.apps.rpg.rules.family import help as H
 from app.apps.rpg.rules.routines import clock
+from app.apps.rpg.foundation.state.place_condition import place_name
 
 # The line is taken from the model only where it says plainly that the hero asks food or a bed for themself of whoever
 # hears it. Food given, carried, talked of or threatened for, and food for somebody else, stay the model's to read.
@@ -162,8 +163,6 @@ def bed_now(simulation: Mapping[str, Any], npc_id: str) -> bool:
 def told(simulation: Mapping[str, Any], npc_id: str, text: str) -> tuple[dict[str, str], ...]:
     """The facts a person's line rests on, of food and a bed: what they offer, that their household has given today, or,
     from anybody who hears of it, where the cheapest food is."""
-    from app.apps.rpg.rules.places.condition import place_name
-
     if not H.close_to(simulation, npc_id):
         return thrift.heard_in_want(simulation, text)
     offers = []

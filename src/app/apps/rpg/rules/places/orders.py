@@ -14,7 +14,7 @@ from typing import Any
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import BuildingOpened, PurseChanged
 from app.apps.rpg.rules.economy import market_trade, works as W
-from app.apps.rpg.rules.places import bought, clearing, condition as C, gifts, lying, plots, raising, rooms
+from app.apps.rpg.rules.places import bought, clearing, gifts, lying, plots, raising, rooms
 from app.apps.rpg.rules.places.dealings import (
     FIRST_SHARE,
     MINUTES,
@@ -29,6 +29,8 @@ from app.apps.rpg.rules.places.dealings import (
     refused_with,
     said,
 )
+from app.apps.rpg.foundation.state.settlements import settlement_at
+from app.apps.rpg.foundation.state.place_condition import place_name
 
 ASK, CLEAR = f"{PREFIX}ask:", f"{PREFIX}clear:"
 OF_KIND = {kind: f"{PREFIX}{kind}:" for kind in plots.BUILDS}
@@ -36,7 +38,7 @@ Named = tuple[str, str]  # the name and the line of description the player gives
 
 
 def _of(settlement: str, simulation: Mapping[str, Any]) -> str:
-    return C.place_name(simulation, settlement) or "this settlement"
+    return place_name(simulation, settlement) or "this settlement"
 
 
 def _row(simulation: Mapping[str, Any], kind: str, market: str, plot: plots.Plot, name: str, words: str,
@@ -85,10 +87,10 @@ def choices(simulation: Mapping[str, Any], lots: plots.Lots) -> list[tuple[str, 
     """What can be ordered from where the hero is, as ``(id, what it is called)``."""
     if not market_trade.active(simulation):
         return []
-    out = [(f"{CLEAR}{place}", f"have {C.place_name(simulation, place)} taken down") for place in clearable(simulation)]
+    out = [(f"{CLEAR}{place}", f"have {place_name(simulation, place)} taken down") for place in clearable(simulation)]
     out += rooms.choices(simulation)
     out += [(f"{bought.FIND}{key}", f"find your {row['kind']} on the map") for key, row in bought.findable(simulation)]
-    out += [(f"{lying.KEEP}{place}", f"have the ruin of {C.place_name(simulation, place)} left alone")
+    out += [(f"{lying.KEEP}{place}", f"have the ruin of {place_name(simulation, place)} left alone")
             for place in lying.keepable(simulation)]
     market, _ = asker(simulation)
     if not market:
@@ -179,11 +181,11 @@ def _clear(simulation: Mapping[str, Any], place_id: str, money: str, minute: int
         if clearing.ordered(simulation, place_id, since=_since(simulation, place_id)):
             return refused_with("It is being taken down already.")
         return refused_with("That is no building of yours to take down here.")
-    name = C.place_name(simulation, place_id)
+    name = place_name(simulation, place_id)
     no = clearing.in_the_way(simulation, place_id, minute)
     if no:
         return refused_with(f"{name} can't be taken down now. {no}")
-    market = C.settlement_of(simulation, place_id)
+    market = settlement_at(simulation, place_id)
     row = W.new_row(market_trade.model_of(simulation), kind=W.CLEAR, settlement=market, payer=_book.HERO,
                     needs=W.CLEARING, day=market_trade.today(simulation), place_id=place_id, owner=_book.HERO, what=name)
     cost = W.lacks(row)

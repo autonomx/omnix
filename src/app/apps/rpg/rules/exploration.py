@@ -92,7 +92,7 @@ def explore(document: Mapping[str, Any]) -> Explored:
     """The hero searches where they stand: each hidden place whose road leads here is found by a roll of d20 and the
     hero's best searching skill against its difficulty, seeded by the campaign, the turn and the place."""
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
-    from app.apps.rpg.rules.quest.spots import NOTHING
+    from app.apps.rpg.rules.spots import NOTHING
 
     simulation = _d(_sections.simulation_state_of(document))
     hidden = hidden_here(simulation)

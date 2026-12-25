@@ -29,6 +29,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     TradeRemembered,
 )
+from app.apps.rpg.rules.routines import gone
 
 PAY_REASON = "ask:"  # a payment's reason: "ask:<ask id>"
 UNRESOLVED = frozenset({"open", "met"})
@@ -44,18 +45,6 @@ def _rows(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     held = _d(_sections.npc_asks_of(simulation))
     return sorted((dict(_d(row)) for row in held.values() if _s(_d(row).get("ask_id"))),
                   key=lambda row: (int(row.get("made_at") or 0), _s(row.get("ask_id"))))
-
-
-def gone(simulation: Mapping[str, Any], npc_id: str) -> bool:
-    """Whether the person is gone from the world: no longer among its people, dead (finished by the hero, Q-182), or
-    taken nowhere by the latest move of a beat or the game master (``routines.beat_moves``)."""
-    from app.apps.rpg.rules import routines
-
-    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
-    if npc_id not in people or _d(people.get(npc_id)).get("dead") is True:
-        return True
-    moved = routines.beat_moves(simulation).get(npc_id)
-    return moved is not None and moved == ("", "")
 
 
 def _moot(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> bool:

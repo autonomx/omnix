@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.state.changes import (
     SanctuaryLeft, StateChange,
 )
 
-from . import state as S
+from app.apps.rpg.foundation.state import belief_record as S
 from . import world as W
 
 MINUTES_PER_DAY = 1440

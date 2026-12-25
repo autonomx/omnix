@@ -24,8 +24,8 @@ from typing import Any
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleBegan
-from app.apps.rpg.rules.life_stories import causes
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.foundation.state import causes_book as causes
+from app.apps.rpg.rules import undertaking_figures as F
 from app.apps.rpg.rules.undertakings import troubles as T
 
 AFTER = "after"

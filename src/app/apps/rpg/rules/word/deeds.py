@@ -40,8 +40,9 @@ from app.apps.rpg.rules.intrigue.state import look_now, words
 from app.apps.rpg.rules.noticing import UNNOTICED_KINDS, deciders
 from app.apps.rpg.rules.quest.layers import served
 from app.apps.rpg.rules.word import records as R
-from app.apps.rpg.rules.word import state as S
+from app.apps.rpg.foundation.state import word_book as S
 from app.apps.rpg.rules.word import travel as T
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 HERO = S.HERO
 DESCRIBED = "a stranger"  # the hero, where a telling doesn't name them (looks.md keeps no look for the hero)
@@ -138,7 +139,7 @@ class _Maker:
             return
         place = place or self.place
         seen_by = sorted(dict.fromkeys(_s(npc) for npc in witnesses if _s(npc) and _s(npc) not in self.party))
-        settlement = T.settlement_of(self.world, place)
+        settlement = settlement_of(self.world, place)
         row = R.word_row(word_id=word_id, act=act, day=self.day, minute=self.minute, source="seen", actor=actor,
                          subjects=subjects, place=place, settlement=settlement,
                          base_weight=R.base_weight(self.simulation, act, subjects), witnesses=seen_by,

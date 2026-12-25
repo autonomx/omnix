@@ -38,11 +38,13 @@ from app.apps.rpg.foundation.state import changes as c, coin_book  # noqa: E402
 from app.apps.rpg.foundation.state.reducer import reduce  # noqa: E402
 from app.apps.rpg.foundation.state.sections import copper_in  # noqa: E402
 from app.apps.rpg.genesis.worlds.published_opening_state import _politics  # noqa: E402
-from app.apps.rpg.rules.economy import figures as F, growth, market_trade, markets, works as W  # noqa: E402
+from app.apps.rpg.rules.economy import growth, market_trade, markets, works as W
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy.world import economy_day  # noqa: E402
 from app.apps.rpg.rules.places import condition as C  # noqa: E402
 from app.apps.rpg.rules.places import public_works, works as places  # noqa: E402
 from app.apps.rpg.rules.politics.day import close  # noqa: E402
+from app.apps.rpg.foundation.state.place_condition import conditions, out_of_use
 
 FIXTURES = ROOT / "src" / "tests" / "rpg" / "fixtures" / "campaign_documents_v5"
 DAY, YEAR = 1440, 360
@@ -164,14 +166,14 @@ def run(document: dict[str, Any], days: int, *, works: bool) -> dict[str, Any]:
         took += [int(row["closed"]) - int(row["opened"]) for row in W.rows(book).values()
                  if row.get("closed") == day and row.get("state") == W.DONE]
         for market, stands in towns.items():
-            shut = sum(C.out_of_use(simulation, place) for place in stands)
+            shut = sum(out_of_use(simulation, place) for place in stands)
             out[market] += bool(stands) and shut * F.K > len(stands) * OUT_SHARE_K
             shortage = (book.get("counters") or {}).get(market, {}).get("shortage") or {}
             short[market] += any(shortage.get(group) for group in F.STAPLES)
             wages[market] += int(model["settlements"][market].get("wage_k") or 0)
     return {"buildings": sum(map(len, towns.values())), "hits": hits, "opened": opened, "public": public, "done": len(took),
             "days_each": round(sum(took) / len(took), 1) if took else 0, "unbalanced": unbalanced,
-            "left": len(C.conditions(document["simulation_state"])), "waiting": len(W.open_rows(book)),
+            "left": len(conditions(document["simulation_state"])), "waiting": len(W.open_rows(book)),
             "grown_k": growth.sizes(market_trade.book_of(document["simulation_state"])),
             "out_k": {market: count * F.K // days for market, count in out.items() if count},
             "short": short, "wages": wages}

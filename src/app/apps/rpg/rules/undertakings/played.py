@@ -25,9 +25,10 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import PurseChanged, StateChange, UndertakingLearned, UndertakingSettled
-from app.apps.rpg.rules.life_stories import causes
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.foundation.state import causes_book as causes
+from app.apps.rpg.rules import undertaking_figures as F
 from app.apps.rpg.rules.undertakings.moves import Moved, _At, _name, _no, _place
+from app.apps.rpg.foundation.state.undertakings_book import live
 
 DAY = 1440
 MOVES = ("be_there", "act", "stop", "take_share", "take_bag")
@@ -84,7 +85,6 @@ def expected_at(simulation: Mapping[str, Any], now: int) -> int | None:
     from app.apps.rpg.foundation.state import access as _sections
     from app.apps.rpg.foundation.state.undertakings_book import ENDED
     from app.apps.rpg.rules.undertakings.finding import known
-    from app.apps.rpg.rules.undertakings.steps import live
 
     rows = {_s(_d(row).get("id")): _d(row) for row in _l(_d(_sections.undertakings_of(simulation)).get(ENDED))}
     rows.update(live(simulation))

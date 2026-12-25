@@ -16,7 +16,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules.crafts import trades as T
-from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy import market_trade
 from app.apps.rpg.rules.interactions import gear
 from app.apps.rpg.foundation.state.reads import world_of as _world

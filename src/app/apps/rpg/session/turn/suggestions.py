@@ -11,12 +11,13 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.conduct import ways as conduct_ways
+from app.apps.rpg.rules import conduct_marks
 from app.apps.rpg.rules.contracts import hero_ways, step_address
 from app.apps.rpg.rules.intrigue.guise import passes_for
 from app.apps.rpg.rules.quest.marks import way_marks
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.wording import the
+from app.apps.rpg.foundation.state.party_book import active_members
 
 _LOGGER = logging.getLogger(__name__)
 MAX_SUGGESTIONS = 6
@@ -173,7 +174,6 @@ def _care(simulation: Mapping[str, Any], people: Sequence[tuple[str, str]]) -> l
     what the look costs when none is given, so the card tells nothing of what they will find."""
     from app.apps.rpg.rules.economy.trade import coins
     from app.apps.rpg.rules.health import treat
-    from app.apps.rpg.rules.party.members import active_members
 
     healer, called = next(((npc_id, name) for npc_id, name in people if not treat.may_ask(simulation, npc_id)), ("", ""))
     here = set(treat.here(simulation))
@@ -230,7 +230,6 @@ def _growth(document: Mapping[str, Any]) -> list[Suggestion]:
 
 def _ultimatum(simulation: Mapping[str, Any]) -> list[Suggestion]:
     """The open "Her or me" (party.md, 8): keep one, keep the other, or refuse to choose."""
-    from app.apps.rpg.rules.party.members import active_members
     from app.apps.rpg.rules.party.pairs import ultimatum
 
     open_ = ultimatum(simulation)
@@ -246,7 +245,6 @@ def _ultimatum(simulation: Mapping[str, Any]) -> list[Suggestion]:
 def _member_growth(document: Mapping[str, Any]) -> list[Suggestion]:
     """A member's waiting pick (party.md, 5): the first such member's own choice by their leanings, and letting them
     choose from now on."""
-    from app.apps.rpg.rules.party.members import active_members
     from app.apps.rpg.rules.party.paths import CHOICE, PICK_WORDS, their_pick
     from app.apps.rpg.foundation.state.member_path import picks_waiting
 
@@ -335,7 +333,7 @@ class _QuestCards:
         title, quest_id = _s(quest.get("title")), _s(quest.get("quest_id") or quest.get("id"))
         quest_places = {_s(place) for place in _l(quest.get("locations"))}
         for index, way, _ in hero_ways(self.simulation, steps[stage]):
-            why = conduct_ways.reason(self.simulation, way_marks(steps[stage], index).get(conduct_ways.MARK))
+            why = conduct_marks.reason(self.simulation, way_marks(steps[stage], index).get(conduct_marks.MARK))
             for condition in way:
                 self.condition(condition, title, quest_places,
                                step_address(quest_id, _s(steps[stage].get("id")), index), why)

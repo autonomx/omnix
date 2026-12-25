@@ -8,6 +8,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 # The words of a healer's work, by their beginnings: a job's name, a place's, a service's.
 WORDS = re.compile(r"\b(heal(er|ing)|physician|doctor|surgeon|surgery|apothecar|herbal|midwi(fe|ves)|leech|ripperdoc|"
@@ -44,7 +45,6 @@ def healers_in(simulation: Mapping[str, Any], settlement: str, now: int | None =
     from app.apps.rpg.rules.consequences import moved_people
     from app.apps.rpg.rules.crime.others import HELD, HIDING
     from app.apps.rpg.rules.health.sick import ILL_IN_BED
-    from app.apps.rpg.rules.word.travel import settlement_of
 
     world = _world(simulation)
     people = _d(world.get("npcs"))
@@ -89,7 +89,6 @@ def known_places(simulation: Mapping[str, Any]) -> dict[str, str]:
     healing they have been to or heard of."""
     from app.apps.rpg.rules.hero_knowledge import known_entries
     from app.apps.rpg.rules.occupation import work_of
-    from app.apps.rpg.rules.word.travel import settlement_of
 
     world = _world(simulation)
     people, locations = _d(world.get("npcs")), _d(world.get("locations"))

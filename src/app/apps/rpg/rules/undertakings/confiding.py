@@ -31,10 +31,12 @@ from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state import social_book as B
 from app.apps.rpg.foundation.state.changes import DialogueExchanged, PrivateHeard, StateChange
 from app.apps.rpg.rules.intrigue.reading import Reading
-from app.apps.rpg.rules.life_stories import causes
+from app.apps.rpg.foundation.state import causes_book as causes
 from app.apps.rpg.rules.social import telling
 from app.apps.rpg.rules.undertakings import troubles as T
 from app.apps.rpg.rules.undertakings.confiding_wish import goes_on
+from app.apps.rpg.foundation.state.bond import own_trust as trust_of
+from app.apps.rpg.foundation.state.social_book import heard_by
 
 DAY = 1440
 TRUSTED = 20
@@ -52,8 +54,6 @@ ROAD_OPEN = "trade is on the roads again, and they are no longer short"
 
 def opens_up(simulation: Mapping[str, Any], npc_id: str, trouble: Mapping[str, Any]) -> bool:
     """Whether they would tell the hero of this trouble of theirs."""
-    from app.apps.rpg.rules.dialogue.disposition import trust_of
-
     trust = trust_of(simulation, npc_id)
     need = telling.shares(simulation, trouble, npc_id)
     return trust >= 0 and _s(trouble.get("about")) != B.HERO and (need == 1 or need == 2 and trust >= TRUSTED)
@@ -61,7 +61,7 @@ def opens_up(simulation: Mapping[str, Any], npc_id: str, trouble: Mapping[str, A
 
 def _over(simulation: Mapping[str, Any], npc_id: str, day: int) -> tuple[list[StateChange], str]:
     record = T.troubles(simulation)
-    heard = telling.heard_by(simulation, B.HERO)
+    heard = heard_by(simulation, B.HERO)
     for row in heard:
         pair = telling.quarrel_of(simulation, row)
         if pair and npc_id in pair.split("|") and "name" in _l(row.get("knows")) and (
@@ -113,7 +113,7 @@ def _trouble(simulation: Mapping[str, Any], npc_id: str, day: int, key: str, aft
     from app.apps.rpg.rules.undertakings.need import known
 
     knows, roads = known(simulation), telling.roads(simulation)
-    said = {_s(row.get("about")) for row in telling.heard_by(simulation, B.HERO)}
+    said = {_s(row.get("about")) for row in heard_by(simulation, B.HERO)}
     for trouble in T.open_of(simulation, npc_id):
         about, kind = _s(trouble.get("id")), _s(trouble.get("kind"))
         if after and after not in came_of(trouble, simulation):

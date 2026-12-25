@@ -43,7 +43,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
 from app.apps.rpg.foundation.state import coin_book as B  # noqa: E402
-from app.apps.rpg.rules.economy import figures as F  # noqa: E402
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy import caravans, events, markets, quotes  # noqa: E402
 from app.apps.rpg.rules.economy import world as economy_world  # noqa: E402
 

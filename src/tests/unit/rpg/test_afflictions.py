@@ -10,7 +10,8 @@ import pytest
 
 from app.apps.rpg.foundation.state import reduce
 from app.apps.rpg.rules import ability_use
-from app.apps.rpg.rules.combat import afflictions, distance, ground_harm, points
+from app.apps.rpg.rules.combat import afflictions, distance, ground_harm
+from app.apps.rpg.rules import action_points as points
 from tests.support.rpg_fights import fight
 from tests.unit.rpg.test_powers import SURE, T1, T2, T3, _ability, _cast, _grid, _hits, _met
 

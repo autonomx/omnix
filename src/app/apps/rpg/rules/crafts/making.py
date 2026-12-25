@@ -20,7 +20,8 @@ from app.apps.rpg.rules import rolls
 from app.apps.rpg.rules.crafts import knowing, materials as M, parts, patterns as P, recipes as R, special, stands, trades as T
 from app.apps.rpg.foundation.state import crafts_book as C
 from app.apps.rpg.rules.crafts.asking import Questions
-from app.apps.rpg.rules.economy import figures as F, market_trade
+from app.apps.rpg.rules.economy import market_trade
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy.livelihood import Outcome, hourly_k
 
 DIFFICULTY = {"common": "moderate", "uncommon": "moderate", "rare": "hard", "epic": "very_hard", "legendary": "very_hard"}

@@ -24,11 +24,11 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     SubjectClosed,
 )
-from app.apps.rpg.rules.brokers import ladder as L
+from app.apps.rpg.rules import broker_ladder as L
 from app.apps.rpg.rules.brokers import members as M
 from app.apps.rpg.rules.brokers import money
-from app.apps.rpg.rules.brokers import state as S
-from app.apps.rpg.rules.brokers import world as W
+from app.apps.rpg.foundation.state import broker_record as S
+from app.apps.rpg.rules import broker_world as W
 
 CLIENT_STANDING = 2  # a job done well: the client's group thinks better of the hero
 

@@ -17,6 +17,7 @@ from app.apps.rpg.foundation.state import conduct_book as C
 from app.apps.rpg.foundation.state.changes import CompanionSaw, CompanionTally, StateChange
 from app.apps.rpg.rules.character import now as N
 from app.apps.rpg.rules.character import table as T
+from app.apps.rpg.foundation.state.party_book import active_members, all_members
 
 if TYPE_CHECKING:
     from app.apps.rpg.rules.character.day import Candidate
@@ -50,7 +51,6 @@ def company(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, be
     or was changed already. With *People can change* Off every tally goes. It says nothing."""
     from app.apps.rpg.rules.conduct.counting import counted
     from app.apps.rpg.rules.party.deeds import witnesses
-    from app.apps.rpg.rules.party.members import active_members, all_members
     from app.apps.rpg.rules.settings import people_change
 
     part = N.part(simulation)
@@ -81,7 +81,7 @@ def ready(simulation: Mapping[str, Any], day: int) -> list[Candidate]:
     there is nothing to change."""
     from app.apps.rpg.foundation.state.bond import FRIEND, at_least
     from app.apps.rpg.rules.character.day import Candidate
-    from app.apps.rpg.rules.party.members import active_members, bond
+    from app.apps.rpg.rules.party.members import bond
     from app.apps.rpg.rules.routines import MINUTES_PER_DAY
 
     part = N.part(simulation)

@@ -11,7 +11,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy import market_trade
 
 _BUYS_BACK = frozenset({"goods", "material"})
@@ -24,7 +24,8 @@ def _buys(shop: Mapping[str, Any]) -> bool:
 
 def _buyers(simulation: Mapping[str, Any]) -> list[list[dict[str, Any]]]:
     """Who here would buy it, in the order they are asked: the shops that take goods back, then the market's stalls."""
-    from app.apps.rpg.rules.economy.markets import MARKET_KIND, PERMITS_PREFIX
+    from app.apps.rpg.rules.economy.markets import MARKET_KIND
+    from app.apps.rpg.rules.economy_figures import PERMITS_PREFIX
     from app.apps.rpg.rules.economy.trade import sellers_here
 
     here = sellers_here(simulation)

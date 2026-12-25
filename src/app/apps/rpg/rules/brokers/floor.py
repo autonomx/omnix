@@ -14,9 +14,10 @@ from app.apps.rpg.foundation.core.determinism import deterministic_rng
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import GroupMemberAdded, StateChange, WorkersNamed
-from app.apps.rpg.rules.brokers import ladder as L
-from app.apps.rpg.rules.brokers import state as S
-from app.apps.rpg.rules.brokers import world as W
+from app.apps.rpg.rules import broker_ladder as L
+from app.apps.rpg.foundation.state import broker_record as S
+from app.apps.rpg.rules import broker_world as W
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 FEWEST, MOST = 2, 4  # workers chosen in play, per broker there
 FLOOR_HOURS = 3
@@ -47,7 +48,7 @@ def named(simulation: Mapping[str, Any], row: Mapping[str, Any], settlement: str
     ``broker:workers:<broker>:<settlement>``) among people with a calling, of no group or its own, no other
     broker's worker. Nothing is invented: fewer can be chosen, and the floor has fewer."""
     from app.apps.rpg.rules.consequences import group_members
-    from app.apps.rpg.rules.party.callings import calling
+    from app.apps.rpg.rules.callings import calling
 
     broker_id = _s(row.get("id"))
     if not W.kept(row) or not settlement or any(_s(worker.get("settlement")) == settlement for worker in S.workers(simulation, broker_id).values()):
@@ -59,13 +60,13 @@ def named(simulation: Mapping[str, Any], row: Mapping[str, Any], settlement: str
     held = S.workers(simulation, broker_id)
     workers: dict[str, dict[str, Any]] = {}
     for npc_id in (_s(npc) for npc in _l(row.get("worker_ids"))):
-        if npc_id in people and npc_id not in held and W.settlement_of(
+        if npc_id in people and npc_id not in held and settlement_of(
                 world, _s(_d(people[npc_id]).get("location_id"))) == settlement:
             workers[npc_id] = {**_record(simulation, row, npc_id), "settlement": settlement}
     candidates = [str(npc_id) for npc_id, person in sorted(people.items())
                   if str(npc_id) not in held and str(npc_id) not in workers and str(npc_id) not in W.keepers(row)
                   and _d(person).get("dead") is not True
-                  and W.settlement_of(world, _s(_d(person).get("location_id"))) == settlement
+                  and settlement_of(world, _s(_d(person).get("location_id"))) == settlement
                   and calling(_d(person)) and groups.get(str(npc_id), group) == group
                   and not _taken_elsewhere(simulation, str(npc_id), broker_id)]
     rng = deterministic_rng(f"broker:workers:{broker_id}:{settlement}")

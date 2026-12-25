@@ -171,7 +171,7 @@ def _made(simulation: Mapping[str, Any], event: Mapping[str, Any], card: _Card, 
 def due(simulation: Mapping[str, Any]) -> dict[str, Any] | None:
     """What there is to do about an event where the hero has just arrived, or None: one a place, never two alike."""
     from app.apps.rpg.rules.inventions import _known_names
-    from app.apps.rpg.rules.places.condition import is_building
+    from app.apps.rpg.rules.whose_place import is_building
     from app.apps.rpg.rules.routines import hero_location
     from app.apps.rpg.rules.settings import amount
     from app.apps.rpg.rules.weather import now

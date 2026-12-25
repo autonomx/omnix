@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from typing import Any, Dict
+from app.apps.rpg.rules.eras import genre_kind
 
 _MAX_PROGRESSION_LOG = 50
 
@@ -33,14 +34,6 @@ _GENRE_SKILLS = {
     "future": ("swordsmanship", "firearms", "defense", "stealth", "persuasion", "intimidation", "investigation",
                "hacking"),
 }
-def genre_kind(genre: str) -> str:
-    """The kind of world ``genre`` names ("fantasy" for "fantasy_isekai", "future" for "cyberpunk"); "" for none.
-    Derived from the one genre table (``rules/eras.py``, travel-modes.md section 4), its results unchanged."""
-    from app.apps.rpg.rules.eras import genre_kind as kind_of
-
-    return kind_of(genre)
-
-
 # The default kit's things as a hero of a world to come carries them (the playtest: a cyberpunk hero of Vesper-9 set
 # out with a travel cloak and an iron dagger); each fights or wears as the kind its name ends in.
 _FUTURE_GEAR = {

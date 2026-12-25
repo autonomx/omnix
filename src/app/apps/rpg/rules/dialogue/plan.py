@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from collections.abc import Collection
 from typing import Any, Mapping, Sequence
 
-from app.apps.rpg.rules.economy import currency as _currency
+from app.apps.rpg.rules import currency as _currency
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import (
     DialogueExchanged,
@@ -61,6 +61,7 @@ from app.apps.rpg.rules.dialogue.quests_told import (
     _as_they_asked, _by_road as _by_road, _grounds as _grounds, _hero_quests, _names_in_step as _names_in_step,
     _step_places as _step_places, offerable,
 )
+from app.apps.rpg.foundation.state.party_book import all_members
 
 SERVICE = "service:"  # with a growth choice: an augment's work or a respec, asked about (rules/player/services)
 WORTH = "worth:"  # with a carried thing's id: what they would pay the hero for it (``session/turn/intent``)
@@ -479,7 +480,6 @@ def _local_sky(simulation: Mapping[str, Any], speaker_id: str, npc: Mapping[str,
     with the hero, and it has a sky; else empty. A stranger met on the road, or one who roams, lives nowhere
     (``routines.is_wild``)."""
     from app.apps.rpg.rules import weather
-    from app.apps.rpg.rules.party.members import all_members
 
     home = _s(npc.get("location_id"))
     if not home or npc.get("stranger") or npc.get("roams") is True:

@@ -38,6 +38,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.reading import THE_HERO, Reading, Taken, in_look, read, went
 from app.apps.rpg.foundation.state.reads import person_name as _name
+from app.apps.rpg.foundation.state.bond import held_back
 
 SEEN_NOW, HEROS_OWN, QUESTS_END = "seen_now", "heros_own", "quests_end"
 DONE = "completed"
@@ -147,7 +148,7 @@ def _unshown(simulation: Mapping[str, Any], npc_id: str) -> list[str]:
 
 def keeps_quiet(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether they know something of the hero that they haven't shown."""
-    return bool(S.held(simulation, npc_id) or _unshown(simulation, npc_id))
+    return bool(held_back(simulation, npc_id) or _unshown(simulation, npc_id))
 
 
 def shown(simulation: Mapping[str, Any], npc_id: str, *, loss: int = 0) -> list[StateChange]:
@@ -163,7 +164,7 @@ def shown(simulation: Mapping[str, Any], npc_id: str, *, loss: int = 0) -> list[
         if _s(row.get("event")) == FOUND_OUT and row.get("knew") is True:
             guise = _d(row.get("guise"))
             out.append(_found_out(simulation, npc_id, Taken(_s(guise.get("look")), _s(guise.get("name"))), quiet=False))
-    held = S.held(simulation, npc_id)
+    held = held_back(simulation, npc_id)
     if held or loss:
         out.append(RegardChanged(npc_id=npc_id, name=_name(simulation, npc_id), delta=held - loss, reason=SEEN_THROUGH))
     return out

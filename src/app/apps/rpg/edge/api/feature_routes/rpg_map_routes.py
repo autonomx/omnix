@@ -25,6 +25,8 @@ from app.apps.rpg.session.service import load_session, save_session
 
 from pydantic import BaseModel as _TypedRequestBaseModel, ConfigDict as _TypedRequestConfigDict, Field as _typed_field
 from typing import Literal
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.authorities import occupier_of, sovereign_of
 
 class _TypedRequestModel(_TypedRequestBaseModel):
     model_config = _TypedRequestConfigDict(extra="allow", populate_by_name=True)
@@ -572,9 +574,8 @@ def _map_politics(session: dict[str, Any]) -> dict[str, Any]:
     stand, or of a polity they rule). {} in a world without politics."""
     from app.apps.rpg.foundation.state.access import simulation_state_of, world_model_of
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.politics import authority as A
     from app.apps.rpg.rules.politics import government
-    from app.apps.rpg.rules.politics import state as S
+    from app.apps.rpg.foundation.state import politics_book as S
     from app.apps.rpg.rules.politics import war
     from app.apps.rpg.rules.unfound import open_places
 
@@ -589,7 +590,7 @@ def _map_politics(session: dict[str, Any]) -> dict[str, Any]:
     scopes = sorted({*places, *(str(row.get("region_id") or "") for row in places.values())} - {""})
     sovereigns, occupied = {}, {}
     for scope in scopes:
-        pid, by = A.sovereign_of(simulation, scope), A.occupier_of(simulation, scope)
+        pid, by = sovereign_of(simulation, scope), occupier_of(simulation, scope)
         if pid in colour:
             sovereigns[scope] = {"polity": name[pid], "colour": colour[pid]}
         if by in colour:
@@ -597,7 +598,7 @@ def _map_politics(session: dict[str, Any]) -> dict[str, Any]:
     forces = war.forces(simulation)
     fronts = sorted({str(row.get("place") or "") for row in S.part(simulation, S.SIEGES).values()} - {""})
     location = routines.hero_location(simulation)
-    here = A.settlement_of(world, location) or location
+    here = settlement_of(world, location) or location
     ruled = {pid for pid, _ in government.rules(simulation)}
     known = [{"place": str(row.get("at") or ""), "side": name.get(str(row.get("polity")), ""),
               "colour": colour.get(str(row.get("polity")), 0), "strength": int(row.get("strength") or 0)}

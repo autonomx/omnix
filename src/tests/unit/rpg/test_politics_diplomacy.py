@@ -18,6 +18,7 @@ from app.apps.rpg.rules.politics import issues as I
 from app.apps.rpg.rules.politics import polities as P
 from app.apps.rpg.rules.politics import relations as R
 from tests.unit.rpg.test_politics_day import COUNCIL, _governed, _polity, _town
+from app.apps.rpg.foundation.state.authorities import sovereign_of
 
 HAVEN = "polity:test:haven"
 HAVEN_TOWN = "location:market-road:frost-haven"
@@ -110,7 +111,7 @@ def test_an_accepted_vassalage_opens_dues_and_loyalty_moves_weekly() -> None:
     pressures, targets = R.signals(_sim(low), HAVEN)
     assert (pressures["loyalty"], targets["loyalty"]) == (30, COUNCIL)
     revoked = reduce(low, R.carried(_sim(low), HAVEN, "revoke", COUNCIL, day + 8)[1])[0]
-    assert A.sovereign_of(_sim(revoked), _town(document)) == HAVEN
+    assert sovereign_of(_sim(revoked), _town(document)) == HAVEN
     assert _sim(revoked)["politics"]["vassalages"][f"{HAVEN}>{COUNCIL}"]["state"] == "ended"
 
 
@@ -146,7 +147,7 @@ def test_a_sale_of_sovereignty_is_paid_then_moves_the_ground() -> None:
     ledger = paid["simulation_state"]["world_economy"].setdefault("ledger", {}).setdefault("obligations", {})
     ledger[f"{day + 2}:sale:offer:x"] = {"day": day + 2, "id": "sale:offer:x", "result": "paid", "paid": price}
     moved = reduce(paid, R.sales_settled(_sim(paid), day + 2))[0]
-    assert A.sovereign_of(_sim(moved), HAVEN_TOWN) == COUNCIL and _sim(moved)["politics"]["offers"] == {}
+    assert sovereign_of(_sim(moved), HAVEN_TOWN) == COUNCIL and _sim(moved)["politics"]["offers"] == {}
 
 
 def test_a_grant_makes_a_runtime_vassal_sovereign_over_the_ground() -> None:
@@ -156,7 +157,7 @@ def test_a_grant_makes_a_runtime_vassal_sovereign_over_the_ground() -> None:
     changes = R.granted(_sim(document), HAVEN, "npc:mira", HAVEN_TOWN, day)
     granted = reduce(document, changes)[0]
     vassal = changes[0].polity_id
-    assert A.sovereign_of(_sim(granted), HAVEN_TOWN) == vassal and R.liege_of(_sim(granted), vassal) == HAVEN
+    assert sovereign_of(_sim(granted), HAVEN_TOWN) == vassal and R.liege_of(_sim(granted), vassal) == HAVEN
     assert _sim(granted)["politics"]["polities"][vassal]["offices"]["office:ruler"]["holder"] == "npc:mira"
 
 

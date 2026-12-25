@@ -32,10 +32,11 @@ from app.apps.rpg.foundation.state.quest_layers import (
     loose_state,
     standing,
 )
-from app.apps.rpg.rules.quest import spots
+from app.apps.rpg.rules import spots
 from app.apps.rpg.rules.secrets import QuestLine, meaning_words
 from app.apps.rpg.foundation.state.reads import quest_id_of
 from app.apps.rpg.foundation.state.reads import quest_rows as quests
+from app.apps.rpg.foundation.state.bond import own_trust as trust_of
 
 RUNNING = frozenset({"active", "inactive"})  # set aside by the player, it still runs (Q-19)
 AGAINST = -50  # regard as low as this is against the hero, as a hostile group is (section 8)
@@ -119,7 +120,7 @@ def out_of_world(simulation: Mapping[str, Any], npc_id: str) -> bool:
     """Whether a person is gone for good: dead, left the world, or kept nowhere by the world's facts. Somebody away and
     expected back, or held by the law, isn't."""
     from app.apps.rpg.rules.consequences import moved_people
-    from app.apps.rpg.rules.dialogue.asks import gone
+    from app.apps.rpg.rules.routines import gone
 
     return gone(simulation, npc_id) or moved_people(simulation).get(npc_id, ("kept", ""))[0] == ""
 
@@ -255,8 +256,6 @@ def possible(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Map
              ending: Mapping[str, Any], undone: Iterable[str] = (), lost: str = "") -> bool:
     """Whether an ending could ever be taken: nobody and nothing it needs is gone. More trust can still be won
     of anybody within reach, so wanting it doesn't count; of the dead and the departed only what they gave does."""
-    from app.apps.rpg.rules.dialogue.disposition import trust_of
-
     if _s(ending.get("id")) in _l(layer.get("shut")) or _ruled_out(quest, ending):
         return False
     needs, reach = _d(ending.get("needs")), Reach(simulation, undone, lost)
@@ -282,7 +281,6 @@ def missing_for(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: 
     """What stands between the hero and an ending now: "" (nothing), ``never``, ``show`` (nothing to put in front of
     anybody), ``things``, ``trust``, or ``away`` (whoever it is done with isn't here)."""
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.dialogue.disposition import trust_of
 
     if not settleable(quest, layer) or not possible(simulation, quest, layer, ending):
         return "never"
@@ -353,8 +351,6 @@ def giver_of(quest: Mapping[str, Any]) -> str:
 def giver_stands(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> bool:
     """Whether the quest's giver is there to pay and to thank: not gone, not fighting the hero, and not set against
     them. A quest nobody of the world gave has nobody to refuse."""
-    from app.apps.rpg.rules.dialogue.disposition import trust_of
-
     giver = giver_of(quest)
     if giver not in _d(_d(_sections.world_model_of(simulation)).get("npcs")):
         return True

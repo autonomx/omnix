@@ -33,6 +33,7 @@ from app.apps.rpg.rules.environment.memory import derive_terrain_condition
 from app.apps.rpg.rules.environment.signals import derive_environment_signals
 from app.apps.rpg.rules.environment.readings import light_level_at, temperature_at
 from app.apps.rpg.foundation.state.reads import places_of as _places
+from app.apps.rpg.foundation.state.place_condition import ruined
 
 DEFAULT_REGION_ID = "starting_region"
 
@@ -243,8 +244,6 @@ def fronts(simulation: Mapping[str, Any], region: str, first: int, last: int) ->
 def sheltered(simulation: Mapping[str, Any], place: str) -> bool:
     """Whether the place is out of the sky's reach (2.1): indoors, in a building or in a site's rooms. A ruin has no
     roof (building-and-places.md, 3.1)."""
-    from app.apps.rpg.rules.places.condition import ruined
-
     if ruined(simulation, place):
         return False
     row = _d(_places(simulation).get(place))

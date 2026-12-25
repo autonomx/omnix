@@ -96,7 +96,7 @@ def _counter(simulation: Mapping[str, Any], keeper: str, heir: str, day: int, un
     from app.apps.rpg.foundation.state import access as _sections
     from app.apps.rpg.rules.economy.ventures import job_row
     from app.apps.rpg.rules.occupation import HANDED, job_hours, trades_from, work_of
-    from app.apps.rpg.rules.undertakings import figures as F
+    from app.apps.rpg.rules import undertaking_figures as F
 
     place = trades_from(_d(_sections.world_model_of(simulation)), keeper)
     if not place or not heir:
@@ -113,7 +113,7 @@ def may_leave(simulation: Mapping[str, Any], npc_id: str, settlement: str, day: 
     from app.apps.rpg.rules.aspirations import nature as N
     from app.apps.rpg.rules.homes import living, room_to_move
 
-    from app.apps.rpg.rules.brokers import state as broker_state
+    from app.apps.rpg.foundation.state import broker_record as broker_state
     from app.apps.rpg.rules.health.sick import laid_up
 
     if npc_id in laid_up(simulation, day) or not room_to_move(simulation, npc_id):

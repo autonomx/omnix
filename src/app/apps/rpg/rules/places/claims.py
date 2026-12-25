@@ -15,9 +15,10 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import places_book as B
 from app.apps.rpg.rules.fact_claims import _CLAUSE, _SENTENCE, _SPOKEN, _hedged, _named
-from app.apps.rpg.rules.family.claims import NAME_LEAST
+from app.apps.rpg.rules.life_claims import NAME_LEAST
 from app.apps.rpg.rules.places import condition as C
 from app.apps.rpg.rules.places.known import known_condition
+from app.apps.rpg.foundation.state.place_condition import conditions
 
 RUINED, BOARDED, HURT, OPEN, WHOLE, DONE, UNDONE = "ruined", "boarded", "hurt", "open", "whole", "done", "undone"
 SAYS = {RUINED: "in ruins", BOARDED: "out of use", HURT: "damaged", OPEN: "open", WHOLE: "whole again",
@@ -40,7 +41,7 @@ def facts(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     there is a work to speak of. Two places of one name: either may be meant."""
     works = _works(simulation)
     part = _sections.place_works_of(simulation)
-    hurt = {*C.conditions(simulation), *B.rows(part, B.HERO_KNOWS)}
+    hurt = {*conditions(simulation), *B.rows(part, B.HERO_KNOWS)}
     ids = hurt | set(works)
     if not ids:
         return {}

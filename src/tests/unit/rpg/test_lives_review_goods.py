@@ -8,15 +8,15 @@ import copy
 
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import coin_book, homes_book
-from app.apps.rpg.rules.brokers import state as broker_state
+from app.apps.rpg.foundation.state import broker_record as broker_state
 from app.apps.rpg.rules.crime.chest import stall_of
-from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy import caravans, market_trade, quotes
 from app.apps.rpg.rules.occupation import JOB_NAMES, work_of
 from app.apps.rpg.rules.undertakings import people as P
 from app.apps.rpg.rules.undertakings import troubles
 from app.apps.rpg.rules.undertakings.kinds import organize, relocate
-from app.apps.rpg.rules.word.travel import settlement_of
+from app.apps.rpg.foundation.state.settlements import settlement_of
 from tests.unit.rpg.test_aspirations_getting_there import BRINDLE
 from tests.unit.rpg.test_occupation import SQUARE
 from tests.unit.rpg.test_undertakings_finding_out import VALECOURT

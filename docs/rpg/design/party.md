@@ -944,7 +944,7 @@ C. **Shared rules core**, before step 0 (owner, 2026-12-10). One module, `rules/
    wait at the start. A waiting
    member rests at each day's start and loses 1 bond a day from the eighth (`party_upkeep`). The upgrade moves a
    `max_size` other than 3 into the settings and drops it. The rest of step 3 extends version 33 until it ships.
-   **Part two built:** a member's calling is read from their role by a closed word table (`rules/party/callings.py`,
+   **Part two built:** a member's calling is read from their role by a closed word table (`rules/callings.py`,
    not `help.py`; scouting and the camp watch read it too). Help on checks is a term on the dice (`checks._terms`):
    +1 for one travelling member at least at ease whose calling fits, +2 for two or more, never the check's own
    target. A guide helps only `recall_lore`, since no check reads travel or survival yet, and not by region. A

@@ -27,7 +27,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.economy import market_trade
-from app.apps.rpg.rules.economy import figures as _figures
+from app.apps.rpg.rules import economy_figures as _figures
 from app.apps.rpg.rules.consequences import closed_providers, waived
 from app.apps.rpg.rules.interactions import ammunition
 from app.apps.rpg.rules.interactions.gear_cards import told as item_facts
@@ -46,6 +46,9 @@ from app.apps.rpg.rules.economy.wares import (
     sellers_here, sold_kinds as sold_kinds, stock_left, wares_here as wares_here, where_sold as where_sold,
 )
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.foundation.state.settlements import settlement_at as settlement_of
+from app.apps.rpg.foundation.state.party_book import active_members
+from app.apps.rpg.foundation.state.reads import reward_item_id
 
 MOST_AT_ONCE = 10  # goods bought in one go (the playtest: "two Healing Potions" bought one)
 
@@ -147,8 +150,6 @@ def _elsewhere(simulation: Mapping[str, Any], target_id: str, party_id: str) -> 
 def _bought_for(simulation: Mapping[str, Any], sellers: list[dict[str, Any]], target_id: str, named: str) -> str:
     """The companion a meal or a drink on offer is bought for, when the one the line names is with the hero and is not
     who sells it."""
-    from app.apps.rpg.rules.party.members import active_members
-
     if not named or all(_s(row.get("npc_id")) != named for row in active_members(simulation)):
         return ""
     selling = [_s(provider.get("provider_id")) for provider in sellers for offer in _offers(simulation, provider)
@@ -159,8 +160,6 @@ def _bought_for(simulation: Mapping[str, Any], sellers: list[dict[str, Any]], ta
 def _shared_with(simulation: Mapping[str, Any], sellers: list[dict[str, Any]], target_id: str, named: str) -> bool:
     """Whether the one a purchase names is a companion it is bought for too, and no seller ("a bed for both of us"):
     someone else here sells it."""
-    from app.apps.rpg.rules.party.members import active_members
-
     if not named or all(_s(row.get("npc_id")) != named for row in active_members(simulation)):
         return False
     selling = {_s(provider.get("provider_id")) for provider in sellers for offer in _offers(simulation, provider)
@@ -195,7 +194,6 @@ def _table(simulation: Mapping[str, Any], kind: str, eater: str, quantity: int,
     it is bought for, or the hero; of more than one, those the line names (``eater`` and ``named``), the hero after
     a single one named ("one for Ines and one for me"), then whoever of them all wants it most."""
     from app.apps.rpg.rules import survival
-    from app.apps.rpg.rules.party.members import active_members
 
     need = "hunger" if kind == "meal" else "thirst"
     wanting = {npc_id: needs[need] for npc_id, _name, needs in survival.member_bodies(simulation)}
@@ -326,7 +324,7 @@ def buy(simulation: Mapping[str, Any], target_id: str = "", seller_id: str = "",
         changes += full_skins(simulation, count)  # a waterskin is sold full (needs.md)
     if kind in {"meal", "drink"}:  # eaten at the counter, by its size and quality (needs.md)
         from app.apps.rpg.rules import survival
-        from app.apps.rpg.rules.economy.pricing import meal_quality
+        from app.apps.rpg.rules.pricing import meal_quality
 
         world = _d(_sections.world_model_of(simulation))
         quality = _s(offer.get("quality")) or (meal_quality(world, copper(_d(offer.get("price")))) if kind == "meal"
@@ -791,8 +789,6 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
         return known
     from app.apps.rpg.rules.interactions.gear_items import cheapest_offer, definition_id_of, value_of
 
-    from app.apps.rpg.rules.quest.arrival import reward_item_id
-
     rewards = {reward_item_id(simulation, _s(reward)) or _s(reward)
                for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests")) for reward in _l(_d(quest).get("rewards"))}
     item_id, definition_id = _s(item.get("item_id") or item.get("id")), definition_id_of(item)
@@ -824,7 +820,6 @@ def sell(simulation: Mapping[str, Any], item_id: str = "", buyer_id: str = "", q
     debt_lines: list[str] = []
     if ride:  # what it owes for its keep here is paid first from the proceeds, then the purse (section 9)
         from app.apps.rpg.rules.economy.carrying import STORAGE_OWED, food_holder
-        from app.apps.rpg.rules.ride_acts import settlement_of
 
         here = settlement_of(simulation, routines.hero_location(simulation))
         owed = int(_d(item.get(STORAGE_OWED)).get(here) or 0) if here else 0

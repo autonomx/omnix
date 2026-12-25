@@ -16,6 +16,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleSettled, WorkChanged
 from app.apps.rpg.rules.undertakings.kinds import talk as T
 from app.apps.rpg.rules.unfound import open_places
+from app.apps.rpg.foundation.state.settlements import settlement_at
 
 KIND = "employment"
 ANSWERS = ("wants_out",)
@@ -44,7 +45,7 @@ def _hands(simulation: Mapping[str, Any], place: str) -> list[str]:
 def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tuple[str, list[str]]]:
     """Places that take hands, with their keeper: (place, [keeper])."""
     from app.apps.rpg.rules import meeting_places as M
-    from app.apps.rpg.rules.crime import places as P
+    from app.apps.rpg.rules import whose_place
     from app.apps.rpg.rules.economy import ventures
     from app.apps.rpg.rules.occupation import handed_from, keepers_at, trades_from, work_of
 
@@ -54,10 +55,10 @@ def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[t
     mine = work_of(simulation, npc_id)
     found = []
     for place in sorted(open_places(world)):
-        if M.settlement_of(simulation, place) != settlement or (mine and mine.place == place):
+        if settlement_at(simulation, place) != settlement or (mine and mine.place == place):
             continue
         location = _d(_d(world.get("locations")).get(place))
-        if P.access(world, place) != "shop" and not M._serves(location):
+        if whose_place.access(world, place) != "shop" and not M._serves(location):
             continue
         keepers = [npc for npc in keepers_at(simulation, place) if npc != npc_id and npc in _d(world.get("npcs"))]
         if keepers and len(_hands(simulation, place)) < HANDS_MOST:

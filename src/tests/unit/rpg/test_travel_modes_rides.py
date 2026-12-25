@@ -13,8 +13,9 @@ from app.apps.rpg.foundation.state import coin_book as B
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.sections import copper_in
 from app.apps.rpg.rules import eras, rides
-from app.apps.rpg.rules.economy import carrying, markets, trade
-from app.apps.rpg.rules.player.player_progression_state import genre_kind
+from app.apps.rpg.rules.economy import carrying, trade
+from app.apps.rpg.rules import economy_figures
+from app.apps.rpg.rules.eras import genre_kind
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 from app.apps.rpg.session.upgrades.travel_rides import split_rows, upgrade_rides
 
@@ -92,7 +93,7 @@ def test_the_upgrade_gives_legacy_rides_their_sellers_and_a_balanced_book() -> N
     world = simulation["world_model"]
     assert world["travel"]["era"] == "pre_industrial"
     assert {"pack_animal", "cart", "riding_horse"} <= set(world["travel"]["rides"])
-    animals = [key for key in world["providers"] if key.startswith(markets.ANIMALS_PREFIX)]
+    animals = [key for key in world["providers"] if key.startswith(economy_figures.ANIMALS_PREFIX)]
     assert animals and all(f"{key}:pack_animal" in {row["offer_id"] for row in world["offers"][key]}
                            for key in animals)
     assert "carry:riding_horse" in world["item_definitions"]

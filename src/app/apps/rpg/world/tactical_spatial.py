@@ -95,9 +95,10 @@ def _ground(combat: Mapping[str, Any]) -> list[dict[str, Any]]:
 def grid_turn_summary(simulation_state: Mapping[str, Any], campaign_id: str, observer_actor_id: str) -> dict[str, Any]:
     """What the player's grid shows of the fight: whose turn it is, the hero's points left and what things cost, who can
     be struck; and, fight or not, the names of the people it may show (``actor_names``)."""
-    from app.apps.rpg.rules.combat import fight_perks, hero_turn, points
+    from app.apps.rpg.rules.combat import fight_perks, hero_turn
+    from app.apps.rpg.rules import action_points as points
     from app.apps.rpg.rules.combat.distance import for_the_hero, gets_to, hero_weapon, melee_reach
-    from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids
+    from app.apps.rpg.rules.fight_core import living_enemy_ids
     from app.apps.rpg.rules.combat.offers import ammunition_view, blow_now
     from app.apps.rpg.rules.combat.hero_acts import shot_range
 

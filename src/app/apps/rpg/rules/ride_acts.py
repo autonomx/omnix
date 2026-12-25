@@ -16,6 +16,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.reads import hero_place_kept as _here
 from app.apps.rpg.foundation.state.reads import place_name as _place_name
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.foundation.state.settlements import settlement_at
 
 MINUTES = 10  # a ride saddled or stabled, a tank filled
 REPAIR_MINUTES = 60  # a broken ride mended
@@ -96,7 +97,7 @@ def take(simulation: Mapping[str, Any], ride_id: str) -> Done:
                     [f"You find your stolen {_name(row)} here and take it back."])
     if row.get(BROKEN) is True:  # it cannot go along until it is mended (phase 3)
         return _refused(f"The {_name(row)} is broken; {broken}")
-    paid, lines, short = storage_paid(simulation, row, settlement_of(simulation, here))
+    paid, lines, short = storage_paid(simulation, row, settlement_at(simulation, here))
     if short:
         return _refused(f"The {_name(row)} owes {short} for its keep here; you cannot pay it.")
     return Done([*paid, RideMoved(item_id=item, place="with_party")],
@@ -111,7 +112,7 @@ def does_repairs(simulation: Mapping[str, Any], provider_id: str) -> bool:
 
 def repairer_in(simulation: Mapping[str, Any], settlement: str) -> str:
     """A provider in ``settlement`` who does repairs (its service kinds or offers), by id; "" for none."""
-    from app.apps.rpg.rules.places.condition import closed_providers
+    from app.apps.rpg.rules.whose_place import closed_providers
 
     world = _d(_sections.world_model_of(simulation))
     closed = closed_providers(simulation)  # nobody mends anything at a place that can't be used
@@ -120,7 +121,7 @@ def repairer_in(simulation: Mapping[str, Any], settlement: str) -> str:
         if provider_id in closed or not does_repairs(simulation, str(provider_id)):
             continue
         if settlement and settlement in (_s(row.get("settlement")),
-                                         settlement_of(simulation, _s(row.get("location_id")))):
+                                         settlement_at(simulation, _s(row.get("location_id")))):
             return str(provider_id)
     return ""
 
@@ -151,13 +152,13 @@ def _broken_rows(simulation: Mapping[str, Any]) -> list[Mapping[str, Any]]:
 def price_to_mend(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> tuple[int, int] | None:
     """What a repairer of this town asks to mend a broken ride: (a tenth of its price, what bringing it here from
     where it stands adds: a meal for each walking hour begun); ``None`` when no one can bring it."""
-    from app.apps.rpg.rules.economy.pricing import median_meal
+    from app.apps.rpg.rules.pricing import median_meal
     from app.apps.rpg.rules.rides import definition_of, place_of, ride_id_of
     from app.apps.rpg.rules.ways import walking_minutes_between
 
     world, here = _d(_sections.world_model_of(simulation)), _here(simulation)
     fee = max(1, int(definition_of(simulation, ride_id_of(row)).get("price") or 0) // REPAIR_SHARE)
-    parked, settlement, where = _mended_at(simulation), settlement_of(simulation, here), place_of(row)[1]
+    parked, settlement, where = _mended_at(simulation), settlement_at(simulation, here), place_of(row)[1]
     if where == parked:
         return fee, 0
     minutes = walking_minutes_between(world, parked, where)
@@ -172,7 +173,7 @@ def _mended_at(simulation: Mapping[str, Any]) -> str:
     from app.apps.rpg.rules.ways import indoors
 
     world, here = _d(_sections.world_model_of(simulation)), _here(simulation)
-    return settlements(world).get(settlement_of(simulation, here), here) if indoors(world, here) else here
+    return settlements(world).get(settlement_at(simulation, here), here) if indoors(world, here) else here
 
 
 def mending_offered(simulation: Mapping[str, Any], speaker_id: str, text: str) -> str:
@@ -209,7 +210,7 @@ def menders_told(simulation: Mapping[str, Any]) -> str:
     else:
         in_town = cost
     names = {key: _s(_d(person).get("name")) for key, person in _d(world.get("npcs")).items()}
-    if mender := repairer_in(simulation, settlement_of(simulation, _here(simulation))):
+    if mender := repairer_in(simulation, settlement_at(simulation, _here(simulation))):
         return f"{names.get(mender) or 'Someone'} does repairs in this town: {in_town}."
     for provider_id in sorted(set(_d(world.get("providers"))) & set(known)):
         place = _s(_d(_d(world.get("providers")).get(provider_id)).get("location_id"))
@@ -235,7 +236,7 @@ def repair(simulation: Mapping[str, Any], ride_id: str) -> Done:
     if row.get(STOLEN) is True:  # no one can mend what is not found: take it back first
         return _refused(f"Your {_name(row)} was stolen; find it before anyone can mend it.")
     here = _here(simulation)
-    settlement = settlement_of(simulation, here)
+    settlement = settlement_at(simulation, here)
     repairer = repairer_in(simulation, settlement)
     if not repairer:
         return _refused("No one here does repairs; a town's smith or mechanic would.")
@@ -254,12 +255,6 @@ def repair(simulation: Mapping[str, Any], ride_id: str) -> Done:
                 [f"The {_name(row)} is{brought} mended for {coins(price, simulation)}; it waits for you "
                  f"{'here' if parked == here else 'outside'}."],
                 minutes=REPAIR_MINUTES)
-
-
-def settlement_of(simulation: Mapping[str, Any], place: str) -> str:
-    """The settlement a place is in ("" for none: a site, a road)."""
-    location = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(place))
-    return _s(_d(location.get("land")).get("settlement"))
 
 
 def _clock(simulation: Mapping[str, Any]) -> int:
@@ -286,4 +281,5 @@ def act(simulation: Mapping[str, Any], ride_act: str, ride_id: str, *, days: int
     return _refused("Do you park it here, take it back, fill its tank, keep it hired longer, or have it mended?")
 
 
-__all__ = ["Done", "MINUTES", "act", "asks_who_mends", "menders_told", "mending_offered", "park", "repair", "repairer_in", "settlement_of", "take"]
+__all__ = ["Done", "MINUTES", "act", "asks_who_mends", "menders_told", "mending_offered", "park", "repair",
+           "repairer_in", "take"]

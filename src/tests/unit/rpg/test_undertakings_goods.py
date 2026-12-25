@@ -120,7 +120,7 @@ def test_past_the_post_the_far_stall_pays_full_price_and_caught_the_goods_are_se
 def test_a_forbidden_good_goes_past_the_post_to_a_dealer_at_a_fence_s_share(monkeypatch) -> None:
     from app.apps.rpg.rules import occupation
     from app.apps.rpg.rules.economy import crime
-    from app.apps.rpg.rules.economy import figures as F
+    from app.apps.rpg.rules import economy_figures as F
 
     seraphine = "npc:seraphine-valecourt"
     monkeypatch.setattr(bent, "character_of", _character(greed=5))

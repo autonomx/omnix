@@ -102,7 +102,7 @@ def camp_attacked(session: Mapping[str, Any], rested: Any, flooded: Any = None) 
     half night gives its share of the rest, without a full rest's effects. ``None`` when nothing comes, or the body
     or a flood (``flooded``) would wake the hero first (the night's own cut)."""
     from app.apps.rpg.rules import wayside
-    from app.apps.rpg.rules.party.callings import watch_notices
+    from app.apps.rpg.rules.callings import watch_notices
     from app.apps.rpg.rules.rest import night
 
     simulation = _d(_sections.simulation_state_of(session))

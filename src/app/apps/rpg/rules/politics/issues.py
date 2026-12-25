@@ -30,14 +30,19 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.politics import authority as A
-from app.apps.rpg.rules.politics import kits as K
+from app.apps.rpg.rules import political_kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import relations as R
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.settlements import region_holding
+from app.apps.rpg.foundation.state.politics_book import watch_rows
+from app.apps.rpg.foundation.state.authorities import (
+    CUSTOMS, LAW, MARKET, SOVEREIGN, law_authority_of, market_authority_of, sovereign_of,
+)
 
 ISSUES = ("scarcity", "crime", "beasts", "treasury", "trade", "security", "ambition", "loyalty", "order", "faith",
           "sickness")
@@ -62,40 +67,40 @@ class Proposal:
 
 PROPOSALS: dict[str, Proposal] = {row.name: row for row in (
     # a source of power forbidden, or allowed again (powers.md, section 9): first, which settles ties their way
-    Proposal("forbid_power", A.LAW, {"order": 2}, {"forbidden_power": True}),
-    Proposal("allow_power", A.LAW, {"order": 2}, {"forbidden_power": False}),
-    Proposal("relief", A.SOVEREIGN, {"scarcity": 3, "order": 2}, {}, relief=True),
-    Proposal("tax_cut", A.MARKET, {"scarcity": 1}, {"tax": "light"}),
-    Proposal("export_ban", A.MARKET, {"scarcity": 2}, {"export_ban": "staples"}),
-    Proposal("emergency_levy", A.MARKET, {"scarcity": 2}, {"tax": "heavy"}, funds_itself=True, relief=True),
-    Proposal("watch_up", A.SOVEREIGN, {"crime": 2, "order": 2}, {"guards": "up"}),
-    Proposal("crackdown", A.LAW, {"crime": 3, "order": 3}, {"strictness": "up", "curfew": True}),
-    Proposal("ignore", A.SOVEREIGN, {"beasts": 0}, {}),
-    Proposal("tax_up", A.MARKET, {"treasury": 3}, {"tax": "heavy"}, funds_itself=True),
-    Proposal("watch_down", A.SOVEREIGN, {"treasury": 2}, {"guards": "down"}, funds_itself=True),
-    Proposal("customs_up", A.CUSTOMS, {"treasury": 2}, {"customs": "heavy"}, funds_itself=True),
-    Proposal("customs_down", A.CUSTOMS, {"trade": 2}, {"customs": "light"}),
-    Proposal("embargo", A.MARKET, {"trade": 2}, {}, diplomatic=True),
-    Proposal("lift", A.MARKET, {"trade": 3}, {}, diplomatic=True),
-    Proposal("alliance", A.SOVEREIGN, {"security": 2}, {}, diplomatic=True),
-    Proposal("tribute", A.SOVEREIGN, {"security": 2}, {}, diplomatic=True),
-    Proposal("demand_tribute", A.SOVEREIGN, {"ambition": 2}, {}, diplomatic=True,
+    Proposal("forbid_power", LAW, {"order": 2}, {"forbidden_power": True}),
+    Proposal("allow_power", LAW, {"order": 2}, {"forbidden_power": False}),
+    Proposal("relief", SOVEREIGN, {"scarcity": 3, "order": 2}, {}, relief=True),
+    Proposal("tax_cut", MARKET, {"scarcity": 1}, {"tax": "light"}),
+    Proposal("export_ban", MARKET, {"scarcity": 2}, {"export_ban": "staples"}),
+    Proposal("emergency_levy", MARKET, {"scarcity": 2}, {"tax": "heavy"}, funds_itself=True, relief=True),
+    Proposal("watch_up", SOVEREIGN, {"crime": 2, "order": 2}, {"guards": "up"}),
+    Proposal("crackdown", LAW, {"crime": 3, "order": 3}, {"strictness": "up", "curfew": True}),
+    Proposal("ignore", SOVEREIGN, {"beasts": 0}, {}),
+    Proposal("tax_up", MARKET, {"treasury": 3}, {"tax": "heavy"}, funds_itself=True),
+    Proposal("watch_down", SOVEREIGN, {"treasury": 2}, {"guards": "down"}, funds_itself=True),
+    Proposal("customs_up", CUSTOMS, {"treasury": 2}, {"customs": "heavy"}, funds_itself=True),
+    Proposal("customs_down", CUSTOMS, {"trade": 2}, {"customs": "light"}),
+    Proposal("embargo", MARKET, {"trade": 2}, {}, diplomatic=True),
+    Proposal("lift", MARKET, {"trade": 3}, {}, diplomatic=True),
+    Proposal("alliance", SOVEREIGN, {"security": 2}, {}, diplomatic=True),
+    Proposal("tribute", SOVEREIGN, {"security": 2}, {}, diplomatic=True),
+    Proposal("demand_tribute", SOVEREIGN, {"ambition": 2}, {}, diplomatic=True,
              kits=("warlord", "clan", "feudal", "imperial")),
-    Proposal("vassalage", A.SOVEREIGN, {"ambition": 3}, {}, diplomatic=True,
+    Proposal("vassalage", SOVEREIGN, {"ambition": 3}, {}, diplomatic=True,
              kits=("feudal", "imperial", "warlord", "clan")),
-    Proposal("sovereignty_sale", A.SOVEREIGN, {"ambition": 2}, {}, diplomatic=True,
+    Proposal("sovereignty_sale", SOVEREIGN, {"ambition": 2}, {}, diplomatic=True,
              kits=("feudal", "imperial", "republic", "corporate", "civic")),
-    Proposal("revoke", A.SOVEREIGN, {"loyalty": 2}, {}, diplomatic=True, kits=("feudal", "imperial")),
-    Proposal("appease", A.SOVEREIGN, {"loyalty": 2}, {}, diplomatic=True),
-    Proposal("war", A.SOVEREIGN, {"ambition": 3, "security": 3}, {}, diplomatic=True),
-    Proposal("levy", A.SOVEREIGN, {"security": 2, "beasts": 1}, {}, diplomatic=True),
+    Proposal("revoke", SOVEREIGN, {"loyalty": 2}, {}, diplomatic=True, kits=("feudal", "imperial")),
+    Proposal("appease", SOVEREIGN, {"loyalty": 2}, {}, diplomatic=True),
+    Proposal("war", SOVEREIGN, {"ambition": 3, "security": 3}, {}, diplomatic=True),
+    Proposal("levy", SOVEREIGN, {"security": 2, "beasts": 1}, {}, diplomatic=True),
     # an anathema declared or lifted (belief-and-culture.md, 10.2; rules/politics/anathema.py)
-    Proposal("excommunicate", A.SOVEREIGN, {"faith": 3}, {}, kits=_EXCOMMUNICATING),
-    Proposal("pardon", A.SOVEREIGN, {"faith": 3}, {}, kits=_EXCOMMUNICATING),
+    Proposal("excommunicate", SOVEREIGN, {"faith": 3}, {}, kits=_EXCOMMUNICATING),
+    Proposal("pardon", SOVEREIGN, {"faith": 3}, {}, kits=_EXCOMMUNICATING),
     # a settlement's gates shut while its outbreak lasts (disease-and-medicine.md, 7; ``effective.quarantine_at``)
-    Proposal("quarantine", A.LAW, {"sickness": 3}, {"quarantine": True}),
+    Proposal("quarantine", LAW, {"sickness": 3}, {"quarantine": True}),
     # a public work, a matter of its own once a season (building-and-places.md, 10.2; ``works_matter``)
-    Proposal("works", A.MARKET, {}, {}),
+    Proposal("works", MARKET, {}, {}),
 )}
 ORDER = tuple(PROPOSALS)
 # The kit's preference, −1 to +1 (engine data): a corporation prefers cutting tax to feeding households.
@@ -115,13 +120,13 @@ ISSUE_CAUSE = {"scarcity": "scarcity", "order": "unrest", "treasury": "unpaid"}
 
 def _regions(simulation: Mapping[str, Any], places: list[str]) -> set[str]:
     world = _world(simulation)
-    return {A.region_of(world, sid) for sid in places} - {""}
+    return {region_holding(world, sid) for sid in places} - {""}
 
 
 def relief_daily(simulation: Mapping[str, Any], places: list[str]) -> dict[str, int]:
     """A day's relief for each settlement's households, in copper."""
     from app.apps.rpg.rules.economy.markets import economy_of
-    from app.apps.rpg.rules.economy.pricing import median_meal
+    from app.apps.rpg.rules.pricing import median_meal
 
     settlements = _d(economy_of(_world(simulation)).get("settlements"))
     meal = max(1, median_meal(_world(simulation)))
@@ -209,22 +214,22 @@ def law_settlements(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
 
 def law_places(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
     """The places of its ground whose law it keeps: its watch rows' places (the law's policies are set there)."""
-    places = {_s(_d(row).get("location_id")) for row in A.watch_rows(simulation)} - {""}
-    return sorted(place for place in places if A.sovereign_of(simulation, place) == polity_id
-                  and A.law_authority_of(simulation, place) == polity_id)
+    places = {_s(_d(row).get("location_id")) for row in watch_rows(simulation)} - {""}
+    return sorted(place for place in places if sovereign_of(simulation, place) == polity_id
+                  and law_authority_of(simulation, place) == polity_id)
 
 
 def may_bring(simulation: Mapping[str, Any], polity_id: str, proposal: Proposal) -> bool:
     """The polity holds the proposal's policy authority at one settlement of its ground, or for the law's policies
     one place whose law it keeps (section 4)."""
-    if proposal.authority == A.LAW:
+    if proposal.authority == LAW:
         return bool(law_places(simulation, polity_id))
     for sid in G.ground_settlements(simulation, polity_id):
-        if proposal.authority == A.CUSTOMS:
-            holder = A.customs_authority_of(simulation, A.region_of(_world(simulation), sid))
+        if proposal.authority == CUSTOMS:
+            holder = A.customs_authority_of(simulation, region_holding(_world(simulation), sid))
         else:
-            holder = {A.SOVEREIGN: A.sovereign_of, A.MARKET: A.market_authority_of,
-                      A.LAW: A.law_authority_of}[proposal.authority](simulation, sid)
+            holder = {SOVEREIGN: sovereign_of, MARKET: market_authority_of,
+                      LAW: law_authority_of}[proposal.authority](simulation, sid)
         if holder == polity_id:
             return True
     return False

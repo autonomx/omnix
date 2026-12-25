@@ -22,9 +22,13 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.health import course as C
 from app.apps.rpg.rules.health import injuries as I
-from app.apps.rpg.rules.health import kits, outbreaks, words
+from app.apps.rpg.rules.health import outbreaks, words
+from app.apps.rpg.rules import illness_kits as kits
 from app.apps.rpg.rules.health.effects import HERO, rows_of
-from app.apps.rpg.rules.health.kits import DAY
+from app.apps.rpg.rules.illness_kits import DAY
+from app.apps.rpg.foundation.state.settlements import settlement_here, settlement_of
+from app.apps.rpg.foundation.state.reads import campaign_ended, is_hardcore
+from app.apps.rpg.foundation.state.party_book import active_members, all_members, ORDERS
 
 DIED_OF_ILLNESS = "illness"  # the campaign's end, when a Hardcore hero dies of one
 
@@ -58,8 +62,6 @@ class _Body:
 
 
 def _bodies(simulation: Mapping[str, Any]) -> list[_Body]:
-    from app.apps.rpg.rules.party.members import all_members
-
     return [_Body(HERO, "", rows_of(simulation), False),
             *(_Body(_s(row.get("npc_id")), _s(row.get("name")) or _s(row.get("npc_id")),
                     [_d(held) for held in row.get("conditions") or ()], bool(_s(row.get("waiting_at"))),
@@ -70,7 +72,6 @@ def _bodies(simulation: Mapping[str, Any]) -> list[_Body]:
 def can_die(simulation: Mapping[str, Any], actor_id: str) -> bool:
     """Whether an illness may kill them (Q-489): a Hardcore hero, or a companion where companions can die; never with
     Sickness off."""
-    from app.apps.rpg.rules.combat.stakes import campaign_ended, is_hardcore
     from app.apps.rpg.rules.settings import companions_can_die
 
     if I.strength(simulation) <= 0:
@@ -224,7 +225,6 @@ def _stops_for(simulation: Mapping[str, Any], body: _Body) -> bool:
 def _settlement(simulation: Mapping[str, Any], body: _Body) -> str:
     """The settlement a member is in: where they wait, else where the hero is."""
     from app.apps.rpg.rules.routines import hero_location
-    from app.apps.rpg.rules.word.travel import settlement_of
 
     world = _d(_sections.world_model_of(simulation))
     return settlement_of(world, body.waits_at if body.waiting else hero_location(simulation))
@@ -235,7 +235,6 @@ def _world(simulation: Mapping[str, Any], before: int, after: int, arrived: int 
     """The world's own part of a segment: a town whose people have come recounted, whose illness is over well again,
     and what an ill hero brings to the town they arrive in; and the simulation with it."""
     from app.apps.rpg.rules.routines import hero_location
-    from app.apps.rpg.rules.word.travel import settlement_of
 
     changes = outbreaks.recount(simulation, now=before)
     seen = outbreaks.after(simulation, changes)
@@ -253,8 +252,6 @@ def segment(simulation: Mapping[str, Any], *, before: int, after: int, road_unti
     companions in the order of the minutes, and at one minute in section 10's: one ``ConditionsChanged`` for each whose
     rows changed. The hero is on the road, in no settlement, until ``road_until``; then those in a sick town are
     exposed to what it has, once a day (section 7), though never while the player is ``away`` (Q-743)."""
-    from app.apps.rpg.rules.combat.stakes import campaign_ended
-
     out = Segment()
     road_until = before if road_until is None else road_until
     if after > before:
@@ -336,7 +333,6 @@ def tell(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
     """The turn's last step, with minutes or without: every grave stage of the hero's or a companion's that has come,
     or come and passed, and wasn't told of, told in fixed words, and stored as told now; and a companion gravely ill in
     a settlement made to wait there (section 8), out of a fight."""
-    from app.apps.rpg.rules.combat.stakes import campaign_ended
     from app.apps.rpg.rules.routines import clock
 
     if campaign_ended(dict(simulation)):
@@ -359,10 +355,8 @@ def tell(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
 
 
 def _made_to_wait(simulation: Mapping[str, Any], now: int) -> tuple[list[StateChange], list[str]]:
-    from app.apps.rpg.rules.aspirations.back import settlement_here
     from app.apps.rpg.rules.health.effects import abed
-    from app.apps.rpg.rules.party.members import active_members, limit
-    from app.apps.rpg.rules.party.orders import ORDERS
+    from app.apps.rpg.rules.settings import party_size as limit
     from app.apps.rpg.rules.routines import hero_location
 
     if _d(_sections.combat_state_of(simulation)).get("active") is True or not settlement_here(simulation):

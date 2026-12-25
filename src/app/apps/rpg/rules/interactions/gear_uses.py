@@ -67,7 +67,7 @@ def known(effect: str) -> bool:
     if name in {"heal", "throw", "nourish", "dress", "set"}:
         return not target
     if name == "remedy":
-        from app.apps.rpg.rules.health.kits import KITS
+        from app.apps.rpg.rules.illness_kits import KITS
 
         return not target or target in KITS
     if name == "restore":

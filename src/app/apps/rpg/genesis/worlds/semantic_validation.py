@@ -173,7 +173,7 @@ def play_section_release_findings(world_revision: WorldRevisionDocument,
 def barred_places(world_revision: WorldRevisionDocument, world: Mapping[str, Any] | None) -> frozenset[str]:
     """The places nobody may enter uninvited (finds-and-old-stories.md, 4.1), on the ground a launch gives them: what
     of an old story lies there is found only by breaking the law."""
-    from app.apps.rpg.rules.crime.places import access
+    from app.apps.rpg.rules.whose_place import access
     from app.apps.rpg.rules.unfound import with_unfound
 
     from .find_checks import SHUT

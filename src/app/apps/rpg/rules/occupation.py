@@ -17,12 +17,15 @@ written to. Pure: reads the campaign, writes nothing.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.place_condition import any_hurt, out_of_use, row_of
 
 KINDS = ("work", "home", "leisure", "duty")
 WORKING = ("work", "duty")
@@ -104,7 +107,6 @@ def traders_at(world: Mapping[str, Any], place_id: str, jobs: Mapping[str, Mappi
 def _moved_off(simulation: Mapping[str, Any], npc_id: str, place_id: str) -> bool:
     """Whether someone moved away from the town ``place_id`` is in (lives-that-change.md, section 3)."""
     from app.apps.rpg.rules.homes import moved_to
-    from app.apps.rpg.rules.word.travel import settlement_of
 
     home = moved_to(simulation, npc_id)
     return bool(home) and settlement_of(_world(simulation), place_id) != home
@@ -191,7 +193,6 @@ def _raw(simulation: Mapping[str, Any], npc_id: str) -> Work | None:
     """Someone's work before whom it is for and with whom are asked; none left behind in a town they moved from
     (lives-that-change.md, Q-726: as ``routines.days_of``)."""
     from app.apps.rpg.rules.homes import moved_to
-    from app.apps.rpg.rules.word.travel import settlement_of
 
     work = _raw_written(simulation, npc_id)
     home = moved_to(simulation, npc_id)
@@ -205,7 +206,6 @@ def _raw(simulation: Mapping[str, Any], npc_id: str) -> Work | None:
 def _long_shut(simulation: Mapping[str, Any], place_id: str) -> bool:
     """Whether a workplace can't be used and hasn't been for so long that its people are out of work
     (building-and-places.md, 3.2)."""
-    from app.apps.rpg.rules.places.condition import any_hurt, out_of_use, row_of
     from app.apps.rpg.rules.routines import MINUTES_PER_DAY, clock
 
     if not any_hurt(simulation) or not out_of_use(simulation, place_id):
@@ -228,8 +228,8 @@ def _raw_written(simulation: Mapping[str, Any], npc_id: str) -> Work | None:
         span = _l(row.get("hours"))
         hours = ((int(span[0]), int(span[1])),) if len(span) == 2 else ()
         return Work(npc_id, role_of(simulation, npc_id), _s(row.get("where")), hours, source="job")
-    from app.apps.rpg.rules.brokers import state as broker_state
-    from app.apps.rpg.rules.brokers import world as broker_world
+    from app.apps.rpg.foundation.state import broker_record as broker_state
+    from app.apps.rpg.rules import broker_world
 
     broker_id, worker = broker_state.worker_of(simulation, npc_id)
     if broker_id and isinstance(worker.get("floor_from"), int):
@@ -354,7 +354,22 @@ def awake_at(simulation: Mapping[str, Any], npc_id: str, hour: float) -> bool:
                    for step in schedule)
 
 
-__all__ = ["FREE_EVENING", "HANDED", "JOBS_CAP", "JOB_NAMES", "KINDS", "LEFT_KEPT", "NONE", "WORKING", "Work", "awake_at",
-           "free_hours", "guessed_step", "handed", "handed_from", "job_hours", "jobs_of", "keepers_at", "marked", "role_of",
-           "trades_from", "traders_at", "work_of",
-           "workmates", "written_for"]
+NEEDED = {"mending": re.compile(r"\b(smith|tinker|mender|repair|cobbler|wright)", re.I),
+          "officiating": re.compile(r"\b(priest|priestess|officiant|cleric|celebrant|chaplain)", re.I)}
+
+
+def needed_work(simulation: Mapping[str, Any], npc_id: str) -> set[str]:
+    """What someone's work gives a settlement that it can't do without: mending, officiating, healing."""
+    from app.apps.rpg.rules.health.healers import is_healer
+
+    role = role_of(simulation, npc_id)
+    found = {need for need, words in NEEDED.items() if words.search(role)}
+    if is_healer(simulation, npc_id):
+        found.add("healing")
+    return found
+
+
+__all__ = ["FREE_EVENING", "HANDED", "JOBS_CAP", "JOB_NAMES", "KINDS", "LEFT_KEPT", "NEEDED", "NONE", "WORKING",
+           "Work", "awake_at", "free_hours", "guessed_step", "handed", "handed_from", "job_hours", "jobs_of",
+           "keepers_at", "marked", "needed_work", "role_of", "traders_at", "trades_from", "work_of", "workmates",
+           "written_for"]

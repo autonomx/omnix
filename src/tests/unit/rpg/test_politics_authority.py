@@ -7,6 +7,10 @@ from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.economy import laws, market_trade, markets
 from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules.politics.effective import effective_laws, effective_model
+from app.apps.rpg.foundation.state.authorities import (
+    chain, law_authority_of, market_authority_of, market_authority_set, occupier_of, sovereign_of,
+)
+from app.apps.rpg.foundation.state.politics_book import watch_rows
 
 
 def _place(name: str, kind: str = "town", size: str = "town", region: str = "vale", settlement: str = "") -> dict:
@@ -40,10 +44,10 @@ def test_without_politics_every_reading_is_todays() -> None:
     sim = _sim()
     world = sim["world_model"]
     assert L.world_of(sim) is world
-    assert A.watch_rows(sim) == world["watch"]
+    assert watch_rows(sim) == world["watch"]
     assert market_trade.model_of(sim) is world["economy"] or market_trade.model_of(sim) == world["economy"]
-    assert A.law_authority_of(sim, "gate") == "faction:council"  # the settlement's row, as laws.faction_of
-    assert A.sovereign_of(sim, "market") == "" and A.occupier_of(sim, "market") == ""
+    assert law_authority_of(sim, "gate") == "faction:council"  # the settlement's row, as authorities.watch_group
+    assert sovereign_of(sim, "market") == "" and occupier_of(sim, "market") == ""
     assert A.customs_authority_of(sim, "wilds") == "faction:wardens"
     model = world["economy"]
     assert effective_model(sim, model) is model
@@ -52,12 +56,12 @@ def test_without_politics_every_reading_is_todays() -> None:
 def test_the_chain_inherits_from_the_region_and_a_lower_scope_overrides_one_authority() -> None:
     sim = _sim({"polities": {"polity:duchy": {"ground": ["vale"]}, "polity:city": {"ground": ["market"]}},
                 "authority": {"market": {"law": "polity:city"}}})
-    assert A.chain(sim, "gate") == ["gate", "market", "vale"]
-    assert A.sovereign_of(sim, "east") == "polity:duchy"  # the region's
-    assert A.sovereign_of(sim, "gate") == "polity:city"  # the settlement's own ground, nearer
-    assert A.law_authority_of(sim, "gate") == "polity:city"
-    assert A.law_authority_of(sim, "east") == "faction:council"  # the override is the market's only
-    assert A.market_authority_of(sim, "east") == "polity:duchy" and A.market_authority_set(sim, "east") == ""
+    assert chain(sim, "gate") == ["gate", "market", "vale"]
+    assert sovereign_of(sim, "east") == "polity:duchy"  # the region's
+    assert sovereign_of(sim, "gate") == "polity:city"  # the settlement's own ground, nearer
+    assert law_authority_of(sim, "gate") == "polity:city"
+    assert law_authority_of(sim, "east") == "faction:council"  # the override is the market's only
+    assert market_authority_of(sim, "east") == "polity:duchy" and market_authority_set(sim, "east") == ""
 
 
 def test_each_policy_has_one_policy_authority_and_a_revenue_recipient() -> None:
@@ -77,7 +81,7 @@ def test_an_overlay_row_stands_in_place_and_a_suppressed_law_keeps_no_guards() -
     occupier = {"location_id": "market", "group_id": "polity:aric", "npc_ids": ["npc:captain"], "jail_id": "gate",
                 "strictness": "strict", "corrupt": True}
     sim = _sim({"watch_overlay": {"market": occupier, "east": None}})
-    rows = A.watch_rows(sim)
+    rows = watch_rows(sim)
     assert [row["location_id"] for row in rows] == ["market"]
     assert rows[0]["group_id"] == "polity:aric"
     world = L.world_of(sim)

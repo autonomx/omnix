@@ -21,6 +21,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as B
 from app.apps.rpg.foundation.state.reads import world_of as _world
 from app.apps.rpg.foundation.state.world_view import WorldView
+from app.apps.rpg.foundation.state.settlements import land_of
 
 EMPTY_DAYS = 28
 SHARE_PARTS = 4  # at most a quarter of the stall's cash
@@ -30,13 +31,12 @@ NAME = "the market chest"
 def settlement_of(simulation: Mapping[str, Any], place_id: str) -> str:
     """The settlement whose market chest stands at ``place_id``, or "": a public place that is its settlement's
     anchor and its market, in a world whose economy is on, with a stall there and someone whose day brings them."""
-    from app.apps.rpg.rules.crime import places as P
+    from app.apps.rpg.rules import whose_place
     from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.survival import land_of
 
     world = _world(simulation)
     place = WorldView(world).place(place_id).row
-    if not place or not market_trade.active(simulation) or P.access(world, place_id) != "public":
+    if not place or not market_trade.active(simulation) or whose_place.access(world, place_id) != "public":
         return ""
     settlement = _s(land_of(place).get("settlement"))
     row = _d(_d(market_trade.economy_of(world).get("settlements")).get(settlement))

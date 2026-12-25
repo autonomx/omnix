@@ -44,6 +44,9 @@ from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.world_view import world_view
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.place_condition import out_of_use
+from app.apps.rpg.foundation.state.authorities import sovereign_of
 
 DAY = L.MINUTES_PER_DAY
 HOUR = 9 * 60  # when a court sits
@@ -57,7 +60,7 @@ KILLING_MEALS = 60  # what a killing counts as where a court's coin is reckoned
 BAIL_SINK, BAIL_MINT = "sink:bail", "mint:bail"
 ACQUITTED, LESSER, PROVED = "acquitted", "lesser", "proved"
 
-# What a court is called where the world's row doesn't say: by its government's kit (politics/kits.py).
+# What a court is called where the world's row doesn't say: by its government's kit (political_kits.py).
 TITLES = {"feudal": "the reeve's morning", "civic": "the magistrate", "republic": "the magistrate",
           "warlord": "the captain's table"}
 
@@ -89,9 +92,9 @@ def judge_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     """Who judges by a watch row: the person it names, else whoever holds the office it names in the law's government;
     "" when nobody living does, the hero does, or the one who does is held or sought themself."""
     from app.apps.rpg.rules.crime.others import held_now, sought_now
-    from app.apps.rpg.rules.dialogue.asks import gone
+    from app.apps.rpg.rules.routines import gone
     from app.apps.rpg.rules.intrigue.captives import is_held
-    from app.apps.rpg.rules.politics import state as P
+    from app.apps.rpg.foundation.state import politics_book as P
 
     named = _s(row.get("judge_id"))
     if not named and _s(row.get("judge_office")) and P.has_politics(simulation):
@@ -103,13 +106,12 @@ def judge_of(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
 
 
 def _government(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.politics import authority
-    from app.apps.rpg.rules.politics import state as P
+    from app.apps.rpg.foundation.state import politics_book as P
 
     if not P.has_politics(simulation):
         return {}
     return _d(P.polity(simulation, _s(row.get("group_id")))) or _d(
-        P.polity(simulation, authority.sovereign_of(simulation, _s(row.get("court_id")))))
+        P.polity(simulation, sovereign_of(simulation, _s(row.get("court_id")))))
 
 
 def title(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
@@ -119,7 +121,7 @@ def title(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     government = _government(simulation, row)
     if not government:
         return "the court"
-    from app.apps.rpg.rules.politics.kits import kit_of
+    from app.apps.rpg.rules.political_kits import kit_of
 
     return TITLES.get(kit_of(government).id, "the tribunal")
 
@@ -128,8 +130,6 @@ def sits(simulation: Mapping[str, Any], law_id: str, *, near: str = "", place: s
     """The law's court that can sit now: at ``place`` when that is given, else the one of ``near``'s own row, else the
     first. None without a judge, for a law with no jail to hold anybody in, or in a courthouse that can't be used
     (building-and-places.md, 3.1)."""
-    from app.apps.rpg.rules.places.condition import out_of_use
-
     world = L.world_of(simulation)
     rows = L.courts(world, law_id)
     if not rows or not L.jails(world, law_id):
@@ -209,7 +209,7 @@ def set_for(simulation: Mapping[str, Any], law_id: str, *, at: str, asked: bool)
 
 def witnesses(simulation: Mapping[str, Any], law_id: str, incident_id: str) -> list[str]:
     """Who saw the act, comes to a report about it and can come: the ones a court counts (section 13)."""
-    from app.apps.rpg.rules.dialogue.asks import gone
+    from app.apps.rpg.rules.routines import gone
 
     section = L.state(simulation)
     case = LB.case(section, law_id, incident_id)
@@ -258,7 +258,7 @@ def infamous(simulation: Mapping[str, Any], place_id: str) -> bool:
     """Whether the settlement knows the hero, and for something bad."""
     from app.apps.rpg.rules.word.reputation import DEFAULT_SIGN, reputation
 
-    said = reputation(simulation, L.settlement_of(L.world_of(simulation), place_id) or place_id, L.today(simulation))
+    said = reputation(simulation, settlement_of(L.world_of(simulation), place_id) or place_id, L.today(simulation))
     return said["level"] in {"known", "famous"} and any(DEFAULT_SIGN.get(trait, 0) < 0 for trait in said["traits"])
 
 

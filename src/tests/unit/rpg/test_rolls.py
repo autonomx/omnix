@@ -23,7 +23,7 @@ def test_one_modifier_formula(score, expected) -> None:
 
 
 def test_a_disadvantaged_d20_is_the_lower_of_two_seeded_rolls() -> None:
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
 
     assert rolls.d20("a").natural == deterministic_roll("a", 1, 20)
     assert rolls.d20("a", causes=("parting_blow",)).natural == min(deterministic_roll("a", 1, 20),

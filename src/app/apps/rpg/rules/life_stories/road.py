@@ -19,15 +19,11 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import RoadWatched, StateChange, TroubleBegan, TroubleSettled
 from app.apps.rpg.rules.economy.access import choked as is_choked
-from app.apps.rpg.rules.life_stories.causes import ROAD
+from app.apps.rpg.foundation.state.causes_book import brought, ROAD
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 OPEN_DAYS = 7  # how long trade must have been back
 AGAIN_DAYS = 60  # before the same keeper may be short because of it again
-
-
-def brought(trouble: Mapping[str, Any]) -> bool:
-    """Whether the road is what is behind a trouble."""
-    return _s(_d(trouble.get("cause")).get("from")) == ROAD
 
 
 def _ends(simulation: Mapping[str, Any], trouble: Mapping[str, Any], day: int) -> list[StateChange]:
@@ -52,7 +48,6 @@ def _ends(simulation: Mapping[str, Any], trouble: Mapping[str, Any], day: int) -
 def keepers(simulation: Mapping[str, Any]) -> dict[str, dict[str, str]]:
     """Each settlement's keepers, each with the first place they keep, by id."""
     from app.apps.rpg.rules.occupation import keepers_at
-    from app.apps.rpg.rules.word.travel import settlement_of
 
     world = _d(_sections.world_model_of(simulation))
     places = {_s(_d(row).get("location_id")) for row in _d(world.get("providers")).values()} - {""}
@@ -68,7 +63,7 @@ def _begins(simulation: Mapping[str, Any], day: int, town: str, kept: Mapping[st
             ) -> list[StateChange]:
     from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
     from app.apps.rpg.foundation.state.undertakings_book import ROADS
-    from app.apps.rpg.rules.undertakings import figures as F
+    from app.apps.rpg.rules import undertaking_figures as F
     from app.apps.rpg.rules.undertakings import troubles as T
 
     rested = _d(T.section(simulation).get(ROADS))

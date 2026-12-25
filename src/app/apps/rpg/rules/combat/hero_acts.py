@@ -17,8 +17,9 @@ from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.ability_use import FightEffect
 from app.apps.rpg.rules.combat import (
-    afflictions, areas, distance, fight_perks, foe_powers, ground_harm, hero_turn, laying, lost_turns, nerve, points, shots,
+    afflictions, areas, distance, fight_perks, foe_powers, ground_harm, hero_turn, laying, lost_turns, nerve, shots,
 )
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.blows import WEAKNESS_DAMAGE, strike, weakness_of
 from app.apps.rpg.rules.combat.exchange_lines import fighter_name
 from app.apps.rpg.rules.combat.fighters import ALLY, blow_price, power_dice, power_terms, rearmed, weapon_skill
@@ -30,7 +31,7 @@ from app.apps.rpg.rules.dice import die
 from app.apps.rpg.rules.powers import harm, risk
 from app.apps.rpg.rules.powers.blow import WEAKNESS, PowerBlow
 from app.apps.rpg.rules.powers.contract import Power
-from app.apps.rpg.rules.combat.runtime_core import default_target_for_actor, living_actor_ids, living_enemy_ids, living_party_ids, participant
+from app.apps.rpg.rules.fight_core import default_target_for_actor, living_actor_ids, living_enemy_ids, living_party_ids, participant
 
 WHOLE_TURN = "That takes your whole turn, and you have already used some of it: do something smaller, or end your turn."
 PINNED = "You are pinned where you stand, and can't move until this turn is over."

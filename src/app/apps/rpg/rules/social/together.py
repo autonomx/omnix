@@ -41,11 +41,11 @@ ANSWERED_BY_HELP = ("quarrel", "wants_out")
 
 
 def close_place(simulation: Mapping[str, Any], place: str) -> bool:
-    from app.apps.rpg.rules.crime import places as P
+    from app.apps.rpg.rules import whose_place
     from app.apps.rpg.rules.meeting_places import _serves
 
     world = _world(simulation)
-    return P.building(world, place) or _serves(_d(_d(world.get("locations")).get(place)))
+    return whose_place.building(world, place) or _serves(_d(_d(world.get("locations")).get(place)))
 
 
 def _open_ok(simulation: Mapping[str, Any], one: str, other: str, met: bool) -> bool:
@@ -236,7 +236,7 @@ def _steps(simulation: Mapping[str, Any], one: str, other: str, day: int, key: s
 def outcome(simulation: Mapping[str, Any], one: str, other: str, day: int, key: str) -> tuple[str, list[StateChange]]:
     """What came of the two being together: the outcome's name and its changes, each side read after the other."""
     from app.apps.rpg.foundation.state.trial import Trial
-    from app.apps.rpg.rules.life_stories import causes
+    from app.apps.rpg.foundation.state import causes_book as causes
 
     picked, steps = _steps(simulation, one, other, day, key)
     trial, out = Trial(simulation), []

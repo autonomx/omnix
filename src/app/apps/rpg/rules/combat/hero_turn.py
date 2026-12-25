@@ -11,9 +11,10 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.combat import points, quickened
+from app.apps.rpg.rules.combat import quickened
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.fighters import blow_price
-from app.apps.rpg.rules.combat.runtime_core import participant
+from app.apps.rpg.rules.fight_core import participant
 from app.apps.rpg.rules.interactions.equipment_runtime import worn_pieces
 from app.apps.rpg.rules.interactions.gear_properties import POINTS
 from app.apps.rpg.rules.survival import attribute_modifier, boost

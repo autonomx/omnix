@@ -12,7 +12,6 @@ from app.apps.rpg.foundation.state import coin_book
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.narration.presentation.turn_outcome import DiceRoll
 from app.apps.rpg.rules.politics import acts as H
-from app.apps.rpg.rules.politics import authority as A
 from app.apps.rpg.rules.politics import government as P
 from app.apps.rpg.rules.politics import sitting as V
 from app.apps.rpg.rules.politics import succession as U
@@ -31,6 +30,8 @@ from app.apps.rpg.rules.politics.told import (
 from tests.unit.rpg.test_politics_day import COUNCIL, _governed, _polity, _town
 from tests.unit.rpg.test_politics_diplomacy import HAVEN, HAVEN_TOWN
 from tests.unit.rpg.test_politics_war import WEEK, _at_war, _of
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.authorities import SOVEREIGN, law_authority_of, sovereign_of
 
 MATTER = {"issue": "crime", "proposal": "watch_up", "alternative": "crackdown"}
 
@@ -144,7 +145,7 @@ def test_the_hero_serves_when_a_trusting_ruler_is_present_and_stands_with_a_bloc
 
 def test_every_post_says_its_duties_what_it_allows_and_its_pay_apart() -> None:
     from app.apps.rpg.edge.api.payloads.player_view import player_session_view
-    from app.apps.rpg.rules.politics import kits as K
+    from app.apps.rpg.rules import political_kits as K
     from app.apps.rpg.rules.politics import posts
 
     for kit in K.KITS.values():
@@ -276,7 +277,7 @@ def test_an_opened_gate_gives_the_place_that_night_and_is_sabotage() -> None:
     kinds = [type(change).__name__ for change in acted.changes]
     assert "HeroPoliticsMoved" in kinds
     assert any(isinstance(change, c.ActCommitted) and change.kind == "sabotage" for change in acted.changes) \
-        or not A.law_authority_of(_sim(document), town)
+        or not law_authority_of(_sim(document), town)
     document = reduce(document, acted.changes)[0]
     _, events = W.day(_sim(document), day=day + 1, week=WEEK, week_end=False)
     assert {"kind": "occupied", "place": town, "by": HAVEN, "how": "gate"} in events
@@ -292,7 +293,7 @@ def test_founding_needs_the_hold_the_sworn_the_support_and_the_capital() -> None
     for npc in people:
         simulation["world_model"]["npcs"][npc]["location_id"] = town
         simulation["world_model"]["npcs"][npc].pop("home_location_id", None)
-    assert not A.sovereign_of(simulation, town)
+    assert not sovereign_of(simulation, town)
     day = _day(document)
     [held] = P.held(simulation, day)
     document = reduce(document, [held])[0]
@@ -309,7 +310,7 @@ def test_founding_needs_the_hold_the_sworn_the_support_and_the_capital() -> None
     assert not acted.refused, acted.lines
     founded, treasury, authority, *watch, paid = acted.changes
     assert isinstance(founded, c.PolityFounded) and isinstance(treasury, c.TreasuryRequested)
-    assert authority.authority[A.SOVEREIGN] == founded.polity_id  # and the law and market its kit takes (section 4)
+    assert authority.authority[SOVEREIGN] == founded.polity_id  # and the law and market its kit takes (section 4)
     assert all(isinstance(change, c.WarMoved) and change.watch_overlay for change in watch)
     assert paid.delta_copper == -P.capital(simulation)
     ruler = next(row for row in founded.polity["offices"].values() if row["kind"] == "ruler")
@@ -353,7 +354,7 @@ def test_a_ruler_present_grants_an_office_holder_a_fief() -> None:
     after = reduce(document, acted.changes)[0]
     [(fief, _)] = P.rules(_sim(after))
     place = grant.removeprefix(f"politics:grant:{COUNCIL}:")
-    assert fief != COUNCIL and A.sovereign_of(_sim(after), place) == fief
+    assert fief != COUNCIL and sovereign_of(_sim(after), place) == fief
     assert _sim(after)["politics"]["vassalages"][f"{COUNCIL}>{fief}"]["state"] == "active"
     assert not [offer_id for offer_id, _ in H.choices(_sim(after)) if offer_id.startswith("politics:grant:")]
 
@@ -430,9 +431,9 @@ def test_a_question_of_the_war_or_a_sitting_is_answered_with_that_alone() -> Non
     from app.apps.rpg.rules import routines
 
     location = routines.hero_location(simulation)
-    here = A.settlement_of(simulation["world_model"], location) or location
+    here = settlement_of(simulation["world_model"], location) or location
     simulation["politics"]["polities"]["faction:foe"] = {"name": "The Foe", "offices": {}}
-    simulation["politics"]["wars"] = {"war:1": {"a": "faction:foe", "b": A.sovereign_of(simulation, here), "state": "on",
+    simulation["politics"]["wars"] = {"war:1": {"a": "faction:foe", "b": sovereign_of(simulation, here), "state": "on",
                                                 "place": here, "since": 1}}
     simulation["politics"]["forces"] = {"force:1": {"polity": "faction:foe", "war": "war:1", "at": "", "to": here,
                                                     "arrives": _day(document) + 1, "strength": 9}}

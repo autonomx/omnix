@@ -11,7 +11,7 @@ from collections.abc import Collection, Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.family import claims
+from app.apps.rpg.rules import life_claims as claims
 from app.apps.rpg.rules.quest.layer_checks import _ID
 
 from .lore_sections import _KINDS, _PLACE_KINDS, _of_kind, lore_entities, lore_rows
@@ -159,7 +159,7 @@ def _finds_problems(sections: WorldPlaySections, world: World) -> Iterable[str]:
 def find_notes(world: Mapping[str, Any]) -> list[str]:
     """The rooms somebody left that are nobody's now (section 6): reported for their author to confirm, not refused.
     ``world``: the world model, on the ground a launch gives its places."""
-    from app.apps.rpg.rules.crime.places import owner_of
+    from app.apps.rpg.rules.whose_place import owner_of
     from app.apps.rpg.rules.unfound import with_unfound
 
     model = with_unfound(world)

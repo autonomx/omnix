@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from app.apps.rpg.rules.combat.runtime_core import deterministic_roll as _REAL_ROLL
+from app.apps.rpg.rules.fight_core import deterministic_roll as _REAL_ROLL
 from tests.rpg.playthrough.campaigns import POSTGRES, copper
 
 pytestmark = POSTGRES
@@ -19,7 +19,7 @@ NORTH = "location:market-road:northern-road"
 def _rolled(monkeypatch: pytest.MonkeyPatch, prefix: str, *, where_last: bool = False) -> None:
     """The roll named by ``prefix`` comes up lowest: the breakdown or theft happens (where it happens, as rolled, or
     the last choice with ``where_last``)."""
-    from app.apps.rpg.rules.combat import runtime_core
+    from app.apps.rpg.rules import fight_core as runtime_core
 
     rolled = runtime_core.deterministic_roll
 
@@ -33,7 +33,7 @@ def _rolled(monkeypatch: pytest.MonkeyPatch, prefix: str, *, where_last: bool = 
 
 def _unrolled(monkeypatch: pytest.MonkeyPatch) -> None:
     """The rolls as they are again (the launch's own patches kept: ``undo`` would drop the scripted model)."""
-    from app.apps.rpg.rules.combat import runtime_core
+    from app.apps.rpg.rules import fight_core as runtime_core
 
     monkeypatch.setattr(runtime_core, "deterministic_roll", _REAL_ROLL)
 

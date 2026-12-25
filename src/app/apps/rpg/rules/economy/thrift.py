@@ -9,6 +9,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import survival
+from app.apps.rpg.foundation.state.settlements import land_of, settlement_here
 
 _IN_WANT = re.compile(r"\b(?:hungry|hunger|starv\w+|famished|eat|eaten|food|meals?|rations?|supper|dinner|breakfast|lunch|"
                       r"broke|penniless|poor|afford|money|coins?|credits?)\b", re.IGNORECASE)
@@ -16,7 +17,7 @@ _IN_WANT = re.compile(r"\b(?:hungry|hunger|starv\w+|famished|eat|eaten|food|meal
 
 def _stall_price(simulation: Mapping[str, Any], key: str) -> int | None:
     """What a staple costs at the stall of the settlement the hero stands in; ``None`` where there is no stall."""
-    from app.apps.rpg.rules.economy.staples import is_stall
+    from app.apps.rpg.rules.economy_figures import is_stall
     from app.apps.rpg.rules.economy.trade import offers_of, price_of, sellers_here
 
     for provider in sellers_here(simulation):
@@ -43,7 +44,6 @@ def short_of_food(simulation: Mapping[str, Any]) -> bool:
 
 def short_of_bed(simulation: Mapping[str, Any]) -> bool:
     """A hero with no room or home here who can't pay for the cheapest bed let in the settlement (or where none is)."""
-    from app.apps.rpg.rules.aspirations.back import settlement_here
     from app.apps.rpg.rules.economy.property import home_here
     from app.apps.rpg.rules.economy.trade import price_of, purse
 
@@ -56,7 +56,7 @@ def short_of_bed(simulation: Mapping[str, Any]) -> bool:
     providers, places = _d(world.get("providers")), _d(world.get("locations"))
     prices = [price_of(simulation, seller, _d(offer))[0] for seller_id, offers in _d(world.get("offers")).items()
               if (seller := _d(providers.get(seller_id)))
-              and survival.land_of(_d(places.get(_s(seller.get("location_id"))))).get("settlement") == here
+              and land_of(_d(places.get(_s(seller.get("location_id"))))).get("settlement") == here
               for offer in _l(offers) if _d(offer).get("service_kind") == "lodging"]
     return not prices or min(prices) > purse(simulation)
 

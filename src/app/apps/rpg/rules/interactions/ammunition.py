@@ -171,7 +171,7 @@ def reload_of(holder: Mapping[str, Any], item: Mapping[str, Any]) -> Any:
 
 def loading_problems(row: Mapping[str, Any]) -> list[str]:
     """Which of ``holds`` and ``reload`` a weapon's definition writes out of their bounds."""
-    from app.apps.rpg.rules.combat.points import PRICE_LEAST, PRICE_MOST
+    from app.apps.rpg.rules.action_points import PRICE_LEAST, PRICE_MOST
 
     bounds = {"holds": (0, HOLDS_MOST), "reload": (PRICE_LEAST, PRICE_MOST)}
     return [key for key, (low, high) in bounds.items() if row.get(key) is not None
@@ -241,7 +241,7 @@ def used(holder: Mapping[str, Any], type_id: str, shots: int = 1) -> list[ItemRe
 # -- what they are worth ---------------------------------------------------------------------------------------------------
 def bundle_price(holder: Mapping[str, Any], kind: Ammunition) -> int:
     """A bundle's price in copper, before anything moves it: the world's own, else one of its meals."""
-    from app.apps.rpg.rules.economy.pricing import median_meal
+    from app.apps.rpg.rules.pricing import median_meal
 
     return kind.price or median_meal(_world(holder))
 

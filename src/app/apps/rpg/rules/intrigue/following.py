@@ -16,6 +16,7 @@ from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.intrigue import hiding
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.foundation.state.undertakings_book import live
 
 PREFIX = "follow:"
 DIFFICULTY = 13
@@ -72,7 +73,6 @@ def difficulty(simulation: Mapping[str, Any], npc_id: str) -> int:
 
 def _noticed(simulation: Mapping[str, Any], npc_id: str) -> list[StateChange]:
     from app.apps.rpg.rules.undertakings.doubts import raised_by
-    from app.apps.rpg.rules.undertakings.steps import live
 
     today = L.today(simulation)
     out: list[StateChange] = [RegardChanged(npc_id=npc_id, name=name_of(simulation, npc_id), delta=FOLLOWED_TRUST,

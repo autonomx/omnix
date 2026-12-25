@@ -60,6 +60,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules.player.requests import RequestOutcome
+from app.apps.rpg.foundation.state.party_book import active_members, held_members, member, person
 
 FLIRT, TALK, FIGHT, GIFT, DEED = "flirt", "talk", "fight", "gift", "deed"
 STORY_STEP, STORY_END, STORY_ABANDONED = "story_step", "story_end", "story_abandoned"
@@ -93,7 +94,7 @@ def _personal(simulation: Mapping[str, Any]) -> dict[str, str]:
 def sources(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> dict[str, list[tuple[str, int]]]:
     """What the turn's committed changes offer each person's affection, before the caps: (source, move) in order."""
     from app.apps.rpg.rules.party.deeds import DEED as DEED_BOND
-    from app.apps.rpg.rules.party.members import active_members, bond
+    from app.apps.rpg.rules.party.members import bond
     from app.apps.rpg.rules.quest.layers import served
 
     members = {_s(row.get("npc_id")) for row in active_members(simulation)}
@@ -137,8 +138,6 @@ def sources(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> di
 
 
 def _name(simulation: Mapping[str, Any], npc_id: str) -> str:
-    from app.apps.rpg.rules.party.members import person
-
     return _s(person(simulation, npc_id).get("name")) or npc_id
 
 
@@ -193,7 +192,7 @@ def _could_grow(simulation: Mapping[str, Any], npc_id: str) -> bool:
     (family.md, 4), and none of the hero's own family."""
     from app.apps.rpg.foundation.state.kinship import is_minor
     from app.apps.rpg.rules.dialogue.profiles import open_to_romance, profile_of
-    from app.apps.rpg.rules.family.kin import of_their_blood
+    from app.apps.rpg.foundation.state.kin import of_their_blood
 
     return (open_to_romance(profile_of(simulation, npc_id)) and not is_minor(simulation, npc_id)
             and not of_their_blood(simulation, npc_id))
@@ -203,8 +202,8 @@ def ask(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     """The hero asks ``npc_id`` for more (the ``romance`` reading's ``ask``): courting from ``interested``, a vow from
     ``together``. Code decides: yes, or not yet with the reason."""
     from app.apps.rpg.rules.dialogue.profiles import open_to_romance, profile_of
-    from app.apps.rpg.rules.family.kin import of_their_blood, vow_refused
-    from app.apps.rpg.rules.party.members import active_members, bond
+    from app.apps.rpg.foundation.state.kin import of_their_blood, vow_refused
+    from app.apps.rpg.rules.party.members import bond
     from app.apps.rpg.rules.settings import romance_on
 
     name = _name(simulation, npc_id)
@@ -263,7 +262,7 @@ def _ending(simulation: Mapping[str, Any], npc_id: str, *, by: str, reason: str,
     """A romance ended: it cannot start again for 30 days; a member whose bond is below ``friend`` leaves (with
     ``bond_moved``, this step's own bond moves, not yet in ``simulation``)."""
     from app.apps.rpg.rules.party.join import home
-    from app.apps.rpg.rules.party.members import bond, held_members, member
+    from app.apps.rpg.rules.party.members import bond
 
     name, day = _name(simulation, npc_id), _today(simulation)
     made: list[StateChange] = [RomanceEnded(npc_id=npc_id, name=name, by=by, reason=reason, day=day,
@@ -283,7 +282,6 @@ def part(simulation: Mapping[str, Any], npc_id: str) -> RequestOutcome:
     """The hero ends a romance with ``npc_id`` (the ``romance`` reading's ``part``): one at ``courting`` or more.
     Someone only drawn to the hero has no romance to end (``interested`` is not one), and nothing begins or ends
     while romance is off."""
-    from app.apps.rpg.rules.party.members import active_members
     from app.apps.rpg.rules.settings import romance_on
 
     name = _name(simulation, npc_id)
@@ -308,7 +306,7 @@ def scene_due(simulation: Mapping[str, Any], changes: Sequence[StateChange],
     for the first member travelling with the hero (earliest joined) whose stage has had no scene, or who is courting
     at affection 60 and bond ``friend`` (their scene makes them ``together``). ``moved``: this turn's affection
     moves, not yet in ``simulation``."""
-    from app.apps.rpg.rules.party.members import active_members, bond
+    from app.apps.rpg.rules.party.members import bond
     from app.apps.rpg.rules.party.voice import occasion
     from app.apps.rpg.rules.settings import romance_on
 
@@ -393,7 +391,6 @@ def _jealousy(simulation: Mapping[str, Any], changes: Sequence[StateChange], *, 
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.dialogue.profiles import is_exclusive, profile_of
     from app.apps.rpg.rules.party.deeds import CAP_DOWN, DEED as DEED_BOND, STANDALONE
-    from app.apps.rpg.rules.party.members import active_members
     from app.apps.rpg.rules.party.pairs import regard
     from app.apps.rpg.rules.people_memory import IMPORTANCE, SAW_ROMANCE, memories_of, memory_id
     from app.apps.rpg.rules.settings import memory_per_person
@@ -563,7 +560,7 @@ def _bond_tiers(simulation: Mapping[str, Any], bonds: Mapping[str, int], leaving
     a warning, or leaving."""
     from app.apps.rpg.rules.party.deeds import _home, _tiered
     from app.apps.rpg.foundation.state.changes import CompanionFlagged
-    from app.apps.rpg.rules.party.members import bond, held_members, member
+    from app.apps.rpg.rules.party.members import bond
 
     made: list[StateChange] = []
     lines: list[str] = []

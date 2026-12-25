@@ -6,10 +6,11 @@ import pytest
 
 from app.apps.rpg.foundation.core import determinism
 from app.apps.rpg.foundation.state import changes as c
-from app.apps.rpg.rules.life_stories import causes, events, learning
+from app.apps.rpg.rules.life_stories import events, learning
+from app.apps.rpg.foundation.state import causes_book as causes
 from app.apps.rpg.rules.social import ties
 from app.apps.rpg.rules.undertakings import choose, day, leaves, troubles
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.rules import undertaking_figures as F
 from app.apps.rpg.rules.undertakings.kinds import collect, raise_coin
 from tests.unit.rpg.test_occupation import SQUARE
 from tests.unit.rpg.test_undertakings_ending import U, _plan

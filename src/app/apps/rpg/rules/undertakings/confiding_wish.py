@@ -13,6 +13,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import aspirations_book as B
 from app.apps.rpg.foundation.state.changes import AspirationLearned, StateChange
+from app.apps.rpg.foundation.state.bond import own_trust as trust_of
 
 AT_ONCE = 3  # steps put into words; what came before them is told by where it stands now
 STEPS = {("found_nobody", "teacher"): "they found nobody to teach them",
@@ -50,7 +51,6 @@ def goes_on(simulation: Mapping[str, Any], npc_id: str, day: int) -> tuple[list[
     """(what the hero comes to know, the words for it) of how their wish goes on, or ([], '')."""
     from app.apps.rpg.rules.aspirations import nature as N
     from app.apps.rpg.rules.aspirations import view
-    from app.apps.rpg.rules.dialogue.disposition import trust_of
     from app.apps.rpg.rules.undertakings.need import known
 
     told, row = view.told_row(simulation, npc_id), N.row_of(simulation, npc_id)

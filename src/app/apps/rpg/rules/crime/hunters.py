@@ -30,8 +30,8 @@ from app.apps.rpg.foundation.safe_values import coerced_int as _int
 from app.apps.rpg.foundation.state.reads import region_of as _region
 from app.apps.rpg.foundation.state.world_view import WorldView, world_view
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.foundation.state.law_book import BOUNTY_HUNTERS
 
-KIND = "bounty_hunters"
 BASE_CHANCE = 5
 MEALS_PER_POINT = 5
 MOST_CHANCE = 30
@@ -83,7 +83,7 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> str:
     """The law whose hunters meet the hero where they have just arrived, or "": only where no one lives (not in a
     site), with no fight or encounter under way and the hero free, on one seeded roll."""
     from app.apps.rpg.rules import routines, wayside
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
     from app.apps.rpg.rules.crime.bounties import is_private, open_records
     from app.apps.rpg.rules.crime.cells import held
 
@@ -124,7 +124,7 @@ def met(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> tuple[l
     from app.apps.rpg.rules import routines, wayside
     from app.apps.rpg.rules.combat.fight import Opening, open_fight
     from app.apps.rpg.rules.combat.fighters import person_in_fight
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
     from app.apps.rpg.rules.crime.bounties import PRIVATE, is_private, open_record
 
     record = open_record(simulation, law_id)
@@ -150,7 +150,7 @@ def met(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> tuple[l
         told = f"Riders close in on you: hired blades, paid by {payer or 'someone you wronged'} to settle a blood debt."
     encounter: dict[str, Any] = {
         "encounter_id": encounter_id, "card_id": "", "region_id": _region(L.world_of(simulation), here),
-        "place": here, "kind": KIND, "shape": "hostile", "title": "Bounty hunters", "told": told,
+        "place": here, "kind": BOUNTY_HUNTERS, "shape": "hostile", "title": "Bounty hunters", "told": told,
         "strangers": ids, "helped": [], "traded": [], "law_id": law_id,
         "bounty_id": _s(record.get("bounty_id")), "greed": greed}
     band = tuple(person_in_fight(npc_id, {"name": row["npc"]["name"], "role": "bounty hunter fighter"}, rank=rank)
@@ -187,7 +187,7 @@ def greediest(simulation: Mapping[str, Any]) -> int:
     from app.apps.rpg.rules import wayside
 
     encounter = wayside.encounter_of(simulation)
-    if _s(encounter.get("kind")) != KIND:
+    if _s(encounter.get("kind")) != BOUNTY_HUNTERS:
         return 0
     return max((_int(value) for value in _d(encounter.get("greed")).values()), default=0)
 
@@ -221,5 +221,5 @@ def bribe(simulation: Mapping[str, Any], law_id: str) -> Bribed:
                    "you be for a fortnight; the bounty stands."])
 
 
-__all__ = ["BASE_CHANCE", "Bribed", "GREEDY", "HIGHER_RANK_MEALS", "KIND", "MOST_CHANCE", "OFF_DAYS", "bribable",
+__all__ = ["BASE_CHANCE", "Bribed", "GREEDY", "HIGHER_RANK_MEALS", "MOST_CHANCE", "OFF_DAYS", "bribable",
            "bribe", "chance", "due", "greediest", "met", "off_until", "price", "private_reach", "reach"]

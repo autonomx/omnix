@@ -12,6 +12,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.intrigue import captives
+from app.apps.rpg.foundation.state.party_book import member
 
 
 def _asked_for(simulation: Mapping[str, Any]) -> set[str]:
@@ -33,7 +34,6 @@ def captives_card(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     know them; ``companion`` marks one of the party, whose own card says it."""
     from app.apps.rpg.rules.economy.trade import coins
     from app.apps.rpg.rules.intrigue.freeing import name_of, place_name
-    from app.apps.rpg.rules.party.members import member
 
     out: list[dict[str, Any]] = []
     asked = None

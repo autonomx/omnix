@@ -33,6 +33,7 @@ from app.apps.rpg.rules.dice import check_label, die
 from app.apps.rpg.rules.health import effects, injuries
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
+from app.apps.rpg.rules import check_kinds
 from app.apps.rpg.rules.powers import finding, harm as harms
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.outcome import RuleOutcome
@@ -51,7 +52,7 @@ _RESTS_ON = {
 _AS = {"burn": "pick_lock"}  # a check made as another is: its difficulty, its skill and what helps it, but for the tools
 _TALKS = frozenset({"persuade", "deceive", "intimidate"})  # the checks that are about something (``retried``)
 # What a quest's step may ask a check of (world_play_sections.QuestCondition), and a world's check skills cover.
-CHECK_KINDS = growth_tree.CHECK_KINDS
+CHECK_KINDS = check_kinds.CHECK_KINDS
 _XP_SCALE = {5: 0.2, 10: 0.5, 13: 1.0, 16: 1.5, 19: 2.0, 22: 3.0}
 SKILL_XP = 10  # a success at moderate difficulty
 TEACHES_FAILED = DIFFICULTIES["moderate"]  # a failure at something easier teaches nothing
@@ -100,7 +101,7 @@ def _target(simulation: Mapping[str, Any], target_id: str) -> tuple[str, dict[st
         return "place", _d(_d(world.get("locations")).get(target_id))
     if target_id in _d(world.get("groups")):
         return "group", _d(_d(world.get("groups")).get(target_id))
-    from app.apps.rpg.rules.quest.spots import keeps_spots, spot_here, within_reach
+    from app.apps.rpg.rules.spots import keeps_spots, spot_here, within_reach
 
     spot = spot_here(simulation, target_id)
     if spot:  # a part of the place the hero is at, at its own difficulty (deep-quests.md, 2)
@@ -146,7 +147,7 @@ def _terms(simulation: Mapping[str, Any], kind: str, target_kind: str, target_id
         trust = trust_met(simulation, target_id)  # in whoever they take the hero for
         terms.append(rolls.term("Trusts you" if trust >= 50 else "Wary of you", 2 if trust >= 50 else -2 if trust < 0 else 0))
         terms += finding.wants_terms(simulation, kind, target_id)  # what a power read they want (powers.md, 6)
-    from app.apps.rpg.rules.party.callings import help_terms
+    from app.apps.rpg.rules.callings import help_terms
 
     # the members with the hero whose calling fits the check, and one scouting ahead (party.md, 3)
     return [*terms, *rolls.check_body_terms(simulation, kind), *help_terms(simulation, kind, target_id)], skill
@@ -313,7 +314,8 @@ def _consequence(simulation: Mapping[str, Any], kind: str, band: str, target_kin
     beside = set(routines.with_hero(simulation))
     others = [npc for npc in routines.present_now(simulation)[1] if npc not in beside]
     people_seen = routines.described(simulation, others, routines.clock(simulation))
-    from app.apps.rpg.rules.quest import searching, spots
+    from app.apps.rpg.rules.quest import searching
+    from app.apps.rpg.rules import spots
 
     if target_kind == "spot":
         return *searching.search_spot(simulation, target_id, band), 0

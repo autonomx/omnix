@@ -25,7 +25,7 @@ def followed(simulation: Mapping[str, Any]) -> str:
 
 def held_by(simulation: Mapping[str, Any], npc_id: str) -> set[str]:
     """The threads that aren't over and have named somebody."""
-    from app.apps.rpg.rules.arc import threads
+    from app.apps.rpg.foundation.state import arc_book as threads
 
     return {_s(row.get("id")) for row in threads.unresolved(simulation) if npc_id in threads.cast_of(row)}
 
@@ -49,7 +49,7 @@ def refused(simulation: Mapping[str, Any], npc_id: str, by: By, *, threads: Coll
 
 def kept(simulation: Mapping[str, Any], by: By, *, threads: Collection[str] = ()) -> set[str]:
     """Everyone this may not move, to tell a writer beforehand. The refusal is what counts."""
-    from app.apps.rpg.rules.arc import threads as _threads
+    from app.apps.rpg.foundation.state import arc_book as _threads
 
     held = {person for row in _threads.unresolved(simulation) for person in _threads.cast_of(row)}
     return {npc for npc in held | {followed(simulation)} if npc and refused(simulation, npc, by, threads=threads)}

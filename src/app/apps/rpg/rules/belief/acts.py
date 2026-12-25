@@ -41,11 +41,12 @@ from app.apps.rpg.foundation.state.changes import (
 from . import course as Co
 from . import creeds as C
 from . import days as D
-from . import state as S
+from app.apps.rpg.foundation.state import belief_record as S
 from . import world as W
 from app.apps.rpg.foundation.state.reads import clock as _now
 from app.apps.rpg.foundation.state.reads import hero_location as _here
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.foundation.state.settlements import settlement_at
 
 PREFIX = "rite:"
 MINUTES = {"prayer": 10, "offering": 10, "service": 60, "initiation": 60, "renounce": 10, "confession": 30,
@@ -98,7 +99,7 @@ def anathema_here(simulation: Mapping[str, Any], creed_id: str) -> bool:
     """An anathema of the creed against the hero whose word has arrived where the hero is (section 10.2)."""
     from .standing import _anathema
 
-    return _anathema(simulation, creed_id, W.settlement_of(simulation, _here(simulation)), K.today(simulation))
+    return _anathema(simulation, creed_id, settlement_at(simulation, _here(simulation)), K.today(simulation))
 
 
 # --- confession and the penance it asks ----------------------------------------------------------------------------
@@ -106,7 +107,7 @@ def anathema_here(simulation: Mapping[str, Any], creed_id: str) -> bool:
 
 def unforgiven(simulation: Mapping[str, Any], creed_id: str) -> list[dict[str, Any]]:
     """The hero's ``profaned`` records against the creed not yet forgiven, oldest first."""
-    from app.apps.rpg.rules.word import state as WS
+    from app.apps.rpg.foundation.state import word_book as WS
 
     point = S.forgiven_through(simulation, creed_id)
     rows = [row for row in WS.words(simulation).values()
@@ -164,7 +165,7 @@ def asked_penance(simulation: Mapping[str, Any], creed_id: str) -> dict[str, Any
 
 def penance_words(simulation: Mapping[str, Any], penance: Mapping[str, Any]) -> str:
     """The penance as the officiant asks it: what, where and by when."""
-    from app.apps.rpg.rules.economy.currency import say
+    from app.apps.rpg.rules.currency import say
 
     kind = _s(penance.get("kind"))
     if kind == "fast":
@@ -259,9 +260,9 @@ def _gift_penance(simulation: Mapping[str, Any], creed_id: str) -> dict[str, Any
 
 
 def _offering(simulation: Mapping[str, Any], creed_id: str, *, money: str) -> Done:
-    from app.apps.rpg.rules.crime.places import owner_of
+    from app.apps.rpg.rules.whose_place import owner_of
     from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.economy.currency import read, say
+    from app.apps.rpg.rules.currency import read, say
     from app.apps.rpg.rules.economy.trade import purse
 
     here = _here(simulation)

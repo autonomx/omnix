@@ -16,6 +16,7 @@ from app.apps.rpg.foundation.state.world_view import world_view
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import places as P
+from app.apps.rpg.rules import whose_place
 from app.apps.rpg.rules.outcome import SeenOutcome
 
 OPEN_HOURS = 8  # a lock with no owner to come back stays open this long
@@ -44,7 +45,7 @@ def lock_of(simulation: Mapping[str, Any], target_id: str) -> str:
 
 def _until(simulation: Mapping[str, Any], place_id: str) -> int:
     """Until the owner's day next turns (their next routine step); ``OPEN_HOURS`` with no owner."""
-    owner = P.box_owner(simulation, place_id) if P.has_strongbox_at(simulation, place_id) else P.owner_of(
+    owner = P.box_owner(simulation, place_id) if P.has_strongbox_at(simulation, place_id) else whose_place.owner_of(
         L.world_of(simulation), place_id)
     now = L.now(simulation)
     return N.next_step_minute(simulation, owner, now) if owner else now + OPEN_HOURS * 60
@@ -94,7 +95,7 @@ def pick(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, by_pow
     if not P.locked(simulation, target_id):
         return Picked(lines=["It isn't locked."], refused=True)
     world = L.world_of(simulation)
-    owner = (P.box_owner(simulation, place_id) if P.strongbox_place(target_id) else P.owner_of(world, place_id))
+    owner = (P.box_owner(simulation, place_id) if P.strongbox_place(target_id) else whose_place.owner_of(world, place_id))
     present = routines.present_now(simulation)[1]
     who = N.present(simulation, owner if owner in present else "")
     rolled = (CheckOutcome([], [], minutes=0, band="success") if by_power

@@ -31,7 +31,8 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import held_abilities
-from app.apps.rpg.rules.combat import distance, points, quickened
+from app.apps.rpg.rules.combat import distance, quickened
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.outcome import SeenOutcome
 from app.apps.rpg.rules.player import progression
 from app.apps.rpg.rules.player import tree as growth_tree
@@ -211,9 +212,10 @@ def _no_shot(simulation: Mapping[str, Any], ability: Mapping[str, Any]) -> str:
     needs a weapon that shoots in hand, and any shot needs what that weapon takes. Nothing is needed for one paid from
     the power pool, nor where the campaign doesn't count."""
     from app.apps.rpg.rules.combat import shots
+    from app.apps.rpg.rules import settings
 
     effect = in_fight(ability)
-    if not effect.strikes or effect.powered or effect.reach == "melee" or not shots.counted(simulation):
+    if not effect.strikes or effect.powered or effect.reach == "melee" or not settings.ammunition_counted(simulation):
         return ""
     held = shots.in_hand(simulation, _d(_sections.combat_state_of(simulation)))
     if not held.shoots:

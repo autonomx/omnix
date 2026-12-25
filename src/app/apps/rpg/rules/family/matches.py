@@ -35,7 +35,7 @@ LEAVER_STANDING = 5
 
 
 def _polities(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    from app.apps.rpg.rules.politics import state as S
+    from app.apps.rpg.foundation.state import politics_book as S
 
     return S.polities(simulation)
 
@@ -45,7 +45,7 @@ def _kit(simulation: Mapping[str, Any], polity_id: str) -> str:
 
 
 def _ruler(simulation: Mapping[str, Any], polity_id: str) -> str:
-    from app.apps.rpg.rules.politics import state as S
+    from app.apps.rpg.foundation.state import politics_book as S
 
     offices = _d(_d(_polities(simulation).get(polity_id)).get("offices"))
     return next((S.acting(_d(office)) for _, office in sorted(offices.items())
@@ -67,8 +67,8 @@ def hero_polity(simulation: Mapping[str, Any]) -> str:
 def candidate(simulation: Mapping[str, Any], polity_id: str) -> str:
     """The person a polity would offer the hero, or "" (none may, or the hero may not wed)."""
     from app.apps.rpg.rules.dialogue.profiles import profile_of
-    from app.apps.rpg.rules.family.kin import conflicts
-    from app.apps.rpg.rules.politics import kits
+    from app.apps.rpg.foundation.state.kin import conflicts
+    from app.apps.rpg.rules import political_kits as kits
     from app.apps.rpg.rules.politics.succession import members
 
     from app.apps.rpg.rules.settings import family_on
@@ -144,7 +144,7 @@ def ended(simulation: Mapping[str, Any], tie: Mapping[str, Any], *, by_hero: boo
     polity_id = _s(tie.get("match"))
     if not polity_id:
         return []
-    from app.apps.rpg.rules.politics import state as S
+    from app.apps.rpg.foundation.state import politics_book as S
 
     out: list[StateChange] = []
     tie_id = _s(tie.get("id"))
@@ -166,7 +166,7 @@ def at_war(simulation: Mapping[str, Any], tie: Mapping[str, Any]) -> bool:
 
 def war_since(simulation: Mapping[str, Any], tie: Mapping[str, Any]) -> int:
     """The day the match's houses went to war (their relation's ``since``), or -1 when they aren't at war."""
-    from app.apps.rpg.rules.politics import state as P
+    from app.apps.rpg.foundation.state import politics_book as P
     from app.apps.rpg.rules.politics.relations import key
 
     if not at_war(simulation, tie):
@@ -186,7 +186,7 @@ def feud_rival(simulation: Mapping[str, Any], feud: Mapping[str, Any], *, open_:
     rules another polity, removed when it ends."""
     cause_id = _s(feud.get("id"))
     if not open_:  # wherever it was set: the avenger may have lost their office, or the hero their rule, since
-        from app.apps.rpg.rules.politics import state as S
+        from app.apps.rpg.foundation.state import politics_book as S
 
         return [RelationCaused(key=key, cause_id=cause_id, cause=None)
                 for key, row in sorted(S.part(simulation, S.RELATIONS).items())

@@ -55,6 +55,7 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import later
 from app.apps.rpg.rules.deeds import deed_facts
+from app.apps.rpg.foundation.state.place_condition import any_hurt
 
 if TYPE_CHECKING:
     from app.apps.rpg.foundation.state.proposals import Folded
@@ -148,10 +149,10 @@ def _lasting_waiver(simulation: Mapping[str, Any], provider_id: str, offer_key: 
 def closed_providers(simulation: Mapping[str, Any]) -> set[str]:
     """Who sells and serves nothing now: closed by a fact, or at a place that can't be used
     (building-and-places.md, 3.1)."""
-    from app.apps.rpg.rules.places import condition
+    from app.apps.rpg.rules import whose_place
 
     return ({_s(effect.get("provider")) for effect in holding(simulation, "closes") if _s(effect.get("provider"))}
-            | condition.closed_providers(simulation))
+            | whose_place.closed_providers(simulation))
 
 
 def moved_people(simulation: Mapping[str, Any], minute: int | None = None) -> dict[str, tuple[str, str]]:
@@ -174,7 +175,7 @@ def place_lines(simulation: Mapping[str, Any], location_id: str) -> list[str]:
     """What the world's facts, and the place's condition, add to its description."""
     from app.apps.rpg.rules.places import condition
 
-    hurt = condition.line_of(simulation, location_id) if condition.any_hurt(simulation) else ""
+    hurt = condition.line_of(simulation, location_id) if any_hurt(simulation) else ""
     return [*([hurt] if hurt else []),
             *(_s(effect.get("line")) for effect in holding(simulation, "place")
               if _s(effect.get("location")) == location_id and _s(effect.get("line")))]

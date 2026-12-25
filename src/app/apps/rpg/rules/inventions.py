@@ -32,6 +32,8 @@ from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.foundation.state.changes import InventionAdded, StateChange
 from app.apps.rpg.rules import later
 from app.apps.rpg.foundation.state.reads import hero_level as _level
+from app.apps.rpg.foundation.state.settlements import LAND
+from app.apps.rpg.foundation.state.place_condition import ruined
 
 FAMILIES = ("person", "place", "item", "creature", "quest")
 MAX_TEXT = 600
@@ -65,8 +67,6 @@ def _hidden(simulation: Mapping[str, Any], entry_id: str, *, family: str = "") -
 
 
 def _person(simulation: Mapping[str, Any], name: str, text: str, play: Mapping[str, Any]) -> tuple[dict, dict, str]:
-    from app.apps.rpg.rules.places.condition import ruined
-
     home = _s(play.get("location_id"))
     if _hidden(simulation, home, family="place"):
         return {}, {}, "a person needs a home among the world's places"
@@ -96,7 +96,6 @@ def _place(simulation: Mapping[str, Any], name: str, text: str, play: Mapping[st
     if not roads or any(_hidden(simulation, road["to"], family="place") for road in roads):
         return {}, {}, "a place joins the roads: it needs a road to one of the world's places"
     from app.apps.rpg.rules.ecology import invented_land
-    from app.apps.rpg.rules.survival import LAND
 
     region = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(roads[0]["to"])).get("region_id"))
     row = {"name": name, "description": text, "region_id": region, "deferred": True,
@@ -109,7 +108,7 @@ def _place(simulation: Mapping[str, Any], name: str, text: str, play: Mapping[st
 def _item(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
           play: Mapping[str, Any]) -> tuple[dict, dict, str]:
     from app.apps.rpg.rules.budgets import SLOTS, budget
-    from app.apps.rpg.rules.places.condition import closed_providers
+    from app.apps.rpg.rules.whose_place import closed_providers
 
     row: dict[str, Any] = {"id": entry_id, "name": name, "type": _s(play.get("type"))[:40] or "trinket",
                            "rarity": "uncommon", "effect": text}
@@ -293,7 +292,6 @@ def _invent(document: Mapping[str, Any], payload: Mapping[str, Any], *, limited:
     if family == "place" and isinstance(payload.get("site"), Mapping):
         from app.apps.rpg.rules.ecology import ATLAS_SITE_OF, SITE_KINDS, derived_site_kind
         from app.apps.rpg.rules.exploration import build_site
-        from app.apps.rpg.rules.survival import LAND
 
         site = _d(payload["site"])
         theme = _s(site.get("theme"))[:200]

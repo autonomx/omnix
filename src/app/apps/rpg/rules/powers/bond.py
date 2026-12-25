@@ -9,6 +9,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.bond import own_trust as trust_of
 
 UNANSWERED = "You haven't made this right yet, and the words don't come."
 NOT_LENT = "You reach for what was lent to you, and it isn't there."
@@ -35,8 +36,6 @@ def holds(simulation: Mapping[str, Any], ability: Mapping[str, Any], npc_id: str
 
         return in_good_standing(simulation, creed)
     if patron:
-        from app.apps.rpg.rules.dialogue.disposition import trust_of
-
         return trust_of(simulation, patron) >= 0
     return True
 

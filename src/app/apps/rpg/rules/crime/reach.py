@@ -32,6 +32,7 @@ from app.apps.rpg.foundation.state.changes import (
     WatchArrived,
 )
 from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 TICK = 10  # an alert's guards take one tick at least
 
@@ -48,7 +49,7 @@ def on_duty(simulation: Mapping[str, Any], law_id: str, place_id: str, *, leave_
     from app.apps.rpg.rules.wayside import band_size
 
     world = L.world_of(simulation)
-    settlement = L.settlement_of(world, place_id) or place_id
+    settlement = settlement_of(world, place_id) or place_id
     people = _d(world.get("npcs"))
     out_of_it = {*leave_out, *routines.companions(simulation), *protected(simulation)}
     combat = _d(_sections.combat_state_of(simulation))

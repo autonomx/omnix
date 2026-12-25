@@ -10,6 +10,7 @@ from pathlib import Path
 from app.apps.rpg.genesis.forge.runtime_materialization import _SUPPORTED_CONDITIONS
 from app.apps.rpg.rules.perks import KEEPS
 from app.apps.rpg.rules.player import tree
+from app.apps.rpg.rules import check_kinds
 from app.apps.rpg.rules.rolls import EDGES
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -53,7 +54,7 @@ def _mechanics() -> set[str]:
 
 
 def test_everything_the_code_lists_has_one_row() -> None:
-    needed = {f"mechanic.{name}" for name in _mechanics()} | {f"check.{name}" for name in tree.CHECK_KINDS}
+    needed = {f"mechanic.{name}" for name in _mechanics()} | {f"check.{name}" for name in check_kinds.CHECK_KINDS}
     needed |= {f"rank.{name}" for name in tree.RANK_EFFECTS} | {f"op.{name}" for name in tree.EFFECT_OPS}
     needed |= {f"perk.{name}" for name in KEEPS}
     needed |= {f"condition.{name}" for name in _SUPPORTED_CONDITIONS} | {f"edge.{name}" for name in EDGES}

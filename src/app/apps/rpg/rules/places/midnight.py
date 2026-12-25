@@ -14,6 +14,7 @@ from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules.economy import market_trade, works as W
 from app.apps.rpg.rules.places import clearing, condition as C, raising
 from app.apps.rpg.rules.routines import hero_location
+from app.apps.rpg.foundation.state.place_condition import place_name
 
 
 def with_place(simulation: Mapping[str, Any], place_id: str, row: Mapping[str, Any] | None) -> dict[str, Any]:
@@ -52,7 +53,7 @@ def put_up(simulation: Mapping[str, Any], ended: Mapping[str, Mapping[str, Any]]
         after = with_place(after, place.place_id, place.row)
         changes += made
         if heros:
-            lines.append(f"{place.row['name']} is finished, in {C.place_name(simulation, market) or 'the settlement'}. "
+            lines.append(f"{place.row['name']} is finished, in {place_name(simulation, market) or 'the settlement'}. "
                          f"It is yours.")
     return after, changes, lines
 
@@ -79,7 +80,7 @@ def take_down(simulation: Mapping[str, Any], day: int, *, hero_at: str | None = 
             continue  # it was an owner's before them
         if leaving and leaving in clearing.rooms_of(after, place):
             continue  # the hero is on their way out of it; it goes at the next midnight
-        name = C.place_name(after, place)
+        name = place_name(after, place)
         name = name[:1].upper() + name[1:]
         by_hero = _s(row.get("payer")) == _book.HERO
         why = clearing.in_the_way(after, place, day * C.DAY, own_work=work_id, heros=by_hero)

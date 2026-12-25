@@ -7,7 +7,8 @@ from pathlib import Path
 
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
-from app.apps.rpg.rules.arc import acts, threads
+from app.apps.rpg.rules.arc import acts
+from app.apps.rpg.foundation.state import arc_book as threads
 from app.apps.rpg.rules.arc.clock import arc_day
 from app.apps.rpg.rules.arc.setup import MAIN_THREAD, begin_main_story
 from app.apps.rpg.rules.arc.turn import arc_turn

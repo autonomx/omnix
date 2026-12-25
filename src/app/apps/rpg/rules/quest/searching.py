@@ -16,7 +16,8 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import QuestionOpened, SightSeen, SpotSearched, StateChange
 from app.apps.rpg.rules import finds
-from app.apps.rpg.rules.quest import layers as L, spots
+from app.apps.rpg.rules.quest import layers as L
+from app.apps.rpg.rules import spots
 from app.apps.rpg.rules.quest.layer_steps import clue_met
 
 WON = frozenset({"strong", "success", "cost"})

@@ -18,10 +18,13 @@
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_dict as _d
+from app.apps.rpg.foundation.safe_values import safe_list as _l
+from app.apps.rpg.foundation.safe_values import safe_str as _s
+from app.apps.rpg.foundation.state import access as _sections
 
 TIES = "ties"
 TODAY = "today"
@@ -187,7 +190,12 @@ def people_in(rows: Any) -> set[str]:
 
 
 def apply(part: Any, change: Any) -> dict[str, Any]:
-    from app.apps.rpg.foundation.state.changes import MeetingsPlanned, PeaceMoved, PrivateHeard, TieMoved
+    from app.apps.rpg.foundation.state.changes import (
+        MeetingsPlanned,
+        PeaceMoved,
+        PrivateHeard,
+        TieMoved,
+    )
 
     out = part_of(part)
     if isinstance(change, TieMoved):
@@ -203,6 +211,33 @@ def apply(part: Any, change: Any) -> dict[str, Any]:
     return out
 
 
-__all__ = ["ALL_HEARD_MOST", "HEARD", "HEARD_MOST", "HERO", "HERO_HEARD", "HERO_HEARD_MOST", "KEPT", "SURE", "MEETINGS_MOST", "PEACE", "PEACE_MOST",
-           "PERSON_TIES_MOST", "REASONS", "TIES", "TIES_MOST", "TODAY", "WARMTH_MOST",
-           "SocialRefused", "apply", "key", "part_of", "people_in", "rows_of"]
+def heard_by(simulation: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
+    part = _d(_sections.social_of(simulation))
+    rows = _l(part.get(HERO_HEARD)) if npc_id == HERO else _l(_d(part.get(HEARD)).get(npc_id))
+    return [_d(row) for row in rows]
+
+
+def knowers(simulation: Mapping[str, Any], about_prefix: str) -> dict[str, dict[str, Any]]:
+    """Who has heard of something about ``about_prefix`` (a plan, a step), by person: their row."""
+    found: dict[str, dict[str, Any]] = {}
+    for npc, rows in sorted(_d(_d(_sections.social_of(simulation)).get(HEARD)).items()):
+        for row in map(_d, _l(rows)):
+            if _s(row.get("about")).startswith(about_prefix):
+                found.setdefault(_s(npc), row)
+    return found
+
+
+def leads(simulation: Mapping[str, Any], about_prefix: str, asked: Sequence[str]) -> list[dict[str, Any]]:
+    """What the watch can ask about a plan behind a crime: each who has heard of it and isn't asked yet, a ``hearsay``
+    piece that names no one (it is never evidence) and says who told them (``next``), those whose teller was asked
+    already first, so the watch goes back along the way the word came."""
+    asked_set = set(asked)
+    rows = [(npc, row) for npc, row in knowers(simulation, about_prefix).items() if npc not in asked_set]
+    rows.sort(key=lambda pair: (_s(pair[1].get("from")) not in asked_set, pair[0]))
+    return [{"kind": "hearsay", "source": npc, "points": {}, "next": _s(row.get("from"))} for npc, row in rows]
+
+
+__all__ = ["ALL_HEARD_MOST", "HEARD", "HEARD_MOST", "HERO", "HERO_HEARD", "HERO_HEARD_MOST", "KEPT",
+           "MEETINGS_MOST", "PEACE", "PEACE_MOST", "PERSON_TIES_MOST", "REASONS", "SURE", "TIES", "TIES_MOST",
+           "TODAY", "WARMTH_MOST", "apply", "heard_by", "key", "knowers", "leads", "part_of", "people_in",
+           "rows_of", "SocialRefused"]

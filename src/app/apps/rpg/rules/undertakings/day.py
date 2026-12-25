@@ -16,11 +16,12 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import SettlementWoke, StateChange
-from app.apps.rpg.rules.life_stories import causes
+from app.apps.rpg.foundation.state import causes_book as causes
 from app.apps.rpg.rules.undertakings import choose as C
 from app.apps.rpg.rules.undertakings import ending
 from app.apps.rpg.rules.undertakings import steps as S
 from app.apps.rpg.rules.undertakings import troubles as T
+from app.apps.rpg.foundation.state.undertakings_book import live
 
 
 def wake(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
@@ -67,7 +68,7 @@ def begun_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
 def raise_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
     out: list[StateChange] = []
-    for row in S.live(simulation).values():
+    for row in live(simulation).values():
         module = C.KINDS.get(_s(row.get("kind")))
         if module is not None and not row.get("end"):
             out += module.raised(simulation, row, day)
@@ -83,9 +84,9 @@ def settle_day(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
 
     out: list[StateChange] = []
     trial = Trial(simulation)
-    for undertaking_id in list(S.live(simulation)):
+    for undertaking_id in list(live(simulation)):
         now = trial.now
-        row = _d(S.live(now).get(undertaking_id))
+        row = _d(live(now).get(undertaking_id))
         module = C.KINDS.get(_s(row.get("kind")))
         if module is None:
             continue

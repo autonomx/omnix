@@ -13,7 +13,6 @@ from app.apps.rpg.rules import checks
 from app.apps.rpg.rules.crime import law as L, others, visiting
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.intrigue import captives, captives_day, free_ways as W, guise, looks
-from app.apps.rpg.rules.party import members
 from app.apps.rpg.session.turn.hidden import stays_hidden
 from app.apps.rpg.rules.intent.reading import IntentCandidate
 from app.apps.rpg.session.turn.planning import PlannedAction, plan_action
@@ -25,6 +24,7 @@ from tests.unit.rpg.test_crime_reach import ALDRIC, SQUARE, TOWN
 from tests.unit.rpg.test_intrigue_court_others import LAW, _taken
 from tests.unit.rpg.test_undertakings_law import TOMAS as ORIK
 from tests.unit.rpg.test_undertakings_law import _sim
+from app.apps.rpg.foundation.state.party_book import active_members
 
 RHEA = "npc:captain-rhea-sunward"
 CROWN = "faction:meridian-crown"
@@ -161,7 +161,7 @@ def test_a_ransom_is_paid_to_the_one_who_speaks_for_them() -> None:
     doc = _cave()
     after, done = _does(doc, "pay", MIRA)
     assert _of(done, c.PurseChanged)[0].delta_copper == -captives.ransom_of(_sim(doc), MIRA) < 0
-    assert MIRA in [row["npc_id"] for row in members.active_members(_sim(after))]
+    assert MIRA in [row["npc_id"] for row in active_members(_sim(after))]
     assert [(one.npc_id, one.delta) for one in _of(done, c.RegardChanged)] == [(MIRA, 20)]
     assert not _of(done, c.ActCommitted)  # nobody's law is broken by it
 

@@ -31,7 +31,7 @@ from app.apps.rpg.foundation.state.changes import (
     PresenceChanged,
     StateChange,
 )
-from app.apps.rpg.rules.party.members import active_members, person
+from app.apps.rpg.foundation.state.party_book import active_members, person
 
 REMEMBERED = 20  # the causes a member's row keeps as spoken of, the oldest dropped first
 _KIND = {"rival": 3, "changed": 3, "place": 4, "shielded": 4, "need": 4}  # party.md, 8: the order kinds are chosen in
@@ -137,7 +137,7 @@ def banter(simulation: Mapping[str, Any], changes: Sequence[StateChange], *,
     """Two members talking among themselves (party.md, 8): at a rest or a journey's end, at the ``banter`` setting's
     chance (seeded), the pair whose regard is furthest from even (ties by their key); the narrator is told their
     tone and the deed that last split them. None when there is no occasion, no pair, or the roll says no."""
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
     from app.apps.rpg.rules.party.pairs import SNIPING, key, regard
     from app.apps.rpg.rules.settings import amount
 

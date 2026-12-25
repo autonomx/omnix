@@ -30,6 +30,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import undertakings_book as book
 from app.apps.rpg.foundation.state.changes import ConversationClosed, DoubtRaised, StateChange, UndertakingLearned
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.foundation.state.undertakings_book import live as rows
 
 DAY = 1440
 FACTS = ("who", "what", "where", "when", "why", "how")
@@ -62,8 +63,6 @@ FROM = {"overheard": "overheard", "listened": "listened in", "seen": "seen", "to
 # -- the facts --------------------------------------------------------------------------------------------------------
 
 def live(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
-    from app.apps.rpg.rules.undertakings.steps import live as rows
-
     return rows(simulation)
 
 

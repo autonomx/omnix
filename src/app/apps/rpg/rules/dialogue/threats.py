@@ -20,6 +20,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import ConversationEnded, StandingChanged, StateChange, ThreatAnswered
 from app.apps.rpg.rules.dialogue.profiles import Profile, profile_of
+from app.apps.rpg.foundation.state.settlements import land_of
+from app.apps.rpg.foundation.state.politics_book import watch_rows
 
 REPORTED = -10  # the hero's standing with the watch's group when the watch is called
 WARNING = "A failed threat can turn on you."
@@ -38,9 +40,6 @@ def reaction_of(profile: Profile, *, protected: bool, watch: bool) -> str:
 def watch_row(simulation: Mapping[str, Any]) -> dict[str, Any]:
     """The world's watch row for the hero's place, else for the settlement it belongs to; {} when none."""
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.survival import land_of
-
-    from app.apps.rpg.rules.politics.authority import watch_rows
 
     world = _d(_sections.world_model_of(simulation))
     here = routines.hero_location(simulation)
@@ -74,7 +73,7 @@ def sets_off(simulation: Mapping[str, Any], npc_id: str, *, kind: str, band: str
     """Whether a check sets a reaction off: an intimidate that failed outright, outside any fight, on a person of
     the world (no wayside stranger) who is here and not the hero's companion."""
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.dialogue.asks import gone
+    from app.apps.rpg.rules.routines import gone
 
     if kind != "intimidate" or band != "failure" or not npc_id:
         return False

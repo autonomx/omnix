@@ -13,7 +13,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_list as _l
 from app.apps.rpg.foundation.state import pronouns
-from app.apps.rpg.rules.word import state as S
+from app.apps.rpg.foundation.state import word_book as S
 from app.apps.rpg.rules.word import travel as T
 
 SEASON_DAYS = 60  # at most one challenger a season (a season of the default calendar)
@@ -29,7 +29,7 @@ def last_met(simulation: Mapping[str, Any]) -> int | None:
 def due(simulation: Mapping[str, Any], here: str, *, turn_key: str) -> dict[str, Any] | None:
     """A challenger's card where the hero has just arrived, or None: the hero famous at the nearest settlement and
     known there as deadly or brave, no challenger met this season, and the seeded roll."""
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
     from app.apps.rpg.rules.settings import amount
     from app.apps.rpg.rules.word.records import day_of
     from app.apps.rpg.rules.intrigue.state import worn

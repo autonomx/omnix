@@ -97,7 +97,7 @@ def answers_to(simulation: Mapping[str, Any], npc_id: str) -> dict[str, tuple[st
     """Whom somebody answers to, and what each may be called: whom they work for, who leads the group they work for or
     are of, and who holds an office over it."""
     from app.apps.rpg.rules.occupation import role_of, work_of
-    from app.apps.rpg.rules.politics import state as politics
+    from app.apps.rpg.foundation.state import politics_book as politics
 
     world = L.world_of(simulation)
     people, groups = _d(world.get("npcs")), _d(world.get("groups"))

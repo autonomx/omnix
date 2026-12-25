@@ -23,9 +23,10 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange, WordCaravansRead, WordTransmitted
 from app.apps.rpg.rules.word import records as R
-from app.apps.rpg.rules.word import state as S
+from app.apps.rpg.foundation.state import word_book as S
 from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 KIND = "brought"
 BROUGHT_MOST = 3  # brought transmissions a word has in all (Q-445)
@@ -147,7 +148,7 @@ def moved(simulation: Mapping[str, Any], npc_id: str, to_place: str, *, day: int
     world = T.world_of(simulation)
     where = routines.whereabouts(simulation, routines.clock(simulation)).get(npc_id)
     place = (where.location_id if where else "") or _s(_d(_d(world.get("npcs")).get(npc_id)).get("location_id"))
-    origin, destination = T.settlement_of(world, place), T.settlement_of(world, to_place)
+    origin, destination = settlement_of(world, place), settlement_of(world, to_place)
     if not origin or not destination or origin == destination:
         return []
     days = T.days_to(simulation, origin, destination)
@@ -164,7 +165,7 @@ def traveller_tells(simulation: Mapping[str, Any], *, place: str, toward: str = 
     ``traveller``, never a transmission (Q-448)."""
     world = T.world_of(simulation)
     day = R.day_of(simulation) if day is None else day
-    origin = T.settlement_of(world, toward) if toward else ""
+    origin = settlement_of(world, toward) if toward else ""
     if not origin:
         origin = T.nearest_settlement(simulation, place)[0]
     if not origin:

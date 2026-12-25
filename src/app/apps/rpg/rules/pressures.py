@@ -14,7 +14,7 @@ import math
 import re
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
-from app.apps.rpg.rules.economy import currency as _currency
+from app.apps.rpg.rules import currency as _currency
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import FactSet, PressuresMoved, QuestOffered, QuestStatusChanged, StateChange
 from app.apps.rpg.rules import routines
@@ -24,6 +24,7 @@ from app.apps.rpg.rules.quest.progress import victories
 from app.apps.rpg.rules.unfound import open_places
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.reads import region_of as _region
+from app.apps.rpg.foundation.state.broker_record import live_of, open_rows_of
 
 # The causal runtime's pull: (the runtime, each pressure's pull) -> (the runtime as it leaves it, its event or None).
 Pull = Callable[[Mapping[str, Any], Mapping[str, float]], tuple[dict[str, Any], Any]]
@@ -158,7 +159,7 @@ def _others_pushes(simulation: Mapping[str, Any], runtime: dict[str, Any], names
     """The pending pushes of hunts others took: one pull for them all, with their own cause, and ``PushApplied`` for
     every one read; the runtime after their pull, for the hero's to build on."""
     from app.apps.rpg.foundation.state.changes import PushApplied
-    from app.apps.rpg.rules.brokers import state as brokers_state
+    from app.apps.rpg.foundation.state import broker_record as brokers_state
 
     pending = [(opportunity_id, _d(row.get("push"))) for opportunity_id, row
                in sorted(brokers_state.opportunities(simulation).items()) if _d(row.get("push")).get("pending") is True]
@@ -324,15 +325,14 @@ def _pressure_rows(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
 def _hunt_open(simulation: Mapping[str, Any]) -> bool:
     """Whether a pressure hunt is open anywhere in the world: a quest row, or an opportunity a broker listed or a hero
     holds (guilds-and-fixers.md, 7), each counted once."""
-    from app.apps.rpg.rules.brokers import opportunities
 
-    return bool(opportunities.live_of(simulation, "pressure")) or any(
-        _s(row.get("status")) in _OPEN for row in opportunities.open_rows_of(simulation, "pressure"))
+    return bool(live_of(simulation, "pressure")) or any(
+        _s(row.get("status")) in _OPEN for row in open_rows_of(simulation, "pressure"))
 
 
 def _last_ended(simulation: Mapping[str, Any]) -> int | None:
     """When the last pressure hunt ended (or was offered, for a row that never ended), by row or registry."""
-    from app.apps.rpg.rules.brokers import state as brokers_state
+    from app.apps.rpg.foundation.state import broker_record as brokers_state
 
     rows = [int(quest.get("ended_at_minute") or quest.get("offered_at_minute") or 0)
             for quest in _pressure_rows(simulation)]
@@ -427,7 +427,7 @@ def pressure_offers(simulation: Mapping[str, Any]) -> tuple[list[StateChange], l
     pressures open at a time and at most one a day, the pressure of the hero's region first, else the most severe
     elsewhere. Where a broker serves the hero's region, its hunt is the broker's job instead (guilds-and-fixers.md,
     14)."""
-    from app.apps.rpg.rules.brokers import world as brokers_world
+    from app.apps.rpg.rules import broker_world as brokers_world
     from app.apps.rpg.rules.economy.livelihood import bounty_payer
 
     runtime = _runtime(simulation)
@@ -481,7 +481,7 @@ def road_encounter(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str,
     region whose pressure is above ``ENCOUNTER_FLOOR``, on a seeded chance of the severity above it; composed
     (``ecology.compose_encounter``, enemies.md 15) from the pressure's creatures that live there, no stronger than a
     level above the hero, never the world's boss."""
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
     from app.apps.rpg.rules.ecology import compose_encounter
     from app.apps.rpg.rules.settings import amount
 

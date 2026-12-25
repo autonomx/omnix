@@ -78,7 +78,7 @@ class _Watched:
 def _nobody_notices(monkeypatch) -> None:
     from app.apps.rpg.foundation.core.d20 import Rolled
     from app.apps.rpg.rules import rolls
-    from app.apps.rpg.rules.combat import runtime_core
+    from app.apps.rpg.rules import fight_core as runtime_core
 
     rolled = runtime_core.deterministic_roll
     monkeypatch.setattr(rolls, "roll_d20", lambda seed, **k: Rolled(natural=20))

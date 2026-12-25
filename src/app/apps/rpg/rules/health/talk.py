@@ -16,8 +16,10 @@ from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.foundation.state.health_book import PEOPLE, SERVED
 from app.apps.rpg.rules.health import course as C
 from app.apps.rpg.rules.health.effects import rows_of
-from app.apps.rpg.rules.health.kits import DAY
+from app.apps.rpg.rules.illness_kits import DAY
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.party_book import all_members, member
 
 SHOWN = (C.GRAVE, C.SICK)  # the stages anyone can see, the worst first
 HEALER_NOTES = {"busy": "the healer sent the stranger away today",
@@ -60,7 +62,7 @@ def shows(simulation: Mapping[str, Any], npc_id: str, now: int | None = None) ->
 
 def looks_ill(simulation: Mapping[str, Any], npc_id: str) -> str:
     """How someone is ill to one who looks at them: by the illness's name where that is known, and how it shows."""
-    from app.apps.rpg.rules.health import kits
+    from app.apps.rpg.rules import illness_kits as kits
     from app.apps.rpg.rules.routines import clock
 
     said, now = shows(simulation, npc_id), clock(simulation)
@@ -74,7 +76,6 @@ def hurts(simulation: Mapping[str, Any], npc_id: str) -> str:
     unhurt. Without it one with cracked ribs says they are only bruised."""
     from app.apps.rpg.rules.health.injuries import INJURIES, open_wound
     from app.apps.rpg.rules.health.words import condition
-    from app.apps.rpg.rules.party.members import member
 
     said = []
     for row in rows_of(simulation, npc_id):
@@ -93,7 +94,7 @@ def hurts(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 
 def _told_of(simulation: Mapping[str, Any], outbreak_id: str) -> bool:
-    from app.apps.rpg.rules.word import state as W
+    from app.apps.rpg.foundation.state import word_book as W
 
     return bool(outbreak_id) and bool(W.heard(simulation, f"outbreak:{outbreak_id}"))
 
@@ -105,8 +106,6 @@ def _unseen(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 
 def _ill_people(simulation: Mapping[str, Any]) -> list[str]:
-    from app.apps.rpg.rules.party.members import all_members
-
     party = [_s(row.get("npc_id")) for row in all_members(simulation) if _l(row.get("conditions"))]
     return sorted({*_d(_d(_sections.health_of(simulation)).get(PEOPLE)), *party} - {""})
 
@@ -115,12 +114,12 @@ def sickness_for(simulation: Mapping[str, Any], pair: Iterable[str], place: str)
     """The sickness a talk between ``pair`` at ``place`` is given: a speaker's own; one of their household, kin or
     ties'; the settlement's healer's; the outbreak's, once the hero has heard word of it. ``None``: none, or a child or
     a youth is talking."""
-    from app.apps.rpg.rules.health import kits, outbreaks
+    from app.apps.rpg.rules.health import outbreaks
+    from app.apps.rpg.rules import illness_kits as kits
     from app.apps.rpg.rules.health.healers import is_healer
     from app.apps.rpg.rules.routines import clock
     from app.apps.rpg.rules.social import ties
     from app.apps.rpg.rules.word.telling import name_of
-    from app.apps.rpg.rules.word.travel import settlement_of
 
     pair = list(pair)
     if any(K.is_minor(simulation, npc) for npc in pair):

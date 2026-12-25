@@ -21,7 +21,7 @@ from app.apps.rpg.foundation.state.changes import (
     ArcStalled,
     ArcStarted,
 )
-from app.apps.rpg.rules.arc import threads as _threads
+from app.apps.rpg.foundation.state import arc_book as _threads
 from app.apps.rpg.rules.outcome import RuleOutcome
 
 CHOICES = ("retry", "let_go", "begin", "decline")

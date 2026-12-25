@@ -78,7 +78,7 @@ def willing(simulation: Mapping[str, Any], combat: Mapping[str, Any]) -> dict[st
     """The foe of an open meeting that may be handled ({} for none): no blow struck; not in a site's room, which only
     a defeat or a flight clears; passing, scavenging, found by a hunt, or a young one alone; never one at bay. Of
     several, the lowest in level, then by id."""
-    from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids, participant
+    from app.apps.rpg.rules.fight_core import living_enemy_ids, participant
     from app.apps.rpg.rules.combat.ways_out import blooded
 
     if combat.get("active") is not True or _s(combat.get("room")) or _s(combat.get("law")) or blooded(combat):

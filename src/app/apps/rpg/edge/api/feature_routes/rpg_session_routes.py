@@ -61,6 +61,7 @@ from app.apps.rpg.edge.api.route_contracts import (
     RpgCampaignPackage,
     RpgLocalDialogueFixtureResponse,
 )
+from app.apps.rpg.foundation.state.reads import is_hardcore
 
 class _TypedRequestModel(_TypedRequestBaseModel):
     model_config = _TypedRequestConfigDict(extra="allow", populate_by_name=True)
@@ -388,7 +389,6 @@ def _save_points(session_id: str) -> list[dict[str, Any]]:
 
 def _create_save_point(session_id: str, name: str) -> dict[str, Any]:
     """A save point (rewind.md): at most 20 a campaign, none in hardcore."""
-    from app.apps.rpg.rules.combat.stakes import is_hardcore
     from app.apps.rpg.session.turn.rewind import MAX_SAVE_POINTS
     from app.persistence.unit_of_work import unit_of_work
     from app.runtime.tenant_context import current_tenant

@@ -19,7 +19,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
-from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules import economy_figures as F
 
 ROUTE_PREFIX = "route:"
 MINUTES_PER_DAY = 24 * 60

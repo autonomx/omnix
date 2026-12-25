@@ -33,9 +33,10 @@ from app.apps.rpg.foundation.state.changes import (
     UndertakingLearned,
     UndertakingSettled,
 )
-from app.apps.rpg.foundation.state.undertakings_book import pot_of
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.foundation.state.undertakings_book import live, pot_of
+from app.apps.rpg.rules import undertaking_figures as F
 from app.apps.rpg.foundation.state.reads import seed_of as _seed
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 KIND = "revenge"
 ANSWERS = ("wronged",)
@@ -146,7 +147,6 @@ def at_window(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], min
     trouble = _trouble(simulation, undertaking)
     place = _s(window.get("at"))
     world = _d(_sections.world_model_of(simulation))
-    from app.apps.rpg.rules.word.travel import settlement_of
 
     word_id = f"word:broke_faith:{npc}:{day}"  # nothing in it names the undertaking
     out: list[StateChange] = []
@@ -172,7 +172,6 @@ def warned(simulation: Mapping[str, Any], applied: Sequence[StateChange] = (),
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.intrigue.as_seen import show_first
     from app.apps.rpg.rules.undertakings.finding import known, person_name
-    from app.apps.rpg.rules.undertakings.steps import live
 
     day = routines.clock(simulation) // DAY
     knows = known(simulation)

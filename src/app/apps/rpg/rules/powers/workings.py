@@ -22,12 +22,13 @@ from app.apps.rpg.foundation.state.changes import CompanionHpChanged, HpChanged,
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import ability_use, checks
 from app.apps.rpg.rules.combat.fighters import companions, hero_hp, skills_of
-from app.apps.rpg.rules.combat.runtime_core import combat_seed
+from app.apps.rpg.rules.fight_core import combat_seed
 from app.apps.rpg.rules.crime.notice import Present
 from app.apps.rpg.rules.outcome import SeenOutcome
 from app.apps.rpg.rules.powers import contract, paying, risk, things, wards
 from app.apps.rpg.rules.powers.trail import Use
 from app.apps.rpg.rules.routines import clock, hero_location
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 BASE, PER_TIER = 8, 2  # its difficulty, but a ward's own strength for one worked against a ward
 FAR_REACHING = 3  # the tier from which a seeking reaches past the hero's region
@@ -256,7 +257,6 @@ def _whereabouts_of_thing(simulation: Mapping[str, Any], item_id: str) -> list[s
 def _found(simulation: Mapping[str, Any], work: Working) -> tuple[list[StateChange], str]:
     """Where it is, by the settlement or the site it is in; the one answer for every reason there is none. Of a thing there
     are several of, the first in this region that can be told, else the first beyond it: one hidden or too far hides no other."""
-    from app.apps.rpg.rules.crime.law import settlement_of
     from app.apps.rpg.rules.ways import indoors
 
     world = _d(_sections.world_model_of(simulation))

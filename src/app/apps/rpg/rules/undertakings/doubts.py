@@ -23,7 +23,8 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     UndertakingSettled,
 )
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.rules import undertaking_figures as F
+from app.apps.rpg.foundation.state.undertakings_book import live
 
 DAY = 1440
 ACTS = ("asked", "false_day", "excluded", "called_off")
@@ -142,8 +143,6 @@ def acting(row: Mapping[str, Any], day: int) -> list[StateChange]:
 
 
 def _with_doubts(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
-    from app.apps.rpg.rules.undertakings.steps import live
-
     return [row for _, row in sorted(live(simulation).items()) if row.get("doubts")]
 
 

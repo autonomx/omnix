@@ -8,7 +8,7 @@ import pytest
 from app.apps.rpg.foundation.core.seasons import season_on
 from app.apps.rpg.genesis.worlds.world_bundle_transform import check_world_weather
 from app.apps.rpg.rules import ecology, forecast, weather
-from app.apps.rpg.rules.economy import figures as F
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.environment import timeline
 from app.apps.rpg.rules.environment.calendar import CalendarError, derive_calendar_state, world_calendar
 from app.apps.rpg.rules.environment.climates import CLIMATE_PROFILES, ClimateError, world_climates

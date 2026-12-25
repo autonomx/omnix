@@ -35,8 +35,11 @@ from app.apps.rpg.foundation.state.changes import (
     QuestStepCompleted,
     StateChange,
 )
-from app.apps.rpg.rules.party.members import FRIEND, active_members, all_members, held_members, limit, member, person
+from app.apps.rpg.rules.party.members import FRIEND
+from app.apps.rpg.rules.settings import party_size as limit
+from app.apps.rpg.foundation.state.party_book import active_members, all_members, held_members, member, person
 from app.apps.rpg.rules.player.requests import RequestOutcome
+from app.apps.rpg.foundation.state.bond import own_trust as trust_of
 
 RECRUIT_SUBJECT = "recruit"  # the one recruit subject a person has: joining the hero (party.md, 1)
 RECRUIT_WEIGHT = 2
@@ -150,7 +153,6 @@ def _after_that(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 def refusal(simulation: Mapping[str, Any], npc_id: str) -> str:
     """The party's own refusal, before any willingness (party.md, 1), or "": the first that holds."""
-    from app.apps.rpg.rules.dialogue.disposition import trust_of
     from app.apps.rpg.rules.intrigue import captives
 
     if npc_id in captives.held(simulation):  # nobody walks out of a cell by joining (stealth-and-intrigue.md, 15)
@@ -180,7 +182,7 @@ def wage(simulation: Mapping[str, Any], npc_id: str) -> int:
     worker's by their grade (guilds-and-fixers.md, 11)."""
     from app.apps.rpg.rules.brokers.floor import wage as worker_wage
     from app.apps.rpg.rules.dialogue.profiles import profile_of
-    from app.apps.rpg.rules.economy.pricing import median_meal
+    from app.apps.rpg.rules.pricing import median_meal
 
     meals = max(1, profile_of(simulation, npc_id).trait("greed") * (1 + join_level(simulation) // 4))
     return worker_wage(simulation, npc_id, meals * median_meal(_d(_sections.world_model_of(simulation))))
@@ -410,7 +412,6 @@ def join_consequences(simulation: Mapping[str, Any], applied: Sequence[StateChan
     """What the turn's quests mean for the party (``simulation`` as the turn leaves it): a step done through a way
     that ``joins`` someone brings them as a story recruit; a quest ended sends home its story recruits who aren't
     friends by now (``story_done``)."""
-    from app.apps.rpg.rules.dialogue.disposition import trust_of
     from app.apps.rpg.rules.intrigue import captives
     from app.apps.rpg.rules.intrigue.as_seen import show_first
 

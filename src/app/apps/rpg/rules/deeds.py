@@ -56,6 +56,7 @@ from app.apps.rpg.foundation.state.changes import (
     WordTransmitted,
     YieldedSettled,
 )
+from app.apps.rpg.foundation.state.undertakings_book import live
 
 _WON = frozenset({"strong", "success"})
 CRIMES = {"theft": "theft", "pickpocket": "theft", "trespass": "trespass", "break_in": "trespass",
@@ -88,7 +89,6 @@ def read(simulation: Mapping[str, Any], changes: Sequence[StateChange]) -> list[
 def _sum_found(simulation: Mapping[str, Any], change: HeroPartChanged) -> bool:
     """Whether what they answered was a sum, whose coin is noted as found (``undertakings/need.covered``)."""
     from app.apps.rpg.rules.undertakings.need import COIN
-    from app.apps.rpg.rules.undertakings.steps import live
 
     why = _s(_d(live(simulation).get(change.undertaking_id, {}).get("why")).get("trouble"))
     trouble = _d(_d(_d(_sections.undertakings_of(simulation)).get("troubles")).get(why))
@@ -200,7 +200,7 @@ def _crimes(simulation: Mapping[str, Any], change: StateChange) -> Iterator[tupl
 
 def _false_telling(simulation: Mapping[str, Any], change: WordTransmitted) -> bool:
     """Whether the hero told a lie by sending this word on: a denial of what is so, or their own false tale again."""
-    from app.apps.rpg.rules.word import state as S
+    from app.apps.rpg.foundation.state import word_book as S
 
     sent = _d(change.transmission)
     kind = _s(sent.get("kind"))

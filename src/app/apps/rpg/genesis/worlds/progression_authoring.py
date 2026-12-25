@@ -21,9 +21,10 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.apps.rpg.foundation.model_records import attach_structured, describe_conversation, model_call
-from app.apps.rpg.rules.combat.points import ABILITY_LEAST, BASE, FULL, MOST_FROM_DEXTERITY, PRICE_MOST
+from app.apps.rpg.rules.action_points import ABILITY_LEAST, BASE, FULL, MOST_FROM_DEXTERITY, PRICE_MOST
 from app.apps.rpg.rules import perks
 from app.apps.rpg.rules.player import perk_check, styles, tree as _tree
+from app.apps.rpg.rules import check_kinds
 from app.apps.rpg.rules.player.growth import TREE_KEY, generic_tree
 from app.apps.rpg.rules.combat import afflictions
 from app.apps.rpg.rules.powers import contract, harm, leavings
@@ -120,7 +121,7 @@ def _effect_check_meaning(name: str) -> str:
     counts_on = _tree.EFFECT_CHECKS[name]
     if _tree.FOE_BLOW in counts_on:
         return "the blows of the foe it is aimed at; a negative amount"
-    if counts_on == _tree.CHECK_KINDS:
+    if counts_on == check_kinds.CHECK_KINDS:
         return "any kind of check, never a blow; a positive amount"
     return f"the hero's {' or '.join(counts_on).replace('_', ' ')}; a positive amount"
 
@@ -158,7 +159,7 @@ def vocabulary() -> dict[str, Any]:
     return {
         "capabilities": [item for item in _tree.CAPABILITIES if item != "custom"],
         "power_sources": list(_tree.POWER_SOURCES), "purposes": list(_tree.PURPOSES),
-        "check_kinds": list(_tree.CHECK_KINDS), "skill_roles": list(_tree.SKILL_ROLES),
+        "check_kinds": list(check_kinds.CHECK_KINDS), "skill_roles": list(_tree.SKILL_ROLES),
         "rank_effects": {name: {"per_rank": [least, most], "five_rank_total": total}
                          for name, (least, most, total) in _tree.RANK_EFFECTS.items() if name != "action"}
         | {"action": "text: an action the rank opens"},

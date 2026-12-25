@@ -29,10 +29,11 @@ from app.apps.rpg.rules.crafts import materials as M
 from app.apps.rpg.rules.crafts import patterns as P
 from app.apps.rpg.rules.crafts import recipes as R
 from app.apps.rpg.rules.crafts import trades as T
-from app.apps.rpg.rules.economy import crafting, figures as F, market_trade, quotes
+from app.apps.rpg.rules.economy import crafting, market_trade, quotes
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.rules.undertakings.people import residents
-from app.apps.rpg.rules.word.travel import settlement_of
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 LIMIT = 900  # days after which a way counts as closed
 DAY = F.WORK_HOURS_A_DAY * T.HOUR

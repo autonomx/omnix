@@ -35,7 +35,7 @@ from app.apps.rpg.foundation.state.changes import (
     SecretAdded,
     StateChange,
 )
-from app.apps.rpg.rules.life_stories import moves
+from app.apps.rpg.rules import story_moves as moves
 from app.apps.rpg.rules.quest import story as _story
 
 MAX_BRIEF, MAX_POINTS, MAX_NOTE = 4000, 24, 300

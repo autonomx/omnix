@@ -16,7 +16,8 @@ from app.apps.rpg.rules.economy import credit, livelihood
 from app.apps.rpg.rules.economy.asked_coin import pay_ask
 from app.apps.rpg.rules.politics import acts as politics_acts
 from app.apps.rpg.rules.quest import matters
-from app.apps.rpg.rules.undertakings import figures, moves
+from app.apps.rpg.rules.undertakings import moves
+from app.apps.rpg.rules import undertaking_figures as figures
 from app.apps.rpg.rules.word import tales
 from app.apps.rpg.session.turn.acts.law import with_the_law
 from app.apps.rpg.session.turn.acts.play import not_here, Play

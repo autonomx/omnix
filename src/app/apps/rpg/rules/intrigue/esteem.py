@@ -10,6 +10,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import intrigue_book as B
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.seen_as import Seen, THE_HERO, coat_known, disguised, seen_as
+from app.apps.rpg.foundation.state.bond import own_trust, shown_trust
 
 RESPECTED = 20  # a group's standing with somebody in its own dress (``consequences.standing_band``)
 
@@ -17,22 +18,6 @@ RESPECTED = 20  # a group's standing with somebody in its own dress (``consequen
 def seen(simulation: Mapping[str, Any], npc_id: str) -> Seen:
     """``seen_as``, after one lookup for a hero nobody can take for somebody else."""
     return seen_as(simulation, npc_id) if disguised(simulation) else THE_HERO
-
-
-def shown_trust(simulation: Mapping[str, Any], npc_id: str) -> int:
-    """Their trust in the hero as the hero could know it: without what they keep to themself (``held``)."""
-    row = _d(_d(simulation.get("relationship_state")).get(npc_id))
-    try:
-        return int(row.get("trust") or row.get("score") or 0)
-    except (TypeError, ValueError):
-        return 0
-
-
-def own_trust(simulation: Mapping[str, Any], npc_id: str) -> int:
-    """Their trust in the hero, whomever they take the hero for now."""
-    held = S.held(simulation, npc_id)
-    own = shown_trust(simulation, npc_id)
-    return max(-100, min(100, own + held)) if held else own
 
 
 def trust_met(simulation: Mapping[str, Any], npc_id: str) -> int:

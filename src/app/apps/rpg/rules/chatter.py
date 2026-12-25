@@ -157,7 +157,7 @@ def _told_facts(simulation: Mapping[str, Any]) -> set[str]:
 
 def _unheard(simulation: Mapping[str, Any]) -> list[str]:
     """The words going about the hero hasn't heard, in their source's own line."""
-    from app.apps.rpg.rules.word import state as W
+    from app.apps.rpg.foundation.state import word_book as W
 
     return [_s(row.get("text")) for word_id, row in W.words(simulation).items()
             if _s(row.get("text")) and not W.heard(simulation, word_id)]
@@ -358,7 +358,7 @@ def _hero_material(simulation: Mapping[str, Any], pair: tuple[str, str], names: 
 def _old_news(simulation: Mapping[str, Any], pair: tuple[str, str], clean: Any) -> list[tuple[str, str]]:
     """What the hero already knows: a fact one of the two holds that someone told them, and word marked as heard. The
     hero's own deeds aren't among them, nor a fact not freely shared."""
-    from app.apps.rpg.rules.word import state as W
+    from app.apps.rpg.foundation.state import word_book as W
     from app.apps.rpg.rules.word import telling as Tl
     from app.apps.rpg.rules.word.records import day_of
 
@@ -473,7 +473,7 @@ def _made(simulation: Mapping[str, Any], here: talk.PeopleHere, two: tuple[str, 
           rng: Any, *, going_on: Mapping[str, Any] | None = None, subject: str = "") -> ChatterPlan:
     from app.apps.rpg.rules.contracts import secrets_held
     from app.apps.rpg.rules.dialogue.scene import part_of_day
-    from app.apps.rpg.rules.economy import currency
+    from app.apps.rpg.rules import currency
     from app.apps.rpg.rules.health import talk as sick_talk
     from app.apps.rpg.rules.intrigue.hiding import concealed
     from app.apps.rpg.rules.secrets import sayable

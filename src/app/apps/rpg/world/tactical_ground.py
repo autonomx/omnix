@@ -13,7 +13,8 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
-from app.apps.rpg.rules.combat import distance, foe_powers, leftovers, points
+from app.apps.rpg.rules.combat import distance, foe_powers, leftovers
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.world.map_actor_footprints import actor_footprint_cells
 from app.apps.rpg.world.map_effective_geometry import effective_is_walkable, effective_movement_cost
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, GridPoint

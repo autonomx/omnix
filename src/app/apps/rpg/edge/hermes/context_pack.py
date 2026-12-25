@@ -31,7 +31,7 @@ def _stable_player_stats(state: dict[str, Any]) -> dict[str, Any]:
 
 def _unmarked(rows: Any) -> Any:
     """What the hero carries, with nothing in it saying that a quest's clue is in a thing (deep-quests.md, 6)."""
-    from app.apps.rpg.rules.quest.spots import unmarked
+    from app.apps.rpg.rules.spots import unmarked
 
     return unmarked(rows)
 

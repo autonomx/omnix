@@ -137,7 +137,7 @@ def creature_findings(canon: Mapping[str, Any], sections: WorldPlaySections) -> 
 
     from app.apps.rpg.rules.budgets import budget
     from app.apps.rpg.rules.combat import foe_powers
-    from app.apps.rpg.rules.combat.points import worst_turn
+    from app.apps.rpg.rules.action_points import worst_turn
     from app.apps.rpg.rules.creature_kinds import levels_of, numbers_at
     from app.apps.rpg.rules.powers import leavings
     from app.apps.rpg.rules.ranks import RANK_TABLE, rank_of
@@ -435,7 +435,7 @@ def trade_findings(characters: list[Mapping[str, Any]]) -> list[str]:
 def debt_findings(characters: list[Mapping[str, Any]], npc_ids: set[str]) -> list[str]:
     """What is wrong with the people's ``owes`` (life-stories.md, section 5): more than two debts of a person's, one to
     nobody of the world, to themselves or named twice, or one that isn't one to twenty meals."""
-    from app.apps.rpg.rules.undertakings.figures import WRITTEN_DEBTS_MOST, WRITTEN_MEALS_MOST
+    from app.apps.rpg.rules.undertaking_figures import WRITTEN_DEBTS_MOST, WRITTEN_MEALS_MOST
 
     found: list[str] = []
     for character in characters:

@@ -14,6 +14,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import pronouns
 from app.apps.rpg.rules import routines
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 NOT_KNOWN = "not known"
 SERVICES_TOLD = 3  # the services of one place told of, at most
@@ -55,8 +56,6 @@ def service_hours(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 def _knows(simulation: Mapping[str, Any], knower: str, place: str) -> bool:
     """Whether someone could know the hours kept at ``place``: they live or work in its settlement, or there."""
-    from app.apps.rpg.rules.crime.law import settlement_of
-
     world = _world(simulation)
     own = _s(_d(_d(world.get("npcs")).get(knower)).get("location_id"))
     return bool(own) and (own == place or bool(town := settlement_of(world, place)) and town == settlement_of(world, own))

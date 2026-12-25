@@ -15,8 +15,9 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import ecology, weather
 from app.apps.rpg.rules.environment.climates import CONDITIONS
-from app.apps.rpg.rules.places.condition import ruined
-from app.apps.rpg.rules.survival import BUILDINGS, land_of
+from app.apps.rpg.foundation.state.place_condition import ruined
+from app.apps.rpg.rules.survival import BUILDINGS
+from app.apps.rpg.foundation.state.settlements import land_of
 
 NONE = "none"
 ROOM, STREET, ROAD, RUIN, UNDERGROUND = "room", "street", "road", "ruin", "underground"

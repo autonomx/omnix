@@ -9,6 +9,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.rules.economy import market_trade, works as W
 from app.apps.rpg.rules.places import condition as C
+from app.apps.rpg.foundation.state.settlements import settlement_at
+from app.apps.rpg.foundation.state.place_condition import building_of, place_name
 
 RECENT_DAYS = 30  # how long a work that ended is still spoken of
 AT_WORK = range(7, 18)  # the hours of a day hands are at a building
@@ -24,7 +26,7 @@ def open_at(simulation: Mapping[str, Any], place_id: str) -> tuple[str, dict[str
     book = market_trade.book_of(simulation)
     if not place_id or not book.get(_book.WORKS):
         return "", {}
-    key = W.open_on(book, place_id) or W.open_on(book, C.building_of(simulation, place_id))
+    key = W.open_on(book, place_id) or W.open_on(book, building_of(simulation, place_id))
     return (key, W.open_rows(book)[key]) if key else ("", {})
 
 
@@ -103,14 +105,14 @@ def of_settlement(simulation: Mapping[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.rules.places import public_works, standing
     from app.apps.rpg.rules.routines import hero_location
 
-    town = C.settlement_of(simulation, hero_location(simulation))
+    town = settlement_at(simulation, hero_location(simulation))
     if not town:
         return {}
     stands_there = [{"name": work.name, **({} if work.in_use else {"out_of_use": True})}
                     for work in standing.all_here(simulation, town)]
     row = W.open_rows(market_trade.book_of(simulation)).get(public_works.under_way(simulation, town))
     held = waits(row) if row else ""
-    return {**({"town": C.place_name(simulation, town)} if stands_there or row else {}),
+    return {**({"town": place_name(simulation, town)} if stands_there or row else {}),
             **({"stands": stands_there} if stands_there else {}),
             **({"open": {"name": _s(row.get("what")), "far": how_far(row), "pays": who_pays(simulation, row),
                          **({"waits": held} if held else {})}} if row else {})}
@@ -133,13 +135,13 @@ def spoken_of(simulation: Mapping[str, Any]) -> dict[str, tuple[bool, bool]]:
     """The places with a work open or ended in the last thirty days: whether it is done, and whether the hero can know
     how it stands: it is theirs, they are in its settlement, or word of its end reached them."""
     from app.apps.rpg.rules.routines import clock, hero_location
-    from app.apps.rpg.rules.word.state import heard
+    from app.apps.rpg.foundation.state.word_book import heard
 
     book = market_trade.book_of(simulation)
     if not book.get(_book.WORKS):
         return {}
     here = hero_location(simulation)
-    town, today = C.settlement_of(simulation, here), clock(simulation) // C.DAY
+    town, today = settlement_at(simulation, here), clock(simulation) // C.DAY
     found: dict[str, tuple[bool, bool]] = {}
     for row in W.rows(book).values():
         place, done = _s(row.get("place_id")), row.get("state") == W.DONE
@@ -147,7 +149,7 @@ def spoken_of(simulation: Mapping[str, Any]) -> dict[str, tuple[bool, bool]]:
         if not place or row.get("state") == W.ABANDONED or done and not (
                 isinstance(closed, int) and today - closed <= RECENT_DAYS):
             continue
-        near = here in (place, C.building_of(simulation, place)) or bool(town) and C.settlement_of(simulation, place) == town
+        near = here in (place, building_of(simulation, place)) or bool(town) and settlement_at(simulation, place) == town
         knows = is_heros(row) or near or done and bool(heard(simulation, f"place:whole:{place}:{closed}"))
         found[place] = (done, knows)  # the last by number: a place is worked on once at a time
     return found

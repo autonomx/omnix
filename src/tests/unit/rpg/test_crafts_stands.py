@@ -11,7 +11,8 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules import survival
 from app.apps.rpg.rules.crafts import materials as M, stands, trades as T
-from app.apps.rpg.rules.economy import carrying, figures as F, market_trade, trade as shops
+from app.apps.rpg.rules.economy import carrying, market_trade, trade as shops
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 from app.apps.rpg.rules.interactions.items import drop_item, each_of, pick_up
 from app.apps.rpg.session.upgrades.trades import upgrade_trades

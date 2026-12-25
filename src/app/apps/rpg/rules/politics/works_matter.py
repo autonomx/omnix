@@ -18,8 +18,8 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.politics import authority as A
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.state import politics_book as S
+from app.apps.rpg.foundation.state.authorities import market_authority_of
 
 ISSUE = "works"  # the matter's issue and its one proposal
 NOT_NOW = "no longer possible"
@@ -73,7 +73,7 @@ def matter(simulation: Mapping[str, Any], polity_id: str, day: int, best: str) -
 def _ground(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
     from app.apps.rpg.rules.politics.legitimacy import ground_settlements
 
-    return [sid for sid in ground_settlements(simulation, polity_id) if A.market_authority_of(simulation, sid) == polity_id]
+    return [sid for sid in ground_settlements(simulation, polity_id) if market_authority_of(simulation, sid) == polity_id]
 
 
 def refusal(simulation: Mapping[str, Any], polity_id: str, target: Any, day: int) -> str:

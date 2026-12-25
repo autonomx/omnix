@@ -22,6 +22,8 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from dataclasses import dataclass
+from app.apps.rpg.foundation.core.wayside_spots import route_id_of
 
 K = 1000  # shares in thousandths
 WAYS = ("road", "track", "water", "rail", "air")
@@ -287,7 +289,43 @@ def held_access(state: Mapping[str, Any]) -> set[str]:
     return {permit for permit in held if not permit.startswith(LICENCE_PREFIX)}
 
 
+@dataclass(frozen=True)
+class Edge:
+    """A route one way, as the travel graph builds it (``world/travel_graph.travel_graph_for_state``): what the one road
+    check reads, its route's id and its exact minutes."""
 
-__all__ = ["BARRED", "CLOSED_BY", "DEFAULT_ROAD_MINUTES", "INDOOR_KINDS", "K", "LINE_ONLY", "NO_WAY", "REQUIRES", "TRACK_K", "WALKABLE",
-           "WALKING", "WARDED", "WAYS", "edge_minutes", "half_up", "held_access", "indoors", "minutes_of", "one_way", "requires_of",
-           "road_open", "state_flags", "track_pace", "walkable", "walking_minutes_between", "walking_way", "ways_of"]
+    from_location: str
+    to_location: str
+    route_id: str
+    minutes: int
+    ways: tuple[str, ...]
+    requires: tuple[str, ...]
+    required_flags: tuple[str, ...]
+    blocked_by_flags: tuple[str, ...]
+    closed_in: tuple[str, ...]
+
+
+def route_edges(world: Mapping[str, Any]) -> list[Edge]:
+    """Every route of the world as edges, one each way it runs (a one-way route one way only), parallel routes kept
+    apart, with the route's id, minutes, ways and permits."""
+    locations = _d(world.get("locations"))
+    out = []
+    for route in _l(world.get("routes")):
+        route = _d(route)
+        origin, target = _s(route.get("from")), _s(route.get("to"))
+        if origin not in locations or target not in locations or origin == target:
+            continue
+        common = {"route_id": route_id_of(route), "minutes": minutes_of(route), "ways": tuple(ways_of(route)),
+                  "requires": tuple(requires_of(route)),
+                  "required_flags": tuple(_s(flag) for flag in _l(route.get("required_flags")) if _s(flag)),
+                  "blocked_by_flags": tuple(_s(flag) for flag in _l(route.get("blocked_by_flags")) if _s(flag)),
+                  "closed_in": tuple(_s(season) for season in _l(route.get("closed_in")) if _s(season))}
+        for start, end in ((origin, target),) if one_way(route) else ((origin, target), (target, origin)):
+            out.append(Edge(from_location=start, to_location=end, **common))
+    return out
+
+
+__all__ = ["BARRED", "CLOSED_BY", "DEFAULT_ROAD_MINUTES", "INDOOR_KINDS", "K", "LINE_ONLY", "NO_WAY",
+           "REQUIRES", "TRACK_K", "WALKABLE", "WALKING", "WARDED", "WAYS", "Edge", "edge_minutes", "half_up",
+           "held_access", "indoors", "minutes_of", "one_way", "requires_of", "road_open", "route_edges",
+           "state_flags", "track_pace", "walkable", "walking_minutes_between", "walking_way", "ways_of"]

@@ -140,13 +140,6 @@ def relation_known(simulation: Mapping[str, Any], npc_id: str) -> bool:
     return bool(_d(_d(simulation.get("relationship_state")).get(npc_id)))
 
 
-def trust_of(simulation: Mapping[str, Any], npc_id: str) -> int:
-    """How far a person trusts the hero (-100 to 100): a lender's terms read it (world-economy.md, 18)."""
-    from app.apps.rpg.rules.intrigue.esteem import own_trust
-
-    return own_trust(simulation, npc_id)
-
-
 def _standing_points(simulation: Mapping[str, Any], npc_id: str) -> int:
     from app.apps.rpg.rules.consequences import standing_band
     from app.apps.rpg.rules.intrigue.esteem import standing_met
@@ -284,7 +277,7 @@ def manner_landed(simulation: Mapping[str, Any], npc_id: str, manner: str) -> An
     label; code decides what it is worth."""
     from app.apps.rpg.foundation.state.changes import MANNERS, MannerLanded
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.family.kin import of_their_blood
+    from app.apps.rpg.foundation.state.kin import of_their_blood
 
     if manner not in MANNERS or manner == "plain" or conversation_ended(simulation, npc_id):
         return None
@@ -375,8 +368,9 @@ def coin_amount(simulation: Mapping[str, Any], subject: Subject, profile: Profil
     """The coin they ask, in copper: the world's meal, times the weight, times greed / 3, rounded up, at least 1;
     at their wealth class's level where the world keeps an economy (world-economy.md, 16: a rich person's favour
     costs more, a poor one's less)."""
-    from app.apps.rpg.rules.economy import figures as economy_figures, market_trade
-    from app.apps.rpg.rules.economy.pricing import median_meal
+    from app.apps.rpg.rules.economy import market_trade
+    from app.apps.rpg.rules import economy_figures
+    from app.apps.rpg.rules.pricing import median_meal
 
     meal = median_meal(_d(_sections.world_model_of(simulation)))
     asked = max(1, math.ceil(meal * subject.weight * profile.trait("greed") / 3))
@@ -461,7 +455,8 @@ def decide(simulation: Mapping[str, Any], npc_id: str, subject: Subject, *, pres
            landing: int = 0) -> Decision:
     """How ``npc_id`` answers ``subject``, by the order of a decision (section 2); ``landing``: the points of the
     manner of the line being answered, not yet recorded."""
-    from app.apps.rpg.rules.dialogue.asks import gone, unresolved_ask
+    from app.apps.rpg.rules.dialogue.asks import unresolved_ask
+    from app.apps.rpg.rules.routines import gone
 
     held = unresolved_ask(simulation, npc_id, subject.subject)
     if held and held.get("status") == "met":
@@ -612,6 +607,7 @@ def _item_known(simulation: Mapping[str, Any], item_id: str) -> bool:
         _d(_sections.lore_layer_of(simulation)).get("entries"))
 
 
-__all__ = ["LADDER", "TALK_CHECKS", "Aim", "Decision", "Subject", "aim", "answer", "check_difficulty", "coin_amount",
-           "conversation_ended", "decide", "fact_subject", "manner_landed", "manner_points", "manner_today", "mood", "sells", "state_of_mind", "terms", "trust_met", "trust_of", "trust_points", "way_subject",
-           "weighed", "willingness"]
+__all__ = ["LADDER", "TALK_CHECKS", "Aim", "Decision", "Subject", "aim", "answer", "check_difficulty",
+           "coin_amount", "conversation_ended", "decide", "fact_subject", "manner_landed", "manner_points",
+           "manner_today", "mood", "sells", "state_of_mind", "terms", "trust_met", "trust_points",
+           "way_subject", "weighed", "willingness"]

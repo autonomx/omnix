@@ -16,7 +16,8 @@ from app.apps.rpg.foundation.state.changes import NatureEventKnown, StateChange
 from app.apps.rpg.rules.nature import known as K
 from app.apps.rpg.rules.nature.course import AFTER, AFTER_DAYS, DAY, HEIGHT, HEIGHT_DAYS, events_of, stage, taken_at
 from app.apps.rpg.rules.nature.land import FLOOD, WILDFIRE, places, routes
-from app.apps.rpg.rules.word import records as R, state as S
+from app.apps.rpg.rules.word import records as R
+from app.apps.rpg.foundation.state import word_book as S
 from app.apps.rpg.rules.wording import in_sentence, sentence
 
 ACT = "disaster"  # the word's act (``word/records.BASE_WEIGHT``)

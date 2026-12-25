@@ -14,7 +14,7 @@ from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import BuildingOpened
 from app.apps.rpg.rules.economy import market_trade, works as W
-from app.apps.rpg.rules.places import condition as C, plots, public_works, raising, standing
+from app.apps.rpg.rules.places import plots, public_works, raising, standing
 from app.apps.rpg.rules.places.authored import BRIDGE, PUBLIC_WORKS
 from app.apps.rpg.rules.places.dealings import (
     FIRST_SHARE,
@@ -29,6 +29,7 @@ from app.apps.rpg.rules.places.dealings import (
     refused_with,
     said,
 )
+from app.apps.rpg.foundation.state.place_condition import place_name
 
 RAISE = f"{PREFIX}raise:"  # and the settlement and the kind
 
@@ -66,7 +67,7 @@ def target(market: str, kind: str) -> str:
 
 
 def choices(simulation: Mapping[str, Any], market: str) -> list[tuple[str, str]]:
-    town = C.place_name(simulation, market) or "the place"
+    town = place_name(simulation, market) or "the place"
     return [(target(market, kind), f"give {town} {a(simulation, kind)}") for kind in kinds(simulation, market)]
 
 
@@ -93,7 +94,7 @@ def act(simulation: Mapping[str, Any], asked: str, market: str, *, lots: plots.L
     if name and name.casefold() in raising.taken_names(simulation, market):
         return refused_with(f"There is a place called {name} here already.")
     cost, least = costs(simulation, market, kind)
-    what, town = a(simulation, kind), C.place_name(simulation, market) or "the place"
+    what, town = a(simulation, kind), place_name(simulation, market) or "the place"
     question = (f"To give {town} {what} would cost {said(simulation, cost)} at the most, and at least "
                 f"{said(simulation, least)} of it is wanted before anyone begins. It would belong to nobody.")
     kept = tuple((slot, text) for slot, text in (("place_name", name), ("place_words", words)) if text)

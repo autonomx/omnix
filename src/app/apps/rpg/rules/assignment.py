@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
+from app.apps.rpg.foundation.state.party_book import active_members
 
 K = 1000
 HERO = "hero"
@@ -172,7 +173,6 @@ def assign(simulation: Mapping[str, Any], *, ride_id: str = "", walk: bool = Fal
     """The party's assignment (section 6). ``rows``: the rides with the party (``rides_with_party`` when None);
     ``members``: the members travelling with the hero (``active_members`` when None)."""
     from app.apps.rpg.rules import weather
-    from app.apps.rpg.rules.party.members import active_members
     from app.apps.rpg.rules.rides import definition_of, ride_id_of
 
     rides = _ride_rows(simulation, rows)

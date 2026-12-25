@@ -47,7 +47,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.changes import EconomyAdvanced, StateChange
-from app.apps.rpg.rules.economy import caravans, figures as F, quotes
+from app.apps.rpg.rules.economy import caravans, quotes
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy import events as _events
 from app.apps.rpg.rules.economy import laws as _laws
 from app.apps.rpg.rules.economy import routes as _routes
@@ -56,7 +57,7 @@ from app.apps.rpg.rules.economy.markets import MAKER, RETAIL
 from app.apps.rpg.rules.economy.obligations_day import Obligations
 from app.apps.rpg.rules.economy.works import RAISE, Grounds, open_rows
 from app.apps.rpg.rules.economy.works_day import Works
-from app.apps.rpg.rules.politics import state as _politics
+from app.apps.rpg.foundation.state import politics_book as _politics
 from app.apps.rpg.foundation.safe_values import whole as _int
 
 MINUTES_PER_DAY = 24 * 60

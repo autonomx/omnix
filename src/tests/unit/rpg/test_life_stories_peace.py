@@ -6,7 +6,8 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import life_stories_book as B
-from app.apps.rpg.rules.life_stories import brief, card, causes, chapters, closing, part, picture, plain
+from app.apps.rpg.rules.life_stories import brief, card, chapters, closing, part, picture, plain
+from app.apps.rpg.foundation.state import causes_book as causes
 from app.apps.rpg.rules.life_stories import events as E
 from app.apps.rpg.rules.undertakings import peace
 from tests.unit.rpg.test_life_stories_record import (  # noqa: F401 - the fixture is used by its name

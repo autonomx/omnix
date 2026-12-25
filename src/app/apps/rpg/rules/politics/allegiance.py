@@ -26,11 +26,13 @@ from app.apps.rpg.foundation.state.changes import (
     TreasuryRequested,
 )
 from app.apps.rpg.rules.politics import authority as A
-from app.apps.rpg.rules.politics import kits as K
+from app.apps.rpg.rules import political_kits as K
 from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import polities as P
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.authorities import nearest_policy as _nearest
 
 START, MOST_A_WEEK, LOW, LOW_WEEKS = 50, 5, -50, 2
 HEAVY = frozenset({"heavy", "crushing"})
@@ -60,8 +62,6 @@ def _defied_strongest(simulation: Mapping[str, Any], polity_id: str, day: int, w
 
 def weekly(simulation: Mapping[str, Any], polity_id: str, day: int, week: int) -> list[StateChange]:
     """The week's allegiance moves in the polity's ground."""
-    from app.apps.rpg.rules.politics.effective import _nearest
-
     out: list[StateChange] = []
     for settlement in G.ground_settlements(simulation, polity_id):
         row = of(simulation, settlement)
@@ -97,7 +97,7 @@ def _local_leader(simulation: Mapping[str, Any], polity_id: str, settlement: str
             continue
         for person in sorted(_s(npc) for npc in _l(_d(bloc).get("members"))):
             home = _s(_d(people.get(person)).get("home_location_id") or _d(people.get(person)).get("location_id"))
-            if alive(simulation, person) and (home == settlement or A.settlement_of(world, home) == settlement):
+            if alive(simulation, person) and (home == settlement or settlement_of(world, home) == settlement):
                 return person
     return ""
 

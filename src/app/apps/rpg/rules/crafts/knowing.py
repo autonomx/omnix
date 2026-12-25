@@ -14,8 +14,9 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, crafts_book as C
 from app.apps.rpg.rules.crafts import materials as M, parts, patterns as P, recipes as R, teachers, trades as T
-from app.apps.rpg.foundation.state.reads import hero_location as hero_place
+from app.apps.rpg.foundation.state.reads import hero_location as hero_place, reward_item_id
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 _ORDER = ("common", "uncommon", "rare", "epic", "legendary")
 
@@ -90,8 +91,6 @@ def _people(simulation: Mapping[str, Any], everything: bool) -> set[str]:
 
 
 def _towns(simulation: Mapping[str, Any], places: Iterable[str]) -> set[str]:
-    from app.apps.rpg.rules.crime.law import settlement_of
-
     world = _world(simulation)
     return {settlement_of(world, place) or place for place in places}
 
@@ -115,9 +114,8 @@ def _sources(simulation: Mapping[str, Any], places: set[str], everything: bool,
 
 
 def _from_offers(simulation: Mapping[str, Any], places: set[str], everything: bool, add: Any, again: set[str]) -> None:
-    from app.apps.rpg.rules.crime.law import settlement_of
     from app.apps.rpg.rules.economy import offers
-    from app.apps.rpg.rules.places.condition import ruined_providers
+    from app.apps.rpg.rules.whose_place import ruined_providers
 
     world, towns = _world(simulation), _towns(simulation, places)
     providers, reached, gone = _d(world.get("providers")), {}, ruined_providers(simulation)
@@ -135,7 +133,7 @@ def _from_offers(simulation: Mapping[str, Any], places: set[str], everything: bo
 def _from_the_ground(simulation: Mapping[str, Any], places: set[str], everything: bool, add: Any) -> None:
     from app.apps.rpg.rules.economy import property as own
     from app.apps.rpg.rules.exploration import cleared_room, site_room
-    from app.apps.rpg.rules.quest import spots
+    from app.apps.rpg.rules import spots
 
     kept = {place for place, row in own.holdings(simulation).items() if _s(row.get("state")) == own.HELD}
     for place in sorted(places | kept):
@@ -189,7 +187,6 @@ def _from_creatures(simulation: Mapping[str, Any], everything: bool, add: Any) -
 def _from_quests(simulation: Mapping[str, Any], everything: bool, add: Any) -> None:
     from app.apps.rpg.foundation.state.changes_play import QUEST_TAKEN
     from app.apps.rpg.rules.quest import layers
-    from app.apps.rpg.rules.quest.arrival import reward_item_id
 
     for quest in layers.quests(simulation):
         status = _s(quest.get("status"))
@@ -203,7 +200,7 @@ def _grounds(simulation: Mapping[str, Any], places: set[str], everything: bool, 
     """The groups of goods that a market the hero has seen trades, or that a ground they have seen bears."""
     from app.apps.rpg.rules.crafts import stands
     from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.places.condition import ruined_providers
+    from app.apps.rpg.rules.whose_place import ruined_providers
 
     found = {M.group_of(simulation, one) for one in sold}
     model, towns = market_trade.model_of(simulation), _towns(simulation, places)

@@ -160,7 +160,7 @@ def _family(simulation: Mapping[str, Any], changes: Sequence[StateChange], seen:
 def _politics(before: Mapping[str, Any], simulation: Mapping[str, Any], changes: Sequence[StateChange],
               there: set[str]) -> list[dict[str, Any]]:
     from app.apps.rpg.foundation.state import changes as c
-    from app.apps.rpg.rules.politics import state as P
+    from app.apps.rpg.foundation.state import politics_book as P
     from app.apps.rpg.rules.politics.war import wars
     from app.apps.rpg.rules.word.world import sitting_line
 
@@ -323,7 +323,7 @@ def as_read(simulation: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) ->
 def as_the_world_knows(simulation: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """Rows for the game master, whose proposals people speak and act on: an offence of the hero's that no telling names
     them for is told with no doer. The hero's own words are never dropped, so the word says who has been named."""
-    from app.apps.rpg.rules.word import state as S
+    from app.apps.rpg.foundation.state import word_book as S
     from app.apps.rpg.rules.word.telling import plain
 
     out = []

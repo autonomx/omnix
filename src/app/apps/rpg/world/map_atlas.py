@@ -16,7 +16,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from app.apps.rpg.rules.survival import LAND
+from app.apps.rpg.foundation.state.settlements import LAND
 from app.apps.rpg.world.world_graph import RpgLocationNode, RpgRegionGraph
 from app.apps.rpg.foundation.safe_values import scalar_text as _text
 

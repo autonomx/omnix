@@ -25,14 +25,15 @@ from app.apps.rpg.foundation.state.changes import (
     QuestStatusChanged,
     StateChange,
 )
-from app.apps.rpg.rules.brokers import ladder as L
+from app.apps.rpg.rules import broker_ladder as L
 from app.apps.rpg.rules.brokers import members as M
 from app.apps.rpg.rules.brokers import opportunities as O
-from app.apps.rpg.rules.brokers import state as S
-from app.apps.rpg.rules.brokers import world as W
+from app.apps.rpg.foundation.state import broker_record as S
+from app.apps.rpg.rules import broker_world as W
 from app.apps.rpg.rules.dice import check_label
 from app.apps.rpg.foundation.state.reads import person_name as _name
 from app.apps.rpg.foundation.state.reads import place_name as _place
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 REPORTED = ("authored", "master", "pressure")  # the sources whose last step is the broker's report (section 8)
 PAY_BASE_MEALS = 30
@@ -112,7 +113,7 @@ def _client(simulation: Mapping[str, Any], settlement: str, pattern: Any) -> str
     world = _d(_sections.world_model_of(simulation))
     for npc_id, person in sorted(_d(world.get("npcs")).items()):
         person = _d(person)
-        if person.get("dead") is True or W.settlement_of(world, _s(person.get("location_id"))) != settlement:
+        if person.get("dead") is True or settlement_of(world, _s(person.get("location_id"))) != settlement:
             continue
         from app.apps.rpg.rules.occupation import role_of
 
@@ -294,7 +295,7 @@ def offer_of(simulation: Mapping[str, Any], row: Mapping[str, Any], job: Mapping
 def _people_of(simulation: Mapping[str, Any], settlement: str) -> list[str]:
     world = _d(_sections.world_model_of(simulation))
     return [str(npc) for npc, person in sorted(_d(world.get("npcs")).items())
-            if _d(person).get("dead") is not True and W.settlement_of(world, _s(_d(person).get("location_id"))) == settlement]
+            if _d(person).get("dead") is not True and settlement_of(world, _s(_d(person).get("location_id"))) == settlement]
 
 
 def take(simulation: Mapping[str, Any], broker_id: str, job_id: str,

@@ -9,7 +9,7 @@ from .published_finds import without_hidden
 from .world_play_sections import CreatureHarm, ProviderEconomy, ShopOffer
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules.ecology import TERRAINS
-from app.apps.rpg.rules.economy.currency import parse_units, runs_in
+from app.apps.rpg.rules.currency import parse_units, runs_in
 from app.apps.rpg.foundation.safe_values import clean_text
 from app.apps.rpg.foundation.safe_values import mapping_copy as _mapping
 from app.apps.rpg.foundation.safe_values import mapping_rows as _rows

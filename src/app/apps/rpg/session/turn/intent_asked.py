@@ -17,6 +17,7 @@ from app.apps.rpg.rules.intent.reading import IntentCandidate, ReadingSlots, Sce
 from app.apps.rpg.rules.rumours import asked_of_news
 from app.apps.rpg.rules.undertakings.moves import is_asking
 from app.apps.rpg.session.turn.naming import called as called_here, put_to_here, spoken_names, words_of
+from app.apps.rpg.foundation.state.party_book import active_members
 
 
 def asked_of_no_one(readings: list[IntentCandidate], text: str, *, sure: float, called: bool = False) -> IntentCandidate | None:
@@ -285,8 +286,6 @@ def companion_health(simulation: Mapping[str, Any], scene: SceneView, readings: 
     """How a companion is, asked of no one ("How is Rhee's health?"): the look at them it was read as told a black vest
     and a bruised cast, and not one of the hurts the hero knows of; read as the hero's standing, with no trust in it,
     ten minutes went by in which nothing happened."""
-    from app.apps.rpg.rules.party.members import active_members
-
     first = readings[0] if readings else None
     ours = {row.get("npc_id") for row in active_members(simulation)}
     if first is None or first.family not in {"look", "check", "status"} or not _HOW_THEY_ARE.search(text):

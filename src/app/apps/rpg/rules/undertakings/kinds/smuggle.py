@@ -19,6 +19,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state.changes import GoodsHeld, MarketGoodsMoved, StateChange, TroubleSettled
 from app.apps.rpg.rules.undertakings.kinds import talk as T
+from app.apps.rpg.foundation.state.settlements import region_holding as region_of
 
 KIND = "smuggle"
 ANSWERS = ("short", "owes")
@@ -42,7 +43,6 @@ def posts_entering(simulation: Mapping[str, Any], settlement: str) -> list[dict[
     from app.apps.rpg.foundation.state import coin_book as B
     from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.economy.laws import customs_on, treasury_of_faction
-    from app.apps.rpg.rules.politics.authority import region_of
 
     region = region_of(_d(_sections.world_model_of(simulation)), settlement)
     book = market_trade.book_of(simulation)
@@ -84,7 +84,6 @@ def ways(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[tu
     from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.economy.crime import is_contraband
     from app.apps.rpg.rules.homes import goods_of
-    from app.apps.rpg.rules.politics.authority import region_of
 
     held = goods_of(simulation, npc_id)
     world, model = _d(_sections.world_model_of(simulation)), market_trade.model_of(simulation)
@@ -182,7 +181,7 @@ def _to_dealer(simulation: Mapping[str, Any], leader: str, buyer: str, definitio
     """A forbidden good sold to a dealer: a fence's share of its base worth a unit, from the dealer's household, as
     many as it can pay for and the dealer can keep; nothing between two of one household."""
     from app.apps.rpg.foundation.state import coin_book as B
-    from app.apps.rpg.rules.economy import figures as F
+    from app.apps.rpg.rules import economy_figures as F
     from app.apps.rpg.rules.economy import market_trade
     from app.apps.rpg.rules.homes import room_for
 

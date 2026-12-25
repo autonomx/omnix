@@ -119,7 +119,7 @@ def _continue_in_progress(session: dict[str, Any], scenario: Any, world_model: M
     party = [str(npc_id) for npc_id in resources.get("party") or () if str(npc_id) in npcs]
     if party:
         from app.apps.rpg.rules.combat.fighters import member_health, member_level
-        from app.apps.rpg.rules.party.members import limit
+        from app.apps.rpg.rules.settings import party_size as limit
 
         location_id = str(scenario.starting_location_id)
         # A launch's members join as companions, with no ask (party.md, 1); their bond is the relation row's trust,

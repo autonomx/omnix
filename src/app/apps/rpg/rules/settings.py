@@ -469,7 +469,7 @@ def amount(simulation: Mapping[str, Any], key: str) -> int:
 def scaled(simulation: Mapping[str, Any], key: str, value: int, *, roll_key: str) -> int:
     """``value`` at the setting's percentage; a fraction left over is a whole one on a seeded chance its size, so
     a slow need (half of 1 a turn) rises on about every other turn, and on the same turns in a replay."""
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
 
     percent = amount(simulation, key)
     if percent == 100 or value <= 0:
@@ -678,8 +678,17 @@ def catalog(simulation: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-__all__ = ["CUSTOM", "NEVER", "BY_KEY", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "PRESETS", "SETTINGS", "Changed", "Choice", "Option", "Preset", "Setting",
-           "amount", "coin_wagers", "family_on", "story_pace_days",
-           "catalog", "change", "check_shift", "companions_can_die", "events_per_day", "memory_per_person", "paced_minutes", "percent_of", "preset", "romance_on", "scaled",
-           "settings", "undertakings", "crime_among_people", "ambitions", "social",
-           "your_character", "people_change", "story_depth", "written_layers", "life_stories"]
+PARTY_SIZE = 3  # members besides the hero (party.md, section 3): the setting's default
+
+
+def party_size(simulation: Mapping[str, Any]) -> int:
+    """How many active members the party holds besides the hero: the campaign's ``party_size`` setting."""
+    return amount(simulation, "party_size") or PARTY_SIZE
+
+
+__all__ = ["BY_KEY", "CUSTOM", "DEFAULTS", "EVENTS_PER_DAY", "GROUPS", "NEVER", "PARTY_SIZE", "PRESETS",
+           "SETTINGS", "Changed", "Choice", "Option", "Preset", "Setting", "ambitions", "amount", "catalog",
+           "change", "check_shift", "coin_wagers", "companions_can_die", "crime_among_people", "events_per_day",
+           "family_on", "life_stories", "memory_per_person", "paced_minutes", "party_size", "people_change",
+           "percent_of", "preset", "romance_on", "scaled", "settings", "social", "story_depth", "story_pace_days",
+           "undertakings", "written_layers", "your_character"]

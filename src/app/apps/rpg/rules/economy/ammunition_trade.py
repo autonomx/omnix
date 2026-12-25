@@ -14,7 +14,8 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import ItemRemoved, PurseChanged, StateChange, TradeRemembered
 from app.apps.rpg.foundation.state.sections import Purse
-from app.apps.rpg.rules.economy.staples import STAPLES_KIND, is_stall
+from app.apps.rpg.rules.economy.staples import STAPLES_KIND
+from app.apps.rpg.rules.economy_figures import is_stall
 from app.apps.rpg.rules.interactions import ammunition, gear_items
 from app.apps.rpg.foundation.state.reads import world_held_by as _world
 

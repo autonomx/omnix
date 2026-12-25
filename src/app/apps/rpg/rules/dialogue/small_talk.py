@@ -199,7 +199,7 @@ def _inside(text: str, word: str) -> bool:
 
 def _knows_the_relative(simulation: Mapping[str, Any], people: Iterable[str], tie: str) -> bool:
     """Whether the hero already knows who that is: someone they know is that to one of ``people``."""
-    from app.apps.rpg.rules.family.kin import kin_of
+    from app.apps.rpg.foundation.state.kin import kin_of
 
     known = known_entries(simulation)
     return any(person in known and _s(row.get("word")) == tie

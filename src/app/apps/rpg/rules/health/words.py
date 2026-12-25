@@ -6,7 +6,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.rules.health import kits
+from app.apps.rpg.rules import illness_kits as kits
 from app.apps.rpg.rules.health.course import GRAVE, ILLNESS, IMMUNE, OVER, RECOVERING, WAITING, stage
 from app.apps.rpg.rules.health.injuries import CROOKED, INJURIES, SCARRED, WOUNDED, open_wound
 

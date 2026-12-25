@@ -4,9 +4,9 @@ from __future__ import annotations
 from typing import Any
 
 from app.apps.rpg.rules.combat.alike import told_apart
-from app.apps.rpg.rules.combat.runtime_core import participant, safe_dict, safe_int, safe_list, safe_str
+from app.apps.rpg.rules.fight_core import participant, safe_dict, safe_int, safe_list, safe_str
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.rules.economy import currency
+from app.apps.rpg.rules import currency
 
 
 def fighter_name(combat_state: dict[str, Any], actor_id: str, *, subject: bool) -> str:

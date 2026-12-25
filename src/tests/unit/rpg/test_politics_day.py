@@ -16,6 +16,7 @@ from app.apps.rpg.rules.politics import legitimacy as G
 from app.apps.rpg.rules.politics import sitting as V
 from app.apps.rpg.rules.politics.day import close
 from tests.unit.rpg.test_day_scheduler import DAY, _at_midnight, _document, _lived, _saved
+from app.apps.rpg.foundation.state.authorities import curfew_at
 
 COUNCIL = "faction:market-road:town-council"
 
@@ -54,7 +55,7 @@ def test_a_shortage_costs_legitimacy_by_kind_and_the_daily_cap_holds() -> None:
     legitimacy, causes = G.moved(document["simulation_state"], COUNCIL, day)
     assert causes["kinds"] == {"scarcity": -2}  # civic weighs scarcity ×2, one settlement ×1
     assert legitimacy == 58
-    from app.apps.rpg.rules.politics import kits as K
+    from app.apps.rpg.rules import political_kits as K
 
     civic = K.KITS["civic"]
     assert G.effect(civic, "scarcity", 3) == -4  # three subjects ×2: a crisis, not three
@@ -142,7 +143,6 @@ def test_a_decree_tie_is_the_one_seeded_roll() -> None:
 def test_a_crackdown_steps_the_law_up_and_sets_a_curfew_at_night_out_of_doors() -> None:
     from app.apps.rpg.rules.crime import law as L
     from app.apps.rpg.rules.crime.curfew import night_of, out_after_curfew
-    from app.apps.rpg.rules.politics.effective import curfew_at
 
     document = _governed()
     simulation = document["simulation_state"]
@@ -178,7 +178,6 @@ def test_a_place_its_world_says_is_indoors_is_indoors_for_the_curfew_and_the_nar
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.curfew import out_after_curfew
     from app.apps.rpg.rules.politics.day import _policies
-    from app.apps.rpg.rules.politics.effective import curfew_at
     from app.apps.rpg.session.scene_telling import moment
 
     document = _governed()

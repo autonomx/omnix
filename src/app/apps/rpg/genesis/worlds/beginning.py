@@ -54,12 +54,12 @@ def begun_world(revision: Any, world: Mapping[str, Any], opening: Any, hero: Her
     from app.apps.rpg.genesis.worlds.gear_kit import outfitted, starting_pack, with_definitions
     from app.apps.rpg.genesis.worlds.power_kit import with_things
     from app.apps.rpg.rules.belief.world import checked as belief_checked
-    from app.apps.rpg.rules.brokers.world import households_of, with_default_broker
+    from app.apps.rpg.rules.broker_world import households_of, with_default_broker
     from app.apps.rpg.rules.ecology import with_bands
     from app.apps.rpg.rules.economy.ammunition_trade import with_ammunition
     from app.apps.rpg.rules.economy.staples import with_stalls
     from app.apps.rpg.rules.environment.calendar import CalendarError, world_calendar
-    from app.apps.rpg.rules.health.kits import checked as illnesses_checked
+    from app.apps.rpg.rules.illness_kits import checked as illnesses_checked
     from app.apps.rpg.rules.places import authored as buildings_authored
     from app.apps.rpg.rules.player.tree import abilities
     from app.apps.rpg.rules.powers.world import with_powers

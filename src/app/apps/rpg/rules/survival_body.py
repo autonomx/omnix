@@ -7,6 +7,7 @@ from typing import Any, Iterable, Mapping
 
 from app.apps.rpg.foundation.safe_values import mapping_copy as _safe_dict
 from app.apps.rpg.foundation.safe_values import whole_from_zero as _whole
+from app.apps.rpg.foundation.state.party_book import active_members
 
 SURVIVAL_STATE_KEY = "survival"
 SURVIVAL_EVENT_LIMIT = 32
@@ -291,8 +292,6 @@ def _setting(simulation: Mapping[str, Any], key: str) -> int:
 def member_bodies(simulation: Mapping[str, Any]) -> list[tuple[str, str, dict[str, int]]]:
     """The members travelling with the hero, by id and name, with their needs (party.md, 4); none while the
     campaign's needs are off. One told to wait elsewhere takes nothing from the pack and is fed where they wait."""
-    from app.apps.rpg.rules.party.members import active_members
-
     if body_of(simulation).get("enabled") is False:
         return []
     bodies = []
@@ -460,7 +459,7 @@ def factors(survival: Mapping[str, Any], simulation: Mapping[str, Any], *,
 def _accrue(rate: int, minutes: int, percent: int, mult: int, key: str) -> int:
     """``rate`` hundredths an hour for ``minutes`` at ``percent`` and ``mult`` percent, in whole points: a fraction
     left over is a whole one on a seeded chance its size (``key``), so the rise is right on average and replays."""
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
 
     if rate <= 0 or minutes <= 0 or percent <= 0:
         return 0
@@ -532,7 +531,7 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
     from app.apps.rpg.foundation.state.changes import (
         AttributesWorn, BodyClocked, EffectEnded, HpChanged, MaximumsChanged, NeedsChanged,
     )
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
 
     survival = body_of(simulation)
     if minutes <= 0 or survival.get("enabled") is False:

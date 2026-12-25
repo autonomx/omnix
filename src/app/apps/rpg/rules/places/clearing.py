@@ -13,12 +13,15 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import ItemAdded, LocationChanged, PlaceCleared, PresenceChanged, StateChange
 from app.apps.rpg.rules.places import condition as C, spared
+from app.apps.rpg.foundation.state.settlements import settlement_at
+from app.apps.rpg.foundation.state.aspirations_book import lessons
+from app.apps.rpg.foundation.state.place_condition import building_of, place_name
 
 
 def rooms_of(simulation: Mapping[str, Any], place_id: str) -> set[str]:
     """A building and the places that are rooms of it."""
     return {place_id} | {place for place in _d(C.world_of(simulation).get("locations"))
-                         if C.building_of(simulation, place) == place_id}
+                         if building_of(simulation, place) == place_id}
 
 
 def _somebody(simulation: Mapping[str, Any], rooms: set[str], minute: int) -> str:
@@ -70,7 +73,6 @@ def _lived_in(simulation: Mapping[str, Any], rooms: set[str]) -> bool:
 
 def _planned(simulation: Mapping[str, Any], rooms: set[str]) -> bool:
     """Whether an undertaking under way, a lesson or a meeting that is set names it."""
-    from app.apps.rpg.rules.aspirations.lessons import lessons
     from app.apps.rpg.rules.social.meetings import planned
 
     under_way = _d(_d(_sections.undertakings_of(simulation)).get("live"))
@@ -125,9 +127,9 @@ def taken_down(simulation: Mapping[str, Any], place_id: str, day: int, spent: di
     changes: list[StateChange] = []
     lines: list[str] = []
     if routines.hero_location(simulation) in rooms_of(simulation, place_id):
-        ground = C.open_ground(simulation, C.settlement_of(simulation, place_id))
+        ground = C.open_ground(simulation, settlement_at(simulation, place_id))
         minute = day * C.DAY
-        changes += [LocationChanged(location_id=ground, location_name=C.place_name(simulation, ground)),
+        changes += [LocationChanged(location_id=ground, location_name=place_name(simulation, ground)),
                     PresenceChanged(location_id=ground, present_npc_ids=tuple(
                         routines.present_at(simulation, ground, minute, since=minute - C.DAY)))]
     for key, row in sorted(own.holdings(simulation).items()):

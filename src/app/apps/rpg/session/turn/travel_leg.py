@@ -272,7 +272,7 @@ def _breakdowns(assignment: Any, march: int, *, turn_key: str, segment: str) -> 
     """The operated rides that break down on this road (phase 3, Q-339) and the minute each does: its ``breakdown``
     per mille for ten operated hours, for the road's ``march`` (roll ``breakdown|<item>|<turn>|<road>``, in
     millionths so a short road keeps its share), and where on the road by a second roll."""
-    from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
+    from app.apps.rpg.rules.fight_core import deterministic_roll
     from app.apps.rpg.rules.rides import BREAKDOWN_HOURS
 
     found = []

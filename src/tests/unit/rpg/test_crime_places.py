@@ -10,6 +10,7 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.crime import discover, law as L, locks, places as P, steal, strongbox, trespass
+from app.apps.rpg.rules import whose_place
 from app.apps.rpg.rules.crime.consequences import crime_consequences
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 from app.apps.rpg.session.turn.planning import PlannedAction
@@ -99,17 +100,17 @@ def _key(attempt, wanted) -> tuple[str, object]:
 
 def test_access_owners_and_hours_are_derived_from_routines_and_providers() -> None:
     world = L.world_of(_sim(_at()))
-    assert P.access(world, SQUARE) == "public" and P.access(world, FLAGON) == "public"  # open air; an inn's room
-    assert (P.access(world, HOME), P.owner_of(world, HOME)) == ("private", ORIK)
-    assert (P.access(world, SMITHY), P.owner_of(world, SMITHY)) == ("shop", HILDE)
-    assert P.hours(world, SMITHY) == ((7.0, 18.0),) and P.owner_of(world, SQUARE) == ""
+    assert whose_place.access(world, SQUARE) == "public" and whose_place.access(world, FLAGON) == "public"  # open air; an inn's room
+    assert (whose_place.access(world, HOME), whose_place.owner_of(world, HOME)) == ("private", ORIK)
+    assert (whose_place.access(world, SMITHY), whose_place.owner_of(world, SMITHY)) == ("shop", HILDE)
+    assert P.hours(world, SMITHY) == ((7.0, 18.0),) and whose_place.owner_of(world, SQUARE) == ""
     assert P.has_strongbox(world, SMITHY) and P.has_strongbox(world, HOME) and not P.has_strongbox(world, SQUARE)
     world["locations"][FLAGON]["land"]["kind"] = "building"  # still an inn: its common room is anyone's
-    assert P.access(world, FLAGON) == "public"
+    assert whose_place.access(world, FLAGON) == "public"
     world["locations"][HOME]["land"]["kind"] = "site"  # a site is never anyone's to shut
-    assert P.access(world, HOME) == "public"
+    assert whose_place.access(world, HOME) == "public"
     world["locations"][HOME]["access"] = "restricted"
-    assert P.access(world, HOME) == "restricted"  # the world's word wins
+    assert whose_place.access(world, HOME) == "restricted"  # the world's word wins
 
 
 def test_locks_follow_hours_and_households_and_a_key_opens_them() -> None:

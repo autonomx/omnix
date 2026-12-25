@@ -23,6 +23,8 @@ from app.apps.rpg.foundation.state.changes import (
     UndertakingSettled,
 )
 from app.apps.rpg.rules.undertakings import troubles as T
+from app.apps.rpg.foundation.state.social_book import heard_by
+from app.apps.rpg.foundation.state.undertakings_book import live
 
 COIN = ("owes", "short")  # the troubles coin answers
 NOT_NEEDED = "no_longer_needed"  # why a plan stopped: the road is better, and nobody gave anything
@@ -30,8 +32,6 @@ NOT_NEEDED = "no_longer_needed"  # why a plan stopped: the road is better, and n
 
 def answering(simulation: Mapping[str, Any], trouble: Mapping[str, Any]) -> dict[str, Any]:
     """The plan that answers it now, unless that one is over; {} otherwise."""
-    from app.apps.rpg.rules.undertakings.steps import live
-
     row = _d(live(simulation).get(_s(trouble.get("answering"))))
     return {} if row.get("end") else row
 
@@ -83,7 +83,6 @@ def known(simulation: Mapping[str, Any]) -> set[str]:
     is known for the two: whoever heard of it from one side knows of the other's, and "they have fallen out" is
     enough."""
     from app.apps.rpg.foundation.state import social_book as B
-    from app.apps.rpg.rules.social.telling import heard_by
     from app.apps.rpg.rules.undertakings.finding import known as plans, known_facts
 
     part = T.section(simulation)

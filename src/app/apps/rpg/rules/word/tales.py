@@ -30,9 +30,10 @@ from app.apps.rpg.foundation.state.changes import BoastTried, PurseChanged, Stat
 from app.apps.rpg.rules.intrigue import fame as F
 from app.apps.rpg.rules.outcome import RuleOutcome
 from app.apps.rpg.rules.word import records as R
-from app.apps.rpg.rules.word import state as S
+from app.apps.rpg.foundation.state import word_book as S
 from app.apps.rpg.rules.word import telling as Tl
 from app.apps.rpg.rules.word import travel as T
+from app.apps.rpg.foundation.state.settlements import land_of, region_holding as region_of, settlement_of
 
 PREFIX = "word:"
 MINUTES = 15
@@ -55,7 +56,7 @@ def _here(simulation: Mapping[str, Any]) -> tuple[str, str]:
     place, people = present_now(simulation)
     if is_wild(simulation, place) and not people:
         return place, ""
-    return place, T.settlement_of(T.world_of(simulation), place)
+    return place, settlement_of(T.world_of(simulation), place)
 
 
 def _reached(row: Mapping[str, Any], settlement: str, day: int) -> bool:
@@ -99,8 +100,6 @@ def _first_weight(row: Mapping[str, Any]) -> int:
 def _has_crier(simulation: Mapping[str, Any], settlement: str) -> bool:
     """A town's or city's crier (section 9): its ground's kind or size, as a launched world keeps it (``land``); a
     settlement that is no place (a district, by its region's id) has one."""
-    from app.apps.rpg.rules.survival import land_of
-
     places = _d(T.world_of(simulation).get("locations"))
     if settlement not in places:
         return bool(settlement)
@@ -338,7 +337,6 @@ def _home(simulation: Mapping[str, Any], subject: str) -> str:
     """A made-up deed's subject's home settlement (section 7): where a person lives; a region master's or a creature
     boss's region's first settlement; a place's own."""
     from app.apps.rpg.rules.ecology import master_region
-    from app.apps.rpg.rules.politics.authority import region_of
     from app.apps.rpg.rules.word.reputation import person_settlement
 
     world = T.world_of(simulation)

@@ -21,6 +21,7 @@ from app.apps.rpg.foundation.state import life_stories_book as B
 from app.apps.rpg.rules.life_stories import bearing as M
 from app.apps.rpg.rules.life_stories import events as E
 from app.apps.rpg.rules.life_stories import picture
+from app.apps.rpg.foundation.state.settlements import settlement_of as town_of
 
 _GONE = ("base", "people", "troubles")
 _ENDS_BY = (E.OVER, E.HOME, E.CELL, E.DEATH)  # of a plan, coin or work it can't be told by now
@@ -126,7 +127,6 @@ def _lessons(simulation: Mapping[str, Any]) -> None:
     in the town both lived in: where it is held says which, also when one of them has moved since."""
     from app.apps.rpg.foundation.state import aspirations_book as A
     from app.apps.rpg.rules.aspirations.nature import settlement_of
-    from app.apps.rpg.rules.word.travel import settlement_of as town_of
 
     world = _d(_sections.world_model_of(simulation))
     for row in _d(_d(_sections.aspirations_of(simulation)).get(A.LESSONS)).values():

@@ -21,6 +21,7 @@ from app.apps.rpg.rules.quest.progress import quest_progress
 from tests.unit.rpg.test_politics_day import COUNCIL, _town
 from tests.unit.rpg.test_politics_diplomacy import HAVEN, _day, _sim
 from tests.unit.rpg.test_politics_war import WEEK, _occupied, _war_day
+from app.apps.rpg.foundation.state.authorities import law_authority_of, occupier_of
 
 BRYN, MARTA = "npc:bryn", "npc:marta"
 RNG = "app.apps.rpg.foundation.core.determinism.rng_for"
@@ -245,7 +246,7 @@ def test_an_ambush_that_is_seen_is_sabotage_under_the_occupiers_law() -> None:
         document, lines, _, changes = _act(document, "ambush", won="xxx" + "o")
     [offence] = [change for change in changes if isinstance(change, c.ActCommitted)]
     assert offence.kind == "sabotage" and offence.law_id == f"{law.FACTION}{HAVEN}"
-    assert A.law_authority_of(_sim(document), town) == HAVEN
+    assert law_authority_of(_sim(document), town) == HAVEN
     assert _bands(document) == 9 and "You were seen at it." in lines
 
 
@@ -272,7 +273,7 @@ def test_the_heros_word_counts_when_they_are_there(setting: int) -> None:
     document = _promised(setting=setting)
     town = _town(document)
     risen, events = _rises(document, 200)
-    assert {"kind": "liberated", "place": town, "hero": "yes"} in events and not A.occupier_of(_sim(risen), town)
+    assert {"kind": "liberated", "place": town, "hero": "yes"} in events and not occupier_of(_sim(risen), town)
     failed, events = _rises(document, 250)
     assert {"kind": "rising_failed", "place": town, "by": HAVEN, "hero": "yes"} in events
     assert _row(failed)["resistance"] == 20 and "rising" not in _sim(failed)["politics"]["hero"]
@@ -288,7 +289,7 @@ def test_the_heros_word_counts_for_nothing_when_they_have_left(away: str) -> Non
         _sim(document)["player_state"]["location_id"] = "location:market-road:market-square"
     gone, events = _rises(document, 200, hero_at="" if away == "road" else None)
     assert [event["kind"] for event in events] == ["rising_missed", "rising_failed"] and "hero" not in events[1]
-    assert A.occupier_of(_sim(gone), town) == HAVEN and "rising" not in _sim(gone)["politics"]["hero"]
+    assert occupier_of(_sim(gone), town) == HAVEN and "rising" not in _sim(gone)["politics"]["hero"]
     assert P._war_words(_sim(gone), events, on_road=away == "road")[0].startswith("The night you promised to ")
 
 

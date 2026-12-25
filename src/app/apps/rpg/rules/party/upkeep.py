@@ -22,13 +22,8 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules.health.effects import abed, healing_share
-from app.apps.rpg.rules.party.members import (
-    WAITING_BOND_AFTER,
-    active_members,
-    all_members,
-    held_members,
-    waiting_members,
-)
+from app.apps.rpg.rules.party.members import WAITING_BOND_AFTER
+from app.apps.rpg.foundation.state.party_book import active_members, all_members, held_members, waiting_members
 
 WAGE_REASON = "wage:"  # a wage's purse change: "wage:<npc id>"
 UNPAID_LEAVES_AT = 2  # missed days in a row

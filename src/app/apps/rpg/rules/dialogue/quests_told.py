@@ -9,6 +9,7 @@ from app.apps.rpg.rules.occupation import role_of
 from app.apps.rpg.rules.quest import asking as _asking
 from app.apps.rpg.rules.quest.layers import layered as _layered
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.party_book import personal_stories as reserved
 
 # Someone whose work is handing out work (a guild's registrar, a quartermaster, a bounty clerk): they offer a quest
 # no one else gave, wherever it is (the playtest: the Wayfarers' Guild's registrar had no contract to offer).
@@ -171,7 +172,6 @@ def offerable(simulation: Mapping[str, Any], world: Mapping[str, Any], npc: Mapp
     hands_out_work = bool(_GIVES_WORK.search(role_of(simulation, speaker_id).casefold()))
     logged = [_d(quest) for quest in _l(_d(_sections.quest_state_of(simulation)).get("quests"))]
     in_log = {_s(quest.get("quest_id") or quest.get("id")) for quest in logged}
-    from app.apps.rpg.rules.party.stories import reserved
 
     owned = reserved(simulation)  # someone's own story: theirs to ask, at friend (party.md, 7)
     unlogged = [{**_d(row), "status": "available"} for quest_id, row in _d(world.get("quests")).items()

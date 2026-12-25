@@ -17,7 +17,7 @@ from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import CharacterKept, StateChange, UndertakingBegan
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.rules import undertaking_figures as F
 from app.apps.rpg.rules.undertakings.kinds import (
     blackmail,
     burgle,
@@ -39,6 +39,7 @@ from app.apps.rpg.rules.undertakings.kinds import (
     smuggle,
     venture,
 )
+from app.apps.rpg.foundation.state.undertakings_book import busy
 
 KINDS = {module.KIND: module for module in (blackmail, burgle, collect, courtship, employment, fence, help, investigate,
                                             learn, make_peace, organize, raise_coin, relocate, revenge, rob,
@@ -52,15 +53,6 @@ def _section(simulation: Mapping[str, Any]) -> dict[str, Any]:
 def active(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     """The active settlements, each ``{"since", "ended"}``."""
     return {_s(key): _d(row) for key, row in sorted(_d(_section(simulation).get("places")).items())}
-
-
-def busy(simulation: Mapping[str, Any]) -> set[str]:
-    """Who is in an undertaking now, or asked into one (a meeting planned to recruit them)."""
-    rows = [_d(row) for row in _d(_section(simulation).get("live")).values()]
-    return ({_s(_d(member).get("npc_id")) for row in rows for member in _l(row.get("members"))
-             if _d(member).get("in") is not False}
-            | {_s(_d(step).get("with")) for row in rows for step in _l(row.get("steps"))
-               if _s(_d(step).get("with")) and _s(_d(step).get("state")) == "planned"})
 
 
 def hero_settlement(simulation: Mapping[str, Any]) -> str:
@@ -232,7 +224,7 @@ def choose(simulation: Mapping[str, Any], day: int, residents: Mapping[str, list
     **The followed's own chance** (life-stories.md, section 4): besides their town's roll they have one of their own,
     at the same odds, for a plan about them: their own, a friend's help, or whoever they owe asking for it. It may stand
     one above the town's cap, so it takes nobody's place, and never above the world's."""
-    from app.apps.rpg.rules.life_stories.moves import followed
+    from app.apps.rpg.rules.story_moves import followed
     from app.apps.rpg.rules.settings import undertakings as setting
     from app.apps.rpg.rules.undertakings.bent import kept, on_bent
     from app.apps.rpg.rules.health.sick import unwell

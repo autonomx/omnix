@@ -26,6 +26,8 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import leisure as L
 from app.apps.rpg.rules.people_memory import GAME, IMPORTANCE
+from app.apps.rpg.foundation.state.settlements import land_of, settlement_at
+from app.apps.rpg.foundation.state.place_condition import any_hurt, out_of_use
 
 HERO = "hero"
 DAY = 1440
@@ -75,7 +77,6 @@ class Held(NamedTuple):
 
 def _market_at(simulation: Mapping[str, Any], place: str) -> str:
     from app.apps.rpg.rules.economy import market_trade
-    from app.apps.rpg.rules.survival import land_of
 
     if not market_trade.active(simulation):
         return ""
@@ -91,7 +92,6 @@ def _prize(simulation: Mapping[str, Any], thing: str) -> str:
 def contest_of(simulation: Mapping[str, Any], settlement: str, day: int) -> Contest | None:
     """The contest a settlement's festival holds on ``day``, whether or not enough people are there for it."""
     from app.apps.rpg.rules.belief import days
-    from app.apps.rpg.rules.places import condition
 
     kept = days.festival_here(simulation, settlement, day) if settlement else {}
     row = _d(kept.get("contest"))
@@ -99,7 +99,7 @@ def contest_of(simulation: Mapping[str, Any], settlement: str, day: int) -> Cont
     if game.get("kind") not in (L.SKILL, L.BODY):
         return None
     fair, contest_id = days.fair_place(simulation, settlement), f"contest:{settlement}:{day}"
-    shut = condition.any_hurt(simulation) and condition.out_of_use(simulation, fair)
+    shut = any_hurt(simulation) and out_of_use(simulation, fair)
     if shut and record_of(simulation, contest_id).get("entered") is not True:
         return None
     return Contest(contest_id, settlement, _market_at(simulation, fair), day, _s(kept.get("name")), game,
@@ -107,9 +107,9 @@ def contest_of(simulation: Mapping[str, Any], settlement: str, day: int) -> Cont
 
 
 def _settlement_here(simulation: Mapping[str, Any]) -> str:
-    from app.apps.rpg.rules import meeting_places, routines
+    from app.apps.rpg.rules import routines
 
-    return meeting_places.settlement_of(simulation, routines.hero_location(simulation))
+    return settlement_at(simulation, routines.hero_location(simulation))
 
 
 def here(simulation: Mapping[str, Any], day: int | None = None) -> Contest | None:
@@ -218,7 +218,7 @@ def prizes(simulation: Mapping[str, Any], contest: Contest, fee: int, entrants: 
 
 def fee_of(simulation: Mapping[str, Any], contest: Contest, entrants: int) -> int:
     """Half an hour's pay, at least one coin; 0 where nobody plays for coin or the households can't cover the pot."""
-    from app.apps.rpg.rules.economy import figures as F
+    from app.apps.rpg.rules import economy_figures as F
     from app.apps.rpg.rules.economy.livelihood import hourly_k
     from app.apps.rpg.rules.settings import coin_wagers
 

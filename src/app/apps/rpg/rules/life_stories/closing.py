@@ -14,7 +14,8 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.rules.life_stories import bearing as M
 from app.apps.rpg.rules.life_stories import chapters as C
 from app.apps.rpg.rules.life_stories import events as E
-from app.apps.rpg.rules.life_stories import causes, opening, part, picture, plain
+from app.apps.rpg.rules.life_stories import opening, part, picture, plain
+from app.apps.rpg.foundation.state import causes_book as causes
 
 WHERE, CHANGED, OPEN, PART = "where", "changed", "open", "part"
 QUESTIONS = {WHERE: "where they ended up", CHANGED: "what has changed", OPEN: "what is still open",

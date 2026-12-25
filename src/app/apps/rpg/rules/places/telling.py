@@ -10,6 +10,8 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, places_book as B
 from app.apps.rpg.rules.places import condition as C, works_told
+from app.apps.rpg.foundation.state.settlements import settlement_at
+from app.apps.rpg.foundation.state.place_condition import building_of, conditions, place_name, row_of
 
 _WHY = {"fire": "a fire", "arson": "a fire", "flood": "the flood", "war": "the fighting", "author": "", "repair": "",
         "pulled_down": "it was pulled down"}
@@ -37,17 +39,17 @@ def _nearby(simulation: Mapping[str, Any], here: str) -> str:
     from app.apps.rpg.rules.routines import clock
 
     known = B.rows(_sections.place_works_of(simulation), B.HERO_KNOWS)
-    town = C.settlement_of(simulation, here) if known else ""
+    town = settlement_at(simulation, here) if known else ""
     now = clock(simulation) if town else 0
-    hurt = C.conditions(simulation)
+    hurt = conditions(simulation)
     new = [(hurt[place].get("since") or 0, place) for place, row in known.items()
-           if town and place in hurt and place not in (here, C.building_of(simulation, here))
+           if town and place in hurt and place not in (here, building_of(simulation, here))
            and _d(row).get("minute") == now and _d(row).get("condition") == hurt[place].get("condition")
-           and C.settlement_of(simulation, place) == town]
+           and settlement_at(simulation, place) == town]
     if not new:
         return ""
     place = max(new)[1]
-    name = C.place_name(simulation, place) or "a building here"
+    name = place_name(simulation, place) or "a building here"
     return f"{name}: {C.line_of(simulation, place)} ({_since(C.told(simulation, place)['days'])})"
 
 
@@ -56,7 +58,7 @@ def place_read(simulation: Mapping[str, Any], place_id: str, row: Any, keys: tup
     """A place as the game master reads it: its row's own words, its description with how it stands now."""
     row = _d(row)
     read = {key: row.get(key) for key in keys}
-    if row.get("description") is not None or C.row_of(simulation, place_id):
+    if row.get("description") is not None or row_of(simulation, place_id):
         read["description"] = C.described(simulation, place_id, _s(row.get("description")))
     return read
 
@@ -67,7 +69,7 @@ def known_to(simulation: Mapping[str, Any], npc_id: str, place_id: str, descript
     from app.apps.rpg.rules.places.known import described
     from app.apps.rpg.rules.word.reputation import person_settlement
 
-    near = C.settlement_of(simulation, place_id)
+    near = settlement_at(simulation, place_id)
     if near and near == person_settlement(simulation, npc_id):
         return C.described(simulation, place_id, description)
     return described(simulation, place_id, description)

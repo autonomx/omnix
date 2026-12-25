@@ -38,7 +38,7 @@ def due_reports(simulation: Mapping[str, Any], *, after: int, pending: Sequence[
     """The stored decisions that fall due by ``after``: reports carried out (``ReportMade``, then the offence
     identified), unpaid hushes reported, and those of people gone from the world set aside."""
     from app.apps.rpg.rules.crime import perjury
-    from app.apps.rpg.rules.dialogue.asks import gone
+    from app.apps.rpg.rules.routines import gone
 
     section = L.state(simulation)
     hushed = _d(section.get(LB.HUSHED))

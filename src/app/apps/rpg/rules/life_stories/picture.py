@@ -14,6 +14,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.rules.life_stories import bearing as M
 from app.apps.rpg.rules.life_stories import events as E
 from app.apps.rpg.rules.life_stories import part, who
+from app.apps.rpg.foundation.state.bond import shown_trust
 
 FRIENDLY, WARY, NEUTRAL = "friendly", "wary", "neutral"
 READY, FALLEN_OUT = "ready", "fallen_out"  # how two at odds stand: one is ready to talk, or the quarrel is open
@@ -28,7 +29,6 @@ def _with_hero(simulation: Mapping[str, Any], npc_id: str) -> str:
     """How they stand toward the hero, "" where the two have hardly met."""
     from app.apps.rpg.rules.dialogue.disposition import relation_known
     from app.apps.rpg.rules.dialogue.plan import FRIENDLY_TRUST
-    from app.apps.rpg.rules.intrigue.esteem import shown_trust
 
     if not relation_known(simulation, npc_id):
         return ""

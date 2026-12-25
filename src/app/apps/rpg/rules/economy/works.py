@@ -16,7 +16,8 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
 from app.apps.rpg.foundation.state.places_book import DAMAGED, RUINED, SHUT
-from app.apps.rpg.rules.economy import figures as F, quotes
+from app.apps.rpg.rules.economy import quotes
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy.markets import GOODS_PREFIX, derived_good
 from app.apps.rpg.foundation.safe_values import whole as _int
 

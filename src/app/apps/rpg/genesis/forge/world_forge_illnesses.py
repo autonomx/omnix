@@ -19,7 +19,7 @@ _SPREADS = {"air": "passes from breath to breath", "water": "comes with bad wate
 
 def illness_contract() -> dict[str, Any]:
     """What the ordinary-life architect may write on a culture: what its people call the sicknesses they know."""
-    from app.apps.rpg.rules.health.kits import KITS, WORD_MOST
+    from app.apps.rpg.rules.illness_kits import KITS, WORD_MOST
 
     return {
         "field": "illnesses",
@@ -35,7 +35,7 @@ def illness_contract() -> dict[str, Any]:
 def forged_illnesses(canon: Mapping[str, Any]) -> dict[str, Any]:
     """The canon with the ``illnesses`` block its cultures named, kept to what the kits hold; a canon that names none
     is returned as it was."""
-    from app.apps.rpg.rules.health.kits import KITS, checked
+    from app.apps.rpg.rules.illness_kits import KITS, checked
 
     entities = canon.get("entities")
     rows = [_d(row) for row in (entities.values() if isinstance(entities, Mapping) else entities or ())]

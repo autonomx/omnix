@@ -16,6 +16,7 @@ from app.apps.rpg.rules.interactions import gear, gear_items
 from app.apps.rpg.rules.powers import bond, contract
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.foundation.state.reads import item_id_of as _id
+from app.apps.rpg.foundation.state.party_book import member
 
 DAY, DAWN = 24 * 60, 6 * 60
 
@@ -45,7 +46,6 @@ def _quantity(row: Mapping[str, Any]) -> int:
 def _held(simulation: Mapping[str, Any], named: str, npc_id: str = "") -> list[tuple[str, dict[str, Any]]]:
     """Every carried thing that is ``named``, with whose it is: a companion's own first ("" for the pack)."""
     from app.apps.rpg.rules.interactions.items import inventory_items
-    from app.apps.rpg.rules.party.members import member
 
     own = [_d(row) for row in _l(_d(_d(member(simulation, npc_id) or {}).get("inventory")).get("items"))] if npc_id else []
     return [*((npc_id, row) for row in own if is_it(row, named)), *(("", row) for row in inventory_items(simulation) if is_it(row, named))]

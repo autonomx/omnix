@@ -12,7 +12,7 @@ from app.apps.rpg.genesis.worlds.play_section_generation import generate_play_se
 from app.apps.rpg.genesis.worlds.play_section_watch import draft_watch
 from app.apps.rpg.genesis.worlds.world_play_sections import PlaySectionsDraft, parse_play_sections, with_play_sections
 from app.apps.rpg.rules.crime import law
-from app.apps.rpg.rules.survival import LAND
+from app.apps.rpg.foundation.state.settlements import LAND
 
 ROAD = "location:market-road:"
 CANON = {"factions": [{"id": "faction:watch"}, {"id": "faction:gang"}]}

@@ -33,7 +33,7 @@ def never_picked(simulation: Mapping[str, Any], *, lawless: bool) -> set[str]:
     roamers; anyone moved by a world fact, a beat or the game master; anyone a quest under way needs (for a lawless
     kind, one on offer too); and anyone the author marks ``settled``. Two of those groups may still do a short list of
     things (``settled_life``): they stay on this one, which hands out everything at once."""
-    from app.apps.rpg.rules.arc import threads
+    from app.apps.rpg.foundation.state import arc_book as threads
     from app.apps.rpg.rules.undertakings.settled_life import seated
 
     return ((otherwise_kept(simulation, lawless=lawless) | seated(simulation) | threads.kept_people(simulation))
@@ -44,12 +44,12 @@ def otherwise_kept(simulation: Mapping[str, Any], *, lawless: bool) -> set[str]:
     """The same, for every reason but a seat on a council and a part in a story."""
     from app.apps.rpg.foundation.state import law_book as _law
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.brokers import world as brokers
+    from app.apps.rpg.rules import broker_world as brokers
     from app.apps.rpg.rules.crime.law import law_of_guard
     from app.apps.rpg.rules.crime.wanted import wanted
     from app.apps.rpg.rules.direction import protected
     from app.apps.rpg.rules.party.romance import stage_of
-    from app.apps.rpg.rules.politics import state as politics
+    from app.apps.rpg.foundation.state import politics_book as politics
     from app.apps.rpg.rules.politics.sitting import SEAT_KINDS
 
     world = _d(_sections.world_model_of(simulation))

@@ -21,6 +21,8 @@ from app.apps.rpg.rules.aspirations import nature as N
 from app.apps.rpg.rules.aspirations import trades as T
 from app.apps.rpg.rules.aspirations import travel
 from app.apps.rpg.rules.aspirations.wish_steps import last_step, refused, settled, stepped
+from app.apps.rpg.foundation.state.bond import own_trust as trust_of
+from app.apps.rpg.foundation.state.aspirations_book import lessons
 
 FOUND_DAYS = 30  # without anybody to answer it, and between one asked and the next
 ANSWER_DAYS = 3
@@ -163,7 +165,6 @@ class _Pass:
                ) -> list[StateChange]:
         """An asking under way: its answer when it is due."""
         from app.apps.rpg.foundation.state import kinship as K
-        from app.apps.rpg.rules.dialogue.disposition import trust_of
 
         asking, day = _d(wish.get("asking")), self.day
         other, need, about = (_s(asking.get(key)) for key in ("with", "need", "about"))
@@ -176,7 +177,7 @@ class _Pass:
         trouble = self.trouble(now, npc_id)
         if trouble:
             return self.held(now, npc_id, wish, trouble)
-        if {npc_id, other} & (self.ill | self.never) or len(L.lessons(now)) >= B.LESSONS_MOST:
+        if {npc_id, other} & (self.ill | self.never) or len(lessons(now)) >= B.LESSONS_MOST:
             return nothing if day - due >= FOUND_DAYS else []
         hero = _s(asking.get("hero"))
         return answered(now, npc_id, wish, other, need, about, day, hero=hero,
@@ -216,7 +217,7 @@ class _Pass:
         if trouble:
             return self.held(now, npc_id, wish, trouble)
         taken = asked_now(now)
-        if len(L.lessons(now)) >= B.LESSONS_MOST or npc_id in taken:
+        if len(lessons(now)) >= B.LESSONS_MOST or npc_id in taken:
             return []  # while no more lessons fit, nobody is asked
         if named:
             return [] if named in taken else asks(now, npc_id, wish, named, need, about, day, hero=NAMED)

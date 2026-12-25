@@ -19,9 +19,10 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import HeroPoliticsMoved
 from app.apps.rpg.foundation.state.proposals import Folded, refused
-from app.apps.rpg.rules.politics import authority as A
-from app.apps.rpg.rules.politics import state as S
+from app.apps.rpg.foundation.state import politics_book as S
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.settlements import settlement_of
+from app.apps.rpg.foundation.state.authorities import sovereign_of
 
 KEPT = 5
 TEXT_MOST = 600
@@ -47,8 +48,8 @@ def moments(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     since = today(simulation) - 1
     world = _d(_sections.world_model_of(simulation))
     location = routines.hero_location(simulation)
-    here = A.settlement_of(world, location) or location
-    near = {pid for pid, _ in government.rules(simulation)} | ({A.sovereign_of(simulation, here)} - {""})
+    here = settlement_of(world, location) or location
+    near = {pid for pid, _ in government.rules(simulation)} | ({sovereign_of(simulation, here)} - {""})
     names = _names(simulation)
     places = {key: _s(_d(row).get("name")) or key for key, row in _d(world.get("locations")).items()}
     out = []

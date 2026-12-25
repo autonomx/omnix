@@ -669,7 +669,7 @@ turns already played is possible only from document version 53, and a partial hi
   newborns waiting for a name;
 - the World lives setting;
 - word's transmissions gain the kind `brought`, with `carrier`; word's section gains `brought_through` (the last
-  day word read the caravans), a key named once in `rules/word/state.py`, made when first needed as `challenged`
+  day word read the caravans), a key named once in `foundation/state/word_book.py`, made when first needed as `challenged`
   is: absent, it is set to the current day and that day is read as done (the cut-in day, section 3), so caravans
   that left or arrived on or before it bring nothing; and `cargo`
   (`{caravan id: {origin, destination, departed, words: [{word, band, named}]}}`, section 3), named and made the

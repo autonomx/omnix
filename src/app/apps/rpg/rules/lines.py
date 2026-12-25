@@ -254,7 +254,7 @@ MEAL_EVERY = 8 * 60
 def findings(travel: Mapping[str, Any], world_model: Mapping[str, Any]) -> list[str]:
     """World validation of a world's authored lines (section 19): each line inside its role's bands and its legs
     joined up; every ``water``, ``rail`` and ``air`` route used by a line."""
-    from app.apps.rpg.rules.economy.pricing import median_meal
+    from app.apps.rpg.rules.pricing import median_meal
 
     routes = routes_of(world_model)
     meal = median_meal(world_model)

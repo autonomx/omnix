@@ -17,13 +17,14 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.sections import copper_in
-from app.apps.rpg.rules.economy import currency as _currency
+from app.apps.rpg.rules import currency as _currency
 from app.apps.rpg.rules.quest.layers import ever_finished
 from app.apps.rpg.rules.health import words as health_words
 from app.apps.rpg.rules.routines import clock
 from app.apps.rpg.foundation.state.reads import quest_id_of as _quest_id
 from app.apps.rpg.foundation.state.reads import quest_rows as _quests
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.foundation.state.party_book import active_members
 
 PRACTICE_XP = 5  # an hour's practice, toward the skill's next rank (ability-trees.md)
 
@@ -296,7 +297,6 @@ def status(simulation: Mapping[str, Any], topics: tuple[str, ...] = (), *, buys:
     their points buy now, in words (``progression.points_buy``), and ``abilities`` the names of those they have;
     ``offers`` are the goods on sale here the topic of that name tells, or the trade goods that of ``goods`` prices."""
     from app.apps.rpg.foundation.state.reducer import member_need_words
-    from app.apps.rpg.rules.party.members import active_members
     from app.apps.rpg.rules.survival_body import body_words
 
     topics = tuple(topics) or ("inventory", "health")
@@ -462,7 +462,8 @@ def _standings(simulation: Mapping[str, Any]) -> list[str]:
     """How the world's groups regard the hero, best first, and how those of the hero's own creed do where they are."""
     from app.apps.rpg.foundation.state.changes import standing_band
     from app.apps.rpg.foundation.state.kinship import today
-    from app.apps.rpg.rules.belief import state as belief, world as creeds
+    from app.apps.rpg.rules.belief import world as creeds
+    from app.apps.rpg.foundation.state import belief_record as belief
     from app.apps.rpg.rules.belief.standing import standing
     from app.apps.rpg.rules.brokers.view import told_standing
     from app.apps.rpg.rules.routines import hero_location

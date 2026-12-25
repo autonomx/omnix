@@ -15,6 +15,7 @@ from app.apps.rpg.rules.undertakings import bent, choose
 from app.apps.rpg.rules.undertakings.bent import Bent
 from tests.unit.rpg.test_occupation import SQUARE
 from tests.unit.rpg.test_undertakings_law import ELARA, MIRI, TOMAS, _apply, _balanced, _document, _sim
+from app.apps.rpg.foundation.state.aspirations_book import lessons
 
 DAY = 1440
 ORIK, BRINDLE, GUILD = TOMAS, "npc:brindle-gearwing", "location:aurelia:wayfarer-guild"
@@ -63,7 +64,7 @@ def test_a_day_both_kept_is_counted_thirty_make_them_able_and_ninety_with_none_e
     assert [(ch.trade, ch.level) for ch in learned if isinstance(ch, c.TradeLevelMoved)] == [("masonry", "able")]
     assert [ch.why for ch in learned if isinstance(ch, c.LessonsEnded)] == ["learned"]
     after = _apply(nearly, learned)
-    assert trades.able(_sim(after), BRINDLE, "masonry") and not L.lessons(_sim(after))
+    assert trades.able(_sim(after), BRINDLE, "masonry") and not lessons(_sim(after))
     idle = _apply(_document(), [_lesson(weekdays=[1, 2, 3])])
     assert [ch.why for ch in L.counted(_sim(idle), 98) if isinstance(ch, c.LessonsEnded)] == ["lapsed"]  # day 97: 6
 

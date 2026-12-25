@@ -10,7 +10,6 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.family import funerals
 from app.apps.rpg.rules.intrigue import as_seen as A
 from app.apps.rpg.rules.intrigue import quests as Q
-from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.reading import THE_HERO, read
 from app.apps.rpg.rules.party import join as joining
 from app.apps.rpg.rules.people_memory import SAW_KILLING
@@ -20,6 +19,7 @@ from app.apps.rpg.rules.undertakings.view import reported
 from .test_crime_reach import ALDRIC, SQUARE, TOMAS, TOWN, _at, _sim
 from .test_intrigue_law import LOOK, _case, _hooded
 from .test_party_joining import SELLER, _applied, _profile, _simulation
+from app.apps.rpg.foundation.state.bond import held_back
 
 STEP = {"id": "s1", "all_of": [{"talk": TOMAS}], "joins": TOMAS}
 def _masked(seen: str = B.FOOLED, told: bool = False) -> dict:
@@ -119,7 +119,7 @@ def test_a_funeral_is_attended_as_oneself(monkeypatch) -> None:
 def test_a_step_that_has_them_show_it_is_not_written_out_twice() -> None:
     doc = _masked(B.KNOWS)
     sim = _sim(reduce(doc, [c.RegardChanged(npc_id=TOMAS, delta=-7, reason="attacked", guise={"look": LOOK}, held=True)])[0])
-    held = S.held(sim, TOMAS)
+    held = held_back(sim, TOMAS)
     whom = read(sim)
     first = A.show_first(sim, TOMAS, whom)
     assert held and whom.of(sim, TOMAS) == THE_HERO

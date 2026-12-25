@@ -6,7 +6,8 @@ from typing import Any
 
 import pytest
 
-from app.apps.rpg.rules.combat import distance, points
+from app.apps.rpg.rules.combat import distance
+from app.apps.rpg.rules import action_points as points
 from app.apps.rpg.rules.combat.exchange_lines import describe_combat_exchange
 from tests.support.rpg_grid import GridFight
 from tests.unit.rpg.test_companions_on_the_grid import MIRA, SHARP, T1, T2, TOUGH, _by, _fight, _struck, _turn

@@ -33,7 +33,7 @@ takes-inspector-pacing-settings.md holds Q-553 to Q-568; play-screen-look.md hol
 
 Belief is named in several places and read by none:
 
-- **Politics names it and stops.** The `theocratic` and `sect` kits (`rules/politics/kits.py:83-86`, `:114-117`)
+- **Politics names it and stops.** The `theocratic` and `sect` kits (`rules/political_kits.py:83-86`, `:114-117`)
   have blocs "the clergy", "the orders", "the faithful", "the heretics"; the `feudal` kit has "the church" (`:76`).
   Those archetype names are used only where a polity authors no blocs (`rules/politics/polities.py:61-66`); an
   authored bloc keeps only its influence, stances, public, leanings and name (`_bloc`, `:30-34`), so no bloc can be
@@ -65,7 +65,7 @@ Belief is named in several places and read by none:
   person *believes* shapes them.
 - **Who saw what is decided once**, in people's memory (`rules/people_memory.py:247`, `witnessed`); party reads its
   members' sight from those memories (`deeds.py:3-6`).
-- **Word keeps forever only word whose actor is the hero** (`rules/word/state.py:54-55`, `rules/word/day.py:208`); the
+- **Word keeps forever only word whose actor is the hero** (`foundation/state/word_book.py:54-55`, `rules/word/day.py:208`); the
   world's other word goes 60 days after its last arrival (`DROP_DAYS`, `:24`). Reputation fades a record's weight with
   time (`reputation.py:57`).
 - **The calendar has weeks and months and no days that matter** (`rules/environment/calendar.py:82`:
@@ -681,7 +681,7 @@ broken at an observance place it holds). One anathema a (polity, subject) at a t
   `rules/economy/markets.py:482`), summed and divided by its households in all; a settlement with no economy
   counts one household. It is weighted as every
   cause is (`legitimacy.effect`: base × the kit's weight × breadth, in thousandths, rounded half away from zero):
-  `CAUSES["anathema"] = -2` (`rules/politics/kits.py:17`), with a base of −1 instead where the `devout` blocs'
+  `CAUSES["anathema"] = -2` (`rules/political_kits.py:17`), with a base of −1 instead where the `devout` blocs'
   influence together is under 50; kit weights `feudal` 2, `theocratic` 2, `civic` 1, `corporate` 0, `warlord` 0
   (`_WEIGHTS`, `:21-32`; the other kits follow their nearest column); one subject (the declaring polity), so breadth
   1000. It is a **daily** cause, not one of `ONE_OFF` (`legitimacy.py:34`, `:125`): it counts every day it holds,
@@ -710,7 +710,7 @@ polity is stored with `creed` set to the new creed, and its blocs keep their `de
   `seceding_settlements`, `share` in thousandths, `seed`, `day`), read by the resolver's schism stage (section 4,
   step 2).
 - **One owner, one commit** (Q-551): the runtime creed and the schism record are **politics' state**, beside the
-  runtime polity they belong to (`rules/politics/state.py`), written by politics' `CreedFounded` and
+  runtime polity they belong to (`foundation/state/politics_book.py`), written by politics' `CreedFounded` and
   `SchismRecorded` in the same turn as the polity's secession; belief only reads them. A turn commits once (AL018),
   so the polity, its creed and the record are saved together or not at all.
 
@@ -811,7 +811,7 @@ the world's people's belief is stored here.
 | `sanctuary` | the one held, and every running cooldown (place, until) | one, and the world's sanctuary places |
 | `broken_today` | (holder, everyday taboo entry) broken today and yesterday | dropped after two days; at most the hero's creed's and the local cultures' declared everyday entries (8 taboos a holder, validated) × 2 days |
 
-**Politics' state: a new `anathemas` part** (politics' own, beside its polities and wars, `rules/politics/state.py`):
+**Politics' state: a new `anathemas` part** (politics' own, beside its polities and wars, `foundation/state/politics_book.py`):
 rows in force only (polity, subject, creed, since, declaration word id), one a (polity, subject), written by
 politics alone and removed at `AnathemaLifted` (by a sitting, or by politics' day when the subject dies or a ruler
 subject leaves office). Bounded by the polities × (the hero and the rulers). **Its `schisms` and `runtime_creeds`
@@ -1076,7 +1076,7 @@ checking each in the code:
 
 | Finding | Fourth draft |
 |---|---|
-| B1 Anathema word dropped after 60 days (`word/state.py:54-55`, `word/day.py:208`) | `_dropped` keeps words an `anathemas` row names; a lifted row stays until the lift is told everywhere (section 10.2) |
+| B1 Anathema word dropped after 60 days (`foundation/state/word_book.py:54-55`, `word/day.py:208`) | `_dropped` keeps words an `anathemas` row names; a lifted row stays until the lift is told everywhere (section 10.2) |
 | B2 A parent's death changes creeds (`news.py:173-177`, `ties_of`) | Lineage reads ended ties, not `kin_of`; a guardian's change, and the hero as parent with a creed history (section 4, Q-517) |
 | B3 Time- and movement-driven changes with no pipeline owner | `taboos.py`, `judging.py`, `course.py` as consequence rules in named slots, `day.py` as a tick rule; every change's owner named (section 15). Sanctuary's end moves nobody, so no other owner's change is needed |
 | B4 Ruler anathema against politics as built (`legitimacy.py`, `polities.py:30-34`, `:61-66`) | An `anathema` cause in `causes_today` on the declared ruler's own polity; an authored `devout` bloc mark kept by `_bloc`, in the version bump; the bundles' blocs marked; the runtime polity's `creed` (Q-540) |

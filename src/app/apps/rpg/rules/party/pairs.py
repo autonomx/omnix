@@ -24,7 +24,8 @@ from app.apps.rpg.foundation.state.changes import (
     UltimatumAnswered,
     UltimatumOpened,
 )
-from app.apps.rpg.rules.party.members import active_members, bond
+from app.apps.rpg.rules.party.members import bond
+from app.apps.rpg.foundation.state.party_book import active_members
 from app.apps.rpg.rules.player.requests import RequestOutcome
 from app.apps.rpg.foundation.state.reads import party_of as _party
 from app.apps.rpg.foundation.safe_values import pair_key as key

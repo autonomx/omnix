@@ -23,11 +23,14 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as _book
-from app.apps.rpg.rules.economy import figures as F, quotes
+from app.apps.rpg.rules.economy import quotes
+from app.apps.rpg.rules import economy_figures as F
 from app.apps.rpg.rules.economy import market_trade
-from app.apps.rpg.rules.economy.markets import HOLDER_PREFIX, good_name
+from app.apps.rpg.rules.economy.markets import good_name
+from app.apps.rpg.rules.economy_figures import HOLDER_PREFIX
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import quest_rows as _quests
+from app.apps.rpg.foundation.state.broker_record import live_of, open_rows_of
 
 SOURCE = "haul"
 _GIVERS = re.compile(r"\b(merchant|trader|factor|clerk|quartermaster|shopkeep|chandler|broker|steward|warehouse)",
@@ -119,16 +122,15 @@ def forfeited(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> list[A
 
 def haul_open(simulation: Mapping[str, Any]) -> bool:
     """Whether a haul is open: one at a time, a quest row or a broker's opportunity, each counted once."""
-    from app.apps.rpg.rules.brokers import opportunities
 
-    return bool(opportunities.live_of(simulation, SOURCE)) or any(
-        _s(row.get("status")) in _OPEN for row in opportunities.open_rows_of(simulation, SOURCE))
+    return bool(live_of(simulation, SOURCE)) or any(
+        _s(row.get("status")) in _OPEN for row in open_rows_of(simulation, SOURCE))
 
 
 def open_haul(simulation: Mapping[str, Any], market: str, day: int) -> dict[str, Any]:
     """The haul ``market`` offers on ``day``, without the hero there (guilds-and-fixers.md, 7): one a broker already
     listed, else a new one while no haul is open; with its fee. {} when none."""
-    from app.apps.rpg.rules.brokers import state as brokers_state
+    from app.apps.rpg.foundation.state import broker_record as brokers_state
     from app.apps.rpg.rules.economy.livelihood import hourly_k
 
     if not market_trade.active(simulation):
@@ -237,7 +239,7 @@ def offers(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
 
 def _listed_here(simulation: Mapping[str, Any], market: str) -> bool:
     """A haul a broker lists that loads here, still open: the trader may offer it in person too (two doors)."""
-    from app.apps.rpg.rules.brokers import state as brokers_state
+    from app.apps.rpg.foundation.state import broker_record as brokers_state
 
     return bool(market) and any(row.get("source") == SOURCE and row.get("state") == "open"
                                 and _s(_d(row.get("facts")).get("market")) == market

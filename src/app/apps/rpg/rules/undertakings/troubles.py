@@ -20,7 +20,7 @@ from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, kinship as K, social_book as B
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleBegan, TroubleSettled
-from app.apps.rpg.rules.undertakings import figures as F
+from app.apps.rpg.rules import undertaking_figures as F
 from app.apps.rpg.foundation.state.reads import seed_of as _seed
 
 AUTHOR = "author"  # what a debt written in the world came from

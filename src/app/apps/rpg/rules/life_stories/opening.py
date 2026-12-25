@@ -17,7 +17,8 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules.aspirations.further import CARRIED
 from app.apps.rpg.rules.life_stories import bearing as M
-from app.apps.rpg.rules.life_stories import causes, part, who
+from app.apps.rpg.rules.life_stories import part, who
+from app.apps.rpg.foundation.state import causes_book as causes
 from app.apps.rpg.rules.life_stories import events as E
 
 TROUBLE, WISH, DEBT = M.TROUBLE, M.WISH, M.DEBT

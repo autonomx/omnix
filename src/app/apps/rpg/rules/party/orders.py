@@ -11,15 +11,13 @@ from app.apps.rpg.foundation.state.member_path import POWER_PICK
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.combat.distance import on_the_grid
 from app.apps.rpg.rules.combat.fighters import member_shoots
-from app.apps.rpg.rules.combat.runtime_core import living_enemy_ids
+from app.apps.rpg.rules.fight_core import living_enemy_ids
 from app.apps.rpg.rules.health.effects import abed
-from app.apps.rpg.rules.party.members import active_members, held_members, limit, member
+from app.apps.rpg.rules.settings import party_size as limit
+from app.apps.rpg.foundation.state.party_book import active_members, held_members, member, ORDERS, powers_of
 from app.apps.rpg.rules.player.requests import RequestOutcome
 from app.apps.rpg.rules.powers.contract import only_leaves
 
-# A companion's standing orders (EV-9: the reading names one), and how the hero's line says it.
-ORDERS = {"watch": "keep watch", "guard": "stand guard", "stay": "wait here", "follow": "follow", "scout": "scout ahead",
-          "flank": "flank the foe", "back": "hang back", "strike": "strike at"}  # strike: one turn, at a foe named (party.md, 3)
 POWER = POWER_PICK  # an order that names one of their powers is this and the power's id (powers.md, 8)
 
 
@@ -203,7 +201,7 @@ def _use(simulation: Mapping[str, Any], fight: Mapping[str, Any], npc_id: str, n
         return RequestOutcome([], [line], refused=True, minutes=0)
 
     row = _d(_d(fight.get("participants")).get(npc_id))
-    ability = next((held for held in member_powers.held(simulation, npc_id) if _s(held.get("ability_id")) == ability_id), None)
+    ability = next((held for held in powers_of(simulation, npc_id) if _s(held.get("ability_id")) == ability_id), None)
     if ability is None:
         return refused(f"{name} has no power like that.")
     power = _s(ability.get("name"))

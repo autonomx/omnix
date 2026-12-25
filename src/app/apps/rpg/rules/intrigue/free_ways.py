@@ -22,6 +22,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.intrigue import captives, freeing
 from app.apps.rpg.rules.outcome import SeenOutcome
+from app.apps.rpg.foundation.state.party_book import member
 
 PREFIX = "free:"
 PAY, SPEAK, THREATEN, DRESS, LOCK, FORCE = "pay", "speak", "threaten", "dress", "lock", "force"
@@ -125,8 +126,6 @@ def stays_unseen(target_id: str) -> bool:
 
 
 def act(simulation: Mapping[str, Any], target_id: str, *, turn_key: str) -> Freeing:
-    from app.apps.rpg.rules.party.members import member
-
     way, _, npc_id = target_id.removeprefix(PREFIX).partition("|")
     row = _here(simulation).get(npc_id)
     if row is None or way not in dict(_ways(simulation, row)):

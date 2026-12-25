@@ -16,9 +16,9 @@ from .world_forge_play_choices import askable_choices
 from .world_forge_profiles import DomainDefinition, FieldDefinition, GenreProfile
 from .world_forge_spatial_routes import minimum_route_count
 from app.apps.rpg.foundation.state.pronouns import CHOICES
-from app.apps.rpg.rules.combat.points import BASE, PRICE_LEAST, PRICE_MOST
+from app.apps.rpg.rules.action_points import BASE, PRICE_LEAST, PRICE_MOST
 from app.apps.rpg.rules.crafts.trades import MASONRY as _MASONRY, TRADES as _TRADES
-from app.apps.rpg.rules.economy.figures import BASE as _GOODS
+from app.apps.rpg.rules.economy_figures import BASE as _GOODS
 from app.apps.rpg.rules.interactions.ammunition import ENGINE as _SHOTS
 from app.apps.rpg.rules.interactions.gear import KINDS as _GEAR_KINDS, RARITIES as _GEAR_RARITIES
 from app.apps.rpg.foundation.safe_values import mapping_copy as _record

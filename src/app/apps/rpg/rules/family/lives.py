@@ -30,6 +30,7 @@ from app.apps.rpg.foundation.state.changes import (
     KinTied, LivesExpected, LivesSeason, PersonBorn, PersonDied, PersonProfiled, StateChange, Wed,
 )
 from app.apps.rpg.foundation.state.reads import seed_of as _seed
+from app.apps.rpg.foundation.state.settlements import settlement_of
 
 LIVES = "lives"
 SEASON, EXPECTING = "season", "expecting"
@@ -98,8 +99,6 @@ def activity(simulation: Mapping[str, Any]) -> str:
 
 
 def _settlement_of(world: Mapping[str, Any], place: str) -> str:
-    from app.apps.rpg.rules.word.travel import settlement_of
-
     return settlement_of(world, place) if place else ""
 
 
@@ -118,12 +117,12 @@ def settlements(simulation: Mapping[str, Any]) -> dict[str, list[str]]:
 
 def excluded(simulation: Mapping[str, Any]) -> set[str]:
     """Whom lives never pairs, weds, makes a parent of or takes by age (Q-453)."""
-    from app.apps.rpg.rules.arc import threads
-    from app.apps.rpg.rules.brokers import world as brokers
+    from app.apps.rpg.foundation.state import arc_book as threads
+    from app.apps.rpg.rules import broker_world as brokers
     from app.apps.rpg.rules.direction import protected
-    from app.apps.rpg.rules.life_stories.moves import followed
+    from app.apps.rpg.rules.story_moves import followed
     from app.apps.rpg.rules.party.romance import stage_of
-    from app.apps.rpg.rules.politics import state as politics
+    from app.apps.rpg.foundation.state import politics_book as politics
 
     found = set(protected(simulation)) | K.minors(simulation) | ({followed(simulation)} - {""})
     found |= threads.kept_people(simulation)

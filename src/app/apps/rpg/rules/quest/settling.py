@@ -30,9 +30,11 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
-from app.apps.rpg.rules.quest import layers as L, spots
+from app.apps.rpg.rules.quest import layers as L
+from app.apps.rpg.rules import spots
 from app.apps.rpg.foundation.state.reads import people_of as _people
 from app.apps.rpg.rules.outcome import RuleOutcome
+from app.apps.rpg.foundation.state.bond import own_trust as trust_of
 
 MINUTES = 10  # a matter settled is a talk, not a day
 NOBODY_KNOWS_MORE = "Nobody you've found knows more."
@@ -155,7 +157,6 @@ def _cant(simulation: Mapping[str, Any], quest: Mapping[str, Any], layer: Mappin
         return _s(ending.get("lacking")) if why == "show" and _s(ending.get("lacking")) else _NOT_NOW[why]
     needs = _d(ending.get("needs"))
     from app.apps.rpg.rules import routines
-    from app.apps.rpg.rules.dialogue.disposition import trust_of
 
     if why == "trust":
         who = next(npc for npc, least in _d(needs.get("regard")).items() if trust_of(simulation, npc) < int(least))
