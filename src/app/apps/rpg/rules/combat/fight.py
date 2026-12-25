@@ -43,6 +43,7 @@ from app.apps.rpg.rules.combat import (
     companion_powers, distance, fight_perks, foe_powers, going_nowhere, habits, hero_acts, hero_leaves, hero_turn, leftovers, points, quickened,
     shots, ways_out,
 )
+from app.apps.rpg.foundation.state.reads import people_of
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules.combat.aftermath import (
     MINUTES_PER_TURN,
@@ -255,7 +256,7 @@ def _woken(simulation: Mapping[str, Any], offences: Sequence[StateChange], regar
     (``noticing.onlookers``; ``yielded.finish`` does the same for a killing)."""
     from app.apps.rpg.rules.noticing import deciders
 
-    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    people = people_of(simulation)
     told = {change.npc_id for change in regard if isinstance(change, RegardChanged)}
     saw = {npc_id for act in offences if isinstance(act, ActCommitted) and act.kind == "assault" for npc_id in deciders(act)}
     return [RegardChanged(npc_id=npc_id, name=_s(_d(people.get(npc_id)).get("name")) or npc_id, delta=WITNESS_REGARD,

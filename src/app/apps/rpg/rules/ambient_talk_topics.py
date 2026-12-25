@@ -12,6 +12,7 @@ from app.apps.rpg.foundation.state import access as _sections, kinship as K
 from app.apps.rpg.foundation.state.changes import QUEST_ENDED
 from app.apps.rpg.foundation.safe_values import whole as _int
 from app.apps.rpg.foundation.state.reads import seed_of as _seed
+from app.apps.rpg.foundation.state.world_view import WorldView, world_view
 
 KINDS = ("guarded", "undertaking", "hook", "news", "quest", "worry", "the_hero", "pair", "private", "small_talk")  # Q-435
 LEARN_KINDS = frozenset({"guarded", "hook", "news"})  # the kinds whose ``must_say`` the hero learns
@@ -63,7 +64,7 @@ def earshot(simulation: Mapping[str, Any], place_id: str) -> str:
     (``population_unit.unit_at``). Only venues are such sites."""
     from app.apps.rpg.rules.survival import land_of
 
-    place = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(place_id))
+    place = world_view(simulation).place(place_id).row
     authored = _s(place.get("talk"))
     if authored in EARSHOTS:
         return authored
@@ -82,7 +83,7 @@ def names_of(simulation: Mapping[str, Any]) -> dict[str, str]:
 
 def person_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     world = _d(_sections.world_model_of(simulation))
-    return {**_d(_d(_sections.npc_index_of(simulation)).get(npc_id)), **_d(_d(world.get("npcs")).get(npc_id))}
+    return {**_d(_d(_sections.npc_index_of(simulation)).get(npc_id)), **WorldView(world).person(npc_id).row}
 
 
 def _foe(simulation: Mapping[str, Any], npc_id: str) -> bool:
@@ -467,7 +468,7 @@ def small_statement(simulation: Mapping[str, Any], subject: str, place: str, min
         label = season_label(season, _d(weather.environment(simulation).get("calendar"))) if season else ""
         return f"it is {label.lower()}" if label else ""
     if subject == "trade":
-        row = _d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(place))
+        row = world_view(simulation).place(place).row
         role = _s(row.get("role")) or _s(row.get("type"))
         return f"the {role.replace('_', ' ')} is doing its trade" if role else ""
     if subject == "creatures":  # on the move with the season (living-nature.md, 3.6)

@@ -19,6 +19,7 @@ from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
 from app.apps.rpg.foundation.safe_values import coerced_int as _int
+from app.apps.rpg.foundation.state.world_view import world_view
 
 
 def act_of(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
@@ -86,7 +87,7 @@ def owner_of(item: Mapping[str, Any]) -> str:
 
 
 def _name(simulation: Mapping[str, Any], npc_id: str) -> str:
-    return _s(_d(_d(L.world_of(simulation).get("npcs")).get(npc_id)).get("name")) or "someone"
+    return world_view(simulation).person(npc_id).called("someone")
 
 
 def offered_to_owner(simulation: Mapping[str, Any], item: Mapping[str, Any], buyer_id: str

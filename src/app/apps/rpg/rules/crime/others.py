@@ -54,6 +54,7 @@ from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.foundation.state.reads import seed_of as _seed
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.world_view import world_view
 
 DAY = L.MINUTES_PER_DAY
 DIFFICULTY, MOST_WITNESSES, NIGHT = 13, 4, -2  # as the hero's (crime/steal.difficulty)
@@ -566,8 +567,7 @@ def _doers_day(simulation: Mapping[str, Any], row: Mapping[str, Any], day: int) 
         elif (state == "sought" and day - int(doer.get("since") or 0) >= DROP_DAYS and npc not in following
               and npc not in protected(simulation)):
             out.append(OtherDoerMoved(act_id=act_id, npc_id=npc, state="dropped", day=day))
-        elif state in ("free", "charged", "sought") and _d(_d(_world(simulation).get("npcs")).get(npc)).get(
-                "dead") is True:
+        elif state in ("free", "charged", "sought") and world_view(simulation).person(npc).dead:
             out.append(OtherDoerMoved(act_id=act_id, npc_id=npc, state="dead", day=day))
     return out
 

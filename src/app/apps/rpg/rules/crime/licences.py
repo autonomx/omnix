@@ -16,6 +16,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.world_view import WorldView
 from app.apps.rpg.rules import permits
 from app.apps.rpg.rules.crime import forbidden, law as L
 
@@ -65,7 +66,7 @@ def for_sale(simulation: Mapping[str, Any], settlement: str) -> list[dict[str, A
             price = terms.get("price")
             if not isinstance(price, int) or isinstance(price, bool) or price <= 0:
                 price = permits.PRICE_K
-            where = _s(_d(_d(world.get("locations")).get(place)).get("name")) or place
+            where = WorldView(world).place(place).called()
             name = forbidden.source_name(simulation, source)
             out.append({"id": forbidden.licence(source, place), "name": _s(terms.get("name")) or f"Licence for {name}, {where}",
                         "description": f"Leave to use {name} where the watch of {where} keeps the law.",

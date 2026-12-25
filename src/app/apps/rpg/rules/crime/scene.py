@@ -12,8 +12,8 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.safe_values import safe_str as _s
+from app.apps.rpg.foundation.state.reads import people_of
 from app.apps.rpg.foundation.state import kinship as K
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
@@ -52,7 +52,7 @@ def there(simulation: Mapping[str, Any], place: str, minute: int, *, since: int 
 def other_scene(simulation: Mapping[str, Any], *, doer: str, doers: Iterable[str], place: str, minute: int,
                 victim: str = "", since: int | None = None) -> N.Scene:
     """The context of ``doer``'s act at ``place`` and ``minute``: those there, the victim among them only if they are."""
-    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    people = people_of(simulation)
     leave_out = {doer, *doers}
     here = [npc for npc in there(simulation, place, minute, since=since) if npc in people and npc not in leave_out]
     victim = victim if victim in here else ""

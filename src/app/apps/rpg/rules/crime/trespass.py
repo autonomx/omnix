@@ -29,6 +29,7 @@ from app.apps.rpg.foundation.state.changes import (
     WarnedOff,
     WatchArrived,
 )
+from app.apps.rpg.foundation.state.world_view import WorldView
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import places as P
@@ -86,7 +87,7 @@ def entry(simulation: Mapping[str, Any], place_id: str, *, entering: str = "", a
         return None
     if dressed and entering not in ENTERING and doors.counts(simulation, place_id, minute=arrives):
         return None
-    name = _s(_d(_d(world.get("locations")).get(place_id)).get("name")) or "it"
+    name = WorldView(world).place(place_id).called("it")
     shut_then = closing and P.opened_until(simulation, place_id) <= int(arrives or 0) and not P.key_for(
         simulation, place_id)
     if P.locked(simulation, place_id) or shut_then:
@@ -139,7 +140,7 @@ def _warned_visit(current: Mapping[str, Any], turn: int) -> dict[str, Any]:
 
 
 def _name(world: Mapping[str, Any], npc_id: str) -> str:
-    return _s(_d(_d(world.get("npcs")).get(npc_id)).get("name")) or "Someone"
+    return WorldView(world).person(npc_id).called("Someone")
 
 
 def entered(simulation: Mapping[str, Any], place_id: str, *, entering: str, turn_key: str) -> Entered:
@@ -182,7 +183,7 @@ def entered(simulation: Mapping[str, Any], place_id: str, *, entering: str, turn
     act = marks.marked(simulation, act)
     decisions = [dict(row) for row in act.decisions]
     changes.append(act)
-    name = _s(_d(_d(world.get("locations")).get(place_id)).get("name")) or "the place"
+    name = WorldView(world).place(place_id).called("the place")
     lines.append(f"You slip into {name} unseen." if manner == "hidden" and not noticed
                  else f"You go into {name}." if manner == "open" else f"You slip into {name}.")
     warners = [row["npc_id"] for row in decisions if row["decision"] == WARN]

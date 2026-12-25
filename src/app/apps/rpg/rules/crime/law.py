@@ -22,6 +22,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.safe_values import whole_of_number as _int
 from app.apps.rpg.foundation.state.reads import clock as now
+from app.apps.rpg.foundation.state.world_view import WorldView
 
 MINUTES_PER_DAY = 24 * 60
 NO_ROUTE_DAYS = 3  # word between two towns of a law that no route joins
@@ -60,7 +61,7 @@ def meal(simulation: Mapping[str, Any]) -> int:
 def settlement_of(world: Mapping[str, Any], place_id: str) -> str:
     from app.apps.rpg.rules.survival import land_of
 
-    return _s(land_of(_d(_d(world.get("locations")).get(place_id))).get("settlement"))
+    return _s(land_of(WorldView(world).place(place_id).row).get("settlement"))
 
 
 def rows(world: Mapping[str, Any]) -> list[dict[str, Any]]:

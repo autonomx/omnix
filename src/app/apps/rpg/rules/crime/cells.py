@@ -41,6 +41,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     StopMade,
 )
+from app.apps.rpg.foundation.state.world_view import WorldView
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
 from app.apps.rpg.rules.outcome import RuleOutcome
@@ -100,7 +101,7 @@ def jail(simulation: Mapping[str, Any], law_id: str, *, went_quietly: bool, pend
     if until:
         hours = -(-max(0, until - now) // 60)
     kept = _kept(simulation, [*pending, *restitution])
-    place = _s(_d(_d(world.get("locations")).get(jail_id)).get("name")) or "the cells"
+    place = WorldView(world).place(jail_id).called("the cells")
     from app.apps.rpg.rules.crime.trespass import leaving
 
     changes: list[StateChange] = [*restitution, *leaving(simulation, jail_id)]  # taken out of where they were
@@ -235,7 +236,7 @@ def sentenced(simulation: Mapping[str, Any], incident_ids: list[str], *, hours: 
         Jailed(law_id=law_id, place_id=jail_id, until=now + left, went_quietly=False, hours=left_hours,
                heard=incident_ids)]
     if jail_id != here:
-        name = _s(_d(_d(world.get("locations")).get(jail_id)).get("name")) or "the cells"
+        name = WorldView(world).place(jail_id).called("the cells")
         changes += [LocationChanged(location_id=jail_id, location_name=name),
                     PresenceChanged(location_id=jail_id, present_npc_ids=())]
     return changes, [f"You are taken to the cells: {span(left_hours)} to serve."]

@@ -17,6 +17,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import aspirations_book as B
 from app.apps.rpg.foundation.state.changes import ChangesSeen, SettlementLeft, StateChange
+from app.apps.rpg.foundation.state.world_view import world_view
 
 AWAY_DAYS = 14
 ORDER = ("own_place", "other_work", "gone", "moved", "pupil")
@@ -150,8 +151,7 @@ def seen_on_return(simulation: Mapping[str, Any], settlement: str, day: int) -> 
 
 
 def _name(simulation: Mapping[str, Any], npc: str) -> str:
-    person = _d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc))
-    return _s(person.get("name")) or npc.split(":")[-1].replace("-", " ").title()
+    return world_view(simulation).person(npc).called(npc.split(":")[-1].replace("-", " ").title())
 
 
 def line(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
@@ -161,7 +161,7 @@ def line(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     npc = _s(row.get("npc_id"))
     name = _name(simulation, npc)
     job = _d(jobs_of(simulation).get(npc))
-    place = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(_s(job.get("where")))).get("name"))
+    place = world_view(simulation).place(_s(job.get("where"))).name
     at = f" at {place}" if place else ""
     what = _s(row.get("what"))
     if what == "own_place":
@@ -171,7 +171,7 @@ def line(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> str:
     if what == "gone":
         return f"{name} is gone: they died while you were away."
     if what == "moved":  # on the card, read anywhere, by the name of the town
-        town = _s(_d(_d(_d(_sections.world_model_of(simulation)).get("locations")).get(_s(row.get("settlement")))).get("name"))
+        town = world_view(simulation).place(_s(row.get("settlement"))).name
         return f"{name} doesn't live {'in ' + town if town else 'here'} any more."
     if what == "pupil":
         return f"{name} is at lessons now, learning a trade."

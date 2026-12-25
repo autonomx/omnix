@@ -2537,7 +2537,7 @@
       "id": "state",
       "label": "Campaign state & reducer",
       "layer": "foundation",
-      "summary": "The closed vocabulary of StateChange values, reduce(document, changes) (the one place campaign state changes), the typed sections and CampaignStateView, section accessors named once, proposals, and the reducer's books (coin, law, gear, affection, bond). By subject: changes_*.py holds the change types (their union is changes.py) and reduce_*.py how each is written (@writes in reduce_table.py; reducer.py looks the function up, and refuses to start with a change nobody writes).",
+      "summary": "The closed vocabulary of StateChange values, reduce(document, changes) (the one place campaign state changes), the typed sections and CampaignStateView, section accessors named once, the plain readers (reads.py) and the world's people and places as records (world_view.py), proposals, and the reducer's books (coin, law, gear, affection, bond). By subject: changes_*.py holds the change types (their union is changes.py) and reduce_*.py how each is written (@writes in reduce_table.py; reducer.py looks the function up, and refuses to start with a change nobody writes).",
       "paths": [
         "src/app/apps/rpg/foundation/state/"
       ],
@@ -2547,6 +2547,7 @@
         "src/app/apps/rpg/foundation/state/sections.py",
         "src/app/apps/rpg/foundation/state/access.py",
         "src/app/apps/rpg/foundation/state/reads.py",
+        "src/app/apps/rpg/foundation/state/world_view.py",
         "src/app/apps/rpg/foundation/state/view.py",
         "src/app/apps/rpg/foundation/state/proposals.py"
       ],
@@ -2556,7 +2557,8 @@
       ],
       "tests": [
         "src/tests/unit/rpg/test_state_changes_reducer.py",
-        "src/tests/unit/rpg/test_state_access.py"
+        "src/tests/unit/rpg/test_state_access.py",
+        "src/tests/unit/rpg/test_world_view.py"
       ]
     },
     {

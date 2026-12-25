@@ -34,6 +34,8 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     VisitChanged,
 )
+from app.apps.rpg.foundation.state.reads import people_of
+from app.apps.rpg.foundation.state.world_view import world_view
 from app.apps.rpg.rules.crime import law as L
 
 STOLE = "stole"
@@ -86,7 +88,7 @@ def crime_consequences(simulation: Mapping[str, Any], applied: Sequence[StateCha
     """The memories and regard of the turn's crimes, from the committed ``ActCommitted`` and ``ItemsReturned``."""
     from app.apps.rpg.rules.people_memory import memory_id, memory_per_person, today
 
-    people = _d(L.world_of(simulation).get("npcs"))
+    people = people_of(simulation)
     keep = memory_per_person(simulation)
     day = today(simulation)
     out: list[StateChange] = []
@@ -110,7 +112,7 @@ def crime_consequences(simulation: Mapping[str, Any], applied: Sequence[StateCha
             return
         kind = _s(act.get("kind"))
         event = _EVENTS[kind][0 if act.get("outcome") == "done" else 1]
-        place = _s(_d(_d(L.world_of(simulation).get("locations")).get(_s(act.get("place_id")))).get("name"))
+        place = world_view(simulation).place(_s(act.get("place_id"))).name
         is_victim = npc == _s(act.get("victim_id"))
         where = "my place" if is_victim else place or "a place"
         note(npc, event, f"I saw {doer_of(act)} {_VERBS[event]} {where}" + (" uninvited." if event == TRESPASSED else "."),
@@ -159,7 +161,7 @@ def crime_consequences(simulation: Mapping[str, Any], applied: Sequence[StateCha
             asked = next((_s(_d(row).get("npc_id")) for row in act.get("decisions") or ()
                           if _d(row).get("decision") == "warn"), "")
             if asked in people:
-                place = _s(_d(_d(L.world_of(simulation).get("locations")).get(_s(act.get("place_id")))).get("name"))
+                place = world_view(simulation).place(_s(act.get("place_id"))).name
                 note(asked, WARNED_OFF, f"I had to send the hero out of {place or 'my place'}.", victim=True)
                 out.append(RegardChanged(npc_id=asked, name=name_of(asked), delta=WARNED_REGARD,
                                          reason="crime:warned_off"))

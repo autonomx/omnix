@@ -20,6 +20,7 @@ from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import places as P
 from app.apps.rpg.rules.crime import record as R
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.world_view import WorldView
 
 FOUND = frozenset({"theft", "break_in", "burn", "killing", "jailbreak"})
 WORD = {"theft": "Someone robbed {victim} at {place}, and nobody saw who.",
@@ -100,7 +101,7 @@ def discoveries(simulation: Mapping[str, Any], *, before: int, after: int, pendi
                                victim_id=_s(act.get("victim_id")), value=_int(act.get("value")),
                                day=after // L.MINUTES_PER_DAY, simulation=simulation))
         names = {"victim": _s(_d(people.get(_s(act.get("victim_id")))).get("name")) or "someone",
-                 "place": _s(_d(_d(world.get("locations")).get(place)).get("name")) or "a place",
+                 "place": WorldView(world).place(place).called("a place"),
                  "finder": _s(_d(people.get(finder)).get("name")) or "Someone"}
         # Word of it (news-and-reputation.md, section 9): the deed's word, struck or unseen, gets a ``found``
         # transmission from its settlement, named for no one; a killing's is its death's. One not made yet (found in

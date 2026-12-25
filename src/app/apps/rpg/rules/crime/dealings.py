@@ -23,6 +23,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import HeldReturned, StateChange
+from app.apps.rpg.foundation.state.reads import person_name
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
 from app.apps.rpg.rules.outcome import SeenOutcome
@@ -213,14 +214,11 @@ def _wanted_choices(simulation: Mapping[str, Any]) -> list[tuple[str, str]]:
     finished one's reward claimed, and the board read at a post."""
     from app.apps.rpg.rules.crime import wanted
 
-    def name(npc_id: str) -> str:
-        return _s(_d(_d(L.world_of(simulation).get("npcs")).get(npc_id)).get("name")) or npc_id
-
-    out = [(f"{PREFIX}take_in:{npc}", f"{WANTED_CHOICES['take_in']} {name(npc)}") for npc in wanted.takeable(simulation)]
+    out = [(f"{PREFIX}take_in:{npc}", f"{WANTED_CHOICES['take_in']} {person_name(simulation, npc)}") for npc in wanted.takeable(simulation)]
     handing = wanted.deliverable(simulation)
     if handing:
-        out.append((PREFIX + "deliver", f"{WANTED_CHOICES['deliver']} {name(handing)}"))
-    out += [(f"{PREFIX}claim:{npc}", f"{WANTED_CHOICES['claim']} {name(npc)}") for npc in wanted.claimable(simulation)]
+        out.append((PREFIX + "deliver", f"{WANTED_CHOICES['deliver']} {person_name(simulation, handing)}"))
+    out += [(f"{PREFIX}claim:{npc}", f"{WANTED_CHOICES['claim']} {person_name(simulation, npc)}") for npc in wanted.claimable(simulation)]
     law_id = L.law_at(simulation)
     if law_id and wanted.at_post(simulation, law_id) and wanted.wanted(simulation, law_id):
         out.append((PREFIX + "board", WANTED_CHOICES["board"]))

@@ -29,6 +29,7 @@ from app.apps.rpg.foundation.state.changes import (
     RegardChanged,
     StateChange,
 )
+from app.apps.rpg.foundation.state.reads import person_name as _name
 from app.apps.rpg.rules.crime import cells
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.outcome import SeenOutcome
@@ -47,10 +48,6 @@ BROUGHT = {"key": "a second key to the cell", "distraction": "a plan to draw the
 
 class Tried(SeenOutcome):
     """What a way out of the cells came to."""
-
-
-def _name(simulation: Mapping[str, Any], npc_id: str) -> str:
-    return _s(_d(_d(L.world_of(simulation).get("npcs")).get(npc_id)).get("name")) or npc_id
 
 
 # -- the turnkey ----------------------------------------------------------------------------------------------------

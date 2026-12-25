@@ -19,6 +19,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import law_book as LB
+from app.apps.rpg.foundation.state.reads import people_of
 from app.apps.rpg.foundation.state.changes import ActCommitted, PowerLawTold, StateChange
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
@@ -111,7 +112,7 @@ def watched(simulation: Mapping[str, Any], power: Any, place: str, who: N.Presen
     awake = (who or N.present(simulation)).awake
     if risk.seen_by_all(simulation, power):
         return list(awake)
-    people = _d(L.world_of(simulation).get("npcs"))
+    people = people_of(simulation)
     return [npc for npc in awake if _s(_d(people.get(npc)).get("power_user")) == power.source]
 
 

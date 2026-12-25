@@ -24,6 +24,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange
 from app.apps.rpg.rules.later import WORD as LANDED
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.world_view import world_view
 
 # the ids of the hero's lies, and of an old win of theirs told again, whose day is the telling's (``word/tales.py``)
 TOLD_ONLY = ("tale:", "claim:", "own:")
@@ -37,7 +38,7 @@ _EVENT_WORDS = ("family:", "death:", LANDED)
 def _name(simulation: Mapping[str, Any], npc: str) -> str:
     if npc in HERO_IDS:
         return "The hero"
-    return _s(_d(_d(_world(simulation).get("npcs")).get(npc)).get("name")) or "Someone"
+    return world_view(simulation).person(npc).called("Someone")
 
 
 def _settlement(simulation: Mapping[str, Any], place: str) -> str:

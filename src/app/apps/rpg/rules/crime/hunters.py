@@ -28,6 +28,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.foundation.safe_values import coerced_int as _int
 from app.apps.rpg.foundation.state.reads import region_of as _region
+from app.apps.rpg.foundation.state.world_view import WorldView, world_view
 from app.apps.rpg.rules.outcome import RuleOutcome
 
 KIND = "bounty_hunters"
@@ -55,8 +56,8 @@ def private_reach(world: Mapping[str, Any], law_id: str) -> set[str]:
     """A private bounty's hunters ride from the avenger's region, and the next along a road."""
     from app.apps.rpg.rules.crime.bounties import PRIVATE
 
-    avenger = _d(_d(world.get("npcs")).get(law_id.removeprefix(PRIVATE)))
-    region = _region(world, _s(avenger.get("location_id")))
+    avenger = WorldView(world).person(law_id.removeprefix(PRIVATE))
+    region = _region(world, avenger.place_id)
     return _near(world, {region} if region else set())
 
 
@@ -92,7 +93,7 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> str:
     world = L.world_of(simulation)
     here = routines.hero_location(simulation)
     region = _region(world, here)
-    if (not region or _d(_d(world.get("locations")).get(here)).get("site_id") or not routines.is_wild(simulation)
+    if (not region or WorldView(world).place(here).row.get("site_id") or not routines.is_wild(simulation)
             or _s(wayside.encounter_of(simulation).get("place")) == here  # one walked away from ends first
             or _d(_sections.combat_state_of(simulation)).get("active") is True):
         return ""
@@ -145,7 +146,7 @@ def met(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> tuple[l
               for index, npc_id in enumerate(ids)]
     told = "Riders close in on you: bounty hunters, come to bring you in."
     if private:
-        payer = _s(_d(_d(L.world_of(simulation).get("npcs")).get(law_id.removeprefix(PRIVATE))).get("name"))
+        payer = world_view(simulation).person(law_id.removeprefix(PRIVATE)).name
         told = f"Riders close in on you: hired blades, paid by {payer or 'someone you wronged'} to settle a blood debt."
     encounter: dict[str, Any] = {
         "encounter_id": encounter_id, "card_id": "", "region_id": _region(L.world_of(simulation), here),

@@ -17,6 +17,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import aspirations_book as B
 from app.apps.rpg.rules.aspirations import nature as N
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.world_view import world_view
 
 TRUSTED = 20
 CANDID = 4
@@ -24,7 +25,7 @@ TRADE_WORDS = {"shopkeeping": "keeping a shop", "fine_work": "fine work"}
 
 
 def _name(simulation: Mapping[str, Any], npc_id: str) -> str:
-    return _s(_d(_d(_world(simulation).get("npcs")).get(npc_id)).get("name")) or "someone"
+    return world_view(simulation).person(npc_id).called("someone")
 
 
 def told_row(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
@@ -144,7 +145,7 @@ def now_line(simulation: Mapping[str, Any], npc_id: str, today: int) -> str:
         return ""
     name = _name(simulation, npc_id)
     days = max(0, today - int(row.get("since") or 0))
-    place = _s(_d(_d(_world(simulation).get("locations")).get(_s(row.get("where")))).get("name"))
+    place = world_view(simulation).place(_s(row.get("where"))).name
     what = _s(row.get("what"))
     if what == "stall":
         return f"For {_while(days)} {name} has kept a stall of their own{f' at {place}' if place else ''}."

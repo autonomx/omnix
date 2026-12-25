@@ -10,6 +10,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reads import place_name as _place
 
 from . import creeds as C
 from . import cultures as U
@@ -32,10 +33,6 @@ def _standing(simulation: Mapping[str, Any], npc_id: str, creed_id: str) -> str:
     from .standing import standing
 
     return standing(simulation, creed_id, person_settlement(simulation, npc_id), today(simulation))
-
-
-def _place(simulation: Mapping[str, Any], location: str) -> str:
-    return _s(_d(_d(_sections.world_model_of(simulation).get("locations")).get(location)).get("name")) or location
 
 
 def _leaders(simulation: Mapping[str, Any], creed_id: str) -> list[str]:

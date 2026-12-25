@@ -15,8 +15,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state.changes import ActCommitted, StateChange
+from app.apps.rpg.foundation.state.world_view import world_view
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import record as R
@@ -93,7 +94,7 @@ def fight_offences(simulation: Mapping[str, Any], combat: dict[str, Any], *, act
     if law_id and fighting and (action in STRIKES or report.get("reason") == "combat_fled"):
         combat["charged"] = True
         return resisted(simulation, law_id, turn_key=turn_key, look=_s(combat.get("guise"))), []
-    person = _d(_d(L.world_of(simulation).get("npcs")).get(attacked))
+    person = world_view(simulation).person(attacked).row
     if fighting or law_id or action not in STRIKES or not person or person.get("stranger"):
         return [], []
     charged, lines = assault(simulation, attacked, turn_key=turn_key)

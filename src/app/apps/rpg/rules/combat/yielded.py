@@ -19,6 +19,7 @@ import re
 from typing import Any, Mapping, Sequence
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state.reads import people_of
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import (
     ActCommitted,
@@ -42,7 +43,7 @@ def yielded(simulation: Mapping[str, Any]) -> list[str]:
     if combat.get("active") is True or _s(combat.get("ended_reason")) != WON:
         return []
     settled = _d(combat.get("settled"))
-    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    people = people_of(simulation)
     found = []
     for row in map(_d, _d(combat.get("participants")).values()):
         npc_id = _s(row.get("npc_id"))
@@ -75,7 +76,7 @@ def finish(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str) -> tupl
     from app.apps.rpg.rules.dialogue.threats import called_watch
     from app.apps.rpg.rules.noticing import deciders
 
-    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    people = people_of(simulation)
     name = _s(_d(people.get(npc_id)).get("name")) or "them"
     at, present = routines.present_now(simulation)
     party = set(routines.companions(simulation))
@@ -145,7 +146,7 @@ def spared_in_words(simulation: Mapping[str, Any], text: str) -> str | None:
     whom = (said["let"] or said["spare"]).casefold().strip()
     if whom in _ALL_OF_THEM:
         return "" if len(waiting) > 1 else waiting[0]
-    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    people = people_of(simulation)
     called = {npc_id: _s(_d(people.get(npc_id)).get("name")).casefold() for npc_id in waiting}
     return next((npc_id for npc_id, name in called.items() if whom == name or whom in name.split()), None)
 
@@ -170,7 +171,7 @@ def settled_in(changes: Sequence[StateChange]) -> list[str]:
 
 
 def _let_go_line(simulation: Mapping[str, Any], npc_ids: Sequence[str]) -> str:
-    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    people = people_of(simulation)
     names = [_s(_d(people.get(npc_id)).get("name")) or "them" for npc_id in npc_ids]
     told = names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
     return f"You let {told} go."

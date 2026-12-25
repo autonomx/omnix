@@ -15,9 +15,10 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.core.d20 import roll_d20
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_str as _s
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import ActCommitted, BribeTaken, PurseChanged, RegardChanged, StateChange
+from app.apps.rpg.foundation.state.reads import person_name as _name
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
 from app.apps.rpg.rules.outcome import RuleOutcome
@@ -86,10 +87,6 @@ def bribe(simulation: Mapping[str, Any], law_id: str, guard_ids: list[str], *, t
                      incident_id=incident_id)
     changes, incident_id = turned_down(simulation, law_id, guard, turn_key=turn_key)
     return Bribe(changes, [f"{name} refuses the coin, and adds bribery to the charges."], incident_id=incident_id)
-
-
-def _name(simulation: Mapping[str, Any], npc_id: str) -> str:
-    return _s(_d(_d(L.world_of(simulation).get("npcs")).get(npc_id)).get("name")) or npc_id
 
 
 def would_take(simulation: Mapping[str, Any], npc_id: str, *, corrupt: bool, turn_key: str) -> bool:

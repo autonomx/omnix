@@ -20,6 +20,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import coin_book as B
 from app.apps.rpg.foundation.state.reads import world_of as _world
+from app.apps.rpg.foundation.state.world_view import WorldView
 
 EMPTY_DAYS = 28
 SHARE_PARTS = 4  # at most a quarter of the stall's cash
@@ -34,7 +35,7 @@ def settlement_of(simulation: Mapping[str, Any], place_id: str) -> str:
     from app.apps.rpg.rules.survival import land_of
 
     world = _world(simulation)
-    place = _d(_d(world.get("locations")).get(place_id))
+    place = WorldView(world).place(place_id).row
     if not place or not market_trade.active(simulation) or P.access(world, place_id) != "public":
         return ""
     settlement = _s(land_of(place).get("settlement"))
@@ -52,10 +53,9 @@ def visited(simulation: Mapping[str, Any], place_id: str) -> bool:
     if any(_s(_d(step).get("location_id")) == place_id for schedule in days.values() for step in schedule or ()):
         return True
     world = _world(simulation)
-    listed = {_s(_d(row).get("id")) for row in _d(_d(world.get("locations")).get(place_id)).get("present_npcs") or ()}
-    return any(not days.get(npc_id) and _d(person).get("dead") is not True
-               and (npc_id in listed or _s(_d(person).get("location_id")) == place_id)
-               for npc_id, person in _d(world.get("npcs")).items())
+    listed = {_s(_d(row).get("id")) for row in WorldView(world).place(place_id).row.get("present_npcs") or ()}
+    return any(not days.get(person.id) and not person.dead and (person.id in listed or person.place_id == place_id)
+               for person in WorldView(world).people())
 
 
 STALLS = frozenset({"retail", "seller"})  # the market's sellers and a person's stall; never a maker or the pitches
@@ -82,9 +82,9 @@ def stall_of(simulation: Mapping[str, Any], settlement: str) -> str:
 def keeper_of(simulation: Mapping[str, Any], place_id: str) -> str:
     """Who looks after the chest, as the world names them on the place; "" for none, or no one living by that id."""
     world = _world(simulation)
-    keeper = _s(_d(_d(_d(world.get("locations")).get(place_id)).get("strongbox")).get("keeper"))
-    person = _d(_d(world.get("npcs")).get(keeper))
-    return keeper if person and person.get("dead") is not True else ""
+    keeper = _s(_d(WorldView(world).place(place_id).row.get("strongbox")).get("keeper"))
+    person = WorldView(world).person(keeper)
+    return keeper if person.row and not person.dead else ""
 
 
 def is_chest(simulation: Mapping[str, Any], place_id: str) -> bool:

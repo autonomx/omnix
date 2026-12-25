@@ -19,6 +19,8 @@ from app.apps.rpg.rules.party.paths import hit_bonus
 from app.apps.rpg.rules.combat import distance, habits, points
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.member_path import powers_held
+from app.apps.rpg.foundation.state.reads import people_of
+from app.apps.rpg.foundation.state.world_view import world_view
 
 
 ALLY = "ally"  # the side of those who fight beside the hero for a turn of the road (encounters.md): never the party
@@ -90,7 +92,7 @@ def numbers_of(simulation: Mapping[str, Any], combat: Mapping[str, Any], actor_i
 
 
 def _calling_of(simulation: Mapping[str, Any], npc_id: str) -> dict[str, int]:
-    return calling_numbers(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id)))
+    return calling_numbers(world_view(simulation).person(npc_id).row)
 
 
 def member_accuracy(simulation: Mapping[str, Any], npc_id: str) -> int:
@@ -301,7 +303,7 @@ def hero_parts(simulation: Mapping[str, Any]) -> dict[str, list[tuple[str, int]]
 
 def person_here(simulation: Mapping[str, Any], target_ref: str) -> tuple[str, dict[str, Any]]:
     """The person present the hero means to fight, by id or name: (id, their world record), or ("", {})."""
-    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    people = people_of(simulation)
     here = routines.present_now(simulation)[1]
     wanted = target_ref.casefold().removeprefix("the ").strip()
     for npc_id in here:
@@ -313,7 +315,7 @@ def person_here(simulation: Mapping[str, Any], target_ref: str) -> tuple[str, di
 
 def known_person(simulation: Mapping[str, Any], target_ref: str) -> str:
     """The name of the world's person ``target_ref`` means, by id or by name, wherever they are; "" when none."""
-    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    people = people_of(simulation)
     wanted = target_ref.casefold().removeprefix("the ").strip()
     if not wanted:
         return ""

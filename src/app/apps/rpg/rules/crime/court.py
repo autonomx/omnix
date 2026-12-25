@@ -43,6 +43,7 @@ from app.apps.rpg.foundation.state.changes import (
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import record as R
 from app.apps.rpg.foundation.safe_values import whole as _int
+from app.apps.rpg.foundation.state.world_view import world_view
 
 DAY = L.MINUTES_PER_DAY
 HOUR = 9 * 60  # when a court sits
@@ -69,11 +70,11 @@ class Court:
 
 
 def person(simulation: Mapping[str, Any], npc_id: str) -> str:
-    return _s(_d(_d(L.world_of(simulation).get("npcs")).get(npc_id)).get("name")) or npc_id
+    return world_view(simulation).person(npc_id).called()
 
 
 def _place(simulation: Mapping[str, Any], place_id: str) -> str:
-    return _s(_d(_d(L.world_of(simulation).get("locations")).get(place_id)).get("name"))
+    return world_view(simulation).place(place_id).name
 
 
 def listed(names: Sequence[str]) -> str:

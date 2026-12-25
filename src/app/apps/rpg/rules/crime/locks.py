@@ -12,6 +12,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import LockOpened, RegardChanged, StateChange
+from app.apps.rpg.foundation.state.world_view import world_view
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import places as P
@@ -74,7 +75,7 @@ def lock_name(simulation: Mapping[str, Any], target_id: str) -> str:
     boxed = P.strongbox_place(target_id)
     if boxed:
         return CHEST if is_chest(simulation, boxed) else "the strongbox"
-    return _s(_d(_d(L.world_of(simulation).get("locations")).get(target_id)).get("name")) or "the door"
+    return world_view(simulation).place(target_id).called("the door")
 
 
 def pick(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, by_power: str = "",

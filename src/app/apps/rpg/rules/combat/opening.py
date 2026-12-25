@@ -12,6 +12,8 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import EcologyAdvanced, RegardChanged, StateChange
+from app.apps.rpg.foundation.state.reads import people_of
+from app.apps.rpg.foundation.state.world_view import world_view
 from app.apps.rpg.rules import rolls, routines
 from app.apps.rpg.rules.combat import distance, foe_powers, habits, hero_acts, points
 from app.apps.rpg.rules.combat.aftermath import already_down
@@ -169,7 +171,7 @@ def _thought_of_it(simulation: Mapping[str, Any], npc_id: str, name: str) -> lis
     """What the hero going for a person costs them: with that person, and with everyone awake who sees it."""
     from app.apps.rpg.rules.combat.yielded import left_standing
 
-    people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
+    people = people_of(simulation)
     asleep = present(simulation).sleepers  # they saw nothing of it (conduct-and-character.md, step 1b)
     party = {_s(row.get("npc_id")) for row in companions(simulation)}
     return [RegardChanged(npc_id=npc_id, name=name, delta=ATTACKED_REGARD, reason="attacked",
@@ -213,7 +215,7 @@ def start(simulation: Mapping[str, Any], enemy: dict[str, Any], *, turn_key: str
     for companion in companions(simulation):
         npc_id = _s(companion.get("npc_id"))
         maximum = int(companion.get("max_hp") or 16)
-        calling = calling_numbers(_d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id)))
+        calling = calling_numbers(world_view(simulation).person(npc_id).row)
         participants[npc_id] = {
             "actor_id": npc_id, "side": "party", "name": _s(companion.get("name")) or npc_id,
             "hp": int(raw_hp if (raw_hp := companion.get("hp")) is not None else maximum), "max_hp": maximum,

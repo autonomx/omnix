@@ -23,13 +23,14 @@ from app.apps.rpg.foundation.state.changes import (
     EscortChanged, PersonDelivered, PresenceChanged, PurseChanged, StateChange, YieldedSettled,
 )
 from app.apps.rpg.rules.crime import law as L
+from app.apps.rpg.foundation.state.reads import people_of
 from app.apps.rpg.foundation.safe_values import coerced_int as _int
 
 MOST_REWARD_MEALS = 500
 
 
 def _people(simulation: Mapping[str, Any]) -> dict[str, Any]:
-    return _d(L.world_of(simulation).get("npcs"))
+    return people_of(simulation)
 
 
 def authored(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:

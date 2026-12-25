@@ -7,7 +7,8 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.safe_values import safe_str as _s
+from app.apps.rpg.foundation.state.world_view import world_view
 from app.apps.rpg.rules.crime import law as L
 
 
@@ -31,7 +32,7 @@ def refusal(simulation: Mapping[str, Any], npc_id: str) -> str:
     row = _held_here(simulation, npc_id)
     if row is None:
         return ""
-    name = _s(_d(_d(L.world_of(simulation).get("npcs")).get(npc_id)).get("name")) or npc_id
+    name = world_view(simulation).person(npc_id).called()
     if not here_now(simulation, row.by):
         return "" if visit(simulation) else f"Nobody of the watch is here to let you see {name}."
     return "" if open_at(L.world_of(simulation), row.place_id, L.now(simulation)) else \

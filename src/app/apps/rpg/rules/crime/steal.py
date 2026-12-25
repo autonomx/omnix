@@ -26,6 +26,8 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
     StockTaken,
 )
+from app.apps.rpg.foundation.state.reads import people_of
+from app.apps.rpg.foundation.state.world_view import WorldView
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.crime import notice as N
 from app.apps.rpg.rules.crime import record as R
@@ -93,7 +95,7 @@ def crowd(simulation: Mapping[str, Any]) -> str:
 
 
 def _name(world: Mapping[str, Any], npc_id: str) -> str:
-    return _s(_d(_d(world.get("npcs")).get(npc_id)).get("name")) or "them"
+    return WorldView(world).person(npc_id).called("them")
 
 
 def _check(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, level: int, named: str = ""
@@ -113,7 +115,7 @@ def pocket(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str, n: int 
     from app.apps.rpg.rules.combat.runtime_core import deterministic_roll
 
     world = L.world_of(simulation)
-    person = _d(_d(world.get("npcs")).get(npc_id))
+    person = WorldView(world).person(npc_id).row
     name = _name(world, npc_id)
     if not person or gone(simulation, npc_id):
         return _refused("There is no one by that name here.")
@@ -459,7 +461,7 @@ def steal(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: in
         return _refused("What do you want to take, or from whom?")
     if routines.with_hero(simulation) and target_id in routines.companions(simulation):
         return _refused("They travel with you; you won't rob your own.")
-    if target_id in _d(L.world_of(simulation).get("npcs")):
+    if target_id in people_of(simulation):
         return pocket(simulation, target_id, turn_key=turn_key, n=n)
     if target_id.startswith("strongbox:"):
         return strongbox(simulation, target_id, turn_key=turn_key, n=n)

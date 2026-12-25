@@ -1,6 +1,6 @@
 {
   "errors": [],
-  "policy_digest": "cc67fd7dac0b15dc7ca535cd9281761bdb1e7d7bd69eeb0fcb10d30f02b8e781",
+  "policy_digest": "a2540cb29e07b87596a7cbbf8180ba8faaf029f4db55433e8dba6edc0994790f",
   "rules": [
     "AL001",
     "AL002",
@@ -1762,7 +1762,7 @@
       "count": 1,
       "fingerprint": "routines._schedules",
       "lines": [
-        62
+        63
       ],
       "path": "src/app/apps/rpg/rules/crime/notice.py",
       "rule": "AL025"
@@ -1771,9 +1771,9 @@
       "count": 3,
       "fingerprint": "routines._step",
       "lines": [
-        63,
-        80,
-        82
+        64,
+        81,
+        83
       ],
       "path": "src/app/apps/rpg/rules/crime/notice.py",
       "rule": "AL025"
@@ -1800,7 +1800,7 @@
       "count": 1,
       "fingerprint": "economy.trade._offers",
       "lines": [
-        174
+        176
       ],
       "path": "src/app/apps/rpg/rules/crime/steal.py",
       "rule": "AL025"
@@ -1809,7 +1809,7 @@
       "count": 1,
       "fingerprint": "economy.trade._providers_here",
       "lines": [
-        174
+        176
       ],
       "path": "src/app/apps/rpg/rules/crime/steal.py",
       "rule": "AL025"

@@ -13,6 +13,8 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import HushSettled, PurseChanged
+from app.apps.rpg.foundation.state.reads import people_of
+from app.apps.rpg.foundation.state.world_view import world_view
 from app.apps.rpg.rules.crime import law as L
 
 HUSH_PREFIX = "hush:"
@@ -35,7 +37,7 @@ def hush_name(simulation: Mapping[str, Any], row: Mapping[str, Any]) -> tuple[st
     """How a line may name a hush: the witness's silence."""
     from app.apps.rpg.rules.economy.trade import coins
 
-    people = _d(L.world_of(simulation).get("npcs"))
+    people = people_of(simulation)
     name = _s(_d(people.get(_s(row.get("npc_id")))).get("name")) or "the witness"
     return (f"{name}'s silence ({coins(int(row.get('coins') or 0), simulation)})", f"{name}'s price",
             f"keep {name} quiet")
@@ -54,7 +56,7 @@ def pay_hush(simulation: Mapping[str, Any], target_id: str) -> Any:
     if row is None:
         return Payment(lines=["No one here wants paying for their silence."], refused=True)
     npc = _s(row.get("npc_id"))
-    name = _s(_d(_d(L.world_of(simulation).get("npcs")).get(npc)).get("name")) or "They"
+    name = world_view(simulation).person(npc).called("They")
     if npc not in routines.present_now(simulation)[1]:
         return Payment(lines=[f"{name} isn't here to pay."], refused=True)
     price = int(row.get("coins") or 0)

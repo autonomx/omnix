@@ -19,6 +19,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.reads import people_of
 from app.apps.rpg.foundation.state import law_book as LB
 from app.apps.rpg.foundation.state.changes import (
     AlertClosed,
@@ -179,7 +180,7 @@ def hostile_attack(simulation: Mapping[str, Any], law_id: str, guards: Sequence[
     from app.apps.rpg.rules.combat.fighters import person_in_fight
     from app.apps.rpg.rules.wayside import band_rank
 
-    people = _d(L.world_of(simulation).get("npcs"))
+    people = people_of(simulation)
     level = max(1, int(_d(_sections.player_state_of(simulation)).get("level") or 1))
     rows = tuple(person_in_fight(guard, _d(people.get(guard)), rank=band_rank(level)) for guard in guards
                  if guard in people)

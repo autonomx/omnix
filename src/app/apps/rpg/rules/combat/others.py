@@ -41,7 +41,7 @@ from app.apps.rpg.rules.combat import (
     summoning,
     walking,
 )
-from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.foundation.state.world_view import world_view
 from app.apps.rpg.rules.combat.blows import strike
 from app.apps.rpg.rules.powers import leavings
 from app.apps.rpg.rules.combat.fighters import (
@@ -649,7 +649,7 @@ def target_of(combat: dict[str, Any], actor_id: str, ground: Any = None) -> str:
 def member_role_of(simulation: Mapping[str, Any], npc_id: str) -> str:
     """A member's role this turn (combat.md, part 1): from their calling and the weapon they hold. One with a power that
     mends uses it before their role is asked (``companion_powers``), and acts by their weapon's role otherwise."""
-    person = _d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id))
+    person = world_view(simulation).person(npc_id).row
     numbers = calling_numbers(person)
     rank = next(name for name, row in PERSON_NUMBERS.items() if row is numbers)
     return member_role({**person, "role": person.get("role") or ""}, ranged=member_shoots(simulation, npc_id), heals=False,

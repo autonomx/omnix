@@ -10,6 +10,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections, bond, crafts_book as C
+from app.apps.rpg.foundation.state.world_view import world_view
 from app.apps.rpg.rules.aspirations import trades as P
 from app.apps.rpg.rules.crafts import trades as T
 from app.apps.rpg.rules.economy.livelihood import Outcome
@@ -22,11 +23,11 @@ _RANK = {"": 0, C.LEARNING: 1, C.ABLE: 2, C.MASTER: 3}
 
 
 def person(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
-    return _d(_d(_d(_sections.world_model_of(simulation)).get("npcs")).get(npc_id))
+    return world_view(simulation).person(npc_id).row
 
 
 def name(simulation: Mapping[str, Any], npc_id: str) -> str:
-    return _s(person(simulation, npc_id).get("name")) or npc_id
+    return world_view(simulation).person(npc_id).called()
 
 
 def here(simulation: Mapping[str, Any]) -> list[str]:

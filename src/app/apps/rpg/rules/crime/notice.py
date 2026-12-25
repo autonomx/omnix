@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
+from app.apps.rpg.foundation.state.world_view import WorldView
 from app.apps.rpg.rules.crime import law as L
 
 # The notice table (section 7): the chance, in percent, of each kind of person noticing, by the action check's band.
@@ -307,7 +308,7 @@ def seen(simulation: Mapping[str, Any], who: Present, *, band: str, kind: str, t
 
 def named(world: Mapping[str, Any], npc_ids: Sequence[str]) -> str:
     """People by name, joined in a sentence."""
-    names = [_s(_d(_d(world.get("npcs")).get(npc)).get("name")) or npc for npc in npc_ids]
+    names = [WorldView(world).person(npc).called() for npc in npc_ids]
     if not names:
         return ""
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
