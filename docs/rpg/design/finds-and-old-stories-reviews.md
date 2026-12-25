@@ -386,7 +386,7 @@ The two findings about written worlds were mended after this round, with tests, 
 |---|---|
 | Worlds 1, minor. The check for lore that tells a quest too early looked only for the whole objective, to the letter: its first sentence alone passed, and so did a line break or a curly apostrophe | Mended: each sentence of five words or more is looked for as well, whatever its line breaks, apostrophes and closing mark. A paraphrase still passes, and section 16 of the plan now says so |
 | Worlds 2, minor. The main story's writer was shown the quests that wait for an old story, and was refused if a draft began with one | Mended (`main_story_drafting.story_digest`): it isn't shown a quest that can't begin a story. The editor's form still lists them |
-| Play 1, minor, older than this branch. A companion whose own story has failed can never be wed, though `party.md` asks only for a story that has ended and wasn't abandoned | Left as it is: it belongs to the romance rules and is the owner's to decide |
+| Play 1, minor, older than this branch. A companion whose own story has failed can never be wed, though `party.md` asks only for a story that has ended and wasn't abandoned | Mended on the owner's word (2026-12-24): a story that failed is behind them like one that was completed (`rules/party/romance.py`). One that the hero gave up still isn't |
 
 ## The nine shipped stories, 2026-12-24
 
@@ -403,3 +403,17 @@ sees them (their pieces, truth, `told` and reactions), and each point was checke
 | Say what each kind of consequence does, `recognized` above all | It was defined (section 5); it now also says that it is no reward |
 | World Forge: physical plausibility, and pieces worth reading by themselves | The first is looked for by the call; the second is asked of the writer and left to whoever reads the draft |
 | Test every `enough` set separately, and keep the targets of 8 in 10 and 2 in 10 | Done so before and now (`scripts/rpg_old_story_eval.py`), with what each set doesn't show beside it |
+
+**Second outside review, of the mended stories, handed over by the owner (2026-12-24).** Verdict: keep all nine and don't
+rewrite them; correct the sets that aren't enough, give the pieces independent sources, and test drafts for variety and
+for what their sets show.
+
+| Review point | What was done |
+|---|---|
+| Nine lanterns: the names and the lanterns don't show that the nine were Odile's own dead | Mended: the tag on each lantern now says whose it was and what took them |
+| Two winters of letters: the tree and the notices don't show who wrote the letters | Mended: they are no longer enough. The tree stays as an extra piece. The copybook now has Hale's name in it, and his desk is a second source of the same piece |
+| The hundred of Skybridge: the stone and the poles don't show that the garrison had gone | Mended: the sill by the poles counts supper for one, nine times |
+| Whatever a story tells must be shown by every set, as an absolute rule | Taken. The grounds call now names each claim and says which finds of each set show it, and code decides (`old_story_reader.unshown_claims`). Before, the model gave one verdict on the whole, and had passed the poles. The new call, on the nine with every set and every source, also asked for something in The last miller, The fifth name, The keeper who slept and One lift a night. Their pieces now show more or their stories tell less |
+| Each source should establish a piece by itself, by its own method and text | Built already as a list of sources; now said as a rule (section 4.1) and tested: every set is held against `told` once with each source. What Rhea, Tomas and Oda say, the bell-cairns and the kitchen poles now give as much as the pieces they stand in for |
+| The sword of The keeper who slept must be in the world before the story says whose it was | Mended: the keepers' wall gives a sword of the Watch for ten winters, Captain Bryn says that Hanne Orr took hers with her, and its description fits a watchman's sword |
+| A player shouldn't be able to foresee what kind of thing comes out; most of the nine turn on somebody hiding something | Taken for World Forge: somebody who isn't told which kind was asked for reads the draft, and refuses one of another kind, or one that turns on something hidden where its kind doesn't. The nine still lean that way, as the review accepts |

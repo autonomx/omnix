@@ -3,9 +3,9 @@ section 10): the truth and its people first, then the pieces it is found by, in 
 
 The model writes words; this names things. It builds every id, puts each piece into the place the model chose, and holds
 the whole against the world with the checks a release runs. What they refuse goes back to the writer, at most
-``REPAIRS`` times a call; then what it tells is held against each set of pieces that is enough, and a reader who isn't
-told the truth has to work it out (``old_story_reader``), and what they found goes back the same way. A story that
-never fits, or that no reader can follow, is dropped.
+``REPAIRS`` times a call. So does what its readers find (``old_story_reader``): somebody who isn't told which kind of
+story was asked for says of which it is; each claim it makes is held against each set of pieces that is enough; and a
+reader who isn't told the truth has to work it out. A story that never fits, or that no reader can follow, is dropped.
 
 Each story is asked for as one of the ``KINDS``, another each time, so that a world's old stories aren't all alike.
 
@@ -33,7 +33,7 @@ from .forged_old_stories import with_forged
 from .hidden_checks import KEPT_FROM_PLAYERS
 from .lore_sections import lore_entities, lore_rows
 from .old_story_prompts import KINDS, Ask, Conversation, OldStoryUnavailable, ask_model, opening
-from .old_story_reader import missed_by_reader, ungrounded
+from .old_story_reader import missed_by_reader, not_its_kind, ungrounded
 from .play_sections_finds import OldStory, PlaceFinds, WrittenText
 from .published_finds import is_hidden, world_secrets
 from .published_world_setup import published_locations
@@ -42,7 +42,7 @@ from .story_checks import World, truth_problems
 from .world_play_sections import parse_play_sections
 
 REPAIRS = 2  # of each of the two calls
-MOST_CALLS = 16  # for one story, its readers' among them
+MOST_CALLS = 18  # for one story, its readers' among them
 _PEOPLE, _PLACES, _QUESTS, _SAID = 60, 60, 30, 300
 _SPOT_CHECK, _THING_CHECK = 10, 13  # how hard a spot is to search: with something to see, with a thing in it
 _WRITTEN = {"thing": "letter", "writing": "inscription"}  # the form of words whose writer named none
@@ -214,11 +214,11 @@ def _in_words(problems: Iterable[str]) -> str:
     return "; ".join(re.sub(r"^play_section_\w+:\w+:", "", row) for row in list(problems)[:6]) + "."
 
 
-def draft_old_story(revision: WorldRevisionDocument, world: Mapping[str, Any], ask: Ask, overview: str, kind: str = "") -> dict[str, Any]:
+def draft_old_story(revision: WorldRevisionDocument, world: Mapping[str, Any], ask: Ask, overview: str, kind: str) -> dict[str, Any]:
     """One old story that fits the world and that a reader could work out; ``_Refused`` when there is none. ``kind``:
-    what sort of story is asked for, in words."""
+    which of the ``KINDS`` is asked for."""
     held = world_of(revision, world)
-    digest = {**story_digest(revision, world, held, overview), **({"kind": kind} if kind else {})}
+    digest = {**story_digest(revision, world, held, overview), "kind": KINDS[kind]}
     shown_places = {row["id"]: row for row in digest["places"]}
     names = {place: row["name"] for place, row in shown_places.items()}
     people = {row["id"]: row for row in digest["people"]}
@@ -229,7 +229,9 @@ def draft_old_story(revision: WorldRevisionDocument, world: Mapping[str, Any], a
         made = {**{key: clean_text(answer.get(key)) for key in ("name", "truth", "told")},
                 **{key: [clean_text(row) for row in _l(answer.get(key))] for key in ("about", "places")}}
         problems = truth_problems(made, made["places"], held, shown_places)
-        return made, "rules", _in_words(problems) if problems else ""
+        if problems:
+            return made, "rules", _in_words(problems)
+        return made, "reader", not_its_kind(made, kind, ask)
 
     agreed = _written("truth", digest, ask, truth)
 
@@ -274,7 +276,7 @@ def draft_old_stories(revision: WorldRevisionDocument, world: Mapping[str, Any],
             return answer
 
         try:
-            stories.append(draft_old_story(revision, world, counted, overview, KINDS[tried[-1]]))
+            stories.append(draft_old_story(revision, world, counted, overview, tried[-1]))
         except _Refused as exc:
             refused.append({"by": exc.by, "why": str(exc)[:400]})
         except OldStoryUnavailable as exc:

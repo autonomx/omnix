@@ -270,10 +270,10 @@ def test_a_vow_wants_eighty_devoted_and_their_story_behind_them() -> None:
     document = _romance(_party(_document()), **together)
     _personal_row(document, status="abandoned")
     assert asked(document) == ["Liora Fen is not ready for that: you abandoned what they asked of you."]
-    document = _romance(_party(_document()), **together)
-    _personal_row(document, status="completed")
-    outcome = romance.ask(_sim(document), LIORA)
-    assert [change.stage for change in outcome.changes] == ["committed"]
+    for over in ("completed", "failed"):  # it ended, well or badly: it is behind them
+        document = _romance(_party(_document()), **together)
+        _personal_row(document, status=over)
+        assert [change.stage for change in romance.ask(_sim(document), LIORA).changes] == ["committed"], over
     # No story can exist for her (none authored, the stories off): thirty days together stand in for it.
     document = _romance(_party(_document(story_quests=False)), **together)
     day = _day(document)

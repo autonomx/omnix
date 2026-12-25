@@ -774,7 +774,7 @@
      "type": "weapon",
      "kind": "blade",
      "rarity": "common",
-     "effect": "a plain sword with a mark filed off its guard, notched all along the edge from splitting kindling",
+     "effect": "a watchman's plain sword with the mark filed off its guard, notched all along the edge from splitting kindling",
      "points": 2
     }
    ],
@@ -797,7 +797,7 @@
     },
     "text:market-road:keepers-roll": {
      "form": "inscription",
-     "text": "KEEPERS OF THE BEACON\n\nODO PRELL, NINE WINTERS\nHANNE ORR, ELEVEN WINTERS\nSTRUCK OFF. SHE SLEPT, AND THE LIGHT WAS OUT\nTHE NIGHT THE RAIDERS CAME\nSIM TARBET, SIX WINTERS\n\nA line has been cut through the second name. At some time somebody has tried to fill the cut with wax."
+     "text": "KEEPERS OF THE BEACON\nFOR TEN WINTERS, A SWORD OF THE WATCH\n\nODO PRELL, NINE WINTERS\nHANNE ORR, ELEVEN WINTERS\nSTRUCK OFF. SHE SLEPT, AND THE LIGHT WAS OUT\nTHE NIGHT THE RAIDERS CAME\nSIM TARBET, SIX WINTERS\n\nA line has been cut through the second name. At some time somebody has tried to fill the cut with wax."
     },
     "text:market-road:unsent-letter": {
      "form": "letter",
@@ -865,7 +865,7 @@
        "room"
       ]
      ],
-     "told": "The town's seed corn went to Quarry Row. When the quarry shut and there was no work, Josse Arden the miller gave it to the families there, and they lived on it through the winter. He didn't see them sow again. At the thaw he was found dead by the milestone on the north road. Eleven of the people he had fed cut his name there, with a stroke under it for each of them.",
+     "told": "The town's seed corn went to Quarry Row. When the quarry shut and there was no work, Josse Arden the miller gave it to the families there, and they lived on it through the winter. At the thaw he was found dead by the milestone on the north road. His name is cut there now, and eleven of the people he fed have put their marks under it.",
      "comes_of_it": [
       {
        "kind": "tell",
@@ -921,12 +921,12 @@
       },
       {
        "id": "cap",
-       "log": "Ned Hallam's cap and work tag were laid under the fallen stones by hand, at the foot of an old ladder that still goes all the way up.",
+       "log": "Ned Hallam's cap and work tag were laid under the fallen stones by hand, at the foot of an old ladder that goes all the way up. He scratched on the rock there: four dead, let them pay for five.",
        "sources": [
         {
          "kind": "spot",
          "id": "spot:market-road:fifth-heap",
-         "line": "There's a cap under the stones, and a brass tag stamped N. HALLAM. The pin of the tag has been undone. The stones on top of them are all of a size that one man can lift, and they've been set down one on another so that they won't roll. Behind the heap an old ladder goes up the back of the face. You try the rungs, and every one of them holds."
+         "line": "There's a cap under the stones, and a brass tag stamped N. HALLAM. The pin of the tag has been undone. The stones on top of them are all of a size that one man can lift, and they've been set down one on another so that they won't roll. Behind the heap an old ladder goes up the back of the face, and every rung holds. Beside it, scratched small on the rock: FOUR DEAD. LET THEM PAY FOR FIVE. N.H."
         }
        ]
       }
@@ -965,7 +965,7 @@
      "pieces": [
       {
        "id": "roll",
-       "log": "Hanne Orr kept the beacon of the Northern Watch for eleven winters. She was struck off for sleeping, because it was out the night the raiders came.",
+       "log": "Hanne Orr kept the beacon of the Northern Watch for eleven winters, and had the sword that it gives for ten. She was struck off for sleeping, because the light was out the night the raiders came.",
        "sources": [
         {
          "kind": "inscription",
@@ -1000,7 +1000,7 @@
         {
          "kind": "spot",
          "id": "spot:market-road:bell-cairns",
-         "line": "THE WOOL CARTS, somebody has cut into the first stone. THEY CAME LATE. THE ICE WAS BROKEN ALREADY. There's a name on each of the six, and a cart bell, and no two of the bells are alike. A seventh cairn stands a little way off without one. HANNE ORR BUILT THESE, it says. NOBODY IS TO THANK HER."
+         "line": "THE WOOL CARTS, somebody has cut into the first stone. THEY CAME LATE. THE ICE WAS BROKEN ALREADY. There's a name on each of the six, and a cart bell, and no two of the bells are alike. A seventh cairn stands a little way off without one. HANNE ORR BUILT THESE, it says. IT WAS HER LIGHT THEY CAME TO. NOBODY IS TO THANK HER FOR THE OTHERS."
         }
        ]
       }
@@ -2117,7 +2117,7 @@
       },
       {
        "fact_id": "fact:tomas:hoist",
-       "text": "My father was Ned Hallam, the rope-man. He was on the quarry's hoist when it fell, at first frost, with four others. The owners paid ten gold to every house whose man wasn't to blame for it, and shut the place. My mother raised me on that money.",
+       "text": "My father was Ned Hallam, the rope-man. He was on the quarry's hoist when it fell, at first frost, with four others. The owners paid ten gold to every house whose man wasn't to blame for it, and shut the place. His name's cut there under the other four. My mother raised me on that money.",
        "shares": "when_trusted",
        "trust_needed": 15,
        "topics": [
@@ -2216,7 +2216,7 @@
       },
       {
        "fact_id": "fact:bryn:keepers-roll",
-       "text": "The keepers' names are cut into the wall of the keep. Hanne Orr's has a line through it. She had kept the light eleven winters, and then she slept, and it was out the night the raiders came. Every recruit hears about her.",
+       "text": "The keepers' names are cut into the wall of the keep. Hanne Orr's has a line through it. She had kept the light eleven winters, and had the sword we give for ten, and then she slept, and it was out the night the raiders came. She took the sword with her. Every recruit hears about her.",
        "topics": [
         "keepers",
         "roll",

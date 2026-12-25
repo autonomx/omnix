@@ -198,7 +198,7 @@
     {"npc_id": "ent:actors:sefa-hask", "facts": [{"fact_id": "sefa-hask-came-down", "text": "She was a crane operator, and came down two winters ago. She sorts salvage now.", "shares": "freely", "topics": ["cranes", "salvage", "work"]}]},
     {"npc_id": "ent:actors:imre", "facts": [{"fact_id": "imre-prices", "text": "He pays for days on the spot, gives a receipt, and says every one is certified.", "shares": "freely", "topics": ["selling a day", "price", "certified", "receipt"]}]},
     {"npc_id": "ent:actors:oda-brandt", "facts": [{"fact_id": "oda-brandt-union", "text": "The union has nearly died four times in forty years, and each time it was from being in a hurry.", "shares": "freely", "topics": ["union", "old guard", "strike", "history"]},
-               {"fact_id": "oda-brandt-crane-two", "text": "In the strike of '88 every crane on the docks was down but one. Crane Two made one lift at eleven each night, one box over the water and back, for nineteen nights. She moved to throw out whoever was driving, and Suri Anand, who had nights on Crane Two, seconded it. They never found out who it was.", "shares": "freely", "topics": ["strike", "crane two", "anand", "motion", "strike book"]}]},
+               {"fact_id": "oda-brandt-crane-two", "text": "In the strike of '88 every crane on the docks was down but one. Crane Two made one lift at eleven each night, one box over the water and back. On the fourteenth day she moved to throw out whoever was driving, and Suri Anand, who had nights on Crane Two, seconded it. Nobody voted against. The lifts went on, nineteen nights of them, and then one night there wasn't one. They never found out who it was.", "shares": "freely", "topics": ["strike", "crane two", "anand", "motion", "strike book"]}]},
     {"npc_id": "ent:actors:mara-vey",
      "facts": [{"fact_id": "mara-vey-ways", "text": "She refuses any job involving children's memories, after one delivery she never explains.", "shares": "freely", "topics": ["jobs", "courier", "children", "memories"]},
                {"fact_id": "mara-vey-traced", "text": "Someone at Helix has been tracing her courier routes; two drops this month had watchers waiting.", "shares": "freely", "topics": ["helix", "routes", "deliveries", "watchers"], "hook": true}]},
@@ -725,11 +725,11 @@
     },
     "text:mission-bed-card": {
       "form": "letter",
-      "text": "HARBOUR MISSION, WATER SIDE\nBed 9, by the window. MIKAL DRAY. Crane driver (days).\nNothing by mouth. No curtain. Turn the bed at ten to eleven.\n\nOn the back, in another hand:\nHe was awake for it. He says to tell you that you still swing wide on the left.\nHe asked again last night, but it was gone eleven, and I turned him back.\n    Sr. Agathe"
+      "text": "HARBOUR MISSION, WATER SIDE\nBed 9, by the window. MIKAL DRAY. Crane driver (days).\nNothing by mouth. No curtain. Turn the bed at ten to eleven.\n\nOn the back, in another hand:\nHe was awake for it. He says to tell you that you still swing wide on the left.\nHe asked to be left like that last night, but it was gone eleven, and I turned him back.\n    Sr. Agathe"
     },
     "text:cobblers-plate": {
       "form": "inscription",
-      "text": "MARSH & DAUGHTERS, SHOES AND BOOTS\n\nUnder it, scratched into the enamel with an awl:\nAnsel. Corin. Ruta. Little Ruta. Dov. Hanne. Pim. Old Marsh. Isolde.\nTaken by the surge, 2046. A lantern each, for as long as they're gone.\n\nThere is a hook over the plate for each of them. All nine hooks are bare, and somebody has oiled them against the rust."
+      "text": "MARSH & DAUGHTERS, SHOES AND BOOTS\n\nUnder it, scratched into the enamel with an awl:\nAnsel. Corin. Ruta. Little Ruta. Dov. Hanne. Pim. Old Marsh. Isolde.\nAll ours. Taken by the surge, 2046. A lantern each, for as long as they're gone.\n\nThere is a hook over the plate for each of them. All nine hooks are bare, and somebody has oiled them against the rust."
     },
     "text:cobblers-ledger": {
       "form": "ledger",
@@ -774,12 +774,12 @@
         },
         {
           "id": "lanterns",
-          "log": "In the loft over the cobbler's shop on Lantern Street stand the nine lanterns that hung over its door, wrapped, in a row. Each has a shoe tag with the name of a Marsh taken by the surge of 2046, and under it, in newer pencil: Lent.",
+          "log": "In the loft over the cobbler's shop stand the nine lanterns that hung over its door. Each has a shoe tag with one of the cobbler's own family on it, a Marsh \"taken by the surge, 2046\", and under the name, in newer pencil: Lent.",
           "sources": [
             {
               "kind": "spot",
               "id": "spot:cobblers-loft:wrapped-lanterns",
-              "line": "Nine lanterns off the hooks over the door, wiped clean and wrapped. A shoe tag hangs from each, the kind that says whose boots they are. Ansel, taken 2046. Corin, taken 2046. Ruta, taken 2046, and so on down the row. Under every name, in newer pencil, there is one more word. Lent."
+              "line": "Nine lanterns off the hooks over the door, wiped clean and wrapped. A shoe tag hangs from each, the kind that says whose boots they are. Ansel Marsh, ours. Taken by the surge, 2046. Corin Marsh, ours. Taken by the surge, 2046. It goes on like that down the row, all nine of them ours. Under every name, in newer pencil, there is one more word. Lent."
             }
           ]
         }
@@ -794,7 +794,7 @@
           "lanterns"
         ]
       ],
-      "told": "Odile Marsh lost nine of her family to the surge of 2046, and hung nine lanterns for them over her door on Lantern Street. When the ledgers failed, the last boat brought nine people whom no one could speak for. She gave them her family's names, and swore she had known them all their lives. The hooks over her door have been bare ever since, because you don't hang one for the living.",
+      "told": "Odile Marsh, who mended shoes, lost nine of her family to the surge of 2046, and there was a lantern over the shop door for each of them. When the ledgers failed, the last boat brought nine people whom no one could speak for. She gave them her family's names, and swore she had known them all their lives. The lanterns don't hang there any more. The names went to somebody else.",
       "comes_of_it": [
         {
           "kind": "tell",
@@ -932,7 +932,7 @@
           "bed"
         ]
       ],
-      "told": "Suri Anand drove Crane Two by night, and Mikal Dray drove it by day. When the strike of '88 stopped every crane on the docks, he was dying in the Harbour Mission across the water. For nineteen nights, at eleven o'clock, she took up one box and swung it past his window, and they turned his bed so that he could see. Her union voted to throw out whoever it was. She seconded the motion, and went on until the night he wasn't there.",
+      "told": "Suri Anand drove Crane Two by night, and Mikal Dray drove it by day. When the strike of '88 stopped the docks, he was dying in the Harbour Mission across the water. For nineteen nights, at eleven o'clock, she took up one box and swung it out over the water, and they turned his bed so that he could see. Her union voted to throw out whoever it was. She seconded the motion, and at eleven that night she took the box up again.",
       "comes_of_it": [
         {
           "kind": "tell",

@@ -1295,7 +1295,7 @@
         },
         {
           "fact_id": "hundred-of-skybridge",
-          "text": "A stone on Skybridge says that a hundred held it for nine days in the Nine-Banner War, against eleven companies. There is a medal for each of them at Valecourt, and in eighteen years nobody has come for one. Captain Rhea has every recruit salute the stone.",
+          "text": "A stone on Skybridge says that a hundred held it for nine days in the Nine-Banner War, against eleven companies. There is a medal for each of them at Valecourt, and in eighteen years nobody has come for one. The companies went home on the ninth day, and the crown struck the medals. Captain Rhea has every recruit salute the stone.",
           "shares": "freely",
           "topics": [
             "skybridge",
@@ -3375,7 +3375,7 @@
     },
     "text:aurelia:copybook": {
       "form": "letter",
-      "text": "The same few lines fill every page, and on every page the handwriting is somebody else's.\n\nMother, I am well. The food is bad and the company is good.\nMother, I am well. We have a dog now.\nMother, I am well. Keep my boots by the stove.\n\nUnder each one, very small, there is a house, a day, and the word delivered.\n\nThe last page is in a plain, square hand, and it is crossed out.\n\nDear Mrs Dorrit, I have had this for you since the first snow and I"
+      "text": "The same few lines fill every page, and on every page the handwriting is somebody else's.\n\nMother, I am well. The food is bad and the company is good.\nMother, I am well. We have a dog now.\nMother, I am well. Keep my boots by the stove.\n\nUnder each one, very small, there is a house, one of the same seven, and a day, and the word delivered. The days run on through two winters.\n\nInside the cover, in a plain, square hand, it says W. Hale, carrier. The last page is in the same hand, and it is crossed out.\n\nDear Mrs Dorrit, I have had this for you since the first snow and I"
     },
     "text:aurelia:hundred-stone": {
       "form": "inscription",
@@ -3416,11 +3416,16 @@
         },
         {
           "id": "copybook",
-          "log": "A carrier's copybook: \"Mother, I am well,\" over and over, in one handwriting after another, and each marked as delivered to a house. The last page, in a plain hand, breaks off as it is about to tell a Mrs Dorrit something.",
+          "log": "\"Mother, I am well,\" over and over on a carrier's paper, in one handwriting after another, and each marked as delivered to a house. Then, in a plain hand, a letter to a Mrs Dorrit that breaks off as it is about to tell her something.",
           "sources": [
             {
               "kind": "thing",
               "id": "thing:carriers-copybook"
+            },
+            {
+              "kind": "spot",
+              "id": "spot:aurelia:carriers-desk",
+              "line": "The blotting sheet on the desk is black with use. It has taken the same line over and over, backwards: Mother, I am well. The handwriting is a different one every time, seven in all, and after each there is a house, a day, and the word delivered. In one corner, in a plain, square hand, something was begun and left: Dear Mrs Dorrit, I have had this for you since the first snow and I"
             }
           ]
         },
@@ -3431,22 +3436,18 @@
             {
               "kind": "spot",
               "id": "spot:aurelia:pigeonholes",
-              "line": "Seven empty covers lie under the ribbon, each with the black seal the army puts on a death notice. STONEWAKE, STARFALL. DORRIT, STARFALL. Five more houses. Beside them stand seven pens, one marked for each house. The carrier has stamped every one twice, W. HALE. RECEIVED: seven days, all in the first winter of the war. DELIVERED: one day for all seven, two years on, the morning after the peace."
+              "line": "Seven empty covers lie under the ribbon, each with the black seal the army puts on a death notice. STONEWAKE, STARFALL. DORRIT, STARFALL. Five more houses. The carrier has stamped every one twice, W. HALE. RECEIVED: seven days, all in the first winter of the war. DELIVERED: one day for all seven, two years on, the morning after the peace."
             }
           ]
         }
       ],
       "enough": [
         [
-          "tree",
-          "notices"
-        ],
-        [
           "copybook",
           "notices"
         ]
       ],
-      "told": "Seven soldiers from Starfall died in the first winter of the war, and Walter Hale, who carried the post, had the notices in his bag. He didn't deliver them. For two years he went on bringing their families letters from their sons, and there was nobody left to write them but himself. Then the peace came, and he took all seven notices round in one day.",
+      "told": "Seven soldiers from Starfall died in the first winter of the war, and Walter Hale, who carried the post, had the notices in his bag. He kept them back for two years. Meanwhile he went on bringing their families letters from their sons, and there was nobody left to write them but himself. Then the peace came, and he took all seven notices round in one day.",
       "comes_of_it": [
         {
           "kind": "tell",
@@ -3493,12 +3494,12 @@
         },
         {
           "id": "poles",
-          "log": "A hundred poles are wedged behind the parapet of Skybridge, some with a helmet still on. One cord joins them all, and it runs in at the kitchen window, to a ladle marked with the cook's name, Tobb Sedge. One stool stands there.",
+          "log": "A hundred poles behind the parapet of Skybridge, some in helmets. One cord joins them and runs in at the kitchen window, to the ladle of Tobb Sedge, cook. One stool, and nine days cut in the sill, each with \"supper for 1\".",
           "sources": [
             {
               "kind": "spot",
               "id": "spot:aurelia:skybridge-wall-walk",
-              "line": "A pole has been wedged behind the parapet every few steps, a hundred of them, and some still wear a helmet. One rotten cord is tied from each to the next, the whole length of the bridge. It comes back along the wall and in at the kitchen window. There is a ladle on the end of it, and burnt into the handle: TOBB SEDGE, COOK. HANDS OFF. One stool stands at that window."
+              "line": "A pole is wedged behind the parapet every few steps, a hundred of them, and some still wear a helmet. One rotten cord joins them all and comes in at the kitchen window, to a ladle. Burnt into the handle: TOBB SEDGE, COOK. HANDS OFF. One stool stands there. Cut in the sill beside it are nine strokes, one for each day, and after every one of them the same words: SUPPER FOR 1."
             }
           ]
         }
@@ -3513,7 +3514,7 @@
           "poles"
         ]
       ],
-      "told": "There never were a hundred. When the eleven companies came, the only man on Skybridge was Tobb Sedge, the cook. For nine days he made himself look like a hundred, from his kitchen, and on the ninth they went home. The crown put up a stone to the hundred, and struck a medal for each of them. That's why nobody has ever come for one.",
+      "told": "There never were a hundred. When the eleven companies came, the only man on Skybridge was Tobb Sedge, the cook. For nine days he made himself look like a hundred, and on the ninth they went home. The hundred have a stone now, and the crown has struck a medal for each of them. That's why nobody has ever come for one.",
       "comes_of_it": [
         {
           "kind": "tell",

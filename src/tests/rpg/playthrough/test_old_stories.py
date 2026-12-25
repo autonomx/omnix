@@ -110,7 +110,7 @@ def test_the_last_miller_of_the_market_road(launch, unnamed) -> None:
 def test_nine_lanterns_of_vesper_9(launch, unnamed) -> None:
     play = launch("vesper")
     street, chapel, loft = (f"ent:places:{name}" for name in ("lantern-street", "null-chapel", "cobblers-loft"))
-    told = "because you don't hang one for the living"
+    told = "The names went to somebody else"
     unnamed(play, "Cobbler's Loft", "cobblers-loft", "nine bare hooks", told)
     go(play, "the Null Chapel", chapel)
     search(play, "spot:null-chapel:shoe-rack", lambda: "Cobbler's Ledger" in readable(play))

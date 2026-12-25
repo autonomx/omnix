@@ -55,8 +55,8 @@ The playthrough suite has no expected failures left.
   their illnesses, carriers, healers and the blocs' stances on sickness.
 - Building and places ([building-and-places.md](design/building-and-places.md)): play it (a fire and what the town does about it, a
   house of the hero's own from the plot to the door, a siege, a year of a town's growth), and run the full suites.
-- The nine old stories of the shipped worlds ([finds-and-old-stories.md](design/finds-and-old-stories.md)): an outside
-  review of them is answered; read them again as mended, and play one through. The accounts of a reader who wasn't told
+- The nine old stories of the shipped worlds ([finds-and-old-stories.md](design/finds-and-old-stories.md)): two outside
+  reviews of them are answered; read them again as mended, and play one through. The accounts of a reader who wasn't told
   the truth are in [the measurements](../measurements/rpg-old-stories-sonnet-reader-2026-12-24.md), and so are stories
   World Forge drafted, with [Sonnet](../measurements/rpg-old-stories-drafts-sonnet-2026-12-24.md) and with
   [Haiku](../measurements/rpg-old-stories-drafts-haiku-2026-12-24.md) as the writer.

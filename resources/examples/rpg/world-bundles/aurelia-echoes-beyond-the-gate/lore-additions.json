@@ -1175,6 +1175,12 @@
           "name": "the wall of pigeonholes",
           "check_difficulty": 8,
           "first_sight": "Forty pigeonholes, swept clean, except for one at the bottom with a strip of black ribbon tied across it."
+        },
+        {
+          "id": "spot:aurelia:carriers-desk",
+          "name": "the sloping desk",
+          "check_difficulty": 10,
+          "first_sight": "The desk is bare but for a sheet of blotting paper, pinned at the corners, and more ink has gone into it than anybody needs to sort letters."
         }
       ]
     },

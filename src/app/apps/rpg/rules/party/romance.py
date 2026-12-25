@@ -156,16 +156,19 @@ def _today(simulation: Mapping[str, Any]) -> int:
     return today(simulation)
 
 
+_BEHIND = frozenset({"completed", "failed", "expired"})  # their own story is over, well or badly; the hero didn't give it up
+
+
 def _story_behind(simulation: Mapping[str, Any], npc_id: str) -> str:
-    """Why a vow waits on their own story, or "" when it doesn't: their story ended and not abandoned, or none can
-    exist for them (no author's, or one ruled out by what happened, and the author left the game master's stories off) and they have been ``together``
-    30 days."""
+    """Why a vow waits on their own story, or "" when it doesn't: their story ended and not abandoned (it may have
+    failed), or none can exist for them (no author's, or one ruled out by what happened, and the author left the game
+    master's stories off) and they have been ``together`` 30 days."""
     from app.apps.rpg.rules.party.stories import authored, whose
     from app.apps.rpg.rules.quest.story import generation_on
 
     quests = [_d(row) for row in _d(_sections.quest_state_of(simulation)).get("quests") or ()
               if whose(simulation, _d(row)) == npc_id]
-    if any(_s(row.get("status")) == "completed" for row in quests):
+    if any(_s(row.get("status")) in _BEHIND for row in quests):
         return ""
     if any(_s(row.get("status")) == "abandoned" for row in quests):
         return "you abandoned what they asked of you"

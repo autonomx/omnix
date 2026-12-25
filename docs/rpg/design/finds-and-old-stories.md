@@ -142,7 +142,13 @@ close look takes, **ten minutes**.
 
 - **Pieces:** two to five. Each has one or more `sources`, with the same names as a clue's sources: `kind`, `id` and,
   for a place, `way`. A piece whose words are a text has no `line` of its own.
-- **Enough:** one or more sets of pieces that give the story away. Holding any one of them is enough.
+- **Each source gives the whole piece by itself**, in its own way and its own words: the letter, or what the sexton says
+  of it. The hero needs one of them, so whatever a set shows, it shows with any source of each piece. A thing that is
+  part of a story is named by one of these before the story says what it was: the wall of the keep and Captain Bryn both
+  speak of the sword that Hanne Orr was given.
+- **Enough:** one or more sets of pieces that give the story away. Holding any one of them is enough. So everything
+  `told` claims must be shown by **every** set by itself: what only one set shows can't be told. An extra piece that
+  only colours the story belongs to no set.
 - **It can't be put out of reach for good.** At least one `enough` set, the **standing set**, must rest on sources that
   stay where they are (`spot`, `place`, `inscription`), found without breaking the law and by searches that can be
   tried again. So a letter sold unread or a witness who died costs the player a way and not the story. Three things
@@ -605,8 +611,8 @@ API contracts, component tests and CSS go with them.
 
   | It must | How it is held to that |
   |---|---|
-  | Differ from the stories the world has | Code names the kind of story wanted, out of ten: a tie between two people, an invention, a trade, somebody who left, a quarrel, a journey, a custom, a kindness, a wrong, a comedy. None comes back before every other was asked for. The writer is told that not every silence hides a sacrifice |
-  | Show in **every** `enough` set by itself all that `told` says | The checks refuse a name a set never shows. A call of its own holds each statement of `told` against each set: a name, number, tie, deed or reason that comes only from a piece outside the set is a fault. The writer writes `told` again when the pieces are written, to fit them |
+  | Differ from the stories the world has | Code names the kind of story wanted, out of ten: a tie between two people, an invention, a trade, somebody who left, a quarrel, a journey, a custom, a kindness, a wrong, a comedy. None comes back before every other was asked for. A call that isn't told which kind was asked for says of which it is, and whether somebody hid what comes out: only a tie, an invention, a wrong and a comedy may turn on that. What a story turns on shouldn't be foreseen, and most of what is forgotten was never hidden |
+  | Show in **every** `enough` set by itself all that `told` says | The checks refuse a name a set never shows. A call of its own names each claim of `told` and says for each set which finds show it. Code decides from that: a claim that no find of a set shows, or that wasn't held against the set, refuses the draft, and so does a sentence nobody could place. The writer writes `told` again when the pieces are written, to fit them |
   | Give nobody a past for the story's sake | The checks refuse a relative or a name the world has nowhere. The same call refuses a tie to the story, a part in it, or a past against who they are |
   | Be possible | The same call looks for finds that contradict each other, or that couldn't have happened or lasted so |
   | Be worth reading piece by piece, in more than a stone and a diary | The writer is told so. Nothing checks it but whoever reads the draft |
@@ -806,10 +812,11 @@ Where the code differs from the text above, and why. The text is left as it was 
 - **What a drafted story puts into places is a section of the world's own, `place_finds`:** spots and inscriptions by
   the place's id, joined to it when the world is read, so a story can be added or taken away without touching a place's
   lore entry. The shipped stories, written by hand, have theirs in the places' own entries; both are read the same way.
-- **World Forge writes a story in two calls and tests it in three** (`genesis/worlds/old_story_*.py`): the truth and its
-  people, the pieces, then the grounds, the reader and the judge. It is asked for one of ten kinds of story, in turn. The
-  model writes words and names no ids. What the release's own checks, the grounds call or the reader refuse goes back to
-  the writer, twice a call at most; a story takes 16 calls at most, and one that never holds is dropped and said to be. A new world gets up to two; an author drafts one at a time and saves it or doesn't.
+- **World Forge writes a story in two calls and tests it in four** (`genesis/worlds/old_story_*.py`): the truth and its
+  people, its kind; the pieces, then the grounds, the reader and the judge. It writes one source for each piece; an
+  author can add others. It is asked for one of ten kinds of story, in turn. The
+  model writes words and names no ids. What the release's own checks or one of the four refuse goes back to
+  the writer, twice a call at most; a story takes 18 calls at most, and one that never holds is dropped and said to be. A new world gets up to two; an author drafts one at a time and saves it or doesn't.
 - **The release finds a name by its capitals** (`story_grounds.py`). A name that only ever begins a sentence can't be
   told from an ordinary word, so one that a set never shows is then left to the grounds call and the reader.
 - **What is kept back is watched** by the playthrough suite, not by one test: with `--canaries` every answer to the
@@ -818,35 +825,44 @@ Where the code differs from the text above, and why. The text is left as it was 
   code it tests).
 
 **What the blind reader measured (2026-12-24, one run each).** A model reads the pieces without the truth, and a second
-call judges whether it worked out what happened. A third check, the grounds call, holds every statement of `told` against
-each `enough` set by itself, and every reaction against what its speaker knows. The nine shipped stories have 13 `enough`
-sets and 27 single pieces. Section 13 wants at least 8 of 10 from an `enough` set, and at most 2 of 10 from one piece.
+call judges whether it worked out what happened. A third check, the grounds call, takes `told` apart into its claims and
+holds each of them against one `enough` set by itself, and every reaction against what its speaker knows. Where a piece
+has more than one source, the set is read with each. The nine shipped stories have 12 `enough` sets, which makes 23
+readings, and 27 single pieces. Section 13 wants at least 8 of 10 from an `enough` set, and at most 2 of 10 from one
+piece.
 
-| The shipped stories, with Sonnet as the reader | Worked out from an `enough` set | Sets the grounds call finds sound | Worked out from one piece |
+| The shipped stories, with Sonnet as the reader | Worked out from an `enough` set | Found sound by the grounds call | Worked out from one piece |
 |---|---|---|---|
-| As they were reviewed | 13 of 13 | 2 of 13 | 6 of 27 |
-| After the first mending | 13 of 13 | 9 of 13 | 5 of 27 |
-| After the second | 12 of 13 | 10 of 13 | 6 of 27 |
-| As they ship | 13 of 13 | 13 of 13 | 6 of 27 (22 %) |
+| As they were reviewed (earlier grounds call, 13 sets, first source only) | 13 of 13 | 2 of 13 | 6 of 27 |
+| After the first mending (the same) | 13 of 13 | 9 of 13 | 5 of 27 |
+| After the second (the same) | 12 of 13 | 10 of 13 | 6 of 27 |
+| After the first outside review (the same) | 13 of 13 | 13 of 13 | 6 of 27 |
+| As they ship, after the second outside review (claim by claim, each source) | 23 of 23 | 22 of 23 | 7 of 27 (26 %) |
 
 | World Forge's drafts | Tried | Kept | Kept ones: worked out, sound on a second look | From one piece | Calls | Seconds |
 |---|---|---|---|---|---|---|
-| Haiku as the writer | 4 | 2 | 2 of 2, 1 of 2 | 1 of 7 | 5 to 10 | 61 to 80 |
-| Sonnet as the writer | 4 | 4 | 4 of 4, 4 of 4 | 0 of 18 | 5 to 7 | 45 to 59 |
+| Sonnet as the writer, the checks as they are | 8 | 6 | 7 of 7, 6 of 7 | 2 of 25 (8 %) | 5 to 9 | 47 to 72 |
+| Haiku as the writer, with the earlier checks | 4 | 2 | 2 of 2, 1 of 2 | 1 of 7 | 5 to 10 | 61 to 80 |
 
-- **The shipped stories meet the first target and just miss the second.** The same texts can differ by an answer or two
-  between runs, so 13 of 13 is no promise of every reader. The stories were mended until the grounds call was content, so
-  its last figure says that the mending is done and not how good the call is.
-- **Six pieces give their story away alone:** the tally, the room, the carts, the notices, the book and the poles.
-- **The grounds call isn't sure either:** it passed one of Haiku's drafts while it was written and refused it when the
-  finished story was looked at again.
-- **Sonnet is the better writer by far,** on four drafts each. Haiku loses half of what it begins, mostly to
-  inventions the grounds call refuses.
-- **The kinds work:** the six drafts kept are leavings, quarrels and a wrong done, and none is a hidden act of heroism.
-- **Haiku as the reader** worked out 1 of 15 sets of an earlier text of the stories. Its low number for one piece says
-  nothing good about them, so Sonnet is the reader to measure with.
+- **The shipped stories meet the first target and miss the second.** The same texts can differ by an answer or two
+  between runs, so 23 of 23 is no promise of every reader. The stories were mended until the grounds call was content, so
+  its figure says that the mending is done and not how good the call is.
+- **Seven pieces give their story away alone:** the tally, the room, the carts, the copybook, the book, the poles and
+  the threshold.
+- **The one refusal is One lift a night,** without the card: nothing proves that Suri was in the cab. The strike book
+  gives her the crane's nights and the glass gives Mikal its days, and the reader named her both times. It is left as a
+  conclusion the hero draws, since proof would have given her away to the union as well.
+- **The grounds call isn't sure either:** it passed that same set in the runs before this one, and refused one of
+  Sonnet's kept drafts when the finished story was looked at again.
+- **The kinds work in the drafts:** the six kept are of five kinds (two wrongs, a kindness, a custom, a journey, an
+  invention), and a reader who wasn't told the kind says of none that somebody hid what they did. Of the nine shipped
+  stories it says so of seven (eight in the run before). They are kept as they are; the next ones shouldn't be like them.
+- **Two drafts were dropped by the rules in code,** one for an inscription whose name told its text and one for a `told`
+  that named somebody no set shows.
+- **Haiku as the writer** lost half of what it began, and hasn't been measured with the checks as they are. **As the
+  reader** it worked out 1 of 15 sets of an earlier text of the stories, so Sonnet is the reader to measure with.
 
-The reports are in `docs/measurements/`: `rpg-old-stories-sonnet-reader-2026-12-24.md` (as they ship),
-`rpg-old-stories-drafts-sonnet-2026-12-24.md`, `rpg-old-stories-drafts-haiku-2026-12-24.md` and
-`rpg-old-stories-haiku-2026-12-24.md` (the earlier text). The runs between were not kept. No person has read the stories
-blind yet; that and the owner's reading are owed.
+The reports are in `docs/measurements/`: `rpg-old-stories-sonnet-reader-2026-12-24.md` (as they ship) and
+`rpg-old-stories-drafts-sonnet-2026-12-24.md`, both with the checks as they are; `rpg-old-stories-drafts-haiku-2026-12-24.md`
+and `rpg-old-stories-haiku-2026-12-24.md` were made with the earlier ones. The runs between were not kept. No person has
+read the stories blind yet; that and the owner's reading are owed.
