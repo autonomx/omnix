@@ -283,8 +283,9 @@ def test_every_proposal_kind_has_one_owning_rule() -> None:
 
 
 # Every change type that names a person (by value, nested included) is either an act the reducer refuses against a
-# child or a youth (``HARMS``) or harmless to them (family.md, section 4, Q-387). A new type that names a person fails
-# here until someone decides which it is.
+# child or a youth (its class says ``harms``) or harmless to them (family.md, section 4, Q-387). A new type that names a
+# person fails here until someone decides which it is.
+HARMS = frozenset(model.model_fields["type"].default for model in get_args(get_args(c.StateChange)[0]) if model.harms)
 HARMLESS = frozenset({
     "act_committed", "affection_changed", "ask_made", "beat_advanced", "broker_keeper_set", "check_resolved", "hero_found",
     "companion_equipped", "companion_flagged", "companion_gear_returned", "companion_kind_changed", "companion_left",
@@ -354,30 +355,33 @@ def _values(value: object):
 
 
 def test_every_change_naming_a_person_is_classified_for_children() -> None:
-    from app.apps.rpg.foundation.state.reducer import HARMS
-
-    assert not set(HARMS) & HARMLESS
+    assert not HARMS & HARMLESS
     unclassified = set()
     for change, document in _examples(_document()):
         people = set(document["simulation_state"]["world_model"]["npcs"])
         if set(_values(change.model_dump())) & people and change.type not in {*HARMS, *HARMLESS}:
             unclassified.add(change.type)
-    assert not unclassified, f"decide whether these harm a child (HARMS) or not (HARMLESS): {sorted(unclassified)}"
+    assert not unclassified, f"decide whether these harm a child (harms on the class) or not (HARMLESS): {sorted(unclassified)}"
     assert DECIDED_BY_HAND <= {*HARMS, *HARMLESS}
+
+
+def test_every_change_has_one_function_that_writes_it() -> None:
+    from app.apps.rpg.foundation.state.reduce_table import HANDLERS, writes
+
+    assert set(HANDLERS) == set(get_args(get_args(c.StateChange)[0]))
+    with pytest.raises(TypeError, match="PurseChanged is written by"):
+        writes(c.PurseChanged)(lambda writer, change: None)
 
 
 def test_no_child_is_walked_to_the_law() -> None:
     """Review 2026-12-17: escorting a wanted person is refused by the reducer for a child, as any harm is."""
-    import pytest
-
-    from app.apps.rpg.foundation.state import changes as c
-    from app.apps.rpg.foundation.state.reducer import ChangeRejected, harmed, reduce
+    from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
 
     document = _document()
     npcs = document["simulation_state"]["world_model"]["npcs"]
     child = sorted(npcs)[0]
     npcs[child]["age_band"] = "child"
-    assert harmed(c.EscortChanged(npc_id=child, law_id="law:x")) == [child]
+    assert c.EscortChanged(npc_id=child, law_id="law:x").harmed() == [child]
     with pytest.raises(ChangeRejected):
         reduce(document, [c.EscortChanged(npc_id=child, law_id="law:x")])
     reduce(document, [c.EscortChanged()])  # clearing the escort harms no one

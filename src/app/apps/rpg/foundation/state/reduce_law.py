@@ -12,7 +12,7 @@ from .changes import (
     OpportunityEnded, OpportunityRegistered, OwedCollected, PromotionOffered, PromotionWithdrawn, PushApplied,
     RenownChanged, StoryPrepared, SubjectClosed, WordsDue, WordsRefused, WorkersNamed, OtherActCommitted, OtherActMoved,
     OtherDoerMoved, ActCommitted, ActNoticed, AlertClosed, ArrestOpened, BountyPaid, BountyPosted, BountyWithdrawn,
-    BribeTaken, CasesCompacted, DecisionDelayed, DecisionSetAside, EscortChanged, FinePaid, FineRaised, FineRemitted,
+    BribeTaken, CasesCompacted, DecisionDelayed, DecisionSetAside, EscortChanged, FinePaid, FineRaised, FineRemitted, GroupMemberAdded,
     HeldReturned, HuntersBribed,
     HushAsked, HushSettled, IncidentKnown, ItemsHeld, ItemsReturned, Jailed, LockOpened, OffenceIdentified,
     OffenceSettled, PersonDelivered, PocketTried, Released, ReportMade, StandingLost, StandingRecovered, StopMade,
@@ -20,6 +20,7 @@ from .changes import (
 )
 
 from .reduce_shown import _unequip_gone
+from .reduce_table import writes
 from .reduce_writer import (
     _book_moved, _ground, _items, _key, _put, _quantity, _take, _WORLD, _write_items, _Writer, ChangeRejected,
 )
@@ -46,6 +47,7 @@ _BROKER_CHANGES = (BrokerMembershipChanged, RenownChanged, PromotionOffered, Pro
                    BrokerFaded)
 
 
+@writes(*_BROKER_CHANGES)
 def _brokers(writer: _Writer, change: StateChange) -> None:
     """A broker change (guilds-and-fixers.md, 15): the ``brokers`` section's, opened when first written."""
     held = writer.get(_BROKERS)
@@ -55,6 +57,7 @@ def _brokers(writer: _Writer, change: StateChange) -> None:
         raise ChangeRejected(str(error)) from error
 
 
+@writes(GroupMemberAdded, BrokerKeeperSet)
 def _group_member(writer: _Writer, change: StateChange) -> None:
     """A person joins a group in the world model (a broker's worker or keeper), and the group row when it is new; a
     default broker's keeper is set on its row (guilds-and-fixers.md, 11 and 15)."""
@@ -98,6 +101,7 @@ def _law_set(writer: _Writer, step) -> None:
         raise ChangeRejected(str(error)) from error
 
 
+@writes(*_LAW_CHANGES)
 def _law(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one branch per change type
     """A crime and law change: the ``law`` section's, and for some the pack, the floor or the book besides."""
     if isinstance(change, _LAW_ONLY):

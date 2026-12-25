@@ -20,13 +20,11 @@ from .changes import (
     LifeStoryTold,
 )
 
-from .reduce_crafts import _crafts, CRAFT_CHANGES
-from .reduce_finds import _finds, FINDS_CHANGES
-from .reduce_leisure import _leisure, LEISURE_CHANGES
-from .reduce_intrigue import _intrigue, INTRIGUE_CHANGES
+from .reduce_table import writes
 from .reduce_writer import _book_moved, _ECONOMY, _WORLD, _Writer, ChangeRejected
 
 
+@writes(*_family_book.FAMILY_CHANGES)
 def _family(writer: _Writer, change: StateChange) -> None:
     """A family change (family.md, 13): the ``family`` section's, opened when first written."""
     try:
@@ -39,6 +37,7 @@ def _family(writer: _Writer, change: StateChange) -> None:
 _FAMILY = ("simulation_state", "family")
 
 
+@writes(EstateSettled)
 def _estate(writer: _Writer, change: EstateSettled) -> None:
     """A dead person's estate executed by the economy (family.md, 5, Q-401): their account's coin to the heir's
     account (opened for them where they hold none, in the dead's part; always for a child heir, whose kept stall pays
@@ -64,6 +63,7 @@ _BELIEF = ("simulation_state", "belief")
 _JOBS = ("simulation_state", "jobs")
 
 
+@writes(WorkChanged)
 def _work(writer: _Writer, change: WorkChanged) -> None:
     """A change of someone's work (undertakings.md, section 3): their row of ``jobs``, one a person of the world."""
     if not isinstance(writer.get(_WORLD + ("npcs", change.npc_id)), dict):
@@ -81,6 +81,7 @@ _UNDERTAKING_CHANGES = (TroubleBegan, TroubleSettled, UndertakingBegan, StepPlan
                         WindowOpened, TroubleEased, RoadWatched)
 
 
+@writes(*_UNDERTAKING_CHANGES)
 def _undertakings(writer: _Writer, change: StateChange) -> None:
     """What the world's people are up to (undertakings.md, section 14): the ``undertakings`` part's, opened when first
     written, with a pot's coin moved in the coin book beside it (section 6)."""
@@ -115,6 +116,7 @@ def _undertakings(writer: _Writer, change: StateChange) -> None:
 _SOCIAL = ("simulation_state", "social")
 
 
+@writes(TieMoved, MeetingsPlanned, PeaceMoved, PrivateHeard)
 def _social(writer: _Writer, change: StateChange) -> None:
     """The world's people with each other (social-life.md, section 11): the ``social`` part's, opened when first
     written; a tie only between two of the world's people."""
@@ -138,6 +140,7 @@ _ASPIRATION_CHANGES = (AspirationMoved, TradeLevelMoved, LessonsAgreed, LessonsC
                        SettlementLeft, ChangesSeen)
 
 
+@writes(*_ASPIRATION_CHANGES)
 def _aspirations(writer: _Writer, change: StateChange) -> None:
     """What the world's people want from life (npc-lives.md, section 10): the ``aspirations`` part's, opened when
     first written; only the world's people want, learn and teach."""
@@ -156,6 +159,7 @@ def _aspirations(writer: _Writer, change: StateChange) -> None:
 _LIFE_STORIES = ("simulation_state", "life_stories")
 
 
+@writes(LifeStoriesKept, LifeStoryTold)
 def _life_stories(writer: _Writer, change: LifeStoriesKept | LifeStoryTold) -> None:
     """The record of the life stories (life-stories.md, section 4), opened when first written: of the world's people
     alone, the dead among them."""
@@ -172,6 +176,7 @@ def _life_stories(writer: _Writer, change: LifeStoriesKept | LifeStoryTold) -> N
 _HOMES = ("simulation_state", "homes")
 
 
+@writes(HomeMoved, GoodsHeld)
 def _homes(writer: _Writer, change: HomeMoved | GoodsHeld) -> None:
     """Where the world's people live now and what goods they hold (lives-that-change.md, section 3; Q-720): the
     ``homes`` part's, opened when first written; only the world's people move and hold."""
@@ -188,6 +193,7 @@ def _homes(writer: _Writer, change: HomeMoved | GoodsHeld) -> None:
 _CONDUCT = ("simulation_state", "conduct")
 
 
+@writes(ConductMoved)
 def _conduct(writer: _Writer, change: ConductMoved) -> None:
     """What the hero's deeds did to their conduct (conduct-and-character.md, section 3): the ``conduct`` part's, by
     its own arithmetic."""
@@ -202,6 +208,7 @@ def _conduct(writer: _Writer, change: ConductMoved) -> None:
 _CHARACTERS = ("simulation_state", "characters")
 
 
+@writes(CharacterChanged, CharacterNoted, CompanionSaw)
 def _characters(writer: _Writer, change: CharacterChanged | CharacterNoted | CompanionSaw) -> None:
     """What events have made of people (conduct-and-character.md, section 6): the ``characters`` part's, by its own
     book."""
@@ -213,6 +220,7 @@ def _characters(writer: _Writer, change: CharacterChanged | CharacterNoted | Com
         raise ChangeRejected(str(error)) from error
 
 
+@writes(VentureOpened, VentureClosed)
 def _venture(writer: _Writer, change: VentureOpened | VentureClosed) -> None:
     """A person's stall (undertakings.md, section 5): its holder in the coin book, its provider and offers at the
     market; on its last close all three go, its last coin to its owner."""
@@ -263,6 +271,7 @@ def _venture(writer: _Writer, change: VentureOpened | VentureClosed) -> None:
             writer.set(_WORLD + (key,), {name: row for name, row in rows.items() if name != holder})
 
 
+@writes(*_belief_book.BELIEF_CHANGES)
 def _belief(writer: _Writer, change: StateChange) -> None:
     """A belief change (belief-and-culture.md, section 15): the ``belief`` section's, opened when first written."""
     try:
@@ -271,86 +280,70 @@ def _belief(writer: _Writer, change: StateChange) -> None:
         raise ChangeRejected(str(error)) from error
 
 
-def apply_people(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - one branch per change type
-    """The world's people: families, beliefs, work, undertakings, ties and character. ``False`` for a change that is not of these."""
-    if isinstance(change, EstateSettled):
-        _estate(writer, change)
-    elif isinstance(change, ChildBorn):  # a new person of the world, then family's record (family.md, 8)
-        child = str(change.person.get("id") or "")
-        if not child.startswith("person:born:") or isinstance(writer.get(_WORLD + ("npcs", child)), dict):
-            raise ChangeRejected(f"{child or '?'} is no new person")
-        writer.set(_WORLD + ("npcs", child), copy_state(dict(change.person)))
-        _family(writer, change)
-    elif isinstance(change, PersonBorn):  # a world child, a new person of the world (living-world.md, 4)
-        child = str(change.person.get("id") or "")
-        if not child.startswith("person:lives:") or isinstance(writer.get(_WORLD + ("npcs", child)), dict):
-            raise ChangeRejected(f"{child or '?'} is no new person")
-        writer.set(_WORLD + ("npcs", child), copy_state(dict(change.person)))
-        _family(writer, change)
-    elif isinstance(change, LivesNamed):  # a world newborn named (living-world.md, 4, Q-458)
-        row = writer.get(_WORLD + ("npcs", change.npc_id))
-        if not change.npc_id.startswith("person:lives:") or not isinstance(row, dict) or row.get("unnamed") is not True:
-            raise ChangeRejected(f"{change.npc_id} is no world newborn waiting for a name")
-        writer.set(_WORLD + ("npcs", change.npc_id), {**{key: value for key, value in row.items() if key != "unnamed"},
-                                                      "name": change.name})
-    elif isinstance(change, ChildNamed):  # a child born in play named by the player (family.md, 8)
-        row = writer.get(_WORLD + ("npcs", change.npc_id))
-        if not isinstance(row, dict) or row.get("unnamed") is not True:
-            raise ChangeRejected(f"{change.npc_id} is no child waiting for a name")
-        writer.set(_WORLD + ("npcs", change.npc_id), {**{key: value for key, value in row.items() if key != "unnamed"},
-                                                      "name": change.name})
-    elif isinstance(change, HeroKinMade):  # the hero's own kin, new people of the world (family.md, 9)
-        for person in change.people:
-            made = str(person.get("id") or "")
-            if not made.startswith("person:hero_kin:") or isinstance(writer.get(_WORLD + ("npcs", made)), dict):
-                raise ChangeRejected(f"{made or '?'} is no new person")
-            writer.set(_WORLD + ("npcs", made), copy_state(dict(person)))
-        _family(writer, change)
-    elif isinstance(change, _family_book.FAMILY_CHANGES):
-        _family(writer, change)
-    elif isinstance(change, _belief_book.BELIEF_CHANGES):
-        _belief(writer, change)
-    elif isinstance(change, WorkChanged):
-        _work(writer, change)
-    elif isinstance(change, _UNDERTAKING_CHANGES):
-        _undertakings(writer, change)
-    elif isinstance(change, (TieMoved, MeetingsPlanned, PeaceMoved, PrivateHeard)):
-        _social(writer, change)
-    elif isinstance(change, _ASPIRATION_CHANGES):
-        _aspirations(writer, change)
-    elif isinstance(change, (LifeStoriesKept, LifeStoryTold)):
-        _life_stories(writer, change)
-    elif isinstance(change, (HomeMoved, GoodsHeld)):
-        _homes(writer, change)
-    elif isinstance(change, ConductMoved):
-        _conduct(writer, change)
-    elif isinstance(change, CRAFT_CHANGES):
-        _crafts(writer, change)
-    elif isinstance(change, FINDS_CHANGES):
-        _finds(writer, change)
-    elif isinstance(change, LEISURE_CHANGES):
-        _leisure(writer, change)
-    elif isinstance(change, INTRIGUE_CHANGES):
-        _intrigue(writer, change)
-    elif isinstance(change, (CharacterChanged, CharacterNoted, CompanionSaw)):
-        _characters(writer, change)
-    elif isinstance(change, (VentureOpened, VentureClosed)):
-        _venture(writer, change)
-    elif isinstance(change, PersonDeepened):
-        person = writer.get(_WORLD + ("npcs", change.npc_id))
-        if not isinstance(person, dict) or person.get("light") is not True:
-            raise ChangeRejected(f"{change.npc_id} is no light person")
-        writer.set(_WORLD + ("npcs", change.npc_id), {key: value for key, value in person.items() if key != "light"})
-    elif isinstance(change, (PersonProfiled, ProfileExtended, AskMade, AskMet, AskGranted, AskClosed)):
-        _people_terms(writer, change)
-    elif isinstance(change, (MannerLanded, ThreatAnswered, ConversationEnded)):
-        _people_mood(writer, change)
-    elif isinstance(change, FactEffectsAdded):
-        effects = [dict(row) for row in writer.get(_WORLD + ("fact_effects",)) or () if isinstance(row, dict)]
-        writer.set(_WORLD + ("fact_effects",), [*effects, *(dict(row) for row in change.effects)])
-    else:
-        return False
-    return True
+# The world's people: families, beliefs, work, undertakings, ties and character.
+@writes(ChildBorn)
+def _child_born(writer: _Writer, change: ChildBorn) -> None:
+    """A new person of the world, then family's record (family.md, 8)."""
+    child = str(change.person.get("id") or "")
+    if not child.startswith("person:born:") or isinstance(writer.get(_WORLD + ("npcs", child)), dict):
+        raise ChangeRejected(f"{child or '?'} is no new person")
+    writer.set(_WORLD + ("npcs", child), copy_state(dict(change.person)))
+    _family(writer, change)
+
+
+@writes(PersonBorn)
+def _person_born(writer: _Writer, change: PersonBorn) -> None:
+    """A world child, a new person of the world (living-world.md, 4)."""
+    child = str(change.person.get("id") or "")
+    if not child.startswith("person:lives:") or isinstance(writer.get(_WORLD + ("npcs", child)), dict):
+        raise ChangeRejected(f"{child or '?'} is no new person")
+    writer.set(_WORLD + ("npcs", child), copy_state(dict(change.person)))
+    _family(writer, change)
+
+
+@writes(LivesNamed)
+def _lives_named(writer: _Writer, change: LivesNamed) -> None:
+    """A world newborn named (living-world.md, 4, Q-458)."""
+    row = writer.get(_WORLD + ("npcs", change.npc_id))
+    if not change.npc_id.startswith("person:lives:") or not isinstance(row, dict) or row.get("unnamed") is not True:
+        raise ChangeRejected(f"{change.npc_id} is no world newborn waiting for a name")
+    writer.set(_WORLD + ("npcs", change.npc_id), {**{key: value for key, value in row.items() if key != "unnamed"},
+                                                  "name": change.name})
+
+
+@writes(ChildNamed)
+def _child_named(writer: _Writer, change: ChildNamed) -> None:
+    """A child born in play named by the player (family.md, 8)."""
+    row = writer.get(_WORLD + ("npcs", change.npc_id))
+    if not isinstance(row, dict) or row.get("unnamed") is not True:
+        raise ChangeRejected(f"{change.npc_id} is no child waiting for a name")
+    writer.set(_WORLD + ("npcs", change.npc_id), {**{key: value for key, value in row.items() if key != "unnamed"},
+                                                  "name": change.name})
+
+
+@writes(HeroKinMade)
+def _hero_kin_made(writer: _Writer, change: HeroKinMade) -> None:
+    """The hero's own kin, new people of the world (family.md, 9)."""
+    for person in change.people:
+        made = str(person.get("id") or "")
+        if not made.startswith("person:hero_kin:") or isinstance(writer.get(_WORLD + ("npcs", made)), dict):
+            raise ChangeRejected(f"{made or '?'} is no new person")
+        writer.set(_WORLD + ("npcs", made), copy_state(dict(person)))
+    _family(writer, change)
+
+
+@writes(PersonDeepened)
+def _person_deepened(writer: _Writer, change: PersonDeepened) -> None:
+    person = writer.get(_WORLD + ("npcs", change.npc_id))
+    if not isinstance(person, dict) or person.get("light") is not True:
+        raise ChangeRejected(f"{change.npc_id} is no light person")
+    writer.set(_WORLD + ("npcs", change.npc_id), {key: value for key, value in person.items() if key != "light"})
+
+
+@writes(FactEffectsAdded)
+def _fact_effects_added(writer: _Writer, change: FactEffectsAdded) -> None:
+    effects = [dict(row) for row in writer.get(_WORLD + ("fact_effects",)) or () if isinstance(row, dict)]
+    writer.set(_WORLD + ("fact_effects",), [*effects, *(dict(row) for row in change.effects)])
 
 
 _PROFILES = ("simulation_state", "npc_profiles")
@@ -360,6 +353,7 @@ _THREATS = ("simulation_state", "npc_threats")
 _UNRESOLVED = frozenset({"open", "met"})
 
 
+@writes(PersonProfiled, ProfileExtended, AskMade, AskMet, AskGranted, AskClosed)
 def _people_terms(writer: _Writer, change: Any) -> None:
     """A person's profile, come once; and the life of what they ask of the hero (real-people.md, 1 and 2): made,
     met, granted or closed, each from the state the last left it in."""
@@ -406,6 +400,7 @@ def _people_terms(writer: _Writer, change: Any) -> None:
         writer.set(_ASKS + (change.ask_id,), {**row, "status": "closed", "reason": change.reason})
 
 
+@writes(MannerLanded, ThreatAnswered, ConversationEnded)
 def _people_mood(writer: _Writer, change: Any) -> None:
     """How the hero's manner landed today, and threats answered (real-people.md, 4, version 2)."""
     if isinstance(change, ConversationEnded):  # what a power read of them goes with the talk (powers.md, 6)

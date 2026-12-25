@@ -18,8 +18,9 @@ from .changes import (
 )
 
 from .reduce_intrigue import _went
-from .reduce_layers import _deep_quest, _DEEP_QUEST_CHANGES, _layered_status, _quest_rows, _write_quests
+from .reduce_layers import _layered_status, _quest_rows, _write_quests
 from .reduce_shown import _show_standing, _show_what_has_changed
+from .reduce_table import writes
 from .reduce_writer import _DIRECTION, _FACTS, _WORD, _WORLD, _Writer, ChangeRejected
 
 _KNOWN = ("simulation_state", "hero_knowledge", "entries")
@@ -56,255 +57,313 @@ def _add_knowledge(writer: _Writer, npc_id: str, facts: list[dict[str, Any]]) ->
     writer.set(_WORLD + ("knowledge",), known)
 
 
-def apply_quests(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - one branch per change type
-    """Quests, the leads to them, and what a campaign adds to its story. ``False`` for a change that is not of these."""
-    if isinstance(change, QuestStatusChanged):
-        rows, index = _quest_rows(writer, change.quest_id)
-        before = rows[index].get("status")
-        rows[index] = _layered_status(rows[index], change)
-        environment = writer.get(("simulation_state", "environment"))
-        minutes = int((environment.get("absolute_minutes") if isinstance(environment, dict) else None) or 0)
-        if change.status == "active" and rows[index].get("accepted_at_minute") is None:
-            # When it was taken up, on the campaign clock: a quest's deadline runs from here (quests.md).
-            rows[index]["accepted_at_minute"] = minutes
-        elif change.status == "available" and rows[index].get("offered_at_minute") is None:
-            rows[index]["offered_at_minute"] = minutes  # a held story quest offered: its offer lapses a day from here
-        elif change.status in QUEST_ENDED:
-            rows[index]["ended_at_minute"] = minutes  # when it ended: the next of a pressure's waits a day from here
-        elif change.status == "awaiting_chapter":
-            rows[index]["awaiting_since_minute"] = minutes  # a story's next chapter is waited for a day from here
-            # A set-aside story may reach a chapter's end too (Q-19): its next chapter comes back set aside.
-            rows[index]["resumes_as"] = "inactive" if before == "inactive" else "active"
-        _went(rows[index], change.look)
-        _write_quests(writer, rows)
-    elif isinstance(change, _DEEP_QUEST_CHANGES):
-        _deep_quest(writer, change)
-    elif isinstance(change, QuestAdded):
-        quests = writer.get(("simulation_state", "quest_state", "quests"))
-        rows = [dict(row) for row in quests] if isinstance(quests, list) else []
-        if any(change.quest_id in (row.get("quest_id"), row.get("id")) for row in rows):
-            raise ChangeRejected(f"{change.quest_id} is already in the log")
-        _write_quests(writer, [*rows, {**change.quest, "quest_id": change.quest_id, "status": "held"}])
-    elif isinstance(change, QuestChapterAdded):
-        rows, index = _quest_rows(writer, change.quest_id)
-        row = rows[index]
-        if int(row.get("chapter") or 1) + 1 != change.chapter:
-            raise ChangeRejected(f"{change.quest_id} is not waiting for chapter {change.chapter}")
-        environment = writer.get(("simulation_state", "environment"))
-        minutes = int((environment.get("absolute_minutes") if isinstance(environment, dict) else None) or 0)
-        steps = [*(dict(step) for step in row.get("steps") or ()), *(dict(step) for step in change.steps)]
-        resumes = "inactive" if row.get("resumes_as") == "inactive" else "active"
-        if row.get("stored_chapters"):  # a director's quest: the chapter folded leaves those still to come
-            row = {**row, "stored_chapters": list(row["stored_chapters"])[1:]}
-        rows[index] = {**{key: value for key, value in row.items() if key not in _OF_A_CHAPTER},
-                       "steps": steps, "chapter": change.chapter, "chapter_started_at_minute": minutes,
-                       "status": resumes if row.get("status") == "awaiting_chapter" else row.get("status"),
-                       **({"objective": str(change.steps[0].get("summary") or "")} if change.steps else {})}
-        _write_quests(writer, rows)
-    elif isinstance(change, (LeadNoted, LeadUsed)):
-        held = dict(writer.get(_DIRECTION) or {})
-        leads = {str(key): dict(value) for key, value in dict(held.get("leads") or {}).items() if isinstance(value, dict)}
-        if isinstance(change, LeadNoted):
-            leads[change.lead_id] = {"npc_id": change.npc_id, "topic": change.topic, "kind": change.kind,
-                                     "minute": change.minute, "status": "pending"}
-        else:
-            if leads.get(change.lead_id, {}).get("status") != "pending":
-                raise ChangeRejected(f"no pending lead {change.lead_id}")
-            leads[change.lead_id] = {**leads[change.lead_id], "status": change.outcome,
-                                     **({"quest_id": change.quest_id} if change.quest_id else {})}
-            if change.outcome == "story" and change.day is not None:  # one new story a day (dynamic-quests.md, 6)
-                stories = {str(day): int(count) for day, count in dict(held.get("stories") or {}).items()
-                           if int(day) > change.day - DAYS_KEPT}
-                stories[str(change.day)] = stories.get(str(change.day), 0) + 1
-                held["stories"] = stories
-        # The newest kept, by the revision a lead's id holds (a stored document's keys are in JSONB order, not age).
-        held["leads"] = dict(sorted(leads.items(), key=lambda item: _lead_revision(item[0]))[-LEADS_KEPT:])
-        writer.set(_DIRECTION, held)
-    elif isinstance(change, (SecretAdded, SecretRevealed)):
-        person = writer.get(_WORLD + ("npcs", change.npc_id))
-        if not isinstance(person, dict):
-            raise ChangeRejected(f"no person {change.npc_id}")
-        secrets = [str(row) for row in person.get("secrets") or () if row]
-        if isinstance(change, SecretAdded):
-            writer.set(_WORLD + ("npcs", change.npc_id), {**person, "secrets": [*secrets, change.secret]})
-        else:
-            if change.secret not in secrets:
-                raise ChangeRejected(f"{change.npc_id} keeps no such secret")
-            writer.set(_WORLD + ("npcs", change.npc_id),
-                       {**person, "secrets": [secret for secret in secrets if secret != change.secret]})
-            layered = writer.get(_LAYER + (change.npc_id,))
-            if isinstance(layered, dict) and isinstance(layered.get("row"), dict):  # a story's own keeper
-                row = layered["row"]
-                writer.set(_LAYER + (change.npc_id,), {**layered, "row": {**row, "secrets": [
-                    str(secret) for secret in row.get("secrets") or () if secret and secret != change.secret]}})
-            _add_knowledge(writer, change.npc_id, [{"fact_id": change.fact_id, "text": change.secret,
-                                                     "shares": "freely", "topics": [change.quest_id]}])
-    elif isinstance(change, GoalAdded):
-        if not isinstance(writer.get(_WORLD + ("npcs", change.npc_id)), dict):
-            raise ChangeRejected(f"no person {change.npc_id}")
-        routines = [dict(row) for row in writer.get(_WORLD + ("routines",)) or () if isinstance(row, dict)]
-        mine = next((row for row in routines if row.get("npc_id") == change.npc_id), None)
-        if mine is None:
-            routines.append({"npc_id": change.npc_id, "schedule": [], "goals": [dict(change.goal)]})
-        else:
-            mine["goals"] = [*(dict(goal) for goal in mine.get("goals") or () if isinstance(goal, dict)), dict(change.goal)]
-        writer.set(_WORLD + ("routines",), routines)
-    elif isinstance(change, KnowledgeAdded):
-        if not isinstance(writer.get(_WORLD + ("npcs", change.npc_id)), dict):
-            raise ChangeRejected(f"no person {change.npc_id}")
-        _add_knowledge(writer, change.npc_id, [dict(fact) for fact in change.facts])
-    elif isinstance(change, QuestArchived):
-        rows, index = _quest_rows(writer, change.quest_id)
-        rows[index] = {**rows[index], "archived": change.archived}
-        _write_quests(writer, rows)
-    elif isinstance(change, QuestStepCompleted):
-        rows, index = _quest_rows(writer, change.quest_id)
-        progress = dict(rows[index].get("progress") or {})
-        branches = list(progress.get("branches") or [])
-        if change.branch is not None:
-            branches.append({"stage": change.stage - 1, "branch": change.branch})
-        rows[index] = {**rows[index], "progress": {**progress, "stage": change.stage, "branches": branches},
-                       **({"objective": change.next_objective} if change.next_objective else {})}
-        _write_quests(writer, rows)
-    elif isinstance(change, QuestProgressed):
-        rows, index = _quest_rows(writer, change.quest_id)
-        rows[index] = {**rows[index], "progress": {**dict(rows[index].get("progress") or {}),
-                                                   "counts": dict(change.counts)}}
-        _write_quests(writer, rows)
-    elif isinstance(change, QuestTimeHeld):
-        rows, index = _quest_rows(writer, change.quest_id)
-        rows[index] = {**rows[index], "held_minutes": int(rows[index].get("held_minutes") or 0) + change.minutes,
-                       "chapter_held_minutes": int(rows[index].get("chapter_held_minutes") or 0) + change.chapter_minutes}
-        _write_quests(writer, rows)
-    elif isinstance(change, QuestPlaceReached):
-        rows, index = _quest_rows(writer, change.quest_id)
-        visited = list(rows[index].get("visited_locations") or [])
-        if change.location_id not in visited:
-            visited.append(change.location_id)
-        rows[index] = {**rows[index], "visited_locations": visited}
-        _write_quests(writer, rows)
-    elif isinstance(change, QuestOffered):
-        quests = writer.get(("simulation_state", "quest_state", "quests"))
-        offered_before = isinstance(quests, list) and any(
-            isinstance(row, dict) and change.quest_id in (row.get("quest_id"), row.get("id")) for row in quests)
-        if not offered_before and change.quest:  # a new quest: its row joins the log
-            _write_quests(writer, [*(dict(row) for row in quests or ()), {**change.quest, "quest_id": change.quest_id}])
-        rows, index = _quest_rows(writer, change.quest_id)
-        rows[index] = {**rows[index], "offered_by": change.npc_id, **({"reward": dict(change.reward)} if change.reward else {})}
-        _went(rows[index], change.look or {"look": "hero"})  # a new offer is of how the hero goes now
-        _write_quests(writer, rows)
+# Quests, the leads to them, and what a campaign adds to its story.
+@writes(QuestStatusChanged)
+def _quest_status_changed(writer: _Writer, change: QuestStatusChanged) -> None:
+    rows, index = _quest_rows(writer, change.quest_id)
+    before = rows[index].get("status")
+    rows[index] = _layered_status(rows[index], change)
+    environment = writer.get(("simulation_state", "environment"))
+    minutes = int((environment.get("absolute_minutes") if isinstance(environment, dict) else None) or 0)
+    if change.status == "active" and rows[index].get("accepted_at_minute") is None:
+        # When it was taken up, on the campaign clock: a quest's deadline runs from here (quests.md).
+        rows[index]["accepted_at_minute"] = minutes
+    elif change.status == "available" and rows[index].get("offered_at_minute") is None:
+        rows[index]["offered_at_minute"] = minutes  # a held story quest offered: its offer lapses a day from here
+    elif change.status in QUEST_ENDED:
+        rows[index]["ended_at_minute"] = minutes  # when it ended: the next of a pressure's waits a day from here
+    elif change.status == "awaiting_chapter":
+        rows[index]["awaiting_since_minute"] = minutes  # a story's next chapter is waited for a day from here
+        # A set-aside story may reach a chapter's end too (Q-19): its next chapter comes back set aside.
+        rows[index]["resumes_as"] = "inactive" if before == "inactive" else "active"
+    _went(rows[index], change.look)
+    _write_quests(writer, rows)
+
+
+@writes(QuestAdded)
+def _quest_added(writer: _Writer, change: QuestAdded) -> None:
+    quests = writer.get(("simulation_state", "quest_state", "quests"))
+    rows = [dict(row) for row in quests] if isinstance(quests, list) else []
+    if any(change.quest_id in (row.get("quest_id"), row.get("id")) for row in rows):
+        raise ChangeRejected(f"{change.quest_id} is already in the log")
+    _write_quests(writer, [*rows, {**change.quest, "quest_id": change.quest_id, "status": "held"}])
+
+
+@writes(QuestChapterAdded)
+def _quest_chapter_added(writer: _Writer, change: QuestChapterAdded) -> None:
+    rows, index = _quest_rows(writer, change.quest_id)
+    row = rows[index]
+    if int(row.get("chapter") or 1) + 1 != change.chapter:
+        raise ChangeRejected(f"{change.quest_id} is not waiting for chapter {change.chapter}")
+    environment = writer.get(("simulation_state", "environment"))
+    minutes = int((environment.get("absolute_minutes") if isinstance(environment, dict) else None) or 0)
+    steps = [*(dict(step) for step in row.get("steps") or ()), *(dict(step) for step in change.steps)]
+    resumes = "inactive" if row.get("resumes_as") == "inactive" else "active"
+    if row.get("stored_chapters"):  # a director's quest: the chapter folded leaves those still to come
+        row = {**row, "stored_chapters": list(row["stored_chapters"])[1:]}
+    rows[index] = {**{key: value for key, value in row.items() if key not in _OF_A_CHAPTER},
+                   "steps": steps, "chapter": change.chapter, "chapter_started_at_minute": minutes,
+                   "status": resumes if row.get("status") == "awaiting_chapter" else row.get("status"),
+                   **({"objective": str(change.steps[0].get("summary") or "")} if change.steps else {})}
+    _write_quests(writer, rows)
+
+
+@writes(LeadNoted, LeadUsed)
+def _lead_noted(writer: _Writer, change: LeadNoted | LeadUsed) -> None:
+    held = dict(writer.get(_DIRECTION) or {})
+    leads = {str(key): dict(value) for key, value in dict(held.get("leads") or {}).items() if isinstance(value, dict)}
+    if isinstance(change, LeadNoted):
+        leads[change.lead_id] = {"npc_id": change.npc_id, "topic": change.topic, "kind": change.kind,
+                                 "minute": change.minute, "status": "pending"}
     else:
-        return False
-    return True
+        if leads.get(change.lead_id, {}).get("status") != "pending":
+            raise ChangeRejected(f"no pending lead {change.lead_id}")
+        leads[change.lead_id] = {**leads[change.lead_id], "status": change.outcome,
+                                 **({"quest_id": change.quest_id} if change.quest_id else {})}
+        if change.outcome == "story" and change.day is not None:  # one new story a day (dynamic-quests.md, 6)
+            stories = {str(day): int(count) for day, count in dict(held.get("stories") or {}).items()
+                       if int(day) > change.day - DAYS_KEPT}
+            stories[str(change.day)] = stories.get(str(change.day), 0) + 1
+            held["stories"] = stories
+    # The newest kept, by the revision a lead's id holds (a stored document's keys are in JSONB order, not age).
+    held["leads"] = dict(sorted(leads.items(), key=lambda item: _lead_revision(item[0]))[-LEADS_KEPT:])
+    writer.set(_DIRECTION, held)
 
 
-def apply_told(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - one branch per change type
-    """What is known and said: facts, word, rumours, standing, and the game master's directions. ``False`` for a change that is not of these."""
-    if isinstance(change, KnowledgeShared):
-        known = [str(fact) for fact in writer.get(("simulation_state", "dialogue", "known_facts", change.npc_id)) or ()]
-        kept = dict(writer.get(("simulation_state", "dialogue", "overheard")) or {})
-        heard = [str(fact) for fact in kept.pop(change.npc_id, None) or ()]
-        if change.fact_id not in known:
-            writer.set(("simulation_state", "dialogue", "known_facts", change.npc_id), [*known, change.fact_id])
-            if change.overheard:  # theirs, and never told: they would ask where it came from
-                writer.set(("simulation_state", "dialogue", "overheard"),
-                           {**kept, change.npc_id: [*heard, change.fact_id]})
-        elif not change.overheard and change.fact_id in heard:  # now they have told it themselves
-            left = [fact for fact in heard if fact != change.fact_id]
-            writer.set(("simulation_state", "dialogue", "overheard"), {**kept, **({change.npc_id: left} if left else {})})
-    elif isinstance(change, EntryMet):
-        held = writer.get(_KNOWN + (change.entry_id,))
-        if not isinstance(held, dict) or KNOWING_RANK.get(str(held.get("kind") or ""), 0) < KNOWING_RANK[change.kind]:
-            writer.set(_KNOWN + (change.entry_id,), {"kind": change.kind,
-                                                      "tick": int(writer.get(("simulation_state", "tick")) or 0)})
-    elif isinstance(change, (FactSet, FactClaimed, FactLearned, LaterFactSet, LaterFactSettled, DeedCounted)):
-        _fact(writer, change)
-    elif isinstance(change, BeatAdvanced):
-        held = dict(writer.get(_GOALS + (change.person_id, change.goal_id)) or {})
-        beats = [str(beat) for beat in held.get("beats") or ()]
-        if change.beat in beats:
-            raise ChangeRejected(f"{change.person_id} has already reached {change.beat}")
-        held["beats"] = [*beats, change.beat]
-        at = change.at_minute if change.at_minute is not None else int(
-            writer.get(("simulation_state", "environment", "absolute_minutes")) or 0)
-        held.update(day=at // 1440, at=at)
-        if change.location_id or change.gone:
-            # The move's own minute: a later step that moves nobody gives the goal a new date, not the move.
-            held.update(location_id=change.location_id, activity=change.activity, gone=change.gone, moved_at=at)
-        writer.set(_GOALS + (change.person_id, change.goal_id), held)
-    elif isinstance(change, RumourSpread):
-        rumours = [dict(row) for row in writer.get(_RUMOURS) or () if isinstance(row, dict) and row.get("rumour_id")]
-        if any(row["rumour_id"] == change.rumour_id for row in rumours):
-            raise ChangeRejected(f"the rumour {change.rumour_id} is already about")
-        rumours.append({"rumour_id": change.rumour_id, "place_id": change.place_id, "text_id": change.text_id,
-                        "text": change.text, "source": change.source, "heard": False,
-                        "day": int(writer.get(("simulation_state", "environment", "absolute_minutes")) or 0) // 1440})
-        writer.set(_RUMOURS, rumours[-RUMOURS_KEPT:])
-    elif isinstance(change, RumourHeard):
-        rumours = [dict(row) for row in writer.get(_RUMOURS) or () if isinstance(row, dict) and row.get("rumour_id")]
-        if not any(row["rumour_id"] == change.rumour_id for row in rumours):
-            raise ChangeRejected(f"no rumour {change.rumour_id} is about")
-        writer.set(_RUMOURS, [{**row, "heard": True} if row["rumour_id"] == change.rumour_id else row
-                              for row in rumours])
-        if isinstance(writer.get(("state",)), dict):
-            heard = dict.fromkeys(str(row.get("text") or "") for row in writer.get(_RUMOURS)
-                                  if row.get("heard") and row.get("text"))  # a rumour told at two places is one
-            writer.set(("state", "word_heard"), list(heard)[-WORD_SHOWN:])
-    elif isinstance(change, StandingChanged):
-        standing = int(writer.get(("simulation_state", "group_standing", change.group_id)) or 0)
-        writer.set(("simulation_state", "group_standing", change.group_id),
-                   max(-100, min(100, standing + change.delta)))
-        _show_standing(writer)
-    elif isinstance(change, DirectionTracked):
-        held = dict(writer.get(_DIRECTION) or {})
-        held["last_event_turn"] = max(int(held.get("last_event_turn") or 0), change.last_event_turn)
-        if change.day is not None:
-            events = {str(day): int(count) for day, count in dict(held.get("events") or {}).items()
-                      if int(day) > change.day - DAYS_KEPT}
-            events[str(change.day)] = events.get(str(change.day), 0) + 1
-            held["events"] = events
-        if change.complication_scene:
-            scenes = dict(held.get("complications") or {})
-            scenes[change.complication_scene] = int(scenes.get(change.complication_scene) or 0) + 1
-            held["complications"] = dict(list(scenes.items())[-SCENES_KEPT:])
-        for key in ("idle_run", "last_peak_turn", "last_peak_kind"):
-            if (value := getattr(change, key)) is not None:
-                held[key] = value
-        writer.set(_DIRECTION, held)
-    elif isinstance(change, PreferenceNoted):
-        held = dict(writer.get(_DIRECTION) or {})
-        kept = [row for row in held.get("wishes") or () if isinstance(row, dict) and row.get("kind") != change.kind]
-        writer.set(_DIRECTION, {**held, "wishes": [*kept, {"kind": change.kind, "value": change.value}][-WISHES_KEPT:]})
-    elif isinstance(change, DirectionGiven):
-        held = dict(writer.get(_DIRECTION) or {})
-        rows = [dict(row) for row in held.get("directions") or () if isinstance(row, dict)]
-        if any(row.get("id") == change.direction_id for row in rows):
-            raise ChangeRejected(f"direction {change.direction_id} is already given")
-        rows.append({"id": change.direction_id, "text": change.text, "given_turn": change.turn, "status": "waiting"})
-        closed = [row for row in rows if row.get("status") not in DIRECTIONS_STANDING_STATUSES]
-        dropped = {id(row) for row in closed[:max(0, len(rows) - DIRECTIONS_KEPT)]}
-        writer.set(_DIRECTION, {**held, "directions": [row for row in rows if id(row) not in dropped]})
-    elif isinstance(change, (DirectionWithdrawn, DirectionAnswered)):
-        held = dict(writer.get(_DIRECTION) or {})
-        rows = [dict(row) for row in held.get("directions") or () if isinstance(row, dict)]
-        row = next((row for row in rows if row.get("id") == change.direction_id), None)
-        if row is None or row.get("status") not in DIRECTIONS_STANDING_STATUSES:
-            raise ChangeRejected(f"direction {change.direction_id} does not stand")
-        if isinstance(change, DirectionWithdrawn):
-            row["status"] = "withdrawn"
-        else:
-            row["status"] = change.status
-            row["reason"] = change.reason
-            if change.status != "could_not":
-                row["taken_turn"] = change.turn
-        writer.set(_DIRECTION, {**held, "directions": rows})
-    elif isinstance(change, SettingsChanged):  # the player's settings (settings.md): the ones named, the rest stand
-        writer.set(_SETTINGS, {**dict(writer.get(_SETTINGS) or {}), **change.settings})
+@writes(SecretAdded, SecretRevealed)
+def _secret_added(writer: _Writer, change: SecretAdded | SecretRevealed) -> None:
+    person = writer.get(_WORLD + ("npcs", change.npc_id))
+    if not isinstance(person, dict):
+        raise ChangeRejected(f"no person {change.npc_id}")
+    secrets = [str(row) for row in person.get("secrets") or () if row]
+    if isinstance(change, SecretAdded):
+        writer.set(_WORLD + ("npcs", change.npc_id), {**person, "secrets": [*secrets, change.secret]})
     else:
-        return False
-    return True
+        if change.secret not in secrets:
+            raise ChangeRejected(f"{change.npc_id} keeps no such secret")
+        writer.set(_WORLD + ("npcs", change.npc_id),
+                   {**person, "secrets": [secret for secret in secrets if secret != change.secret]})
+        layered = writer.get(_LAYER + (change.npc_id,))
+        if isinstance(layered, dict) and isinstance(layered.get("row"), dict):  # a story's own keeper
+            row = layered["row"]
+            writer.set(_LAYER + (change.npc_id,), {**layered, "row": {**row, "secrets": [
+                str(secret) for secret in row.get("secrets") or () if secret and secret != change.secret]}})
+        _add_knowledge(writer, change.npc_id, [{"fact_id": change.fact_id, "text": change.secret,
+                                                 "shares": "freely", "topics": [change.quest_id]}])
 
 
+@writes(GoalAdded)
+def _goal_added(writer: _Writer, change: GoalAdded) -> None:
+    if not isinstance(writer.get(_WORLD + ("npcs", change.npc_id)), dict):
+        raise ChangeRejected(f"no person {change.npc_id}")
+    routines = [dict(row) for row in writer.get(_WORLD + ("routines",)) or () if isinstance(row, dict)]
+    mine = next((row for row in routines if row.get("npc_id") == change.npc_id), None)
+    if mine is None:
+        routines.append({"npc_id": change.npc_id, "schedule": [], "goals": [dict(change.goal)]})
+    else:
+        mine["goals"] = [*(dict(goal) for goal in mine.get("goals") or () if isinstance(goal, dict)), dict(change.goal)]
+    writer.set(_WORLD + ("routines",), routines)
+
+
+@writes(KnowledgeAdded)
+def _knowledge_added(writer: _Writer, change: KnowledgeAdded) -> None:
+    if not isinstance(writer.get(_WORLD + ("npcs", change.npc_id)), dict):
+        raise ChangeRejected(f"no person {change.npc_id}")
+    _add_knowledge(writer, change.npc_id, [dict(fact) for fact in change.facts])
+
+
+@writes(QuestArchived)
+def _quest_archived(writer: _Writer, change: QuestArchived) -> None:
+    rows, index = _quest_rows(writer, change.quest_id)
+    rows[index] = {**rows[index], "archived": change.archived}
+    _write_quests(writer, rows)
+
+
+@writes(QuestStepCompleted)
+def _quest_step_completed(writer: _Writer, change: QuestStepCompleted) -> None:
+    rows, index = _quest_rows(writer, change.quest_id)
+    progress = dict(rows[index].get("progress") or {})
+    branches = list(progress.get("branches") or [])
+    if change.branch is not None:
+        branches.append({"stage": change.stage - 1, "branch": change.branch})
+    rows[index] = {**rows[index], "progress": {**progress, "stage": change.stage, "branches": branches},
+                   **({"objective": change.next_objective} if change.next_objective else {})}
+    _write_quests(writer, rows)
+
+
+@writes(QuestProgressed)
+def _quest_progressed(writer: _Writer, change: QuestProgressed) -> None:
+    rows, index = _quest_rows(writer, change.quest_id)
+    rows[index] = {**rows[index], "progress": {**dict(rows[index].get("progress") or {}),
+                                               "counts": dict(change.counts)}}
+    _write_quests(writer, rows)
+
+
+@writes(QuestTimeHeld)
+def _quest_time_held(writer: _Writer, change: QuestTimeHeld) -> None:
+    rows, index = _quest_rows(writer, change.quest_id)
+    rows[index] = {**rows[index], "held_minutes": int(rows[index].get("held_minutes") or 0) + change.minutes,
+                   "chapter_held_minutes": int(rows[index].get("chapter_held_minutes") or 0) + change.chapter_minutes}
+    _write_quests(writer, rows)
+
+
+@writes(QuestPlaceReached)
+def _quest_place_reached(writer: _Writer, change: QuestPlaceReached) -> None:
+    rows, index = _quest_rows(writer, change.quest_id)
+    visited = list(rows[index].get("visited_locations") or [])
+    if change.location_id not in visited:
+        visited.append(change.location_id)
+    rows[index] = {**rows[index], "visited_locations": visited}
+    _write_quests(writer, rows)
+
+
+@writes(QuestOffered)
+def _quest_offered(writer: _Writer, change: QuestOffered) -> None:
+    quests = writer.get(("simulation_state", "quest_state", "quests"))
+    offered_before = isinstance(quests, list) and any(
+        isinstance(row, dict) and change.quest_id in (row.get("quest_id"), row.get("id")) for row in quests)
+    if not offered_before and change.quest:  # a new quest: its row joins the log
+        _write_quests(writer, [*(dict(row) for row in quests or ()), {**change.quest, "quest_id": change.quest_id}])
+    rows, index = _quest_rows(writer, change.quest_id)
+    rows[index] = {**rows[index], "offered_by": change.npc_id, **({"reward": dict(change.reward)} if change.reward else {})}
+    _went(rows[index], change.look or {"look": "hero"})  # a new offer is of how the hero goes now
+    _write_quests(writer, rows)
+
+
+# What is known and said: facts, word, rumours, standing, and the game master's directions.
+@writes(KnowledgeShared)
+def _knowledge_shared(writer: _Writer, change: KnowledgeShared) -> None:
+    known = [str(fact) for fact in writer.get(("simulation_state", "dialogue", "known_facts", change.npc_id)) or ()]
+    kept = dict(writer.get(("simulation_state", "dialogue", "overheard")) or {})
+    heard = [str(fact) for fact in kept.pop(change.npc_id, None) or ()]
+    if change.fact_id not in known:
+        writer.set(("simulation_state", "dialogue", "known_facts", change.npc_id), [*known, change.fact_id])
+        if change.overheard:  # theirs, and never told: they would ask where it came from
+            writer.set(("simulation_state", "dialogue", "overheard"),
+                       {**kept, change.npc_id: [*heard, change.fact_id]})
+    elif not change.overheard and change.fact_id in heard:  # now they have told it themselves
+        left = [fact for fact in heard if fact != change.fact_id]
+        writer.set(("simulation_state", "dialogue", "overheard"), {**kept, **({change.npc_id: left} if left else {})})
+
+
+@writes(EntryMet)
+def _entry_met(writer: _Writer, change: EntryMet) -> None:
+    held = writer.get(_KNOWN + (change.entry_id,))
+    if not isinstance(held, dict) or KNOWING_RANK.get(str(held.get("kind") or ""), 0) < KNOWING_RANK[change.kind]:
+        writer.set(_KNOWN + (change.entry_id,), {"kind": change.kind,
+                                                  "tick": int(writer.get(("simulation_state", "tick")) or 0)})
+
+
+@writes(BeatAdvanced)
+def _beat_advanced(writer: _Writer, change: BeatAdvanced) -> None:
+    held = dict(writer.get(_GOALS + (change.person_id, change.goal_id)) or {})
+    beats = [str(beat) for beat in held.get("beats") or ()]
+    if change.beat in beats:
+        raise ChangeRejected(f"{change.person_id} has already reached {change.beat}")
+    held["beats"] = [*beats, change.beat]
+    at = change.at_minute if change.at_minute is not None else int(
+        writer.get(("simulation_state", "environment", "absolute_minutes")) or 0)
+    held.update(day=at // 1440, at=at)
+    if change.location_id or change.gone:
+        # The move's own minute: a later step that moves nobody gives the goal a new date, not the move.
+        held.update(location_id=change.location_id, activity=change.activity, gone=change.gone, moved_at=at)
+    writer.set(_GOALS + (change.person_id, change.goal_id), held)
+
+
+@writes(RumourSpread)
+def _rumour_spread(writer: _Writer, change: RumourSpread) -> None:
+    rumours = [dict(row) for row in writer.get(_RUMOURS) or () if isinstance(row, dict) and row.get("rumour_id")]
+    if any(row["rumour_id"] == change.rumour_id for row in rumours):
+        raise ChangeRejected(f"the rumour {change.rumour_id} is already about")
+    rumours.append({"rumour_id": change.rumour_id, "place_id": change.place_id, "text_id": change.text_id,
+                    "text": change.text, "source": change.source, "heard": False,
+                    "day": int(writer.get(("simulation_state", "environment", "absolute_minutes")) or 0) // 1440})
+    writer.set(_RUMOURS, rumours[-RUMOURS_KEPT:])
+
+
+@writes(RumourHeard)
+def _rumour_heard(writer: _Writer, change: RumourHeard) -> None:
+    rumours = [dict(row) for row in writer.get(_RUMOURS) or () if isinstance(row, dict) and row.get("rumour_id")]
+    if not any(row["rumour_id"] == change.rumour_id for row in rumours):
+        raise ChangeRejected(f"no rumour {change.rumour_id} is about")
+    writer.set(_RUMOURS, [{**row, "heard": True} if row["rumour_id"] == change.rumour_id else row
+                          for row in rumours])
+    if isinstance(writer.get(("state",)), dict):
+        heard = dict.fromkeys(str(row.get("text") or "") for row in writer.get(_RUMOURS)
+                              if row.get("heard") and row.get("text"))  # a rumour told at two places is one
+        writer.set(("state", "word_heard"), list(heard)[-WORD_SHOWN:])
+
+
+@writes(StandingChanged)
+def _standing_changed(writer: _Writer, change: StandingChanged) -> None:
+    standing = int(writer.get(("simulation_state", "group_standing", change.group_id)) or 0)
+    writer.set(("simulation_state", "group_standing", change.group_id),
+               max(-100, min(100, standing + change.delta)))
+    _show_standing(writer)
+
+
+@writes(DirectionTracked)
+def _direction_tracked(writer: _Writer, change: DirectionTracked) -> None:
+    held = dict(writer.get(_DIRECTION) or {})
+    held["last_event_turn"] = max(int(held.get("last_event_turn") or 0), change.last_event_turn)
+    if change.day is not None:
+        events = {str(day): int(count) for day, count in dict(held.get("events") or {}).items()
+                  if int(day) > change.day - DAYS_KEPT}
+        events[str(change.day)] = events.get(str(change.day), 0) + 1
+        held["events"] = events
+    if change.complication_scene:
+        scenes = dict(held.get("complications") or {})
+        scenes[change.complication_scene] = int(scenes.get(change.complication_scene) or 0) + 1
+        held["complications"] = dict(list(scenes.items())[-SCENES_KEPT:])
+    for key in ("idle_run", "last_peak_turn", "last_peak_kind"):
+        if (value := getattr(change, key)) is not None:
+            held[key] = value
+    writer.set(_DIRECTION, held)
+
+
+@writes(PreferenceNoted)
+def _preference_noted(writer: _Writer, change: PreferenceNoted) -> None:
+    held = dict(writer.get(_DIRECTION) or {})
+    kept = [row for row in held.get("wishes") or () if isinstance(row, dict) and row.get("kind") != change.kind]
+    writer.set(_DIRECTION, {**held, "wishes": [*kept, {"kind": change.kind, "value": change.value}][-WISHES_KEPT:]})
+
+
+@writes(DirectionGiven)
+def _direction_given(writer: _Writer, change: DirectionGiven) -> None:
+    held = dict(writer.get(_DIRECTION) or {})
+    rows = [dict(row) for row in held.get("directions") or () if isinstance(row, dict)]
+    if any(row.get("id") == change.direction_id for row in rows):
+        raise ChangeRejected(f"direction {change.direction_id} is already given")
+    rows.append({"id": change.direction_id, "text": change.text, "given_turn": change.turn, "status": "waiting"})
+    closed = [row for row in rows if row.get("status") not in DIRECTIONS_STANDING_STATUSES]
+    dropped = {id(row) for row in closed[:max(0, len(rows) - DIRECTIONS_KEPT)]}
+    writer.set(_DIRECTION, {**held, "directions": [row for row in rows if id(row) not in dropped]})
+
+
+@writes(DirectionWithdrawn, DirectionAnswered)
+def _direction_withdrawn(writer: _Writer, change: DirectionWithdrawn | DirectionAnswered) -> None:
+    held = dict(writer.get(_DIRECTION) or {})
+    rows = [dict(row) for row in held.get("directions") or () if isinstance(row, dict)]
+    row = next((row for row in rows if row.get("id") == change.direction_id), None)
+    if row is None or row.get("status") not in DIRECTIONS_STANDING_STATUSES:
+        raise ChangeRejected(f"direction {change.direction_id} does not stand")
+    if isinstance(change, DirectionWithdrawn):
+        row["status"] = "withdrawn"
+    else:
+        row["status"] = change.status
+        row["reason"] = change.reason
+        if change.status != "could_not":
+            row["taken_turn"] = change.turn
+    writer.set(_DIRECTION, {**held, "directions": rows})
+
+
+@writes(SettingsChanged)
+def _settings_changed(writer: _Writer, change: SettingsChanged) -> None:
+    """The player's settings (settings.md): the ones named, the rest stand."""
+    writer.set(_SETTINGS, {**dict(writer.get(_SETTINGS) or {}), **change.settings})
+
+
+@writes(FactSet, FactClaimed, FactLearned, LaterFactSet, LaterFactSettled, DeedCounted)
 def _fact(writer: _Writer, change: FactSet | FactClaimed | FactLearned | LaterFactSet | LaterFactSettled | DeedCounted) -> None:
     """A world fact written, claimed or learned, and a later one waiting or settled (delayed-consequences.md): every
     write takes the campaign's next number, but a landing, which brings its deed's own."""
@@ -338,6 +397,7 @@ def _word_part(writer: _Writer, key: str) -> dict[str, Any]:
     return dict(held) if isinstance(held, dict) else {}
 
 
+@writes(*_WORD_CHANGES)
 def _word(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one branch per change type
     """A word change (news-and-reputation.md, section 13): the ``word`` section's, and for a hearing the sheet's
     word heard besides."""
@@ -444,6 +504,7 @@ def _arc_done(row: dict[str, Any], *jobs: str) -> None:
         row.pop("wanted", None)
 
 
+@writes(*_ARC_CHANGES)
 def _arc(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one branch per change type
     """A story thread's change: the ``arc`` section is these changes' alone (main-story.md, State section)."""
     held, rows = _arc_threads(writer)

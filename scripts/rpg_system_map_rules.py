@@ -304,7 +304,7 @@ RULE_NODES = [
     node("family", "Family & kin", "rules",
          "Kin as data: ties between people (partners, parents, siblings, guardians) with stable ids, from a world's "
          "people, population's households and play; the tie graph, partner states, ages, bands and shields read in "
-         "foundation/state/kinship.py (the reducer holds the one-partner invariant and refuses every HARMS change "
+         "foundation/state/kinship.py (the reducer holds the one-partner invariant and refuses every change with harms "
          "against a child or a youth); current kin, their history and lineage (rules/family/kin.py), which politics' "
          "kin eligibility reads; ties from romance's vows and endings in the consequence step; children's safety where "
          "the owners filter first (fold-ins, the narrator's claims, the hero's acts); authored kin checked. What kin "
@@ -339,7 +339,8 @@ RULE_NODES = [
                                            A + "session/upgrades/world_lives.py"],
          invariants=["A person has at most one current partner (couple or wed), and none wed while a separated tie "
                      "stands; every reducer branch on PARTNER_WRITES holds it.",
-                     "No change on HARMS names a child or a youth: the reducer refuses it, whatever path reached it.",
+                     "No change whose class says harms names a child or a youth: the reducer refuses it, whatever path "
+                     "reached it.",
                      "A world's tie is never edited: a change in play is a family.tie_changes record by its id.",
                      "Wider kin are read, never stored; only lineage_of decides anything from ended ties."],
          tests=["src/tests/unit/rpg/test_family_kin.py", "src/tests/unit/rpg/test_family_home.py",

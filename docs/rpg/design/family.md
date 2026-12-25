@@ -631,8 +631,9 @@ gives (`young_child` by default for a child).
 
 **Safety is enforced by the reducer, not only by the owners and resolution** (Q-387). Three layers:
 
-1. **The reducer refuses.** A closed list, `HARMS`, names every change type that acts against a person and where
-   the person is named in it, nested values included:
+1. **The reducer refuses.** Every change type that acts against a person says so on its own class (`harms`, and
+   `harmed()` where the person is named elsewhere than in `npc_id`, nested values included; `change_base.py`; until
+   2026-12-25 a list in the reducer, `HARMS`, which is what the rest of this note calls them):
    - `CombatAdvanced`: every participant row in `combat_state` that is a person (keyed by `npc_id`, `fight.py:316`);
    - `PersonFinished`, `PersonDelivered`, `ThreatAnswered`, and crime's thefts from a person (`PocketTried`);
    - politics' `WarMoved`: each of its `captives` and any person among its casualties (`changes.py:1360-1373`;

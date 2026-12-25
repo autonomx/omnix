@@ -204,6 +204,7 @@ class ThreatAnswered(_Change):
     """A threat that went wrong, and how the person answered it (real-people.md, 4, Q-137)."""
 
     type: Literal["threat_answered"] = "threat_answered"
+    harms = True
     npc_id: str = Field(min_length=1)
     reaction: ThreatReaction
     day: int = Field(ge=0)

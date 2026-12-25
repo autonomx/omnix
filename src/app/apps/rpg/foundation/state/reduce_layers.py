@@ -9,6 +9,7 @@ from .changes import (
     ClueFound, KnowledgeForgotten, PushedBack, QUEST_ENDED, QuestStatusChanged, SightSeen, SpotAdded, SpotSearched,
     StateChange,
 )
+from .reduce_table import writes
 from .reduce_writer import (
     _ground, _items, _key, _PLAYER, _put, _WORLD, _world_place, _write_items, _Writer, ChangeRejected,
 )
@@ -86,6 +87,7 @@ def _layered_status(row: dict[str, Any], change: QuestStatusChanged) -> dict[str
     return _quest_layers.closed_down(after) if change.status in QUEST_ENDED else after
 
 
+@writes(*_DEEP_QUEST_CHANGES)
 def _deep_quest(writer: _Writer, change: StateChange) -> None:
     """A layered quest's own changes, a spot searched, a thing looked at closely, a memory taken out of somebody
     (deep-quests.md, section 8)."""

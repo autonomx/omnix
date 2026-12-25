@@ -137,6 +137,7 @@ class CaptiveTaken(_Change):
     isn't a waiting one."""
 
     type: Literal["captive_taken"] = "captive_taken"
+    harms = True  # no child is carried off in play (stealth-and-intrigue.md, 15)
     npc_id: str = Field(min_length=1, max_length=200)
     place_id: str = Field(default="", max_length=200)
     by: str = Field(default="", max_length=200)

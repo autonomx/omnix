@@ -1,6 +1,6 @@
 """Children's safety where the owners filter first (section 4, Q-387): a proposal that makes a minor a victim is
 refused at its fold, by ids, and the narrator's claimed harm to a minor is refused by subject (Q-14). The reducer's
-``HARMS`` refusal (``foundation/state/reducer.py``) stands behind both, and ``direction.protected()`` holds every
+refusal of a change with ``harms`` (``foundation/state/change_base.py``) stands behind both, and ``direction.protected()`` holds every
 minor for the readers that leave protected people alone."""
 from __future__ import annotations
 

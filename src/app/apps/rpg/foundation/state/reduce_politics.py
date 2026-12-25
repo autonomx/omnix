@@ -11,11 +11,13 @@ from .changes import (
     RUNTIME_POLITIES_MOST, RUNTIME_CREEDS_MOST, StateChange,
 )
 
+from .reduce_table import writes
 from .reduce_writer import _Writer, ChangeRejected
 
 _POLITICS = ("simulation_state", "politics")
 
 
+@writes(PolityFounded, PolityDissolved)
 def _polity(writer: _Writer, change: PolityFounded | PolityDissolved) -> None:
     held = dict(writer.get(_POLITICS) or {})
     polities = dict(held.get("polities") or {})
@@ -38,6 +40,7 @@ def _polity(writer: _Writer, change: PolityFounded | PolityDissolved) -> None:
 DECISIONS_KEPT_DAYS = 60
 
 
+@writes(LegitimacyMoved, SittingAnnounced, PolicyDecided, PolicyVetoed)
 def _political_day(writer: _Writer, change: LegitimacyMoved | SittingAnnounced | PolicyDecided | PolicyVetoed) -> None:
     """A polity's day (politics.md, sections 9 and 11): its legitimacy, its announced matter, a decision (its
     policies, obligations and record) or a veto. Refused for a polity the campaign doesn't keep."""
@@ -179,6 +182,7 @@ def _political_act(row: dict[str, Any], change: PoliticalActDone | OthersPetitio
         row["swayed"] = dict(sorted(swayed.items()))
 
 
+@writes(OfficeFilled, AllegianceMoved, AuthorityChanged, ChallengeResolved, PoliticalActDone, OthersPetitioned)
 def _politics_moved(writer: _Writer,
                     change: OfficeFilled | AllegianceMoved | AuthorityChanged | ChallengeResolved | PoliticalActDone
                     | OthersPetitioned) -> None:
@@ -250,6 +254,7 @@ def _relations_patched(held: dict[str, Any], patch: dict[str, Any]) -> None:
     held["relations"] = dict(sorted(table.items()))
 
 
+@writes(RelationCaused)
 def _relation_caused(writer: _Writer, change: RelationCaused) -> None:
     held = dict(writer.get(_POLITICS) or {})
     polities = dict(held.get("polities") or {})
@@ -277,6 +282,7 @@ def _relation_caused(writer: _Writer, change: RelationCaused) -> None:
     writer.set(_POLITICS, held)
 
 
+@writes(DiplomacyMoved)
 def _diplomacy_moved(writer: _Writer, change: DiplomacyMoved) -> None:
     """Relations, vassalages and offers patched, a None removing a row, and the obligations requested (section 15).
     A polity the campaign doesn't keep, or an obligation already requested, is refused."""
@@ -314,6 +320,7 @@ def _patched(held: dict[str, Any], part: str, patch: dict[str, Any]) -> None:
     held[part] = dict(sorted(table.items()))
 
 
+@writes(WarMoved)
 def _war_moved(writer: _Writer, change: WarMoved) -> None:
     """A day of war (sections 14 to 16): its parts patched, a None removing a row, and its obligations requested.
     A force of a polity the campaign doesn't keep, or an obligation already requested, is refused."""
@@ -339,6 +346,7 @@ def _war_moved(writer: _Writer, change: WarMoved) -> None:
     writer.set(_POLITICS, held)
 
 
+@writes(BoardMoved)
 def _board_moved(writer: _Writer, change: BoardMoved) -> None:
     held = dict(writer.get(_POLITICS) or {})
     polities = dict(held.get("polities") or {})
@@ -364,6 +372,7 @@ def _board_moved(writer: _Writer, change: BoardMoved) -> None:
     writer.set(_POLITICS, held)
 
 
+@writes(AnathemaDeclared, AnathemaLifted, CreedFounded, SchismRecorded)
 def _belief_politics(writer: _Writer, change: StateChange) -> None:
     """Politics' state for belief (belief-and-culture.md, sections 10.2 and 10.3): ``anathemas`` in force, one a
     (polity, subject); ``runtime_creeds`` and ``schisms``, a schism's creed and record."""
@@ -402,28 +411,8 @@ def _belief_politics(writer: _Writer, change: StateChange) -> None:
     writer.set(_POLITICS, held)
 
 
-def apply_politics(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - one branch per change type
-    """The world's politics (docs/rpg/design/politics.md). ``False`` for a change that is not of these."""
-    if isinstance(change, (LegitimacyMoved, SittingAnnounced, PolicyDecided, PolicyVetoed)):
-        _political_day(writer, change)
-    elif isinstance(change, (PolityFounded, PolityDissolved)):
-        _polity(writer, change)
-    elif isinstance(change, (OfficeFilled, AllegianceMoved, AuthorityChanged, ChallengeResolved, PoliticalActDone,
-                             OthersPetitioned)):
-        _politics_moved(writer, change)
-    elif isinstance(change, DiplomacyMoved):
-        _diplomacy_moved(writer, change)
-    elif isinstance(change, RelationCaused):
-        _relation_caused(writer, change)
-    elif isinstance(change, BoardMoved):
-        _board_moved(writer, change)
-    elif isinstance(change, WarMoved):
-        _war_moved(writer, change)
-    elif isinstance(change, HeroPoliticsMoved):
-        held = dict(writer.get(_POLITICS) or {})
-        writer.set(_POLITICS, {**held, "hero": copy_state(change.hero)})
-    elif isinstance(change, (AnathemaDeclared, AnathemaLifted, CreedFounded, SchismRecorded)):
-        _belief_politics(writer, change)
-    else:
-        return False
-    return True
+# The world's politics (docs/rpg/design/politics.md).
+@writes(HeroPoliticsMoved)
+def _hero_politics_moved(writer: _Writer, change: HeroPoliticsMoved) -> None:
+    held = dict(writer.get(_POLITICS) or {})
+    writer.set(_POLITICS, {**held, "hero": copy_state(change.hero)})

@@ -142,6 +142,7 @@ modules = [
   "app.apps.rpg.foundation.state.reduce_records",
   "app.apps.rpg.foundation.state.reduce_shown",
   "app.apps.rpg.foundation.state.reduce_story",
+  "app.apps.rpg.foundation.state.reduce_table",
   "app.apps.rpg.foundation.state.reduce_world",
   "app.apps.rpg.foundation.state.reduce_writer",
   "app.apps.rpg.foundation.state.reducer",

@@ -20,8 +20,6 @@ from .changes import (
 
 BELIEF_CHANGES = (CreedTaken, CreedLeft, RiteObserved, PenanceSet, PilgrimageBegun, PilgrimageEnded, PenanceDone,
                   PenanceLapsed, Forgiven, SanctuaryTaken, SanctuaryLeft, TabooBroken, BeliefPruned)
-# The changes whose actor is a person doing an act of faith (section 12): the reducer refuses a minor among them.
-ACTED = ("creed_taken", "rite_observed", "penance_set", "pilgrimage_begun", "sanctuary_taken")
 COOLDOWN_MINUTES = 30 * 24 * 60  # every sanctuary ending starts 30 days with none there (section 10.1, Q-525)
 
 
@@ -115,4 +113,4 @@ def apply(section: Mapping[str, Any], change: Any) -> dict[str, Any]:
     return held
 
 
-__all__ = ["ACTED", "BELIEF_CHANGES", "BeliefRefused", "COOLDOWN_MINUTES", "apply"]
+__all__ = ["BELIEF_CHANGES", "BeliefRefused", "COOLDOWN_MINUTES", "apply"]

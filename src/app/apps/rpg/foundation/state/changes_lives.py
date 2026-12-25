@@ -436,6 +436,7 @@ class MemberChanged(_Change):
     """Someone joins an undertaking, or is no longer in it (section 3): ``npc_id``, their ``role``, and ``in``."""
 
     type: Literal["member_changed"] = "member_changed"
+    harms = True  # no child is in anyone's undertaking (undertakings.md, 4)
     undertaking_id: str = Field(min_length=1)
     npc_id: str = Field(min_length=1)
     role: Literal["leader", "partner", "hand"] = "partner"

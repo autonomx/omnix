@@ -6,13 +6,14 @@ from .changes import (
     HealthDayKept, HealthNoted, OutbreakBegan, OutbreakEnded, OutbreakExposed, OutbreakPeopled, OutbreakSpread,
     PersonCourseChanged, PersonFellSick, PersonRecovered, TreatmentGiven, StateChange,
 )
+from .reduce_table import writes
 from .reduce_writer import _PLAYER, _WORLD, _Writer, ChangeRejected
 
 _HEALTH = ("simulation_state", "health")
-_HEALTH_CHANGES = (PersonFellSick, PersonCourseChanged, PersonRecovered, HealthNoted, OutbreakBegan, OutbreakSpread,
-                   OutbreakExposed, OutbreakPeopled, OutbreakEnded, HealthDayKept)
 
 
+@writes(PersonFellSick, PersonCourseChanged, PersonRecovered, HealthNoted, OutbreakBegan, OutbreakSpread,
+        OutbreakExposed, OutbreakPeopled, OutbreakEnded, HealthDayKept)
 def _health(writer: _Writer, change: StateChange) -> None:
     """Outbreaks and the world's people's illnesses (disease-and-medicine.md, section 10): the ``health`` part's, opened
     when first written; only the world's people fall ill in it, and no minor gravely (Q-490)."""
@@ -57,10 +58,6 @@ def _health_moved(writer: _Writer, npc_id: str, *, joins: bool) -> None:
     writer.set(_HEALTH, part)
 
 
-def apply_health(writer: _Writer, change: StateChange) -> bool:
-    """Apply one of these changes; False when it is another subject's."""
-    if isinstance(change, _HEALTH_CHANGES):
-        _health(writer, change)
-        return True
-    # A treatment is an event: what it did to a body is its own changes; word reads who was healed.
-    return isinstance(change, TreatmentGiven)
+@writes(TreatmentGiven)
+def _treatment_given(writer: _Writer, change: TreatmentGiven) -> None:
+    """A treatment is an event: what it did to a body is its own changes; word reads who was healed."""

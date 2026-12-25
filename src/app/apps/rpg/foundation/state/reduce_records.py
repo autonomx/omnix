@@ -10,50 +10,55 @@ from .changes import (
     MemoryNoted, InteractionPresented, InteractionRecorded, InteractionsReplayed, LifecycleRecorded, MapStateProjected,
 )
 from .left_behind import TURNS_LEFT_BEHIND, closed
+from .reduce_table import writes
 from .reduce_writer import _Writer, ChangeRejected
 
 DIALOGUE_EXCHANGES_KEPT = 8
 
 
-def apply_records(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - one branch per change type
-    """What a campaign keeps of what happened: interactions, the map's state, memories, the journal and talk. ``False`` for a change that is not of these."""
-    if isinstance(change, MapStateProjected):
-        writer.set(("state", "map_state"), copy_state(change.map_state))
-        writer.set(("state", "current_location_id"), change.location_id)
-        if isinstance(writer.get(("state", "player")), dict):
-            writer.set(("state", "player", "location_id"), change.location_id)
-    elif isinstance(change, InteractionRecorded):
-        _record_interaction(writer, change.event)
-    elif isinstance(change, InteractionsReplayed):
-        _replay_interactions(writer, change.events)
-    elif isinstance(change, LifecycleRecorded):
-        _record_lifecycle(writer, change)
-    elif isinstance(change, InteractionPresented):
-        _present_interaction(writer, change)
-    elif isinstance(change, MemoryNoted):
-        _note_memory(writer, change)
-    elif isinstance(change, JournalWritten):
-        writer.set(("runtime_state", "campaign_calendar"), change.calendar)
-        writer.set(("runtime_state", "player_journal"), change.journal)
-    elif isinstance(change, DialogueExchanged):
-        exchanges = [dict(row) for row in writer.get(("simulation_state", "dialogue", "exchanges", change.npc_id)) or ()
-                     if isinstance(row, dict)]
-        exchanges.append({"player": change.player_line, "npc": change.npc_line,
-                          "tick": int(writer.get(("simulation_state", "tick")) or 0),
-                          **({"present": list(change.present)} if change.present else {}),
-                          **({"look": dict(change.look)} if change.look else {}),
-                          **({"small_talk": change.small_talk.model_dump(mode="json")} if change.small_talk else {})})
-        writer.set(("simulation_state", "dialogue", "exchanges", change.npc_id), exchanges[-DIALOGUE_EXCHANGES_KEPT:])
-        read = writer.get(("simulation_state", "dialogue", "read"))
-        if isinstance(read, dict) and read and read.get("npc_id") != change.npc_id:  # that talk is over (powers.md, 6)
-            writer.set(("simulation_state", "dialogue", "read"), {})
-        writer.set(("runtime_state", "dialogue_focus"), {"target_id": change.npc_id, "target_name": change.name,
-                                                         "tick": int(writer.get(("simulation_state", "tick")) or 0)})
-    else:
-        return False
-    return True
+# What a campaign keeps of what happened: interactions, the map's state, memories, the journal and talk.
+@writes(MapStateProjected)
+def _map_state_projected(writer: _Writer, change: MapStateProjected) -> None:
+    writer.set(("state", "map_state"), copy_state(change.map_state))
+    writer.set(("state", "current_location_id"), change.location_id)
+    if isinstance(writer.get(("state", "player")), dict):
+        writer.set(("state", "player", "location_id"), change.location_id)
 
 
+@writes(InteractionRecorded)
+def _interaction_recorded(writer: _Writer, change: InteractionRecorded) -> None:
+    _record_interaction(writer, change.event)
+
+
+@writes(InteractionsReplayed)
+def _interactions_replayed(writer: _Writer, change: InteractionsReplayed) -> None:
+    _replay_interactions(writer, change.events)
+
+
+@writes(JournalWritten)
+def _journal_written(writer: _Writer, change: JournalWritten) -> None:
+    writer.set(("runtime_state", "campaign_calendar"), change.calendar)
+    writer.set(("runtime_state", "player_journal"), change.journal)
+
+
+@writes(DialogueExchanged)
+def _dialogue_exchanged(writer: _Writer, change: DialogueExchanged) -> None:
+    exchanges = [dict(row) for row in writer.get(("simulation_state", "dialogue", "exchanges", change.npc_id)) or ()
+                 if isinstance(row, dict)]
+    exchanges.append({"player": change.player_line, "npc": change.npc_line,
+                      "tick": int(writer.get(("simulation_state", "tick")) or 0),
+                      **({"present": list(change.present)} if change.present else {}),
+                      **({"look": dict(change.look)} if change.look else {}),
+                      **({"small_talk": change.small_talk.model_dump(mode="json")} if change.small_talk else {})})
+    writer.set(("simulation_state", "dialogue", "exchanges", change.npc_id), exchanges[-DIALOGUE_EXCHANGES_KEPT:])
+    read = writer.get(("simulation_state", "dialogue", "read"))
+    if isinstance(read, dict) and read and read.get("npc_id") != change.npc_id:  # that talk is over (powers.md, 6)
+        writer.set(("simulation_state", "dialogue", "read"), {})
+    writer.set(("runtime_state", "dialogue_focus"), {"target_id": change.npc_id, "target_name": change.name,
+                                                     "tick": int(writer.get(("simulation_state", "tick")) or 0)})
+
+
+@writes(MemoryNoted)
 def _note_memory(writer: _Writer, change: MemoryNoted) -> None:
     """One memory of the hero (memory.md): it replaces the one of the same kind, subject and event, joins the list as
     its newest, and the list is cut to ``keep``, least important first and, between equals, oldest first (so a new
@@ -120,6 +125,7 @@ def _replay_interactions(writer: _Writer, replayed: list[dict[str, Any]]) -> Non
     _show_timeline(writer, timeline, events)
 
 
+@writes(LifecycleRecorded)
 def _record_lifecycle(writer: _Writer, change: LifecycleRecorded) -> None:
     lifecycles = dict(writer.get(_RUNTIME + ("interaction_lifecycles",)) or {})
     lifecycles[change.interaction_id] = copy_state(change.lifecycle)
@@ -141,6 +147,7 @@ def _record_lifecycle(writer: _Writer, change: LifecycleRecorded) -> None:
     _show_timeline(writer, timeline, events)
 
 
+@writes(InteractionPresented)
 def _present_interaction(writer: _Writer, change: InteractionPresented) -> None:
     interactions = writer.get(_RUNTIME + ("recent_interactions",))
     if not isinstance(interactions, list) or not interactions:
@@ -179,6 +186,7 @@ def talk_record(conversation_id: str, row: Mapping[str, Any]) -> dict[str, Any]:
     return {"id": conversation_id, **{key: copy_state(row[key]) for key in RECORD_FIELDS if key in row}}
 
 
+@writes(*_TALK_CHANGES)
 def _ambient_talk(writer: _Writer, change: StateChange) -> None:
     talk = _talk_section(writer)
     opened = {key: dict(row) for key, row in dict(talk.get("open") or {}).items() if isinstance(row, dict)}

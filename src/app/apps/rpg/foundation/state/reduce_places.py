@@ -15,9 +15,9 @@ from .changes import (
     PlaceConditionChanged,
     PlaceConditionKnown,
     PlaceRaised,
-    StateChange,
 )
 from .reduce_world import _join_roads
+from .reduce_table import writes
 from .reduce_writer import _WORLD, _Writer, ChangeRejected, _book_moved
 
 _PLACE_WORKS = ("simulation_state", "place_works")
@@ -26,6 +26,7 @@ _WORKS = {BuildingOpened: _works_book.opened, BuildingGiven: _works_book.given, 
           BuildingClosed: _works_book.closed}
 
 
+@writes(PlaceConditionChanged, PlaceConditionKnown)
 def _places(writer: _Writer, change: PlaceConditionChanged | PlaceConditionKnown) -> None:
     held = writer.get(_WORLD + ("locations",)) or {}
     if isinstance(change, PlaceConditionChanged) and change.place_id not in held:
@@ -38,6 +39,7 @@ def _places(writer: _Writer, change: PlaceConditionChanged | PlaceConditionKnown
         raise ChangeRejected(str(error)) from error
 
 
+@writes(PlaceRaised)
 def _raised(writer: _Writer, change: PlaceRaised) -> None:
     """The place's row in the world, its roads both ways to the place beside it, and its number."""
     held = writer.get(_WORLD + ("locations",)) or {}
@@ -61,6 +63,7 @@ def _still_held(writer: _Writer, place_id: str) -> bool:
                for row in (held or {}).values())
 
 
+@writes(PlaceCleared)
 def _cleared(writer: _Writer, change: PlaceCleared) -> None:
     """The place, its routes and the exits that still lead to it go. A place that a holding names stays."""
     locations: dict[str, Any] = dict(writer.get(_WORLD + ("locations",)) or {})
@@ -86,15 +89,6 @@ def _cleared(writer: _Writer, change: PlaceCleared) -> None:
                                       or change.place_id not in (route.get("from"), route.get("to"))])
 
 
-def apply_places(writer: _Writer, change: StateChange) -> bool:
-    """Apply one of these changes; False when it is another subject's."""
-    if isinstance(change, (PlaceRaised, PlaceCleared)):
-        (_raised if isinstance(change, PlaceRaised) else _cleared)(writer, change)
-        return True
-    if isinstance(change, (PlaceConditionChanged, PlaceConditionKnown)):
-        _places(writer, change)
-        return True
-    if type(change) in _WORKS:
-        _book_moved(writer, lambda book: _WORKS[type(change)](book, change))
-        return True
-    return False
+@writes(BuildingOpened, BuildingGiven, BuildingRevised, BuildingClosed)
+def _building(writer: _Writer, change: BuildingOpened | BuildingGiven | BuildingRevised | BuildingClosed) -> None:
+    _book_moved(writer, lambda book: _WORKS[type(change)](book, change))

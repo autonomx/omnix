@@ -7,77 +7,86 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import copy_state
 from .changes import (
     CombatantHpChanged, CombatStarted, CombatEnded, EncounterSpotted, WaysideCardAdded, EncounterOpened,
-    EcologyAdvanced, EncounterAdvanced, EncounterEnded, StateChange, GuardSet, PhaseEntered, CombatAdvanced,
+    EcologyAdvanced, EncounterAdvanced, EncounterEnded, GuardSet, PhaseEntered, CombatAdvanced,
 )
 
+from .reduce_table import writes
 from .reduce_writer import _PLAYER, _WORLD, _Writer, ChangeRejected
 
 
-def apply_encounters(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - one branch per change type
-    """Encounters on the road and in the wild, and the fight itself. ``False`` for a change that is not of these."""
-    if isinstance(change, EncounterSpotted):
-        party = dict(writer.get(_PLAYER + ("party_state",)) or {})
-        if change.place:
-            party["spotted"] = {"place": change.place, "foe": change.foe, "card_id": change.card_id,
-                                "what": change.what, "minutes": change.minutes, "at": change.at,
-                                "came_from": change.came_from}
-        else:
-            party.pop("spotted", None)
-        writer.set(_PLAYER + ("party_state",), party)
-    elif isinstance(change, WaysideCardAdded):
-        _add_wayside_card(writer, change)
-    elif isinstance(change, EncounterOpened):
-        _open_encounter(writer, change)
-    elif isinstance(change, EncounterAdvanced):
-        held = writer.get(_WAYSIDE + ("encounter",))
-        if not isinstance(held, dict) or held.get("encounter_id") != change.encounter.get("encounter_id"):
-            raise ChangeRejected("no such wayside encounter under way")
-        writer.set(_WAYSIDE + ("encounter",), dict(change.encounter))
-    elif isinstance(change, EncounterEnded):
-        _end_encounter(writer, change)
-    elif isinstance(change, EcologyAdvanced):
-        _advance_ecology(writer, change)
-    elif isinstance(change, CombatStarted):
-        combat = writer.get(("simulation_state", "combat_state"))
-        if isinstance(combat, dict) and combat.get("active"):
-            raise ChangeRejected("a fight is already on")
-        writer.set(("simulation_state", "combat_state"), {
-            "active": True, "combat_id": change.combat_id, "round": 1, "current_actor_id": "player",
-            "participants": {actor: {"hp": hp, "max_hp": hp} for actor, hp in sorted(change.participants.items())},
-        })
-    elif isinstance(change, CombatantHpChanged):
-        participant = writer.get(("simulation_state", "combat_state", "participants", change.actor_id))
-        if not isinstance(participant, dict):
-            raise ChangeRejected(f"{change.actor_id} is not in the fight")
-        maximum = int(participant.get("max_hp") or participant.get("hp") or 0)
-        left = max(0, min(maximum, int(participant.get("hp") or 0) + change.delta))
-        writer.set(("simulation_state", "combat_state", "participants", change.actor_id), {**participant, "hp": left})
-    elif isinstance(change, CombatEnded):
-        combat = writer.get(("simulation_state", "combat_state"))
-        if not isinstance(combat, dict) or not combat.get("active"):
-            raise ChangeRejected("there is no fight to end")
-        # what lay on its ground goes with the fight (fight-tactics.md, 12)
-        over = {name: value for name, value in combat.items() if name != "ground"}
-        writer.set(("simulation_state", "combat_state"), {**over, "active": False, "outcome": change.outcome})
-    elif isinstance(change, CombatAdvanced):
-        writer.set(("simulation_state", "combat_state"), copy_state(change.combat_state))
-    elif isinstance(change, (PhaseEntered, GuardSet)):
-        actor = change.actor_id if isinstance(change, PhaseEntered) else change.guard_id
-        row = writer.get(("simulation_state", "combat_state", "participants", actor))
-        if not isinstance(row, dict):
-            raise ChangeRejected(f"{actor} is not in the fight")
-        update = ({"phase": change.phase} if isinstance(change, PhaseEntered) else {"guards": change.guarded_id})
-        if any(row.get(key) != value for key, value in update.items()):
-            writer.set(("simulation_state", "combat_state", "participants", actor), {**row, **update})
+# Encounters on the road and in the wild, and the fight itself.
+@writes(EncounterSpotted)
+def _encounter_spotted(writer: _Writer, change: EncounterSpotted) -> None:
+    party = dict(writer.get(_PLAYER + ("party_state",)) or {})
+    if change.place:
+        party["spotted"] = {"place": change.place, "foe": change.foe, "card_id": change.card_id,
+                            "what": change.what, "minutes": change.minutes, "at": change.at,
+                            "came_from": change.came_from}
     else:
-        return False
-    return True
+        party.pop("spotted", None)
+    writer.set(_PLAYER + ("party_state",), party)
+
+
+@writes(EncounterAdvanced)
+def _encounter_advanced(writer: _Writer, change: EncounterAdvanced) -> None:
+    held = writer.get(_WAYSIDE + ("encounter",))
+    if not isinstance(held, dict) or held.get("encounter_id") != change.encounter.get("encounter_id"):
+        raise ChangeRejected("no such wayside encounter under way")
+    writer.set(_WAYSIDE + ("encounter",), dict(change.encounter))
+
+
+@writes(CombatStarted)
+def _combat_started(writer: _Writer, change: CombatStarted) -> None:
+    combat = writer.get(("simulation_state", "combat_state"))
+    if isinstance(combat, dict) and combat.get("active"):
+        raise ChangeRejected("a fight is already on")
+    writer.set(("simulation_state", "combat_state"), {
+        "active": True, "combat_id": change.combat_id, "round": 1, "current_actor_id": "player",
+        "participants": {actor: {"hp": hp, "max_hp": hp} for actor, hp in sorted(change.participants.items())},
+    })
+
+
+@writes(CombatantHpChanged)
+def _combatant_hp_changed(writer: _Writer, change: CombatantHpChanged) -> None:
+    participant = writer.get(("simulation_state", "combat_state", "participants", change.actor_id))
+    if not isinstance(participant, dict):
+        raise ChangeRejected(f"{change.actor_id} is not in the fight")
+    maximum = int(participant.get("max_hp") or participant.get("hp") or 0)
+    left = max(0, min(maximum, int(participant.get("hp") or 0) + change.delta))
+    writer.set(("simulation_state", "combat_state", "participants", change.actor_id), {**participant, "hp": left})
+
+
+@writes(CombatEnded)
+def _combat_ended(writer: _Writer, change: CombatEnded) -> None:
+    combat = writer.get(("simulation_state", "combat_state"))
+    if not isinstance(combat, dict) or not combat.get("active"):
+        raise ChangeRejected("there is no fight to end")
+    # what lay on its ground goes with the fight (fight-tactics.md, 12)
+    over = {name: value for name, value in combat.items() if name != "ground"}
+    writer.set(("simulation_state", "combat_state"), {**over, "active": False, "outcome": change.outcome})
+
+
+@writes(CombatAdvanced)
+def _combat_advanced(writer: _Writer, change: CombatAdvanced) -> None:
+    writer.set(("simulation_state", "combat_state"), copy_state(change.combat_state))
+
+
+@writes(PhaseEntered, GuardSet)
+def _phase_entered(writer: _Writer, change: PhaseEntered | GuardSet) -> None:
+    actor = change.actor_id if isinstance(change, PhaseEntered) else change.guard_id
+    row = writer.get(("simulation_state", "combat_state", "participants", actor))
+    if not isinstance(row, dict):
+        raise ChangeRejected(f"{actor} is not in the fight")
+    update = ({"phase": change.phase} if isinstance(change, PhaseEntered) else {"guards": change.guarded_id})
+    if any(row.get(key) != value for key, value in update.items()):
+        writer.set(("simulation_state", "combat_state", "participants", actor), {**row, **update})
 
 
 _WAYSIDE = ("simulation_state", "wayside")
 _ECOLOGY = ("simulation_state", "ecology")
 
 
+@writes(EcologyAdvanced)
 def _advance_ecology(writer: Any, change: EcologyAdvanced) -> None:
     """The last champion met, and a champion's name used, never twice for one creature (enemies.md, 8)."""
     if change.last_champion:
@@ -116,6 +125,7 @@ def _noted(entry: dict[str, Any], note: dict[str, Any]) -> dict[str, Any]:
 WAYSIDE_MET_KEPT = 20  # the last encounters ended, kept for the record
 
 
+@writes(WaysideCardAdded)
 def _add_wayside_card(writer: _Writer, change: WaysideCardAdded) -> None:
     """A card the game master cast, at the end of its region's deck, the cards it names as dropped gone from it; a
     card already dealt or drawn is refused."""
@@ -131,6 +141,7 @@ def _add_wayside_card(writer: _Writer, change: WaysideCardAdded) -> None:
     writer.set(_WAYSIDE + ("deck", change.region_id), [*deck, dict(change.card)])
 
 
+@writes(EncounterOpened)
 def _open_encounter(writer: _Writer, change: EncounterOpened) -> None:
     """The encounter under way, its card taken from its region's deck, and its strangers among the world's people
     (a seller with their stall and wares)."""
@@ -162,6 +173,7 @@ def _open_encounter(writer: _Writer, change: EncounterOpened) -> None:
     writer.set(_WAYSIDE + ("encounter",), encounter)
 
 
+@writes(EncounterEnded)
 def _end_encounter(writer: _Writer, change: EncounterEnded) -> None:
     """The encounter over: its strangers gone leave the world, and what the campaign kept of them (their regard,
     memories, place in the index and the sheet's relationships); those kept stay, people who roam where they were

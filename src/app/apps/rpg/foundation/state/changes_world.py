@@ -333,6 +333,7 @@ class WarMoved(_Change):
     ransom, indemnity). ``polity_id`` names the polity acting, or the first at war."""
 
     type: Literal["war_moved"] = "war_moved"
+    harms = True
     polity_id: str = Field(min_length=1)
     day: int = Field(ge=0)
     wars: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
@@ -343,6 +344,9 @@ class WarMoved(_Change):
     relations: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
     obligations: dict[str, dict[str, Any]] = Field(default_factory=dict)
     obligations_ended: list[str] = Field(default_factory=list)  # a disbanded force's upkeep, by obligation id
+
+    def harmed(self) -> list[str]:
+        return sorted(str(person) for person, row in self.captives.items() if row is not None)
 
 
 class DuesOpened(_Change):

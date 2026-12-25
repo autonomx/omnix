@@ -375,14 +375,22 @@ class CombatStarted(_Change):
     """A fight begins, with each participant's health."""
 
     type: Literal["combat_started"] = "combat_started"
+    harms = True
     combat_id: str = ""
     participants: dict[str, int] = Field(default_factory=dict)
+
+    def harmed(self) -> list[str]:
+        return sorted(str(actor) for actor in self.participants)
 
 
 class CombatantHpChanged(_Change):
     type: Literal["combatant_hp_changed"] = "combatant_hp_changed"
+    harms = True
     actor_id: str = Field(min_length=1)
     delta: int
+
+    def harmed(self) -> list[str]:
+        return [self.actor_id]
 
 
 class DirectionTracked(_Change):
@@ -677,7 +685,13 @@ class CombatAdvanced(_Change):
     the round, and the log of blows. The combat section is the fight rule's own (``rules/combat/fight.py``)."""
 
     type: Literal["combat_advanced"] = "combat_advanced"
+    harms = True
     combat_state: dict[str, Any] = Field(default_factory=dict)
+
+    def harmed(self) -> list[str]:
+        participants = self.combat_state.get("participants")
+        return sorted({str(row.get("npc_id")) for row in (participants or {}).values()
+                       if isinstance(row, dict) and row.get("npc_id") and row.get("kind") in ("person", None)})
 
 
 MemoryKind = Literal["confided", "promised", "lied", "asked", "did", "saw", "heard"]  # heard: kin's news (family.md, 5)

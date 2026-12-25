@@ -485,7 +485,7 @@ starts no feud.
 **`PersonDied`** (cause `age`, later `illness`) carries the person, the place where they died and the day (Q-456):
 
 - it joins **both** `DEATH_CHANGES` lists (family's and word's, which the test holds equal), `HARMS` (it names a
-  person: refused for a minor) and the reducer's `_NAMED_BY_ID`;
+  person: refused for a minor; since 2026-12-25 `harms` on the change's own class, and `_NAMED_BY_ID` is gone);
 - **in the day rule, in this order** (the consequence step's order for other deaths, `outcomes.py:42-51`): the
   **estate** settled (`estates`), while the dead person's ties still stand, so a wed spouse inherits
   (`estate_heirs_of` counts only a partner tie not yet ended, `news.py:307-310`); then **family's news**

@@ -25,6 +25,7 @@ class CompanionJoined(_Change):
     the reducer holds the party to (from the rule that decided the join, the one source)."""
 
     type: Literal["companion_joined"] = "companion_joined"
+    harms = True  # no child is drawn into the party, or into its wounds and deaths (family.md, 4)
     npc_id: str = Field(min_length=1)
     name: str = Field(min_length=1)
     role: str = "companion"
@@ -131,6 +132,7 @@ class PersonFinished(_Change):
     are dead, and nowhere from now on (``routines.whereabouts``)."""
 
     type: Literal["person_finished"] = "person_finished"
+    harms = True
     npc_id: str = Field(min_length=1)
     name: str = ""
 
@@ -238,6 +240,7 @@ class CompanionDied(_Change):
     are dead in the world, nowhere from now on."""
 
     type: Literal["companion_died"] = "companion_died"
+    harms = True
     npc_id: str = Field(min_length=1)
     name: str = ""
 
@@ -291,6 +294,7 @@ class RomanceStageChanged(_Change):
     """A romance with the hero moved to a stage (party.md, 10), only ever by code."""
 
     type: Literal["romance_stage_changed"] = "romance_stage_changed"
+    harms = True  # no child is drawn into romance (family.md, 4)
     npc_id: str = Field(min_length=1)
     name: str = ""
     stage: RomanceStage
@@ -301,6 +305,7 @@ class RomanceScene(_Change):
     """A romance scene between the hero and ``npc_id`` at camp, for ``stage`` (party.md, 10): had once a stage."""
 
     type: Literal["romance_scene"] = "romance_scene"
+    harms = True
     npc_id: str = Field(min_length=1)
     name: str = ""
     stage: RomanceStage
@@ -324,5 +329,6 @@ class CompanionHpChanged(_Change):
     """A companion's health, as a fight leaves it."""
 
     type: Literal["companion_hp_changed"] = "companion_hp_changed"
+    harms = True
     npc_id: str = Field(min_length=1)
     hp: int = Field(ge=0)

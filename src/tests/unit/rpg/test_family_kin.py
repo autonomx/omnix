@@ -8,7 +8,7 @@ import pytest
 
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state import kinship as K
-from app.apps.rpg.foundation.state.reducer import HARMS, ChangeRejected, harmed, reduce
+from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
 from app.apps.rpg.rules.family import ages, kin, safety
 from app.apps.rpg.rules.family.outcomes import family_consequences
 
@@ -114,7 +114,7 @@ def test_the_reducer_refuses_every_harm_to_a_minor():
     fight = {"active": True, "participants": {"npc:cal": {"actor_id": "npc:cal", "npc_id": "npc:cal", "kind": "person",
                                                           "side": "enemy"}}}
     for change in (c.CombatAdvanced(combat_state=fight), c.PersonFinished(npc_id="npc:dee", name="Dee")):
-        assert change.type in HARMS and set(harmed(change)) & {"npc:cal", "npc:dee"}
+        assert change.harms and set(change.harmed()) & {"npc:cal", "npc:dee"}
         with pytest.raises(ChangeRejected, match="no rule harms a child"):
             reduce(_doc(sim), [change])
     adult = {"active": True, "participants": {"npc:ada": {"actor_id": "npc:ada", "npc_id": "npc:ada",

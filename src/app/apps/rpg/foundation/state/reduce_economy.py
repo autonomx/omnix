@@ -8,9 +8,10 @@ from . import coin_book as _book
 from .changes import (
     MarketGoodsMoved, EconomyAdvanced, TreasuryRequested, DuesOpened, DuesClosed, HolderOpened, CaravanSpared,
     CaravanRobbed, LicenceBought, WorkDone, ContractTaken, ContractSettled, EconomicEventStarted, HoldingChanged,
-    LawRecorded, LoanChanged, StateChange, StockTaken, TradeRemembered,
+    LawRecorded, LoanChanged, StockTaken, TradeRemembered,
 )
 
+from .reduce_table import writes
 from .reduce_writer import _book_moved, _ECONOMY, _Writer, ChangeRejected
 
 TRADE_LEDGER_KEPT = 50
@@ -194,6 +195,7 @@ def _law_recorded(book: dict[str, Any], change: LawRecorded) -> dict[str, Any]:
     return {**book, _book.LAW: dict(sorted(law.items()))}
 
 
+@writes(EconomyAdvanced)
 def _economy_advanced(writer: _Writer, change: EconomyAdvanced) -> None:
     book = writer.get(_ECONOMY)
     if not isinstance(book, dict):
@@ -221,51 +223,94 @@ def _economy_advanced(writer: _Writer, change: EconomyAdvanced) -> None:
     writer.set(_ECONOMY, out)
 
 
-def apply_economy(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - one branch per change type
-    """The world's economy (docs/rpg/design/world-economy.md). ``False`` for a change that is not of these."""
-    if isinstance(change, StockTaken):
-        writer.set(("simulation_state", "trade", "stock", change.offer_id), {"remaining": change.remaining,
-                                                                            "day": change.day})
-    elif isinstance(change, MarketGoodsMoved):
-        _book_moved(writer, lambda book: _goods_moved(book, change))
-    elif isinstance(change, EconomyAdvanced):
-        _economy_advanced(writer, change)
-    elif isinstance(change, HolderOpened):
-        _book_moved(writer, lambda book: _holder_opened(book, change))
-    elif isinstance(change, TreasuryRequested):
-        _book_moved(writer, lambda book: _treasury_requested(book, change))
-    elif isinstance(change, DuesOpened):
-        _book_moved(writer, lambda book: _dues_opened(book, change))
-    elif isinstance(change, DuesClosed):
-        _book_moved(writer, lambda book: _dues_closed(book, change))
-    elif isinstance(change, CaravanSpared):
-        _book_moved(writer, lambda book: _caravan_spared(book, change))
-    elif isinstance(change, CaravanRobbed):
-        _book_moved(writer, lambda book: _caravan_robbed(book, change))
-    elif isinstance(change, LicenceBought):
-        _book_moved(writer, lambda book: _licence_bought(book, change))
-    elif isinstance(change, WorkDone):
-        _book_moved(writer, lambda book: _work_done(book, change))
-    elif isinstance(change, ContractTaken):
-        _book_moved(writer, lambda book: _contract_taken(book, change))
-    elif isinstance(change, ContractSettled):
-        _book_moved(writer, lambda book: _contract_settled(book, change))
-    elif isinstance(change, EconomicEventStarted):
-        _book_moved(writer, lambda book: _event_started(book, change))
-    elif isinstance(change, LoanChanged):
-        _book_moved(writer, lambda book: _loan_changed(book, change))
-    elif isinstance(change, HoldingChanged):
-        _book_moved(writer, lambda book: _holding_changed(book, change))
-        _owned_place(writer, change)
-    elif isinstance(change, LawRecorded):
-        _book_moved(writer, lambda book: _law_recorded(book, change))
-    elif isinstance(change, TradeRemembered):
-        ledger = [dict(row) for row in writer.get(("simulation_state", "trade", "ledger")) or () if isinstance(row, dict)]
-        ledger.append({"provider_id": change.provider_id, "provider_name": change.provider_name, "deal": change.deal,
-                       "what": change.what, "copper": change.copper,
-                       "tick": int(writer.get(("simulation_state", "tick")) or 0),
-                       **({"look": dict(change.look)} if change.look else {})})
-        writer.set(("simulation_state", "trade", "ledger"), ledger[-TRADE_LEDGER_KEPT:])
-    else:
-        return False
-    return True
+# The world's economy (docs/rpg/design/world-economy.md).
+@writes(StockTaken)
+def _stock_taken(writer: _Writer, change: StockTaken) -> None:
+    writer.set(("simulation_state", "trade", "stock", change.offer_id), {"remaining": change.remaining,
+                                                                        "day": change.day})
+
+
+@writes(MarketGoodsMoved)
+def _market_goods_moved(writer: _Writer, change: MarketGoodsMoved) -> None:
+    _book_moved(writer, lambda book: _goods_moved(book, change))
+
+
+@writes(HolderOpened)
+def _holder_opened_kept(writer: _Writer, change: HolderOpened) -> None:
+    _book_moved(writer, lambda book: _holder_opened(book, change))
+
+
+@writes(TreasuryRequested)
+def _treasury_requested_kept(writer: _Writer, change: TreasuryRequested) -> None:
+    _book_moved(writer, lambda book: _treasury_requested(book, change))
+
+
+@writes(DuesOpened)
+def _dues_opened_kept(writer: _Writer, change: DuesOpened) -> None:
+    _book_moved(writer, lambda book: _dues_opened(book, change))
+
+
+@writes(DuesClosed)
+def _dues_closed_kept(writer: _Writer, change: DuesClosed) -> None:
+    _book_moved(writer, lambda book: _dues_closed(book, change))
+
+
+@writes(CaravanSpared)
+def _caravan_spared_kept(writer: _Writer, change: CaravanSpared) -> None:
+    _book_moved(writer, lambda book: _caravan_spared(book, change))
+
+
+@writes(CaravanRobbed)
+def _caravan_robbed_kept(writer: _Writer, change: CaravanRobbed) -> None:
+    _book_moved(writer, lambda book: _caravan_robbed(book, change))
+
+
+@writes(LicenceBought)
+def _licence_bought_kept(writer: _Writer, change: LicenceBought) -> None:
+    _book_moved(writer, lambda book: _licence_bought(book, change))
+
+
+@writes(WorkDone)
+def _work_done_kept(writer: _Writer, change: WorkDone) -> None:
+    _book_moved(writer, lambda book: _work_done(book, change))
+
+
+@writes(ContractTaken)
+def _contract_taken_kept(writer: _Writer, change: ContractTaken) -> None:
+    _book_moved(writer, lambda book: _contract_taken(book, change))
+
+
+@writes(ContractSettled)
+def _contract_settled_kept(writer: _Writer, change: ContractSettled) -> None:
+    _book_moved(writer, lambda book: _contract_settled(book, change))
+
+
+@writes(EconomicEventStarted)
+def _economic_event_started(writer: _Writer, change: EconomicEventStarted) -> None:
+    _book_moved(writer, lambda book: _event_started(book, change))
+
+
+@writes(LoanChanged)
+def _loan_changed_kept(writer: _Writer, change: LoanChanged) -> None:
+    _book_moved(writer, lambda book: _loan_changed(book, change))
+
+
+@writes(HoldingChanged)
+def _holding_changed_kept(writer: _Writer, change: HoldingChanged) -> None:
+    _book_moved(writer, lambda book: _holding_changed(book, change))
+    _owned_place(writer, change)
+
+
+@writes(LawRecorded)
+def _law_recorded_kept(writer: _Writer, change: LawRecorded) -> None:
+    _book_moved(writer, lambda book: _law_recorded(book, change))
+
+
+@writes(TradeRemembered)
+def _trade_remembered(writer: _Writer, change: TradeRemembered) -> None:
+    ledger = [dict(row) for row in writer.get(("simulation_state", "trade", "ledger")) or () if isinstance(row, dict)]
+    ledger.append({"provider_id": change.provider_id, "provider_name": change.provider_name, "deal": change.deal,
+                   "what": change.what, "copper": change.copper,
+                   "tick": int(writer.get(("simulation_state", "tick")) or 0),
+                   **({"look": dict(change.look)} if change.look else {})})
+    writer.set(("simulation_state", "trade", "ledger"), ledger[-TRADE_LEDGER_KEPT:])

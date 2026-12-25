@@ -102,7 +102,11 @@ class FeudSworn(_Change):
     "means"}``, one per death."""
 
     type: Literal["feud_sworn"] = "feud_sworn"
+    harms = True  # no child swears a feud: an avenger meets the hero in a fight
     feud: dict[str, Any] = Field(min_length=1)
+
+    def harmed(self) -> list[str]:
+        return [str(self.feud.get("avenger") or "")]
 
 
 class FeudMet(_Change):
@@ -248,6 +252,7 @@ class PersonDied(_Change):
     Q-456): dead, and nowhere from now on. It carries where and on which day, so family's news is dated from them."""
 
     type: Literal["person_died"] = "person_died"
+    harms = True  # no child dies of age (living-world.md, 4)
     npc_id: str = Field(min_length=1)
     cause: Literal["age", "illness", "captivity"] = "age"
     place: str = ""

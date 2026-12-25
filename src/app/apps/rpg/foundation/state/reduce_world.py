@@ -14,12 +14,14 @@ from .changes import (
 
 from .reduce_shown import _show_cooldowns, _show_party
 from .reduce_story import _LAYER
+from .reduce_table import writes
 from .reduce_writer import (
     _ground, _items, _key, _PLAYER, _put, _register_unique, _WORLD, _world_place, _world_places, _write_items, _Writer,
     ChangeRejected,
 )
 
 
+@writes(LocationChanged)
 def _move_hero(writer: _Writer, change: LocationChanged) -> None:
     """Where the hero is, in every copy turn code and the play screen read (RQ-2.1: travel owns them all)."""
     location_id = change.location_id
@@ -77,137 +79,175 @@ def _move_hero(writer: _Writer, change: LocationChanged) -> None:
             "region_id": str(place.get("region_id") or context.get("region_id") or "")})
 
 
-def apply_world(writer: _Writer, change: StateChange) -> bool:  # noqa: C901 - one branch per change type
-    """Where the hero is and what the world shows: time, places, presence and the world's tick. ``False`` for a change that is not of these."""
-    if isinstance(change, LocationChanged):
-        _move_hero(writer, change)
-    elif isinstance(change, LocalMapEntered):
-        writer.set(("state", "current_map_instance_id"), change.map_instance_id)
-    elif isinstance(change, PresenceChanged):
-        writer.set(("simulation_state", "present_npc_state"),
-                   {**dict(writer.get(("simulation_state", "present_npc_state")) or {}),
-                    "location_id": change.location_id, "present_npc_ids": list(change.present_npc_ids)})
-        writer.set(("runtime_state", "current_scene", "present_npc_ids"), list(change.present_npc_ids))
-        place = _world_place(writer, change.location_id)
-        if place:  # the scene the narrator and the scene readers build on is the place the hero is in
-            people = writer.get(("simulation_state", "world_model", "npcs"))
-            people = people if isinstance(people, dict) else {}
-            here = [{"id": npc_id, "name": str((people.get(npc_id) or {}).get("name") or npc_id),
-                     "role": str((people.get(npc_id) or {}).get("role") or "")} for npc_id in change.present_npc_ids]
-            writer.set(("simulation_state", "present_npcs"), here)
-            scene = writer.get(("runtime_state", "current_scene"))
-            name = str(place.get("name") or change.location_id)
-            writer.set(("runtime_state", "current_scene"), {
-                **(scene if isinstance(scene, dict) else {}), "scene_id": f"scene:{change.location_id}",
-                "location_id": change.location_id, "location_name": name, "title": name,
-                "summary": str(place.get("description") or name), "present_npc_ids": list(change.present_npc_ids),
-                "actors": [person["name"] for person in here]})
-    elif isinstance(change, WhereaboutsChanged):
-        for person in change.people:  # the npcs section's index: where each is, doing what
-            kept = writer.get(("simulation_state", "npc_index", person.npc_id))
-            row = {**(kept if isinstance(kept, dict) else {"npc_id": person.npc_id}),
-                   "location_id": person.location_id, "activity": person.activity, "lent": True}
-            if not person.lent:
-                del row["lent"]
-            writer.set(("simulation_state", "npc_index", person.npc_id), row)
-    elif isinstance(change, TimeAdvanced):
-        writer.set(("simulation_state", "tick"), int(writer.get(("simulation_state", "tick")) or 0) + change.ticks)
-    elif isinstance(change, DayBegan):
-        mark = writer.get(("runtime_state", "day_turned"))
-        if isinstance(mark, int) and not isinstance(mark, bool) and change.day != mark + 1:
-            raise ChangeRejected(f"the world's day stands at {mark}: day {change.day} is not the next")
-        writer.set(("runtime_state", "day_turned"), change.day)
-    elif isinstance(change, TurnCounted):
-        for counter in (("manifest", "turn_count"), ("manifest", "current_turn"), ("state", "turn_count"),
-                        ("state", "current_turn")):
-            writer.set(counter, change.turn_count)
-    elif isinstance(change, TurnPlayed):
-        writer.set(("state", "played_turns"), change.played_turns)
-        if writer.get(("state", "ability_state", "ready_at")):
-            _show_cooldowns(writer)  # each turn played brings the hero's abilities nearer to ready
-    elif isinstance(change, WorldTicked):
-        for key, value in change.simulation.items():
-            writer.set(("simulation_state", key), value)
-        for key, value in change.runtime.items():
-            writer.set(("runtime_state", key), value)
-        environment = change.simulation.get("environment")
-        if isinstance(environment, dict) and isinstance(writer.get(("state", "world")), dict):
-            # The one clock is the simulation's environment; the play screen reads its copy and label.
-            minutes = max(0, int(environment.get("absolute_minutes") or 0))
-            writer.set(("state", "world", "environment"), environment)
-            writer.set(("state", "world", "time"),
-                       f"Day {minutes // 1440 + 1} • {minutes % 1440 // 60:02d}:{minutes % 60:02d}")
-            if any(isinstance(row, dict) and row.get("power_uses")
-                   for row in writer.get(_PLAYER + ("party_state", "companions")) or ()):
-                _show_party(writer)  # a power used up is theirs again at dawn (powers.md, 8)
-    elif isinstance(change, ServiceReserved):
-        reserved = [dict(service) for service in writer.get(("simulation_state", "active_services")) or ()
-                    if isinstance(service, dict)]
-        reserved.append({"service_id": change.offer_id, "offer_id": change.offer_id, "service_kind": change.service_kind,
-                         "provider_id": change.provider_id, "provider_name": change.provider_name,
-                         "label": change.label, "duration": change.duration, "status": "active",
-                         "started_tick": int(writer.get(("simulation_state", "tick")) or 0),
-                         "effects": {"duration": change.duration, f"{change.service_kind}_reserved": True}})
-        writer.set(("simulation_state", "active_services"), reserved)
-    elif isinstance(change, PopulationFolded):
-        _fold_population(writer, change)
-    elif isinstance(change, InventionAdded):
-        if writer.get(_LAYER + (change.entry_id,)) is not None:
-            raise ChangeRejected(f"{change.entry_id} is already in the lore layer")
-        writer.set(_LAYER + (change.entry_id,), {"family": change.family, "name": change.name, "row": change.row,
-                                                 "play": change.play, "provenance": change.provenance})
-        _play_invention(writer, change)
-    elif isinstance(change, AreaDetailed):
-        held = dict(writer.get(("simulation_state", "area_detail", change.area_id)) or {})
-        entries = [dict(row) for row in held.get("entries") or () if isinstance(row, dict)]
-        if any(row.get("entry_id") == change.entry_id for row in entries):
-            raise ChangeRejected(f"{change.entry_id} is already part of {change.area_id}")
-        held["entries"] = [*entries, {"entry_id": change.entry_id, "kind": change.kind}]
-        if change.kind == "lore" and change.told:
-            held["lore"] = [*(str(line) for line in held.get("lore") or ()), change.told]
-        writer.set(("simulation_state", "area_detail", change.area_id), held)
-    elif isinstance(change, SiteFound):
-        # Its author's places wait apart from the world's until they are found (rules/unfound.py).
-        waiting = dict(writer.get(_WORLD + ("unfound",)) or {})
-        place = waiting.pop(change.location_id, None) or writer.get(_WORLD + ("locations", change.location_id))
-        if not isinstance(place, dict) or place.get("hidden") is not True:
-            raise ChangeRejected(f"{change.location_id} is no hidden place")
-        if writer.get(_WORLD + ("unfound", change.location_id)) is not None:
-            writer.set(_WORLD + ("unfound",), waiting)
-        writer.set(_WORLD + ("locations", change.location_id), {
-            **place, "hidden": False, "found_after": change.found_after})
-        layer = writer.get(_LAYER + (change.location_id,))
-        invented = (layer or {}).get("play", {}).get("roads") if isinstance(layer, dict) else ()
-        _join_roads(writer, change.location_id, str(place.get("name") or ""),
-                    invented or [road for road in place.get("roads") or () if isinstance(road, dict)
-                                 and writer.get(_WORLD + ("locations", str(road.get("to") or ""))) is not None])
-        found = [str(row) for row in writer.get(("simulation_state", "exploration", "found")) or ()]
-        writer.set(("simulation_state", "exploration", "found"), [*found, change.location_id])
-    elif isinstance(change, RoomCleared):
-        writer.set(("simulation_state", "exploration", "cleared", change.site_id, change.room_id), change.how)
-    elif isinstance(change, PlaceRead):
-        # Rows of other days say nothing any more (powers.md, 6): the day's turn clears them, here as the next is kept.
-        rows = {str(key): dict(row) for key, row in dict(writer.get(("simulation_state", "exploration", "read")) or {}).items()
-                if isinstance(row, dict) and row.get("day") == change.day}
-        read = rows.pop(change.place_id, {"day": change.day})
-        if change.hidden:
-            read["hidden"] = True
-        if change.danger:
-            read["dangers"] = [*(row for row in read.get("dangers") or () if row != change.danger), change.danger]
-        if change.tracks:
-            read["tracks"] = change.tracks
-        if change.followed:
-            read.pop("tracks", None)
-        writer.set(("simulation_state", "exploration", "read"), {**rows, change.place_id: read})
-    elif isinstance(change, PersonRead):
-        writer.set(("simulation_state", "dialogue", "read"), {} if change.used else {
-            "npc_id": change.npc_id, "place_id": change.place_id, "day": change.day})
-    elif isinstance(change, PressuresMoved):
-        if change.runtime:
-            writer.set(("simulation_state", "causal_world_runtime"), change.runtime)
-    else:
-        return False
-    return True
+# Where the hero is and what the world shows: time, places, presence and the world's tick.
+@writes(LocalMapEntered)
+def _local_map_entered(writer: _Writer, change: LocalMapEntered) -> None:
+    writer.set(("state", "current_map_instance_id"), change.map_instance_id)
+
+
+@writes(PresenceChanged)
+def _presence_changed(writer: _Writer, change: PresenceChanged) -> None:
+    writer.set(("simulation_state", "present_npc_state"),
+               {**dict(writer.get(("simulation_state", "present_npc_state")) or {}),
+                "location_id": change.location_id, "present_npc_ids": list(change.present_npc_ids)})
+    writer.set(("runtime_state", "current_scene", "present_npc_ids"), list(change.present_npc_ids))
+    place = _world_place(writer, change.location_id)
+    if place:  # the scene the narrator and the scene readers build on is the place the hero is in
+        people = writer.get(("simulation_state", "world_model", "npcs"))
+        people = people if isinstance(people, dict) else {}
+        here = [{"id": npc_id, "name": str((people.get(npc_id) or {}).get("name") or npc_id),
+                 "role": str((people.get(npc_id) or {}).get("role") or "")} for npc_id in change.present_npc_ids]
+        writer.set(("simulation_state", "present_npcs"), here)
+        scene = writer.get(("runtime_state", "current_scene"))
+        name = str(place.get("name") or change.location_id)
+        writer.set(("runtime_state", "current_scene"), {
+            **(scene if isinstance(scene, dict) else {}), "scene_id": f"scene:{change.location_id}",
+            "location_id": change.location_id, "location_name": name, "title": name,
+            "summary": str(place.get("description") or name), "present_npc_ids": list(change.present_npc_ids),
+            "actors": [person["name"] for person in here]})
+
+
+@writes(WhereaboutsChanged)
+def _whereabouts_changed(writer: _Writer, change: WhereaboutsChanged) -> None:
+    for person in change.people:  # the npcs section's index: where each is, doing what
+        kept = writer.get(("simulation_state", "npc_index", person.npc_id))
+        row = {**(kept if isinstance(kept, dict) else {"npc_id": person.npc_id}),
+               "location_id": person.location_id, "activity": person.activity, "lent": True}
+        if not person.lent:
+            del row["lent"]
+        writer.set(("simulation_state", "npc_index", person.npc_id), row)
+
+
+@writes(TimeAdvanced)
+def _time_advanced(writer: _Writer, change: TimeAdvanced) -> None:
+    writer.set(("simulation_state", "tick"), int(writer.get(("simulation_state", "tick")) or 0) + change.ticks)
+
+
+@writes(DayBegan)
+def _day_began(writer: _Writer, change: DayBegan) -> None:
+    mark = writer.get(("runtime_state", "day_turned"))
+    if isinstance(mark, int) and not isinstance(mark, bool) and change.day != mark + 1:
+        raise ChangeRejected(f"the world's day stands at {mark}: day {change.day} is not the next")
+    writer.set(("runtime_state", "day_turned"), change.day)
+
+
+@writes(TurnCounted)
+def _turn_counted(writer: _Writer, change: TurnCounted) -> None:
+    for counter in (("manifest", "turn_count"), ("manifest", "current_turn"), ("state", "turn_count"),
+                    ("state", "current_turn")):
+        writer.set(counter, change.turn_count)
+
+
+@writes(TurnPlayed)
+def _turn_played(writer: _Writer, change: TurnPlayed) -> None:
+    writer.set(("state", "played_turns"), change.played_turns)
+    if writer.get(("state", "ability_state", "ready_at")):
+        _show_cooldowns(writer)  # each turn played brings the hero's abilities nearer to ready
+
+
+@writes(WorldTicked)
+def _world_ticked(writer: _Writer, change: WorldTicked) -> None:
+    for key, value in change.simulation.items():
+        writer.set(("simulation_state", key), value)
+    for key, value in change.runtime.items():
+        writer.set(("runtime_state", key), value)
+    environment = change.simulation.get("environment")
+    if isinstance(environment, dict) and isinstance(writer.get(("state", "world")), dict):
+        # The one clock is the simulation's environment; the play screen reads its copy and label.
+        minutes = max(0, int(environment.get("absolute_minutes") or 0))
+        writer.set(("state", "world", "environment"), environment)
+        writer.set(("state", "world", "time"),
+                   f"Day {minutes // 1440 + 1} • {minutes % 1440 // 60:02d}:{minutes % 60:02d}")
+        if any(isinstance(row, dict) and row.get("power_uses")
+               for row in writer.get(_PLAYER + ("party_state", "companions")) or ()):
+            _show_party(writer)  # a power used up is theirs again at dawn (powers.md, 8)
+
+
+@writes(ServiceReserved)
+def _service_reserved(writer: _Writer, change: ServiceReserved) -> None:
+    reserved = [dict(service) for service in writer.get(("simulation_state", "active_services")) or ()
+                if isinstance(service, dict)]
+    reserved.append({"service_id": change.offer_id, "offer_id": change.offer_id, "service_kind": change.service_kind,
+                     "provider_id": change.provider_id, "provider_name": change.provider_name,
+                     "label": change.label, "duration": change.duration, "status": "active",
+                     "started_tick": int(writer.get(("simulation_state", "tick")) or 0),
+                     "effects": {"duration": change.duration, f"{change.service_kind}_reserved": True}})
+    writer.set(("simulation_state", "active_services"), reserved)
+
+
+@writes(InventionAdded)
+def _invention_added(writer: _Writer, change: InventionAdded) -> None:
+    if writer.get(_LAYER + (change.entry_id,)) is not None:
+        raise ChangeRejected(f"{change.entry_id} is already in the lore layer")
+    writer.set(_LAYER + (change.entry_id,), {"family": change.family, "name": change.name, "row": change.row,
+                                             "play": change.play, "provenance": change.provenance})
+    _play_invention(writer, change)
+
+
+@writes(AreaDetailed)
+def _area_detailed(writer: _Writer, change: AreaDetailed) -> None:
+    held = dict(writer.get(("simulation_state", "area_detail", change.area_id)) or {})
+    entries = [dict(row) for row in held.get("entries") or () if isinstance(row, dict)]
+    if any(row.get("entry_id") == change.entry_id for row in entries):
+        raise ChangeRejected(f"{change.entry_id} is already part of {change.area_id}")
+    held["entries"] = [*entries, {"entry_id": change.entry_id, "kind": change.kind}]
+    if change.kind == "lore" and change.told:
+        held["lore"] = [*(str(line) for line in held.get("lore") or ()), change.told]
+    writer.set(("simulation_state", "area_detail", change.area_id), held)
+
+
+@writes(SiteFound)
+def _site_found(writer: _Writer, change: SiteFound) -> None:
+    """Its author's places wait apart from the world's until they are found (rules/unfound.py)."""
+    waiting = dict(writer.get(_WORLD + ("unfound",)) or {})
+    place = waiting.pop(change.location_id, None) or writer.get(_WORLD + ("locations", change.location_id))
+    if not isinstance(place, dict) or place.get("hidden") is not True:
+        raise ChangeRejected(f"{change.location_id} is no hidden place")
+    if writer.get(_WORLD + ("unfound", change.location_id)) is not None:
+        writer.set(_WORLD + ("unfound",), waiting)
+    writer.set(_WORLD + ("locations", change.location_id), {
+        **place, "hidden": False, "found_after": change.found_after})
+    layer = writer.get(_LAYER + (change.location_id,))
+    invented = (layer or {}).get("play", {}).get("roads") if isinstance(layer, dict) else ()
+    _join_roads(writer, change.location_id, str(place.get("name") or ""),
+                invented or [road for road in place.get("roads") or () if isinstance(road, dict)
+                             and writer.get(_WORLD + ("locations", str(road.get("to") or ""))) is not None])
+    found = [str(row) for row in writer.get(("simulation_state", "exploration", "found")) or ()]
+    writer.set(("simulation_state", "exploration", "found"), [*found, change.location_id])
+
+
+@writes(RoomCleared)
+def _room_cleared(writer: _Writer, change: RoomCleared) -> None:
+    writer.set(("simulation_state", "exploration", "cleared", change.site_id, change.room_id), change.how)
+
+
+@writes(PlaceRead)
+def _place_read(writer: _Writer, change: PlaceRead) -> None:
+    """Rows of other days say nothing any more (powers.md, 6): the day's turn clears them, here as the next is kept."""
+    rows = {str(key): dict(row) for key, row in dict(writer.get(("simulation_state", "exploration", "read")) or {}).items()
+            if isinstance(row, dict) and row.get("day") == change.day}
+    read = rows.pop(change.place_id, {"day": change.day})
+    if change.hidden:
+        read["hidden"] = True
+    if change.danger:
+        read["dangers"] = [*(row for row in read.get("dangers") or () if row != change.danger), change.danger]
+    if change.tracks:
+        read["tracks"] = change.tracks
+    if change.followed:
+        read.pop("tracks", None)
+    writer.set(("simulation_state", "exploration", "read"), {**rows, change.place_id: read})
+
+
+@writes(PersonRead)
+def _person_read(writer: _Writer, change: PersonRead) -> None:
+    writer.set(("simulation_state", "dialogue", "read"), {} if change.used else {
+        "npc_id": change.npc_id, "place_id": change.place_id, "day": change.day})
+
+
+@writes(PressuresMoved)
+def _pressures_moved(writer: _Writer, change: PressuresMoved) -> None:
+    if change.runtime:
+        writer.set(("simulation_state", "causal_world_runtime"), change.runtime)
 
 
 def _play_invention(writer: _Writer, change: InventionAdded) -> None:
@@ -308,6 +348,7 @@ def _kin_kept(writer: _Writer, npc_id: str, rows: list[Any]) -> list[dict[str, A
     return kept
 
 
+@writes(PopulationFolded)
 def _fold_population(writer: _Writer, change: PopulationFolded) -> None:
     """A slice of a town's made people joins the world model (population.md, 4): each person, their day, and for a
     trader their stall and offers, with the kinds of trade added to the place's services; the unit's record notes
@@ -390,6 +431,7 @@ def _ride_update(writer: _Writer, item_id: str, step) -> None:
     raise ChangeRejected(f"the hero has no ride {item_id}")
 
 
+@writes(*_TRAVEL_CHANGES)
 def _travel(writer: _Writer, change: StateChange) -> None:  # noqa: C901 - one branch per change type
     if isinstance(change, RideAdded):
         items = _items(writer)

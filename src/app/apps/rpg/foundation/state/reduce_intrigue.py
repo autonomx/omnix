@@ -12,6 +12,7 @@ from .changes import (
 )
 from .reduce_encounters import _leave_world
 from .reduce_shown import _show_party
+from .reduce_table import writes
 from .reduce_writer import _INTRIGUE, _PLAYER, _WORLD, _Writer, ChangeRejected
 
 INTRIGUE_CHANGES = (
@@ -21,6 +22,7 @@ INTRIGUE_CHANGES = (
 )
 
 
+@writes(*INTRIGUE_CHANGES)
 def _intrigue(writer: _Writer, change: StateChange) -> None:
     """What the hero hides (stealth-and-intrigue.md, section 16): the ``intrigue`` part's, by its own arithmetic."""
     from app.apps.rpg.foundation.state import intrigue_book as _intrigue_book

@@ -16,6 +16,7 @@ class CreedTaken(_Change):
     """The hero takes a creed (section 6.1): by ``initiation`` before an officiant, or chosen in the wizard."""
 
     type: Literal["creed_taken"] = "creed_taken"
+    binds_actor = True
     creed: str = Field(min_length=1)
     day: int
     actor: str = "hero"
@@ -37,6 +38,7 @@ class RiteObserved(_Change):
     toward its standing only so)."""
 
     type: Literal["rite_observed"] = "rite_observed"
+    binds_actor = True
     creed: str = Field(min_length=1)
     rite: Literal["offering", "service", "pilgrimage"]
     day: int
@@ -50,6 +52,7 @@ class PenanceSet(_Change):
     ...}`` with its requirements (the gift's sum and place, the fast's day, the pilgrimage's destination)."""
 
     type: Literal["penance_set"] = "penance_set"
+    binds_actor = True
     penance: dict[str, Any] = Field(min_length=1)
     actor: str = "hero"
 
@@ -59,6 +62,7 @@ class PilgrimageBegun(_Change):
     setting)."""
 
     type: Literal["pilgrimage_begun"] = "pilgrimage_begun"
+    binds_actor = True
     creed: str = Field(min_length=1)
     destination: str = Field(min_length=1)
     day: int
@@ -104,6 +108,7 @@ class SanctuaryTaken(_Change):
     """Sanctuary taken at an observance place (section 10.1): minutes, ``until`` seven days on."""
 
     type: Literal["sanctuary_taken"] = "sanctuary_taken"
+    binds_actor = True
     place: str = Field(min_length=1)
     minute: int = Field(ge=0)
     until: int = Field(ge=0)

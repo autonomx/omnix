@@ -546,7 +546,8 @@ NODES = [
          "The closed vocabulary of StateChange values, reduce(document, changes) (the one place campaign state "
          "changes), the typed sections and CampaignStateView, section accessors named once, proposals, and the "
          "reducer's books (coin, law, gear, affection, bond). By subject: changes_*.py holds the change types (their "
-         "union is changes.py) and reduce_*.py how each is written (reducer.py calls each subject's apply_*).",
+         "union is changes.py) and reduce_*.py how each is written (@writes in reduce_table.py; reducer.py looks the "
+         "function up, and refuses to start with a change nobody writes).",
          [A + "foundation/state/"], key_files=[A + "foundation/state/changes.py", A + "foundation/state/reducer.py",
                                                A + "foundation/state/sections.py", A + "foundation/state/access.py", A + "foundation/state/reads.py",
                                                A + "foundation/state/view.py", A + "foundation/state/proposals.py"],

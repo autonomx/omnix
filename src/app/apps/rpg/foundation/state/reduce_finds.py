@@ -7,11 +7,13 @@ from typing import Any
 from . import finds_book as _finds_book
 from .changes import StateChange, ThingRecognized
 from .reduce_shown import _show_party, _show_worn
+from .reduce_table import writes
 from .reduce_writer import _FINDS, _items, _key, _PLAYER, _STORE, _write_items, _Writer, ChangeRejected
 
 FINDS_CHANGES = (*_finds_book.FINDS_CHANGES, ThingRecognized)
 
 
+@writes(*FINDS_CHANGES)
 def _finds(writer: _Writer, change: StateChange) -> None:
     if isinstance(change, ThingRecognized):
         _recognized(writer, change)

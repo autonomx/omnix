@@ -321,6 +321,7 @@ class PersonDelivered(_Change):
     the law wanted them dead or alive, their finishing claimed there (``alive`` false). Section 14."""
 
     type: Literal["person_delivered"] = "person_delivered"
+    harms = True
     npc_id: str = Field(min_length=1)
     law_id: str = Field(min_length=1)
     place_id: str = ""
@@ -337,6 +338,7 @@ class EscortChanged(_Change):
     """A yielded wanted person following the hero to the law (``law.escort``), or no one."""
 
     type: Literal["escort_changed"] = "escort_changed"
+    harms = True  # no child is walked to the law as a wanted person (crime-and-law.md, 14)
     npc_id: str = ""
     law_id: str = ""
 
@@ -349,6 +351,7 @@ class LockOpened(_Change):
 
 class PocketTried(_Change):
     type: Literal["pocket_tried"] = "pocket_tried"
+    harms = True
     npc_id: str = Field(min_length=1)
     day: int = Field(default=0, ge=0)
 
@@ -425,7 +428,12 @@ class OtherActCommitted(_Change):
     (``MarketGoodsMoved``)."""
 
     type: Literal["other_act_committed"] = "other_act_committed"
+    harms = True  # no child is doer or victim of the world's people's crimes (undertakings.md, 7)
     act: dict[str, Any] = Field(default_factory=dict)
+
+    def harmed(self) -> list[str]:
+        doers = {str(npc) for npc in self.act.get("doers") or ()}
+        return sorted({*doers, str(self.act["victim"])} if self.act.get("victim") else doers)
 
 
 class OtherActMoved(_Change):
@@ -449,6 +457,7 @@ class OtherDoerMoved(_Change):
     ``found``."""
 
     type: Literal["other_doer_moved"] = "other_doer_moved"
+    harms = True
     act_id: str = Field(min_length=1)
     npc_id: str = Field(min_length=1)
     state: Literal["free", "charged", "held", "sought", "dropped", "served", "acquitted", "dead"]
