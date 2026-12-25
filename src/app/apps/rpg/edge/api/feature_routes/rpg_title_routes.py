@@ -8,7 +8,10 @@ only the quick start makes a campaign.
   ones or, with ``deleted``, those that can be brought back.
 - ``POST /api/rpg/sessions/{session_id}/restore``: a deleted campaign is brought back, as it was last played.
 - ``POST /api/rpg/quick-start``: a campaign in the starter world with one of its ready-made heroes. The same
-  ``request_id`` always answers with the same campaign.
+  ``request_id`` always answers with the same campaign. ``world_id`` and ``scenario_id`` name another opening.
+- ``GET /api/rpg/title/worlds`` and ``GET /api/rpg/title/worlds/{world_id}/openings``: what *New campaign* asks. Looking
+  installs nothing; ``POST /api/rpg/title/worlds/{world_id}/ready`` installs the starter world for a hero of one's own,
+  and names the opening's scenario in this workspace.
 """
 from __future__ import annotations
 
@@ -82,6 +85,65 @@ class RpgQuickStartPage(BaseModel):
     heroes: list[RpgReadyHero]
 
 
+class RpgWorldChoice(BaseModel):
+    """A world to begin in. ``state``: ``adopt`` for one made in another Omnix and not yet adopted, ``prepare`` for one
+    without a published opening. ``picture``: the asset of its painted cover, "" when its cover is drawn."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    title: str
+    line: str
+    genre: str
+    style: str
+    state: Literal["ready", "adopt", "prepare"]
+    scene: RpgScene
+    picture: str
+
+
+class RpgOpeningChoice(BaseModel):
+    """``under_way``: a story already begun, with its hero, party and journal."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    title: str
+    description: str
+    place: str
+    level: int
+    recommended: bool
+    under_way: bool
+    heroes: list[RpgReadyHero]
+
+
+class RpgWorldChoicesResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ok: bool
+    worlds: list[RpgWorldChoice]
+
+
+class RpgOpeningChoicesResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ok: bool
+    world: RpgWorldChoice
+    openings: list[RpgOpeningChoice]
+
+
+class RpgOpeningReadyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    scenario_id: str = Field(min_length=1, max_length=300)
+
+
+class RpgOpeningReadyResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ok: bool
+    scenario_id: str
+
+
 class RpgQuickStartGameplay(BaseModel):
     """The player's saved defaults for pace and danger, as a new game takes them."""
 
@@ -100,6 +162,8 @@ class RpgQuickStartRequest(BaseModel):
 
     hero_id: str = Field(min_length=1, max_length=200)
     request_id: str = Field(min_length=8, max_length=100)
+    world_id: str = Field(default="", max_length=300)
+    scenario_id: str = Field(default="", max_length=300)
     gameplay: RpgQuickStartGameplay = Field(default_factory=RpgQuickStartGameplay)
     features: dict[str, bool] = Field(default_factory=dict)
 
@@ -149,6 +213,8 @@ class RpgTitleRecapResponse(BaseModel):
 
 _REFUSED: Mapping[str, tuple[int, str]] = {
     "unknown_hero": (404, "There is no such hero."),
+    "unknown_opening": (404, "This opening isn't there any more."),
+    "not_adopted": (409, "This world was made in another Omnix. Look through it and adopt it first."),
     "deleted": (410, "You have deleted this campaign since. Begin again for a new one."),
     "failed": (500, "The story couldn't be started. Nothing was kept of it."),
 }
@@ -174,6 +240,32 @@ def register_rpg_title_routes(router: APIRouter, state: Any) -> None:
             return campaigns(deleted=deleted, search=search, after=after)
         except ValueError as error:
             raise HTTPException(status_code=422, detail="There is no such page of campaigns.") from error
+
+    @router.get("/api/rpg/title/worlds", response_model=RpgWorldChoicesResponse, tags=["rpg"])
+    def rpg_title_worlds() -> dict[str, Any]:
+        from app.apps.rpg.genesis.worlds.new_campaign_choices import world_choices
+
+        return {"ok": True, "worlds": world_choices()}
+
+    @router.get("/api/rpg/title/worlds/{world_id}/openings", response_model=RpgOpeningChoicesResponse, tags=["rpg"])
+    def rpg_title_openings(world_id: str) -> dict[str, Any]:
+        from app.apps.rpg.genesis.worlds.new_campaign_choices import OpeningNotFound, opening_choices
+
+        try:
+            return {"ok": True, **opening_choices(world_id)}
+        except OpeningNotFound as error:
+            raise HTTPException(status_code=404, detail="There is no such world.") from error
+
+    @router.post("/api/rpg/title/worlds/{world_id}/ready", response_model=RpgOpeningReadyResponse, tags=["rpg"])
+    def rpg_title_opening_ready(world_id: str, request: RpgOpeningReadyRequest) -> dict[str, Any]:
+        from app.apps.rpg.genesis.worlds.new_campaign_choices import OpeningNotFound, ready_opening
+
+        try:
+            return {"ok": True, "scenario_id": ready_opening(world_id, request.scenario_id)}
+        except OpeningNotFound as error:
+            raise HTTPException(status_code=404, detail=_REFUSED["unknown_opening"][1]) from error
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail=_REFUSED["not_adopted"][1]) from error
 
     @router.post("/api/rpg/sessions/{session_id}/restore", response_model=RpgRestoreResponse, tags=["rpg-session"])
     def rpg_restore_session(session_id: str) -> dict[str, Any]:
@@ -201,7 +293,8 @@ def register_rpg_title_routes(router: APIRouter, state: Any) -> None:
         from app.apps.rpg.session.title.service import campaign_card
 
         try:
-            campaign_id = quick_start(request.hero_id, request.request_id, gameplay=request.gameplay.model_dump(),
+            campaign_id = quick_start(request.hero_id, request.request_id, world_id=request.world_id,
+                                      scenario_id=request.scenario_id, gameplay=request.gameplay.model_dump(),
                                       features=request.features)
         except QuickStartRefused as refused:
             status, words = _REFUSED[refused.reason]

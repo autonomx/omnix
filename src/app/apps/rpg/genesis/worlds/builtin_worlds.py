@@ -246,10 +246,10 @@ def launch_preset(preset_id: str, *, sessions: Any, database: Any | None = None)
     """A campaign already under way, as the world's preset opening has it: its hero, kit, party and journal."""
     world_id = ensure_builtin_world(STARTER, database=database)
     document = _opening(world_id, preset=preset_id, database=database)
-    return _launch_option(document, "", sessions=sessions, database=database)
+    return launch_option(document, "", sessions=sessions, database=database)
 
 
-def _launch_option(document: Mapping[str, Any], hero_id: str, *, sessions: Any, database: Any | None,
+def launch_option(document: Mapping[str, Any], hero_id: str, *, sessions: Any, database: Any | None,
                    **launch: Any) -> dict[str, Any]:
     """An opening (its revision's document) begun by one of its ready-made heroes: ``hero_id``, or its first when "".
     ``launch`` is what else ``launch_published_scenario`` takes."""
@@ -298,9 +298,9 @@ def launch_ready_hero(hero_id: str, *, sessions: Any, session_id: str, gameplay:
                       features: Mapping[str, Any] | None = None, database: Any | None = None) -> dict[str, Any]:
     """The starter world's default opening with one of its ready-made heroes, as the campaign ``session_id``."""
     world_id = ensure_builtin_world(STARTER, database=database)
-    return _launch_option(_opening(world_id, database=database), hero_id, sessions=sessions, database=database,
+    return launch_option(_opening(world_id, database=database), hero_id, sessions=sessions, database=database,
                           session_id=session_id, gameplay=gameplay, features=features)
 
 
 __all__ = ["STARTER", "BuiltinWorld", "bind_to_starter_world", "builtin_world_model", "ensure_builtin_world", "installed_world_id",
-           "launch_preset", "launch_ready_hero", "launch_starter", "legacy_ids", "presets", "quick_start_page", "world_source"]
+           "launch_option", "launch_preset", "launch_ready_hero", "launch_starter", "legacy_ids", "presets", "quick_start_page", "world_source"]

@@ -148,8 +148,10 @@ def _payload(source_dir: Path) -> dict[str, Any]:
     }
     # The author's own additions (lore-additions.json: people and things the catalogue lacks) and how the world plays
     # (play-sections.json: the world editor's draft, written into the revision when the world is published).
-    additions = _read_json(source_dir / "lore-additions.json").get("topics", {})
-    amend = _read_json(source_dir / "lore-additions.json").get("amend", {})
+    lore = _read_json(source_dir / "lore-additions.json")
+    additions, amend = lore.get("topics", {}), lore.get("amend", {})
+    if lore.get("cover"):  # its scene where a world is chosen (opening-screen.md, 6)
+        metadata["cover"] = lore["cover"]
     sections = _read_json(source_dir / "play-sections.json")
     # What the world's facts change (fact-effects.json), the main story's epic fact among them (main-story.md, 2b).
     effects = _read_json(source_dir / "fact-effects.json").get("fact_effects", [])

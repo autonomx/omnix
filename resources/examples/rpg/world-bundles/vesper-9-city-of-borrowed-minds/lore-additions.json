@@ -3233,6 +3233,119 @@
           ]
         }
       ]
+    },
+    "opening_scenarios": {
+      "entities": [
+        {
+          "id": "ent:opening_scenarios:last-call-at-the-undertone",
+          "recommended": "new campaign",
+          "protagonist_options": [
+            {
+              "id": "protagonist:tace-okonkwo",
+              "name": "Tace Okonkwo",
+              "what": "Courier",
+              "sentence": "Ran parcels across two flooded cities, and has never once opened one.",
+              "pronouns": "she/her",
+              "background": "Courier, new to the city",
+              "build": "ranger",
+              "path": "street_runner",
+              "primary_capability": "recon",
+              "secondary_capabilities": [
+                "combat"
+              ],
+              "power_source": "technology",
+              "initial_stats": {
+                "strength": 11,
+                "agility": 17,
+                "endurance": 13,
+                "intellect": 10,
+                "charisma": 11,
+                "perception": 15
+              },
+              "gear": [
+                "rain cloak",
+                "ration bars x2",
+                "flashlight",
+                "10 silver"
+              ],
+              "starting_items": [
+                "ent:equipment_vehicles:pocket-revolver",
+                "ent:equipment_vehicles:courier-slicker",
+                "ent:equipment_vehicles:stim-patch"
+              ]
+            },
+            {
+              "id": "protagonist:davit-sarkis",
+              "name": "Davit Sarkis",
+              "what": "Netrunner",
+              "sentence": "Can talk a locked door open from across the street, and isn't welcome in the last city where they did.",
+              "pronouns": "they/them",
+              "background": "Netrunner between contracts",
+              "build": "balanced_adventurer",
+              "path": "veil_diver",
+              "primary_capability": "technical",
+              "secondary_capabilities": [
+                "recon"
+              ],
+              "power_source": "technology",
+              "initial_stats": {
+                "strength": 9,
+                "agility": 13,
+                "endurance": 11,
+                "intellect": 17,
+                "charisma": 12,
+                "perception": 15
+              },
+              "gear": [
+                "utility knife",
+                "flashlight",
+                "ration bars",
+                "10 silver"
+              ],
+              "starting_items": [
+                "ent:equipment_vehicles:filter-hood",
+                "ent:equipment_vehicles:stim-patch"
+              ]
+            },
+            {
+              "id": "protagonist:sunniva-laine",
+              "name": "Sunniva Laine",
+              "what": "Street medic",
+              "sentence": "Stitched up strikers in a closed clinic until somebody took her licence for it.",
+              "pronouns": "she/her",
+              "background": "Clinic medic without a licence",
+              "build": "silver_tongue",
+              "path": "chrome_medic",
+              "primary_capability": "support",
+              "secondary_capabilities": [
+                "influence",
+                "technical"
+              ],
+              "power_source": "technology",
+              "initial_stats": {
+                "strength": 10,
+                "agility": 11,
+                "endurance": 13,
+                "intellect": 16,
+                "charisma": 14,
+                "perception": 13
+              },
+              "gear": [
+                "small pouch",
+                "flashlight",
+                "ration bars",
+                "10 silver"
+              ],
+              "starting_items": [
+                "ent:equipment_vehicles:clinic-ampoule",
+                "ent:equipment_vehicles:stim-patch",
+                "ent:equipment_vehicles:filter-hood"
+              ]
+            }
+          ]
+        }
+      ]
     }
-  }
+  },
+  "cover": {"ground": "street", "light": "night", "sky": "rain", "season": "late_autumn"}
 }

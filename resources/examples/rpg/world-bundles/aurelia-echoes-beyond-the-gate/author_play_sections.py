@@ -68,6 +68,8 @@ def with_lore_additions(payload: dict, additions: dict) -> dict:
         payload["world"]["metadata"] = {**(payload["world"].get("metadata") or {}), "names_prices": True}
     if additions.get("map_atlas"):  # what its places are: the guild is a hall of the village (building-and-places.md, 12)
         payload["world"]["metadata"] = {**(payload["world"].get("metadata") or {}), "map_atlas": additions["map_atlas"]}
+    if additions.get("cover"):  # its scene where a world is chosen (opening-screen.md, 6)
+        payload["world"]["metadata"] = {**(payload["world"].get("metadata") or {}), "cover": additions["cover"]}
     topics = {str(topic.get("topic_id")): topic for topic in payload.get("topics") or ()}
     if additions.get("topology"):  # places and roads it adds, and what it says of those the world has (living-nature.md, 9)
         regions = topics["regions"]["content"]
@@ -102,6 +104,26 @@ def with_topology(topology: dict, added: dict) -> None:
                 rows[row["id"]].update(row)
             else:
                 topology[key].append(dict(row))
+
+
+def with_heroes(payload: dict, heroes: dict) -> dict:
+    """The world with each opening's ready-made heroes (``lore-additions.json``'s ``heroes``, by scenario id) in one more
+    revision of that opening, on the same world revision: a published revision is never rewritten. An opening whose newest
+    revision holds them already gets none."""
+    from app.apps.rpg.genesis.worlds.contracts import ScenarioRevisionDocument, canonical_content_hash
+
+    for scenario_id, options in heroes.items():
+        newest = max((row for row in payload["scenario_revisions"] if row["scenario_id"] == scenario_id),
+                     key=lambda row: row["revision"])
+        if newest["document"]["protagonist_options"] == options:
+            continue
+        document = {**newest["document"], "protagonist_options": options, "revision": newest["revision"] + 1,
+                    "content_hash": ""}
+        document = ScenarioRevisionDocument.model_validate(document).model_dump(mode="json")
+        document["content_hash"] = canonical_content_hash(document)
+        payload["scenario_revisions"].append({**newest, "document": document, "revision": document["revision"],
+                                              "content_hash": document["content_hash"]})
+    return payload
 
 
 def source_world_json() -> dict:
@@ -260,16 +282,26 @@ def write_source(payload: dict) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
     parser.add_argument("--allow-database", default="", help="a disposable database whose name lacks 'test'/'bench'")
+    parser.add_argument("--heroes-only", action="store_true",
+                        help="only the openings' heroes and the cover; no database, no new world revision")
     args = parser.parse_args(argv)
+    additions = json.loads((HERE / "lore-additions.json").read_text(encoding="utf-8"))
+    if args.heroes_only:
+        payload = source_world_json()
+        payload["world"]["metadata"] = {**(payload["world"].get("metadata") or {}), "cover": additions["cover"]}
+        return write_all(with_heroes(payload, additions["heroes"]))
     from tests.rehearsal.rpg import worlds
 
     worlds.require_disposable_database(args.allow_database)
     worlds.bootstrap()
-    additions = json.loads((HERE / "lore-additions.json").read_text(encoding="utf-8"))
     # The lore first, as its author wrote it, and the maps of the places it had left without one (EV-8).
     write_source(with_maps(with_lore_additions(source_world_json(), additions), additions.get("maps") or []))
     sections = json.loads((HERE / "play-sections.json").read_text(encoding="utf-8"))
-    payload = published_world_json(sections)
+    return write_all(with_heroes(published_world_json(sections), additions.get("heroes") or {}))
+
+
+def write_all(payload: dict) -> int:
+    """The source bundle of this ``world.json``, and the README's checksum of the bundle made from it."""
     source = write_source(payload)
     bundle = _materializer().materialize_bundle(HERE)
     bundle_digest = hashlib.sha256(bundle.read_bytes()).hexdigest()

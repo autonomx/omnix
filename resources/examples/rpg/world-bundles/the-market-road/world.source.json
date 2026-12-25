@@ -5572,8 +5572,8 @@
   },
   {
    "scenario_id": "scenario:market-road:frostbound-relic",
-   "title": "Demo: Glimmerdeep Pass",
-   "description": "Level 14 ranger party at Glimmerdeep Pass with quests, equipment, journal, relationships, and world state preloaded.",
+   "title": "Start in the middle",
+   "description": "A story well under way: a level 14 ranger and three companions at Glimmerdeep Pass, with quests, gear, a journal and old friendships.",
    "starting_location_id": "location:market-road:glimmerdeep-pass",
    "starting_epoch": "Day 18 • 09:42",
    "initial_npc_ids": [
@@ -5604,6 +5604,8 @@
     {
      "id": "protagonist:alyndra",
      "name": "Alyndra",
+     "what": "Ranger",
+     "sentence": "Has walked the north for years, and knows what is stirring under the snow at Glimmerdeep.",
      "pronouns": "she/her",
      "background": "Wanderer of the North",
      "build": "ranger",
