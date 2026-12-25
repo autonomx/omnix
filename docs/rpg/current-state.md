@@ -400,6 +400,11 @@ The playthrough suite has no expected failures left.
   The job loads FLUX.2 klein if it isn't loaded and there is memory for it, and frees it afterwards (`load_if_needed`);
   entering a world gives up a picture that hasn't begun. Tested with a stand-in for the model: the look at six real
   paintings is owed, and is the owner's.
+  Step 7 is built, and with it the plan: a language model chooses each world's scenery from closed lists (skyline, trees,
+  density, buildings, landmark, colour) when the world is made, or when its author presses *Choose scenery* in the World
+  Forge (`rules/places/scenery_pieces.py`, `genesis/worlds/scenery_authoring.py`, web `sceneArt/scenery.ts`). Owed: a run
+  with a real model over the three shipped worlds, the owner's reading of the ready-made heroes, and the measurements
+  (title under a second with 50 campaigns, 60 frames a second, *Begin* to first line).
 - **After the Vesper-9 playtest** (`improvements-after-vesper-9.md`; every recommendation taken, owner 2026-12-24; all nine
   steps built on branch `rpg-after-vesper`, on `main` since 2026-12-24; document version 81, 77 on its branch). A line's second act is named and offered; an
   opening puts a weapon in the hand; a fight going nowhere is said; every fight is counted by how it ended; a poor hero

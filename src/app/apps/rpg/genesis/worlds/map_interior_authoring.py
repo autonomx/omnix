@@ -30,6 +30,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.foundation.model_records import attach_structured, describe_messages, model_call
+from app.apps.rpg.foundation.persistence.rpg_world_scenery_repository import SCENERY_ROW
 from app.apps.rpg.world.map_contracts import MapPieceDrawing
 from app.apps.rpg.world.map_interior_design import (
     FLOORS,
@@ -426,6 +427,7 @@ def _designs_from_rows(rows: Mapping[tuple[str, str], Mapping[str, Any]], *, wor
                        campaign_scope: str) -> InteriorDesigns:
     from app.apps.rpg.foundation.persistence.rpg_map_interior_design_repository import MAX_ATTEMPTS
 
+    rows = {key: row for key, row in rows.items() if key[1] != SCENERY_ROW}  # the world's scenery is no place
     library: dict[str, MapPieceDrawing] = {}
     ready: dict[tuple[str, str], InteriorDesign] = {}
     # The world's pieces first, so a campaign's own design reads a piece it reused from the world.

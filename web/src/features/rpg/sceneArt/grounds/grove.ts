@@ -2,6 +2,7 @@ import { downward, glow, line, num, outward, shape, WIDTH, type Kit, type Point 
 import { mix } from '../light';
 import { fogOver, layer, leafFrame, skyWith, type SceneDrawing } from '../layers';
 import { grass, leaves, limb, oldTree, type Clump } from '../plants';
+import { row, skyline, stand, treeOf } from '../scenery';
 import { growthOf } from '../season';
 import type { SceneView } from '../sceneView';
 import { haze } from '../skyPieces';
@@ -14,18 +15,18 @@ const MIDDLE_LEAVES = ['#0c1c2c', '#14303a', '#1e463e', '#2f6248', '#478254'];
 export function drawGrove(view: SceneView): SceneDrawing {
   const growth = growthOf(view);
   const isJungle = view.ground === 'jungle';
-  const seasonal = view.season === 'none' || view.season === 'summer' || isJungle ? MIDDLE_LEAVES : growth.leaves.map((colour) => mix(colour, '#16284a', .3));
+  const seasonal = !growth.isDyed && (view.season === 'none' || view.season === 'summer' || isJungle) ? MIDDLE_LEAVES : growth.leaves.map((colour) => mix(colour, '#16284a', .3));
   return {
-    sky: skyWith(view, 1180, (kit) => `<path d="M-60 500Q300 380 640 470T1300 430T1980 490V760H-60Z" fill="#2c4a86"/>`
+    sky: skyWith(view, 1180, (kit) => skyline(kit, view, [1100, 400], () => '') + `<path d="M-60 500Q300 380 640 470T1300 430T1980 490V760H-60Z" fill="#2c4a86"/>`
       + leaves(kit, Array.from({ length: 13 }, (_, index): Clump => [index * 165 - 30, 450 + (index % 3) * 24, 130, 66, 130]), ['#28447c', '#345490', '#4468a6', '#5a80bc'], [6, 13])
       + haze(kit, 430, 200, .5)),
     far: layer(view, 2, (kit) => {
-      const trunks = kit.repeat(26, (index) => {
+      const trunks = row(view, 26).map((index) => {
         const x = index * 78 - 40 + kit.between(-30, 30);
         if (x > 960 && x < 1260) return '';
         const wide = kit.between(14, 34);
         return shape([[x - wide * .8, 720], [x - wide * .45, 420], [x - wide * .5, -20], [x + wide * .5, -20], [x + wide * .45, 420], [x + wide * .8, 720]], kit.pick(['#1c3260', '#223b6c', '#1a2c56']));
-      });
+      }).join('');
       const crowns = Array.from({ length: 15 }, (_, index): Clump => [index * 140 - 20, kit.between(20, 170) + (Math.abs(index - 8) < 2 ? -70 : 0), 150, 100, growth.isBare && !isJungle ? 24 : 150]);
       const beams = view.light === 'night' ? .16 : .3;
       const shafts = [[1010, 150], [1120, 90], [1220, 170]].map(([x, wide]) => shape([[x, -40], [x + wide * .5, -40], [x + wide * 1.6 - 260, 760], [x - 260, 760]], 'url(#shaft)', `opacity="${beams}" filter="url(#soft16)"`)).join('');
@@ -53,7 +54,7 @@ export function drawGrove(view: SceneView): SceneDrawing {
           + `<path d="M1330 800Q1500 752 1720 770T1980 800V930Q1700 960 1500 910T1330 800Z" fill="url(#pool)"/>`
           + kit.repeat(46, () => { const y = kit.between(792, 910); return `<path d="M${num(kit.between(1420, 1940))} ${num(y)}h${num(kit.between(20, 90))}" stroke="#d8e6ff" stroke-width="${num((y - 740) / 60)}" opacity="${num(kit.between(.15, .6))}"/>`; })
           + `<ellipse cx="1150" cy="760" rx="260" ry="60" fill="url(#dapple)"/>`
-          + oldTree(kit, 1500, 790, 800, look) + oldTree(kit, 820, 760, 620, look) + oldTree(kit, 1790, 810, 860, look) + oldTree(kit, 250, 800, 840, look)
+          + stand(view, [[1500, 790, 800], [820, 760, 620], [1790, 810, 860], [250, 800, 840]], (tree) => treeOf(kit, view, tree, () => oldTree(kit, ...tree, look), look))
           + leaves(kit, [[1420, 790, 80, 34, 160], [1620, 772, 90, 30, 160], [760, 772, 110, 40, 200], [930, 742, 60, 26, 100], [420, 800, 150, 56, 260], [1880, 800, 90, 40, 170]], seasonal, [8, 16], look.rim)
           + grass(kit, [-20, 1080], (x) => 800 + Math.abs(x - 500) * .06 + kit.between(-30, 60), 420, 34, [seasonal[1], seasonal[2], seasonal[3]])
           + line([[1262, 806], [1258, 590], [1204, 572]], '#241a20', 12, 'stroke-linejoin="round"') + lantern(1206, 574, .62) + glow(1210, 800, 230, 50, 'glow', .8)

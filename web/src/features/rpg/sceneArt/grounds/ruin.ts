@@ -4,6 +4,7 @@ import { boulder, landBelow, rolling } from '../landPieces';
 import { farCity } from '../landmarks';
 import { mix } from '../light';
 import { DISTANT_GREENS, flowers, grass, leaves, oldTree, type Clump } from '../plants';
+import { landmark, skyline, treeOf } from '../scenery';
 import { growthOf } from '../season';
 import type { SceneView } from '../sceneView';
 import { haze } from '../skyPieces';
@@ -18,10 +19,10 @@ export function drawRuin(view: SceneView): SceneDrawing {
   const land = growth.isSnowy ? ['#8ea2d0', '#6d80b4', '#3e4c7c'] as const : ['#33464a', '#22343a', '#0c161c'] as const;
   const ivy = growth.isSnowy ? ['#5f74a8', '#8297c8', '#a8b9e0'] : growth.leaves;
   return {
-    sky: skyWith(view, 960, (kit) => landBelow(rolling(kit, 590, 46), 760, growth.isSnowy ? '#7f93c4' : '#26407c') + (view.style === 'cyber' ? farCity(kit, 960, 650, 620, 230) : '') + haze(kit, 560, 140, .3)),
+    sky: skyWith(view, 960, (kit) => landBelow(rolling(kit, 590, 46), 760, growth.isSnowy ? '#7f93c4' : '#26407c') + skyline(kit, view, [1130, 570], () => (view.style === 'cyber' ? farCity(kit, 960, 650, 620, 230) : '')) + haze(kit, 560, 140, .3)),
     far: layer(view, 2, (kit) => ({
       body: landBelow(rolling(kit, 668, 14), 780, growth.isSnowy ? '#8297cc' : '#1b2f56') + leaves(kit, Array.from({ length: 12 }, (_, index): Clump => [index * 170, 660, 100, 34, 100]), growth.isSnowy ? ['#5f74a8', '#8297c8', '#a8b9e0'] : DISTANT_GREENS, [4, 9], growth.rim)
-        + tower(kit, 1600, 720, 150, 430) + arch(kit, 1030, 716, 120, 230, '#465080') + arch(kit, 1190, 716, 120, 230, '#465080') + arch(kit, 1350, 716, 120, 150, '#465080', true) + fogOver(kit, view.sky),
+        + landmark(kit, view, [1580, 720], 300, () => tower(kit, 1600, 720, 150, 430)) + arch(kit, 1030, 716, 120, 230, '#465080') + arch(kit, 1190, 716, 120, 230, '#465080') + arch(kit, 1350, 716, 120, 150, '#465080', true) + fogOver(kit, view.sky),
     })),
     middle: layer(view, 3, (kit) => {
       const ground = plain('ground', land);
@@ -31,7 +32,7 @@ export function drawRuin(view: SceneView): SceneDrawing {
         body: ground.body + flags(kit, growth) + wall(kit, [1600, 1980], [300, 860], 46, true) + wall(kit, [-60, 420], [380, 850], 44, false)
           + arch(kit, 1300, 850, 270, 500, STONE) + pillar(kit, 960, 830, 330, 1, growth) + pillar(kit, 720, 800, 170, .86, growth) + fallen(kit, 1130, 940)
           + leaves(kit, [[1690, 330, 100, 60, 260], [1760, 470, 60, 110, 230], [1900, 340, 90, 80, 260], [1160, 400, 70, 60, 200], [1130, 520, 34, 100, 150], [1440, 380, 70, 40, 150], [40, 410, 120, 50, 260], [150, 540, 70, 60, 200], [330, 690, 60, 40, 120], [960, 520, 50, 36, 100]].map(([x, y, rx, ry, count]): Clump => [x, y, rx, ry, count]), ivy, [6, 13], look.rim)
-          + oldTree(kit, 1840, 870, 560, look) + leaves(kit, [[1500, 862, 90, 24, 130], [820, 830, 80, 20, 100]], ivy, [6, 12], look.rim)
+          + treeOf(kit, view, [1840, 870, 560], () => oldTree(kit, 1840, 870, 560, look)) + leaves(kit, [[1500, 862, 90, 24, 130], [820, 830, 80, 20, 100]], ivy, [6, 12], look.rim)
           + grass(kit, [-40, 1960], (x) => 800 + Math.abs(Math.sin(x * 5)) * 110, 380, 30, growth.isSnowy ? ['#7084b6', '#93a6d2', '#b9c8ea'] : [land[0], mix(land[0], '#a8c0d8', .25), '#2f5046']),
       };
     }),

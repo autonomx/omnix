@@ -25,6 +25,10 @@ export function edgeOf(topAt: LineOfLand, colour: string, width: number, opacity
   return line(points, colour, width, `opacity="${opacity}"`);
 }
 
+/** Rock from far to near, dark and lit, and the snow on it. */
+export const ROCK = [['#22386e', '#7f9ad2'], ['#1c2f5e', '#6580ba'], ['#182850', '#4f689e']] as const;
+export const SNOW = ['#dce6fb', '#a9bce6'] as const;
+
 /** A mountain: a dark side, a side in the light broken by ledges, and snow on its head. */
 export function peak(kit: Kit, x: number, top: number, half: number, foot: number, [dark, lit]: readonly [string, string], cap: readonly [string, string] | null) {
   const high = foot - top;
@@ -105,4 +109,11 @@ export function fire(kit: Kit, x: number, y: number, size: number) {
   return glow(x, y - 40 * size, 420 * size, 300 * size, 'glow', .9)
     + `<path d="M${num(x - 70 * size)} ${num(y + 8 * size)}l${num(140 * size)} ${num(-14 * size)}M${num(x - 66 * size)} ${num(y - 8 * size)}l${num(134 * size)} ${num(18 * size)}" stroke="#20120e" stroke-width="${num(20 * size)}" stroke-linecap="round"/>`
     + tongue(-26, 74, 24, ember) + tongue(24, 88, 26, ember) + tongue(-4, 128, 34, ember) + tongue(-14, 74, 20, flame) + tongue(14, 86, 20, flame) + tongue(0, 54, 16, heart);
+}
+
+/** A table of rock. */
+export function mesa(kit: Kit, x: number, top: number, half: number, foot: number) {
+  return shape([[x - half * 1.4, foot], [x - half, top + 40], [x - half * .94, top], [x + half * .9, top - 6], [x + half, top + 50], [x + half * 1.3, foot]], '#4a4478')
+    + shape([[x + half * .2, top], [x + half * .9, top - 6], [x + half, top + 50], [x + half * 1.3, foot], [x + half * .4, foot]], '#33305e')
+    + kit.repeat(4, (index) => line([[x - half * (1 + index * .08), top + 30 + index * 34], [x + half * (.98 + index * .07), top + 26 + index * 34]], '#7f78a8', 3, 'opacity=".35"'));
 }

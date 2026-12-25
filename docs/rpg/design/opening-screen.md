@@ -1,7 +1,8 @@
 # The opening screen: one button back into your story
 
 **Status:** plan, sixth draft, 2026-12-24, after an outside review and three rounds of the Claude agent's, which ended
-satisfied ([its reviews](opening-screen-reviews.md)). Codex had no usage left, so the agent reviewed alone. Being built. Checked against `main` at document version 80 by reading the code; nothing was run. The owner approved the look,
+satisfied ([its reviews](opening-screen-reviews.md)). Codex had no usage left, so the agent reviewed alone. Built, all seven steps, on branch
+`rpg-opening-screen` (what is owed: [current state](../current-state.md)). Checked against `main` at document version 80 by reading the code; nothing was run. The owner approved the look,
 from a clickable mockup outside the repository ([RPG opening screen](https://claude.ai/artifact/7mH1JNhdZbxAhuUmytWXpZ),
 private to the owner). Q-1085 to Q-1099 are decided, each as recommended (owner, 2026-12-24; section 9).
 

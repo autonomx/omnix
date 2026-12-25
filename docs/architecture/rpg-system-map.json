@@ -99,7 +99,7 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 85,
+      "nodes": 86,
       "edges": 198,
       "flows": 10
     }
@@ -811,7 +811,7 @@
       "id": "title_screen",
       "label": "Title screen",
       "layer": "session",
-      "summary": "What the opening screen shows before a campaign is entered (docs/rpg/design/opening-screen.md): whether the player is coming back, has only deleted campaigns or is new; a card for each campaign last played (hero, companions, place, day and hour, the four words its scene is drawn from), kept beside the campaign list and worked out again when the campaign's revision or the code's CARD_VERSION changed (the play screen draws the same words behind the story, from the player view's scene); and the end of the last telling the play screen would show, read at each asking. Quick start: the starter world's ready-made heroes, and a campaign for one of them, made once for each request. New campaign: the worlds to choose from (installed, or bundled and not yet installed), a world's openings with their heroes, and an opening made ready for a hero of the player's own (genesis/worlds/new_campaign_choices.py). All campaigns: active or deleted ones, twelve at a time, by title, hero or place; a deleted one comes back unchanged until the retention sweep takes it. Pictures: a scene painted on request by the local image model after its drawing (pictures.py), one per place, ground, light, season and style, kept as the world's image targets are and shown in play too; the job loads the model and frees it.",
+      "summary": "What the opening screen shows before a campaign is entered (docs/rpg/design/opening-screen.md): whether the player is coming back, has only deleted campaigns or is new; a card for each campaign last played (hero, companions, place, day and hour, the four words its scene is drawn from), kept beside the campaign list and worked out again when the campaign's revision or the code's CARD_VERSION changed (the play screen draws the same words behind the story, from the player view's scene); and the end of the last telling the play screen would show, read at each asking. Quick start: the starter world's ready-made heroes, and a campaign for one of them, made once for each request. New campaign: the worlds to choose from (installed, or bundled and not yet installed), a world's openings with their heroes, and an opening made ready for a hero of the player's own (genesis/worlds/new_campaign_choices.py). All campaigns: active or deleted ones, twelve at a time, by title, hero or place; a deleted one comes back unchanged until the retention sweep takes it. Pictures: a scene painted on request by the local image model after its drawing (pictures.py), one per place, ground, light, season and style, kept as the world's image targets are and shown in play too; the job loads the model and frees it. Scenery: the choice of skyline, trees, buildings, landmark and colour the world was given when it was made (world_scenery), which the web draws the scene from.",
       "paths": [
         "src/app/apps/rpg/session/title/",
         "src/app/apps/rpg/rules/places/scenery.py",
@@ -1002,6 +1002,34 @@
       "docs": [
         "docs/rpg/design/maps.md",
         "docs/rpg/design/looks.md"
+      ]
+    },
+    {
+      "id": "world_scenery",
+      "label": "World scenery",
+      "layer": "genesis",
+      "summary": "What a world's scenes are drawn from (docs/rpg/design/opening-screen.md §2.4): for each kind of ground, and for a special place, a skyline, trees, density, buildings, a landmark and a colour, chosen by a model from closed lists when the world is made or when its author presses *Choose scenery* in the World Forge. The words and the lists are rules/places/scenery_pieces.py's; the web draws them (features/rpg/sceneArt/scenery.ts).",
+      "paths": [
+        "src/app/apps/rpg/rules/places/scenery_pieces.py",
+        "src/app/apps/rpg/genesis/worlds/world_scenery.py",
+        "src/app/apps/rpg/genesis/worlds/scenery_authoring.py",
+        "src/app/apps/rpg/foundation/persistence/rpg_world_scenery_repository.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/rules/places/scenery_pieces.py",
+        "src/app/apps/rpg/genesis/worlds/scenery_authoring.py"
+      ],
+      "invariants": [
+        "The model picks words from closed lists and never draws; a word that isn't in its list becomes the plain piece, one by one, and the web does the same for a piece it can't draw.",
+        "It is never chosen during play or when the game opens. A world without a choice is drawn with plain pieces.",
+        "Scenery isn't on a card and isn't in a campaign's document: a new choice shows without a turn, and takes no painted picture away."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_scenery_pieces.py",
+        "src/tests/rpg/playthrough/test_world_scenery.py"
+      ],
+      "docs": [
+        "docs/rpg/design/opening-screen.md"
       ]
     },
     {
@@ -5377,6 +5405,7 @@
     "src/app/apps/rpg/foundation/persistence/rpg_chatter_repository.py": "chatter",
     "src/app/apps/rpg/foundation/persistence/rpg_model_call_repository.py": "model_access",
     "src/app/apps/rpg/foundation/persistence/rpg_scene_picture_repository.py": "title_screen",
+    "src/app/apps/rpg/foundation/persistence/rpg_world_scenery_repository.py": "world_scenery",
     "src/app/apps/rpg/foundation/prompt_inspector.py": "model_access",
     "src/app/apps/rpg/foundation/provider_access.py": "model_access",
     "src/app/apps/rpg/foundation/response_trace_headers.py": "tracing",
@@ -5442,9 +5471,11 @@
     "src/app/apps/rpg/genesis/worlds/progressive_materialization*": "world_maps_art",
     "src/app/apps/rpg/genesis/worlds/published_*": "world_launch",
     "src/app/apps/rpg/genesis/worlds/runtime_seed.py": "world_launch",
+    "src/app/apps/rpg/genesis/worlds/scenery_authoring.py": "world_scenery",
     "src/app/apps/rpg/genesis/worlds/starter_bubble*": "world_launch",
     "src/app/apps/rpg/genesis/worlds/world_image*": "world_maps_art",
     "src/app/apps/rpg/genesis/worlds/world_play_sections.py": "world_people",
+    "src/app/apps/rpg/genesis/worlds/world_scenery.py": "world_scenery",
     "src/app/apps/rpg/migrations/": "postgres",
     "src/app/apps/rpg/narration/": "narrator_support",
     "src/app/apps/rpg/narration/chatter_lines.py": "chatter",
@@ -5511,6 +5542,7 @@
     "src/app/apps/rpg/rules/people_memory.py": "people_rules",
     "src/app/apps/rpg/rules/places/": "places",
     "src/app/apps/rpg/rules/places/scenery.py": "title_screen",
+    "src/app/apps/rpg/rules/places/scenery_pieces.py": "world_scenery",
     "src/app/apps/rpg/rules/player/": "hero",
     "src/app/apps/rpg/rules/politics/": "politics",
     "src/app/apps/rpg/rules/population.py": "people_rules",

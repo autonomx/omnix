@@ -115,7 +115,7 @@ const DEMO_CARD: RpgTitleCard = {
 const hero = (id: string, name: string, what: string, outfit: string, sentence: string) => (
   { id, name, what, sentence, look: { style: 'medieval', skin: 'tan', hair: 'short', hair_colour: 'brown', outfit, colour: 'moss' } });
 const QUICK_START = {
-  world: 'The Market Road', style: 'medieval', scene: { ground: 'street', light: 'dusk', sky: 'none', season: 'early_autumn' },
+  world: 'The Market Road', style: 'medieval', scene: { ground: 'street', light: 'dusk', sky: 'none', season: 'early_autumn' }, scenery: {},
   heroes: [
     hero('hero:wren', 'Wren Ashby', 'Hunter', 'ranger', 'Wren came down from the hills to sell hides and ask after a brother who took the north road.'),
     hero('hero:corin', 'Corin Hale', 'Caravan guard', 'guard', 'Corin walked beside other people\'s wagons for nine years, and the last of them left without paying.'),
@@ -124,7 +124,7 @@ const QUICK_START = {
 };
 
 const world = (id: string, title: string, line: string, ground: string, state = 'ready') => (
-  { id, title, line, genre: 'fantasy', style: 'medieval', state, picture: '', scene: { ground, light: 'dusk', sky: 'none', season: 'early_autumn' } });
+  { id, title, line, genre: 'fantasy', style: 'medieval', state, picture: '', scene: { ground, light: 'dusk', sky: 'none', season: 'early_autumn' }, scenery: {} });
 const WORLDS = [
   world('world:road', 'The Market Road', 'A market town, an inn and a road north that nobody takes twice.', 'street'),
   world('world:aurelia', 'Aurelia: Echoes Beyond the Gate', 'You wake under a broken gate, in a world that has seen strangers before.', 'forest'),
@@ -154,6 +154,7 @@ function titleAnswer(url: URL, cards: RpgTitleCard[]): object | undefined {
     const from = Number(url.searchParams.get('after') || 0);
     return { ok: true, total: kept.length, next: from + 12 < found.length ? String(from + 12) : '', cards: found.slice(from, from + 12) };
   }
+  if (/^\/api\/rpg\/title\/[^/]+\/scenery$/.test(url.pathname)) return { ok: true, scenery: {} };
   const [, id] = /^\/api\/rpg\/title\/([^/]+)\/recap$/.exec(url.pathname) ?? [];
   if (!id) return undefined;
   const card = cards.find((one) => one.id === decodeURIComponent(id));

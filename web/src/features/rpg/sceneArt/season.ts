@@ -1,3 +1,4 @@
+import { mix } from './light';
 import { GREENS, NEAR_GREENS } from './plants';
 import type { SceneView } from './sceneView';
 
@@ -15,6 +16,8 @@ export interface Growth {
   isBare: boolean;
   /** Snow lies on the ground and on the roofs. */
   isSnowy: boolean;
+  /** The world's own colour is on them, whatever the season. */
+  isDyed?: boolean;
   /** What falls through the air in dry weather. */
   falling: 'leaves' | 'blossom' | null;
 }
@@ -44,8 +47,27 @@ const GROWTH: Record<string, Growth> = {
   },
 };
 
+/** The colour a world's scenery gives its leaves, dark to light, and its flowers. */
+const DYES: Readonly<Record<string, readonly [leaves: readonly string[], flowers: readonly string[]]>> = {
+  green: [GREENS, SUMMER.flowers],
+  teal: [['#10262c', '#16404a', '#1f626a', '#2f8a8a', '#5cb4a8'], ['#8ff0e0', '#d8fff4', '#5cc8d8', '#ffe6b0']],
+  gold: [['#2e2010', '#5c3e16', '#94681e', '#c8962e', '#ecc65a'], ['#fff0b0', '#ffd060', '#ff9a4a', '#fff8e0']],
+  crimson: [['#2a0f16', '#561820', '#8a2430', '#bc3a40', '#e06a58'], ['#ffb0a0', '#ff6a5a', '#ffd8c8', '#f0a040']],
+  violet: [['#1e1430', '#3a2458', '#5e3a86', '#8a5cb4', '#b890dc'], ['#e8c8ff', '#c890f0', '#fff0ff', '#90a8ff']],
+  pale: [['#2a3040', '#4c566a', '#7c889c', '#aab6c8', '#dce6f0'], ['#ffffff', '#dce8ff', '#ffe8f0', '#c8d8ff']],
+};
+
+function dyed(growth: Growth, colour: string): Growth {
+  if (!Object.hasOwn(DYES, colour)) return growth;
+  const [leaves, flowers] = DYES[colour];
+  return {
+    ...growth, leaves, flowers, isDyed: true, near: leaves.map((shade) => mix(shade, '#070c16', .5)),
+    rim: [mix(leaves[4], '#ffffff', .3), leaves[4]], nearRim: [leaves[3], mix(leaves[4], '#070c16', .3)],
+  };
+}
+
 export function growthOf(view: SceneView): Growth {
-  const growth = GROWTH[view.season] ?? SUMMER;
+  const season = GROWTH[view.season] ?? SUMMER;
   const isSnowy = view.season === 'winter' || view.ground === 'snow' || view.sky === 'snow' || view.sky === 'blizzard';
-  return !isSnowy ? growth : { ...growth, isSnowy, hasFlowers: false, falling: null, rim: ['#e8f2ff', '#c4d8f0'], nearRim: ['#b4c8e6', '#8fa8cc'] };
+  return !isSnowy ? dyed(season, view.scenery?.colour ?? '') : { ...season, isSnowy, hasFlowers: false, falling: null, rim: ['#e8f2ff', '#c4d8f0'], nearRim: ['#b4c8e6', '#8fa8cc'] };
 }

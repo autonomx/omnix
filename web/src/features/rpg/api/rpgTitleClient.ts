@@ -27,6 +27,11 @@ export const rpgTitleClient = {
   /** The painting of one of a campaign's scenes: its state, and the picture shown meanwhile. */
   picture: async (campaignId: string, key: string): Promise<RpgScenePicture> =>
     await unwrap(api.GET('/api/rpg/title/{campaign_id}/picture', { params: { path: { campaign_id: campaignId }, query: { key } } })),
+  /** Which pieces the world's scenery picks for a place. It asks no model; a new choice shows without a turn. */
+  scenery: async (campaignId: string, ground: string, placeId: string): Promise<Readonly<Record<string, string>>> =>
+    (await unwrap(api.GET('/api/rpg/title/{campaign_id}/scenery', {
+      params: { path: { campaign_id: campaignId }, query: { ground, place_id: placeId } },
+    }))).scenery,
   /** Has the scene painted after `guide`, the uploaded drawing of it. While one is on its way, that one is answered. */
   paint: async (campaignId: string, key: string, guide: string): Promise<RpgScenePicture> =>
     await unwrap(api.POST('/api/rpg/title/{campaign_id}/picture', {

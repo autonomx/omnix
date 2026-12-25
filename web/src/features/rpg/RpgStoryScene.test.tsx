@@ -4,7 +4,7 @@ import { RpgLoreLinksProvider } from './rpgLoreLinks';
 import { RpgWorldPanel } from './RpgWorldPanel';
 import { RpgStoryScene } from './RpgStoryScene';
 import { previewRecentEvents, previewSessionSummary } from '../../test/rpgUiFixtures';
-import { renderWithProviders } from '../../test/renderWithProviders';
+import { renderWithProviders, stubGateway } from '../../test/renderWithProviders';
 
 
 describe('RpgStoryScene', () => {
@@ -84,6 +84,31 @@ describe('RpgStoryScene', () => {
     expect(container.querySelector('.rpg-scene')).toHaveAttribute('aria-hidden', 'true');
     rerender(story('A fight'));
     expect(container.querySelector('.rpg-scene')).toBeNull();
+    vi.restoreAllMocks();
+  });
+
+  it('draws a place with the pieces its world picked, and keeps the place before until it knows them', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    await import('./sceneArt/DrawnScene');
+    let answer: (pieces: unknown) => void = () => undefined;
+    const asked: string[] = [];
+    stubGateway({ [`/api/rpg/title/${encodeURIComponent(previewSessionSummary.id)}/scenery`]: ({ url }) => {
+      asked.push(url.searchParams.get('place_id') ?? '');
+      return url.searchParams.get('ground') === 'forest' ? { ok: true, scenery: { trees: 'dead' } }
+        : new Promise((resolve) => { answer = resolve; });
+    } });
+    const story = (ground: string, seed: string) => (
+      <RpgStoryScene recentEvents={[]} scene={{ ground, light: 'day', sky: 'rain', season: 'spring', style: '', seed }}
+        selectedSessionSummary={previewSessionSummary}><i /></RpgStoryScene>
+    );
+    const { container, rerender } = renderWithProviders(story('forest', 'grove'));
+    const scene = () => container.querySelector('.rpg-scene')?.getAttribute('data-scene');
+    await waitFor(() => expect(scene()).toBe('forest|day|rain|spring||grove|trees:dead'));
+    rerender(story('hills', 'barrow'));
+    await waitFor(() => expect(asked).toEqual(['grove', 'barrow']));
+    expect(scene()).toBe('forest|day|rain|spring||grove|trees:dead');
+    answer({ ok: true, scenery: { landmark: 'stones' } });
+    await waitFor(() => expect(scene()).toBe('hills|day|rain|spring||barrow|landmark:stones'));
     vi.restoreAllMocks();
   });
 

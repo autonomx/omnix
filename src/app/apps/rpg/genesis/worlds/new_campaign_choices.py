@@ -16,6 +16,7 @@ from app.runtime.tenant_context import current_tenant
 from .builtin_worlds import STARTER, ensure_builtin_world, installed_world_id, launch_option, world_source
 from .ready_heroes import shown_heroes
 from .world_adoption import require_adopted_if_shared, shared_world_state
+from .world_scenery import covers_with_scenery
 
 _WORLDS_SHOWN = 200
 _LINE_LENGTH = 160
@@ -42,7 +43,7 @@ def world_choices(*, database: Any | None = None) -> list[dict[str, Any]]:
         if row.get("status") == "archived" or _STARTER_ID.fullmatch(world_id):
             continue
         choices.append(_world(world_id, row, _state(row, world_id in published)))
-    return choices
+    return covers_with_scenery(choices, database=database)
 
 
 def opening_choices(world_id: str, *, database: Any | None = None) -> dict[str, Any]:
@@ -72,7 +73,8 @@ def opening_choices(world_id: str, *, database: Any | None = None) -> dict[str, 
                                         .get("document") or {})
             found.append((row, document, _place(stored[revision], document)))
         work.rollback()
-    return _openings(_world(world_id, world, _state(world, bool(found))), world, found)
+    shown = covers_with_scenery([_world(world_id, world, _state(world, bool(found)))], database=database)[0]
+    return _openings(shown, world, found)
 
 
 def ready_opening(world_id: str, scenario_id: str, *, database: Any | None = None) -> str:
@@ -137,13 +139,15 @@ def _state(world: Mapping[str, Any], has_openings: bool) -> str:
 
 def _world(world_id: str, world: Mapping[str, Any], state: str) -> dict[str, Any]:
     from app.apps.rpg.rules.places.scenery import plain_scene
+    from app.apps.rpg.rules.places.scenery_pieces import pieces_for
     from app.apps.rpg.world.map_atlas import art_style_of_genre
 
     style = art_style_of_genre(str(world.get("genre") or ""))
     metadata = dict(world.get("metadata") or {})
+    scene = {**plain_scene(style).as_row(), **dict(metadata.get("cover") or {})}
     return {"id": world_id, "title": str(world.get("title") or ""), "line": _line(str(world.get("description") or "")),
             "genre": str(world.get("genre") or ""), "style": style, "state": state,
-            "scene": {**plain_scene(style).as_row(), **dict(metadata.get("cover") or {})},
+            "scene": scene, "scenery": pieces_for(metadata.get("scenery"), scene["ground"]),
             "picture": str(metadata.get("cover_image_asset_id") or "")}
 
 

@@ -77,3 +77,13 @@ export function oldTree(kit: Kit, x: number, y: number, high: number, look: { gr
   const crown = look.bare ? '' : leaves(kit, tips.map(([left, top]) => [left, top, high * kit.between(.17, .23), high * kit.between(.12, .16), high * .5] as Clump), look.greens, [high * .013, high * .028], look.rim);
   return roots + trunk + seams + boughs + crown;
 }
+
+export function palm(kit: Kit, x: number, y: number, high: number, lean: number) {
+  const top: Point = [x + high * lean, y - high];
+  const trunk = `<path d="M${num(x)} ${num(y)}Q${num(x - high * lean * .5)} ${num(y - high * .5)} ${num(top[0])} ${num(top[1])}" stroke="#4d3a34" stroke-width="${num(high * .055)}" fill="none"/><path d="M${num(x)} ${num(y)}Q${num(x - high * lean * .5)} ${num(y - high * .5)} ${num(top[0])} ${num(top[1])}" stroke="#8d6f58" stroke-width="${num(high * .055)}" stroke-dasharray="3 ${num(high * .04)}" fill="none"/>`;
+  return oval(x, y, high * .16, high * .025, '#04050b', 'opacity=".5" filter="url(#soft4)"') + trunk + kit.repeat(11, (index) => {
+    const turn = -Math.PI * (index / 10) + kit.between(-.1, .1);
+    const [out, up] = [Math.cos(turn) * high * .46, Math.sin(turn) * high * .2];
+    return `<path d="M${num(top[0])} ${num(top[1])}Q${num(top[0] + out * .6)} ${num(top[1] + up - high * .12)} ${num(top[0] + out)} ${num(top[1] + up + high * .16)}Q${num(top[0] + out * .5)} ${num(top[1] + up * .6 + high * .02)} ${num(top[0])} ${num(top[1] + 6)}Z" fill="${kit.pick(['#1c3a30', '#2c5a3c', '#24483a', '#4a7a4a'])}"/>`;
+  });
+}

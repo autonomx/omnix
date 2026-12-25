@@ -327,7 +327,9 @@ NODES = [
          "player's own (genesis/worlds/new_campaign_choices.py). All campaigns: active or deleted ones, twelve at a "
          "time, by title, hero or place; a deleted one comes back unchanged until the retention sweep takes it. Pictures: a "
          "scene painted on request by the local image model after its drawing (pictures.py), one per place, ground, light, "
-         "season and style, kept as the world's image targets are and shown in play too; the job loads the model and frees it.",
+         "season and style, kept as the world's image targets are and shown in play too; the job loads the model and frees it. "
+         "Scenery: the choice of skyline, trees, buildings, landmark and colour the world was given when it was made "
+         "(world_scenery), which the web draws the scene from.",
          [A + "session/title/", A + "rules/places/scenery.py", A + "foundation/persistence/rpg_campaign_card_repository.py",
           A + "foundation/persistence/rpg_scene_picture_repository.py", A + "edge/api/feature_routes/rpg_title_routes.py"],
          key_files=[A + "session/title/service.py", A + "session/title/card.py", A + "session/title/quick_start.py", A + "session/title/pictures.py",
@@ -406,6 +408,21 @@ NODES = [
          key_files=[A + "genesis/worlds/map_atlas_authoring.py", A + "genesis/worlds/map_interior_authoring.py",
                     A + "genesis/worlds/map_paint.py", A + "genesis/worlds/world_images.py"],
          docs=["docs/rpg/design/maps.md", "docs/rpg/design/looks.md"]),
+    node("world_scenery", "World scenery", "genesis",
+         "What a world's scenes are drawn from (docs/rpg/design/opening-screen.md §2.4): for each kind of ground, and for a "
+         "special place, a skyline, trees, density, buildings, a landmark and a colour, chosen by a model from closed lists "
+         "when the world is made or when its author presses *Choose scenery* in the World Forge. The words and the lists are "
+         "rules/places/scenery_pieces.py's; the web draws them (features/rpg/sceneArt/scenery.ts).",
+         [A + "rules/places/scenery_pieces.py", A + "genesis/worlds/world_scenery.py", A + "genesis/worlds/scenery_authoring.py",
+          A + "foundation/persistence/rpg_world_scenery_repository.py"],
+         key_files=[A + "rules/places/scenery_pieces.py", A + "genesis/worlds/scenery_authoring.py"],
+         invariants=["The model picks words from closed lists and never draws; a word that isn't in its list becomes the plain "
+                     "piece, one by one, and the web does the same for a piece it can't draw.",
+                     "It is never chosen during play or when the game opens. A world without a choice is drawn with plain pieces.",
+                     "Scenery isn't on a card and isn't in a campaign's document: a new choice shows without a turn, and takes "
+                     "no painted picture away."],
+         tests=["src/tests/unit/rpg/test_scenery_pieces.py", "src/tests/rpg/playthrough/test_world_scenery.py"],
+         docs=["docs/rpg/design/opening-screen.md"]),
     node("world_people", "People, stories & play", "genesis",
          "A world's people and what they play: towns peopled on first arrival, people's profiles, the author's main "
          "story and stories, play sections, the growth tree, gear kits, approved inventions.",

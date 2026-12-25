@@ -2524,6 +2524,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/title/{campaign_id}/scenery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Place Scenery */
+        get: operations["rpg_place_scenery_api_rpg_title__campaign_id__scenery_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/world-catalog": {
         parameters: {
             query?: never;
@@ -3923,6 +3940,24 @@ export interface paths {
         put?: never;
         /** Rpg Publish World Release */
         post: operations["rpg_publish_world_release_api_rpg_worlds__world_id__revisions__world_revision__releases_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/worlds/{world_id}/scenery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Scenery */
+        get: operations["rpg_world_scenery_api_rpg_worlds__world_id__scenery_get"];
+        put?: never;
+        /** Rpg Choose World Scenery */
+        post: operations["rpg_choose_world_scenery_api_rpg_worlds__world_id__scenery_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -21179,6 +21214,15 @@ export interface components {
             /** World Id */
             world_id: string;
         };
+        /** RpgPlaceScenery */
+        RpgPlaceScenery: {
+            /** Ok */
+            ok: boolean;
+            /** Scenery */
+            scenery: {
+                [key: string]: string;
+            };
+        };
         /**
          * RpgPlaySectionsDraftResponse
          * @description World Forge's first draft from the world's lore; not kept until the author saves it.
@@ -21707,6 +21751,10 @@ export interface components {
             /** Heroes */
             heroes: components["schemas"]["RpgReadyHero"][];
             scene: components["schemas"]["RpgScene"];
+            /** Scenery */
+            scenery: {
+                [key: string]: string;
+            };
             /** Style */
             style: string;
             /** World */
@@ -22527,7 +22575,8 @@ export interface components {
         /**
          * RpgTitleCard
          * @description ``picture``: the asset of the scene's painting, "" while it is only drawn. ``can_paint``: whether one can be asked
-         *     for. ``painting``: one waits or is being painted.
+         *     for. ``painting``: one waits or is being painted. ``scenery``: the pieces its world has chosen, by part; none for the
+         *     ground's own drawing.
          */
         RpgTitleCard: {
             /**
@@ -22567,6 +22616,10 @@ export interface components {
             /** Readable */
             readable: boolean;
             scene: components["schemas"]["RpgScene"];
+            /** Scenery */
+            scenery: {
+                [key: string]: string;
+            };
             /** Style */
             style: string;
             /** Title */
@@ -23441,6 +23494,10 @@ export interface components {
             /** Picture */
             picture: string;
             scene: components["schemas"]["RpgScene"];
+            /** Scenery */
+            scenery: {
+                [key: string]: string;
+            };
             /**
              * State
              * @enum {string}
@@ -24681,6 +24738,34 @@ export interface components {
             topic_id?: unknown;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * RpgWorldScenery
+         * @description The pieces a world's scenes are drawn with, by ground and for special places. ``failed``: the last try did; what
+         *     was chosen before it, if anything, is still in use.
+         */
+        RpgWorldScenery: {
+            /** Failed */
+            failed: boolean;
+            /** Grounds */
+            grounds: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            /** Ok */
+            ok: boolean;
+            /** Places */
+            places: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "none" | "choosing" | "ready" | "failed";
         };
         /** RpgWorldShareRequestBody */
         RpgWorldShareRequestBody: {
@@ -32513,6 +32598,40 @@ export interface operations {
             };
         };
     };
+    rpg_place_scenery_api_rpg_title__campaign_id__scenery_get: {
+        parameters: {
+            query: {
+                ground: string;
+                place_id?: string;
+            };
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgPlaceScenery"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_world_catalog_api_rpg_world_catalog_get: {
         parameters: {
             query?: never;
@@ -35338,6 +35457,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgWorldReleaseResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_world_scenery_api_rpg_worlds__world_id__scenery_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldScenery"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_choose_world_scenery_api_rpg_worlds__world_id__scenery_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldScenery"];
                 };
             };
             /** @description Validation Error */

@@ -15,6 +15,22 @@ const SEASONS = ['early_spring', 'spring', 'summer', 'early_autumn', 'late_autum
 const base: SceneView = { ground: 'street', light: 'night', sky: 'clear', season: 'summer', style: 'medieval', seed: 'place:one' };
 const drawn = (view: SceneView) => LAYERS.map((name) => drawScene(view)[name]());
 
+/** The parts a world's scenery picks for each ground, and their words (`rules/places/scenery_pieces.py`). */
+const PIECES: Record<string, string[]> = {
+  skyline: ['none', 'hills', 'peaks', 'mesas', 'keep', 'spires', 'city'], trees: ['none', 'broadleaf', 'pine', 'palm', 'dead'],
+  roofs: ['thatch', 'tile', 'slate', 'turf', 'copper'],
+  landmark: ['none', 'stones', 'signpost', 'obelisk', 'windmill', 'watchtower', 'pylon', 'turbine'],
+  density: ['sparse', 'dense'], colour: ['green', 'teal', 'gold', 'crimson', 'violet', 'pale'],
+};
+const PARTS: Record<string, string[]> = {
+  street: ['skyline', 'roofs'], road: ['skyline', 'trees', 'roofs', 'landmark', 'density', 'colour'],
+  fields: ['skyline', 'roofs', 'landmark', 'colour'], hills: ['skyline', 'trees', 'landmark', 'density', 'colour'],
+  forest: ['skyline', 'trees', 'density', 'colour'], jungle: ['skyline', 'trees', 'density', 'colour'],
+  mountain: ['skyline', 'trees', 'landmark', 'density'], snow: ['skyline', 'trees', 'landmark', 'density'],
+  volcanic: ['skyline', 'landmark'], swamp: ['skyline', 'colour'], desert: ['skyline', 'trees', 'landmark', 'density'],
+  coast: ['skyline', 'landmark'], water: ['skyline'], ruin: ['skyline', 'trees', 'landmark', 'colour'],
+};
+
 /** One layer as a browser would read it: a whole SVG document with its own colours, and nothing from elsewhere. */
 function expectStandsAlone(markup: string, view: string) {
   expect(markup, view).toMatch(/^<svg [^>]*xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
@@ -87,6 +103,50 @@ describe('the drawn scenes', () => {
     }
   });
 
+  it('draws every piece a world can pick, each its own way', () => {
+    // What a ground is drawn with anyway needs no picking: its word may change nothing.
+    const own = new Set(['volcanic skyline none', 'volcanic landmark none', 'swamp skyline none', 'forest skyline none', 'jungle skyline none',
+      'water skyline none', 'coast skyline none', 'ruin skyline none', 'snow landmark none',
+      'road landmark signpost', 'fields landmark windmill',
+      ...['road', 'hills', 'forest', 'jungle', 'ruin'].map((ground) => `${ground} trees broadleaf`)]);
+    const same: string[] = [];
+    for (const [ground, parts] of Object.entries(PARTS)) {
+      const plain = drawn({ ...base, ground, season: 'early_autumn' });
+      for (const part of parts) {
+        const seen = new Set<string>();
+        for (const word of PIECES[part]) {
+          const view = { ...base, ground, season: 'early_autumn', scenery: { [part]: word } };
+          const markup = drawn(view);
+          markup.forEach((layer) => expectStandsAlone(layer, sceneKey(view)));
+          const picture = markup.join('');
+          if (picture === plain.join('') || seen.has(picture)) same.push(`${ground} ${part} ${word}`);
+          seen.add(picture);
+        }
+      }
+    }
+    expect(same.filter((piece) => !own.has(piece))).toEqual([]);
+  }, 60_000);
+
+  it('draws a piece it does not know, or one it has no use for, as the ground\'s own', () => {
+    for (const [ground, parts] of Object.entries(PARTS)) {
+      const plain = drawn({ ...base, ground });
+      for (const word of ['plain', 'a word from a later version', 'constructor']) {
+        const markup = drawn({ ...base, ground, scenery: Object.fromEntries(parts.map((part) => [part, word])) });
+        expect(markup.join('') === plain.join(''), `${ground} ${word}`).toBe(true);
+      }
+    }
+    const [room, chosen] = [{ ...base, ground: 'room' }, { skyline: 'peaks', trees: 'pine', colour: 'teal', 'a later part': 'peaks' }];
+    expect(drawn({ ...room, scenery: chosen })).toEqual(drawn(room));
+  }, 30_000);
+
+  it('is another picture with other scenery, and keeps its painting', () => {
+    const dressed = { ...base, scenery: { trees: 'pine', skyline: 'peaks' } };
+    expect(sceneKey(dressed)).not.toBe(sceneKey(base));
+    expect(sceneKey(dressed)).toBe(sceneKey({ ...base, scenery: { skyline: 'peaks', trees: 'pine' } }));
+    expect(sceneKey({ ...base, scenery: {} })).toBe(sceneKey(base));
+    expect(pictureKeyOf(dressed)).toBe(pictureKeyOf(base));
+  });
+
   it('lets rain and snow fall outside, and nothing in a closed place', () => {
     expect(fallingIn({ ...base, sky: 'rain' })).toBeTruthy();
     expect(fallingIn({ ...base, sky: 'blizzard' })).toBeTruthy();
@@ -98,5 +158,6 @@ describe('the drawn scenes', () => {
     const card = { id: 'one', place_id: 'inn', style: 'cyber', scene: { ground: 'room', light: 'day', sky: 'clear', season: 'none' } };
     expect(sceneViewOf(card).seed).toBe('inn');
     expect(sceneViewOf({ ...card, place_id: '' }).seed).toBe('one');
+    expect(sceneViewOf({ ...card, scenery: { trees: 'palm' } }).scenery).toEqual({ trees: 'palm' });
   });
 });

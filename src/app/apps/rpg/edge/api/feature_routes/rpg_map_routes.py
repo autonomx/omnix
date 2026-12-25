@@ -453,7 +453,11 @@ def _register_world_atlas_routes(router: APIRouter) -> None:
     @router.post("/api/rpg/worlds/{world_id}/map-atlas/adopt", response_model=RpgWorldMapAtlasResponse,
                  tags=["rpg-world"])
     def rpg_adopt_world_map_atlas(world_id: str) -> dict[str, Any]:
-        return _atlas_call(lambda: atlas.adopt_world_atlas(world_id))
+        from app.apps.rpg.genesis.worlds.scenery_authoring import request_world_scenery
+
+        adopted = _atlas_call(lambda: atlas.adopt_world_atlas(world_id))
+        request_world_scenery(world_id)  # with its maps, once; off this request
+        return adopted
 
     @router.post("/api/rpg/worlds/{world_id}/map-atlas/discard", response_model=RpgWorldMapAtlasResponse,
                  tags=["rpg-world"])

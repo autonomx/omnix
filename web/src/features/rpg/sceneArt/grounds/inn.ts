@@ -4,6 +4,7 @@ import { castle, haze, spire } from '../skyPieces';
 import { DISTANT_GREENS, flowers, grass, leaves } from '../plants';
 import { houseDefs, timberHouse, type HousePlan } from '../timberHouse';
 import { fogOver, layer, leafFrame, plain, skyWith, type SceneDrawing } from '../layers';
+import { roofed, skyline } from '../scenery';
 import { growthOf } from '../season';
 import type { SceneView } from '../sceneView';
 
@@ -30,10 +31,10 @@ const VILLAGE: readonly HousePlan[] = [
 export function drawInn(view: SceneView): SceneDrawing {
   const growth = growthOf(view);
   /** Snow lies on every roof. */
-  const covered = (plan: HousePlan): HousePlan => (growth.isSnowy ? { ...plan, roof: '#a9b9dc', flowerBox: [] } : growth.hasFlowers ? plan : { ...plan, flowerBox: [] });
+  const covered = (plan: HousePlan): HousePlan => roofed(view, growth.hasFlowers ? plan : { ...plan, flowerBox: [] });
   return {
     sky: skyWith(view, 1504, (kit) => `<path d="M1450 470Q1530 330 1620 306Q1740 286 1850 304Q1920 316 1980 306V720H1400Q1410 520 1450 470Z" fill="#12214a"/>`
-      + castle(kit, 1712, 308, 1.14)
+      + skyline(kit, view, [1712, 308], () => castle(kit, 1712, 308, 1.14), [900, 430])
       + leaves(kit, [[1560, 380, 80, 46, 220], [1650, 344, 110, 40, 260], [1790, 340, 120, 40, 260], [1900, 350, 90, 50, 220], [1500, 460, 80, 60, 220], [1620, 450, 140, 70, 400], [1800, 450, 170, 80, 460]],
         ['#0c1838', '#13244c', '#1d3563', '#29487a', '#3a5e90'], [5, 10], ['#6f93c8'])
       + haze(kit, 470, 120, .35)),

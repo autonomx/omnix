@@ -1,5 +1,5 @@
-"""The title screen (docs/rpg/design/opening-screen.md, 2.2 and 2.3). No route here plays a turn or calls a model, and
-only the quick start makes a campaign.
+"""The title screen (docs/rpg/design/opening-screen.md, 2.2 to 2.6). No route here plays a turn, and only the quick
+start makes a campaign.
 
 - ``GET /api/rpg/title``: whether the player is coming back, has only deleted campaigns or is new, with the cards of the
   campaigns last played. ``campaign_id`` names one the browser remembers; its card is answered only if it is active.
@@ -12,6 +12,9 @@ only the quick start makes a campaign.
 - ``GET /api/rpg/title/worlds`` and ``GET /api/rpg/title/worlds/{world_id}/openings``: what *New campaign* asks. Looking
   installs nothing; ``POST /api/rpg/title/worlds/{world_id}/ready`` installs the starter world for a hero of one's own,
   and names the opening's scenario in this workspace.
+- ``GET /api/rpg/title/{campaign_id}/scenery``: the pieces the place behind the story is drawn with (2.4).
+- ``GET`` and ``POST /api/rpg/worlds/{world_id}/scenery``: what World Forge shows of a world's choice, and *Choose again*,
+  the only route here that has a model asked (off the request).
 - ``GET``, ``POST`` and ``DELETE /api/rpg/title/{campaign_id}/picture``: the painting of one of a campaign's scenes, named
   by its key. Only ``POST``, the player's press, makes a job (2.6); nothing here asks the image service.
 """
@@ -48,7 +51,8 @@ class RpgScene(BaseModel):
 
 class RpgTitleCard(BaseModel):
     """``picture``: the asset of the scene's painting, "" while it is only drawn. ``can_paint``: whether one can be asked
-    for. ``painting``: one waits or is being painted."""
+    for. ``painting``: one waits or is being painted. ``scenery``: the pieces its world has chosen, by part; none for the
+    ground's own drawing."""
 
     model_config = ConfigDict(extra="ignore")
 
@@ -66,6 +70,7 @@ class RpgTitleCard(BaseModel):
     day: int | None
     part_of_day: str
     scene: RpgScene
+    scenery: dict[str, str] = Field(default_factory=dict)
     days_left: int | None = None
     picture: str = ""
     can_paint: bool = False
@@ -90,6 +95,7 @@ class RpgQuickStartPage(BaseModel):
     world: str
     style: str
     scene: RpgScene
+    scenery: dict[str, str]
     heroes: list[RpgReadyHero]
 
 
@@ -106,6 +112,7 @@ class RpgWorldChoice(BaseModel):
     style: str
     state: Literal["ready", "adopt", "prepare"]
     scene: RpgScene
+    scenery: dict[str, str]
     picture: str
 
 
@@ -234,6 +241,26 @@ class RpgScenePicture(BaseModel):
     reason: str
 
 
+class RpgPlaceScenery(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ok: bool
+    scenery: dict[str, str]
+
+
+class RpgWorldScenery(BaseModel):
+    """The pieces a world's scenes are drawn with, by ground and for special places. ``failed``: the last try did; what
+    was chosen before it, if anything, is still in use."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ok: bool
+    state: Literal["none", "choosing", "ready", "failed"]
+    failed: bool
+    grounds: dict[str, dict[str, str]]
+    places: dict[str, dict[str, str]]
+
+
 class RpgScenePictureRequest(BaseModel):
     """``guide_asset_id``: the scene's drawing, uploaded as an image reference; ``key``: the scene it was drawn from."""
 
@@ -254,6 +281,27 @@ _REFUSED: Mapping[str, tuple[int, str]] = {
     "deleted": (410, "You have deleted this campaign since. Begin again for a new one."),
     "failed": (500, "The story couldn't be started. Nothing was kept of it."),
 }
+
+
+_NOT_CHOSEN: Mapping[str, tuple[int, str]] = {
+    "no_model": (503, "No model is set up for World Forge."),
+    "being_chosen": (409, "The scenery is being chosen already."),
+}
+
+
+def _scenery_call(call: Any) -> dict[str, Any]:
+    from app.apps.rpg.genesis.worlds.map_atlas_authoring import AtlasWorldNotFound
+    from app.apps.rpg.genesis.worlds.scenery_authoring import SceneryRefused
+
+    try:
+        return {"ok": True, **call()}
+    except AtlasWorldNotFound as error:
+        raise HTTPException(status_code=404, detail="There is no such world.") from error
+    except SceneryRefused as refused:
+        status, words = _NOT_CHOSEN[str(refused)]
+        raise HTTPException(status_code=status, detail=words) from refused
+    except ValueError as error:  # archived, or never published
+        raise HTTPException(status_code=409, detail="This world has nothing to choose scenery for yet.") from error
 
 
 def _not_painted(refused: Any) -> HTTPException:
@@ -325,6 +373,25 @@ def register_rpg_title_routes(router: APIRouter, state: Any) -> None:
             return {"ok": True, "campaign_id": campaign_id, "recap": recap(campaign_id)}
         except KeyError as error:
             raise HTTPException(status_code=404, detail="There is no such campaign.") from error
+
+    @router.get("/api/rpg/title/{campaign_id}/scenery", response_model=RpgPlaceScenery, tags=["rpg"])
+    def rpg_place_scenery(campaign_id: str, ground: str = Query(min_length=1, max_length=40),
+                          place_id: str = Query(default="", max_length=300)) -> dict[str, Any]:
+        from app.apps.rpg.genesis.worlds.world_scenery import place_scenery
+
+        return {"ok": True, "scenery": place_scenery(campaign_id, ground, place_id)}
+
+    @router.get("/api/rpg/worlds/{world_id}/scenery", response_model=RpgWorldScenery, tags=["rpg-world"])
+    def rpg_world_scenery(world_id: str) -> dict[str, Any]:
+        from app.apps.rpg.genesis.worlds.scenery_authoring import world_scenery_state
+
+        return _scenery_call(lambda: world_scenery_state(world_id))
+
+    @router.post("/api/rpg/worlds/{world_id}/scenery", response_model=RpgWorldScenery, tags=["rpg-world"])
+    def rpg_choose_world_scenery(world_id: str) -> dict[str, Any]:
+        from app.apps.rpg.genesis.worlds.scenery_authoring import choose_world_scenery_again
+
+        return _scenery_call(lambda: choose_world_scenery_again(world_id))
 
     @router.get("/api/rpg/title/{campaign_id}/picture", response_model=RpgScenePicture, tags=["rpg"])
     def rpg_scene_picture(campaign_id: str, key: str = Query(min_length=1, max_length=400)) -> dict[str, Any]:

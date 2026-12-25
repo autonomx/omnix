@@ -77250,6 +77250,28 @@
         "title": "RpgPictureModeResponse",
         "type": "object"
       },
+      "RpgPlaceScenery": {
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "scenery": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Scenery",
+            "type": "object"
+          }
+        },
+        "required": [
+          "ok",
+          "scenery"
+        ],
+        "title": "RpgPlaceScenery",
+        "type": "object"
+      },
       "RpgPlaySectionsDraftResponse": {
         "description": "World Forge's first draft from the world's lore; not kept until the author saves it.",
         "properties": {
@@ -78341,6 +78363,13 @@
           "scene": {
             "$ref": "#/components/schemas/RpgScene"
           },
+          "scenery": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Scenery",
+            "type": "object"
+          },
           "style": {
             "title": "Style",
             "type": "string"
@@ -78354,6 +78383,7 @@
           "world",
           "style",
           "scene",
+          "scenery",
           "heroes"
         ],
         "title": "RpgQuickStartPage",
@@ -80176,7 +80206,7 @@
         "type": "object"
       },
       "RpgTitleCard": {
-        "description": "``picture``: the asset of the scene's painting, \"\" while it is only drawn. ``can_paint``: whether one can be asked\nfor. ``painting``: one waits or is being painted.",
+        "description": "``picture``: the asset of the scene's painting, \"\" while it is only drawn. ``can_paint``: whether one can be asked\nfor. ``painting``: one waits or is being painted. ``scenery``: the pieces its world has chosen, by part; none for the\nground's own drawing.",
         "properties": {
           "can_paint": {
             "default": false,
@@ -80263,6 +80293,13 @@
           "scene": {
             "$ref": "#/components/schemas/RpgScene"
           },
+          "scenery": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Scenery",
+            "type": "object"
+          },
           "style": {
             "title": "Style",
             "type": "string"
@@ -80291,6 +80328,7 @@
           "day",
           "part_of_day",
           "scene",
+          "scenery",
           "days_left",
           "picture",
           "can_paint",
@@ -82596,6 +82634,13 @@
           "scene": {
             "$ref": "#/components/schemas/RpgScene"
           },
+          "scenery": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Scenery",
+            "type": "object"
+          },
           "state": {
             "enum": [
               "ready",
@@ -82622,6 +82667,7 @@
           "style",
           "state",
           "scene",
+          "scenery",
           "picture"
         ],
         "title": "RpgWorldChoice",
@@ -85745,6 +85791,59 @@
           }
         },
         "title": "RpgWorldSaveTopicRequestBody",
+        "type": "object"
+      },
+      "RpgWorldScenery": {
+        "additionalProperties": false,
+        "description": "The pieces a world's scenes are drawn with, by ground and for special places. ``failed``: the last try did; what\nwas chosen before it, if anything, is still in use.",
+        "properties": {
+          "failed": {
+            "title": "Failed",
+            "type": "boolean"
+          },
+          "grounds": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Grounds",
+            "type": "object"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "places": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Places",
+            "type": "object"
+          },
+          "state": {
+            "enum": [
+              "none",
+              "choosing",
+              "ready",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "state",
+          "failed",
+          "grounds",
+          "places"
+        ],
+        "title": "RpgWorldScenery",
         "type": "object"
       },
       "RpgWorldShareRequestBody": {
@@ -134615,6 +134714,70 @@
         ]
       }
     },
+    "/api/rpg/title/{campaign_id}/scenery": {
+      "get": {
+        "operationId": "rpg_place_scenery_api_rpg_title__campaign_id__scenery_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ground",
+            "required": true,
+            "schema": {
+              "maxLength": 40,
+              "minLength": 1,
+              "title": "Ground",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "place_id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 300,
+              "title": "Place Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgPlaceScenery"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Place Scenery",
+        "tags": [
+          "rpg"
+        ]
+      }
+    },
     "/api/rpg/world-catalog": {
       "get": {
         "operationId": "rpg_world_catalog_api_rpg_world_catalog_get",
@@ -138880,6 +139043,88 @@
           }
         },
         "summary": "Rpg Publish World Release",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/scenery": {
+      "get": {
+        "operationId": "rpg_world_scenery_api_rpg_worlds__world_id__scenery_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldScenery"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Scenery",
+        "tags": [
+          "rpg-world"
+        ]
+      },
+      "post": {
+        "operationId": "rpg_choose_world_scenery_api_rpg_worlds__world_id__scenery_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldScenery"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Choose World Scenery",
         "tags": [
           "rpg-world"
         ]

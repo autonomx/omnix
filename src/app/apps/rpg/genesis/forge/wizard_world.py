@@ -99,6 +99,7 @@ def advance_wizard_world(
         make_world_atlas,
         mark_world_atlas_pending,
     )
+    from app.apps.rpg.genesis.worlds.scenery_authoring import request_world_scenery
     from app.apps.rpg.genesis.worlds.library_service import (
         publish_world_library_generation,
         read_world_generation,
@@ -177,6 +178,7 @@ def advance_wizard_world(
         return WizardWorldStep("maps", world_id=world_id)
     if atlas_pending(world):
         make_world_atlas(world_id, database=database)
+        request_world_scenery(world_id, database=database)  # off this step: the opening is drawn plain until it is there
     # How its heroes grow, from its lore (docs/rpg/design/ability-trees.md, Q-41), the same way: marked, then drafted
     # with its repairs and adopted at once; a world whose tree could not be made launches on the generic tree.
     if not tree_attempted(world) and mark_world_tree_pending(world_id, database=database):

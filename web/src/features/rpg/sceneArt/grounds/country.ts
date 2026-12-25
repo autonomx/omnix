@@ -1,9 +1,10 @@
-import { downward, glow, line, num, shape, type Kit } from '../kit';
+import { downward, glow, line, num, type Kit } from '../kit';
 import { fogOver, layer, leafFrame, plain, skyWith, type SceneDrawing } from '../layers';
 import { boulder, converging, edgeOf, knoll, landBelow, rolling, track } from '../landPieces';
-import { farCity, pylon, signpost, standingStone, turbine, wires } from '../landmarks';
+import { farCity, pylon, signpost, standingStone, turbine, windmill, wires } from '../landmarks';
 import { mix } from '../light';
 import { DISTANT_GREENS, flowers, grass, leaves, oldTree, type Clump } from '../plants';
+import { keepsOwn, landmark, roofed, skyline, stand, treeOf } from '../scenery';
 import { growthOf } from '../season';
 import type { SceneView } from '../sceneView';
 import { castle, haze, spire } from '../skyPieces';
@@ -20,7 +21,6 @@ const HOUSE: Omit<HousePlan, 'x' | 'z'> = {
   length: 9, width: 5.6, eave: 5, top: 9, floor: 2.7, posts: [3, 6], upstairs: [1.6, 4.4, 7.2], downstairs: [1.6, 7.2], door: 4.4,
   gable: [[2.8, 6, .4, .6], [1.6, 1.7, .45, .65], [4, 1.7, .45, .65]], chimney: [6.4, 1, 10.4], wall: '#8d7f8c', side: '#6d6880', roof: '#38406a', lit: .9,
 };
-const covered = (plan: HousePlan, growth: Growth): HousePlan => (growth.isSnowy ? { ...plan, roof: '#a9b9dc' } : plan);
 
 /** Crests behind one another, each a little nearer. */
 function crests(kit: Kit, growth: Growth, lines: readonly (readonly [y: number, swell: number, colour: string])[], between = '') {
@@ -36,7 +36,8 @@ function crests(kit: Kit, growth: Growth, lines: readonly (readonly [y: number, 
 const isCyber = (view: SceneView) => view.style === 'cyber';
 
 /** What shows on the horizon: a hall on a height, or the great city's towers. */
-const horizon = (kit: Kit, view: SceneView, x: number, y: number) => (isCyber(view) ? farCity(kit, x, y + 90, 560, 210) : knoll(x, y, 100, '#26407c') + castle(kit, x, y, .8) + spire(kit, x - 190, y + 90, 22, 70, 44, 1));
+const horizon = (kit: Kit, view: SceneView, x: number, y: number) => skyline(kit, view, [x, y], () => (
+  isCyber(view) ? farCity(kit, x, y + 90, 560, 210) : knoll(x, y, 100, '#26407c') + castle(kit, x, y, .8) + spire(kit, x - 190, y + 90, 22, 70, 44, 1)));
 
 /** A mast line across the land in a world of machines. */
 const masts = (kit: Kit) => {
@@ -52,12 +53,12 @@ export function drawRoad(view: SceneView): SceneDrawing {
     sky: skyWith(view, 700, (kit) => crests(kit, growth, [[540, 40, '#26407c'], [606, 30, '#1f3568']], horizon(kit, view, 1440, 530))),
     far: layer(view, 2, (kit) => {
       const top = rolling(kit, 664, 20);
-      const house = timberHouse(kit, covered({ ...HOUSE, x: 12.5, z: 66, angle: 24 }, growth));
+      const house = timberHouse(kit, roofed<HousePlan>(view, { ...HOUSE, x: 12.5, z: 66, angle: 24 }));
       return {
         defs: houseDefs(kit) + house.defs,
         body: landBelow(top, 780, land[0]) + edgeOf(top, mix(land[0], '#b6caf4', .3), 3, .5)
           + leaves(kit, [[1360, 640, 70, 40, 160], [1500, 650, 60, 34, 120], [260, 650, 190, 40, 260], [560, 662, 120, 24, 140], [1800, 640, 140, 46, 240]], growth.isSnowy ? ['#5f74a8', '#8297c8', '#a8b9e0'] : DISTANT_GREENS, [5, 11], growth.rim)
-          + (isCyber(view) ? masts(kit) : '') + house.body + house.shine + glow(1300, 690, 150, 40, 'glow', .6) + fogOver(kit, view.sky),
+          + (isCyber(view) ? masts(kit) : '') + (keepsOwn(view, 'signpost') ? '' : landmark(kit, view, [1070, 700], 190, () => '')) + house.body + house.shine + glow(1300, 690, 150, 40, 'glow', .6) + fogOver(kit, view.sky),
       };
     }),
     middle: layer(view, 3, (kit) => {
@@ -67,11 +68,11 @@ export function drawRoad(view: SceneView): SceneDrawing {
       return {
         defs: ground.defs,
         body: ground.body + grass(kit, [-40, 1960], (x) => 716 + Math.abs(Math.sin(x * 3)) * 60, 260, 16, [land[0], land[1], mix(land[0], '#a8c0d8', .25)]) + way.body
-          + oldTree(kit, 1660, 776, 560, look) + oldTree(kit, 330, 760, 420, look)
+          + stand(view, [[1660, 776, 560], [330, 760, 420]], (tree) => treeOf(kit, view, tree, () => oldTree(kit, ...tree, look)))
           + leaves(kit, [[1640, 776, 150, 24, 180], [470, 770, 160, 26, 190]], growth.leaves, [5, 11], look.rim)
           + rail([1440, 752], [1590, 792], 11) + rail([1440, 772], [1590, 818], 11) + rail([1590, 792], [1800, 852], 14) + rail([1590, 818], [1800, 886], 14)
           + fencePost(kit, 1440, 790, 58, 13) + fencePost(kit, 1590, 850, 84, 17) + fencePost(kit, 1800, 930, 114, 23)
-          + signpost(kit, 930, 838, 250) + lantern(952, 640, .5) + glow(948, 846, 210, 50, 'glow', .7),
+          + (keepsOwn(view, 'signpost') ? signpost(kit, 930, 838, 250) + lantern(952, 640, .5) + glow(948, 846, 210, 50, 'glow', .7) : ''),
       };
     }),
     near: layer(view, 4, (kit) => ({ body: verge(kit, growth, view) + leafFrame(kit, growth, { top: true, side: true }) })),
@@ -101,16 +102,17 @@ export function drawFields(view: SceneView): SceneDrawing {
   const land = turf(growth, view);
   const { rows, ears } = crop(view, growth);
   return {
-    sky: skyWith(view, 640, (kit) => crests(kit, growth, [[590, 34, '#284480'], [636, 24, '#20386c']]) + (isCyber(view) ? farCity(kit, 1000, 660, 520, 170) : spire(kit, 940, 640, 26, 84, 50, 2))),
+    sky: skyWith(view, 640, (kit) => crests(kit, growth, [[590, 34, '#284480'], [636, 24, '#20386c']])
+      + skyline(kit, view, [1000, 580], () => (isCyber(view) ? farCity(kit, 1000, 660, 520, 170) : spire(kit, 940, 640, 26, 84, 50, 2)))),
     far: layer(view, 2, (kit) => {
-      const farm = timberHouse(kit, covered({ ...HOUSE, x: 17, z: 58, angle: 18, length: 11 }, growth));
-      const barn = timberHouse(kit, covered({ ...HOUSE, x: 29, z: 56, angle: 30, upstairs: [], downstairs: [], gable: [], door: 3, chimney: undefined, wall: '#6d4a40', side: '#583a36' }, growth));
+      const farm = timberHouse(kit, roofed<HousePlan>(view, { ...HOUSE, x: 17, z: 58, angle: 18, length: 11 }));
+      const barn = timberHouse(kit, roofed<HousePlan>(view, { ...HOUSE, x: 29, z: 56, angle: 30, upstairs: [], downstairs: [], gable: [], door: 3, chimney: undefined, wall: '#6d4a40', side: '#583a36' }));
       const top = rolling(kit, 676, 10);
       return {
         defs: houseDefs(kit) + farm.defs + barn.defs,
         body: landBelow(top, 780, land[0])
           + leaves(kit, Array.from({ length: 12 }, (_, index): Clump => [index * 170, 676, 90, 18, 80]), growth.isSnowy ? ['#5f74a8', '#8297c8', '#a8b9e0'] : DISTANT_GREENS, [4, 9], growth.rim)
-          + (isCyber(view) ? turbine(kit, 1150, 690, 300) + turbine(kit, 1330, 690, 210) + turbine(kit, 1010, 690, 180) : windmill(kit, 1210, 690, 210))
+          + landmark(kit, view, [1210, 690], 210, () => (isCyber(view) ? turbine(kit, 1150, 690, 300) + turbine(kit, 1330, 690, 210) + turbine(kit, 1010, 690, 180) : windmill(kit, 1210, 690, 210)))
           + barn.body + barn.shine + farm.body + farm.shine + glow(1480, 700, 200, 40, 'glow', .6) + fogOver(kit, view.sky),
       };
     }),
@@ -135,14 +137,6 @@ export function drawFields(view: SceneView): SceneDrawing {
   };
 }
 
-function windmill(kit: Kit, x: number, y: number, high: number) {
-  const [wide, hub] = [high * .24, y - high * .86];
-  const sail = `M-4 0H4V${num(-high * .62)}H-4ZM4 ${num(-high * .12)}H${num(high * .14)}V${num(-high * .6)}H4Z`;
-  return shape([[x - wide, y], [x - wide * .62, y - high * .84], [x + wide * .62, y - high * .84], [x + wide, y]], '#4d4a6c') + shape([[x, y], [x, y - high * .84], [x + wide * .62, y - high * .84], [x + wide, y]], '#33335a')
-    + shape([[x - wide * .76, y - high * .82], [x, y - high * 1.06], [x + wide * .76, y - high * .82]], '#2a2e58') + `<rect x="${num(x - 9)}" y="${num(y - high * .5)}" width="15" height="21" fill="url(#window)"/>`
-    + `<g transform="translate(${num(x)} ${num(hub)}) rotate(${num(kit.between(15, 75))})">${[0, 90, 180, 270].map((turn) => `<path d="${sail}" transform="rotate(${turn})" fill="#a59cb4" fill-opacity=".85"/>`).join('')}<circle r="7" fill="#2a2030"/></g>`;
-}
-
 const scarecrow = (kit: Kit, x: number, y: number, size: number) => `<g transform="translate(${num(x)} ${num(y)}) scale(${size}) rotate(${num(kit.between(-5, 5))})">`
   + line([[0, 0], [0, -190]], '#3a261c', 9) + line([[-76, -132], [76, -140]], '#3a261c', 8)
   + '<path d="M-62 -146L62 -152L70 -118L34 -112L42 -40L10 -52L-12 -36L-38 -46L-30 -110L-66 -108Z" fill="#4a3a4e" stroke="#1a1220" stroke-width="2"/><circle cy="-176" r="19" fill="#a58a62" stroke="#3a2a1c" stroke-width="2"/><path d="M-36 -186Q0 -200 36 -186L20 -192Q14 -226 -4 -226Q-16 -222 -20 -192Z" fill="#2e2434"/></g>';
@@ -154,7 +148,8 @@ export function drawHills(view: SceneView): SceneDrawing {
   return {
     sky: skyWith(view, 860, (kit) => crests(kit, growth, [[450, 80, '#34549a'], [540, 70, '#294684']], horizon(kit, view, 1500, 440))),
     far: layer(view, 2, (kit) => ({
-      body: crests(kit, growth, [[600, 74, '#223c72'], [660, 58, '#1b3260']]) + (isCyber(view) ? turbine(kit, 1180, 640, 260) + turbine(kit, 1390, 660, 330) + turbine(kit, 640, 650, 220) : kit.repeat(7, (index) => standingStone(kit, 1130 + index * 44, 640 - Math.sin(index / 6 * Math.PI) * 18, 17, kit.between(46, 74))))
+      body: crests(kit, growth, [[600, 74, '#223c72'], [660, 58, '#1b3260']])
+        + landmark(kit, view, [1262, 650], 200, () => (isCyber(view) ? turbine(kit, 1180, 640, 260) + turbine(kit, 1390, 660, 330) + turbine(kit, 640, 650, 220) : kit.repeat(7, (index) => standingStone(kit, 1130 + index * 44, 640 - Math.sin(index / 6 * Math.PI) * 18, 17, kit.between(46, 74)))))
         + fogOver(kit, view.sky),
     })),
     middle: layer(view, 3, (kit) => {
@@ -165,8 +160,8 @@ export function drawHills(view: SceneView): SceneDrawing {
         defs: downward('ground', [0, land[0]], [.3, land[1]], [1, land[2]]),
         body: landBelow(brow, 1140, 'url(#ground)') + edgeOf(brow, mix(land[0], '#c4d4f6', .45), 4, .6) + way.body
           + grass(kit, [-40, 1960], (x) => brow(x) + 8 + Math.abs(Math.sin(x * 7)) * 90, 420, 22, [land[1], land[0], mix(land[0], '#a8c0d8', .3)])
-          + oldTree(kit, 1590, 724, 400, look) + boulder(kit, 1730, 790, 150, 90, '#4a5478') + boulder(kit, 1830, 826, 110, 60, '#434c70') + boulder(kit, 700, 850, 130, 70, '#434c70')
-          + standingStone(kit, 1420, 760, 62, 190) + standingStone(kit, 1300, 800, 50, 130),
+          + stand(view, [[1590, 724, 400]], (tree) => treeOf(kit, view, tree, () => oldTree(kit, ...tree, look))) + boulder(kit, 1730, 790, 150, 90, '#4a5478') + boulder(kit, 1830, 826, 110, 60, '#434c70') + boulder(kit, 700, 850, 130, 70, '#434c70')
+          + (keepsOwn(view, 'stones') ? standingStone(kit, 1420, 760, 62, 190) + standingStone(kit, 1300, 800, 50, 130) : ''),
       };
     }),
     near: layer(view, 4, (kit) => ({ body: verge(kit, growth, view) + leafFrame(kit, growth, { side: true }) })),

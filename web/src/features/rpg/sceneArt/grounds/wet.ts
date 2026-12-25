@@ -4,6 +4,7 @@ import { boulder, edgeOf, landBelow, ripples, rolling } from '../landPieces';
 import { farCity, pylon, wires } from '../landmarks';
 import { mix } from '../light';
 import { grass, leaves, limb, type Clump } from '../plants';
+import { landmark, skyline } from '../scenery';
 import { growthOf } from '../season';
 import type { SceneView } from '../sceneView';
 import { haze } from '../skyPieces';
@@ -18,7 +19,7 @@ export function drawSwamp(view: SceneView): SceneDrawing {
   const growth = growthOf(view);
   const reeds = growth.isSnowy ? ['#5f74a8', '#8297c8', '#a8b9e0'] : ['#141f22', '#22352e', '#38523c', '#5b6f48'];
   return {
-    sky: skyWith(view, 760, (kit) => `<path d="M-60 540Q300 450 700 520T1400 500T1980 530V760H-60Z" fill="#26385c"/>`
+    sky: skyWith(view, 760, (kit) => skyline(kit, view, [1260, 480], () => '') + `<path d="M-60 540Q300 450 700 520T1400 500T1980 530V760H-60Z" fill="#26385c"/>`
       + leaves(kit, Array.from({ length: 13 }, (_, index): Clump => [index * 165 - 30, 530 + (index % 3) * 18, 130, 46, 100]), ['#223456', '#2c4064', '#3c5478'], [5, 11]) + haze(kit, 520, 160, .5)),
     far: layer(view, 2, (kit) => ({
       body: kit.repeat(16, (index) => drowned(kit, index * 124 + kit.between(-30, 30), 716, kit.between(190, 380), '#1c2c4c')) + (isCyber(view) ? pylon(kit, 1240, 712, 260) + pylon(kit, 1620, 716, 320) + wires([[1240, 525], [1620, 486], [1990, 430]], 50) : '')
@@ -85,7 +86,7 @@ export function drawCoast(view: SceneView): SceneDrawing {
   const growth = growthOf(view);
   const sand = growth.isSnowy ? ['#8fa2cf', '#6f83b6', '#3c4a78'] : ['#7d7280', '#5e556a', '#221f33'];
   return {
-    sky: skyWith(view, 760, (kit) => `<path d="M-60 640Q200 600 420 632T760 676H-60Z" fill="#2f4a86"/>` + (isCyber(view) ? farCity(kit, 760, 690, 520, 170) : '') + haze(kit, 600, 110, .4)),
+    sky: skyWith(view, 760, (kit) => `<path d="M-60 640Q200 600 420 632T760 676H-60Z" fill="#2f4a86"/>` + skyline(kit, view, [620, 600], () => (isCyber(view) ? farCity(kit, 760, 690, 520, 170) : '')) + haze(kit, 600, 110, .4)),
     far: layer(view, 2, (kit) => {
       const cliff: Point[] = [[1240, 720], [1262, 610], [1300, 560], [1350, 520], [1450, 500], [1600, 440], [1760, 420], [1980, 380], [1980, 800], [1240, 800]];
       return {
@@ -93,7 +94,7 @@ export function drawCoast(view: SceneView): SceneDrawing {
         body: `<path d="M-60 676H1980V820H-60Z" fill="url(#sea)"/>` + ripples(kit, 676, 120, SPARKS, [-60, 1260], .5)
           + shape(cliff, '#2a3558') + kit.repeat(90, () => { const x = kit.between(1262, 1960); const y = kit.between(520 - (x - 1300) * .1, 750); return shape([[x, y], [x + kit.between(10, 40), y + kit.between(-8, 16)], [x + kit.between(-6, 14), y + kit.between(26, 80)]], kit.pick(['#4a5a8c', '#3a4874', '#1c2546']), 'opacity=".6"'); })
           + leaves(kit, [[1460, 496, 110, 16, 110], [1650, 432, 130, 18, 120], [1860, 402, 130, 20, 120]], growth.isSnowy ? ['#8297c8', '#a8b9e0'] : ['#1c3a48', '#2a5258', '#3f6e68'], [4, 9], growth.rim)
-          + lighthouse(1400, 508, 1, isCyber(view)) + fogOver(kit, view.sky),
+          + landmark(kit, view, [1400, 510], 200, () => lighthouse(1400, 508, 1, isCyber(view))) + fogOver(kit, view.sky),
       };
     }),
     middle: layer(view, 3, (kit) => {
@@ -131,7 +132,7 @@ const boat = (x: number, y: number, size: number) => `<g transform="translate(${
 export function drawWater(view: SceneView): SceneDrawing {
   const growth = growthOf(view);
   return {
-    sky: skyWith(view, 1040, (kit) => `<path d="M-60 650Q200 560 460 610T900 640T1400 600T1980 570V700H-60Z" fill="#2b4580"/>` + (isCyber(view) ? farCity(kit, 1540, 690, 620, 210) : '') + haze(kit, 580, 120, .4)),
+    sky: skyWith(view, 1040, (kit) => `<path d="M-60 650Q200 560 460 610T900 640T1400 600T1980 570V700H-60Z" fill="#2b4580"/>` + skyline(kit, view, [1380, 590], () => (isCyber(view) ? farCity(kit, 1540, 690, 620, 210) : '')) + haze(kit, 580, 120, .4)),
     far: layer(view, 2, (kit) => {
       const shore = rolling(kit, 662, 12);
       return {

@@ -1,32 +1,31 @@
 import { downward, glow, line, num, outward, shape, type Kit, type Point } from '../kit';
 import { fogOver, layer, skyWith, type SceneDrawing } from '../layers';
-import { boulder, edgeOf, flowing, knoll, landBelow, peak, rolling, track } from '../landPieces';
+import { boulder, edgeOf, flowing, knoll, landBelow, peak, rolling, ROCK, SNOW, track } from '../landPieces';
 import { farCity, pylon, wires } from '../landmarks';
 import { mix } from '../light';
 import { grass, pine } from '../plants';
+import { keepsOwn, landmark, row, skyline, stand, treeOf } from '../scenery';
 import { growthOf } from '../season';
 import type { SceneView } from '../sceneView';
 import { castle, haze } from '../skyPieces';
 import { houseDefs, timberHouse } from '../timberHouse';
 import { lantern } from '../townPieces';
 
-const SNOW = ['#dce6fb', '#a9bce6'] as const;
-const ROCK = [['#22386e', '#7f9ad2'], ['#1c2f5e', '#6580ba'], ['#182850', '#4f689e']] as const;
-
 /** A pine, with snow on it where it lies. */
-const tree = (kit: Kit, isSnowy: boolean, x: number, y: number, high: number, near = 0) =>
-  pine(kit, x, y, high, isSnowy ? mix('#1c2f5c', '#0c1730', near) : mix('#17294f', '#0a1428', near), isSnowy ? '#c4d2f2' : mix('#48689f', '#23405c', near));
+const tree = (kit: Kit, view: SceneView, isSnowy: boolean, x: number, y: number, high: number, near = 0) => treeOf(kit, view, [x, y, high], () =>
+  pine(kit, x, y, high, isSnowy ? mix('#1c2f5c', '#0c1730', near) : mix('#17294f', '#0a1428', near), isSnowy ? '#c4d2f2' : mix('#48689f', '#23405c', near)));
 
 /** A narrow way under great peaks, a gorge beside it and a tower on the shoulder. */
 export function drawMountain(view: SceneView): SceneDrawing {
   const isSnowy = growthOf(view).isSnowy;
   const isCyber = view.style === 'cyber';
   return {
-    sky: skyWith(view, 560, (kit) => peak(kit, 1180, 170, 560, 760, ROCK[0], SNOW) + peak(kit, 1680, 250, 480, 760, ROCK[0], SNOW) + peak(kit, 520, 330, 520, 760, ROCK[0], SNOW) + haze(kit, 520, 220, .4)),
+    sky: skyWith(view, 560, (kit) => skyline(kit, view, [1010, 500], () => peak(kit, 1180, 170, 560, 760, ROCK[0], SNOW) + peak(kit, 1680, 250, 480, 760, ROCK[0], SNOW) + peak(kit, 520, 330, 520, 760, ROCK[0], SNOW), [1180, 400]) + haze(kit, 520, 220, .4)),
     far: layer(view, 2, (kit) => ({
       body: peak(kit, 1460, 350, 420, 800, ROCK[1], isSnowy ? SNOW : null) + peak(kit, 860, 450, 420, 800, ROCK[1], isSnowy ? SNOW : null) + peak(kit, 120, 420, 420, 800, ROCK[1], isSnowy ? SNOW : null)
-        + (isCyber ? pylon(kit, 1240, 540, 130) + pylon(kit, 1640, 510, 150) + wires([[1240, 446], [1640, 402], [1990, 330]], 40) : knoll(1236, 560, 84, '#1c2f5e') + castle(kit, 1236, 560, .7))
-        + haze(kit, 600, 160, .34) + kit.repeat(46, (index) => tree(kit, isSnowy, index * 44 - 20, 760 + kit.between(-22, 20), kit.between(60, 120))) + fogOver(kit, view.sky),
+        + (isCyber && keepsOwn(view, '') ? '' : knoll(1236, 560, 84, '#1c2f5e'))
+        + landmark(kit, view, [1236, 566], 170, () => (isCyber ? pylon(kit, 1240, 540, 130) + pylon(kit, 1640, 510, 150) + wires([[1240, 446], [1640, 402], [1990, 330]], 40) : castle(kit, 1236, 560, .7)))
+        + haze(kit, 600, 160, .34) + row(view, 46).map((index) => tree(kit, view, isSnowy, index * 44 - 20, 760 + kit.between(-22, 20), kit.between(60, 120))).join('') + fogOver(kit, view.sky),
     })),
     middle: layer(view, 3, (kit) => {
       const brow = (x: number) => 800 - 100 * Math.exp(-(((x - 1700) / 420) ** 2)) - 60 * Math.exp(-(((x - 60) / 360) ** 2)) + 9 * Math.sin(x / 70);
@@ -36,7 +35,7 @@ export function drawMountain(view: SceneView): SceneDrawing {
         defs: downward('ground', [0, ground[0]], [1, ground[1]]),
         body: landBelow(brow, 1140, 'url(#ground)') + edgeOf(brow, mix(ground[0], '#dce6fb', .5), 4, .6) + way.body
           + kit.repeat(90, () => { const x = kit.between(-40, 1960); const y = kit.between(brow(x) + 14, 1090); const size = 8 + (y - 700) / 11; return shape([[x - size, y], [x - size * .4, y - size * .5], [x + size * .4, y - size * .42], [x + size, y]], kit.vary(isSnowy ? '#7488b8' : '#4a5676', .24), 'opacity=".8"'); })
-          + tree(kit, isSnowy, 1780, 742, 380, .3) + tree(kit, isSnowy, 1640, 752, 280, .3) + tree(kit, isSnowy, 1890, 770, 330, .4) + tree(kit, isSnowy, 260, 790, 300, .3) + tree(kit, isSnowy, 110, 800, 380, .4) + tree(kit, isSnowy, 420, 812, 210, .3)
+          + stand(view, [[1780, 742, 380, .3], [1640, 752, 280, .3], [1890, 770, 330, .4], [260, 790, 300, .3], [110, 800, 380, .4], [420, 812, 210, .3]], (at) => tree(kit, view, isSnowy, ...at))
           + cairn(kit, 1490, 820) + lantern(1492, 716, .42) + glow(1490, 824, 190, 44, 'glow', .7),
       };
     }),
@@ -61,14 +60,14 @@ function crag(kit: Kit, isSnowy: boolean) {
 export function drawSnow(view: SceneView): SceneDrawing {
   const isCyber = view.style === 'cyber';
   return {
-    sky: skyWith(view, 700, (kit) => peak(kit, 1500, 400, 460, 760, ROCK[0], SNOW) + peak(kit, 1100, 470, 420, 760, ROCK[0], SNOW) + peak(kit, 300, 450, 520, 760, ROCK[0], SNOW) + haze(kit, 600, 160, .5)),
+    sky: skyWith(view, 700, (kit) => skyline(kit, view, [1420, 560], () => peak(kit, 1500, 400, 460, 760, ROCK[0], SNOW) + peak(kit, 1100, 470, 420, 760, ROCK[0], SNOW) + peak(kit, 300, 450, 520, 760, ROCK[0], SNOW)) + haze(kit, 600, 160, .5)),
     far: layer(view, 2, (kit) => {
       const top = rolling(kit, 660, 22);
       const cabin = timberHouse(kit, { x: 14, z: 60, angle: 20, length: 9, width: 5.6, eave: 3.6, top: 7.4, floor: 0, upstairs: [], downstairs: [1.6, 7], door: 4.4, gable: [[2.8, 4.6, .4, .6]], chimney: [6.4, 1, 9], wall: '#6d5a58', side: '#5a4e58', roof: '#c4d2f2', lit: 1 });
       return {
         defs: houseDefs(kit) + cabin.defs,
-        body: landBelow(top, 800, '#8297cc') + edgeOf(top, '#dce6fb', 4, .7) + kit.repeat(26, (index) => { const x = index < 13 ? index * 52 - 30 : 1500 + (index - 13) * 38; return tree(kit, true, x, top(x) + 14, kit.between(60, 130)); })
-          + (isCyber ? farCity(kit, 1060, 690, 300, 90) + pylon(kit, 1180, 690, 190) + pylon(kit, 1660, 700, 240) + wires([[1180, 554], [1660, 528], [1990, 470]], 34) : '')
+        body: landBelow(top, 800, '#8297cc') + edgeOf(top, '#dce6fb', 4, .7) + row(view, 26).map((index) => { const x = index < 13 ? index * 52 - 30 : 1500 + (index - 13) * 38; return tree(kit, view, true, x, top(x) + 14, kit.between(60, 130)); }).join('')
+          + landmark(kit, view, [1090, 694], 170, () => (isCyber ? farCity(kit, 1060, 690, 300, 90) + pylon(kit, 1180, 690, 190) + pylon(kit, 1660, 700, 240) + wires([[1180, 554], [1660, 528], [1990, 470]], 34) : ''))
           + cabin.body + cabin.shine + glow(1330, 706, 190, 44, 'glow', .8) + smoke(kit, 1410, 460) + fogOver(kit, view.sky),
       };
     }),
@@ -79,12 +78,12 @@ export function drawSnow(view: SceneView): SceneDrawing {
         defs: downward('drift', [0, '#a3b5e2'], [.5, '#6f84ba'], [1, '#3c4c80']) + downward('nearer', [0, '#b4c4ea'], [.35, '#7f94c8'], [1, '#44558a']),
         body: landBelow(first, 1140, 'url(#drift)') + edgeOf(first, '#e6eefc', 4, .7) + landBelow(second, 1140, 'url(#nearer)') + edgeOf(second, '#e6eefc', 6, .6) + way.body
           + kit.repeat(70, () => `<path d="M${num(kit.between(-40, 1900))} ${num(kit.between(760, 1080))}q60 -9 ${num(kit.between(90, 220))} 0" stroke="#e6eefc" stroke-width="${num(kit.between(1.5, 5))}" stroke-linecap="round" fill="none" opacity="${num(kit.between(.12, .5))}"/>`)
-          + tree(kit, true, 1720, 850, 420, .2) + tree(kit, true, 1850, 872, 320, .2) + tree(kit, true, 330, 850, 330, .2) + tree(kit, true, 170, 870, 440, .2),
+          + stand(view, [[1720, 850, 420, .2], [1850, 872, 320, .2], [330, 850, 330, .2], [170, 870, 440, .2]], (at) => tree(kit, view, true, ...at)),
       };
     }),
     near: layer(view, 4, (kit) => ({
       defs: downward('foot', [0, '#8ca0d2'], [1, '#2c3a6a']),
-      body: tree(kit, true, 1890, 1090, 620, .8) + `<path d="M1180 1140Q1380 990 1620 1010T1980 960V1140Z" fill="url(#foot)"/><path d="M1180 1140Q1380 990 1620 1010T1980 960" stroke="#dce6fb" stroke-width="6" fill="none" opacity=".6"/><path d="M-60 980Q200 960 420 1040T760 1140H-60Z" fill="url(#foot)"/><path d="M-60 980Q200 960 420 1040T760 1140" stroke="#dce6fb" stroke-width="6" fill="none" opacity=".6"/>`,
+      body: tree(kit, view, true, 1890, 1090, 620, .8) + `<path d="M1180 1140Q1380 990 1620 1010T1980 960V1140Z" fill="url(#foot)"/><path d="M1180 1140Q1380 990 1620 1010T1980 960" stroke="#dce6fb" stroke-width="6" fill="none" opacity=".6"/><path d="M-60 980Q200 960 420 1040T760 1140H-60Z" fill="url(#foot)"/><path d="M-60 980Q200 960 420 1040T760 1140" stroke="#dce6fb" stroke-width="6" fill="none" opacity=".6"/>`,
     })),
   };
 }
@@ -109,7 +108,7 @@ export function drawVolcanic(view: SceneView): SceneDrawing {
     far: layer(view, 2, (kit) => ({
       defs: heat,
       body: peak(kit, 760, 520, 420, 800, ['#1c1a30', '#4a3c54'], null) + peak(kit, 1800, 480, 380, 800, ['#1c1a30', '#4a3c54'], null) + landBelow(rolling(kit, 690, 12, 22), 820, '#1a1830')
-        + (view.style === 'cyber' ? pylon(kit, 1620, 700, 220) + pylon(kit, 1010, 700, 170) + wires([[1010, 578], [1620, 540], [1990, 480]], 40) : '') + haze(kit, 640, 130, .16) + fogOver(kit, view.sky),
+        + landmark(kit, view, [1040, 694], 220, () => (view.style === 'cyber' ? pylon(kit, 1620, 700, 220) + pylon(kit, 1010, 700, 170) + wires([[1010, 578], [1620, 540], [1990, 480]], 40) : '')) + haze(kit, 640, 130, .16) + fogOver(kit, view.sky),
     })),
     middle: layer(view, 3, (kit) => {
       const top = rolling(kit, 724, 10, 14);
@@ -135,7 +134,7 @@ export function drawVolcanic(view: SceneView): SceneDrawing {
 }
 
 function layerWithHeat(view: SceneView, heat: string) {
-  const plain = skyWith(view, 520, (kit) => `<ellipse cx="1290" cy="300" rx="560" ry="330" fill="url(#heat)"/>` + smoke(kit, 1290, 250, '#4a4058').replaceAll('url(#soft4)', 'url(#soft16)').replace(/r([xy])="([\d.]+)"/g, (_, axis: string, size: string) => `r${axis}="${num(Number(size) * 3.4)}"`)
+  const plain = skyWith(view, 520, (kit) => skyline(kit, view, [700, 540], () => '') + `<ellipse cx="1290" cy="300" rx="560" ry="330" fill="url(#heat)"/>` + smoke(kit, 1290, 250, '#4a4058').replaceAll('url(#soft4)', 'url(#soft16)').replace(/r([xy])="([\d.]+)"/g, (_, axis: string, size: string) => `r${axis}="${num(Number(size) * 3.4)}"`)
     + peak(kit, 1290, 250, 620, 780, ['#201c38', '#5c4660'], null) + shape([[1216, 312], [1250, 262], [1330, 258], [1372, 316], [1300, 332]], LAVA[1])
     + stream([[1290, 300], [1270, 380], [1310, 450], [1250, 540], [1290, 640], [1200, 740]], 13)
     + stream([[1340, 310], [1390, 420], [1370, 500], [1450, 600], [1480, 740]], 9) + haze(kit, 600, 160, .2));

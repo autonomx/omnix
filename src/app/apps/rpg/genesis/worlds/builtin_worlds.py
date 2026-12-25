@@ -276,6 +276,7 @@ def launch_option(document: Mapping[str, Any], hero_id: str, *, sessions: Any, d
 @bounded_lru_cache(max_entries=8, ttl_seconds=3600.0)
 def _first_page(world: BuiltinWorld) -> dict[str, Any]:
     from app.apps.rpg.rules.places.scenery import plain_scene
+    from app.apps.rpg.rules.places.scenery_pieces import pieces_for
     from app.apps.rpg.world.map_atlas import art_style_of_genre
 
     from .ready_heroes import shown_heroes
@@ -285,8 +286,9 @@ def _first_page(world: BuiltinWorld) -> dict[str, Any]:
     default = str(row["metadata"].get("default_scenario_id") or "")
     opening = next(opening for opening in source["scenarios"] if opening["scenario_id"] == default)
     style = art_style_of_genre(str(row.get("genre") or ""))
-    return {"world": str(row["title"]), "style": style,
-            "scene": dict(row["metadata"].get("cover") or plain_scene(style).as_row()),
+    scene = dict(row["metadata"].get("cover") or plain_scene(style).as_row())
+    return {"world": str(row["title"]), "style": style, "scene": scene,
+            "scenery": pieces_for(row["metadata"].get("scenery"), scene["ground"]),
             "heroes": shown_heroes(row, opening.get("protagonist_options") or ())}
 
 

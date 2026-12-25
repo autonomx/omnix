@@ -13,7 +13,7 @@ const WORLDS = ['feature', 'rpg', 'world-library', 'new-campaign'];
 
 /** The first look at a world: where its story begins. */
 export function worldView(world: RpgWorldChoice): SceneView {
-  return { ...world.scene, style: world.style, seed: world.title };
+  return { ...world.scene, style: world.style, seed: world.title, scenery: world.scenery };
 }
 
 /** *Which world?*: every world to begin in, as a cover (opening-screen.md, 1.4). */

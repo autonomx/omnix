@@ -1,8 +1,9 @@
-import { downward, glow, line, num, oval, shape, type Kit, type Point } from '../kit';
+import { downward, glow, num, oval, type Kit, type Point } from '../kit';
 import { fogOver, layer, skyWith, type SceneDrawing } from '../layers';
-import { boulder, edgeOf, landBelow, type LineOfLand } from '../landPieces';
+import { boulder, edgeOf, landBelow, mesa, type LineOfLand } from '../landPieces';
 import { farCity, pylon, wires } from '../landmarks';
-import { grass } from '../plants';
+import { grass, palm } from '../plants';
+import { landmark, skyline, stand, treeOf } from '../scenery';
 import type { SceneView } from '../sceneView';
 import { haze } from '../skyPieces';
 import { lantern } from '../townPieces';
@@ -19,9 +20,10 @@ function dune(crestX: number, crestY: number, foot: number, [lit, dark]: readonl
 export function drawDesert(view: SceneView): SceneDrawing {
   const isCyber = view.style === 'cyber';
   return {
-    sky: skyWith(view, 700, (kit) => ([[1480, 480, 230], [1800, 520, 190], [420, 540, 210]] as const).map(([x, top, half]) => mesa(kit, x, top, half, 740)).join('') + (isCyber ? farCity(kit, 1130, 700, 420, 130) : '') + haze(kit, 600, 140, .4)),
+    sky: skyWith(view, 700, (kit) => skyline(kit, view, [1420, 580], () => ([[1480, 480, 230], [1800, 520, 190], [420, 540, 210]] as const).map(([x, top, half]) => mesa(kit, x, top, half, 740)).join('') + (isCyber ? farCity(kit, 1130, 700, 420, 130) : '')) + haze(kit, 600, 140, .4)),
     far: layer(view, 2, (kit) => ({
-      body: dune(500, 610, 760, ['#7a6878', '#433c5c']) + dune(1540, 596, 770, ['#7a6878', '#433c5c']) + (isCyber ? pylon(kit, 1180, 720, 230) + pylon(kit, 1500, 640, 200) + wires([[1180, 554], [1500, 496], [1990, 440]], 60) : colossus(1130, 734, 1)) + fogOver(kit, view.sky),
+      body: dune(500, 610, 760, ['#7a6878', '#433c5c']) + dune(1540, 596, 770, ['#7a6878', '#433c5c'])
+        + landmark(kit, view, [1130, 734], 220, () => (isCyber ? pylon(kit, 1180, 720, 230) + pylon(kit, 1500, 640, 200) + wires([[1180, 554], [1500, 496], [1990, 440]], 60) : colossus(1130, 734, 1))) + fogOver(kit, view.sky),
     })),
     middle: layer(view, 3, (kit) => {
       const top: LineOfLand = (x) => 762 + 14 * Math.sin(x / 210);
@@ -30,7 +32,7 @@ export function drawDesert(view: SceneView): SceneDrawing {
         body: landBelow(top, 1140, 'url(#ground)') + edgeOf(top, '#c4b4c0', 3, .5) + dune(620, 790, 960, ['#8f7a78', '#4c4258'])
           + kit.repeat(110, () => { const y = kit.between(800, 1090); return `<path d="M${num(kit.between(-60, 1900))} ${num(y)}q${num((y - 700) * .2)} ${num(-(y - 700) * .03)} ${num((y - 700) * .5)} 0" stroke="${kit.pick(['#b4a4b0', '#38335a'])}" stroke-width="${num(1 + (y - 780) / 90)}" fill="none" opacity="${num(kit.between(.15, .5))}"/>`; })
           + oval(1540, 880, 250, 34, '#2c4a3a') + oval(1540, 882, 210, 24, '#6f92c4') + oval(1500, 878, 90, 7, '#dce8ff', 'opacity=".5"')
-          + palm(kit, 1690, 880, 430, .1) + palm(kit, 1760, 896, 330, .26) + palm(kit, 1400, 868, 270, -.2)
+          + stand(view, [[1690, 880, 430, .1], [1760, 896, 330, .26], [1400, 868, 270, -.2]], ([x, y, high, lean]) => treeOf(kit, view, [x, y, high], () => palm(kit, x, y, high, lean)))
           + grass(kit, [1300, 1790], () => kit.between(866, 914), 150, 40, ['#1c3a30', '#2c5a3c', '#4a7a4a']) + well(kit, 1330, 930) + glow(1330, 936, 210, 46, 'glow', .7),
       };
     }),
@@ -42,26 +44,10 @@ export function drawDesert(view: SceneView): SceneDrawing {
   };
 }
 
-function mesa(kit: Kit, x: number, top: number, half: number, foot: number) {
-  return shape([[x - half * 1.4, foot], [x - half, top + 40], [x - half * .94, top], [x + half * .9, top - 6], [x + half, top + 50], [x + half * 1.3, foot]], '#4a4478')
-    + shape([[x + half * .2, top], [x + half * .9, top - 6], [x + half, top + 50], [x + half * 1.3, foot], [x + half * .4, foot]], '#33305e')
-    + kit.repeat(4, (index) => line([[x - half * (1 + index * .08), top + 30 + index * 34], [x + half * (.98 + index * .07), top + 26 + index * 34]], '#7f78a8', 3, 'opacity=".35"'));
-}
-
 /** What is left of a king: a head and a hand of stone in the sand. */
 const colossus = (x: number, y: number, size: number) => `<g transform="translate(${x} ${y}) scale(${size}) rotate(-7)"><path d="M-70 20V-110Q-66 -190 0 -196Q66 -190 70 -110V20Z" fill="#6a648c"/><path d="M8 -196Q66 -190 70 -110V20H20Q30 -90 8 -196Z" fill="#403c66"/>`
   + '<path d="M-78 -112H78V-134H-78Z" fill="#8a84a8"/><path d="M-14 -134L0 -214L14 -134Z" fill="#8a84a8"/><path d="M-78 -112L-96 30H-66V-112ZM78 -112L96 30H66V-112Z" fill="#4a4670"/><path d="M-42 -84Q-28 -96 -12 -84M14 -84Q28 -96 44 -84" stroke="#201e3c" stroke-width="7" fill="none"/><path d="M-6 -80L-14 -40H12" stroke="#2c2a4c" stroke-width="5" fill="none"/><path d="M-24 -16Q0 -26 26 -16" stroke="#201e3c" stroke-width="6" fill="none"/><path d="M-30 -110L-20 -60L-36 -20" stroke="#201e3c" stroke-width="3" fill="none"/></g>'
   + `<path d="M${x - 190} ${y + 14}Q${x} ${y - 40} ${x + 210} ${y + 16}V${y + 60}H${x - 190}Z" fill="#5a5278"/>`;
-
-function palm(kit: Kit, x: number, y: number, high: number, lean: number) {
-  const top: Point = [x + high * lean, y - high];
-  const trunk = `<path d="M${num(x)} ${num(y)}Q${num(x - high * lean * .5)} ${num(y - high * .5)} ${num(top[0])} ${num(top[1])}" stroke="#4d3a34" stroke-width="${num(high * .055)}" fill="none"/><path d="M${num(x)} ${num(y)}Q${num(x - high * lean * .5)} ${num(y - high * .5)} ${num(top[0])} ${num(top[1])}" stroke="#8d6f58" stroke-width="${num(high * .055)}" stroke-dasharray="3 ${num(high * .04)}" fill="none"/>`;
-  return oval(x, y, high * .16, high * .025, '#04050b', 'opacity=".5" filter="url(#soft4)"') + trunk + kit.repeat(11, (index) => {
-    const turn = -Math.PI * (index / 10) + kit.between(-.1, .1);
-    const [out, up] = [Math.cos(turn) * high * .46, Math.sin(turn) * high * .2];
-    return `<path d="M${num(top[0])} ${num(top[1])}Q${num(top[0] + out * .6)} ${num(top[1] + up - high * .12)} ${num(top[0] + out)} ${num(top[1] + up + high * .16)}Q${num(top[0] + out * .5)} ${num(top[1] + up * .6 + high * .02)} ${num(top[0])} ${num(top[1] + 6)}Z" fill="${kit.pick(['#1c3a30', '#2c5a3c', '#24483a', '#4a7a4a'])}"/>`;
-  });
-}
 
 const well = (kit: Kit, x: number, y: number) => oval(x, y, 92, 18, '#04050b', 'opacity=".55" filter="url(#soft4)"') + `<path d="M${x - 70} ${y - 62}V${y - 4}Q${x} ${y + 18} ${x + 70} ${y - 4}V${y - 62}Z" fill="#6a6280" stroke="#1c1a30" stroke-width="2"/>`
   + kit.repeat(16, () => `<rect x="${num(x + kit.between(-64, 40))}" y="${num(y + kit.between(-50, -8))}" width="${num(kit.between(14, 26))}" height="11" fill="${kit.vary('#7d7494', .22)}"/>`)

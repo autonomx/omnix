@@ -29,6 +29,7 @@ def title_screen(campaign_id: str = "", *, database: PostgresDatabase | None = N
     """The player's state and cards. ``campaign_id`` is a campaign the browser remembers: ``remembered`` is its card, or
     None unless it is this workspace's and active. ``quick_start`` is what the page of ready-made heroes shows."""
     from app.apps.rpg.genesis.worlds.builtin_worlds import quick_start_page
+    from app.apps.rpg.genesis.worlds.world_scenery import cards_with_scenery
     from app.apps.rpg.session.title.pictures import with_pictures
 
     database, context = reach(database)
@@ -42,6 +43,7 @@ def title_screen(campaign_id: str = "", *, database: PostgresDatabase | None = N
         state = ONLY_DELETED if rows else FIRST_VISIT
     shown = {row["id"]: _shown(database, context, row, days_kept if state == ONLY_DELETED else None)
              for row in (*rows, *((remembered,) if remembered else ()))}
+    shown = {card["id"]: card for card in cards_with_scenery(shown.values(), database=database)}
     cards = with_pictures(shown.values(), database=database) if state == RETURNING else shown
     return {"ok": True, "state": state, "quick_start": quick_start_page(), "cards": [cards[row["id"]] for row in rows],
             "remembered": cards[remembered["id"]] if remembered else None}
@@ -52,6 +54,8 @@ def campaigns(*, deleted: bool = False, search: str = "", after: str = "",
     """*All campaigns*, twelve at a time: the active ones or, with ``deleted``, those that can still be brought back,
     never both. ``after`` is an answer's ``next``. ``total`` counts them all, whatever was searched for. ValueError when
     ``after`` is no such mark."""
+    from app.apps.rpg.genesis.worlds.world_scenery import cards_with_scenery
+
     database, context = reach(database)
     status = "archived" if deleted else "active"
     played, _, last_id = after.partition("|")
@@ -64,16 +68,21 @@ def campaigns(*, deleted: bool = False, search: str = "", after: str = "",
                             before=(played, last_id) if after else None)
     shown, rest = rows[:PAGE_SIZE], rows[PAGE_SIZE:]
     return {"ok": True, "total": total, "next": f"{shown[-1]['updated_at']}|{shown[-1]['id']}" if rest else "",
-            "cards": [_shown(database, context, row, days_kept if deleted else None) for row in shown]}
+            "cards": cards_with_scenery((_shown(database, context, row, days_kept if deleted else None) for row in shown),
+                                        database=database)}
 
 
 def campaign_card(campaign_id: str, *, database: PostgresDatabase | None = None) -> dict[str, Any]:
     """An active campaign's card; KeyError when there is none."""
+    from app.apps.rpg.genesis.worlds.world_scenery import cards_with_scenery
+    from app.apps.rpg.session.title.pictures import with_pictures
+
     database, context = reach(database)
     rows, _ = _rows(database, context, status="active", limit=1, campaign_id=campaign_id)
     if not rows:
         raise KeyError(campaign_id)
-    return _shown(database, context, rows[0], None)
+    cards = cards_with_scenery([_shown(database, context, rows[0], None)], database=database)
+    return with_pictures(cards, database=database)[rows[0]["id"]]
 
 
 def recap(campaign_id: str, *, database: PostgresDatabase | None = None) -> str:

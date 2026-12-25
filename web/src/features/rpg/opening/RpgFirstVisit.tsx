@@ -26,7 +26,7 @@ export function RpgFirstVisit({ page, failure, stage, onBack, onStarted, onOwnHe
   const start = useQuickStart(onStarted);
   const isEntering = stage !== 'front';
   const isBusy = start.isRunning || isEntering;
-  const view = useMemo(() => ({ ...page.scene, style: page.style, seed: page.world }), [page]);
+  const view = useMemo(() => ({ ...page.scene, style: page.style, seed: page.world, scenery: page.scenery }), [page]);
   useEffect(() => { beginRef.current?.focus({ preventScroll: true }); }, []);
 
   const problem = failure || start.problem;
