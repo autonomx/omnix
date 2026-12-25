@@ -6,6 +6,7 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
+from app.persistence.retention import retention_days
 from app.persistence.tenant import TenantContext
 from app.runtime.pagination import page_limit
 
@@ -59,10 +60,7 @@ class PostgresRpgCampaignCardRepository:
 
     def days_kept(self) -> int | None:
         """How many days a deleted campaign can be brought back; None when nothing sweeps them."""
-        row = self.connection.execute(
-            "SELECT retention_days FROM omnix_retention_policies WHERE record_type = 'rpg_archived_campaigns' AND enabled"
-        ).fetchone()
-        return None if row is None else max(1, int(row[0]))
+        return retention_days(self.connection, "rpg_archived_campaigns")
 
 
 __all__ = ["PostgresRpgCampaignCardRepository"]
