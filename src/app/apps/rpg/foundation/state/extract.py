@@ -265,6 +265,8 @@ CHANGE_SECTIONS: dict[str, str] = {
     "conduct_moved": "conduct",
     **{kind: "crafts" for kind in ("trade_changed", "hands_used", "trade_left", "pattern_learned", "piece_made",
                                    "piece_taken_apart", "stand_worked", "order_marked", "trades_told")},
+    **{kind: "finds" for kind in ("text_read", "piece_found", "story_known", "story_told")},
+    "thing_recognized": "inventory",
     **{kind: "leisure" for kind in ("game_played", "stake_returned", "contest_entered", "contest_resolved")},
     "guise_made": "intrigue",
     "guise_worn": "intrigue",

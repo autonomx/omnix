@@ -9,6 +9,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import clean_text
 
 from .lore_sections import lore_rows
+from .published_finds import readable
 
 GEAR_WORDS = frozenset({"item_types", "item_words", "item_rarities", "property_words", "item_materials", "ammunition"})
 
@@ -70,6 +71,8 @@ def _item(item: Mapping[str, Any]) -> dict[str, Any]:
         **({"teaches_powers": held} if (held := taught(item.get("teaches_powers"), "power")) else {}),
         # the makings a writing holds (professions.md, section 4.2)
         **({"teaches_patterns": held} if (held := taught_patterns(item.get("teaches_patterns"))) else {}),
+        # which text it has, and the key it keeps through a campaign (finds-and-old-stories.md, 3.1)
+        **readable(item),
         # what using it does, where its author says so (gear-and-items.md section 8)
         **({"use": {"effect": clean_text(_mapping(item["use"]).get("effect"))}}
            if clean_text(_mapping(item.get("use")).get("effect")) else {}),

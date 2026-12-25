@@ -8,6 +8,7 @@
  * place and whether somebody is held captive are here too (stealth-and-intrigue.md, section 17).
  */
 import { useState } from 'react';
+import { RpgItemFinds, RpgPlaceFinds } from './RpgFindFields';
 import { RpgTaughtPatterns } from './RpgTaughtPatterns';
 
 type Entity = Record<string, unknown>;
@@ -39,7 +40,7 @@ export const PLAY_FIELDS = [
   'equipment', 'points', 'covers', 'passes_for', 'disguise_kit', 'callers', 'wards', 'location_id', 'aliases', 'group_id',
   'recruitable', 'personal_story', 'pronouns', 'age_band', 'kin', 'profile', 'captive', 'wanted_by', 'power_user', 'harm', 'teaches_powers',
   'teaches_patterns',
-  'moves', 'food_of',
+  'moves', 'food_of', 'reads', 'clue', 'inscriptions', 'spots', 'left_by', 'hidden', 'difficulty', 'roads', 'owner_id', 'access',
 ];
 
 /** What a save sends: the draft, with ``null`` for a play field the opened entity had and the draft no longer has. The
@@ -136,6 +137,7 @@ export function RpgEntityPlayFields({ entity, title, onChange }: { entity: Entit
             {FOOD_OF.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
+        <RpgItemFinds entity={entity} onChange={onChange} />
         <RpgTaughtPatterns entity={entity} onChange={onChange} />
       </fieldset>
     );
@@ -163,6 +165,7 @@ function PlaceFields({ entity, title, onChange }: { entity: Entity; title: strin
           onChange(next);
         }} />
       </label>
+      <RpgPlaceFinds entity={entity} onChange={onChange} />
     </fieldset>
   );
 }

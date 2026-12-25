@@ -76,7 +76,7 @@ ACTIVITY: dict[str, Activity] = {
                      "talk", "fight", "ability", "check", "growth_service", "learn_power", "act", "explore", "provision", "wayside",
                      "romance", "work", "craft", "lend", "own", "steal", "law", "ride", "broker", "politics", "kin",
                      "word", "rite", "undertaking", "spare", "stealth", "treat", "settle", "build", "burn", "game",
-                     "animal"), "busy"),
+                     "animal", "tell_story"), "busy"),
 }
 MINUTES_PER_DAY = 24 * 60
 # The wishes a player may note, and the values each takes; a person or a thread names an entry (``entry:<id>``).

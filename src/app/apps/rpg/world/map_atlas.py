@@ -401,6 +401,18 @@ def _role_site(role: str) -> str:
     return _ROLE_SITE.get(role, "landmark")
 
 
+def read_place(node: RpgLocationNode, text: str, terrain: str, *, city: bool = False) -> tuple[str, str, str]:
+    """What a place that isn't in the atlas's graph would be: its role from its name alone, the kind of site its words
+    say, and its setting, from the tables the others are read with."""
+    return (_reading(_CITY_ROLES if city else _ROLE_WORDS, node.name, "house"), _reading(_SITE_WORDS, text, "landmark"),
+            _reading(_SETTING_WORDS, text, _TERRAIN_SETTING.get(terrain, "plain")))
+
+
+def venue_site(role: str) -> str:
+    """The site a venue of a role is drawn as, never one that would make it open ground (``AtlasPlace.ground``)."""
+    return _role_site(role)
+
+
 def _style(genre: str) -> str:
     text = genre.casefold()
     return next((style for style, words in _STYLE_WORDS.items() if any(word in text for word in words)), "village")
@@ -496,6 +508,6 @@ def place_fields(atlas: MapAtlas, world_model: Mapping[str, Any]) -> dict[str, d
 __all__ = [
     "ART_STYLES", "ATLAS_VERSION", "BUILDING_ROLES", "DIRECTIONS", "LAND_KEY", "PLACE_KINDS", "PLACE_SETTINGS",
     "REGION_TERRAINS", "SEA_SIDES", "SITE_KINDS", "TOWN_SIZES", "AtlasLore", "AtlasPlace", "AtlasRegion", "MapAtlas",
-    "atlas_document", "atlas_from_world_model", "checked_atlas", "derive_atlas", "place_fields", "stored_atlas",
-    "world_model_graph",
+    "atlas_document", "atlas_from_world_model", "checked_atlas", "derive_atlas", "place_fields", "read_place", "stored_atlas",
+    "venue_of_part", "venue_site", "world_model_graph",
 ]

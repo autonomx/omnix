@@ -41,9 +41,9 @@ def _unpublished(data: dict[str, Any]) -> tuple[Any, list[Any]]:
     revision = compile_world_revision(
         world_id=data["world"]["id"], revision=1, title="Vesper-9", canon={"entities": lore}, entity_manifest={},
         topology={"locations": places, "routes": [{"id": f"road:{at}", "from": places[0], "to": at}
-                                                  for at in places[1:]]})
+                                                  for at in places[1:] if not lore[at].get("hidden")]})
     saved = authored_play_sections({"metadata": {PLAY_SECTIONS_KEY: data["world"]["metadata"]["play_sections"]}})
-    kept = PlaySectionsDraft(economy=saved.economy, professions=saved.professions)
+    kept = PlaySectionsDraft(economy=saved.economy, professions=saved.professions, texts=saved.texts)
     return merge_authored_play_sections(revision, compile_world_release(revision, release=1), kept)[0], []
 
 

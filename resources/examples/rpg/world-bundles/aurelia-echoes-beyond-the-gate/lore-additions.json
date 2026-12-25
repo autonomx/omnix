@@ -577,6 +577,22 @@
               "item_id": "item:cloudspine-longbow"
             }
           ]
+        },
+        {
+          "id": "item:carriers-copybook",
+          "name": "Carrier's Copybook",
+          "type": "misc",
+          "rarity": "common",
+          "effect": "a thin book of ruled paper, folded once to fit a coat pocket",
+          "reads": "text:aurelia:copybook"
+        },
+        {
+          "id": "item:skybridge-kitchen-book",
+          "name": "Skybridge Kitchen Book",
+          "type": "misc",
+          "rarity": "common",
+          "effect": "a garrison cook's account book, its cover shiny with old fat",
+          "reads": "text:aurelia:kitchen-book"
         }
       ]
     }
@@ -1185,5 +1201,132 @@
         }
       ]
     }
-  }
+  },
+  "places": [
+    {
+      "id": "location:aurelia:arrival-grove",
+      "inscriptions": [
+        {
+          "id": "inscription:aurelia:carriers-tree",
+          "name": "the names cut in the oldest trunk",
+          "reads": "text:aurelia:carriers-tree"
+        }
+      ]
+    },
+    {
+      "id": "location:aurelia:starfall-village",
+      "spots": [
+        {
+          "id": "spot:aurelia:post-box",
+          "name": "the old post box by the moonwell",
+          "check_difficulty": 11,
+          "first_sight": "An iron box on a post, painted red by somebody who had plenty of red. Its slot has rusted shut, and its door hangs by one hinge.",
+          "things": [
+            {
+              "item_id": "item:carriers-copybook",
+              "name": "a copybook folded small"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "location:aurelia:sorting-room",
+      "name": "The Sorting Room",
+      "region_id": "region:starfall-march",
+      "hidden": true,
+      "difficulty": 13,
+      "description": "A room no wider than a cart, behind the shelves of the contract hall. There is a sloping desk, a wall of pigeonholes, and a hook by the door at the height of a shoulder bag.",
+      "aliases": [
+        "the sorting room",
+        "the room behind the shelves"
+      ],
+      "left_by": "Walter Hale",
+      "deferred": true,
+      "roads": [
+        {
+          "to": "location:aurelia:wayfarer-guild",
+          "travel_time": "2 minutes"
+        }
+      ],
+      "spots": [
+        {
+          "id": "spot:aurelia:pigeonholes",
+          "name": "the wall of pigeonholes",
+          "check_difficulty": 8,
+          "first_sight": "Forty pigeonholes, swept clean, except for one at the bottom with a strip of black ribbon tied across it."
+        },
+        {
+          "id": "spot:aurelia:carriers-desk",
+          "name": "the sloping desk",
+          "check_difficulty": 10,
+          "first_sight": "The desk is bare but for a sheet of blotting paper, pinned at the corners, and more ink has gone into it than anybody needs to sort letters."
+        }
+      ]
+    },
+    {
+      "id": "location:aurelia:skybridge-pass",
+      "inscriptions": [
+        {
+          "id": "inscription:aurelia:hundred-stone",
+          "name": "the stone to the hundred",
+          "reads": "text:aurelia:hundred-stone"
+        }
+      ],
+      "spots": [
+        {
+          "id": "spot:aurelia:skybridge-kitchen",
+          "name": "the garrison's kitchen",
+          "check_difficulty": 10,
+          "first_sight": "The kitchen is built against the back of the wall, with one long window that looks up at the parapet. The hearth could feed a hundred.",
+          "things": [
+            {
+              "item_id": "item:skybridge-kitchen-book",
+              "name": "a greasy account book"
+            }
+          ]
+        },
+        {
+          "id": "spot:aurelia:skybridge-wall-walk",
+          "name": "the wall walk",
+          "check_difficulty": 11,
+          "first_sight": "The walk runs the length of the bridge behind a chest-high parapet. Black patches of old fires lie along it, a few steps apart, all the way over."
+        }
+      ]
+    },
+    {
+      "id": "location:aurelia:moonroot-ruins",
+      "inscriptions": [
+        {
+          "id": "inscription:aurelia:gate-threshold",
+          "name": "the threshold of the old gate",
+          "reads": "text:aurelia:gate-threshold"
+        }
+      ],
+      "spots": [
+        {
+          "id": "spot:aurelia:moonroot-gatepost",
+          "name": "the gatepost that still stands",
+          "check_difficulty": 9,
+          "first_sight": "One post of the old gate is still upright among the roots. Its inner edge is cut all the way up, like a tally."
+        },
+        {
+          "id": "spot:aurelia:moonroot-gate-leaf",
+          "name": "the fallen leaf of the gate",
+          "check_difficulty": 12,
+          "first_sight": "The leaf of the gate has come down across the roots with its far side underneath. There is room for somebody to lie down and look."
+        }
+      ]
+    },
+    {
+      "id": "location:aurelia:valecourt",
+      "inscriptions": [
+        {
+          "id": "inscription:aurelia:engine-hall-notice",
+          "name": "the notice by the engine hall's door",
+          "reads": "text:aurelia:engine-hall-notice"
+        }
+      ]
+    }
+  ]
 }

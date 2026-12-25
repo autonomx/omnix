@@ -13,6 +13,7 @@ from typing import Any, Literal
 
 from typing_extensions import NotRequired, Required, TypedDict
 
+from app.apps.rpg.genesis.worlds.play_sections_finds import OldStory, PlaceFinds, WrittenText
 from app.apps.rpg.genesis.worlds.world_play_sections import PlaySectionsDraft
 from app.apps.rpg.narration.presentation.outcome_facts import Suggestion
 from .web_contracts_generation import (
@@ -546,7 +547,8 @@ class RpgPlaySectionsReferences(TypedDict):
     """What a section may name: the world's people, places, items, creatures, regions, quests, groups and
     settlements, the types of shots a seller may sell, the trades there are, and its governments' offices; and, for
     its professions, the trades that make things, the stations, the groups of goods and those a ground bears, the kinds
-    of ground, the kinds of gear and what a special material can give one."""
+    of ground, the kinds of gear and what a special material can give one; and, for its old stories, the spots, the
+    inscriptions and the marked things a piece can be found by."""
 
     people: list[RpgPlaySectionsReference]
     places: list[RpgPlaySectionsReference]
@@ -566,6 +568,9 @@ class RpgPlaySectionsReferences(TypedDict):
     grounds: list[RpgPlaySectionsReference]
     gear_kinds: list[RpgPlaySectionsReference]
     properties: list[RpgPlaySectionsReference]
+    spots: list[RpgPlaySectionsReference]
+    inscriptions: list[RpgPlaySectionsReference]
+    things: list[RpgPlaySectionsReference]
 
 
 class RpgPlaySectionsResponse(TypedDict):
@@ -592,6 +597,23 @@ class RpgPlaySectionsDraftResponse(TypedDict):
     ok: bool
     world_id: str
     document: PlaySectionsDraft
+
+
+class RpgForgedOldStory(TypedDict):
+    """An old story as the page takes it in: the story, its texts, and what lies in the places for it."""
+
+    story: OldStory
+    texts: dict[str, WrittenText]
+    place_finds: list[PlaceFinds]
+
+
+class RpgOldStoryProposalResponse(TypedDict):
+    """World Forge's old story for the author to read, change and save; not kept until they do."""
+
+    ok: bool
+    world_id: str
+    proposal: RpgForgedOldStory | None
+    refused: str
 
 
 class RpgWorldRelease(TypedDict, total=False):

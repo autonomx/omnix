@@ -459,6 +459,9 @@ def speaker_topics(simulation: Mapping[str, Any], speaker_id: str) -> list[tuple
     from app.apps.rpg.rules.quest.asking import topics as quest_topics
 
     found += quest_topics(simulation)  # the hero's open questions, and what never added up (deep-quests.md, 2)
+    from app.apps.rpg.rules.finds import tell_topics
+
+    found += tell_topics(simulation, speaker_id)  # what the hero can tell them of an old story (finds-and-old-stories.md)
     found += [(_goal_id(goal), _s(goal.get("summary"))) for goal in _goals(simulation, speaker_id, frozenset())
               if _goal_id(goal)]
     found += [(_s(quest.get("quest_id") or quest.get("id")), _s(quest.get("title")))

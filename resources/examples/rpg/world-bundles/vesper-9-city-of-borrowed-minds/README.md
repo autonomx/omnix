@@ -12,7 +12,7 @@ This writes:
 
 `resources/examples/rpg/world-bundles/vesper-9-city-of-borrowed-minds.omnix-world.zip`
 
-Bundle SHA-256: `7d49c4c3a8e07fb0a0ad704deea71e011f13837e447e8f6eb63920b7c63798ca`
+Bundle SHA-256: `d93eee92c8752b343394e84159af6c34e8f686df0e07cfaa5810f69bdf399bff`
 
 Open **Worlds & Campaigns**, select **World bundle**, choose the generated ZIP, and import it. Leave the optional world ID empty to use `world:vesper-9-city-of-borrowed-minds`, or provide another ID to create a clone.
 
@@ -77,7 +77,15 @@ What follows from what the hero does (delayed-consequences.md, conduct-and-chara
 
 Its weather and shelter: which of its places are indoors, underground or open to the rain, so a severe storm, a curfew and the narrator agree about who is out in it. Its creeds name who may lead their rites: an archivist for the Litany, an inspector for the Charter. The autocab goes six hops, which crosses the city; vehicles are hired, and a ride mended ("Ride repair"), where the lore has somebody for it.
 
-All of this (2026-12-22) is Claude's, and waits for the owner's review.
+Its old stories (`docs/rpg/design/finds-and-old-stories.md`; `old_stories` and `texts` in `play-sections.json`), each put
+together from things found and read, and told by nobody until then. *Nine lanterns*: whom Odile Marsh hid from the licence
+sweeps, from a plate over a door in Lantern Street, a ledger at the Null Chapel and the loft over the cobbler's shop, which
+is on no map until somebody finds it. *Sixty-one coats*: how the warden of the eastbound platform came to be alone with her
+passengers' coats on Black Friday, from a board at Black Rain Station and what still lies on the Dead Mile. *One lift a
+night*: who worked Crane Two through the strike of '88, and why, from the strike book at Tidebreak Docks, the crane's cab and
+a box at Slip Nine. Tamsin Rho, Dex Marlowe and Oda Brandt have something to say to whoever tells them.
+
+All of this (2026-12-22, the old story 2026-12-24) is Claude's, and waits for the owner's review.
 
 Whom its people know, what they can do and what they want from life (social-life.md, section 3; npc-lives.md, sections 3 and 4). `lore-additions.json`'s `amend` gives thirteen pairs their ties, each side its own word and warmth, and four people their trades: Brother Static and Dr. Selene Kade master healers, Dex Marlowe able in cooking, Ines Okoro in guarding. `play-sections.json` marks five goals as wishes: Brother Static would teach somebody to mend a body, Ines Okoro would learn enough medicine to keep a client alive, Pell Sato would show somebody how to run a counter, Wil Tarrow would learn to mend people after seeing what was done to Lomax, and Sefa Hask would learn to mend machines, since she will not go back up to run them (the last two chosen by the owner, 2026-12-24). Nobody else has one: their goals are the story's, or they hold an office, run gigs or keep the watch, which the rules leave alone. Every line rests on what the lore says openly, never on a hidden truth (what Dr. Kade is to Mara, or Tamsin's suspicion about Ilya). All of it is Claude's, and waits for the owner's review.
 

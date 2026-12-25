@@ -15,6 +15,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange, TroubleSettled, WorkChanged
 from app.apps.rpg.rules.undertakings.kinds import talk as T
+from app.apps.rpg.rules.unfound import open_places
 
 KIND = "employment"
 ANSWERS = ("wants_out",)
@@ -52,7 +53,7 @@ def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[t
         return []  # whoever sells from a place already has their counter (section 5), a handed one included
     mine = work_of(simulation, npc_id)
     found = []
-    for place in sorted(_d(world.get("locations"))):
+    for place in sorted(open_places(world)):
         if M.settlement_of(simulation, place) != settlement or (mine and mine.place == place):
             continue
         location = _d(_d(world.get("locations")).get(place))

@@ -197,6 +197,7 @@ def forged_belief(canon: Mapping[str, Any], topology: Mapping[str, Any] | None =
     to what the world holds and passing the import's checks; a canon with neither is returned as it was. Raises
     ``ForgedBeliefRefused`` for words harming a child."""
     from app.apps.rpg.genesis.worlds.lore_sections import lore_location_rows, lore_rows
+    from app.apps.rpg.genesis.worlds.published_finds import without_hidden
     from app.apps.rpg.rules.belief.world import checked
 
     entities = canon.get("entities")
@@ -205,7 +206,7 @@ def forged_belief(canon: Mapping[str, Any], topology: Mapping[str, Any] | None =
     cultures = sorted((row for row in rows if _d(row.get("culture")) and _s(row.get("id"))), key=lambda row: _s(row["id"]))
     if not creeds and not cultures:
         return dict(canon)
-    locations = {_s(row.get("id")): row for row in lore_location_rows(canon, _d(topology)) if _s(row.get("id"))}
+    locations = {_s(row.get("id")): row for row in without_hidden(lore_location_rows(canon, _d(topology))) if _s(row.get("id"))}
     regions = {_s(row.get("id")) for row in lore_rows(canon, "regions")} - {""}
     scopes = set(locations) | regions
     ids = {_s(row["id"]): _id(_s(row["id"])) for row in (*creeds, *cultures)}

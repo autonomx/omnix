@@ -395,7 +395,7 @@ def _request(
             **_places(_mapping(result.get("session"))),
             **_games(_mapping(result.get("session"))),
             **_known_stories(result),
-            **_looked_into(result),
+            **_looked_into(result), **_reads(result),
             **_reputation_here(result),
             **_gear_facts(result),
             **_scene_telling(result, mode, interaction_token),
@@ -424,6 +424,14 @@ def _looked_into(result: Mapping[str, Any]) -> dict[str, Any]:
     changed = [str(_mapping(row).get("type") or "") for row in _mapping(result.get("turn_pipeline")).get("changes") or ()]
     return {**({"looked_into": told} if told else {}),
             **({"read_for_odd": True} if read_before_shown(simulation, changed) else {})}
+
+
+def _reads(result: Mapping[str, Any]) -> dict[str, Any]:
+    """What the hero reads this turn, word for word (finds-and-old-stories.md, 8), for the writer: the screen shows it
+    in its own frame beside the telling; none, no key."""
+    done = _mapping(_mapping(result.get("turn_pipeline")).get("action_result"))
+    text = str(done.get("text") or "") if done.get("kind") == "read" else ""
+    return {"hero_reads": {key: str(done.get(key) or "") for key in ("name", "form", "text")}} if text else {}
 
 
 def _reputation_here(result: Mapping[str, Any]) -> dict[str, Any]:

@@ -209,6 +209,13 @@ item descriptions (item-descriptions.md).
 A fixture world recorded from a real-model run (no model at test time), launched and played through the
 scenarios that today run only on the bundled worlds, so a system that works only on hand-written worlds shows.
 
+### 4f. Old stories (built 2026-12-24)
+
+The wizard's last step writes up to two old stories for the world (`old_story_authoring.py`): what happened long ago, and
+the pieces it is found by. The release's own checks and a reader who isn't told the truth decide; a story neither passes
+is dropped, and the world is published without it. An author drafts one from the Old stories page.
+[finds-and-old-stories.md](finds-and-old-stories.md), sections 10 and 16.
+
 ## Open questions for the owner
 
 | Q | Question | Recommendation |

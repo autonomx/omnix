@@ -19,7 +19,7 @@ GATE: dict[str, str] = {
     "check": PART, "trade": PART, "quest": PART, "undertaking": PART, "broker": PART, "settle": PART,
     "party": NO, "romance": NO, "kin": NO, "lend": NO, "own": NO, "politics": NO, "rite": NO, "growth_service": NO,
     "learn_power": NO,
-    "burn": YES, "build": NO,
+    "burn": YES, "build": NO, "tell_story": YES,
     "order": NOBODY, "wait": NOBODY, "clarify": NOBODY, "travel": NOBODY, "drop": NOBODY, "take": NOBODY,
     "rest": NOBODY, "practice": NOBODY, "status": NOBODY, "equip": NOBODY, "unequip": NOBODY, "let_go": NOBODY,
     "hotbar": NOBODY, "grow": NOBODY, "rewind": NOBODY, "act": NOBODY, "note_preference": NOBODY, "explore": NOBODY,
@@ -72,6 +72,7 @@ FINDERS: dict[str, tuple[str, ...]] = {
     "growth_service": ("rules.player.services.provider_here",),
     "learn_power": ("rules.powers.learning.teacher_here",),
     "burn": ("rules.crime.arson.burn",),
+    "tell_story": ("session.turn.dialogue.speaker_for",),
     "build": ("rules.places.plots.asked_of",),
 }
 

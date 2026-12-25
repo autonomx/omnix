@@ -4,6 +4,8 @@ import { RpgBrokerCards, type RpgBrokerCard } from './RpgBrokerCards';
 import { RpgQuestLog, type RpgQuestActionHandler } from './RpgQuestLog';
 import { RpgStoryCards, type RpgStoryCard } from './RpgStoryCards';
 import { RpgLifeStoryCards, type RpgLifeStoryCard } from './RpgLifeStoryCards';
+import { RpgOldStories, type RpgOldStory } from './RpgOldStories';
+import { RpgPapers, type RpgPaper } from './RpgReading';
 import { RpgUndertakingCards, type RpgUndertakingCard } from './RpgUndertakingCards';
 import type { RpgBestiaryEntry } from './rpgBestiary';
 import { RpgOverheard } from './RpgAroundYou';
@@ -13,7 +15,7 @@ import { RpgLinkedText } from './rpgLoreLinks';
 import type { RpgJournalDetailPreview, RpgJournalEntryPreview, RpgQuestPreview } from './rpgUiTypes';
 import { emptyWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
 
-export type RpgNarrativeTab = 'journal' | 'quests' | 'changes' | 'history' | 'overheard' | 'chronicle' | 'bestiary';
+export type RpgNarrativeTab = 'journal' | 'quests' | 'changes' | 'history' | 'overheard' | 'chronicle' | 'bestiary' | 'old-stories' | 'papers';
 type RpgHistoryFilter = 'all' | 'said' | 'did';
 
 interface RpgNarrativeTabsProps {
@@ -36,6 +38,9 @@ interface RpgNarrativeTabsProps {
   undertakings?: RpgUndertakingCard[];
   /** The stories of people's lives the hero follows, has put aside or saw the end of (life-stories.md, 2). */
   lifeStories?: RpgLifeStoryCard[];
+  /** What the hero has read, word for word (finds-and-old-stories.md, 9). */
+  oldStories?: RpgOldStory[];
+  papers?: RpgPaper[];
   recentEvents: string[];
   /** The campaign played: its quests' stories (director-quests.md; the player writes them in the Game Master panel). */
   sessionId?: string;
@@ -50,6 +55,8 @@ const tabs: Array<{ id: RpgNarrativeTab; label: string }> = [
   { id: 'overheard', label: 'Overheard' },
   { id: 'chronicle', label: 'Chronicle' },
   { id: 'bestiary', label: 'Bestiary' },
+  { id: 'old-stories', label: 'Old stories' },
+  { id: 'papers', label: 'Papers' },
 ];
 
 const historyFilters: Array<{ id: RpgHistoryFilter; label: string }> = [
@@ -77,7 +84,7 @@ const emptyTurnRow: RpgJournalEntryPreview = {
 };
 
 export function RpgNarrativeTabs({
-  bestiary = [], brokers = [], initialTab = 'journal', journalEntries, lifeStories = [], logEntries, journalDetail, onQuestAction, onStoryChanged, quests = [],
+  bestiary = [], brokers = [], initialTab = 'journal', journalEntries, lifeStories = [], logEntries, journalDetail, oldStories = [], onQuestAction, onStoryChanged, papers = [], quests = [],
   recentEvents, sessionId, stories = [], undertakings = [], worldChanges = emptyWorldChanges,
 }: RpgNarrativeTabsProps) {
   const [activeTab, setActiveTab] = useState<RpgNarrativeTab>(initialTab);
@@ -126,6 +133,12 @@ export function RpgNarrativeTabs({
       {activeTab === 'overheard' ? <RpgOverheard sessionId={sessionId} /> : null}
       {activeTab === 'chronicle' ? <RpgChronicle sessionId={sessionId} /> : null}
       {activeTab === 'bestiary' ? <BestiaryPanel entries={bestiary} sessionId={sessionId} /> : null}
+      {activeTab === 'old-stories' ? (
+        <div aria-labelledby="rpg-old-stories-tab" id="rpg-old-stories-panel" role="tabpanel"><RpgOldStories stories={oldStories} /></div>
+      ) : null}
+      {activeTab === 'papers' ? (
+        <div aria-labelledby="rpg-papers-tab" id="rpg-papers-panel" role="tabpanel"><RpgPapers papers={papers} /></div>
+      ) : null}
     </section>
   );
 }

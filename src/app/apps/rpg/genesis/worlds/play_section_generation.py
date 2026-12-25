@@ -27,6 +27,7 @@ from typing import Any, Mapping
 from pydantic import ValidationError
 
 from .lore_sections import lore_location_rows, lore_rows
+from .published_finds import without_hidden
 from .published_pressures import world_pressures
 from .published_world_setup import (derived_behaviour, lore_choices, region_play, session_world_model,
                                     threat_stats)
@@ -306,8 +307,8 @@ def generate_play_sections(revision: Any, *, start_location_id: str = "", genre:
     written = play_sections_document(canon)
     authored = set(parse_play_sections(canon)[0].authored)
     model = session_world_model(revision, SimpleNamespace(starting_location_id=start_location_id))
-    places = {clean_text(row.get("id")): row for row in lore_location_rows(canon, dict(getattr(revision, "topology", None)
-                                                                                    or {}))}
+    places = {clean_text(row.get("id")): row for row in without_hidden(
+        lore_location_rows(canon, dict(getattr(revision, "topology", None) or {})))}
     draft = {
         "economy": written["economy"] if "economy" in authored
         else {**written["economy"],  # its own money, and what its settlements are to its trade
@@ -326,11 +327,13 @@ def generate_play_sections(revision: Any, *, start_location_id: str = "", genre:
     # the world's brokers of paid work as written; none written, World Forge drafts its genre's (Q-310)
     brokers, members = (written["brokers"], []) if written["brokers"] else _brokers(canon, model, genre)
     draft["brokers"] = brokers
-    draft["fact_effects"], draft["budgets"] = written["fact_effects"], written["budgets"]  # nothing drafts these
+    draft["budgets"] = written["budgets"]  # as written; nothing drafts them
     draft["games"] = written["games"]  # as written, or as World Forge named them; none: dice (leisure.md, 2.1)
     draft["watch"] = written["watch"] if "watch" in authored else _watch(canon, model, revision, world or {"genre": genre})
     # who answers for which group as written (a broker's people among them), and the drafted broker's keeper
     draft["group_members"] = [*written["group_members"], *members]
+    # what its facts do, as written: a quest or an old story may set one that only these read
+    draft["fact_effects"] = written["fact_effects"]
     era = era_of({**canon, "genre": genre or canon.get("genre")})
     # its words for word as written; none written, World Forge drafts its era's (news-and-reputation.md, 12)
     draft["word"] = written["word"] if "word" in authored else era_words(era)

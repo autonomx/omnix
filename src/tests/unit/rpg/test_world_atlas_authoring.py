@@ -314,3 +314,15 @@ def test_a_revision_no_campaign_could_read_is_refused_not_an_error(monkeypatch) 
                         lambda *args, **kwargs: (_ for _ in ()).throw(TypeError("bad revision")))
     with pytest.raises(ValueError, match="world_unreadable"):
         authoring.world_atlas_preview(WORLD, WORLD_MAP_ID)
+
+
+def test_its_author_sees_a_hidden_place_on_the_preview(monkeypatch) -> None:
+    store = _Store()
+    store.revision["document"]["topology"]["locations"].append({
+        "id": "location:aurelia:cairn", "name": "The Low Cairn", "region_id": "region:cloudspine", "hidden": True,
+        "description": "A cave behind the falling water.", "roads": [{"to": "location:aurelia:skybridge-pass", "travel_time": "30 minutes"}]})
+    store.install(monkeypatch)
+    region = authoring.world_atlas_preview(WORLD, region_map_id("region:cloudspine"), which="adopted")
+    assert region is not None and "location:aurelia:cairn" in {item.location_id for item in region.objects}
+    _, lore = source.atlas_inputs_from_revision(store.revision["document"])
+    assert "Cairn" not in repr(lore)  # the model that proposes an atlas never hears of it

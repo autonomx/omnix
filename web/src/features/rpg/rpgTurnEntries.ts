@@ -1,5 +1,6 @@
 /** A turn's response as the play screen reads it, and the story entries it becomes. */
 import type { components } from './api/generated';
+import { readingOf } from './RpgReading';
 import { characterWords } from './RpgYourCharacter';
 import { speakerLabel } from './rpgUiRecords';
 import type { RpgDiceRollPreview, RpgRollOfferPreview, RpgStoryMessagePreview } from './rpgUiTypes';
@@ -233,6 +234,15 @@ export function rpgTurnEntriesFromPayload(
     entries.push({
       id: `${interactionId}:health:${index}`, sessionId, submissionId, interactionId, status: 'complete', avatar: '!',
       speaker: 'Omnix', text, tone: 'narrator', messageKind: 'notice', messageIndex: index,
+    });
+  }
+  const reading = readingOf(payload.outcome?.action_result);
+  if (reading) {
+    // What the hero read stands beside the story, word for word (finds-and-old-stories.md, 9); the storyteller tells
+    // the reading, never the words.
+    entries.push({
+      id: `${interactionId}:reading`, sessionId, submissionId, interactionId, status: 'complete', avatar: '✉',
+      speaker: reading.name, text: reading.text, tone: 'narrator', messageKind: 'reading', reading,
     });
   }
   const facts = payload.outcome?.presentation?.facts ?? [];

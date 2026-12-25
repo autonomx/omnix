@@ -61,11 +61,12 @@ def authored_grids(session: Mapping[str, Any]) -> dict[str, Any]:
     that cannot be read is left out (its site keeps its region's map). Kept a few minutes, per campaign."""
     from app.apps.rpg.foundation.state import access as sections
     from app.apps.rpg.foundation.state.sections import MetaSection
+    from app.apps.rpg.rules.unfound import open_places
     from app.apps.rpg.world.map_drawn import authored_map_ids
     from app.apps.rpg.world.map_grid_contracts import GridMapDefinition
 
     world = sections.world_model_of(sections.simulation_state_of(session) or {}) or {}
-    wanted = tuple(sorted(authored_map_ids(world.get("locations") if isinstance(world, Mapping) else None).items()))
+    wanted = tuple(sorted(authored_map_ids(open_places(world) if isinstance(world, Mapping) else None).items()))
     if not wanted:
         return {}
     campaign_id = MetaSection.from_document(session).campaign_id

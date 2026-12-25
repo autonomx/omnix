@@ -18,6 +18,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.contracts import called as _called
 from app.apps.rpg.rules.dialogue.plan import speaker_topics
 from app.apps.rpg.rules.quest.progress import asked_here, open_steps
+from app.apps.rpg.rules.unfound import open_places
 
 def _dealt_with(runtime_state: Mapping[str, Any], entities: list[SceneEntity]) -> str:
     """The person here the hero's last line was said to, when what it did was no talk ("Nell, the job's done", told
@@ -324,9 +325,11 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
         # By its kind only as the hero's own ("my knife"): never another's ("drop your weapon!": the review).
         add(item_id, "item", _names(item.get("name"), _label(item_id),
                                     *(f"my {kind}" for kind in _kind_names(_s(item.get("name"))))), True)
+    from app.apps.rpg.rules.finds import inscriptions_here, quests_waiting
     from app.apps.rpg.rules.quest import matters, spots
 
-    for spot in spots.spots_here(state):  # the parts of the place a search is aimed at (deep-quests.md, 2)
+    # The parts of the place a search is aimed at (deep-quests.md, 2), and what is written on it, to be read.
+    for spot in (*spots.spots_here(state), *inscriptions_here(state)):
         add(_s(spot.get("id")), "spot", _names(spot.get("name")), True)
     for matter_id, name in matters.choices(state):  # what the hero can do about what they found out (section 4)
         add(matter_id, "matter", (name,), True)
@@ -345,11 +348,10 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
         add(str(group_id), "group", _names(name, *_kind_names(name)), False)
     here_location = _d(_d(world.get("locations")).get(location_id))
     exits = set(_d(here_location.get("exits")).values())
-    for place_id, place in _d(world.get("locations")).items():
-        place = _d(place)
-        add(str(place_id), "place", _names(place.get("name"), *_l(place.get("aliases")),
-                                           *_place_kind_names(_s(place.get("description")))), str(place_id) in exits,
-            part=bool(_s(place.get("site_id"))) and _s(place.get("site_id")) != str(place_id))
+    for place_id, place in open_places(world).items():
+        add(place_id, "place", _names(place.get("name"), *_l(place.get("aliases")),
+                                           *_place_kind_names(_s(place.get("description")))), place_id in exits,
+            part=bool(_s(place.get("site_id"))) and _s(place.get("site_id")) != place_id)
     settlement = _s(_d(here_location.get("land")).get("settlement"))
     for provider_id, offers in _d(world.get("offers")).items():
         provider = _d(_d(world.get("providers")).get(provider_id))
@@ -377,8 +379,10 @@ def scene_view(simulation_state: Mapping[str, Any], runtime_state: Mapping[str, 
         quest_id = _s(quest.get("quest_id") or quest.get("id"))
         now, checks = asked_now.get(quest_id, ("", ()))
         add(quest_id, "quest", _names(quest.get("title"), asked), True, now=now, checks=checks)
+    waiting = quests_waiting(state)  # an old story opens these: their names would tell it
     for quest_id, quest in _d(world.get("quests")).items():  # the world's, not offered yet: named, to be refused
-        add(_s(quest_id), "quest", _names(_d(quest).get("title")), False)
+        if quest_id not in waiting:
+            add(_s(quest_id), "quest", _names(_d(quest).get("title")), False)
     focus = _dealt_with(_d(runtime_state), entities) or _s(_d(_d(runtime_state).get("dialogue_focus")).get("target_id"))
     for ability_id, name, *kind in abilities:
         add(ability_id, "ability", (name,), False, **({"working": kind[0]} if kind and kind[0] else {}))

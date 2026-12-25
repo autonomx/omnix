@@ -10,6 +10,8 @@ import { questQuestions } from './RpgQuestQuestions';
 import {
   buildLifeStoryCards, buildLifeStoryFollowing, type RpgLifeStoryCard, type RpgLifeStoryFollowing,
 } from './RpgLifeStoryCards';
+import { buildOldStories, buildStoriesToTell, type RpgOldStory } from './RpgOldStories';
+import { buildPapers, buildReadable, type RpgPaper } from './RpgReading';
 import { buildUndertakingCards, type RpgUndertakingCard } from './RpgUndertakingCards';
 import { buildStoryCards, type RpgStoryCard } from './RpgStoryCards';
 import type { RpgAsset, RpgAttributePreview, RpgCheckpointSummaryPreview, RpgGearSheet, RpgGearTotal, RpgHeldAbility, RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgItemCard, RpgJob, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgMemberPower, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgPersonAskPreview, RpgPersonLikePreview, RpgPersonMemoryPreview, RpgQuestPreview, RpgQuickActionPreview, RpgReport, RpgSession, RpgSessionSummaryPreview, RpgStatPreview, RpgStoryMessagePreview, RpgSurvivalNeedPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
@@ -36,6 +38,9 @@ export interface RpgWorkspaceState {
   undertakingCards: RpgUndertakingCard[];
   lifeStoryCards: RpgLifeStoryCard[];
   following: RpgLifeStoryFollowing;
+  /** What the hero has read (finds-and-old-stories.md, 9). */
+  oldStories: RpgOldStory[];
+  papers: RpgPaper[];
   quickActions: RpgQuickActionPreview[];
   storyMessages: RpgStoryMessagePreview[];
   recentEvents: string[];
@@ -134,6 +139,8 @@ export function createRpgWorkspaceState(sources: RpgWorkspaceStateSources): RpgW
     undertakingCards: buildUndertakingCards(selectedSession),
     lifeStoryCards: buildLifeStoryCards(selectedSession),
     following: buildLifeStoryFollowing(selectedSession),
+    oldStories: buildOldStories(selectedSession),
+    papers: buildPapers(selectedSession),
     quickActions: buildQuickActions(selectedSession),
     storyMessages,
     recentEvents,
@@ -515,9 +522,10 @@ function buildHere(session: RpgSession | undefined): RpgHerePreview {
     const heardOfYou = names(recordValue(row)?.heard_of_you);
     const toldName = firstString(recordValue(row)?.told_name);
     const ailing = firstString(recordValue(row)?.ailing);
+    const tell = buildStoriesToTell(recordValue(row)?.tell);
     return id && name ? [{ id, name, ...(remembers.length ? { remembers } : {}), ...(asks.length ? { asks } : {}),
       ...(heardOfYou.length ? { heardOfYou } : {}), ...(toldName ? { toldName } : {}), ...(ailing ? { ailing } : {}),
-      ...(like ? { like } : {}), ...(look ? { look } : {}) }] : [];
+      ...(like ? { like } : {}), ...(look ? { look } : {}), ...(tell.length ? { tell } : {}) }] : [];
   });
   const focus = firstString(recordValue(recordValue(session.runtime_state)?.dialogue_focus)?.target_id) ?? '';
   const talkingWith = talkTo.some((person) => person.id === focus) ? focus : '';
@@ -530,8 +538,10 @@ function buildHere(session: RpgSession | undefined): RpgHerePreview {
   });
   const works = buildWorksHere(session as Record<string, unknown>);
   const plots = buildPlots(session as Record<string, unknown>);
+  const readable = buildReadable(here);
   return { people: names(here?.people), exits: names(here?.exits), talkTo, talkingWith,
-    ...(saidOfYou.length ? { saidOfYou } : {}), ...(works.length ? { works } : {}), ...(plots ? { plots } : {}) };
+    ...(saidOfYou.length ? { saidOfYou } : {}), ...(works.length ? { works } : {}), ...(plots ? { plots } : {}),
+    ...(readable.length ? { readable } : {}) };
 }
 
 /** A member's needs in words ("Hungry, weary"), as the party card shows them (party.md, 4). */
@@ -668,6 +678,7 @@ function buildInventoryItems(session: RpgSession | undefined): RpgInventoryItemP
       category: firstString(record.category, record.type),
       description: firstString(record.description),
       worn: typeof record.worn === 'boolean' ? record.worn : undefined,
+      ...(record.unread === true ? { unread: true } : {}),
       size: itemSize(record),
       ...(card ? { card } : {}),
       ...(look ? { look } : {}),

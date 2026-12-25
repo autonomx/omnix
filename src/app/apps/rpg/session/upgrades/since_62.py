@@ -165,6 +165,13 @@ def _to_v81_ease(document: dict[str, Any]) -> dict[str, Any]:
     return upgrade_ease(document)
 
 
+def _to_v82_finds(document: dict[str, Any]) -> dict[str, Any]:
+    """Version 82 (docs/rpg/design/finds-and-old-stories.md, section 10): texts and old stories may be there. A campaign
+    keeps its own copy of the world, so none appears in it, and ``finds`` is written with the first thing read: the
+    version alone keeps an older Omnix from sending a letter's words or dropping what was found."""
+    return document
+
+
 SINCE_62: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
     (62, _to_v62_undertakings),
     (63, _to_v63_others),
@@ -186,6 +193,7 @@ SINCE_62: tuple[tuple[int, Callable[[dict[str, Any]], dict[str, Any]]], ...] = (
     (79, _to_v79_leisure),
     (80, _to_v80_nature),
     (81, _to_v81_ease),
+    (82, _to_v82_finds),
 )
 
 __all__ = ["SINCE_62"]

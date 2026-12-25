@@ -18,6 +18,7 @@ import { RpgSceneText } from './RpgSceneText';
 import { speakerLabel } from './rpgUiRecords';
 import { narrationBlocks, speakResponse, stopSpeaking, useRpgSpeaking, voiceAutoplay, type RpgSpeechOutcome } from './rpgVoices';
 import { RpgAutoplaySwitch, RpgSpeakButton } from './RpgSpeakButton';
+import { RpgReading } from './RpgReading';
 import { RpgTakes } from './RpgTakes';
 import { diceLanded, RpgDiceTray, RpgRollOfferCard } from './RpgDice';
 import { useRpgDiceSettings } from './rpgDiceSettings';
@@ -193,6 +194,8 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
                       </li>
                     ))}
                   </ul>
+                ) : message.messageKind === 'reading' && message.reading ? (
+                  <RpgReading reading={message.reading} />
                 ) : message.messageKind === 'your_character' && message.characterWords?.length ? (
                   <RpgCharacterWords words={message.characterWords} />
                 ) : (

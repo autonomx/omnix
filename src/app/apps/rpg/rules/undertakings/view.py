@@ -10,7 +10,8 @@ itself. A turn's report is the other way round: it sends every change whole unle
   would show as two and four hours; the report has one ``WorldTicked`` with the turn's total;
 - **where people went** is reported only for people coming to or leaving the hero's place;
 - **coin moved to or from a pot** is left out, and so is a strongbox filled or emptied because somebody else opened
-  it (``StrongboxRolled`` and ``StrongboxTaken`` marked ``others``).
+  it (``StrongboxRolled`` and ``StrongboxTaken`` marked ``others``);
+- **a site invented for the hero to find** goes unsaid until they find it (finds-and-old-stories.md, 4.4).
 
 ``reported`` is what ``narration/presentation/turn_outcome.py`` sends, before ``quest/story.public_change``.
 """
@@ -27,6 +28,7 @@ from app.apps.rpg.foundation.state.changes import (
     ActCommitted,
     ActNoticed,
     ArcJobWanted,
+    AreaDetailed,
     AspirationLearned,
     AspirationMoved,
     BuildingClosed,
@@ -61,6 +63,7 @@ from app.apps.rpg.foundation.state.changes import (
     HeroPartChanged,
     HomeMoved,
     IncidentKnown,
+    InventionAdded,
     KinLearned,
     KinNewsNamed,
     KinNewsSent,
@@ -199,6 +202,7 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
     unheard = {word_id for word_id in unheard if not heard(told, word_id)}
     from app.apps.rpg.rules.combat.told import fight_told
     from app.apps.rpg.rules.intrigue.captives import unknown_place
+    from app.apps.rpg.rules.unfound import still_hidden
 
     unknown = unknown_place(told) | unknown_place(_d(_sections.simulation_state_of(_d(before))))
     out: list[StateChange] = []
@@ -208,6 +212,8 @@ def reported(changes: Sequence[StateChange], *, before: Mapping[str, Any] | None
         if isinstance(change, (*HIDDEN, *DEEPER)) or (isinstance(change, OPENED_BY_OTHERS) and change.others) or (
                 isinstance(change, PrivateHeard) and change.npc_id != "hero") or (  # another's private thing
                 isinstance(change, Overheard) and not change.won):  # nor that there was something to hear
+            continue
+        if isinstance(change, (InventionAdded, AreaDetailed)) and still_hidden(told, change.entry_id):
             continue
         if isinstance(change, PlaceConditionKnown):  # what the hero knows of the buildings, not when they left
             if change.places or change.seen_sound:

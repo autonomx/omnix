@@ -13,6 +13,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.genesis.worlds.lore_sections import lore_location_rows, lore_rows
+from app.apps.rpg.genesis.worlds.published_finds import without_hidden
 from app.apps.rpg.world.map_atlas import AtlasLore
 from app.apps.rpg.world.map_drawn import travel_minutes
 
@@ -38,14 +39,16 @@ def atlas_inputs_from_revision(document: Mapping[str, Any], *,
                    if _text(row.get("id"))}
     levels: dict[str, str] = {}
     place_text: dict[str, str] = {}
-    places = lore_location_rows(canon, topology)
+    every = lore_location_rows(canon, topology)
+    places = without_hidden(every)  # a hidden place is on no map until it is found (finds-and-old-stories.md, 4.4)
+    unknown = {_text(row.get("id")) for row in every} - {_text(row.get("id")) for row in places}
     for row in places:
         if _text(row.get("id")):
             place_text[_text(row["id"])] = ". ".join(filter(None, (_text(row.get("name")), _text(row.get("description")))))
     for row in document.get("blueprint_requirements") or ():
         row = _mapping(row)
         location_id = _text(row.get("location_id"))
-        if not location_id:
+        if not location_id or location_id in unknown:
             continue
         if _text(row.get("level")):
             levels.setdefault(location_id, _text(row.get("level")))

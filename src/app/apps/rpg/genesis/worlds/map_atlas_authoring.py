@@ -21,6 +21,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.foundation.model_records import attach_structured, describe_messages, model_call
+from app.apps.rpg.rules.unfound import unfound
 from app.apps.rpg.world.map_atlas import (
     ART_STYLES,
     BUILDING_ROLES,
@@ -37,6 +38,7 @@ from app.apps.rpg.world.map_atlas import (
     derive_atlas,
 )
 from app.apps.rpg.world.map_contracts import MapDefinition
+from app.apps.rpg.world.map_hidden import as_found
 from app.apps.rpg.world.map_world_integration import (
     WORLD_GRAPH_SCHEMA_VERSION,
     region_graph_from_topology,
@@ -373,16 +375,18 @@ def _preview(world_id: str, which: str, database: Any | None) -> _Preview | None
     metadata = _mapping(world.get("metadata"))
     stored = _mapping(_mapping(metadata.get(PROPOSAL_KEY)).get("atlas")) if which == "proposal" else _mapping(metadata.get(ATLAS_KEY))
     start = lore.start_location_id if lore.start_location_id in graph.locations else next(iter(sorted(graph.locations)), "")
+    grids, hidden = _preview_rows(revision, start)
+    found, roads = as_found(hidden)  # its author sees the hidden places, laid as if all of them were found
     session = {"manifest": {"session_id": f"preview:{world_id}"},
                # Which places the world gives a grid of their own (an authored map, a site's room), as its campaigns
                # read them: the preview designs none of them (Q-67, Q-77).
-               "simulation_state": {"world_model": {"locations": _own_grid_rows(revision, start)}},
+               "simulation_state": {"world_model": {"locations": grids}},
                "state": {"world_graph": {
         "schema_version": WORLD_GRAPH_SCHEMA_VERSION, "seed": int(world.get("seed") or 0), "current_location_id": start,
-        "discovered_location_ids": sorted(graph.locations),
+        "discovered_location_ids": sorted({*graph.locations, *found}),
         "locations": [{"id": node.id, "name": node.name, "region_id": node.region_id, "services": list(node.services)}
-                      for node in graph.locations.values()],
-        "routes": [{"id": route.id, "from": route.from_id, "to": route.to_id} for route in graph.routes]}}}
+                      for node in graph.locations.values()] + [{"id": key, **row} for key, row in found.items()],
+        "routes": [{"id": route.id, "from": route.from_id, "to": route.to_id} for route in graph.routes] + roads}}}
     designs = _world_designs(world_id, database)
     maps = drawn_maps(session, atlas=stored or None, lore=lore, designs=designs.designs if designs else None,
                       designing=designs.pending if designs else frozenset(),
@@ -393,9 +397,10 @@ def _preview(world_id: str, which: str, database: Any | None) -> _Preview | None
     return _Preview(maps=maps, lore=lore, designs=designs) if maps is not None else None
 
 
-def _own_grid_rows(revision: Any, start: str) -> dict[str, dict[str, Any]]:
+def _preview_rows(revision: Any, start: str) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
     """The world's places that name a grid of their own (``map_id``, ``site_id``), as a campaign's world model has
-    them; none for a revision that cannot be read."""
+    them, with what the hidden ones say of themselves (no lore tells that); and the hidden places. Neither for a
+    revision that cannot be read."""
     from app.apps.rpg.genesis.worlds.published_world_setup import session_world_model
 
     document = _mapping(_mapping(revision).get("document"))
@@ -403,10 +408,13 @@ def _own_grid_rows(revision: Any, start: str) -> dict[str, dict[str, Any]]:
         world = session_world_model(SimpleNamespace(**{key: document.get(key) for key in _REVISION_PARTS}),
                                     SimpleNamespace(starting_location_id=start))
     except (AttributeError, LookupError, TypeError):
-        return {}
-    return {str(key): {field: _mapping(row)[field] for field in ("map_id", "site_id") if _mapping(row).get(field)}
-            for key, row in _mapping(world.get("locations")).items()
-            if _mapping(row).get("map_id") or _mapping(row).get("site_id")}
+        return {}, {}
+    hidden = unfound(world)
+    rows = {**_mapping(world.get("locations")), **hidden}
+    return {str(key): {field: _mapping(row)[field] for field in ("map_id", "site_id", *(("name", "description") if key in hidden else ()))
+                       if _mapping(row).get(field)}
+            for key, row in rows.items()
+            if _mapping(row).get("map_id") or _mapping(row).get("site_id") or key in hidden}, hidden
 
 
 def _world_designs(world_id: str, database: Any | None) -> Any:

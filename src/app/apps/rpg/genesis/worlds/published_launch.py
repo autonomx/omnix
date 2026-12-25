@@ -260,6 +260,7 @@ def launch_published_scenario(
         scenario,
         release,
         definitions,
+        revision,
     )
     certification = _record(release.certification)
     if not bool(certification.get("launch_ready")):

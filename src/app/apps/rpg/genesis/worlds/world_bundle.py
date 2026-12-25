@@ -14,6 +14,7 @@ from typing import Any, Iterable, Mapping
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .find_checks import uses_finds
 from .fight_checks import uses_fight_tactics
 from .intrigue_checks import uses_intrigue
 from .leisure_checks import uses_leisure
@@ -40,8 +41,11 @@ WORLD_BUNDLE_FORMAT = "omnix_rpg_world_bundle"
 # before any release read version 6.
 # Version 7 (living-nature.md, 9): its creatures may have grounds for a season, or follow another's. An older install
 # would drop them without a word.
-WORLD_BUNDLE_VERSION = 7
-SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3, 4, 5, 6, 7})
+# Version 8 (finds-and-old-stories.md, 10): a world may have texts, things and walls that can be read, old stories, rooms
+# somebody left, and places of its author's that are hidden until they are found. An older install would show a hidden
+# place on its map, and a letter without its words.
+WORLD_BUNDLE_VERSION = 8
+SUPPORTED_WORLD_BUNDLE_VERSIONS = frozenset({1, 2, 3, 4, 5, 6, 7, 8})
 _OF_POWERS = frozenset({"power_user", "harm_kinds", "harm", "distrusts", "teaches_powers", "device_uses", "wards"})
 _OLD_PATH_ABILITIES = 8  # the most a path could have before version 6
 _WAY_MARKS = frozenset({"needs", "weight", "arranged", "sent_by", "gives", "price", "concerns", "conduct"})
@@ -61,7 +65,8 @@ MAX_WORLD_BUNDLE_ASSETS = 1_000
 RESERVED_WORLD_METADATA_KEYS = frozenset({"world_bundle_import", "world_adoption", "play_sections",
                                           "lore_review_approved", "map_atlas", "map_atlas_proposal",
                                           "director_stories", "main_story", "progression_tree",
-                                          "progression_tree_proposal", "names_prices"})
+                                          "progression_tree_proposal", "names_prices",
+                                          "forged_old_stories"})
 
 _IMAGE_MIME_EXTENSIONS = {
     "image/gif": ".gif",
@@ -251,7 +256,8 @@ def replace_identifiers(value: Any, replacements: Mapping[str, str]) -> Any:
 
 
 def bundle_version(data: Any) -> int:
-    """The oldest bundle version that holds the world (its exported data, as JSON): 7 when it says anything of its living
+    """The oldest bundle version that holds the world (its exported data, as JSON): 8 when it has anything to read, an old
+    story, a room somebody left or a hidden place (finds-and-old-stories.md, 10); 7 when it says anything of its living
     nature (living-nature.md, 9); 6 when its growth tree has perks,
     styles or a path of more than eight abilities (perks-and-styles.md, 7), or it has games of its own or a festival's
     contest (leisure.md, 6); 5 when a quest's way or the world
@@ -265,6 +271,8 @@ def bundle_version(data: Any) -> int:
     ammunition (ammunition.md); 3 when it uses the
     real people's fields anywhere (a person's profile, a fact's weight or concerns, a quest way's marks, a watch); else
     2."""
+    if uses_finds(data):
+        return 8
     if uses_nature(data):
         return 7
     if _uses_perks(data) or uses_leisure(data):

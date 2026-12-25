@@ -25,6 +25,7 @@ from app.apps.rpg.foundation.state.changes import MarketGoodsMoved
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.economy import figures as F, quotes
 from app.apps.rpg.rules.economy.markets import economy_of
+from app.apps.rpg.rules.unfound import open_places
 
 STALL_GUARANTEE = f"{_book.MINT}stall_guarantee"
 
@@ -72,7 +73,7 @@ def way_into(simulation: Mapping[str, Any], market: str) -> str:
     start = _s(_d(_sections.player_state_of(simulation)).get("location_id"))
     if not market or here == market:
         return ""
-    ways = {place: minutes for place, row in _d(world.get("locations")).items()
+    ways = {place: minutes for place, row in open_places(world).items()
             if _s(_d(_d(row).get("land")).get("settlement")) == market and not _s(_d(row).get("site_id"))
             and (minutes := route_minutes(world, start, str(place))) is not None}
     return min(ways, key=lambda place: (ways[place], place)) if ways else ""

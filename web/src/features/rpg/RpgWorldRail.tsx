@@ -11,6 +11,8 @@ import { RpgMapThumbnail, useRpgCardMapChain } from './RpgMapThumbnail';
 import { RpgGameTable } from './RpgGameTable';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
 import { RpgPlotsHere } from './RpgPlotsHere';
+import { RpgReadablesHere } from './RpgReading';
+import { RpgStoriesToTell } from './RpgOldStories';
 import { RpgWorksHere } from './RpgWorksHere';
 import { LOADING_LOCATION } from './rpgUiState';
 import type { RpgCheckpointSummaryPreview, RpgHerePreview, RpgJobCardPreview, RpgPersonHerePreview, RpgSaidOfYouPreview, RpgSessionSummaryPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
@@ -289,6 +291,8 @@ export function RpgWorldRail({
           <p className="rpg-here-said" key={`ails-${person.id}`}>{person.name} is {person.ailing}</p>
         ))}
         {(here.talkTo ?? []).map((person) => <RpgHereAsks key={`asks-${person.id}`} onCardAction={onCardAction} onSelectCommand={onSelectCommand} person={person} />)}
+        {(here.talkTo ?? []).map((person) => <RpgStoriesToTell key={`tell-${person.id}`} onCardAction={onCardAction} onSelectCommand={onSelectCommand} person={person} />)}
+        <RpgReadablesHere onCardAction={onCardAction} onSelectCommand={onSelectCommand} readable={here.readable} />
         {isPreview ? null : (here.talkTo ?? []).map((person) => (
           <RpgGameTable key={`game-${person.id}`} onCardAction={onCardAction} person={person} sessionId={selectedSessionSummary.id} />
         ))}

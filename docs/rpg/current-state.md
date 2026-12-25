@@ -71,6 +71,11 @@ The playthrough suite has no expected failures left.
   half a day's work.
 - Building and places ([building-and-places.md](design/building-and-places.md)): play it (a fire and what the town does about it, a
   house of the hero's own from the plot to the door, a siege, a year of a town's growth), and run the full suites.
+- The nine old stories of the shipped worlds ([finds-and-old-stories.md](design/finds-and-old-stories.md)): two outside
+  reviews of them are answered; read them again as mended, and play one through. The accounts of a reader who wasn't told
+  the truth are in [the measurements](../measurements/rpg-old-stories-sonnet-reader-2026-12-24.md), and so are stories
+  World Forge drafted, with [Sonnet](../measurements/rpg-old-stories-drafts-sonnet-2026-12-24.md) and with
+  [Haiku](../measurements/rpg-old-stories-drafts-haiku-2026-12-24.md) as the writer.
 - Written layers ([written-layers.md](design/written-layers.md)) are paused (2026-12-22), steps 2 to 7 not started. They
   are built and off, and Q-843, turning them on, stays closed. If the work is taken up again, six clue sets are to be
   read cold first ([the page](../measurements/rpg-layer-cold-reading-2026-12-22.md)), which settles the reader (Q-965).
@@ -375,6 +380,19 @@ The playthrough suite has no expected failures left.
 
 ## Open engineering work
 
+- **Finds and old stories** (`design/finds-and-old-stories.md`, Q-1035 to Q-1041 and Q-1069 to Q-1072 taken on the
+  recommended answers, owner 2026-12-24; all five steps built that day on branch `rpg-finds`, on `main` since
+  2026-12-24; document version 82, 76 on its branch; world bundles version 8). Letters, diaries, notices, inscriptions and recordings that are read word
+  for word and kept in the journal under Papers; old stories found in pieces, told once enough of them is held; somebody to
+  tell; places an author hid, on no road, map or list until they are found; the editor's pages for all of it; and stories
+  World Forge writes, of ten kinds, which a reader who isn't told the truth has to work out from each set that is
+  enough, and whose every statement and reaction has to rest on something the world shows. Three stories in each shipped
+  world, by Claude, for the owner's reading, mended after two outside reviews. Run: the focused tests of each step and its neighbours, the published-world golden, the
+  feature's web tests and types, the maps, the lint, and playthrough files with `--canaries`, which now also watches every
+  answer to the player for what isn't found or read. What is measured, and what differs from the plan, is in its section 16;
+  the rounds of review of the build are in `design/finds-and-old-stories-reviews.md`.
+  Owed: the full suites (the owner's), the playthrough suite with `--canaries`, the intent gate (its prompt changed) and
+  the narration gate, a browser look.
 - **After the Vesper-9 playtest** (`improvements-after-vesper-9.md`; every recommendation taken, owner 2026-12-24; all nine
   steps built on branch `rpg-after-vesper`, on `main` since 2026-12-24; document version 81, 77 on its branch). A line's second act is named and offered; an
   opening puts a weapon in the hand; a fight going nowhere is said; every fight is counted by how it ended; a poor hero

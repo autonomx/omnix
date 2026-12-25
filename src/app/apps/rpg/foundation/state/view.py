@@ -17,6 +17,7 @@ from .sections import (
     BeliefSection,
     BrokersSection,
     FamilySection,
+    FindsSection,
     CombatSection,
     DirectionSection,
     EconomySection,
@@ -208,6 +209,10 @@ class CampaignStateView:
     @cached_property
     def crafts(self) -> CraftsSection:
         return CraftsSection.from_document(self.document)
+
+    @cached_property
+    def finds(self) -> FindsSection:
+        return FindsSection.from_document(self.document)
 
     @cached_property
     def leisure(self) -> LeisureSection:

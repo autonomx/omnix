@@ -38,6 +38,7 @@ from app.apps.rpg.rules.player.requests import accept_quest, manage_quest, pract
 from app.apps.rpg.rules.waiting import A_WHILE, wait_for, wait_minutes
 from app.apps.rpg.session.turn.companion_orders import ordered
 from app.apps.rpg.session.turn.fighting import asks_first, fought
+from app.apps.rpg.session.turn.looking import look_closer
 from app.apps.rpg.session.turn.nature_stop import cut_to, held_off
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolvers import outcome_lines, resolve
@@ -204,7 +205,7 @@ def _in_plain_sight(simulation: Mapping[str, Any], npc_id: str) -> str:
 
 # What the hero may still do in the cells, besides the law's own choices (crime-and-law.md, 10).
 _IN_THE_CELLS = frozenset({"law", "status", "look", "clarify", "settings", "note_preference", "rewind", "hotbar",
-                           "let_go", "grow", "talk", "act", "treat"})
+                           "let_go", "grow", "talk", "tell_story", "act", "treat"})
 # What the law's reach does not wait for (crime-and-law.md, 9): looking, asking how the hero stands, the game's own.
 _THE_LAW_WAITS = frozenset({"status", "look", "clarify", "settings", "note_preference", "rewind", "hotbar", "let_go",
                              "grow"})
@@ -272,27 +273,6 @@ def _treated(planned: PlannedAction, session: Mapping[str, Any]) -> Resolution:
                       action_result={"kind": "check", **done.record} if done.record else None)
 
 
-def _look_closer(planned: PlannedAction, session: Mapping[str, Any]) -> Resolution | None:
-    """A look or a search aimed at a spot here or at a thing with a clue in it (deep-quests.md, 2): a look at a spot is
-    a search of it, with its roll; a thing is looked at closely, with none. None for every other look and check."""
-    from app.apps.rpg.rules.quest import searching, spots
-
-    if planned.mechanic == "check" and planned.reason not in {"search", "notice"}:
-        return None
-    simulation = _d(_sections.simulation_state_of(session))
-    if spots.spot_here(simulation, planned.target_id):
-        if planned.mechanic == "look" or planned.reason == "notice":
-            return _resolve_turn(planned.model_copy(update={"mechanic": "check", "reason": "search", "ticks": 1}),
-                                 session, "")
-        return None
-    found = searching.look_closely(simulation, planned.target_id)
-    if found is None:
-        return None
-    changes, lines = found
-    return Resolution(timed_changes(session, changes, MINUTES_PER_TICK), lines, minutes=MINUTES_PER_TICK,
-                      needs="standard_turn", action_result={"kind": "look", "target_id": planned.target_id}, paced=True)
-
-
 def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) -> Resolution:
     mechanic = planned.mechanic
     slots = planned.slots
@@ -308,7 +288,7 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
         if check_asked(_d(_sections.simulation_state_of(session)), "notice"):
             planned = planned.model_copy(update={"mechanic": "check", "ticks": 1, "reason": "notice"})
             mechanic = planned.mechanic
-    if mechanic in {"look", "check"} and planned.target_id and (closer := _look_closer(planned, session)) is not None:
+    if mechanic in {"look", "check", "use_item"} and planned.target_id and (closer := look_closer(planned, session)) is not None:
         return closer
     if mechanic in {"look", "wait", "clarify"}:
         if planned.reason == "asks_who_mends":
@@ -715,6 +695,10 @@ def _resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str)
             changes, lines, minutes = [*changes, *reacted[0]], [*lines, *reacted[1]], minutes + reacted[2]
         return Resolution(timed_changes(session, changes, minutes), lines, minutes=minutes, needs="standard_turn",
                           paced=True, rolls=tried.rolls)
+    if mechanic == "tell_story":
+        from app.apps.rpg.session.turn.telling import tell_story
+
+        return tell_story(session, planned)
     if mechanic in {"talk", "give"} and (kept := visiting.refused(simulation, planned, slots)):
         return Resolution([next_turn(session)], [kept], refused=True, told=False)
     if mechanic == "animal":  # a beast won with food, or the hero's own (living-nature.md, 5)

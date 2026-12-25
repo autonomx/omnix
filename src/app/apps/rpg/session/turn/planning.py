@@ -21,7 +21,7 @@ PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_it
                            "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
                            "lend", "own", "steal", "law", "ride", "broker", "politics", "kin", "word", "rite",
                            "undertaking", "spare", "stealth", "treat", "settle", "life_story", "build", "burn", "game",
-                           "animal"]
+                           "animal", "tell_story"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).
@@ -364,6 +364,13 @@ def _plan(reading: IntentCandidate, *, fighting: bool = False) -> PlannedAction 
         # names, else of whoever the hero is talking with.
         return PlannedAction(mechanic="talk", target_id=(reading.target_id or "") if reading.target_kind == "person" else "",
                              ticks=0, reason=reading.reason)
+    if reading.family == "talk" and not (reading.asks or reading.slots.step or reading.slots.claim):
+        from app.apps.rpg.rules.finds import TELL
+
+        told = next((topic for topic in reading.slots.topics if topic.startswith(TELL)), "")
+        if told:  # somebody told what became of it (finds-and-old-stories.md, 5.1); asking about it is only talk
+            return PlannedAction(mechanic="tell_story", target_id=reading.target_id or "", second_target_id=told, ticks=0,
+                                 reason=reading.reason)
     if reading.family in {"talk", "ask"} and (reading.target_kind == "person" or not reading.target_id):
         # Someone named, or the one the hero is talking to; whether anyone present is, is the dialogue's to say.
         return PlannedAction(mechanic="talk", target_id=reading.target_id or "", ticks=0, reason=reading.reason)

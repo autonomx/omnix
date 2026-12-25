@@ -16,6 +16,7 @@ from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules.economy.pricing import staple_price
 from app.apps.rpg.rules.survival import FORAGED_FOOD, LAND, SIZES_KCAL, SIZES_ML, WATERSKIN
+from app.apps.rpg.rules.unfound import came_in_play
 
 TENT = "item:tent"
 HOOD = "item:hood"
@@ -73,13 +74,13 @@ def _coins(total: int) -> dict[str, int]:
 def settlements(world_model: Mapping[str, Any]) -> dict[str, str]:
     """Each settlement of the world model and the place its stall stands at: the town itself, else where the stall
     already stands, else the district's place with the most sellers, then the most people (its market or its docks, not
-    the ruin whose name comes first); never one built since (building-and-places.md, 3.4)."""
+    the ruin whose name comes first); never one built or found since (building-and-places.md, 3.4)."""
     locations, providers = _d(world_model.get("locations")), _d(world_model.get("providers"))
     sellers = Counter(_s(_d(row).get("location_id")) for key, row in providers.items() if not is_stall(str(key)))
     people = Counter(_s(_d(row).get("location_id")) for row in _d(world_model.get("npcs")).values())
     places: dict[str, list[str]] = {}
     for location_id in sorted(locations):
-        if _d(locations.get(location_id)).get("built"):
+        if came_in_play(_d(locations.get(location_id))):
             continue
         settlement = _s(_d(_d(locations.get(location_id)).get(LAND)).get("settlement"))
         if settlement:

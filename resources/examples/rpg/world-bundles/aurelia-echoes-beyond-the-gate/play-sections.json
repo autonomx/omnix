@@ -1235,6 +1235,19 @@
             "earth",
             "loom"
           ]
+        },
+        {
+          "fact_id": "gate-of-moonroot",
+          "text": "When the gates broke, the gatewright of Moonroot shut hers from this side with her own hands. Her name was Ysolde Marrin. Somebody was still across, and she was nine years old. It is cut in the threshold, and nobody has ever found out more.",
+          "shares": "freely",
+          "topics": [
+            "gate",
+            "gatewright",
+            "marrin",
+            "threshold",
+            "breaking",
+            "moonroot"
+          ]
         }
       ]
     },
@@ -1290,6 +1303,30 @@
             "letters",
             "valecourt",
             "bell"
+          ]
+        },
+        {
+          "fact_id": "hundred-of-skybridge",
+          "text": "A stone on Skybridge says that a hundred held it for nine days in the Nine-Banner War, against eleven companies. There is a medal for each of them at Valecourt, and in eighteen years nobody has come for one. The companies went home on the ninth day, and the crown struck the medals. Captain Rhea has every recruit salute the stone.",
+          "shares": "freely",
+          "topics": [
+            "skybridge",
+            "bridge",
+            "hundred",
+            "medal",
+            "stone",
+            "war"
+          ]
+        },
+        {
+          "fact_id": "rhea-at-skybridge",
+          "text": "Captain Rhea was a soldier in the garrison of Skybridge in the Nine-Banner War. Her company was marched out before the siege, and she has always been sorry that she missed it.",
+          "shares": "freely",
+          "topics": [
+            "war",
+            "garrison",
+            "soldier",
+            "skybridge"
           ]
         }
       ]
@@ -1362,6 +1399,17 @@
     {
       "npc_id": "npc:orik-stonewake",
       "facts": [
+        {
+          "fact_id": "orik-brother",
+          "text": "Orik had a brother, Corm, who went to the Nine-Banner War and didn't come back. He wrote home every week. Their mother kept the letters.",
+          "shares": "freely",
+          "topics": [
+            "brother",
+            "corm",
+            "war",
+            "family"
+          ]
+        },
         {
           "fact_id": "refused-letters",
           "text": "Captain Rhea has asked Valecourt twice for more guards and been refused twice. Orik keeps the letters behind his bar, so that nobody in Starfall learns how few would come if the bell rang.",
@@ -2800,6 +2848,15 @@
         "group": "faction:glass-synod",
         "delta": -40
       }
+    },
+    {
+      "when": {
+        "moonroot_leaf_raised": true
+      },
+      "place": {
+        "location": "location:aurelia:moonroot-ruins",
+        "line": "The fallen leaf of the old gate has been stood up against a wall, with its marked side out."
+      }
     }
   ],
   "group_members": [
@@ -3389,5 +3446,228 @@
         ]
       }
     ]
-  }
+  },
+  "texts": {
+    "text:aurelia:carriers-tree": {
+      "form": "inscription",
+      "text": "WALTER HALE, CARRIER\nCAME THROUGH HERE WITH HIS BAG ON HIS SHOULDER\nAND BROUGHT US TWO WINTERS OF LETTERS\nFROM OUR SONS\n\nUnder it, each cut by a different hand, are the names of seven of the sons: Corm Stonewake, Aldin Dorrit, and five others. The bark has been kept trimmed back from all of them."
+    },
+    "text:aurelia:copybook": {
+      "form": "letter",
+      "text": "The same few lines fill every page, and on every page the handwriting is somebody else's.\n\nMother, I am well. The food is bad and the company is good.\nMother, I am well. We have a dog now.\nMother, I am well. Keep my boots by the stove.\n\nUnder each one, very small, there is a house, one of the same seven, and a day, and the word delivered. The days run on through two winters.\n\nInside the cover, in a plain, square hand, it says W. Hale, carrier. The last page is in the same hand, and it is crossed out.\n\nDear Mrs Dorrit, I have had this for you since the first snow and I"
+    },
+    "text:aurelia:hundred-stone": {
+      "form": "inscription",
+      "text": "IN THE NINE-BANNER WAR\nA HUNDRED HELD THIS BRIDGE FOR NINE DAYS\nAGAINST ELEVEN COMPANIES, AND KEPT IT\n\nThe crown has struck a medal for each of them. They may be claimed at Valecourt by any man who stood here.\n\nLower down, in smaller letters and by a later chisel: NONE YET CLAIMED."
+    },
+    "text:aurelia:kitchen-book": {
+      "form": "ledger",
+      "text": "KITCHEN BOOK, SKYBRIDGE. TOBB SEDGE, COOK.\n\nBread for 104. Barley for 104. Onions, the last of them.\nAll marched out after dark. Was asleep. Nobody left word.\n\nBread for 1. Firewood for 100.\nBread for 1. Firewood for 100. Cord, all there is.\nBread for 1. Firewood for 100. Sang, so as to be heard. I only know the one song.\nBread for 1. Firewood for 100. Did the song in different voices.\n\nNinth day. They have gone home. Bread for 2, I was hungry."
+    },
+    "text:aurelia:gate-threshold": {
+      "form": "inscription",
+      "text": "GATE OF MOONROOT\nSHUT FROM THIS SIDE IN THE HOUR OF THE BREAKING\nBY YSOLDE MARRIN, GATEWRIGHT, WITH HER OWN HANDS\nTHERE BEING NO OTHER WAY\n\nThe last line is cut deeper than the rest.\nONE WAS STILL ACROSS. SHE WAS NINE."
+    },
+    "text:aurelia:engine-hall-notice": {
+      "form": "inscription",
+      "text": "NO FLAME.\n\nUnder it, by hand, and underlined twice:\nNO SINGING."
+    }
+  },
+  "old_stories": [
+    {
+      "id": "story:aurelia:two-winters-of-letters",
+      "name": "Two winters of letters",
+      "truth": "Walter Hale, a letter carrier from Earth who came through the gate with his bag on his shoulder, carried Starfall's post. In the first winter of the Nine-Banner War seven death notices reached him for seven families of the village. He hid them in his sorting room behind the guild's shelves and wrote to the families himself, in the hands of seven dead soldiers, until the peace. Then he delivered all seven notices in one day and never carried another letter. The families cut his name in the grove where he had come through, and their dead beside it.",
+      "about": [
+        "location:aurelia:starfall-village",
+        "location:aurelia:wayfarer-guild"
+      ],
+      "pieces": [
+        {
+          "id": "tree",
+          "log": "Cut in the oldest trunk of the grove: Walter Hale, carrier, who brought the village two winters of letters from its sons. The names of seven of the sons stand under his, cut by seven hands, a Stonewake and a Dorrit among them.",
+          "sources": [
+            {
+              "kind": "inscription",
+              "id": "inscription:aurelia:carriers-tree"
+            }
+          ]
+        },
+        {
+          "id": "copybook",
+          "log": "\"Mother, I am well,\" over and over on a carrier's paper, in one handwriting after another, and each marked as delivered to a house. Then, in a plain hand, a letter to a Mrs Dorrit that breaks off as it is about to tell her something.",
+          "sources": [
+            {
+              "kind": "thing",
+              "id": "thing:carriers-copybook"
+            },
+            {
+              "kind": "spot",
+              "id": "spot:aurelia:carriers-desk",
+              "line": "The blotting sheet on the desk is black with use. It has taken the same line over and over, backwards: Mother, I am well. The handwriting is a different one every time, seven in all, and after each there is a house, a day, and the word delivered. In one corner, in a plain, square hand, something was begun and left: Dear Mrs Dorrit, I have had this for you since the first snow and I"
+            }
+          ]
+        },
+        {
+          "id": "notices",
+          "log": "In Walter Hale's sorting room, seven death notices for seven houses of Starfall, Stonewake and Dorrit among them. By his own stamps they came in the first winter of the war, and he delivered them two years late, the day after the peace.",
+          "sources": [
+            {
+              "kind": "spot",
+              "id": "spot:aurelia:pigeonholes",
+              "line": "Seven empty covers lie under the ribbon, each with the black seal the army puts on a death notice. STONEWAKE, STARFALL. DORRIT, STARFALL. Five more houses. The carrier has stamped every one twice, W. HALE. RECEIVED: seven days, all in the first winter of the war. DELIVERED: one day for all seven, two years on, the morning after the peace."
+            }
+          ]
+        }
+      ],
+      "enough": [
+        [
+          "copybook",
+          "notices"
+        ]
+      ],
+      "told": "Seven soldiers from Starfall died in the first winter of the war, and Walter Hale, who carried the post, had the notices in his bag. He kept them back for two years. Meanwhile he went on bringing their families letters from their sons, and there was nobody left to write them but himself. Then the peace came, and he took all seven notices round in one day.",
+      "comes_of_it": [
+        {
+          "kind": "tell",
+          "npc": "npc:orik-stonewake",
+          "regard": 12,
+          "line": "Orik goes on drying the mug long after it's dry. \"My brother Corm could barely write his name,\" he says. \"Then he goes off to the war, and he writes home every week, and he can spell.\" He hangs the mug up. \"My mother knew by the second letter. She answered every one of them.\"",
+          "memory": "The hero told me what Walter Hale did with the letters in the war."
+        }
+      ]
+    },
+    {
+      "id": "story:aurelia:hundred-of-skybridge",
+      "name": "The hundred of Skybridge",
+      "truth": "In the Nine-Banner War the garrison of Skybridge was marched away in the night, and nobody was sent to take its place. The cook, Tobb Sedge, had slept through it. He set helmets on a hundred poles along the parapet, lit a hundred fires, and worked the poles from his kitchen window with a cord and a ladle. After nine days the enemy went home. The crown raised a stone to the hundred who had held the bridge, and he never liked to say.",
+      "about": [
+        "location:aurelia:skybridge-pass",
+        "npc:captain-rhea-sunward"
+      ],
+      "pieces": [
+        {
+          "id": "stone",
+          "log": "A hundred held Skybridge for nine days in the Nine-Banner War, against eleven companies. There is a medal waiting for each of them at Valecourt, and nobody has ever claimed one.",
+          "sources": [
+            {
+              "kind": "inscription",
+              "id": "inscription:aurelia:hundred-stone"
+            },
+            {
+              "kind": "person",
+              "id": "npc:captain-rhea-sunward",
+              "fact": "hundred-of-skybridge"
+            }
+          ]
+        },
+        {
+          "id": "book",
+          "log": "The kitchen book of Skybridge, kept by Tobb Sedge, cook. The garrison marched out after dark while he slept, and from then on it is bread for one and firewood for a hundred, for nine days.",
+          "sources": [
+            {
+              "kind": "thing",
+              "id": "thing:skybridge-kitchen-book"
+            }
+          ]
+        },
+        {
+          "id": "poles",
+          "log": "A hundred poles behind the parapet of Skybridge, some in helmets. One cord joins them and runs in at the kitchen window, to the ladle of Tobb Sedge, cook. One stool, and nine days cut in the sill, each with \"supper for 1\".",
+          "sources": [
+            {
+              "kind": "spot",
+              "id": "spot:aurelia:skybridge-wall-walk",
+              "line": "A pole is wedged behind the parapet every few steps, a hundred of them, and some still wear a helmet. One rotten cord joins them all and comes in at the kitchen window, to a ladle. Burnt into the handle: TOBB SEDGE, COOK. HANDS OFF. One stool stands there. Cut in the sill beside it are nine strokes, one for each day, and after every one of them the same words: SUPPER FOR 1."
+            }
+          ]
+        }
+      ],
+      "enough": [
+        [
+          "stone",
+          "book"
+        ],
+        [
+          "stone",
+          "poles"
+        ]
+      ],
+      "told": "There never were a hundred. When the eleven companies came, the only man on Skybridge was Tobb Sedge, the cook. For nine days he made himself look like a hundred, and on the ninth they went home. The hundred have a stone now, and the crown has struck a medal for each of them. That's why nobody has ever come for one.",
+      "comes_of_it": [
+        {
+          "kind": "tell",
+          "npc": "npc:captain-rhea-sunward",
+          "regard": 12,
+          "line": "Captain Rhea laughs until she has to hold on to the wall. \"I've made recruits salute that stone,\" she says. Then she stops laughing. \"I was in that garrison. They marched us out in the dark, and told us that somebody else's hundred had the bridge.\" She looks up the road to the pass. \"Not one of us asked who had the kitchen.\"",
+          "memory": "The hero told me who held Skybridge after we were marched away from it."
+        }
+      ]
+    },
+    {
+      "id": "story:aurelia:gate-shut-from-this-side",
+      "name": "Shut from this side",
+      "truth": "When the gates broke, Ysolde Marrin, gatewright of Moonroot, had to shut hers with her own hands, and her daughter Tansy, nine years old, was still across on Earth. She stayed by the gate for the rest of her life and never learned what had become of the girl. On the far side Tansy came back every year and cut her height in the shut door, until she was grown. Then she brought her own daughter to be measured there, and the child's name was Ysolde.",
+      "about": [
+        "location:aurelia:moonroot-ruins",
+        "npc:elyra-moonroot"
+      ],
+      "pieces": [
+        {
+          "id": "threshold",
+          "log": "Ysolde Marrin, gatewright, shut the gate of Moonroot from this side when the gates broke, with her own hands. Somebody was still across, and she was nine.",
+          "sources": [
+            {
+              "kind": "inscription",
+              "id": "inscription:aurelia:gate-threshold"
+            },
+            {
+              "kind": "person",
+              "id": "npc:elyra-moonroot",
+              "fact": "gate-of-moonroot"
+            }
+          ]
+        },
+        {
+          "id": "post",
+          "log": "A child's height is cut in the gatepost at Moonroot, year by year. The name is Tansy, and the cuts stop at nine. Above them the wood is worn smooth, as if by a hand.",
+          "sources": [
+            {
+              "kind": "spot",
+              "id": "spot:aurelia:moonroot-gatepost",
+              "line": "The cuts are a child's height, with a number to each: two, three, four, and so on up to nine. The name at the bottom is Tansy. Above the nine there are no more cuts. The wood there has been worn to a shine, as if somebody had laid a hand on it every day for years."
+            }
+          ]
+        },
+        {
+          "id": "leaf",
+          "log": "On the side of the gate that faced Earth there are a girl's heights, from \"Ten now, Mam\" up to a grown woman's. Beside them a second row starts at two, with the name Ysolde.",
+          "sources": [
+            {
+              "kind": "spot",
+              "id": "spot:aurelia:moonroot-gate-leaf",
+              "line": "This is the side that faced Earth. There are heights cut in it, and the lowest says TEN NOW, MAM. Eleven, twelve, thirteen, each in a steadier hand than the last, until they stop at the height of a grown woman. Beside them, near the bottom, somebody has begun again: two, three, four. The name on that row is Ysolde."
+            }
+          ]
+        }
+      ],
+      "enough": [
+        [
+          "threshold",
+          "leaf"
+        ]
+      ],
+      "told": "When the gates broke, Ysolde Marrin shut the gate of Moonroot with her own hands, and her daughter, nine years old, was on the other side of it. But the girl came back. Every year she stood up against the shut door on the Earth side and cut her height in it, till she was grown. Then she brought a child of her own to be measured, and she had called her Ysolde.",
+      "comes_of_it": [
+        {
+          "kind": "tell",
+          "npc": "npc:elyra-moonroot",
+          "regard": 12,
+          "fact": "moonroot_leaf_raised",
+          "line": "Elyra is quiet for a long time. \"I've sat against that gate to eat my supper,\" she says, \"ever since I had legs to walk to it. I used to talk to it. I thought it was only polite.\" She wipes the bark dust off her hands. \"It's lying on its face,\" she says. \"I'll have it stood up.\"",
+          "memory": "The hero told me what is cut on the far side of the gate of Moonroot."
+        }
+      ]
+    }
+  ]
 }

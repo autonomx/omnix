@@ -265,7 +265,7 @@ def adopt_shared_world(
                 ),
                 "content_hash",
             )
-            validate_scenario_against_release(document, release, definitions)
+            validate_scenario_against_release(document, release, definitions, revision)
             work.world_scenarios.publish_scenario_revision(
                 context,
                 scenario_id=document.scenario_id,

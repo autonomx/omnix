@@ -199,7 +199,7 @@ def test_a_bundled_worlds_things_name_their_prices(world: str) -> None:
             pytest.skip("the bundle is materialized when it is needed")
         with zipfile.ZipFile(BUNDLES / f"{world}.omnix-world.zip") as archive:
             data, manifest = json.loads(archive.read("world.json")), json.loads(archive.read("manifest.json"))
-        assert manifest["version"] == 7 and data["world"]["metadata"]["names_prices"] is True
+        assert manifest["version"] == 8 and data["world"]["metadata"]["names_prices"] is True
         canon = data["world_revisions"][-1]["document"]["canon"] if data["world_revisions"] else {
             "names_prices": True, "entities": [row for topic in data["topics"] for row in topic["content"].get("entities") or ()]}
         assert canon["names_prices"] is True
