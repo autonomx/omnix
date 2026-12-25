@@ -104,9 +104,9 @@ def _home_point(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> 
 def _busy_hours(simulation: Mapping[str, Any], npc_id: str, day: int) -> set[int]:
     """Hours an undertaking's step or a creed's service holds them."""
     from app.apps.rpg.rules.belief import days as _days
-    from app.apps.rpg.rules.undertakings.steps import _taken_hours
+    from app.apps.rpg.rules.undertakings.steps import taken_hours
 
-    hours = set(_taken_hours(simulation, npc_id, day))
+    hours = set(taken_hours(simulation, npc_id, day))
     for hour in range(24):
         services = _days.services_now(simulation, day * DAY + hour * 60 + 30)
         if services and _days.at_service(simulation, npc_id, services):
@@ -164,7 +164,7 @@ def _serves(simulation: Mapping[str, Any], npc_id: str) -> bool:
 
 
 def _places(simulation: Mapping[str, Any], settlement: str, *, serving: bool) -> list[str]:
-    from app.apps.rpg.rules.meeting_places import _serves as serves, public_places
+    from app.apps.rpg.rules.meeting_places import serves_guests as serves, public_places
 
     locations = _d(_d(_sections.world_model_of(simulation)).get("locations"))
     return [place for place in public_places(simulation, settlement)

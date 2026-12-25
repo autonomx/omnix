@@ -243,7 +243,7 @@ def build(simulation: Mapping[str, Any], row: Mapping[str, Any], opportunity: Ma
     if source == "haul":
         from app.apps.rpg.rules.economy import hauling
 
-        client = _client(simulation, _s(facts.get("market")), hauling._GIVERS) or keeper
+        client = _client(simulation, _s(facts.get("market")), hauling.GIVERS) or keeper
         return {**hauling.haul_quest(simulation, {**facts, "opportunity_id": opportunity.get("id")}, client,
                                      quest_id), "offered_at_minute": now}, client
     if source == "wanted":
@@ -304,7 +304,8 @@ def take(simulation: Mapping[str, Any], broker_id: str, job_id: str,
     a story's fold (its check reads the whole campaign)."""
     from app.apps.rpg.rules.intrigue.quests import taken_in
     from app.apps.rpg.rules.intrigue.reading import whom_of
-    from app.apps.rpg.rules.player.requests import MAX_ACTIVE_STORIES, _active_stories, _quests
+    from app.apps.rpg.rules.player.requests import MAX_ACTIVE_STORIES, active_stories
+    from app.apps.rpg.foundation.state.reads import quest_rows
 
     row = W.broker(simulation, broker_id)
     job = S.listings(simulation, broker_id).get(job_id)
@@ -337,10 +338,10 @@ def take(simulation: Mapping[str, Any], broker_id: str, job_id: str,
     hero = L.hero_index(simulation, row)
     if held(simulation, broker_id) >= (L.can_hold(hero) if member else 1):
         return M.refused(f"You hold as many {W.word(row, 'jobs')} from {title} as your {W.word(row, 'grade')} allows.")
-    if opportunity.get("source") == "story" and _active_stories(_quests(simulation)) >= MAX_ACTIVE_STORIES:
-        from app.apps.rpg.rules.player.requests import _STORY_LIMIT
+    if opportunity.get("source") == "story" and active_stories(quest_rows(simulation)) >= MAX_ACTIVE_STORIES:
+        from app.apps.rpg.rules.player.requests import STORY_LIMIT
 
-        return M.refused(_STORY_LIMIT)
+        return M.refused(STORY_LIMIT)
     keeper = W.keeper_here(simulation, row) or next(iter(W.keepers(row)), "")
     quest_id = quest_id_for(opportunity_id)
     claimed = O.claim(simulation, opportunity_id, route="broker", quest_id=quest_id, broker_id=broker_id)

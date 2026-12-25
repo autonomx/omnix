@@ -242,9 +242,9 @@ def break_in(simulation: Mapping[str, Any], law_id: str, *, turn_key: str) -> Tr
         lines.append("The evidence chest opens, and you take back what is yours.")
     else:
         lines.append("The lock of the evidence chest holds, and the scrape of it carries.")
-    done = S._committed(simulation, N.present(simulation, ""), kind="break_in", act_id=S.act_id_for(turn_key, 0),
-                        law_id=law_id, place_id=here, victim_id="", taken=[], value=0, band=rolled.band,
-                        turn_key=turn_key, changes=changes, lines=lines, rolls=tuple(rolled.rolls))
+    done = S.committed(simulation, N.present(simulation, ""), kind="break_in", act_id=S.act_id_for(turn_key, 0),
+                       law_id=law_id, place_id=here, victim_id="", taken=[], value=0, band=rolled.band,
+                       turn_key=turn_key, changes=changes, lines=lines, rolls=tuple(rolled.rolls))
     return Tried(done.changes, done.lines, rolled.minutes, rolls=tuple(rolled.rolls), arrest=done.arrest,
                  attacker=done.attacker)
 

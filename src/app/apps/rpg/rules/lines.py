@@ -62,7 +62,7 @@ BANDS: dict[str, dict[str, Any]] = {
 }
 
 
-def _band(value: Any, way: str) -> tuple[int, int]:
+def band_for(value: Any, way: str) -> tuple[int, int]:
     return tuple(value[way]) if isinstance(value, Mapping) else tuple(value)  # type: ignore[return-value]
 
 
@@ -186,7 +186,7 @@ def out_of_band(line: Mapping[str, Any], routes: Mapping[str, Mapping[str, Any]]
     for key, value in (("pace", _i(line.get("pace"))), ("capacity", _i(line.get("capacity"))),
                        ("berths", _i(line.get("berths"))), ("fare", _i(line.get("fare"))),
                        ("guards", _i(line.get("guards"))), ("ride_space", _i(line.get("ride_space")))):
-        low, high = _band(band[key], way)
+        low, high = band_for(band[key], way)
         if not low <= value <= high:
             wrong.append(f"{key} {value} outside {low} to {high}")
     if line.get("ride_fare_k") is not None:

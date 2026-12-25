@@ -224,12 +224,12 @@ def act(simulation: Mapping[str, Any], need: Mapping[str, str], *, turn_key: str
 def _ambush(simulation: Mapping[str, Any], place: str, quest_id: str, *, turn_key: str, day: int
             ) -> tuple[list[StateChange], list[str], tuple[dict[str, Any], ...], bool]:
     from app.apps.rpg.rules.politics.acts import rolled
-    from app.apps.rpg.rules.politics.government import _level
+    from app.apps.rpg.foundation.state.reads import hero_level
     from app.apps.rpg.rules.politics.war import BAND
 
     _, row = occupations(simulation)[place]
     force_id, force = garrison(simulation, row)
-    bonus = _level(simulation) // 2
+    bonus = hero_level(simulation) // 2
     fights = [rolled(f"war:ambush:{turn_key}:{n}", "Ambush", bonus, chosen=n == 0) for n in range(CHECKS)]
     won = sum(1 for made, _ in fights if made) >= WINS
     unseen, last = rolled(f"war:ambush:{turn_key}:seen", "Away unseen", bonus, chosen=False)

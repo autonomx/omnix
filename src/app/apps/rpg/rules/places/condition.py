@@ -181,4 +181,4 @@ def turned_out(simulation: Mapping[str, Any], place_ids: Iterable[str], minute: 
 
 __all__ = ["DISPLACED", "MARKS", "any_hurt", "building_of", "buildings_of", "closed_holders",
            "closed_providers", "described", "is_building", "line_of", "open_ground", "out_of_use", "row_of",
-           "ruined", "ruined_providers", "stand_in", "told", "turned_out", "world_of"]
+           "ruined", "stand_in", "told", "turned_out", "world_of"]

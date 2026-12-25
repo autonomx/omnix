@@ -16,6 +16,7 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.state.reads import campaign_key
 from app.apps.rpg.foundation.model_records import attach_kept, model_call
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
@@ -60,7 +61,9 @@ def design_context(document: Mapping[str, Any], region_id: str) -> dict[str, Any
     from app.apps.rpg.rules.combat.distance import PACES, SIZE_WORDS
     from app.apps.rpg.rules.combat.habits import HABITS
     from app.apps.rpg.rules.creature_kinds import ARCHETYPES, KINDS
-    from app.apps.rpg.rules.designs import BEHAVIOURS, WEIGHT_WORDS, _materials, region_band, region_kinds, region_land
+    from app.apps.rpg.rules.designs import (
+        BEHAVIOURS, WEIGHT_WORDS, resistible_materials, region_band, region_kinds, region_land,
+    )
     from app.apps.rpg.rules.ecology import GROUPS, SITE_KINDS, TERRAINS, definitions
     from app.apps.rpg.rules.loot import KIND_PARTS
 
@@ -71,7 +74,7 @@ def design_context(document: Mapping[str, Any], region_id: str) -> dict[str, Any
     return {"LISTS": {"kinds": list(KINDS), "archetypes": list(ARCHETYPES), "groups": list(GROUPS),
                       "behaviours": list(BEHAVIOURS), "moves": list(HABITS), "sizes": list(SIZE_WORDS),
                       "paces": list(PACES), "weights": list(WEIGHT_WORDS), "terrains": list(TERRAINS),
-                      "site_kinds": list(SITE_KINDS), "materials": sorted(_materials(simulation)),
+                      "site_kinds": list(SITE_KINDS), "materials": sorted(resistible_materials(simulation)),
                       "parts": {kind: [part for part, _loot in parts] for kind, parts in KIND_PARTS.items() if parts}},
             "LAND": {"terrains": sorted(lands), "site_kinds": sorted(sites)},
             "BAND": {"low": band[0], "high": band[1]} if band else None,
@@ -83,7 +86,7 @@ def checked_type(document: Mapping[str, Any], region_id: str, row: Mapping[str, 
     """Why a designed type is refused before it is stored, or ``""``: a name, new; no secret; code's checks."""
     from app.apps.rpg.rules.consequences import names_a_secret_here
     from app.apps.rpg.rules.designs import designed_type
-    from app.apps.rpg.rules.inventions import _campaign, invention_id
+    from app.apps.rpg.rules.inventions import invention_id
 
     simulation = _d(_sections.simulation_state_of(document))
     name = _s(row.get("name")).strip()
@@ -94,7 +97,7 @@ def checked_type(document: Mapping[str, Any], region_id: str, row: Mapping[str, 
     texts = [name, _s(row.get("description")), json.dumps(_d(row.get("play")), ensure_ascii=False)]
     if any(names_a_secret_here(simulation, text) for text in texts if text):
         return "it names a secret"
-    _definition, why = designed_type(simulation, region_id, invention_id(_campaign(document), name), name,
+    _definition, why = designed_type(simulation, region_id, invention_id(campaign_key(document), name), name,
                                      _s(row.get("description")), _d(row.get("play")), master=master)
     return why
 
@@ -134,7 +137,7 @@ def top_up(session_id: str, document: Mapping[str, Any], region_id: str, *, revi
     from app.apps.rpg.rules.contracts import secrets_held
     from app.apps.rpg.rules.designs import TOP_UP_BELOW, kinds_at_band, room_for
     from app.apps.rpg.rules.direction import standing
-    from app.apps.rpg.rules.inventions import _known_names
+    from app.apps.rpg.rules.inventions import known_names
     from app.apps.rpg.rules.secrets import for_the_model
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -165,7 +168,7 @@ def top_up(session_id: str, document: Mapping[str, Any], region_id: str, *, revi
     except Exception:
         logger.warning("rpg_game_master_top_up_failed session=%s region=%s", session_id, region_id, exc_info=True)
         return {"proposed": 0, "dropped": [], "reason": "the model failed"}
-    names = _known_names(simulation)
+    names = known_names(simulation)
     kept, dropped, rows = [], [], _parse(_s(raw))
     for row in (rows or [])[:wanted]:
         why = "only creatures" if _s(row.get("kind")) != "creature" else checked_type(document, region_id, row, names)

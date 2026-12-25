@@ -14,7 +14,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules import life_claims as claims
-from app.apps.rpg.rules.quest.layer_checks import _ID
+from app.apps.rpg.rules.quest.layer_checks import ID
 from app.apps.rpg.rules.secrets import meaning_overlap, without_secrets
 
 from .published_finds import readable, with_marks
@@ -79,14 +79,14 @@ def things(world: World) -> dict[str, dict[str, Any]]:
 
 def text_problems(world: World) -> list[str]:
     """What is wrong with the texts and with what carries them."""
-    found = [f"{text_id!r} is no id for a text" for text_id in world.texts if not _ID.match(text_id)]
+    found = [f"{text_id!r} is no id for a text" for text_id in world.texts if not ID.match(text_id)]
     for key, thing in things(world).items():
         found += _carries(world, key, thing, ("name", "summary", "description", "effect"))
     written = inscriptions(world)
     for place_id, place in world.places.items():
         for row in map(_d, _l(place.get("inscriptions"))):
             row_id = _s(row.get("id"))
-            if not _ID.match(row_id) or not _s(row.get("name")) or not _s(row.get("reads")):
+            if not ID.match(row_id) or not _s(row.get("name")) or not _s(row.get("reads")):
                 found.append(f"{place_id}: an inscription needs an id, a name and the text it has")
                 continue
             if written[row_id][0] != place_id or row_id in spots(world) \
@@ -113,14 +113,14 @@ def _carries(world: World, key: str, row: Mapping[str, Any], seen: Iterable[str]
 def old_story_problems(story: Mapping[str, Any], world: World) -> list[str]:
     """What is wrong with one old story; [] when it can be found and told."""
     pieces = [_d(row) for row in _l(story.get("pieces"))]
-    found = [] if _ID.match(_s(story.get("id"))) else [f"{_s(story.get('id'))!r} is no id for a story"]
+    found = [] if ID.match(_s(story.get("id"))) else [f"{_s(story.get('id'))!r} is no id for a story"]
     found += [f"it needs its {what}" for what in ("name", "truth", "told") if not _s(story.get(what))]
     found += _about_problems(story, world)
     if not FEWEST_PIECES <= len(pieces) <= MOST_PIECES:
         found.append(f"a story has {FEWEST_PIECES} to {MOST_PIECES} pieces")
     ids = [_s(piece.get("id")) for piece in pieces]
     found += [f"{piece_id!r} is no piece's id of its own" for piece_id in dict.fromkeys(ids)
-              if not _ID.match(piece_id) or ids.count(piece_id) > 1]
+              if not ID.match(piece_id) or ids.count(piece_id) > 1]
     for piece in pieces:
         found += [f"{_s(piece.get('id'))}: {problem}" for problem in _piece_problems(story, piece, world)]
     found += _enough_problems(story, pieces, world)

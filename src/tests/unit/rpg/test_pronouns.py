@@ -18,7 +18,7 @@ from app.apps.rpg.genesis.worlds.published_world_setup import session_world_mode
 from app.apps.rpg.rules.chatter import _person_told
 from app.apps.rpg.rules.combat.alike import told_apart, which_one
 from app.apps.rpg.rules.family.hero_kin import hero_kin
-from app.apps.rpg.rules.inventions import _person
+from app.apps.rpg.rules.inventions import person_entry
 from app.apps.rpg.rules.wayside_cards import _stranger
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 from tests.rpg.playthrough.campaigns import VESPER, bundle_bytes
@@ -70,7 +70,7 @@ def test_people_made_in_play_have_theirs_from_whoever_made_them() -> None:
     assert _stranger(stranger)["pronouns"] == THEY
     assert "pronouns" not in _stranger({**stranger, "pronouns": ""})
     sim = _sim(_at())
-    assert _person(sim, "Odell", "He mends nets.", {"role": "netmaker", "location_id": SQUARE})[0]["pronouns"] == HE
+    assert person_entry(sim, "Odell", "He mends nets.", {"role": "netmaker", "location_id": SQUARE})[0]["pronouns"] == HE
     kin = hero_kin(sim, [{"who": "sibling", "name": "Rue", "pronouns": "she/her"}, {"who": "parent", "name": "Sam"}])
     assert kin is not None and [pronouns.of(row) for row in kin.people] == [SHE, ""]
     assert pronouns.seeded("child:1") == pronouns.seeded("child:1")

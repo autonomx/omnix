@@ -74,7 +74,7 @@ TACTICS = {"hold": 200, "charge": 200, "flank": 250, "feint": 150}
 HOLD_DAYS, SWORN, SWORN_EMPTY, SUPPORT_TRUST, CAPITAL_WEEKS = 7, 5, 10, 20, 8
 
 
-def _trust(simulation: Mapping[str, Any], npc: str) -> int:
+def trust_with_hero(simulation: Mapping[str, Any], npc: str) -> int:
     relation = _d(_d(simulation.get("relationship_state")).get(npc))
     return _int(relation.get("trust"), _int(relation.get("score")))
 
@@ -126,7 +126,7 @@ def strong_blocs(simulation: Mapping[str, Any], polity_id: str) -> list[tuple[st
 def backing_blocs(simulation: Mapping[str, Any], polity_id: str) -> list[str]:
     """The strong blocs with a person of theirs who trusts the hero 25 or more."""
     return [bid for bid, people in strong_blocs(simulation, polity_id)
-            if any(_trust(simulation, person) >= STAND_TRUST for person in people)]
+            if any(trust_with_hero(simulation, person) >= STAND_TRUST for person in people)]
 
 
 # -- what is offered -------------------------------------------------------------------------------------------
@@ -154,7 +154,7 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
             if pid in held:
                 break
             if _s(office.get("kind")) in ("officer", "seat") and ruler in present and \
-                    _trust(simulation, ruler) >= SERVE_TRUST:
+                    trust_with_hero(simulation, ruler) >= SERVE_TRUST:
                 out.append((f"politics:serve:{pid}:{office_id}", f"Take the office of {title} in {names[pid]}",
                             {"kind": "serve", "polity": pid, "office": office_id, "ruler": ruler}))
             standing = _s(_d(_d(row.get("backed")).get(office_id)).get("candidate")) == HERO
@@ -163,7 +163,7 @@ def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str,
                 out.append((f"politics:stand:{pid}:{office_id}", f"Stand for {title} in {names[pid]}",
                             {"kind": "stand", "polity": pid, "office": office_id}))
         fief = _fief(simulation, pid) if pid in held and ruler in present and not ruling else ""
-        if fief and _trust(simulation, ruler) >= SERVE_TRUST:
+        if fief and trust_with_hero(simulation, ruler) >= SERVE_TRUST:
             place = _s(_d(_d(_world(simulation).get("locations")).get(fief)).get("name")) or fief
             who = _s(_d(_d(_world(simulation).get("npcs")).get(ruler)).get("name")) or "the ruler"
             out.append((f"politics:grant:{pid}:{fief}", f"Ask {who} for {place} as a fief",
@@ -299,10 +299,10 @@ def founding_blockers(simulation: Mapping[str, Any], place: str, day: int) -> li
     people = [npc for npc, row in sorted(_d(_world(simulation).get("npcs")).items())
               if settlement_of(_world(simulation), _s(_d(row).get("home_location_id") or _d(row).get("location_id")))
               == place and _d(row).get("dead") is not True]
-    sworn = len(routines.with_hero(simulation)) + sum(1 for npc in people if _trust(simulation, npc) >= SERVE_TRUST)
+    sworn = len(routines.with_hero(simulation)) + sum(1 for npc in people if trust_with_hero(simulation, npc) >= SERVE_TRUST)
     if sworn < (SWORN if people else SWORN_EMPTY):
         out.append(f"you need {SWORN if people else SWORN_EMPTY} sworn to you")
-    if people and sum(1 for npc in people if _trust(simulation, npc) >= SUPPORT_TRUST) < max(SWORN, len(people) // 3):
+    if people and sum(1 for npc in people if trust_with_hero(simulation, npc) >= SUPPORT_TRUST) < max(SWORN, len(people) // 3):
         out.append("too few of its people stand with you")
     if purse(simulation) < capital(simulation):
         out.append("you lack the capital for eight weeks of its offices")

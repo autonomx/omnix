@@ -112,9 +112,9 @@ def pick(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, by_pow
     else:
         lines.append(f"The lock of {name} holds, and the scrape of it carries.")
     law_id = L.law_at(simulation, place_id)
-    committed = S._committed(simulation, who, kind="break_in", act_id=S.act_id_for(turn_key, 0), law_id=law_id,
-                             place_id=place_id, victim_id=owner, taken=[], value=0, band=band, turn_key=turn_key,
-                             changes=changes, lines=lines, rolls=tuple(rolled.rolls), doer=doer)
+    committed = S.committed(simulation, who, kind="break_in", act_id=S.act_id_for(turn_key, 0), law_id=law_id,
+                            place_id=place_id, victim_id=owner, taken=[], value=0, band=band, turn_key=turn_key,
+                            changes=changes, lines=lines, rolls=tuple(rolled.rolls), doer=doer)
     return Picked(changes=committed.changes, lines=committed.lines, minutes=rolled.minutes, rolls=tuple(rolled.rolls),
                   record=dict(rolled.record), arrest=committed.arrest, attacker=committed.attacker)
 

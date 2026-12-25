@@ -53,7 +53,7 @@ def hours(world: Mapping[str, Any], place_id: str, *, days: Mapping[str, Any] | 
                  if _s(_d(step).get("location_id")) == place_id and _s(_d(step).get("state")) != "asleep")
 
 
-def _covers(span: tuple[float, float], hour: float) -> bool:
+def covers_hour(span: tuple[float, float], hour: float) -> bool:
     start, end = span
     return start <= hour < end if start < end else hour >= start or hour < end
 
@@ -63,7 +63,7 @@ def open_at(world: Mapping[str, Any], place_id: str, minute: int, *, days: Mappi
     if access(world, place_id) != "shop":
         return True
     hour = (int(minute) % L.MINUTES_PER_DAY) / 60
-    return any(_covers(span, hour) for span in hours(world, place_id, days=days))
+    return any(covers_hour(span, hour) for span in hours(world, place_id, days=days))
 
 
 def home_awake(simulation: Mapping[str, Any], place_id: str) -> list[str]:
@@ -255,6 +255,6 @@ def mark(simulation: Mapping[str, Any], place_id: str) -> dict[str, Any]:
             "locked": _shut(simulation, place_id, condition) and _holds(simulation, place_id)}
 
 
-__all__ = ["ACCESS", "access", "building", "days_now", "described", "group_of_place", "box_owner", "has_strongbox", "has_strongbox_at", "home_awake", "hours", "household",
-           "key_for", "let_in", "locked", "mark", "may_be_in", "open_at", "opened_until", "owner_of", "shut",
-           "sleepers", "strongbox_id", "strongbox_place", "workers"]
+__all__ = ["access", "days_now", "described", "group_of_place", "box_owner", "has_strongbox",
+           "has_strongbox_at", "home_awake", "hours", "household", "key_for", "let_in", "locked", "mark",
+           "may_be_in", "open_at", "opened_until", "owner_of", "shut", "strongbox_id", "strongbox_place"]

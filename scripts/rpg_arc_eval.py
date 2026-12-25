@@ -230,14 +230,14 @@ def _refusal(document: dict[str, Any], thread_id: str, payload: dict[str, Any]) 
     """Why the check refused an act: its own reason (the fold only stalls the thread)."""
     from app.apps.rpg.rules.arc import acts
     from app.apps.rpg.foundation.state import arc_book as threads
-    from app.apps.rpg.rules.quest import story
+    from app.apps.rpg.rules.quest import story_package as _package
 
     row = threads.thread(_sim(document), thread_id) or {}
     act = int(payload.get("act") or 0)
     try:
         acts.check_act(document, row, _d(payload.get("package")), act=act, revision=int(payload.get("revision") or 0),
                        replaces=act <= threads.act_number(row))
-    except (story._Refused, TypeError, ValueError, ArithmeticError) as exc:
+    except (_package.Refused, TypeError, ValueError, ArithmeticError) as exc:
         return f"{type(exc).__name__}: {exc}"[:300]
     return ""
 
@@ -452,7 +452,7 @@ def premises(session_id: str, document: dict[str, Any], captured: Captured) -> l
     from app.apps.rpg.rules.arc import acts
     from app.apps.rpg.foundation.state import arc_book as threads
     from app.apps.rpg.rules.arc.setup import MAIN_THREAD, begin_main_story
-    from app.apps.rpg.rules.quest import story
+    from app.apps.rpg.rules.quest import story_package as _package
 
     secrets = _secret_texts(document)
     rows: list[dict[str, Any]] = []
@@ -482,7 +482,7 @@ def premises(session_id: str, document: dict[str, Any], captured: Captured) -> l
                     throughline = acts.check_throughline(_sim(begun), _d(payload.get("throughline")))
                     acts.check_act(begun, {**row, "status": "running"}, _d(payload.get("package")), act=1,
                                    revision=revision, throughline=throughline)
-                except (story._Refused, TypeError, ValueError, ArithmeticError) as exc:
+                except (_package.Refused, TypeError, ValueError, ArithmeticError) as exc:
                     entry["refused"] = f"{type(exc).__name__}: {exc}"[:300]
             tries.append(entry)
             print(f"[premise] try {attempt + 1}: {'folded' if formed else entry['refused'] or entry['job']} "

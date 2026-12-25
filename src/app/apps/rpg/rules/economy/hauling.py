@@ -33,8 +33,8 @@ from app.apps.rpg.foundation.state.reads import quest_rows as _quests
 from app.apps.rpg.foundation.state.broker_record import live_of, open_rows_of
 
 SOURCE = "haul"
-_GIVERS = re.compile(r"\b(merchant|trader|factor|clerk|quartermaster|shopkeep|chandler|broker|steward|warehouse)",
-                     re.I)
+GIVERS = re.compile(r"\b(merchant|trader|factor|clerk|quartermaster|shopkeep|chandler|broker|steward|warehouse)",
+                    re.I)
 _OPEN = {"available", "active", "inactive"}
 _ENDED = {"failed", "abandoned", "expired"}
 
@@ -217,7 +217,7 @@ def offers(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str]]:
     present = sorted(set(routines.present_at(simulation, location, now)) - set(routines.companions(simulation)))
     from app.apps.rpg.rules.occupation import role_of
 
-    givers = [npc for npc in present if npc in people and _GIVERS.search(role_of(simulation, npc))]
+    givers = [npc for npc in present if npc in people and GIVERS.search(role_of(simulation, npc))]
     load = open_haul(simulation, market, day) if givers else {}
     if not load:
         return [], []

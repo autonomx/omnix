@@ -78,7 +78,7 @@ def _begins(simulation: Mapping[str, Any], day: int, town: str, kept: Mapping[st
     who = rng.choice(fit)
     return [TroubleBegan(trouble={
         "id": f"trouble:{day}:{who}:road", "who": who, "kind": "short", "about": "",
-        "sum": rng.randint(*F.SUM_MEALS) * T._meal(simulation), "cause": {"from": ROAD, "place": kept[who]},
+        "sum": rng.randint(*F.SUM_MEALS) * T.meal_price(simulation), "cause": {"from": ROAD, "place": kept[who]},
         "since": day})]
 
 
@@ -94,7 +94,7 @@ def day_of(simulation: Mapping[str, Any], day: int, *, may: set[str], over: froz
     for row in T.open_of(simulation):
         if brought(row) and _s(row.get("id")) not in over:
             out += _ends(simulation, row, day)
-    if day % T._week(simulation):
+    if day % T.week_days(simulation):
         return out
     kept, active = keepers(simulation), C.active(simulation)
     for town in sorted(active):

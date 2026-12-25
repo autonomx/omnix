@@ -44,7 +44,7 @@ class RestOutcome(RuleOutcome):
     offers: tuple[RestOffer, ...] = ()  # what may be done instead, when the hour named can't be kept
 
 
-def _room(simulation: Mapping[str, Any], location: str) -> dict[str, Any]:
+def room_paid_for(simulation: Mapping[str, Any], location: str) -> dict[str, Any]:
     """A room the hero paid for from someone who rents rooms here, while the place can be used."""
     if out_of_use(simulation, location):
         return {}
@@ -133,7 +133,7 @@ def rest(simulation: Mapping[str, Any], how: str | None = None, until_hour: int 
     time passes (``rest_hours.unkept``)."""
     player = _d(_sections.player_state_of(simulation))
     location = _s(player.get("location_id"))
-    room = _room(simulation, location)
+    room = room_paid_for(simulation, location)
     if not room:  # a room or house the hero rents or owns in this settlement (world-economy.md, 19)
         from app.apps.rpg.rules.economy.property import home_here, home_place
 

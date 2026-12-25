@@ -92,7 +92,7 @@ def shared(simulation: Mapping[str, Any], people: Sequence[str], *, present: fro
     """What any two of ``people`` (awake, and none of the hero's party) could be heard speaking of now, one for each
     pair, by who they are: nothing about somebody in ``present`` but the two."""
     from app.apps.rpg.foundation.state import kinship as K
-    from app.apps.rpg.rules.ambient_talk_topics import _named_in, _people_named
+    from app.apps.rpg.rules.ambient_talk_topics import named_in, people_named
     from app.apps.rpg.rules.routines import with_hero
 
     world = _d(_sections.world_model_of(simulation))
@@ -114,7 +114,7 @@ def shared(simulation: Mapping[str, Any], people: Sequence[str], *, present: fro
             rows = held[one][fact_id], held[other][fact_id]
             text = _s(rows[0].get("text"))
             named = [value for key in ("topics", "concerns") for value in _l(rows[0].get(key))]
-            subjects = frozenset(_people_named(world, named)) | frozenset(_named_in(world, text))
+            subjects = frozenset(people_named(world, named)) | frozenset(named_in(world, text))
             if (subjects - {one, other}) & (present | set(young)) or _kept_back(simulation, text, (one, other)):
                 continue
             guarded = "never" if "never" in {_s(row.get("shares")) for row in rows} else "when_trusted"

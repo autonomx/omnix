@@ -61,7 +61,7 @@ def _troubles(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     from app.apps.rpg.rules.economy.events import pressures_of
 
     ids = {row["pressure_id"] for row in pressures_of(simulation) if row["kind"] == "plague"}
-    return [row for row in pressures._pressures(pressures._runtime(simulation))
+    return [row for row in pressures.planned_pressures(pressures.causal_runtime(simulation))
             if _s(row.get("pressure_id")) in ids and row.get("hidden") is not True]
 
 

@@ -21,11 +21,11 @@ DAY = 1440
 def place_for(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> str:
     """Where someone can be talked to: their home if it is a place, else where they work, else the market."""
     from app.apps.rpg.rules import meeting_places as M
-    from app.apps.rpg.rules.acquaintance import _sleeps_in
+    from app.apps.rpg.rules.acquaintance import sleeps_in
     from app.apps.rpg.rules.occupation import work_of
 
     work = work_of(simulation, npc_id)
-    return (_sleeps_in(simulation, npc_id) or (work.place if work and not work.guessed else "")
+    return (sleeps_in(simulation, npc_id) or (work.place if work and not work.guessed else "")
             or M.anchor_of(simulation, settlement))
 
 

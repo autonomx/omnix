@@ -132,10 +132,10 @@ def burn(simulation: Mapping[str, Any], place_id: str = "", *, turn_key: str) ->
         if who.sleepers:
             woken = N.named(L.world_of(simulation), who.sleepers)
             lines.append(f"{woken} {'wakes and gets' if len(who.sleepers) == 1 else 'wake and get'} out.")
-    committed = S._committed(simulation, who, kind=KIND, act_id=S.act_id_for(turn_key, 0),
-                             law_id=L.law_at(simulation, building), place_id=building, victim_id=owner, taken=[],
-                             value=value, band=rolled.band, turn_key=turn_key, changes=changes, lines=lines,
-                             rolls=tuple(rolled.rolls))
+    committed = S.committed(simulation, who, kind=KIND, act_id=S.act_id_for(turn_key, 0),
+                            law_id=L.law_at(simulation, building), place_id=building, victim_id=owner, taken=[],
+                            value=value, band=rolled.band, turn_key=turn_key, changes=changes, lines=lines,
+                            rolls=tuple(rolled.rolls))
     return Burned(changes=committed.changes, lines=committed.lines, minutes=rolled.minutes, rolls=tuple(rolled.rolls),
                   record=dict(rolled.record), arrest=committed.arrest, attacker=committed.attacker)
 

@@ -35,9 +35,10 @@ from app.apps.rpg.foundation.state.changes import (
 )
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.wording import whole_sentences
+from app.apps.rpg.foundation.state.reads import hero_level, people_of
 from .wayside_cards import (
-    _level, _lives_here, _name, _people, allowed, checked_card, creatures_live_in, deck, drawn, encounter_of, fold_card,
-    KINDS, land_wrong, MOST_CARDS as MOST_CARDS, region_of, SETTING_OF, shape_of, SHAPES, usable, wanted,
+    lives_here, person_name, allowed, checked_card, creatures_live_in, deck, drawn, encounter_of, fold_card, KINDS,
+    land_wrong, MOST_CARDS as MOST_CARDS, region_of, SETTING_OF, shape_of, SHAPES, usable, wanted,
 )
 # The chance of each kind on arriving where no one lives, in per cent at Normal; hostile kinds count double where a
 # region's pressure is above the floor (its roads hold danger). One roll decides which, if any.
@@ -115,7 +116,7 @@ def due(simulation: Mapping[str, Any], *, turn_key: str) -> dict[str, Any] | Non
         chance = chance * laden_k // K if kind == "hostile" else chance
         chance = weather.wayside(simulation, sky, kind).of(chance) if sky is not None else chance
         if roll <= edge + chance:
-            return next((card for card in cards if _s(card.get("kind")) == kind and _lives_here(simulation, card, here)),
+            return next((card for card in cards if _s(card.get("kind")) == kind and lives_here(simulation, card, here)),
                         None)
         edge += chance
     return None
@@ -210,12 +211,12 @@ def _row(encounter_id: str, npc_id: str, person: Mapping[str, Any], here: str) -
 
 def _seller(simulation: Mapping[str, Any], npc_id: str, person: Mapping[str, Any], here: str) -> dict[str, Any]:
     """A travelling seller's stall where they stand, and their wares at the world's prices (never the model's)."""
-    from app.apps.rpg.rules.population import _offer, price_for
+    from app.apps.rpg.rules.population import offer_row, price_for
 
     world = _d(_sections.world_model_of(simulation))
-    offers = [_offer(npc_id, _s(person.get("name")), here,
-                     {"name": sale["name"], "kind": sale["kind"], "description": sale.get("description", ""),
-                      "price": price_for(world, sale["kind"], sale.get("value", "ordinary"))})
+    offers = [offer_row(npc_id, _s(person.get("name")), here,
+                        {"name": sale["name"], "kind": sale["kind"], "description": sale.get("description", ""),
+                         "price": price_for(world, sale["kind"], sale.get("value", "ordinary"))})
               for sale in (_d(row) for row in _l(person.get("sells")))]
     return {"provider": {"provider_id": npc_id, "provider_name": _s(person.get("name")), "location_id": here,
                          "service_kinds": sorted({_s(row.get("service_kind")) for row in offers})},
@@ -239,7 +240,7 @@ def open_encounter(simulation: Mapping[str, Any], card: Mapping[str, Any], *, tu
     card_id = _s(card.get("card_id"))
     encounter_id = f"{card_id}@{turn_key}"
     shape = shape_of(card)
-    level = _level(simulation)
+    level = hero_level(simulation)
     persons: list[tuple[str, dict[str, Any]]] = []  # each stranger's id and the card's row
     sides: list[dict[str, Any]] = []
     if shape == "skirmish":
@@ -366,7 +367,7 @@ def _side_struck(simulation: Mapping[str, Any], sides: list[dict[str, Any]], tar
     for index, side in enumerate(sides):
         if target_id in _l(side.get("strangers")):
             return index
-    if target_id in _people(simulation):  # one of the world's people (a "wolf tamer" is not the wolves)
+    if target_id in people_of(simulation):  # one of the world's people (a "wolf tamer" is not the wolves)
         return None
     kind = _s(_d(campaign_creature_definition(simulation, target_id)).get("definition_id"))
     return next((index for index, side in enumerate(sides) if kind and _s(side.get("creature_id")) == kind), None)
@@ -413,9 +414,9 @@ def _join(simulation: Mapping[str, Any], encounter: dict[str, Any], target_id: s
         names = " or ".join(_s(sides[index].get("name")) for index in helpable)
         return Acted([], [f"Whom do you help: {names}?"], refused=True)
     helped, other = sides[chosen], sides[1 - chosen]
-    level = _level(simulation)
+    level = hero_level(simulation)
     if _l(other.get("strangers")):
-        foes = tuple(person_in_fight(npc_id, _d(_people(simulation).get(npc_id)), rank=band_rank(level))
+        foes = tuple(person_in_fight(npc_id, _d(people_of(simulation).get(npc_id)), rank=band_rank(level))
                      for npc_id in _l(other.get("strangers")))
     else:
         foes = tuple(row for index in range(int(other.get("count") or 1))
@@ -423,7 +424,7 @@ def _join(simulation: Mapping[str, Any], encounter: dict[str, Any], target_id: s
                                                               instance_index=index + 1)) is not None)
     if not foes:
         return Acted([], ["There is no one left to fight."], refused=True)
-    allies = tuple(person_in_fight(npc_id, _d(_people(simulation).get(npc_id)), side=ALLY)
+    allies = tuple(person_in_fight(npc_id, _d(people_of(simulation).get(npc_id)), side=ALLY)
                    for npc_id in _l(helped.get("strangers")))
     turn = open_fight(simulation, Opening(band=foes, allies=allies), turn_key=turn_key, command=Command(
         "attack", said=(f"You join {_s(helped.get('name'))} against {_s(other.get('name'))}.",)))
@@ -468,7 +469,7 @@ def talked_down(simulation: Mapping[str, Any], kind: str, target_id: str, band: 
     if band == "failure":
         return [], [f"The fight between {first} and {second} goes on."]
     changes: list[StateChange] = [
-        RegardChanged(npc_id=npc_id, name=_name(simulation, npc_id), delta=TALKED_DOWN_REGARD, reason="talked_down")
+        RegardChanged(npc_id=npc_id, name=person_name(simulation, npc_id), delta=TALKED_DOWN_REGARD, reason="talked_down")
         for npc_id in _l(encounter.get("strangers")) if kind == "persuade" and npc_id != target_id]
     ended, said = end(simulation, encounter, "talked_down")
     return [*changes, *ended], [f"The fight between {first} and {second} is over: they part without another blow.", *said]
@@ -505,7 +506,7 @@ def _strength(simulation: Mapping[str, Any], side: Mapping[str, Any]) -> int:
     from app.apps.rpg.rules.combat.fighters import person_in_fight
 
     if _l(side.get("strangers")):
-        rows = [person_in_fight(npc_id, _d(_people(simulation).get(npc_id))) for npc_id in _l(side.get("strangers"))]
+        rows = [person_in_fight(npc_id, _d(people_of(simulation).get(npc_id))) for npc_id in _l(side.get("strangers"))]
     else:
         creature = _d(campaign_creature_definition(simulation, _s(side.get("creature_id"))))
         rows = [creature] * int(side.get("count") or 1)
@@ -525,7 +526,7 @@ def _stood_aside(simulation: Mapping[str, Any], encounter: Mapping[str, Any], *,
     first, second = _strength(simulation, sides[0]), _strength(simulation, sides[1])
     roll = deterministic_roll(f"wayside.aside|{_s(encounter.get('encounter_id'))}|{turn_key}", 1, first + second)
     winner, loser = (sides[0], sides[1]) if roll <= first else (sides[1], sides[0])
-    changes: list[StateChange] = [RegardChanged(npc_id=npc_id, name=_name(simulation, npc_id), delta=STOOD_ASIDE_REGARD,
+    changes: list[StateChange] = [RegardChanged(npc_id=npc_id, name=person_name(simulation, npc_id), delta=STOOD_ASIDE_REGARD,
                                                 reason="stood_aside")
                                   for npc_id in _l(loser.get("strangers"))]
     return changes, [f"You stand aside. {_s(winner.get('name'))} prevail over {_s(loser.get('name'))}."]
@@ -552,7 +553,7 @@ def _try(simulation: Mapping[str, Any], encounter: dict[str, Any], *, turn_key: 
         lines.append(_s(situation.get("success")))
         changes += situations.won(simulation, encounter)
         if person:
-            changes.append(RegardChanged(npc_id=person, name=_name(simulation, person), delta=HELPED_REGARD,
+            changes.append(RegardChanged(npc_id=person, name=person_name(simulation, person), delta=HELPED_REGARD,
                                          reason="helped"))
             encounter = {**encounter, "helped": [*_l(encounter.get("helped")), person]}
     else:
@@ -607,7 +608,7 @@ def open_holdup(simulation: Mapping[str, Any], line: Mapping[str, Any], trip: Ma
     here = routines.hero_location(simulation)
     card_id = _s(card.get("card_id"))
     encounter_id = f"{card_id}@{turn_key}"
-    rows = [_d(person) for person in _l(card.get("strangers"))][:band_size(_level(simulation))]
+    rows = [_d(person) for person in _l(card.get("strangers"))][:band_size(hero_level(simulation))]
     band = [(f"{card_id}:{index + 1}", row) for index, row in enumerate(rows)]
     name = _s(line.get("name")) or "the line"
     count = max(1, half_up(int(line.get("guards") or 0) * GUARDS_PER_SHARE, 1000))
@@ -670,10 +671,10 @@ def _holdup(simulation: Mapping[str, Any], encounter: dict[str, Any], choice: st
     if choice in {"help", "strike"}:
         if encounter.get("joined") is not None:
             return Acted([], ["You are with the guards already."], refused=True)
-        level = _level(simulation)
-        foes = tuple(person_in_fight(npc_id, _d(_people(simulation).get(npc_id)), rank=band_rank(level))
+        level = hero_level(simulation)
+        foes = tuple(person_in_fight(npc_id, _d(people_of(simulation).get(npc_id)), rank=band_rank(level))
                      for npc_id in _l(encounter.get("strangers")))
-        allies = tuple(person_in_fight(npc_id, _d(_people(simulation).get(npc_id)), side=ALLY)
+        allies = tuple(person_in_fight(npc_id, _d(people_of(simulation).get(npc_id)), side=ALLY)
                        for npc_id in _l(encounter.get("guards")))
         if not foes:
             return Acted([], ["There is no one left to fight."], refused=True)
@@ -733,7 +734,7 @@ def end(simulation: Mapping[str, Any], encounter: Mapping[str, Any], outcome: st
     if any(npc_id in gone for npc_id in present):
         changes.append(PresenceChanged(location_id=at, present_npc_ids=tuple(npc for npc in present if npc not in gone)))
     peaceful = outcome in {"passed_on", "tried", "failed", "stood_aside", "talked_down"}
-    names = [_name(simulation, npc_id) for npc_id in gone if npc_id in present]
+    names = [person_name(simulation, npc_id) for npc_id in gone if npc_id in present]
     said = [f"{_joined(names)} go{'es' if len(names) == 1 else ''} on their way."] if peaceful and names else []
     return changes, said
 
@@ -776,7 +777,7 @@ def settle(simulation: Mapping[str, Any], applied: Sequence[StateChange]) -> tup
 
         side = _d(_l(encounter.get("sides"))[int(encounter["joined"])])
         helped = [_s(npc) for npc in _l(side.get("strangers"))]
-        changes += [RegardChanged(npc_id=npc_id, name=_name(simulation, npc_id), delta=HELPED_REGARD, reason="helped")
+        changes += [RegardChanged(npc_id=npc_id, name=person_name(simulation, npc_id), delta=HELPED_REGARD, reason="helped")
                     for npc_id in helped]
         other = _d(_l(encounter.get("sides"))[1 - int(encounter["joined"])])
         if _l(other.get("strangers")):  # people beaten yield and pay nothing: the deed is its own experience

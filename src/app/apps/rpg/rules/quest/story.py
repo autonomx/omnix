@@ -37,15 +37,14 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules import later
-from .story_package import (
-    _act_effect as _act_effect, _campaign as _campaign, _check_package, _endings as _endings,
-    _endings_reachable as _endings_reachable, _entries as _entries, _knowledge as _knowledge,
-    _LOCAL_FACT as _LOCAL_FACT, _opposition as _opposition, _Package, _Refused,
-    _rules_reveal_dropped as _rules_reveal_dropped, _secret_free, _slug as _slug, _stages, _text as _text, _texts,
-    _value as _value, ACT_BY_WORD_DAYS, CHAPTER_DAYS, ending_fact, HELD_DAYS, LEAD_DAYS, Limits as Limits, MAX_CHAPTERS,
-    MAX_CONDITIONS as MAX_CONDITIONS, MAX_STAGES as MAX_STAGES, MIN_STAGES as MIN_STAGES, MINUTES_PER_DAY, OFFER_DAYS,
-    PERCENT_MOST as PERCENT_MOST, revealed_fact, SETS_MOST as SETS_MOST, SHARES as SHARES,
-    STANDING_MOST as STANDING_MOST, STORIES_PER_DAY, STORY_BEATS_PER_DAY, STORY_BEATS_PER_STORY, story_fact,
+from app.apps.rpg.rules.quest.story_package import (
+    _check_package, ACT_BY_WORD_DAYS, CHAPTER_DAYS, checked_stages, ending_fact,
+    endings_reachable as endings_reachable, fact_value as fact_value, HELD_DAYS, LEAD_DAYS, Limits as Limits,
+    MAX_CONDITIONS as MAX_CONDITIONS, MAX_STAGES as MAX_STAGES, MIN_STAGES as MIN_STAGES, MINUTES_PER_DAY,
+    OFFER_DAYS, Package, PERCENT_MOST as PERCENT_MOST, refuse_secrets, Refused, revealed_fact,
+    SETS_MOST as SETS_MOST, SHARES as SHARES, slug as slug, STANDING_MOST as STANDING_MOST, STORIES_PER_DAY,
+    STORY_BEATS_PER_DAY as STORY_BEATS_PER_DAY, STORY_BEATS_PER_STORY as STORY_BEATS_PER_STORY,
+    story_fact as story_fact, texts_of,
 )
 from app.apps.rpg.foundation.state.party_book import held_members
 _PUBLIC_KEYS = ("quest_id", "id", "title", "objective", "description", "premise", "status", "giver_id", "offered_by",
@@ -120,7 +119,7 @@ def fold_story(document: Mapping[str, Any], payload: Mapping[str, Any]):
             changes = [change.model_copy(update={"quest": {**change.quest, "weave": weave}})
                        if isinstance(change, QuestAdded) else change for change in changes]
         return Folded(changes)
-    except _Refused as exc:
+    except Refused as exc:
         return refused(str(exc))
     except (TypeError, ValueError, ArithmeticError) as exc:  # a number no story holds (1e999, Infinity)
         return refused(f"unreadable: {type(exc).__name__}")
@@ -139,11 +138,11 @@ def fold_chapter(document: Mapping[str, Any], payload: Mapping[str, Any]):
     if chapter != int(quest.get("chapter") or 1) + 1 or chapter > int(quest.get("chapters") or 1):
         return refused(f"chapter {chapter} is not the next")
     try:
-        package = _Package(document, quest_id)
-        stages = _stages(package, _l(payload.get("stages")), chapter=chapter)
+        package = Package(document, quest_id)
+        stages = checked_stages(package, _l(payload.get("stages")), chapter=chapter)
         # The truth came out in the first chapter; a world's secret may still not be told.
-        _secret_free(package, _texts(stages))
-    except _Refused as exc:
+        refuse_secrets(package, texts_of(stages))
+    except Refused as exc:
         return refused(str(exc))
     except (TypeError, ValueError, ArithmeticError) as exc:  # a number no story holds (1e999, Infinity)
         return refused(f"unreadable: {type(exc).__name__}")
@@ -451,7 +450,7 @@ def public_rows(rows: Any, simulation: Mapping[str, Any] | None = None, *, playe
     return shown
 
 
-__all__ = ["CHAPTER_DAYS", "HELD_DAYS", "LEAD_DAYS", "MAX_CHAPTERS", "OFFER_DAYS", "STORIES_PER_DAY",
+__all__ = ["CHAPTER_DAYS", "HELD_DAYS", "LEAD_DAYS", "OFFER_DAYS", "STORIES_PER_DAY",
            "STORY_BEATS_PER_DAY", "STORY_BEATS_PER_STORY", "ending_changes", "ending_fact", "ending_of",
            "ending_reached", "fold_chapter", "fold_story", "generation_on", "is_reveal_way", "leads", "pending_lead",
            "public_row", "public_rows", "reveal_changes", "revealed_fact", "stories_today", "story_fact",

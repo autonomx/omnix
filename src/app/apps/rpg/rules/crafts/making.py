@@ -323,7 +323,7 @@ def craft(simulation: Mapping[str, Any], definition_id: str, *, turn_key: str, n
     from app.apps.rpg.foundation.state.changes import PurseChanged
     from app.apps.rpg.rules.crafts.orders import bound
     from app.apps.rpg.rules.dice import die
-    from app.apps.rpg.rules.economy.trade import _paid_to, coins
+    from app.apps.rpg.rules.economy.trade import paid_to, coins
 
     plan = considered(simulation, definition_id, number, things)
     if plan["why"]:
@@ -348,7 +348,7 @@ def craft(simulation: Mapping[str, Any], definition_id: str, *, turn_key: str, n
     word = station_word(plan["station"])
     if plan["rent"]:
         changes.append(PurseChanged(delta_copper=-plan["rent"], reason=f"rented {word}",
-                                    counterparty=_paid_to(simulation, plan["keeper"])))
+                                    counterparty=paid_to(simulation, plan["keeper"])))
     practice, learned = practice_of(simulation, plan, step)
     changes += [*bound(simulation, added), T.spent(simulation, plan["minutes"]), *practice]
     roll = f"d20 {natural} {'+' if bonus >= 0 else '-'} {abs(bonus)} = {total} against {target}"

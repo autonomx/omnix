@@ -170,7 +170,7 @@ def _made(simulation: Mapping[str, Any], event: Mapping[str, Any], card: _Card, 
 
 def due(simulation: Mapping[str, Any]) -> dict[str, Any] | None:
     """What there is to do about an event where the hero has just arrived, or None: one a place, never two alike."""
-    from app.apps.rpg.rules.inventions import _known_names
+    from app.apps.rpg.rules.inventions import known_names
     from app.apps.rpg.rules.whose_place import is_building
     from app.apps.rpg.rules.routines import hero_location
     from app.apps.rpg.rules.settings import amount
@@ -189,7 +189,7 @@ def due(simulation: Mapping[str, Any]) -> dict[str, Any] | None:
         seed = f"nature|{int(_sections.rng_seed_of(simulation) or 0) % 2**64}|{event['id']}|{here}|{stands}|situation"
         if deterministic_roll(seed, 1, 1000) > chance or not _near(simulation, event, here, minute):
             continue
-        names, done = _known_names(simulation), {row.get("does") for row in been}
+        names, done = known_names(simulation), {row.get("does") for row in been}
         cards = [made for card in _CARDS[event["kind"]]
                  if stands in card.stages and card.where in ("", town) and card.does not in done
                  and _can(simulation, event, card.does, minute)

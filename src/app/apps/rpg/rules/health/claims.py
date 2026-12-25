@@ -14,7 +14,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import kinship as K
-from app.apps.rpg.rules.life_claims import NAME_LEAST, _counts, _ENDS, _SENTENCE, name_words
+from app.apps.rpg.rules.life_claims import NAME_LEAST, counts, ENDS, SENTENCE, name_words
 from app.apps.rpg.rules.health import course as C
 from app.apps.rpg.rules.health.effects import HERO, rows_of
 from app.apps.rpg.rules.illness_kits import DAY
@@ -25,7 +25,7 @@ YOU = "you"
 _ILLNESS = r"(?i:fever|flu|pox|plague|cough|flux|sickness|illness|infection|contagion)"
 _ILL = r"(?i:ill|sick|feverish|poorly|unwell|bedridden)"
 _VERY = r"(?i:(?:very|gravely|badly|quite|terribly|dangerously)\s+)?"
-_AFTER = rf"(?:{_ENDS}|(?=\s+(?i:with\s+(?:a|the)\s+{_ILLNESS}|again|now|today|and)\b))"
+_AFTER = rf"(?:{ENDS}|(?=\s+(?i:with\s+(?:a|the)\s+{_ILLNESS}|again|now|today|and)\b))"
 # The rules' own words for either, in the turn's evidence: the prose may then say so of whom it likes.
 _SAID_ILL = re.compile(rf"\b(?:{_ILL}|{_ILLNESS}|ailing|coughing|poisoned|infected)\b")
 _SAID_CURED = re.compile(r"\b(?i:cured?|cures|recover\w*|no longer (?:ill|sick)|well again|over the|passes|clears?)\b")
@@ -103,7 +103,7 @@ def claimed(text: str, known: Mapping[str, Mapping[str, bool]], evidence_text: s
     """What ``text`` claims that nobody committed, as ``"<who> <ill | cured>"``."""
     said_ill, said_cured = _SAID_ILL.search(evidence_text), _SAID_CURED.search(evidence_text)
     found: list[str] = []
-    sentences = _SENTENCE.split(text)
+    sentences = SENTENCE.split(text)
     for name, held in sorted(known.items(), key=lambda item: (-len(item[0]), item[0])):
         if name != YOU and name not in text:
             continue
@@ -113,7 +113,7 @@ def claimed(text: str, known: Mapping[str, Mapping[str, bool]], evidence_text: s
         for what, patterns in _patterns(name).items():
             if held.get(what) or (said_ill if what == "ill" else said_cured):
                 continue
-            if any(_counts(match, sentence, word=word, whole=whole)
+            if any(counts(match, sentence, word=word, whole=whole)
                    for sentence in sentences for pattern in patterns for match in pattern.finditer(sentence)):
                 found.append(f"{name} {what}")
     return found

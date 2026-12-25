@@ -25,6 +25,7 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from app.apps.rpg.foundation.state.reads import campaign_key
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import pronouns
@@ -45,12 +46,7 @@ def invention_id(campaign_id: str, name: str) -> str:
     return f"gm:{campaign_id}:{slug}"
 
 
-def _campaign(document: Mapping[str, Any]) -> str:
-    manifest = _d(document.get("manifest"))
-    return _s(manifest.get("id") or manifest.get("session_id")) or "campaign"
-
-
-def _known_names(simulation: Mapping[str, Any]) -> set[str]:
+def known_names(simulation: Mapping[str, Any]) -> set[str]:
     from app.apps.rpg.rules.hero_knowledge import world_entries
 
     return {_s(row.get(key)).casefold() for row in world_entries(simulation).values()
@@ -66,7 +62,7 @@ def _hidden(simulation: Mapping[str, Any], entry_id: str, *, family: str = "") -
             or bool(family) and row.get("family") != family)
 
 
-def _person(simulation: Mapping[str, Any], name: str, text: str, play: Mapping[str, Any]) -> tuple[dict, dict, str]:
+def person_entry(simulation: Mapping[str, Any], name: str, text: str, play: Mapping[str, Any]) -> tuple[dict, dict, str]:
     home = _s(play.get("location_id"))
     if _hidden(simulation, home, family="place"):
         return {}, {}, "a person needs a home among the world's places"
@@ -90,7 +86,7 @@ def _person(simulation: Mapping[str, Any], name: str, text: str, play: Mapping[s
     return row, {"schedule": schedule, "knowledge": knowledge}, ""
 
 
-def _place(simulation: Mapping[str, Any], name: str, text: str, play: Mapping[str, Any]) -> tuple[dict, dict, str]:
+def place_entry(simulation: Mapping[str, Any], name: str, text: str, play: Mapping[str, Any]) -> tuple[dict, dict, str]:
     roads = [{"to": _s(road.get("to")), "travel_time": _s(road.get("travel_time"))[:40] or "30 minutes"}
              for road in map(_d, _l(play.get("roads"))[:4])]
     if not roads or any(_hidden(simulation, road["to"], family="place") for road in roads):
@@ -105,8 +101,8 @@ def _place(simulation: Mapping[str, Any], name: str, text: str, play: Mapping[st
     return {**row, **({LAND: land} if land else {})}, {"roads": roads}, ""
 
 
-def _item(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
-          play: Mapping[str, Any]) -> tuple[dict, dict, str]:
+def item_entry(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
+               play: Mapping[str, Any]) -> tuple[dict, dict, str]:
     from app.apps.rpg.rules.budgets import SLOTS, budget
     from app.apps.rpg.rules.whose_place import closed_providers
 
@@ -179,8 +175,8 @@ def _item(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
     return row, out, ""
 
 
-def _creature(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
-              play: Mapping[str, Any], *, master: bool = False, limited: bool = False) -> tuple[dict, dict, str]:
+def creature_entry(simulation: Mapping[str, Any], entry_id: str, name: str, text: str,
+                   play: Mapping[str, Any], *, master: bool = False, limited: bool = False) -> tuple[dict, dict, str]:
     """A designed creature type (enemies.md, 13): its words and choices are the game master's, checked against the
     closed lists and the region it is designed for (an area call's region; a direction's, where the hero stands); every
     number is code's. None is designed where the world's author forbids it, nor past a region's kinds (section 13);
@@ -256,10 +252,10 @@ def _invent(document: Mapping[str, Any], payload: Mapping[str, Any], *, limited:
     text, play = _s(payload.get("description")).strip()[:MAX_TEXT], _d(payload.get("play"))
     if family not in FAMILIES or not name or len(name) > 120:
         return refused("an invention is a person, place, item, creature or quest, with a name")
-    entry_id = invention_id(_campaign(document), name)
-    if entry_id in _d(_d(_sections.lore_layer_of(simulation)).get("entries")) or name.casefold() in _known_names(simulation):
+    entry_id = invention_id(campaign_key(document), name)
+    if entry_id in _d(_d(_sections.lore_layer_of(simulation)).get("entries")) or name.casefold() in known_names(simulation):
         return refused(f"{name!r} clashes with an entry the world has")
-    texts = [name, text, *(str(value) for value in _flat(play))]
+    texts = [name, text, *(str(value) for value in texts_in(play))]
     if any(names_a_secret_here(simulation, value) for value in texts if value):
         return refused("it names a secret")
     from app.apps.rpg.rules.consequences import authored_outcome
@@ -275,11 +271,11 @@ def _invent(document: Mapping[str, Any], payload: Mapping[str, Any], *, limited:
         if authored_outcome(simulation, _s(row.get("fact"))):
             return refused(f"{_s(row.get('fact'))} is an outcome the world's author left to the hero")
     sets = [row for row in sets if _s(row.get("fact")) not in facts]  # one already so is not set again
-    shaped = {"person": lambda: _person(simulation, name, text, play),
-              "place": lambda: _place(simulation, name, text, play),
-              "item": lambda: _item(simulation, entry_id, name, text, play),
-              "creature": lambda: _creature(simulation, entry_id, name, text, play,
-                                            master=not limited and payload.get("master") is True, limited=limited),
+    shaped = {"person": lambda: person_entry(simulation, name, text, play),
+              "place": lambda: place_entry(simulation, name, text, play),
+              "item": lambda: item_entry(simulation, entry_id, name, text, play),
+              "creature": lambda: creature_entry(simulation, entry_id, name, text, play,
+                                                 master=not limited and payload.get("master") is True, limited=limited),
               "quest": lambda: _quest(simulation, entry_id, name, text, play)}[family]
     row, played, why = shaped()
     if why:
@@ -310,7 +306,7 @@ def _invent(document: Mapping[str, Any], payload: Mapping[str, Any], *, limited:
             reward_item_id=_reward(simulation, entry_id), kind=kind, place=row, master=master)},
                   **({"master": {"region": _s(lair.get("region")), "creature": _s(lair.get("creature"))}}
                      if lair else {})}
-    provenance = {"campaign_id": _campaign(document), "source": "game_master",
+    provenance = {"campaign_id": campaign_key(document), "source": "game_master",
                   "turn": _sections.turn_count_of(document), "reason": _s(payload.get("reason"))[:500]}
     changes: list[StateChange] = [InventionAdded(entry_id=entry_id, family=family, name=name, row=row, play=played,  # type: ignore[arg-type]
                                                  provenance=provenance)]
@@ -337,7 +333,7 @@ def _area_places(simulation: Mapping[str, Any], area_id: str) -> list[str]:
                   and not _d(row).get("site_id"))
 
 
-def _held(simulation: Mapping[str, Any], area_id: str, kind: str) -> int:
+def held_in_area(simulation: Mapping[str, Any], area_id: str, kind: str) -> int:
     """How many entries of ``kind`` the area already holds: those filled in, and the places and people its author
     wrote, which count toward its budget."""
     filled = sum(1 for row in _l(_d(_d(_sections.area_detail_of(simulation)).get(area_id)).get("entries"))
@@ -385,13 +381,13 @@ def fold_area_entry(document: Mapping[str, Any], payload: Mapping[str, Any]):
 
         if not room_for(simulation, area_id):
             return refused(f"{area_id} keeps all the kinds it may")
-    elif _held(simulation, area_id, kind) >= budget[kind]:
+    elif held_in_area(simulation, area_id, kind) >= budget[kind]:
         return refused(f"{area_id} holds its {budget[kind]} of {kind} already")
     if kind in {"rumour", "lore"}:
         text = _s(entry.get("told"))[:600]
         if not text or names_a_secret_here(simulation, text):
             return refused("it needs a line, and names no secret")
-        index = _held(simulation, area_id, kind) + 1
+        index = held_in_area(simulation, area_id, kind) + 1
         entry_id = f"{kind}:{area_id}:{index}"
         made: list[StateChange] = [AreaDetailed(area_id=area_id, entry_id=entry_id, kind=kind, told=text)]  # type: ignore[arg-type]
         if kind == "rumour":  # the area's word, weight 1, at its places (news-and-reputation.md, section 10)
@@ -445,13 +441,13 @@ def _fold_master(document: Mapping[str, Any], area_id: str, entry: Mapping[str, 
                    AreaDetailed(area_id=area_id, entry_id=found.entry_id, kind="site")])  # type: ignore[arg-type]
 
 
-def _flat(value: Any) -> list[str]:
+def texts_in(value: Any) -> list[str]:
     if isinstance(value, str):
         return [value]
     if isinstance(value, Mapping):
-        return [text for item in value.values() for text in _flat(item)]
+        return [text for item in value.values() for text in texts_in(item)]
     if isinstance(value, (list, tuple)):
-        return [text for item in value for text in _flat(item)]
+        return [text for item in value for text in texts_in(item)]
     return []
 
 

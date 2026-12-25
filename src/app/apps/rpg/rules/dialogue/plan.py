@@ -243,7 +243,7 @@ def _trust(simulation: Mapping[str, Any], npc_id: str) -> int:
     return _disposition.trust_met(simulation, npc_id)
 
 
-def _facts(world: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
+def facts_held(world: Mapping[str, Any], npc_id: str) -> list[dict[str, Any]]:
     for entry in _l(world.get("knowledge")):
         if _s(_d(entry).get("npc_id")) == npc_id:
             return [_d(fact) for fact in _l(_d(entry).get("facts"))]
@@ -254,7 +254,7 @@ def facts_of(simulation: Mapping[str, Any], npc_id: str, topics: Sequence[str] |
              opening: frozenset[tuple[str, str]] = frozenset()) -> list[dict[str, Any]]:
     """What a person knows: the world's facts of theirs, and what they can tell of the hero's deep quests
     (``rules/quest/asking.py``). With ``topics``, only what a line about them asks for."""
-    found = [*_facts(_d(_sections.world_model_of(simulation)), npc_id), *_asking.clue_facts(simulation, npc_id, opening)]
+    found = [*facts_held(_d(_sections.world_model_of(simulation)), npc_id), *_asking.clue_facts(simulation, npc_id, opening)]
     if topics is None:
         return found
     about = {*topics, *_asking.asked(simulation, npc_id, frozenset(topics)).facts}
@@ -600,7 +600,7 @@ def build_plan(simulation: Mapping[str, Any], speaker_id: str, text: str, *, top
             quest = max(pool, key=fit)
     if quest is None:
         quest = _its_matter([row for row in on_offer if _s(row.get("quest_id") or row.get("id")) not in in_log], speaker_id,
-                            [fact for fact in _facts(world, speaker_id) if _s(fact.get("fact_id")) in asked])
+                            [fact for fact in facts_held(world, speaker_id) if _s(fact.get("fact_id")) in asked])
     if terms.brushed:  # a conversation ended for the day: no new offer (real-people.md, 4)
         quest = None
     if quest is not None:

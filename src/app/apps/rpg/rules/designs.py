@@ -75,13 +75,13 @@ def kinds_at_band(simulation: Mapping[str, Any], region_id: str) -> list[str]:
 
 def quiet_places(simulation: Mapping[str, Any], region_id: str) -> list[str]:
     """A region's wild places where no creature lives (Q-188: a quiet place counts toward the next top-up)."""
-    from app.apps.rpg.rules.ecology import _living_here
+    from app.apps.rpg.rules.ecology import living_here
     from app.apps.rpg.rules.routines import is_wild
 
     rows = _d(_d(_sections.world_model_of(simulation)).get("locations"))
     return [place for place in _places(simulation, region_id)
             if not _d(rows.get(place)).get("hidden") and not _s(_d(rows.get(place)).get("site_id"))
-            and is_wild(simulation, place) and not _living_here(simulation, place, None)]
+            and is_wild(simulation, place) and not living_here(simulation, place, None)]
 
 
 def _wild(simulation: Mapping[str, Any], region_id: str) -> bool:
@@ -112,7 +112,7 @@ def wants_master(simulation: Mapping[str, Any], region_id: str) -> bool:
             and _wild(simulation, region_id))
 
 
-def _materials(simulation: Mapping[str, Any]) -> set[str]:
+def resistible_materials(simulation: Mapping[str, Any]) -> set[str]:
     """What a designed creature may resist: the materials the world's weapons are made of, and those its creatures
     already resist."""
     from app.apps.rpg.rules.ecology import definitions
@@ -170,7 +170,7 @@ def designed_type(simulation: Mapping[str, Any], region_id: str, entry_id: str, 
     unknown = [word for word in terrains if word not in TERRAINS] + [word for word in site_kinds if word not in SITE_KINDS]
     if unknown:
         return {}, f"its habitat {unknown[0]!r} is not one of the lists'"
-    materials = _materials(simulation)
+    materials = resistible_materials(simulation)
     resists = [_s(word).casefold() for word in _l(play.get("resists"))[:3] if _s(word).strip()]
     if any(word not in materials for word in resists):
         return {}, "it resists a material the world's weapons are not made of"

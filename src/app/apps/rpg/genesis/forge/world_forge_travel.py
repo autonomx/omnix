@@ -24,9 +24,9 @@ ROLE_BY_WAY = {"water": ("boat", "ship"), "rail": ("rail",), "air": ("air",), "r
 
 
 def _middle(band: Any, way: str) -> int:
-    from app.apps.rpg.rules.lines import _band
+    from app.apps.rpg.rules.lines import band_for
 
-    low, high = _band(band, way)
+    low, high = band_for(band, way)
     return (int(low) + int(high)) // 2
 
 

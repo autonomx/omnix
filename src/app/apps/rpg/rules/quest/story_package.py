@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from app.apps.rpg.foundation.state.reads import campaign_key
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.sections import Purse
@@ -29,7 +30,7 @@ ACT_BY_WORD_DAYS = 3  # a story thread's act held this long is offered by word (
 STORY_BEATS_PER_STORY, STORY_BEATS_PER_DAY = 2, 4  # the opposition's own allowance (section 5)
 STORIES_PER_DAY = 1  # new stories a campaign day (section 6)
 SHARES = ("freely", "for_price", "when_trusted", "never")
-_LOCAL_FACT = re.compile(r"^[a-z0-9][a-z0-9_-]{0,40}$")
+LOCAL_FACT = re.compile(r"^[a-z0-9][a-z0-9_-]{0,40}$")
 # A story's own facts the rules write (``revealed_fact``, ``ending_fact``): a package may read them, never set them
 _ENGINE_FACTS = frozenset({"revealed", "ending"})
 _CONDITION_KINDS = ("reach", "talk", "hold", "defeat", "check", "companion", "give", "fact", "regard")
@@ -70,22 +71,17 @@ def ending_fact(quest_id: str) -> str:
     return story_fact(quest_id, "ending")
 
 
-def _campaign(document: Mapping[str, Any]) -> str:
-    manifest = _d(document.get("manifest"))
-    return _s(manifest.get("id") or manifest.get("session_id")) or "campaign"
-
-
-def _slug(name: str) -> str:
+def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.casefold()).strip("-")[:60]
 
 
 # -- the package's checks --------------------------------------------------------------------------------------
 
-class _Refused(Exception):
+class Refused(Exception):
     """Why a package (or a chapter) is not played."""
 
 
-class _Package:
+class Package:
     """A package being checked: the campaign as it stands, the ids its new entries take, and the facts it names."""
 
     def __init__(self, document: Mapping[str, Any], quest_id: str, limits: Limits = STORY_LIMITS,
@@ -98,22 +94,22 @@ class _Package:
         self.simulation = _d(_sections.simulation_state_of(document))
         self.entries = world_entries(self.simulation)
         self.quest_id = quest_id
-        self.campaign = _campaign(document)
+        self.campaign = campaign_key(document)
         self.keys: dict[str, tuple[str, str]] = {}  # a new entry's key in the package: (its id, its family)
         self.held = {str(fact): _d(row) for fact, row in _d(_sections.world_facts_of(self.simulation)).items()}
 
     def new_id(self, key: str, name: str, family: str) -> str:
-        from app.apps.rpg.rules.inventions import _known_names
+        from app.apps.rpg.rules.inventions import known_names
 
         if not key or not name or len(name) > 120:
-            raise _Refused(f"a new {family} needs a key and a name")
-        entry_id = f"gm:{self.campaign}:{_slug(name)}"
+            raise Refused(f"a new {family} needs a key and a name")
+        entry_id = f"gm:{self.campaign}:{slug(name)}"
         taken = {entry_id for entry_id, _ in self.keys.values()}
         if key in self.keys or entry_id in taken or entry_id in self.entries \
                 or entry_id in _d(_d(_sections.lore_layer_of(self.simulation)).get("entries")):
-            raise _Refused(f"{name!r} is not new, or not unique in the package")
-        if name.casefold() in _known_names(self.simulation):
-            raise _Refused(f"{name!r} clashes with an entry the world has")
+            raise Refused(f"{name!r} is not new, or not unique in the package")
+        if name.casefold() in known_names(self.simulation):
+            raise Refused(f"{name!r} clashes with an entry the world has")
         self.keys[key] = (entry_id, family)
         return entry_id
 
@@ -131,18 +127,18 @@ class _Package:
         if name in self.keys:
             entry_id, kind = self.keys[name]
             if kind != family:
-                raise _Refused(f"{name!r} is no {family}")
+                raise Refused(f"{name!r} is no {family}")
             return entry_id
         row = self.entries.get(name)
         if row is None or row.get("hidden") is True or row.get("secret") is True or row.get("family") != family:
-            raise _Refused(f"{name!r} is no {family} of the world's or the package's")
+            raise Refused(f"{name!r} is no {family} of the world's or the package's")
         return name
 
     def names(self, value: Any, family: str) -> bool:
         """Whether ``value`` is an id or key :meth:`ref` takes for ``family``."""
         try:
             self.ref(value, family)
-        except _Refused:
+        except Refused:
             return False
         return True
 
@@ -151,49 +147,49 @@ class _Package:
         raw = _s(name)
         if reading and raw in self.held:
             return raw
-        if not _LOCAL_FACT.match(raw):
-            raise _Refused(f"{raw!r} is no fact name of the story's")
+        if not LOCAL_FACT.match(raw):
+            raise Refused(f"{raw!r} is no fact name of the story's")
         if not reading and raw in _ENGINE_FACTS:
-            raise _Refused(f"{raw!r} is the rules' own fact of a story: the truth told, the ending reached")
+            raise Refused(f"{raw!r} is the rules' own fact of a story: the truth told, the ending reached")
         return story_fact(self.quest_id, raw)
 
     def when(self, value: Any) -> dict[str, Any]:
-        return {self.fact(fact, reading=True): _value(raw) for fact, raw in _d(value).items()}
+        return {self.fact(fact, reading=True): fact_value(raw) for fact, raw in _d(value).items()}
 
     def sets(self, value: Any) -> list[dict[str, Any]]:
         rows = []
         _most(self, _l(value), SETS_MOST, "facts a way or a beat sets")
         for row in map(_d, _l(value)[:SETS_MOST]):
             if later.is_later(row):  # an author's alone (delayed-consequences.md, 4): cut to the rest, it would come at once
-                raise _Refused("a story's fact comes at once: leave after_days out")
+                raise Refused("a story's fact comes at once: leave after_days out")
             fact = self.fact(row.get("fact"))
             held = self.held.get(fact)
-            written = _value(row.get("value", True))
+            written = fact_value(row.get("value", True))
             if held is not None and held.get("value") != written:
-                raise _Refused(f"it contradicts {fact}, which holds")
+                raise Refused(f"it contradicts {fact}, which holds")
             rows.append({"fact": fact, "value": written, **({"told": _read(row.get("told"))} if _s(row.get("told")) else {})})
         return rows
 
 
-def _most(package: _Package, rows: Sequence[Any], most: int, what: str) -> None:
+def _most(package: Package, rows: Sequence[Any], most: int, what: str) -> None:
     """A strict package (a director's) is refused where a story's is cut to ``most``."""
     if package.limits.strict and len(rows) > most:
-        raise _Refused(f"at most {most} {what}")
+        raise Refused(f"at most {most} {what}")
 
 
-def _value(raw: Any) -> Any:
+def fact_value(raw: Any) -> Any:
     if isinstance(raw, (bool, int)) or isinstance(raw, str) and len(raw) <= 60:
         return raw
-    raise _Refused("a fact's value is true, false, a number or a short word")
+    raise Refused("a fact's value is true, false, a number or a short word")
 
 
-def _text(value: Any, limit: int = 600) -> str:
+def text_of(value: Any, limit: int = 600) -> str:
     return _s(value).strip()[:limit]
 
 
 def _read(value: Any, limit: int = 600) -> str:
     """A text of the package the player reads as it stands (the quest log, what a way or an ending tells)."""
-    return to_the_player(_text(value, limit))
+    return to_the_player(text_of(value, limit))
 
 
 # A check a model names by its skill ("perception") is the kind of check that skill makes.
@@ -202,7 +198,7 @@ _CHECK_NAMED = {"perception": "notice", "insight": "notice", "persuasion": "pers
                 "investigate": "search", "lockpicking": "pick_lock", "lore": "recall_lore", "history": "recall_lore"}
 
 
-def _condition(package: _Package, row: Mapping[str, Any]) -> dict[str, Any]:
+def _condition(package: Package, row: Mapping[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.rules.checks import CHECK_KINDS
 
     kind = _CHECK_NAMED.get(_s(row.get("kind")), _s(row.get("kind")))
@@ -212,7 +208,7 @@ def _condition(package: _Package, row: Mapping[str, Any]) -> dict[str, Any]:
     elif kind == "check":
         row = {**row, "subject": _CHECK_NAMED.get(_s(row.get("subject")), row.get("subject"))}
     if kind not in _CONDITION_KINDS:
-        raise _Refused(f"no condition of the kind {kind!r}")
+        raise Refused(f"no condition of the kind {kind!r}")
     subject = row.get("subject")
     if kind == "reach":
         made: dict[str, Any] = {"reach": package.ref(subject, "place")}
@@ -227,12 +223,12 @@ def _condition(package: _Package, row: Mapping[str, Any]) -> dict[str, Any]:
         made = {"companion": package.ref(subject, "person", anyone=True)}
     elif kind == "check":
         if _s(subject) not in CHECK_KINDS:
-            raise _Refused(f"no check {_s(subject)!r}")
+            raise Refused(f"no check {_s(subject)!r}")
         made = {"check": _s(subject)}
     else:  # fact
-        made = {"fact": package.fact(subject, reading=True), "value": _value(row.get("value", True))}
+        made = {"fact": package.fact(subject, reading=True), "value": fact_value(row.get("value", True))}
     if kind == "talk" and _l(row.get("about")):
-        made["about"] = [_text(word, 60) for word in _l(row.get("about"))[:4] if _s(word)]
+        made["about"] = [text_of(word, 60) for word in _l(row.get("about"))[:4] if _s(word)]
     if kind == "give" and _s(row.get("target")):
         made["target"] = package.ref(row.get("target"), "person")
     if kind == "check" and _s(row.get("target")):
@@ -242,7 +238,7 @@ def _condition(package: _Package, row: Mapping[str, Any]) -> dict[str, Any]:
             # A check made on a place is made there: the way gains that place's reach (``_reached``).
             made["_at"] = package.ref(row.get("target"), "place")
         elif not any(package.names(row.get("target"), family) for family in ("item", "creature")):
-            raise _Refused(f"{_s(row.get('target'))!r} is nothing a check is made on")
+            raise Refused(f"{_s(row.get('target'))!r} is nothing a check is made on")
         # A check made on a thing is matched on its kind alone.
     if kind == "regard":
         made["at_least"] = max(-100, min(100, int(row.get("at_least") or 0)))
@@ -266,7 +262,7 @@ GIVES_MOST = 2
 _EVENT_KINDS = ("talk", "check", "give", "defeat")
 
 
-def _way_extras(package: _Package, way: Mapping[str, Any], conditions: list[dict[str, Any]], *,
+def _way_extras(package: Package, way: Mapping[str, Any], conditions: list[dict[str, Any]], *,
                 act: bool, earlier: set[str] | None = None) -> dict[str, Any]:
     """A way's two new fields, a story's and an act's alike (main-story.md, 3): ``on_failure`` (``{told, sets}``,
     fired by a failed check of the way's) and ``gives`` (the package's own items, handed over when it is taken); and
@@ -276,32 +272,32 @@ def _way_extras(package: _Package, way: Mapping[str, Any], conditions: list[dict
     made: dict[str, Any] = {}
     checks = [condition for condition in conditions if condition.get("check")]
     if act and checks and any(condition.get("talk") for condition in conditions):
-        raise _Refused("a way plans one mechanic: a check aimed at a person names them as its target, beside no talk")
+        raise Refused("a way plans one mechanic: a check aimed at a person names them as its target, beside no talk")
     if act and sum(1 for condition in conditions if any(condition.get(kind) for kind in _EVENT_KINDS)) > 1:
-        raise _Refused("a way plans one mechanic: at most one talk, check, give or defeat; its other conditions are "
-                       "where the hero is, what they hold and what holds")
+        raise Refused("a way plans one mechanic: at most one talk, check, give or defeat; its other conditions are "
+                      "where the hero is, what they hold and what holds")
     failing = _d(way.get("on_failure"))
     if failing:
         if not checks:
-            raise _Refused("only a way with a check fails forward (on_failure)")
+            raise Refused("only a way with a check fails forward (on_failure)")
         made["on_failure"] = {**({"told": _read(failing.get("told"))} if _s(failing.get("told")) else {}),
                               **({"sets": package.sets(failing.get("sets"))} if _l(failing.get("sets")) else {})}
     if _l(way.get("gives")):
         own = {entry_id for entry_id, family in package.keys.values() if family == "item"}
         gives = [package.ref(item, "item") for item in _l(way.get("gives"))[:GIVES_MOST]]
         if any(item not in own for item in gives):
-            raise _Refused("a way gives only the package's own items")
+            raise Refused("a way gives only the package's own items")
         made["gives"] = list(dict.fromkeys(gives))
     made.update(_way_marks(package, way, conditions, made, earlier=earlier or set()))
     if act and _l(way.get("reveals")):
         parts = [_s(part) for part in _l(way.get("reveals"))]
         if any(part not in _REVEAL_PARTS for part in parts):
-            raise _Refused(f"a way reveals only {', '.join(_REVEAL_PARTS)}")
+            raise Refused(f"a way reveals only {', '.join(_REVEAL_PARTS)}")
         made["reveals"] = list(dict.fromkeys(parts))
     return made
 
 
-def _way_marks(package: _Package, way: Mapping[str, Any], conditions: list[dict[str, Any]], made: Mapping[str, Any],
+def _way_marks(package: Package, way: Mapping[str, Any], conditions: list[dict[str, Any]], made: Mapping[str, Any],
                *, earlier: set[str]) -> dict[str, Any]:
     """A way's marks (real-people.md, 3), checked by the rule publication uses (``marks_problem``): what it needs of
     the one person it talks to, how much, whether it is arranged or someone of an earlier step sent the hero, its
@@ -312,12 +308,12 @@ def _way_marks(package: _Package, way: Mapping[str, Any], conditions: list[dict[
     needs = _s(way.get("needs"))
     if needs:
         if needs not in NEEDS:
-            raise _Refused(f"a way needs one of {', '.join(NEEDS)}")
+            raise Refused(f"a way needs one of {', '.join(NEEDS)}")
         marks["needs"] = needs
     weight = way.get("weight")
     if weight is not None:
         if not isinstance(weight, int) or isinstance(weight, bool) or not 2 <= weight <= 5:
-            raise _Refused("a way's weight is 2 to 5")
+            raise Refused("a way's weight is 2 to 5")
         marks["weight"] = weight
     if way.get("arranged") is True:
         marks["arranged"] = True
@@ -326,7 +322,7 @@ def _way_marks(package: _Package, way: Mapping[str, Any], conditions: list[dict[
     if way.get("price_copper") is not None:
         copper = int(way.get("price_copper") or 0)
         if not 1 <= copper <= 100_000:
-            raise _Refused("a way's price is 1 to 100000 copper")
+            raise Refused("a way's price is 1 to 100000 copper")
         marks["price"] = {"gold": copper // 100, "silver": copper // 10 % 10, "copper": copper % 10}
     concerns = _concerns(package, way.get("concerns"), "a way")
     if concerns:
@@ -338,11 +334,11 @@ def _way_marks(package: _Package, way: Mapping[str, Any], conditions: list[dict[
     problem = marks_problem({**marks, **({"gives": made["gives"]} if made.get("gives") else {})}, 0, conditions,
                             people=people, items=items, earlier=earlier)
     if problem:
-        raise _Refused(f"a way's marks: {problem}")
+        raise Refused(f"a way's marks: {problem}")
     return marks
 
 
-def _rules_reveal_dropped(rows: Sequence[Any], reveal: Any) -> list[Any]:
+def rules_reveal_dropped(rows: Sequence[Any], reveal: Any) -> list[Any]:
     """A reveal stage's way that sets "revealed" true says what the rules do when it is taken: that row is dropped,
     not refused. Set anywhere else, it still is refused (the truth passed off as told early)."""
     try:
@@ -370,11 +366,11 @@ def _asks_nothing(conditions: Sequence[Mapping[str, Any]], given: set[str], stoo
                    for condition in conditions for kind in _DEEDS)
 
 
-def _stages(package: _Package, rows: Sequence[Any], *, chapter: int, act: bool = False) -> list[dict[str, Any]]:
+def checked_stages(package: Package, rows: Sequence[Any], *, chapter: int, act: bool = False) -> list[dict[str, Any]]:
     """A chapter's stages as the quest rule reads them: one way, its conditions ``all_of`` beside its ``label``,
     ``told`` and ``sets``; more, ``any_of`` them, each so. ``act``: a story thread's act (main-story.md, 3)."""
     if not MIN_STAGES <= len(rows) <= MAX_STAGES:
-        raise _Refused(f"a chapter has {MIN_STAGES} to {MAX_STAGES} stages")
+        raise Refused(f"a chapter has {MIN_STAGES} to {MAX_STAGES} stages")
     from app.apps.rpg.rules.quest.marks import people_named
 
     stages = []
@@ -386,18 +382,18 @@ def _stages(package: _Package, rows: Sequence[Any], *, chapter: int, act: bool =
         ways = [_d(way) for way in _l(stage.get("ways"))]
         fewest, most = package.limits.ways
         if not summary or not fewest <= len(ways) <= most:
-            raise _Refused(f"each stage has a summary and {fewest} to {most} ways, not c{chapter}s{index + 1}")
+            raise Refused(f"each stage has a summary and {fewest} to {most} ways, not c{chapter}s{index + 1}")
         played = []
         named: set[str] = set()
         for way in ways:
             conditions = [_d(row) for row in _l(way.get("conditions"))]
             label = _read(way.get("label"), 80)
             if not label or not 1 <= len(conditions) <= MAX_CONDITIONS:
-                raise _Refused(f"each way has a label and 1 to {MAX_CONDITIONS} conditions, not one in c{chapter}s{index + 1}")
+                raise Refused(f"each way has a label and 1 to {MAX_CONDITIONS} conditions, not one in c{chapter}s{index + 1}")
             made = _reached([_condition(package, row) for row in conditions])
             if _asks_nothing(made, given, stood):
-                raise _Refused(f"the way {label!r} of c{chapter}s{index + 1} asks nothing done of the hero, so it would "
-                               "be taken by itself: give it a talk, a check, a gift, a fight, or a place to go")
+                raise Refused(f"the way {label!r} of c{chapter}s{index + 1} asks nothing done of the hero, so it would "
+                              "be taken by itself: give it a talk, a check, a gift, a fight, or a place to go")
             played.append({"all_of": made, "label": label,
                            **({"told": _read(way.get("told"))} if _s(way.get("told")) else {}),
                            **({"sets": package.sets(way.get("sets"))} if _l(way.get("sets")) else {}),
@@ -414,30 +410,30 @@ def _stages(package: _Package, rows: Sequence[Any], *, chapter: int, act: bool =
         hours = stage.get("deadline_hours")
         if hours is not None:
             if not isinstance(hours, (int, float)) or not 1 <= float(hours) <= 24 * 14:
-                raise _Refused("a stage's deadline is 1 hour to 14 days")
+                raise Refused("a stage's deadline is 1 hour to 14 days")
             step["deadline_hours"] = float(hours)
         stages.append(step)
     return stages
 
 
-def _texts(value: Any) -> list[str]:
-    from app.apps.rpg.rules.inventions import _flat
+def texts_of(value: Any) -> list[str]:
+    from app.apps.rpg.rules.inventions import texts_in
 
-    return [text for text in _flat(value) if text]
+    return [text for text in texts_in(value) if text]
 
 
-def _secret_free(package: _Package, texts: Sequence[str], *, truth: str = "") -> None:
+def refuse_secrets(package: Package, texts: Sequence[str], *, truth: str = "") -> None:
     from app.apps.rpg.rules.consequences import names_a_secret_here
     from app.apps.rpg.rules.secrets import names_a_secret
 
     for text in texts:
         if names_a_secret_here(package.simulation, text, except_secret=package.exempt_secret):
-            raise _Refused("it names a secret of the world's")
+            raise Refused("it names a secret of the world's")
         if truth and names_a_secret(text, [truth]):
-            raise _Refused("its hidden truth comes out before its reveal")
+            raise Refused("its hidden truth comes out before its reveal")
 
 
-def _road_order(package: _Package, rows: list[dict[str, Any]], ids: list[str]) -> tuple[list[dict[str, Any]], list[str]]:
+def _road_order(package: Package, rows: list[dict[str, Any]], ids: list[str]) -> tuple[list[dict[str, Any]], list[str]]:
     """The new places in an order where each joins a place already there. A road runs both ways, so a road to a
     new place made later is laid from that one; a place none of whose roads reaches the world is left to be refused."""
     roads = {entry_id: [{**_d(road), "to": package.ref(_d(road).get("to"), "place")} for road in _l(row.get("roads"))]
@@ -457,7 +453,7 @@ def _road_order(package: _Package, rows: list[dict[str, Any]], ids: list[str]) -
     return [row for row, _ in ordered], [entry_id for _, entry_id in ordered]
 
 
-def _entries(package: _Package, raw: Mapping[str, Any]) -> list[InventionAdded]:
+def checked_entries(package: Package, raw: Mapping[str, Any]) -> list[InventionAdded]:
     """The package's new places, people, items and creatures, in that order, each checked as an invention is
     (``rules/inventions.py``) against the campaign with the package's earlier entries in it."""
     from app.apps.rpg.foundation.state.reducer import ChangeRejected, reduce
@@ -468,7 +464,7 @@ def _entries(package: _Package, raw: Mapping[str, Any]) -> list[InventionAdded]:
     rows = {family: [_d(row) for row in _l(raw.get(family))] for family in limits}
     for family, most in limits.items():
         if len(rows[family]) > most:
-            raise _Refused(f"at most {most} new {family}")
+            raise Refused(f"at most {most} new {family}")
     ids = {family: [package.new_id(_s(row.get("key")), _s(row.get("name")).strip(),
                                    {"places": "place", "people": "person", "items": "item", "creatures": "creature"}[family])
                     for row in rows[family]] for family in limits}
@@ -481,27 +477,27 @@ def _entries(package: _Package, raw: Mapping[str, Any]) -> list[InventionAdded]:
     for family, kind in (("places", "place"), ("people", "person"), ("items", "item"), ("creatures", "creature")):
         for row, entry_id in zip(rows[family], ids[family]):
             simulation = _d(_sections.simulation_state_of(trial))
-            name, text = _s(row.get("name")).strip(), _text(row.get("description"))
+            name, text = _s(row.get("name")).strip(), text_of(row.get("description"))
             play = {key: value for key, value in row.items() if key not in {"key", "name", "description", "profile"}}
             if kind == "place":
                 play["roads"] = [_d(road) for road in _l(play.get("roads"))]  # resolved, in order (_road_order)
-                shaped = inventions._place(simulation, name, text, play)
+                shaped = inventions.place_entry(simulation, name, text, play)
             elif kind == "person":
                 play["location_id"] = package.ref(play.get("location_id"), "place")
                 play["schedule"] = [{**_d(step), "location_id": package.ref(_d(step).get("location_id"), "place")}
                                     for step in _l(play.get("schedule"))]
                 play["knowledge"] = []  # what they know is the package's knowledge, in its four modes
-                shaped = inventions._person(simulation, name, text, play)
+                shaped = inventions.person_entry(simulation, name, text, play)
             elif kind == "item":
                 if _s(play.get("location_id")):
                     play["location_id"] = package.ref(play.get("location_id"), "place")
                 play.pop("seller_id", None)  # a story's thing lies somewhere; no one sells it
-                shaped = inventions._item(simulation, entry_id, name, text, play)
+                shaped = inventions.item_entry(simulation, entry_id, name, text, play)
             else:
-                shaped = inventions._creature(simulation, entry_id, name, text, play)
+                shaped = inventions.creature_entry(simulation, entry_id, name, text, play)
             entry, played, why = shaped
             if why:
-                raise _Refused(why)
+                raise Refused(why)
             if kind == "person" and (stamped or isinstance(row.get("profile"), Mapping)):
                 entry = {**entry, **_new_profile(package, simulation, name, row.get("profile"), required=stamped)}
             change = InventionAdded(entry_id=entry_id, family=kind, name=name, row=entry, play=played,  # type: ignore[arg-type]
@@ -509,14 +505,14 @@ def _entries(package: _Package, raw: Mapping[str, Any]) -> list[InventionAdded]:
             try:
                 trial, _ = reduce(trial, [change])
             except ChangeRejected as exc:
-                raise _Refused(str(exc)) from exc
+                raise Refused(str(exc)) from exc
             made.append(change)
     package.entries = {**package.entries, **{change.entry_id: {**change.row, "family": change.family}
                                              for change in made}}
     return made
 
 
-def _new_profile(package: _Package, simulation: Mapping[str, Any], name: str, raw: Any, *,
+def _new_profile(package: Package, simulation: Mapping[str, Any], name: str, raw: Any, *,
                  required: bool) -> dict[str, Any]:
     """A new person's profile (real-people.md, 1), checked as an author's is; a stamped package's person without one
     that stands is refused, an older package's is played at 3."""
@@ -537,57 +533,57 @@ def _new_profile(package: _Package, simulation: Mapping[str, Any], name: str, ra
         shields = shields[:3]
         if _s(raw.get("favour_item")):
             favour = package.ref(raw.get("favour_item"), "item")
-    except _Refused as exc:
+    except Refused as exc:
         reason = str(exc)
     profile: dict[str, Any] = {}
     if not reason:
         profile, reason = checked_profile({**raw, "shields": [], "favour_item": ""}, world,
                                           list(secrets_held(world.get("npcs"))))
     if reason and required:
-        raise _Refused(f"{name}'s profile: {reason}")
+        raise Refused(f"{name}'s profile: {reason}")
     if reason:
         return {}
     return {"profile": {**profile, **({"shields": list(dict.fromkeys(shields))} if shields else {}),
                         **({"favour_item": favour} if favour else {})}}
 
 
-def _concerns(package: _Package, rows: Any, what: str) -> list[str]:
+def _concerns(package: Package, rows: Any, what: str) -> list[str]:
     """Up to three people, groups or places a way or a fact bears on (real-people.md, 3), by key or the world's id."""
     concerns = []
     for row in _l(rows)[:3]:
         found = next((package.ref(row, family) for family in ("person", "group", "place") if package.names(row, family)), "")
         if not found:
-            raise _Refused(f"{_s(row)!r} is no person, group or place {what} may concern")
+            raise Refused(f"{_s(row)!r} is no person, group or place {what} may concern")
         concerns.append(found)
     return list(dict.fromkeys(concerns))
 
 
-def _shielded(package: _Package, value: Any) -> str:
+def _shielded(package: Package, value: Any) -> str:
     """A person, group or place a new person shields, by the package's key or the world's id, or "" for one that
     names nothing of either (dropped, Q-147)."""
     for family in ("person", "group", "place"):
         try:
             return package.ref(value, family)
-        except _Refused:
+        except Refused:
             continue
     return ""
 
 
-def _knowledge(package: _Package, rows: Sequence[Any], truth: str) -> dict[str, list[dict[str, Any]]]:
+def checked_knowledge(package: Package, rows: Sequence[Any], truth: str) -> dict[str, list[dict[str, Any]]]:
     from app.apps.rpg.rules.budgets import budget
 
     if len(rows) > package.limits.knowledge:
-        raise _Refused(f"at most {package.limits.knowledge} things people know")
+        raise Refused(f"at most {package.limits.knowledge} things people know")
     level = max(1, int(_d(_sections.player_state_of(package.simulation)).get("level") or 1))
     band = budget(package.simulation, level).items["tool"].price_copper
     found: dict[str, list[dict[str, Any]]] = {}
     for index, row in enumerate(map(_d, rows)):
         npc_id = package.ref(row.get("npc"), "person")
-        text, shares = _text(row.get("text")), _s(row.get("shares")) or "freely"
+        text, shares = text_of(row.get("text")), _s(row.get("shares")) or "freely"
         if not text or shares not in SHARES:
-            raise _Refused(f"what a person knows has a line and one of {', '.join(SHARES)}")
+            raise Refused(f"what a person knows has a line and one of {', '.join(SHARES)}")
         fact: dict[str, Any] = {"fact_id": f"story:{package.quest_id}:{index + 1}", "text": text, "shares": shares,
-                                "topics": [_text(topic, 60) for topic in _l(row.get("topics"))[:6] if _s(topic)]
+                                "topics": [text_of(topic, 60) for topic in _l(row.get("topics"))[:6] if _s(topic)]
                                 or [package.quest_id]}
         if shares == "for_price":
             # A price outside the level's band is brought to its nearest end: a number is no reason to lose a story.
@@ -600,7 +596,7 @@ def _knowledge(package: _Package, rows: Sequence[Any], truth: str) -> dict[str, 
         weight = row.get("weight")  # how much it is worth to the hero (real-people.md, 2)
         if weight is not None:
             if not isinstance(weight, int) or isinstance(weight, bool) or not 2 <= weight <= 5:
-                raise _Refused("what a person knows weighs 2 to 5")
+                raise Refused("what a person knows weighs 2 to 5")
             fact["weight"] = weight
         concerns = _concerns(package, row.get("concerns"), "a fact")
         if concerns:
@@ -609,11 +605,11 @@ def _knowledge(package: _Package, rows: Sequence[Any], truth: str) -> dict[str, 
     return found
 
 
-def _opposition(package: _Package, rows: Sequence[Any]) -> list[GoalAdded]:
+def checked_opposition(package: Package, rows: Sequence[Any]) -> list[GoalAdded]:
     from app.apps.rpg.rules.direction import protected
 
     if len(rows) > package.limits.goals:
-        raise _Refused(f"at most {package.limits.goals} goals for the opposition")
+        raise Refused(f"at most {package.limits.goals} goals for the opposition")
     guarded = protected(package.simulation)
     made = []
     for index, row in enumerate(map(_d, rows)):
@@ -629,17 +625,17 @@ def _opposition(package: _Package, rows: Sequence[Any]) -> list[GoalAdded]:
                 played["sets"] = package.sets(beat.get("sets"))
             if isinstance(beat.get("move"), Mapping):
                 if npc_id in guarded:
-                    raise _Refused("an opposition beat moves a protected person")
+                    raise Refused("an opposition beat moves a protected person")
                 move = _d(beat["move"])
                 played["move"] = {"location": package.ref(move.get("location"), "place"),
-                                  "activity": _text(move.get("activity"), 120)}
+                                  "activity": text_of(move.get("activity"), 120)}
             if _s(beat.get("rumour")):
-                played["rumour"] = _text(beat.get("rumour"), 300)
+                played["rumour"] = text_of(beat.get("rumour"), 300)
             beats.append(played)
         if not beats:
-            raise _Refused("an opposition goal has beats")
+            raise Refused("an opposition goal has beats")
         made.append(GoalAdded(npc_id=npc_id, goal={
-            "goal_id": f"story-{_slug(package.quest_id)}-{index + 1}", "summary": _text(row.get("summary"), 300),
+            "goal_id": f"story-{slug(package.quest_id)}-{index + 1}", "summary": text_of(row.get("summary"), 300),
             "beats": beats, "hidden": True, "quest_id": package.quest_id}))
     return made
 
@@ -647,7 +643,7 @@ def _opposition(package: _Package, rows: Sequence[Any]) -> list[GoalAdded]:
 PERCENT_MOST, PRESSURE_MOST = 100, 25  # an act ending's price move, and its pressure move (main-story.md, 2b)
 
 
-def _act_effect(package: _Package, effect: Mapping[str, Any]) -> dict[str, Any] | None:
+def act_effect(package: Package, effect: Mapping[str, Any]) -> dict[str, Any] | None:
     """An act ending's fact effect of the kinds a story's has not (main-story.md, 2b): a seller's or region's prices,
     a seller who stops trading or gives an offer free, a place's line, a quest closed, a pressure moved. None: not one
     of these."""
@@ -660,29 +656,29 @@ def _act_effect(package: _Package, effect: Mapping[str, Any]) -> dict[str, Any] 
         where = ({"provider": _s(price.get("provider"))} if _s(price.get("provider")) in providers
                  else {"region": _s(price.get("region"))} if _s(price.get("region")) in regions - {""} else {})
         if not where or not 0 < abs(percent) <= PERCENT_MOST:
-            raise _Refused(f"a price effect names a seller or region of the world's, and moves at most {PERCENT_MOST}%")
-        return {"price": {**where, "percent": percent, **({"why": _text(price.get("why"), 200)} if _s(price.get("why")) else {})}}
+            raise Refused(f"a price effect names a seller or region of the world's, and moves at most {PERCENT_MOST}%")
+        return {"price": {**where, "percent": percent, **({"why": text_of(price.get("why"), 200)} if _s(price.get("why")) else {})}}
     if isinstance(effect.get("closes"), Mapping) or isinstance(effect.get("waive"), Mapping):
         kind = "closes" if isinstance(effect.get("closes"), Mapping) else "waive"
         row = _d(effect[kind])
         if _s(row.get("provider")) not in providers:
-            raise _Refused(f"a {kind} effect names a seller of the world's")
+            raise Refused(f"a {kind} effect names a seller of the world's")
         if kind == "closes":
             return {"closes": {"provider": _s(row.get("provider"))}}
         days = row.get("days")
         if days is not None and not (isinstance(days, int) and 1 <= days <= 90):
-            raise _Refused("a free offer lasts 1 to 90 days")
+            raise Refused("a free offer lasts 1 to 90 days")
         from app.apps.rpg.rules.whose_place import closed_providers
 
         if _s(row.get("provider")) in closed_providers(package.simulation):
-            raise _Refused(f"{_s(row.get('provider'))!r} gives nothing: their place is shut or a ruin")
-        return {"waive": {"provider": _s(row.get("provider")), "offer": _text(row.get("offer"), 60),
-                          **({"days": days} if days else {}), **({"why": _text(row.get("why"), 200)} if _s(row.get("why")) else {})}}
+            raise Refused(f"{_s(row.get('provider'))!r} gives nothing: their place is shut or a ruin")
+        return {"waive": {"provider": _s(row.get("provider")), "offer": text_of(row.get("offer"), 60),
+                          **({"days": days} if days else {}), **({"why": text_of(row.get("why"), 200)} if _s(row.get("why")) else {})}}
     if isinstance(effect.get("place"), Mapping):
         row = _d(effect["place"])
-        line = _text(row.get("line"), 300)
+        line = text_of(row.get("line"), 300)
         if not line:
-            raise _Refused("a place effect has a line")
+            raise Refused("a place effect has a line")
         return {"place": {"location": package.ref(row.get("location"), "place"), "line": line}}
     if _s(effect.get("closes_quest")) or isinstance(effect.get("quest"), Mapping):
         closes = _s(effect.get("closes_quest")) or _s(_d(effect.get("quest")).get("closes"))
@@ -691,7 +687,7 @@ def _act_effect(package: _Package, effect: Mapping[str, Any]) -> dict[str, Any] 
             return {"quest": {"opens": package.ref(opens, "quest")}}
         logged = {_s(_d(row).get("quest_id") or _d(row).get("id")) for row in _l(_d(_sections.quest_state_of(package.simulation)).get("quests"))}
         if closes not in logged and closes not in _d(world.get("quests")):
-            raise _Refused(f"{closes!r} is no quest to close")
+            raise Refused(f"{closes!r} is no quest to close")
         return {"quest": {"closes": closes}}
     if isinstance(effect.get("pressure"), Mapping):
         row = _d(effect["pressure"])
@@ -699,13 +695,13 @@ def _act_effect(package: _Package, effect: Mapping[str, Any]) -> dict[str, Any] 
                                                                      .get("pressure_plan")).get("pressures"))}
         delta = int(row.get("delta") or 0)
         if _s(row.get("id")) not in known or not 0 < abs(delta) <= PRESSURE_MOST:
-            raise _Refused(f"a pressure effect names a pressure of the world's and moves it by at most {PRESSURE_MOST}")
+            raise Refused(f"a pressure effect names a pressure of the world's and moves it by at most {PRESSURE_MOST}")
         return {"pressure": {"id": _s(row.get("id")), "delta": delta}}
     return None
 
 
-def _endings(package: _Package, rows: Sequence[Any], *, act: bool = False, personal: bool = False
-             ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def checked_endings(package: Package, rows: Sequence[Any], *, act: bool = False, personal: bool = False
+                    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """The endings, tried in order (the last has no ``when``: there is always one), and their fact effects, each
     of which holds when its ending is the one taken. ``act``: a story thread's act, whose endings may also move prices,
     close a seller, give an offer free, add a place's line, close a quest, move a pressure, and set the thread's
@@ -713,18 +709,18 @@ def _endings(package: _Package, rows: Sequence[Any], *, act: bool = False, perso
     (``member``, party.md, 7)."""
     fewest, most = package.limits.endings
     if not fewest <= len(rows) <= most:
-        raise _Refused(f"a story has {fewest} to {most} endings")
+        raise Refused(f"a story has {fewest} to {most} endings")
     groups = set(_d(_d(_sections.world_model_of(package.simulation)).get("groups")))
     endings, effects = [], []
     for index, row in enumerate(map(_d, rows)):
         last = index == len(rows) - 1
         if bool(_d(row.get("when"))) == last:
-            raise _Refused("every ending but the last has a when; the last has none")
+            raise Refused("every ending but the last has a when; the last has none")
         key = f"e{index + 1}"
         ground = row.get("ground")
         if act and ground is not None and not (isinstance(ground, int) and not isinstance(ground, bool) and 0 <= ground <= 10):
-            raise _Refused("an ending sets the force's ground from 0 to 10")
-        endings.append({"key": key, "title": _text(row.get("title"), 120) or key,
+            raise Refused("an ending sets the force's ground from 0 to 10")
+        endings.append({"key": key, "title": text_of(row.get("title"), 120) or key,
                         **({"when": package.when(row.get("when"))} if not last else {}),
                         **({"told": _read(row.get("told"))} if _s(row.get("told")) else {}),
                         **({"sets": package.sets(row.get("sets"))} if _l(row.get("sets")) else {}),
@@ -739,24 +735,24 @@ def _endings(package: _Package, rows: Sequence[Any], *, act: bool = False, perso
                 moved = _d(effect["whereabouts"])
                 effects.append({"when": when, "whereabouts": {
                     "npc": package.ref(moved.get("npc"), "person"), "location": package.ref(moved.get("location"), "place"),
-                    "activity": _text(moved.get("activity"), 120)}})
+                    "activity": text_of(moved.get("activity"), 120)}})
             elif isinstance(effect.get("standing"), Mapping):
                 standing = _d(effect["standing"])
                 delta = int(standing.get("delta") or 0)
                 if _s(standing.get("group")) not in groups or not 0 < abs(delta) <= STANDING_MOST:
-                    raise _Refused(f"an ending moves a world's group by at most {STANDING_MOST}")
+                    raise Refused(f"an ending moves a world's group by at most {STANDING_MOST}")
                 effects.append({"when": when, "standing": {"group": _s(standing.get("group")), "delta": delta}})
             elif _s(effect.get("opens")):
                 effects.append({"when": when, "quest": {"opens": package.ref(effect.get("opens"), "quest")}})
-            elif act and (more := _act_effect(package, effect)) is not None:
+            elif act and (more := act_effect(package, effect)) is not None:
                 effects.append({"when": when, **more})
             else:
-                raise _Refused("an ending's effect moves a person, a group's standing, or opens a quest")
+                raise Refused("an ending's effect moves a person, a group's standing, or opens a quest")
     return endings, effects
 
 
-def _endings_reachable(quest_id: str, stages: Sequence[Mapping[str, Any]], opposition: Sequence[GoalAdded],
-                       endings: Sequence[Mapping[str, Any]]) -> None:
+def endings_reachable(quest_id: str, stages: Sequence[Mapping[str, Any]], opposition: Sequence[GoalAdded],
+                      endings: Sequence[Mapping[str, Any]]) -> None:
     """Every ending but the last can be taken, in a story of one chapter (a later chapter's stages may set more):
     each story fact its ``when`` reads is set to that value by a way or an opposition beat, and no two of them only by
     different ways of one stage, of which the hero takes one. The engine's own facts (revealed, ending) are set in
@@ -782,11 +778,11 @@ def _endings_reachable(quest_id: str, stages: Sequence[Mapping[str, Any]], oppos
                 continue
             setters = origins.get((fact, value))
             if not setters:
-                raise _Refused(f"ending {title!r} reads {fact.removeprefix(own)}, which nothing in the story sets so")
+                raise Refused(f"ending {title!r} reads {fact.removeprefix(own)}, which nothing in the story sets so")
             needs.append(setters)
         if not any(all(any(origin is None or path[origin[0]] == origin[1] for origin in setters) for setters in needs)
                    for path in paths):
-            raise _Refused(f"ending {title!r} needs two ways of one stage, and the hero takes one")
+            raise Refused(f"ending {title!r} needs two ways of one stage, and the hero takes one")
 
 
 def _reward(simulation: Mapping[str, Any], raw: Any) -> dict[str, Any]:
@@ -797,15 +793,15 @@ def _reward(simulation: Mapping[str, Any], raw: Any) -> dict[str, Any]:
     reward, rewards = _d(raw), budget(simulation, level).quest_reward
     xp, copper = int(reward.get("xp") or 0), int(reward.get("copper") or reward.get("coin") or 0)
     if not rewards.xp.holds(xp) or not rewards.copper.holds(copper):
-        raise _Refused(f"its reward is outside the level's budget ({rewards.xp.low}-{rewards.xp.high} xp, "
-                       f"{rewards.copper.low}-{rewards.copper.high} copper)")
+        raise Refused(f"its reward is outside the level's budget ({rewards.xp.low}-{rewards.xp.high} xp, "
+                      f"{rewards.copper.low}-{rewards.copper.high} copper)")
     return {"xp": xp, "currency": Purse.of_copper(copper).model_dump()}
 
 
 def _lead_quest_id(document: Mapping[str, Any], lead_id: str) -> str:
     """An id that names no part of the story (its changes are seen before it is offered): the lead's revision."""
-    revision = _s(lead_id).split(":")[1] if _s(lead_id).count(":") >= 2 else _slug(lead_id)
-    return f"gm:{_campaign(document)}:story-{revision}"
+    revision = _s(lead_id).split(":")[1] if _s(lead_id).count(":") >= 2 else slug(lead_id)
+    return f"gm:{campaign_key(document)}:story-{revision}"
 
 
 def _check_package(document: Mapping[str, Any], lead_id: str, lead: Mapping[str, Any],
@@ -814,47 +810,47 @@ def _check_package(document: Mapping[str, Any], lead_id: str, lead: Mapping[str,
     from app.apps.rpg.rules.routines import clock
 
     simulation = _d(_sections.simulation_state_of(document))
-    title = _text(raw.get("title"), 120)
+    title = text_of(raw.get("title"), 120)
     if not title:
-        raise _Refused("a story has a title")
+        raise Refused("a story has a title")
     quest_id = _lead_quest_id(document, lead_id)
     logged = {_s(_d(row).get("quest_id") or _d(row).get("id")) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))}
     if quest_id in logged:
-        raise _Refused(f"{title!r} is already in the log")
-    package = _Package(document, quest_id)
+        raise Refused(f"{title!r} is already in the log")
+    package = Package(document, quest_id)
     if title.casefold() in {_s(row.get("title")).casefold() for row in package.entries.values() if _s(row.get("title"))}:
-        raise _Refused(f"{title!r} clashes with an entry the world has")
-    truth = _text(raw.get("truth"))
+        raise Refused(f"{title!r} clashes with an entry the world has")
+    truth = text_of(raw.get("truth"))
     if not truth:
-        raise _Refused("a story has a hidden truth")
-    entries = _entries(package, raw)
+        raise Refused("a story has a hidden truth")
+    entries = checked_entries(package, raw)
     keeper = package.ref(raw.get("keeper"), "person")
     giver = _s(lead.get("npc_id"))
     personal = _s(lead.get("kind")) == "personal"  # a member's own story (party.md, 7): one chapter, theirs
     chapters = 1 if personal else max(1, min(MAX_CHAPTERS, int(raw.get("chapters") or 1)))
-    stages = _stages(package, _rules_reveal_dropped(_l(raw.get("stages")), raw.get("reveal_stage")), chapter=1)
+    stages = checked_stages(package, rules_reveal_dropped(_l(raw.get("stages")), raw.get("reveal_stage")), chapter=1)
     reveal = int(raw.get("reveal_stage") if raw.get("reveal_stage") is not None else -1)
     if not 0 <= reveal < len(stages):
-        raise _Refused("a story names the stage that reveals its truth")
-    opposition = _opposition(package, _l(raw.get("opposition")))
+        raise Refused("a story names the stage that reveals its truth")
+    opposition = checked_opposition(package, _l(raw.get("opposition")))
     if not opposition:
-        raise _Refused("someone works against the hero")
-    knowledge = _knowledge(package, _l(raw.get("knowledge")), truth)
-    endings, effects = _endings(package, _l(raw.get("endings")), personal=personal)
+        raise Refused("someone works against the hero")
+    knowledge = checked_knowledge(package, _l(raw.get("knowledge")), truth)
+    endings, effects = checked_endings(package, _l(raw.get("endings")), personal=personal)
     if chapters == 1:
-        _endings_reachable(quest_id, stages, opposition, endings)
+        endings_reachable(quest_id, stages, opposition, endings)
     fail_when = package.when(raw.get("fail_when")) if _d(raw.get("fail_when")) else {}
     reward = _reward(simulation, raw.get("reward"))
     # The truth is told only where it comes out: the reveal stage's ways and the keeper's secret (section 3).
     reveal_tells = {_s(way.get("told")) for way in ([stages[reveal]] if "all_of" in stages[reveal]
                                                     else _l(stages[reveal].get("any_of")))}
-    elsewhere = [title, _text(raw.get("premise")), _text(raw.get("stakes")),
-                 *(text for change in entries for text in _texts([change.row, change.play])),
+    elsewhere = [title, text_of(raw.get("premise")), text_of(raw.get("stakes")),
+                 *(text for change in entries for text in texts_of([change.row, change.play])),
                  *(text for index, stage in enumerate(stages)
-                   for text in _texts(stage) if index != reveal or text not in reveal_tells),
-                 *_texts([goal.goal for goal in opposition]), *_texts(knowledge), *_texts(endings)]
-    _secret_free(package, elsewhere, truth=truth)
-    _secret_free(package, [*reveal_tells, truth])  # no secret of the world's, even where the truth is told
+                   for text in texts_of(stage) if index != reveal or text not in reveal_tells),
+                 *texts_of([goal.goal for goal in opposition]), *texts_of(knowledge), *texts_of(endings)]
+    refuse_secrets(package, elsewhere, truth=truth)
+    refuse_secrets(package, [*reveal_tells, truth])  # no secret of the world's, even where the truth is told
     now = clock(simulation)
     places = list(dict.fromkeys([*(_s(condition.get("reach")) for stage in stages
                                    for way in ([stage] if "all_of" in stage else _l(stage.get("any_of")))
@@ -873,7 +869,7 @@ def _check_package(document: Mapping[str, Any], lead_id: str, lead: Mapping[str,
            "place_names": {entry_id: name for entry_id, name in names.items() if name},
            "reward": reward}
     if why := moves.of_package(simulation, "written", moves.moved_by(opposition, effects), needed=needed_by(row)):
-        raise _Refused(why)
+        raise Refused(why)
     changes: list[StateChange] = []
     for change in entries:
         if change.family == "person" and change.entry_id == keeper:  # a new keeper's row carries the secret
@@ -889,6 +885,6 @@ def _check_package(document: Mapping[str, Any], lead_id: str, lead: Mapping[str,
     changes.append(LeadUsed(lead_id=lead_id, outcome="story", quest_id=quest_id, day=now // MINUTES_PER_DAY))
     limit = allows(simulation, "story")
     if limit:
-        raise _Refused(limit)
+        raise Refused(limit)
     changes.append(counted(simulation, "story"))  # the package is one of the day's events, not one per entry
     return changes

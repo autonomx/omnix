@@ -100,7 +100,8 @@ def _shops(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.crime.wanted import dead
     from app.apps.rpg.rules.economy.offers import offered
-    from app.apps.rpg.rules.economy.trade import _paid_to, _providers_here
+    from app.apps.rpg.rules.economy.trade import paid_to
+    from app.apps.rpg.rules.economy.wares import providers_here
     from app.apps.rpg.rules.occupation import handed
 
     world, book = _d(_sections.world_model_of(simulation)), market_trade.book_of(simulation)
@@ -111,13 +112,13 @@ def _shops(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     for provider_id, _offer, added in offered(world):
         sells.setdefault(provider_id, {})[_s(added.get("item_id") or added.get("definition_id"))] = None
     found = []
-    for provider in _providers_here(simulation):
+    for provider in providers_here(simulation):
         provider_id = _s(provider.get("provider_id"))
         person = handed(simulation, provider_id) or _s(provider.get("npc_id")) or provider_id
         if (person not in present or person not in _d(world.get("npcs")) or dead(simulation, person)
                 or kinship.kept_stall(simulation, provider_id) is not None or not sells.get(provider_id)):
             continue
-        holder = _paid_to(simulation, provider, "")
+        holder = paid_to(simulation, provider, "")
         if holder and _book.part_of(book, holder):
             found.append({"person": person, "holder": holder, "cash": _book.cash_of(book, holder),
                           "sells": list(sells[provider_id])})

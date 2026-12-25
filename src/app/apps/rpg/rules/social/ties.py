@@ -73,9 +73,9 @@ def _written_line(simulation: Mapping[str, Any], npc_id: str, other: str) -> boo
 # -- how they know each other ----------------------------------------------------------------------------------------
 
 def _home(simulation: Mapping[str, Any], npc_id: str) -> str:
-    from app.apps.rpg.rules.acquaintance import _sleeps_in
+    from app.apps.rpg.rules.acquaintance import sleeps_in
 
-    return _sleeps_in(simulation, npc_id)
+    return sleeps_in(simulation, npc_id)
 
 
 def _household_of(simulation: Mapping[str, Any], npc_id: str) -> str:

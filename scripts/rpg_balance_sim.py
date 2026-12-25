@@ -110,9 +110,9 @@ SPOILS_TO_CARRY = 5  # a pack holding this many spoils is worth a walk to someon
 
 def _spoils_to_sell(session: Mapping[str, Any]) -> tuple[str, str] | None:
     """A spoil of a fight the hero carries (not food), and someone here now who buys its kind; else ``None``."""
-    from app.apps.rpg.rules.economy.wares import _providers_here
+    from app.apps.rpg.rules.economy.wares import providers_here
 
-    here = {_s(shop.get("provider_name")) for shop in _providers_here(_d(session.get("simulation_state")))}
+    here = {_s(shop.get("provider_name")) for shop in providers_here(_d(session.get("simulation_state")))}
     return next(((name, buyer) for place, name, buyer in _buyers(session)
                  if place == _here(session) and buyer in here), None)
 

@@ -80,4 +80,4 @@ def used_today(simulation: Mapping[str, Any], npc_id: str, ability_id: str) -> b
     return power_back_at(member(simulation, npc_id) or {}, ability_id) > clock(simulation)
 
 
-__all__ = ["FITS", "does", "held", "open_to", "turned_on_them", "used_today"]
+__all__ = ["FITS", "does", "open_to", "turned_on_them", "used_today"]

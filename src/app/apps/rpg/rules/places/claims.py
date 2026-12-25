@@ -14,7 +14,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import places_book as B
-from app.apps.rpg.rules.fact_claims import _CLAUSE, _SENTENCE, _SPOKEN, _hedged, _named
+from app.apps.rpg.rules.fact_claims import CLAUSE, SENTENCE, SPOKEN, hedged, name_pattern
 from app.apps.rpg.rules.life_claims import NAME_LEAST
 from app.apps.rpg.rules.places import condition as C
 from app.apps.rpg.rules.places.known import known_condition
@@ -98,13 +98,13 @@ _SPOKEN_OF = {
 def claimed(text: str, known: Mapping[str, Mapping[str, Any]], evidence: Iterable[str] = ()) -> list[str]:
     """What ``text`` claims of a place that the hero couldn't know, as ``"<name>: <what>"``. ``evidence`` is what the
     turn tells, line by line: a sentence of it that speaks so of the same place bears the claim out."""
-    told = [sentence for line in evidence for sentence in _SENTENCE.split(line)]
+    told = [sentence for line in evidence for sentence in SENTENCE.split(line)]
     found: list[str] = []
     names = sorted(known, key=lambda name: (-len(name), name))
-    for sentence in _SENTENCE.split(_SPOKEN.sub(" ", text)):
+    for sentence in SENTENCE.split(SPOKEN.sub(" ", text)):
         if sentence.rstrip().endswith("?"):
             continue
-        for clause in _CLAUSE.split(sentence):
+        for clause in CLAUSE.split(sentence):
             for name in names:
                 if name not in clause:
                     continue
@@ -112,10 +112,10 @@ def claimed(text: str, known: Mapping[str, Mapping[str, Any]], evidence: Iterabl
                 for what in SAYS:
                     if what in _l(held.get("may")) or what in (DONE, UNDONE) and held.get("work") is not True:
                         continue
-                    match = re.search(rf"{_named(name)}\s*(?i:{_AFTER[what]}){_WHOLE_WORD}", clause)
+                    match = re.search(rf"{name_pattern(name)}\s*(?i:{_AFTER[what]}){_WHOLE_WORD}", clause)
                     if match is None and what in _BEFORE:
-                        match = re.search(rf"(?i:{_BEFORE[what]}){_named(name)}", clause)
-                    if match is None or _hedged(clause, match, sentence) or _told_of(name, what, told):
+                        match = re.search(rf"(?i:{_BEFORE[what]}){name_pattern(name)}", clause)
+                    if match is None or hedged(clause, match, sentence) or _told_of(name, what, told):
                         continue
                     if (said := f"{name}: {SAYS[what]}") not in found:
                         found.append(said)

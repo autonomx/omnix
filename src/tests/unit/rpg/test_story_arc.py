@@ -18,6 +18,7 @@ from app.apps.rpg.rules.arc.turn import arc_turn
 from app.apps.rpg.rules.arc.view import narrator_lines, public_arc_change, stories_view
 from app.apps.rpg.rules.consequences import holding, world_facts
 from app.apps.rpg.rules.quest import story
+from app.apps.rpg.rules.quest import story_package as _package
 from tests.unit.rpg.story_arc_campaign import (
     BRINDLE, DAY, GROVE, LIORA, MAIN_STORY, MALREC, MIRI, ORIK, RHEA, VILLAGE, _act, _apply, _begun, _clock,
     _complete, _days, _document, _fold, _main, _quest, _refused, _side, _sim)
@@ -174,11 +175,11 @@ def test_the_runway_every_act_left_climbs_when_acts_run_short_and_act_twenty_is_
     document = _begun()
     row = {**_main(document), "scope": "regional", "acts": [{"act": n} for n in range(1, 18)]}
     package = acts._ActPackage(document, "q", row, finale=False, scope="regional", crossing_facts=set())
-    with pytest.raises(story._Refused, match="runway"):
+    with pytest.raises(_package.Refused, match="runway"):
         acts._scope_rules(package, row, 18, "regional", False, False)
     acts._scope_rules(package, row, 18, "national", False, False)
     row = {**row, "scope": "ancient"}
-    with pytest.raises(story._Refused, match="act 20 is its finale"):
+    with pytest.raises(_package.Refused, match="act 20 is its finale"):
         acts._scope_rules(package, row, 20, "epic", False, False)
 
 

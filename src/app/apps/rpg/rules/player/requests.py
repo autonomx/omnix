@@ -158,7 +158,7 @@ def accept_quest(simulation: Mapping[str, Any], quest_id: str) -> RequestOutcome
 
 
 MAX_ACTIVE_STORIES = 2  # story quests under way at once (dynamic-quests.md, 6); inactive ones do not count
-_STORY_LIMIT = (f"You already have {MAX_ACTIVE_STORIES} stories under way; set one aside or finish one first.")
+STORY_LIMIT = (f"You already have {MAX_ACTIVE_STORIES} stories under way; set one aside or finish one first.")
 # What each of the log's actions applies to (dynamic-quests.md, 7).
 _LOG_ACTIONS: dict[str, frozenset[str]] = {
     "inactive": frozenset({"active"}),
@@ -175,7 +175,7 @@ def _limited(quest: Mapping[str, Any]) -> bool:
     return bool(quest.get("story")) and not isinstance(quest.get("arc"), Mapping) and not quest.get("personal_of")
 
 
-def _active_stories(quests: list[dict[str, Any]]) -> int:
+def active_stories(quests: list[dict[str, Any]]) -> int:
     """Stories under way: active ones, and a player's own held quest, taken already (director-quests.md)."""
     from app.apps.rpg.rules.quest.director import under_way
 
@@ -188,11 +188,11 @@ def no_room(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> str:
     from app.apps.rpg.rules.quest.director import under_way
 
     quests = _quests(simulation)
-    if not _limited(quest) or _active_stories(quests) < MAX_ACTIVE_STORIES:
+    if not _limited(quest) or active_stories(quests) < MAX_ACTIVE_STORIES:
         return ""
     names = [_s(row.get("title")) or _quest_id(row) for row in quests
              if under_way(row) and not isinstance(row.get("arc"), Mapping)]
-    return f"{_STORY_LIMIT} Under way: {', '.join(names)}."
+    return f"{STORY_LIMIT} Under way: {', '.join(names)}."
 
 
 def _act_ending(simulation: Mapping[str, Any], quest: Mapping[str, Any]) -> list[StateChange]:

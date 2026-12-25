@@ -696,11 +696,11 @@ def _night_until(document: Mapping[str, Any], minutes: int) -> tuple[list[StateC
     """The night at a night stop, until the departure (section 10, step 6): in the room the hero holds here, else by
     the stop as at a camp; the body asleep through it. Its own time is not advanced here: the ride's wait covers it."""
     from app.apps.rpg.rules import rest, survival
-    from app.apps.rpg.rules.rest import _room
+    from app.apps.rpg.rules.rest import room_paid_for
 
     simulation = _sim(document)
     here = _here(simulation)
-    room = _room(simulation, here)
+    room = room_paid_for(simulation, here)
     kind = "room" if room else "camp"
     lived = survival.elapse(simulation, now=clock_minute(document), minutes=minutes, activity="asleep",
                             turn_key=str(_sections.turn_count_of(document) + 1), segment="night_stop",
@@ -922,7 +922,7 @@ def trip_choices(document: Mapping[str, Any]) -> list[Any]:
     """The open trip's cards (its ticket): sleep and go on at a night stop; go on or give it up at a held stop; rejoin
     it where its hold-up stopped it. None for a trip gone stale."""
     from app.apps.rpg.rules.economy.trade import coins
-    from app.apps.rpg.rules.rest import _room
+    from app.apps.rpg.rules.rest import room_paid_for
     from app.apps.rpg.session.turn.suggestions import card
 
     simulation = _sim(document)
@@ -940,7 +940,7 @@ def trip_choices(document: Mapping[str, Any]) -> list[Any]:
 
     status = _s(trip.get("status"))
     if status == passage.OVERNIGHT:
-        where = "in your room" if _room(simulation, _here(simulation)) else "by the stop"
+        where = "in your room" if room_paid_for(simulation, _here(simulation)) else "by the stop"
         return [made(f"Sleep {where} and go on with {name} at {_clock(int(trip.get('next_departure') or 0))}",
                      f"I sleep and go on with {name}.", "go_on")]
     if status == passage.HELD:

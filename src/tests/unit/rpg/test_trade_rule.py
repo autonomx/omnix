@@ -138,7 +138,7 @@ def test_what_there_is_to_eat_is_told_alone_and_a_street_of_sellers_by_what_they
     cost = {"o:rope": 5, "o:stew": 3, "o:cot": 9, "o:tea": 1, "o:cup": 2, "o:pin": 1, "o:hat": 4}
     for module in (trade, wares):
         monkeypatch.setattr(module, "sellers_here", lambda _: [seller for seller, _offers in street])
-        monkeypatch.setattr(module, "_offers", lambda _, seller: next(rows for row, rows in street if row is seller))
+        monkeypatch.setattr(module, "offers_of", lambda _, seller: next(rows for row, rows in street if row is seller))
         monkeypatch.setattr(module, "stock_left", lambda *_: None)
         monkeypatch.setattr(module, "price_of", lambda _sim, _seller, offer: (cost[offer["offer_id"]], []))
         monkeypatch.setattr(module, "_seen", lambda *_: ())

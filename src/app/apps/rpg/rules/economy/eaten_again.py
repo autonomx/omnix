@@ -11,7 +11,7 @@ from typing import Any, Mapping
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.economy.wares import _offers, asked_for, sellers_here
+from app.apps.rpg.rules.economy.wares import offers_of, asked_for, sellers_here
 
 WITHIN_MINUTES = 60
 _BUYS = re.compile(r"\b(?:buy|buys|buying|order|orders|ordering|pay|pays|paying|purchase|another|second|seconds|again|more|"
@@ -34,7 +34,7 @@ def eaten_already(simulation: Mapping[str, Any], target_id: str, seller_id: str,
     for seller in sellers_here(simulation):
         if seller_id and _s(seller.get("provider_id")) != seller_id:
             continue
-        for offer in _offers(simulation, seller):
+        for offer in offers_of(simulation, seller):
             label = _s(offer.get("label"))
             if (_s(offer.get("service_kind")) == "meal" and _s(offer.get("offer_id")) == target_id
                     and (target_id == _s(last.get("id")) or _bare(label).casefold() == _bare(_s(last.get("name"))).casefold())):

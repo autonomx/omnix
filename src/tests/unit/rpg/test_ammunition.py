@@ -210,13 +210,13 @@ def test_a_weapon_the_story_brings_puts_its_shots_at_every_stall() -> None:
     campaign["simulation_state"]["world_model"]["locations"]["loc:town"]["id"] = "loc:town"
     play = {"type": "weapon", "equipment": {"slot": "main_hand", "stats": {"damage_min": 1, "damage_max": 4}},
             "location_id": "loc:town", "points": 5}
-    row, out, why = inventions._item(campaign["simulation_state"], "item:long-rifle", "Long Rifle", "a rifle", play)
+    row, out, why = inventions.item_entry(campaign["simulation_state"], "item:long-rifle", "Long Rifle", "a rifle", play)
     assert not why and [offer["offer_key"] for offer in out["stall_offers"]] == ["ammo:heavy_round"]
     after, _ = reduce(campaign, [InventionAdded(entry_id="item:long-rifle", family="item", name="Long Rifle", row=row,
                                                 play=out)])
     keys = [offer["offer_key"] for offer in after["simulation_state"]["world_model"]["offers"][STALL]]
     assert keys == ["ammo:arrow", "ammo:heavy_round"]
-    _, again, _ = inventions._item(after["simulation_state"], "item:other-rifle", "Other Rifle", "a rifle", play)
+    _, again, _ = inventions.item_entry(after["simulation_state"], "item:other-rifle", "Other Rifle", "a rifle", play)
     assert "stall_offers" not in again  # sold there already
 
 

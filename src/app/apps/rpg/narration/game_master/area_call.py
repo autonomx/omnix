@@ -80,10 +80,10 @@ def open_areas(document: Mapping[str, Any]) -> list[str]:
 
 def _wanted(simulation: Mapping[str, Any], area_id: str) -> dict[str, int]:
     from app.apps.rpg.rules.budgets import area_budget
-    from app.apps.rpg.rules.inventions import _held
+    from app.apps.rpg.rules.inventions import held_in_area
 
-    return {kind: count - _held(simulation, area_id, kind) for kind, count in area_budget(simulation, area_id).items()
-            if kind != "service" and count - _held(simulation, area_id, kind) > 0}
+    return {kind: count - held_in_area(simulation, area_id, kind) for kind, count in area_budget(simulation, area_id).items()
+            if kind != "service" and count - held_in_area(simulation, area_id, kind) > 0}
 
 
 def checked(document: Mapping[str, Any], area_id: str, rows: list[dict[str, Any]], *,
@@ -91,14 +91,14 @@ def checked(document: Mapping[str, Any], area_id: str, rows: list[dict[str, Any]
     """The entries that pass code's checks before they are stored, and why the others did not. A person at one of
     ``townsfolk_at`` (a town's places, peopled on arrival: population.md, 4) is left to the town."""
     from app.apps.rpg.rules.consequences import names_a_secret_here
-    from app.apps.rpg.rules.inventions import _known_names
+    from app.apps.rpg.rules.inventions import known_names
 
     from app.apps.rpg.narration.game_master.creature_call import checked_type
     from app.apps.rpg.rules.designs import wants_master
 
     simulation = _d(_sections.simulation_state_of(document))
     wanted = {**_wanted(simulation, area_id), **({"master": 1} if wants_master(simulation, area_id) else {})}
-    names = _known_names(simulation)
+    names = known_names(simulation)
     kept, dropped = [], []
     for row in rows[:MAX_ENTRIES]:
         kind, name = _s(row.get("kind")), _s(row.get("name")).strip()

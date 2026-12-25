@@ -499,7 +499,7 @@ def collect(simulation: Mapping[str, Any], law_id: str, offences: Sequence[Mappi
     the goods sold, said."""
     from app.apps.rpg.foundation.state.changes import ItemRemoved
     from app.apps.rpg.rules.economy import carrying, market_trade, quotes
-    from app.apps.rpg.rules.economy.credit import _sell_to_market
+    from app.apps.rpg.rules.economy.credit import sell_to_market
     from app.apps.rpg.rules.economy.markets import good_name
     from app.apps.rpg.rules.economy.trade import purse
 
@@ -523,7 +523,7 @@ def collect(simulation: Mapping[str, Any], law_id: str, offences: Sequence[Mappi
             need = quotes.fewest_covering(
                 lambda n, d=definition: quotes.hero_sells(model, book, market, d, n, sold.get(d, 0)), count,
                 rest - raised)
-            units, worth, moved = _sell_to_market(simulation, market, definition, need, "hero", spent=spent, sold=sold)
+            units, worth, moved = sell_to_market(simulation, market, definition, need, "hero", spent=spent, sold=sold)
             if not units:
                 continue
             changes += [ItemRemoved(item_id=item_id, quantity=units, definition_id=definition), moved,

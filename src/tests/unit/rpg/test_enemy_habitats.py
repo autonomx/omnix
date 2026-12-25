@@ -224,10 +224,10 @@ def test_the_road_and_the_wayside_keep_to_where_creatures_live() -> None:
 
 
 def test_an_invented_place_gets_its_regions_ground_and_its_rooms_their_sites() -> None:
-    from app.apps.rpg.rules.inventions import _place
+    from app.apps.rpg.rules.inventions import place_entry
 
     sim = _sim(_document())
-    row, _play, why = _place(sim, "Fox Hollow", "A hollow.", {"roads": [{"to": "loc:wood"}]})
+    row, _play, why = place_entry(sim, "Fox Hollow", "A hollow.", {"roads": [{"to": "loc:wood"}]})
     assert not why and row["land"] == {"setting": "forest", "terrain": "temperate"}
 
 

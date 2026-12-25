@@ -11,7 +11,7 @@ from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.sections import Purse
 from app.apps.rpg.rules.budgets import budget
 from app.apps.rpg.rules.direction import protected
-from app.apps.rpg.rules.player.requests import _active_stories
+from app.apps.rpg.rules.player.requests import active_stories
 from app.apps.rpg.rules.quest import director, story
 from tests.unit.rpg.test_story_quests import (
     DAY,
@@ -334,7 +334,7 @@ def test_held_director_quests_count_toward_the_stories_under_way() -> None:
     document = _accepted(draft_id="d1")
     document = _accepted(document, draft_id="d2")
     quests = _sim(document)["quest_state"]["quests"]
-    assert _active_stories(quests) == 2
+    assert active_stories(quests) == 2
     assert director.fold_director(document, _another("d3")).refused == "limit: 2 stories are under way"
 
 
@@ -343,7 +343,7 @@ def test_a_story_waiting_for_its_next_chapter_still_counts_as_under_way() -> Non
     waiting = {"id": "quest:a", "story": True, "status": "awaiting_chapter", "resumes_as": "active"}
     set_aside = {"id": "quest:b", "story": True, "status": "awaiting_chapter", "resumes_as": "inactive"}
     assert director.under_way(waiting) and not director.under_way(set_aside)
-    assert _active_stories([waiting, set_aside, {"id": "quest:c", "story": True, "status": "active"}]) == 2
+    assert active_stories([waiting, set_aside, {"id": "quest:c", "story": True, "status": "active"}]) == 2
 
 
 def test_a_stored_chapter_folds_at_the_chapters_end_and_the_story_ends_only_after_the_last() -> None:

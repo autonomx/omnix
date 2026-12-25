@@ -395,7 +395,7 @@ def _rows(person: Mapping[str, Any], unit: Mapping[str, Any], locations: Mapping
     if sells and workplace in locations:
         made["provider"] = {"provider_id": npc_id, "provider_name": name, "location_id": workplace,
                             "service_kinds": sorted({_s(row.get("kind")) for row in sells})}
-        made["offers"] = [_offer(npc_id, name, workplace, row) for row in sells]
+        made["offers"] = [offer_row(npc_id, name, workplace, row) for row in sells]
         # Each good's definition (gear-and-items.md section 3: origin ``population``), a curio worth its price, which
         # the reducer writes beside the world's items without reading anything into it.
         made["item_definitions"] = {
@@ -476,7 +476,7 @@ def _family_fields(simulation: Mapping[str, Any], person: Mapping[str, Any], mad
     return made
 
 
-def _offer(npc_id: str, name: str, workplace: str, row: Mapping[str, Any]) -> dict[str, Any]:
+def offer_row(npc_id: str, name: str, workplace: str, row: Mapping[str, Any]) -> dict[str, Any]:
     kind, label = _s(row.get("kind")), _s(row.get("name"))
     offer_id = f"{npc_id}:{_slug(label)}-{_hash(label.casefold(), 4)}"
     effects: dict[str, Any] = {}
@@ -495,7 +495,7 @@ def fold_population(document: Mapping[str, Any], payload: Mapping[str, Any]):
     """A slice of a unit's people folded into the campaign (``PopulationFolded``), or refused, saying why. A person
     whose name clashes with one the campaign has, or whose places the campaign's world lacks, is skipped."""
     from app.apps.rpg.foundation.state.proposals import Folded, refused
-    from app.apps.rpg.rules.inventions import _known_names
+    from app.apps.rpg.rules.inventions import known_names
 
     simulation = _d(_sections.simulation_state_of(document))
     world = _d(_sections.world_model_of(simulation))
@@ -515,7 +515,7 @@ def fold_population(document: Mapping[str, Any], payload: Mapping[str, Any]):
               if _s(place) in locations and _d(locations.get(_s(place))).get("hidden") is not True]
     if not places:
         return refused(f"the campaign's world has none of {unit_id}'s places")
-    names, people = _known_names(simulation), _d(world.get("npcs"))
+    names, people = known_names(simulation), _d(world.get("npcs"))
     rows, skipped = [], []
     for person in map(_d, _l(payload.get("people"))):
         name, npc_id = _s(person.get("name")), _s(person.get("id"))

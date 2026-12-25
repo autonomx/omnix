@@ -12,7 +12,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.animal_book import STAYING, WITH
-from app.apps.rpg.rules.life_claims import _SENTENCE, _counts
+from app.apps.rpg.rules.life_claims import SENTENCE, counts
 from app.apps.rpg.rules.nature import animals, winning
 
 _BESIDE = (r"(?:at|by|to) (?:your|the hero's) (?:side|heels?|feet|knee)|beside (?:you|the hero)|next to (?:you|the hero)")
@@ -100,7 +100,7 @@ def claimed(text: str, known: Mapping[str, Any], evidence_text: str = "") -> lis
 def _says(text: str, form: str, evidence_text: str = "") -> bool:
     pattern = re.compile(form, re.I)
     return not pattern.search(evidence_text) and any(
-        _counts(match, part, word=False, whole=True) for part in _SENTENCE.split(text) for match in pattern.finditer(part))
+        counts(match, part, word=False, whole=True) for part in SENTENCE.split(text) for match in pattern.finditer(part))
 
 
 # -- its card (section 8) -------------------------------------------------------------------------------------------------

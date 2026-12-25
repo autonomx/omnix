@@ -115,7 +115,7 @@ def _severity(cell: Mapping[str, Any]) -> int:
     return max(0, min(100, int(value))) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
 
 
-def _creature_pressures(simulation: Mapping[str, Any], world_model: Mapping[str, Any]) -> dict[str, int]:
+def creature_pressures(simulation: Mapping[str, Any], world_model: Mapping[str, Any]) -> dict[str, int]:
     """Each region's highest creature pressure (one whose levers name creatures to defeat), 0-100."""
     runtime = _d(simulation.get("causal_world_runtime"))
     cells = _d(_d(runtime.get("state")).get("cells"))
@@ -163,7 +163,7 @@ def conditions(simulation: Mapping[str, Any], world_model: Mapping[str, Any], mo
     routes = _d(model.get("routes"))
     if not routes:
         return {}
-    danger_of = _creature_pressures(simulation, world_model)
+    danger_of = creature_pressures(simulation, world_model)
     from app.apps.rpg.foundation.core.wayside_spots import route_id_of
 
     closed_roads = {route_id_of(_d(row)) for row in _l(world_model.get("routes"))

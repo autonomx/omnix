@@ -33,11 +33,12 @@ from app.apps.rpg.foundation.state.changes import (
     PartyReacted, StateChange,
 )
 from .ambient_talk_topics import (
-    _log_row, _move_at, _named_in, _pair_topic, _private as _private, _READERS, _reputation as _reputation, _roll,
-    _Topic, conversation_id, CONVERSATION_MINUTES, deed_words, earshot, guarded_topic, KINDS, LEARN_KINDS, listed, names_of,
-    offerable_ids, OPEN_AT_A_PLACE, OPEN_MINUTES, open_threads, people_here, PeopleHere, person_of as person_of,
-    pointer_live, records, SAID_DAYS, section, small_statement as small_statement, STARVED_AFTER, TELLABLE, tellable,
-    tellable_memories, tone_of as tone_of, worries as worries,
+    log_row, move_at, named_in, pair_topic, private_topics as private_topics, READERS,
+    reputation_topics as reputation_topics, roll_for, Topic, conversation_id, CONVERSATION_MINUTES, deed_words,
+    earshot, guarded_topic, KINDS, LEARN_KINDS, listed, names_of, offerable_ids, OPEN_AT_A_PLACE, OPEN_MINUTES,
+    open_threads, people_here, PeopleHere, person_of as person_of, pointer_live, records, SAID_DAYS, section,
+    small_statement as small_statement, STARVED_AFTER, TELLABLE, tellable, tellable_memories, tone_of as tone_of,
+    worries as worries,
 )
 
 
@@ -58,7 +59,7 @@ def _common(simulation: Mapping[str, Any], speaker: str, topics: Sequence[str]) 
     return found
 
 
-def _lead_and_other(simulation: Mapping[str, Any], here: PeopleHere, topic: _Topic) -> tuple[str, str] | None:
+def _lead_and_other(simulation: Mapping[str, Any], here: PeopleHere, topic: Topic) -> tuple[str, str] | None:
     """The lead speaker and the other (section 3): the holder leads; a local tells news; small talk is led by a
     local before a companion; the other is a local before a companion, by a seeded pick."""
     if topic.kind in {"guarded", "undertaking", "private"}:
@@ -66,7 +67,7 @@ def _lead_and_other(simulation: Mapping[str, Any], here: PeopleHere, topic: _Top
     if topic.kind == "pair":
         first, second = topic.pair
         split = _s(topic.row.get("split"))
-        moves = {npc: _move_at(simulation, npc, split) for npc in (first, second)} if split else {}
+        moves = {npc: move_at(simulation, npc, split) for npc in (first, second)} if split else {}
         if moves and any(moves.values()):
             lead = sorted((first, second), key=lambda npc: (-abs(moves[npc]), npc))[0]
         else:
@@ -76,7 +77,7 @@ def _lead_and_other(simulation: Mapping[str, Any], here: PeopleHere, topic: _Top
         among = here.locals or ([] if topic.kind == "news" else here.companions)
         if not among:
             return None
-        lead = sorted(among)[_roll(simulation, here.minute, f"talk:{here.place}:lead", here.place).randrange(len(among))]
+        lead = sorted(among)[roll_for(simulation, here.minute, f"talk:{here.place}:lead", here.place).randrange(len(among))]
     else:
         lead = topic.holder
     if not lead:
@@ -84,11 +85,11 @@ def _lead_and_other(simulation: Mapping[str, Any], here: PeopleHere, topic: _Top
     others = [npc for npc in here.locals if npc != lead] or [npc for npc in here.companions if npc != lead]
     if not others:
         return None
-    other = sorted(others)[_roll(simulation, here.minute, f"talk:{here.place}:second", here.place).randrange(len(others))]
+    other = sorted(others)[roll_for(simulation, here.minute, f"talk:{here.place}:second", here.place).randrange(len(others))]
     return lead, other
 
 
-def _lists(simulation: Mapping[str, Any], topic: _Topic, lead: str, other: str) -> dict[str, list[str]]:
+def _lists(simulation: Mapping[str, Any], topic: Topic, lead: str, other: str) -> dict[str, list[str]]:
     """Each speaker's ``may_say`` (section 3): grounded in what they hold, besides the place's common knowledge."""
     world = _d(_sections.world_model_of(simulation))
     named: list[str] = []
@@ -124,13 +125,13 @@ def _lists(simulation: Mapping[str, Any], topic: _Topic, lead: str, other: str) 
 
 def _side(simulation: Mapping[str, Any], npc_id: str, deed: str) -> str:
     """A companion's own side of the deed that split the pair: by the sign of their kept bond move at it."""
-    move = _move_at(simulation, npc_id, deed) if deed else 0
+    move = move_at(simulation, npc_id, deed) if deed else 0
     if not move:
         return ""
     return f"they {'approved of' if move > 0 else 'objected to'} the {deed.replace('_', ' ')}"
 
 
-def _gist(topic: _Topic, names: Mapping[str, str], lead: str, other: str) -> str:
+def _gist(topic: Topic, names: Mapping[str, str], lead: str, other: str) -> str:
     """The one sentence code writes from the plan (section 3), stating the ``must_say``, attributed to the lead."""
     first, second = names.get(lead, lead), names.get(other, other)
     if topic.kind == "guarded":
@@ -160,7 +161,7 @@ def _gist(topic: _Topic, names: Mapping[str, str], lead: str, other: str) -> str
     return f"{first} and {second} talk about {topic.gist}: {topic.must_say}."
 
 
-def _plan(simulation: Mapping[str, Any], topic: _Topic, lead: str, other: str, *, lead_id: str = "") -> dict[str, Any]:
+def _plan(simulation: Mapping[str, Any], topic: Topic, lead: str, other: str, *, lead_id: str = "") -> dict[str, Any]:
     names = names_of(simulation)
     learns = topic.learns if topic.kind in LEARN_KINDS else []
     return {
@@ -202,7 +203,7 @@ def _banter(simulation: Mapping[str, Any], changes: Sequence[StateChange], here:
                  and not change.scene), None)
     if talk is None:
         return []
-    topic = _pair_topic(simulation, talk.npc_id, talk.with_id)
+    topic = pair_topic(simulation, talk.npc_id, talk.with_id)
     here_now = PeopleHere(place=here, minute=minute, pool=[talk.npc_id, talk.with_id], present=set(),
                      locals=[], companions=[talk.npc_id, talk.with_id])
     speakers = _lead_and_other(simulation, here_now, topic)
@@ -231,7 +232,7 @@ def _ordered_kinds(available: Sequence[str], passed: Mapping[str, Any]) -> list[
     return [*starved, *(kind for kind in KINDS if kind in available and kind not in starved)]
 
 
-def _hearing(simulation: Mapping[str, Any], topic: _Topic, lead: str, *, revision: int) -> tuple[list[StateChange], str]:
+def _hearing(simulation: Mapping[str, Any], topic: Topic, lead: str, *, revision: int) -> tuple[list[StateChange], str]:
     """What the conversation gives the hero, heard in the turn (section 4), and the lead noted, if any."""
     from app.apps.rpg.rules.quest.leads import note_lead
     from app.apps.rpg.rules.rumours import tell
@@ -296,7 +297,7 @@ def conversations(simulation: Mapping[str, Any], changes: Sequence[StateChange],
         return closed, []
     if len(_still_open(simulation, here, closed)) >= OPEN_AT_A_PLACE:
         return closed, []
-    if _roll(simulation, minute, f"talk:{here}", here).randrange(100) >= _chance(simulation):
+    if roll_for(simulation, minute, f"talk:{here}", here).randrange(100) >= _chance(simulation):
         return closed, []
     if any(isinstance(change, ConversationJoined) for change in changes):
         return closed, []  # the hero is in a conversation this turn: no other begins around them
@@ -316,17 +317,17 @@ def conversations(simulation: Mapping[str, Any], changes: Sequence[StateChange],
     fresh_since = minute - SAID_DAYS * 24 * 60
     # No topic whose MUST_SAY names a secret here, whatever reader found it: it would be the gist, shown as it is.
     readers = {"small_talk": people, "undertaking": room, "guarded": room}
-    topics = {kind: [topic for topic in _READERS[kind](simulation, readers.get(kind, grown))
+    topics = {kind: [topic for topic in READERS[kind](simulation, readers.get(kind, grown))
                      if not names_a_secret_here(simulation, topic.must_say)] for kind in KINDS}
     for kind in KINDS:
         for topic in topics[kind]:  # whoever its words name is talked of, whatever ids its reader gave
-            topic.subjects = topic.subjects | _named_in(world, topic.must_say)
+            topic.subjects = topic.subjects | named_in(world, topic.must_say)
     topics = {kind: [topic for topic in rows if kind == "small_talk" or not topic.subjects & young]
               for kind, rows in topics.items()}
     available = [kind for kind in KINDS if topics[kind]]
     passed = _d(_d(talk.get("passed")).get(here))
 
-    def stale(topic: _Topic) -> bool:
+    def stale(topic: Topic) -> bool:
         return isinstance(said.get(topic.key), int) and said[topic.key] > fresh_since
 
     # A topic not spoken of here this week first, of any kind; one that was only when nothing fresh is (Q-435).
@@ -475,7 +476,7 @@ def marks(simulation: Mapping[str, Any], record: Mapping[str, Any]) -> dict[str,
     from app.apps.rpg.rules.quest.story import leads
 
     pointer, lead_id = _s(record.get("pointer")), _s(record.get("lead"))
-    owner = _s(_log_row(simulation, pointer).get("giver_id")) or _s(record.get("lead_speaker"))
+    owner = _s(log_row(simulation, pointer).get("giver_id")) or _s(record.get("lead_speaker"))
     work = bool(pointer) and any(pointer_live(simulation, npc, pointer)
                                  for npc in dict.fromkeys([owner, *map(_s, _l(record.get("speakers")))]) if npc)
     lead = _s(_d(leads(simulation).get(lead_id)).get("status")) if lead_id else ""

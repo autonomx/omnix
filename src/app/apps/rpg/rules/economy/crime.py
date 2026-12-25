@@ -363,8 +363,8 @@ def _loans_collected(simulation: Mapping[str, Any]) -> tuple[list[Any], list[str
                 continue
             need = quotes.fewest_covering(
                 lambda n: quotes.hero_sells(model, book, market, definition, n, sold.get(definition, 0)), count, rest)
-            units, worth, moved = credit._sell_to_market(simulation, market, definition, need, payee, spent=spent,
-                                                         sold=sold)
+            units, worth, moved = credit.sell_to_market(simulation, market, definition, need, payee, spent=spent,
+                                                        sold=sold)
             if not units:
                 continue
             good[2] = count - units

@@ -29,7 +29,7 @@ WAYS = {"person": frozenset({"talk"}), "spot": frozenset({"search"}), "thing": f
 SHARES = frozenset({"freely", "when_trusted", "for_price", "never"})
 PAYS = frozenset({"full", "experience", "none"})
 EFFECTS = frozenset({"regard", "learns", "forgets", "remembers"})
-_ID = re.compile(r"^[a-z0-9][a-z0-9:_-]{0,79}$")
+ID = re.compile(r"^[a-z0-9][a-z0-9:_-]{0,79}$")
 
 
 @dataclass(frozen=True)
@@ -60,7 +60,7 @@ def spot_problems(place_id: str, rows: Any, known: Known) -> list[str]:
     seen: set[str] = set()
     for spot in map(_d, _l(rows)):
         spot_id = _s(spot.get("id"))
-        if not _ID.match(spot_id) or spot_id in seen:
+        if not ID.match(spot_id) or spot_id in seen:
             found.append(f"{place_id}: a spot needs an id of its own, not {spot_id!r}")
             continue
         seen.add(spot_id)
@@ -79,7 +79,7 @@ def spot_problems(place_id: str, rows: Any, known: Known) -> list[str]:
 def _thing_problems(where: str, row: Mapping[str, Any]) -> list[str]:
     key, item_id = _s(row.get("clue")), _s(row.get("item_id") or row.get("id"))
     found = [] if _s(row.get("name")) and item_id else [f"{where}: a thing needs a name and an id"]
-    if key and not _ID.match(key):
+    if key and not ID.match(key):
         found.append(f"{where}: {key!r} is no key for a thing")
     if key and "clue" in item_id:  # a thing's id is sent to the player, and must not say that something is in it
         found.append(f"{where}: {item_id} says in its id that a clue is in it")
@@ -157,10 +157,10 @@ def layer_problems(quest: Mapping[str, Any], known: Known) -> list[str]:
         found.append("a quest with layers names the experience it pays")
     ids = [_s(layer.get("id")) for layer in of.layers]
     found += [f"{layer_id!r} is no layer's id of its own" for layer_id in ids
-              if not _ID.match(layer_id) or ids.count(layer_id) > 1]
+              if not ID.match(layer_id) or ids.count(layer_id) > 1]
     clue_ids = [_s(clue.get("id")) for _, _, clue in of.clues]
     found += [f"{clue_id!r} is no clue's id of its own" for clue_id in clue_ids
-              if not _ID.match(clue_id) or clue_ids.count(clue_id) > 1]
+              if not ID.match(clue_id) or clue_ids.count(clue_id) > 1]
     if found:
         return list(dict.fromkeys(found))
     for at, layer in enumerate(of.layers):
@@ -199,7 +199,7 @@ def _minds(of: _Quest, layer: Mapping[str, Any]) -> list[str]:
     if _s(who.get("until")) and _s(who.get("until")) not in {_s(_d(clue).get("id")) for clue in _l(layer.get("clues"))}:
         found.append(f"{_s(who.get('until'))} ends it, which is none of its clues")
     ids = [_s(move.get("id")) for move in moves]
-    if not 1 <= len(moves) <= MOST_MOVES or len(set(ids)) != len(ids) or not all(map(_ID.match, ids)):
+    if not 1 <= len(moves) <= MOST_MOVES or len(set(ids)) != len(ids) or not all(map(ID.match, ids)):
         found.append(f"who minds a question does 1 to {MOST_MOVES} things about it, each with an id of its own")
     if sum(1 for move in moves if _s(move.get("do")) == "destroy") > 1:
         found.append("who minds a question puts away one clue of it, and no more")
@@ -330,7 +330,7 @@ def _endings(of: _Quest, at: int, layer: Mapping[str, Any]) -> list[str]:
     found: list[str] = []
     rows = [_d(ending) for ending in _l(layer.get("endings"))]
     ids = [_s(ending.get("id")) for ending in rows]
-    if not rows or len(rows) > MOST_ENDINGS or any(not _ID.match(one) or ids.count(one) > 1 for one in ids):
+    if not rows or len(rows) > MOST_ENDINGS or any(not ID.match(one) or ids.count(one) > 1 for one in ids):
         found.append(f"a layer has 1 to {MOST_ENDINGS} endings, each with an id of its own")
     clue_rows = {_s(clue.get("id")): clue for _, _, clue in of.clues}
     settled = {(_s(row.get("id")), _s(_d(ending).get("id"))) for row in of.layers for ending in _l(row.get("endings"))}

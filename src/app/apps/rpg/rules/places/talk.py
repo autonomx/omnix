@@ -23,7 +23,7 @@ def _theirs(simulation: Mapping[str, Any], npc_id: str, place_id: str) -> str:
     world = C.world_of(simulation)
     if npc_id in whose_place.sleepers(world, place_id):
         return "home"
-    steps = [_d(step) for step in _l(routines._schedules(world).get(npc_id))]
+    steps = [_d(step) for step in _l(routines.written_days(world).get(npc_id))]
     if npc_id in whose_place.workers(world, place_id) or any(_s(step.get("location_id")) == place_id for step in steps):
         return "work"
     creed = BW.creed_at(simulation, place_id)

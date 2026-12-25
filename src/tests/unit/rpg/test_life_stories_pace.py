@@ -207,7 +207,7 @@ def test_nobody_rests_before_they_answer_what_the_last_trouble_left(monkeypatch)
 def test_only_someone_with_a_way_out_comes_to_want_out_of_their_work(monkeypatch) -> None:
     monkeypatch.setattr(F, "ORDINARY_IN", 100)
     monkeypatch.setattr(F, "ORDINARY_KINDS", (("wants_out", 100),))
-    simulation, week = _sim(_document()), troubles._week(_sim(_document()))
+    simulation, week = _sim(_document()), troubles.week_days(_sim(_document()))
 
     def fallen(able: set[str]) -> list[tuple[str, str]]:
         monkeypatch.setattr(choose, "way_out", lambda _simulation, npc, *_: npc in able)

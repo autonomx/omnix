@@ -80,7 +80,7 @@ def bad_weather(simulation: Mapping[str, Any], place: str, minute: int) -> bool:
     return reading.sky in _BAD_SKIES or weather.soaking(reading)
 
 
-def _serves(place: Mapping[str, Any]) -> bool:
+def serves_guests(place: Mapping[str, Any]) -> bool:
     return bool(SERVING & {_s(kind).casefold() for kind in _l(place.get("services"))})
 
 
@@ -106,11 +106,11 @@ def open_for(simulation: Mapping[str, Any], place_id: str, minute: int, *, awake
         return False
     if kind == "private" and not any(up(npc) for npc in whose_place.household(world, place_id)):
         return False
-    if _serves(place):
+    if serves_guests(place):
         servers = keepers_at(simulation, place_id)  # a keeper who moved away serves here no more; their heir does
         if servers and not any(up(npc) for npc in servers):
             return False
-    if not whose_place.building(world, place_id) and not _serves(place) and bad_weather(simulation, place_id, minute):
+    if not whose_place.building(world, place_id) and not serves_guests(place) and bad_weather(simulation, place_id, minute):
         return False
     return True
 

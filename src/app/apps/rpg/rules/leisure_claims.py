@@ -16,7 +16,7 @@ from typing import Any
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import leisure_book as B
 from app.apps.rpg.rules import leisure
-from app.apps.rpg.rules.fact_claims import _CLAUSE, _SENTENCE, _SPOKEN, _hedged
+from app.apps.rpg.rules.fact_claims import CLAUSE, SENTENCE, SPOKEN, hedged
 
 WON, LOST, SEEN = "won", "lost", "seen"
 SAYS = {WON: "that you won", LOST: "that you lost", SEEN: "that somebody noticed you cheating"}
@@ -71,17 +71,17 @@ def claimed(text: str, known: Mapping[str, Any], evidence: Iterable[str] = ()) -
     patterns = _claims([_s(name) for name in _l(known.get("games"))])
     found: list[str] = []
     unseen = _UNSEEN.search(told) is not None
-    for sentence in _SENTENCE.split(_SPOKEN.sub(" ", text)):
+    for sentence in SENTENCE.split(SPOKEN.sub(" ", text)):
         if sentence.rstrip().endswith("?"):
             continue
-        for clause in _CLAUSE.split(sentence):
+        for clause in CLAUSE.split(sentence):
             if unseen and SAYS[SEEN] not in found and not _NOBODY.search(clause):
                 noticed = _NOTICED.search(clause)
-                if noticed is not None and not _hedged(clause, noticed, sentence):
+                if noticed is not None and not hedged(clause, noticed, sentence):
                     found.append(SAYS[SEEN])
             for what, pattern in patterns.items():
                 match = None if what in may or SAYS[what] in found else pattern.search(clause)
-                if match is not None and not _hedged(clause, match, sentence):
+                if match is not None and not hedged(clause, match, sentence):
                     found.append(SAYS[what])
     return found
 

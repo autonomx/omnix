@@ -283,7 +283,7 @@ def body_of(simulation: Mapping[str, Any]) -> dict[str, Any]:
     return normalize_survival_state(_sections.survival_of(simulation) or {})
 
 
-def _setting(simulation: Mapping[str, Any], key: str) -> int:
+def setting_amount(simulation: Mapping[str, Any], key: str) -> int:
     from app.apps.rpg.rules.settings import amount
 
     return amount(simulation, key)
@@ -303,7 +303,7 @@ def member_bodies(simulation: Mapping[str, Any]) -> list[tuple[str, str, dict[st
     return bodies
 
 
-def _member_activity(activity: str, npc_id: str, member_activities: Mapping[str, str] | None) -> str:
+def member_activity(activity: str, npc_id: str, member_activities: Mapping[str, str] | None) -> str:
     """A member's own activity on a stretch: theirs where the stretch names it, else the hero's (asleep is everyone's:
     a camp sleeps the whole party)."""
     if activity == "asleep" or not member_activities:
@@ -329,11 +329,11 @@ def members_lived(simulation: Mapping[str, Any], *, now: int, minutes: int, acti
 
     changes: list[Any] = []
     for npc_id, _name, needs in member_bodies(simulation):
-        rates = RATES.get(_member_activity(activity, npc_id, member_activities), RATES["awake"])
+        rates = RATES.get(member_activity(activity, npc_id, member_activities), RATES["awake"])
         rows = health.rows_of(simulation, npc_id)
         edges = [now, *health.cuts(rows, now, now + minutes), now + minutes]
         rise = {need: min(SURVIVAL_MAX - needs[need], sum(
-            _accrue(rates[need], until - since, _setting(simulation, need), health.need_rate(rows, need, since),
+            _accrue(rates[need], until - since, setting_amount(simulation, need), health.need_rate(rows, need, since),
                     f"member.{need}|{npc_id}|{key}" + (f"|{since}" if len(edges) > 2 else ""))
             for since, until in zip(edges, edges[1:]))) for need in NEEDS}
         if any(rise.values()):
@@ -343,7 +343,7 @@ def members_lived(simulation: Mapping[str, Any], *, now: int, minutes: int, acti
 
 def going_without(simulation: Mapping[str, Any]) -> int:
     """The strength of going without's effects (Off 0, Mild 50, Normal 100, Harsh 150)."""
-    return _setting(simulation, "going_without")
+    return setting_amount(simulation, "going_without")
 
 
 def span(simulation: Mapping[str, Any], need: str) -> tuple[int, bool]:
@@ -352,7 +352,7 @@ def span(simulation: Mapping[str, Any], need: str) -> tuple[int, bool]:
     from app.apps.rpg.rules.settings import BY_KEY, NEVER
 
     key = "food_days" if need == "hunger" else "water_days"
-    days = _setting(simulation, key)
+    days = setting_amount(simulation, key)
     never = days >= NEVER
     if never:
         days = int(BY_KEY[key].default)
@@ -591,14 +591,14 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
         skies = dict(zip(("thirst", "fatigue"), weather.needs(simulation, reading, protects))) if reading else {}
         exposed = (harsh and reading is not None and activity != "resting" and not reading.sheltered
                    and reading.warmth == "freezing" and "cold" not in protects)
-        cold, warmed, worn[COLD] = _exposure(cold, warmed, worn[COLD], step, exposed)
+        cold, warmed, worn[COLD] = exposure_over(cold, warmed, worn[COLD], step, exposed)
         for need in NEEDS:
             mult = (FATIGUE_RISE.get(strength, 100) if need == "fatigue" and pressed
                     else EFFECTS["sick"]["rates"].get(need, 100) if sick else 100)
             mult = mult * health.need_rate(body, need, now + ran) // 100 if body else mult
             mult = skies[need].of(mult) if need in skies else mult
             bars[need] = min(SURVIVAL_MAX, bars[need] + _accrue(
-                rates[need], step, _setting(simulation, need), mult, f"needs.{need}|{turn_key}:{segment}:{ran}"))
+                rates[need], step, setting_amount(simulation, need), mult, f"needs.{need}|{turn_key}:{segment}:{ran}"))
         for need in WITHOUT:
             span_minutes, never = spans[need]
             was = without[need]
@@ -671,8 +671,8 @@ def elapse(simulation: Mapping[str, Any], *, now: int, minutes: int, activity: s
     return Elapsed(changes, ran, stopped, died)
 
 
-def _exposure(cold: int, warmed: int, worn: dict[str, int], step: int, exposed: bool
-              ) -> tuple[int, int, dict[str, int]]:
+def exposure_over(cold: int, warmed: int, worn: dict[str, int], step: int, exposed: bool
+                  ) -> tuple[int, int, dict[str, int]]:
     """Harsh exposure over ``step`` minutes (``COLD``): exposed, the count runs and wears Strength and Constitution
     a point each ``EXPOSURE_WEARS`` (at most ``NEVER_WORN_MOST``); out of the cold, it ends and a worn point comes
     back each ``WARMED_BACK``."""

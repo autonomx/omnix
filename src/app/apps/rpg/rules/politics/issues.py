@@ -147,7 +147,7 @@ def signals(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str
     """Each issue's pressure, 0 to 100, in the polity's ground."""
     from app.apps.rpg.rules.economy.events import pressures_of
     from app.apps.rpg.rules.economy.markets import economy_of
-    from app.apps.rpg.rules.economy.routes import _creature_pressures
+    from app.apps.rpg.rules.economy.routes import creature_pressures
 
     places = G.ground_settlements(simulation, polity_id)
     regions = _regions(simulation, places)
@@ -156,7 +156,7 @@ def signals(simulation: Mapping[str, Any], polity_id: str, day: int) -> dict[str
     scarcity = 10 * max(short.values(), default=0) + 20 * max(0, len(short) - 1)
     pressures = [row for row in pressures_of(simulation) if row["region"] in regions]
     crime = min(60, 20 * sum(1 for row in pressures if row["kind"] == "unrest"))
-    beasts = max((severity for region, severity in _creature_pressures(simulation, _world(simulation)).items()
+    beasts = max((severity for region, severity in creature_pressures(simulation, _world(simulation)).items()
                   if region in regions), default=0)
     weekly = weekly_obligations(simulation, polity_id)
     cash = _book.cash_of(_d(_sections.world_economy_of(simulation)), A.treasury_of_polity(polity_id))
@@ -178,13 +178,13 @@ def settlement_signals(simulation: Mapping[str, Any], settlement: str, day: int)
     """Scarcity, crime, beasts and order for one settlement, 0 to 100, by ``signals``' formulas: what its council
     raises a public work about (building-and-places.md, 10.2)."""
     from app.apps.rpg.rules.economy.events import pressures_of
-    from app.apps.rpg.rules.economy.routes import _creature_pressures
+    from app.apps.rpg.rules.economy.routes import creature_pressures
 
     regions = _regions(simulation, [settlement])
     found = {"scarcity": 10 * max(G.short_staples(simulation, settlement).values(), default=0),
              "crime": min(60, 20 * sum(1 for row in pressures_of(simulation)
                                        if row["region"] in regions and row["kind"] == "unrest")),
-             "beasts": max((severity for region, severity in _creature_pressures(simulation, _world(simulation)).items()
+             "beasts": max((severity for region, severity in creature_pressures(simulation, _world(simulation)).items()
                             if region in regions), default=0),
              "order": 50 * sum(1 for row in G.unrest_at(simulation, day).values()
                                if _s(row.get("place")) in {settlement} | regions)}

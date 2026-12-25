@@ -63,7 +63,7 @@ def _covers(step: Mapping[str, Any], hour: float) -> bool:
     return start <= hour < end if start < end else hour >= start or hour < end  # a step past midnight wraps
 
 
-def _step(schedule: list[Any], minute: int) -> int | None:
+def step_index_at(schedule: list[Any], minute: int) -> int | None:
     """The part of the day a schedule is in at ``minute``."""
     hour = (int(minute) % MINUTES_PER_DAY) / 60
     return next((index for index, step in enumerate(schedule) if _covers(_d(step), hour)), None)
@@ -71,7 +71,7 @@ def _step(schedule: list[Any], minute: int) -> int | None:
 
 def step_at(schedule: list[Any], minute: int) -> dict[str, Any]:
     """The step a day is in at ``minute`` of any day; {} for none."""
-    now = _step(schedule, minute)
+    now = step_index_at(schedule, minute)
     return _d(schedule[now]) if now is not None else {}
 
 
@@ -91,18 +91,14 @@ def next_out(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, int] | No
     return _s(step_at(schedule, at).get("location_id")), at // 60 % 24
 
 
-def _schedules(world_model: Mapping[str, Any]) -> dict[str, list[Any]]:
+def written_days(world_model: Mapping[str, Any]) -> dict[str, list[Any]]:
+    """Each person's day as the world wrote it, over its places and home (no work taken since, no broker's floor)."""
     places = _d(world_model.get("locations"))
     # A made person's step at home keeps them in their town, in no place (population.md, 3: home is abstract).
     return {_s(_d(routine).get("npc_id")): [step for step in _l(_d(routine).get("schedule"))
                                             if _s(_d(step).get("location_id")) in places
                                             or _s(_d(step).get("location_id")) == HOME]
             for routine in _l(world_model.get("routines")) if _s(_d(routine).get("npc_id"))}
-
-
-def written_days(world_model: Mapping[str, Any]) -> dict[str, list[Any]]:
-    """Each person's day as the world wrote it, over its places and home (no work taken since, no broker's floor)."""
-    return _schedules(world_model)
 
 
 JOB_ACTIVITY = {"stall": "keeping a stall", "hand": "at work"}  # what the presence line says of a new job's hours
@@ -117,7 +113,7 @@ def _hourly(schedule: Sequence[Any]) -> list[dict[str, Any] | None]:
     return slots
 
 
-def _stepped(slots: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+def steps_from_hours(slots: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """Hour slots as steps again: adjoining hours alike are one step, and one past midnight wraps."""
     rows: list[dict[str, Any]] = []
     for hour, slot in enumerate(slots):
@@ -162,7 +158,7 @@ def with_job(schedule: Sequence[Any], row: Mapping[str, Any]) -> list[dict[str, 
         for hour in (range(start, end) if start < end else [*range(start, 24), *range(0, end)]):
             if _s(_d(slots[hour % 24]).get("state")) != "asleep":
                 slots[hour % 24] = dict(step)
-    return _stepped([_d(slot) for slot in slots])
+    return steps_from_hours([_d(slot) for slot in slots])
 
 
 def _job_town(world: Mapping[str, Any], place: str) -> str:
@@ -191,7 +187,7 @@ def usual_days(simulation: Mapping[str, Any]) -> dict[str, list[Any]]:
     from app.apps.rpg.rules.homes import living
 
     world = _d(_sections.world_model_of(simulation))
-    schedules = _schedules(world)
+    schedules = written_days(world)
     people = _d(world.get("npcs"))
     moved = living(simulation)  # who moved lives at home in their new town (lives-that-change.md, section 3)
     for npc_id in moved:
@@ -375,9 +371,9 @@ def whereabouts(simulation: Mapping[str, Any], minute: int, *, since: int | None
                                         _sick.ILL_IN_BED)
             continue
         schedule = schedules.get(npc_id) or []
-        now = _step(schedule, minute)
+        now = step_index_at(schedule, minute)
         step = _d(schedule[now]) if now is not None else {}
-        turned = now is not None and (minute - since >= MINUTES_PER_DAY or now != _step(schedule, since))
+        turned = now is not None and (minute - since >= MINUTES_PER_DAY or now != step_index_at(schedule, since))
         service = _days.at_service(simulation, npc_id, services) if services else ""
         if services or services_since:  # going to the service, or coming from it, turns their day too
             turned = turned or service != (_days.at_service(simulation, npc_id, services_since) if services_since

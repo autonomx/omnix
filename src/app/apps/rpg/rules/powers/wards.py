@@ -216,9 +216,9 @@ def act_against(simulation: Mapping[str, Any], ward: Ward, power: contract.Power
     from app.apps.rpg.rules.powers import risk
 
     noticed = "failure" if band == "failure" or risk.seen_by_all(simulation, power) else "success"
-    return S._committed(simulation, who or who_is_there(simulation, ward), kind="break_in", act_id=S.act_id_for(turn_key, 0),
-                        law_id=law.law_at(simulation, ward.place_id), place_id=ward.place_id, victim_id=ward.owner, taken=[], value=0,
-                        band=band, noticed=noticed, turn_key=turn_key, changes=changes, lines=lines, rolls=rolls, doer=doer)
+    return S.committed(simulation, who or who_is_there(simulation, ward), kind="break_in", act_id=S.act_id_for(turn_key, 0),
+                       law_id=law.law_at(simulation, ward.place_id), place_id=ward.place_id, victim_id=ward.owner, taken=[], value=0,
+                       band=band, noticed=noticed, turn_key=turn_key, changes=changes, lines=lines, rolls=rolls, doer=doer)
 
 
 def told_owner(simulation: Mapping[str, Any], ward: Ward, so_far: Sequence[StateChange]) -> tuple[list[StateChange], list[str]]:

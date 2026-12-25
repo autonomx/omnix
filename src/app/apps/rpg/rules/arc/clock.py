@@ -222,6 +222,7 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
     from app.apps.rpg.rules.direction import BREATH, breathing, protected
     from app.apps.rpg.rules import story_moves as moves
     from app.apps.rpg.rules.quest import story as _story
+    from app.apps.rpg.rules.quest import story_package as _package
     from app.apps.rpg.rules.routines import hero_location
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -236,51 +237,51 @@ def fold_move(document: Mapping[str, Any], payload: Mapping[str, Any]):
         return refused("no force move is waited for, or it was asked for in another timeline")
     thread_id = _s(row["id"])
     move = _d(payload.get("move"))
-    rumour = _story._text(move.get("rumour"), 300)
+    rumour = _package.text_of(move.get("rumour"), 300)
     name = _s(move.get("fact"))
-    if payload.get("failed") is True or not rumour or not _story._LOCAL_FACT.match(name):
+    if payload.get("failed") is True or not rumour or not _package.LOCAL_FACT.match(name):
         return Folded([ArcRecorded(thread_id=thread_id, entry={"kind": "move", "at": int(wanted.get("act") or 0),
                                                                "failed": True})])
     if breathing(simulation, _sections.played_turns_of(document) + 1):
         # Held, not failed: the thread still waits for its move, and asks for it again a campaign day on (_reasked).
         return refused(BREATH)
     try:
-        package = _story._Package(document, f"arc-move:{thread_id}:{revision}")
+        package = _package.Package(document, f"arc-move:{thread_id}:{revision}")
         guarded = protected(simulation)
         effects = []
         for raw in map(_d, _l(move.get("effects"))[:MOVE_EFFECTS_MOST]):
             if isinstance(raw.get("quest"), Mapping) and _s(_d(raw["quest"]).get("closes")):
                 closing = _s(_d(raw["quest"]).get("closes"))
                 if _threads.thread_of_quest(simulation, closing) is not None:
-                    raise _story._Refused("a force move never closes an act (Q-120)")
+                    raise _package.Refused("a force move never closes an act (Q-120)")
             if isinstance(raw.get("whereabouts"), Mapping):
                 moved = _d(raw["whereabouts"])
                 npc = package.ref(moved.get("npc"), "person")
                 if npc in guarded:
-                    raise _story._Refused("a force move never moves a protected person")
+                    raise _package.Refused("a force move never moves a protected person")
                 if why := moves.refused(simulation, npc, "force", threads=(thread_id,)):
-                    raise _story._Refused(why)
+                    raise _package.Refused(why)
                 effect = {"whereabouts": {"npc": npc, "location": package.ref(moved.get("location"), "place"),
-                                          "activity": _story._text(moved.get("activity"), 120)}}
+                                          "activity": _package.text_of(moved.get("activity"), 120)}}
             elif isinstance(raw.get("standing"), Mapping):
                 standing = _d(raw["standing"])
                 effect = {"standing": {"group": _s(standing.get("group")), "delta": int(standing.get("delta") or 0)}}
                 if effect["standing"]["group"] not in _d(_d(_sections.world_model_of(simulation)).get("groups")) \
                         or not 0 < abs(effect["standing"]["delta"]) <= _story.STANDING_MOST:
-                    raise _story._Refused("a move's standing names a world's group, by at most 20")
+                    raise _package.Refused("a move's standing names a world's group, by at most 20")
             else:
-                effect = _story._act_effect(package, raw)
+                effect = _package.act_effect(package, raw)
                 if effect is None:
-                    raise _story._Refused("a move's effect is one of the scope table's kinds")
+                    raise _package.Refused("a move's effect is one of the scope table's kinds")
             if effect_scope(simulation, effect) > _threads.rank(row.get("scope") or "personal"):
-                raise _story._Refused("the move changes more than the story's scope allows")
+                raise _package.Refused("the move changes more than the story's scope allows")
             effects.append(effect)
         # What the hero hears or sees of the move names no secret, and nothing of the thread the hero has not learned.
-        told = [rumour, *_story._texts(effects)]
-        _story._secret_free(package, told)
+        told = [rumour, *_package.texts_of(effects)]
+        _package.refuse_secrets(package, told)
         if any(_threads.names_in(text, _threads.unrevealed_names(simulation, row)) for text in told):
-            raise _story._Refused("the move names what the hero does not know of the story")
-    except (_story._Refused, TypeError, ValueError, ArithmeticError):
+            raise _package.Refused("the move names what the hero does not know of the story")
+    except (_package.Refused, TypeError, ValueError, ArithmeticError):
         # A move this timeline waits for, refused: a move that did not come, so the thread waits on nothing.
         return Folded([ArcRecorded(thread_id=thread_id, entry={"kind": "move", "at": int(wanted.get("act") or 0),
                                                                "failed": True})])

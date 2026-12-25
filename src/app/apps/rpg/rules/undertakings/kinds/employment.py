@@ -58,7 +58,7 @@ def means(simulation: Mapping[str, Any], npc_id: str, settlement: str) -> list[t
         if settlement_at(simulation, place) != settlement or (mine and mine.place == place):
             continue
         location = _d(_d(world.get("locations")).get(place))
-        if whose_place.access(world, place) != "shop" and not M._serves(location):
+        if whose_place.access(world, place) != "shop" and not M.serves_guests(location):
             continue
         keepers = [npc for npc in keepers_at(simulation, place) if npc != npc_id and npc in _d(world.get("npcs"))]
         if keepers and len(_hands(simulation, place)) < HANDS_MOST:

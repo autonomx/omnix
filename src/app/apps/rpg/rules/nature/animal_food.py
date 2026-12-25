@@ -47,11 +47,11 @@ class Whole:
 def in_pack(simulation: Mapping[str, Any], definition: Mapping[str, Any]) -> list[Whole]:
     """Every whole item of the pack this kind of animal eats, of what the hero could eat on a journey, the plainest
     first: never a quest's, never spoiled."""
-    from app.apps.rpg.rules.survival import edible, _world_item
+    from app.apps.rpg.rules.survival import edible, world_item
 
     found = []
     for item, fed in edible(simulation, "hunger"):
-        food_of = _s(item.get("food_of") or _world_item(simulation, item).get("food_of")) or BOTH
+        food_of = _s(item.get("food_of") or world_item(simulation, item).get("food_of")) or BOTH
         if fits(diet_of(definition), food_of):
             one = Whole(_s(item.get("item_id") or item.get("id")), _s(item.get("name")) or "food", int(fed["kcal"]))
             found += [one] * max(1, int(item.get("quantity") or item.get("qty") or 1))

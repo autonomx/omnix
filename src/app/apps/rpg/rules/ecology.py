@@ -128,22 +128,18 @@ def regions_of(definition: Mapping[str, Any]) -> frozenset[str]:
 def is_unique(definition: Mapping[str, Any]) -> bool:
     """A creature that never stands for a rank, joins no group and is never drawn at random (section 8): a unique
     threat (``pressures._UNIQUE``), a boss, or one marked ``unique``."""
-    from app.apps.rpg.rules.pressures import _UNIQUE
+    from app.apps.rpg.rules.pressures import UNIQUE
 
     return (definition.get("unique") is True or definition.get("boss") is True
-            or _s(definition.get("threat")).casefold() in _UNIQUE)
-
-
-def _land(place: Mapping[str, Any]) -> dict[str, Any]:
-    return land_of(place)
+            or _s(definition.get("threat")).casefold() in UNIQUE)
 
 
 def region_land(simulation: Mapping[str, Any], region_id: str) -> str:
     """A region's atlas terrain, from the first of its places (by id) that keeps its ground: what a place without its
     own ``land`` (an older invention) reads."""
     for _place_id, row in sorted(_locations(simulation).items()):
-        if region_id and _s(_d(row).get("region_id")) == region_id and _s(_land(_d(row)).get("terrain")):
-            return _s(_land(_d(row)).get("terrain"))
+        if region_id and _s(_d(row).get("region_id")) == region_id and _s(land_of(_d(row)).get("terrain")):
+            return _s(land_of(_d(row)).get("terrain"))
     return ""
 
 
@@ -160,7 +156,7 @@ def terrain_of(simulation: Mapping[str, Any], location_id: str) -> str:
     authored = _s(place.get("habitat_terrain"))
     if authored in TERRAINS:
         return authored
-    land = _land(place)
+    land = land_of(place)
     if _s(land.get("settlement")):
         return ""
     if _s(land.get("site")) not in _ATLAS_SITE_KIND and _words(place.get("name")) & set(ROAD_WORDS):
@@ -186,7 +182,7 @@ def site_kind_of(simulation: Mapping[str, Any], location_id: str) -> str:
                      .get("site")).get("kind"))
     if explored in SITE_KINDS:
         return explored
-    return _ATLAS_SITE_KIND.get(_s(_land(place).get("site")), "")
+    return _ATLAS_SITE_KIND.get(_s(land_of(place).get("site")), "")
 
 
 def region_of_place(simulation: Mapping[str, Any], location_id: str) -> str:
@@ -345,7 +341,7 @@ def whereabouts(simulation: Mapping[str, Any], definition: Mapping[str, Any]) ->
 def invented_land(simulation: Mapping[str, Any], region_id: str, from_place: str, site_kind: str = "") -> dict[str, str]:
     """The ground of a place the game master invents (section 1): its region's terrain, the setting of the place its
     first road leads from, and for a site the atlas's word for its kind (foraging reads atlas words only)."""
-    source = _land(_d(_locations(simulation).get(from_place)))
+    source = land_of(_d(_locations(simulation).get(from_place)))
     land = {"kind": "site" if site_kind else "",
             "site": ATLAS_SITE_OF.get(site_kind, ""),
             "setting": _s(source.get("setting")),
@@ -650,7 +646,7 @@ def encounter_context(simulation: Mapping[str, Any], location_id: str, definitio
     return "hunting"
 
 
-def _living_here(simulation: Mapping[str, Any], location_id: str, among: Iterable[str] | None) -> list[str]:
+def living_here(simulation: Mapping[str, Any], location_id: str, among: Iterable[str] | None) -> list[str]:
     """The creatures that may stand in an encounter here (section 3, step 1): those that live here, no unique one; in
     a site, those whose site kinds name it first, and only when there are none, those of the ground around it."""
     rows = definitions(simulation)
@@ -679,7 +675,7 @@ def chosen_here(simulation: Mapping[str, Any], place: str, rng: Any, among: Iter
     whose cheapest composition fits the hero's danger budget, drawn by weight; else the one least over it, if within
     reach; else none (``""``)."""
     rows = definitions(simulation)
-    living = _living_here(simulation, place, among)
+    living = living_here(simulation, place, among)
     budget = danger_high(simulation)
     fitting = [key for key in living if _cheapest(simulation, key, place) <= budget]
     if fitting:

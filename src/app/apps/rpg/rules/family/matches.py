@@ -93,12 +93,12 @@ def candidate(simulation: Mapping[str, Any], polity_id: str) -> str:
 def offers(simulation: Mapping[str, Any], present: list[str]) -> list[tuple[str, str, dict[str, str]]]:
     """The matches open now: (id, name, what the act needs), an accept and a decline for each polity whose ruler is
     here and trusts the hero."""
-    from app.apps.rpg.rules.politics.government import _trust
+    from app.apps.rpg.rules.politics.government import trust_with_hero
 
     out: list[tuple[str, str, dict[str, str]]] = []
     for pid, row in sorted(_polities(simulation).items()):
         ruler = _ruler(simulation, pid)
-        if not ruler or ruler not in present or _trust(simulation, ruler) < OFFER_TRUST:
+        if not ruler or ruler not in present or trust_with_hero(simulation, ruler) < OFFER_TRUST:
             continue
         person = candidate(simulation, pid)
         if not person:

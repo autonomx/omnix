@@ -59,13 +59,13 @@ def made_up(simulation: Mapping[str, Any], pair: str) -> dict[str, Any]:
     return max(rows, key=lambda row: (int(_d(row.get("settled")).get("day") or 0), _s(row.get("id"))))
 
 
-def _meal(simulation: Mapping[str, Any]) -> int:
+def meal_price(simulation: Mapping[str, Any]) -> int:
     from app.apps.rpg.rules.crime.law import meal
 
     return max(1, int(meal(simulation) or 1))
 
 
-def _week(simulation: Mapping[str, Any]) -> int:
+def week_days(simulation: Mapping[str, Any]) -> int:
     from app.apps.rpg.rules.economy.market_trade import week
 
     return max(1, int(week(simulation) or 7))
@@ -78,7 +78,7 @@ def ordinary(simulation: Mapping[str, Any], day: int, settlement: str, people: l
     ``settled`` lead a settled life: a debt or a sum short may be theirs, and a debt owed to them, and nothing else."""
     from app.apps.rpg.rules.undertakings.settled_life import ORDINARY
 
-    if day % _week(simulation) or not (fit or settled):
+    if day % week_days(simulation) or not (fit or settled):
         return []
     rng = rng_for(_seed(simulation), day, "undertakings:trouble", stable_sub_index(settlement))
     if rng.randrange(100) >= F.ORDINARY_IN:
@@ -104,7 +104,7 @@ def ordinary(simulation: Mapping[str, Any], day: int, settlement: str, people: l
     meals = rng.randint(*F.SUM_MEALS)
     made = int(section(simulation).get("made") or 0)
     trouble = {"id": f"trouble:{day}:{who}:{made}", "who": who, "kind": kind, "about": about,
-               "sum": meals * _meal(simulation) if kind in ("owes", "short") else 0,
+               "sum": meals * meal_price(simulation) if kind in ("owes", "short") else 0,
                "cause": {"from": "ordinary"}, "since": day}
     return [TroubleBegan(trouble=trouble)]
 
@@ -132,7 +132,7 @@ def written(simulation: Mapping[str, Any], day: int) -> list[StateChange]:
             if meals > 0 and to != who and K.alive(simulation, to) and K.alive(simulation, who):
                 out.append(TroubleBegan(trouble={
                     "id": f"trouble:{day}:{who}:{len(out)}", "who": who, "kind": "owes", "about": to,
-                    "sum": meals * _meal(simulation), "cause": {"from": AUTHOR}, "since": day}))
+                    "sum": meals * meal_price(simulation), "cause": {"from": AUTHOR}, "since": day}))
     return out
 
 

@@ -414,9 +414,9 @@ def _goods_carried(simulation: Mapping[str, Any]) -> list[tuple[str, str, int]]:
     return out
 
 
-def _sell_to_market(simulation: Mapping[str, Any], market: str, definition: str, units: int, payee: str,
-                    holder_from: str = "", spent: dict[str, int] | None = None,
-                    sold: dict[str, int] | None = None) -> tuple[int, int, Any]:
+def sell_to_market(simulation: Mapping[str, Any], market: str, definition: str, units: int, payee: str,
+                   holder_from: str = "", spent: dict[str, int] | None = None,
+                   sold: dict[str, int] | None = None) -> tuple[int, int, Any]:
     """``units`` of a good sold at ``market``'s bid to its richest retail holder, paid to ``payee``: (units sold, coin,
     the change moving them); none when no holder there can pay. ``spent`` and ``sold`` carry what the turn's earlier
     sales took from each buyer and how many of each good they sold, so later ones read the market as it will be."""
@@ -468,7 +468,7 @@ def _seize(simulation: Mapping[str, Any], key: str, row: dict[str, Any], owed: i
         model, book = market_trade.model_of(simulation), market_trade.book_of(simulation)
         needed = quotes.fewest_covering(
             lambda n: quotes.hero_sells(model, book, market, definition, n, sold.get(definition, 0)), count, owed)
-        units, worth, moved = _sell_to_market(simulation, market, definition, needed, lender, spent=spent, sold=sold)
+        units, worth, moved = sell_to_market(simulation, market, definition, needed, lender, spent=spent, sold=sold)
         if moved is None:
             continue
         changes += [ItemRemoved(item_id=item_id, quantity=units, definition_id=definition), moved]

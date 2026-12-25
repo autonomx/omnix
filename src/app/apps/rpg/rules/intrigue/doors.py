@@ -68,7 +68,7 @@ def counts(simulation: Mapping[str, Any], place_id: str, *, minute: int | None =
         return P.open_at(world, place_id, at, days=P.days_now(simulation))
     if _l(_place(world, place_id).get("hours")):
         hour = (int(at) % L.MINUTES_PER_DAY) / 60
-        return any(P._covers(span, hour) for span in P.hours(world, place_id, days=P.days_now(simulation)))
+        return any(P.covers_hour(span, hour) for span in P.hours(world, place_id, days=P.days_now(simulation)))
     return AT_HOME[0] * 60 <= int(at) % L.MINUTES_PER_DAY < AT_HOME[1] * 60
 
 

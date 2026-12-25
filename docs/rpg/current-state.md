@@ -278,7 +278,7 @@ The playthrough suite has no expected failures left.
   - Haiku low, run 23: stalled at act 3, 2 of 6 tries folded, judge 4/4/3/4/3. Refusals: the truth told before its
     reveal (twice), no tie to the story, and once every way of a reveal stage setting the reserved "revealed" fact.
     A reveal-stage way's own "revealed" row is now dropped, not refused: the rules set it as the way is taken
-    (`story._rules_reveal_dropped`; review round 15 satisfied).
+    (`story_package.rules_reveal_dropped`; review round 15 satisfied).
   - Haiku low, run 24 (`rpg-main-story-2026-12-08-final.json`): 8 of 9 tries folded, 7 first try, Personal to
     National, no leaks; judge 4/4/4/4/3, so craft is still below 4. Its weakness: most acts reveal the plan through
     someone who confesses it outright. The writer is now told that no one hands the hero the truth by confessing it.
@@ -1242,8 +1242,9 @@ a campaign's own map definitions, the spoken-audio cache).
   `rules/mechanics.py` and a resolver in `session/turn/acts/`; a change is written by one function marked `@writes`; a
   turn is gathered in one `TurnWorld`; what it led to is `STEPS` in `session/turn/consequence_steps.py`; the intent
   reader's corrections are listed in order in `session/turn/corrections/order.py`; a fight is opened with an `Opening`
-  and played with a `Command`; World Forge's 26 audits share one registry. AL024 and AL025 freeze how far the rule
-  packages reach into each other. What is still open is in section 11 of
+  and played with a `Command`; World Forge's 26 audits share one registry. What two rule packages
+  share stands below both and has a public name: 64 pairs still import each other (AL024) and no private name is used
+  outside its package (AL025). A failure is raised or logged (AL026). What is still open is in section 11 of
   `docs/architecture/RPG_ARCHITECTURE_REVIEW_2026-12-25.md`.
 - **Steps judged by what was meant** (EV-3, built with EV-9). The reading names the step a line answers; code accepts
   it when the speaker and the open step fit. Its held-out gate is not yet run.

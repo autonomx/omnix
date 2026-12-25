@@ -331,7 +331,7 @@ def carried(simulation: _Row, kind: str) -> list[dict[str, Any]]:
     return [item for item in items.inventory_items(simulation) if items.kind_of(simulation, item) == kind]
 
 
-def _spent(item: _Row) -> ItemRemoved:
+def spent_item(item: _Row) -> ItemRemoved:
     from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 
     return ItemRemoved(item_id=_s(item.get("item_id") or item.get("id") or item.get("name")), quantity=1,
@@ -375,7 +375,7 @@ def _by_hand(simulation: _Row, treatment: str, who: _Patient, ailment: str, turn
     changed = _worked(who, treatment, target, well, now) if target is not None else _known(who, now) if well else []
     healed = treatment == NURSE and well and _d(target).get("eased") is not True and not _in_party(simulation, who.actor)
     return Treated(
-        [*([_spent(held[0])] if held else []), *tried.changes, *_written(simulation, who, changed),
+        [*([spent_item(held[0])] if held else []), *tried.changes, *_written(simulation, who, changed),
          _given(who, HERO, treatment, now, target if treatment == NURSE else None, healed=healed)],
         [*tried.lines, _own_words(simulation, who, treatment, target or {}, well, now)],
         minutes=_took(treatment, tried.band), rolls=tried.rolls, record=tried.record)
@@ -415,7 +415,7 @@ def _dose(simulation: _Row, who: _Patient, ailment: str, now: int, item: _Row | 
     ends = [EffectEnded(kind="sick")] if flux and not kind else []
     if course is None:  # only the upset of a day, which any plain remedy ends
         return _no(f"The {name} does nothing for bad food or water; you keep it.") if kind else Treated(
-            [_spent(item), *ends, _given(who, HERO, DOSE, now)], [f"{given} The sickness leaves you."], minutes=MINUTES[DOSE])
+            [spent_item(item), *ends, _given(who, HERO, DOSE, now)], [f"{given} The sickness leaves you."], minutes=MINUTES[DOSE])
     own, known, waits = kind == course.get("illness"), course.get("known") is True, C.stage(course, now) == C.WAITING
     if kind and not own and known:
         return _no(f"The {name} isn't for {kits.label(simulation, _s(course.get('illness')))}; you keep it.")
@@ -430,7 +430,7 @@ def _dose(simulation: _Row, who: _Patient, ailment: str, now: int, item: _Row | 
         changed, said = _dosed(course, now, own=own), who.says("It eases you.", "It eases them.")
     healed = (changed is None or changed.get("eased") is True) and course.get("eased") is not True \
         and not _in_party(simulation, who.actor)
-    return Treated([_spent(item), *ends, *_written(simulation, who, [(course, changed)]),
+    return Treated([spent_item(item), *ends, *_written(simulation, who, [(course, changed)]),
                     _given(who, HERO, DOSE, now, course, healed=healed)], [f"{given} {said}"], minutes=MINUTES[DOSE])
 
 

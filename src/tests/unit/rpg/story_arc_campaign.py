@@ -15,6 +15,7 @@ from app.apps.rpg.rules.arc.turn import arc_turn
 from app.apps.rpg.rules.consequences import world_facts
 from app.apps.rpg.rules.later import FactPass
 from app.apps.rpg.rules.quest import story
+from app.apps.rpg.rules.quest import story_package as _package
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
 from app.apps.rpg.session.turn.turn_world import facts_lead_on
 
@@ -128,7 +129,7 @@ def _refused(document: dict, number: int, package: dict, *, thread_id: str = MAI
     try:
         acts.check_act(document, row, package, act=number, revision=wanted["revision"],
                        replaces=number <= threads.act_number(row))
-    except story._Refused as exc:
+    except _package.Refused as exc:
         return str(exc)
     raise AssertionError("the act folded")
 

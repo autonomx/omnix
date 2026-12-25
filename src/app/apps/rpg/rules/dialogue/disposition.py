@@ -406,7 +406,7 @@ def terms(simulation: Mapping[str, Any], npc_id: str, subject: Subject, profile:
     sold = subject.kind == "way" and bool(subject.item and subject.price_copper)  # the coin is the item's own price
     if found.get("coin") and not sold and sells(simulation, npc_id):  # buying first (version 2): at least the coin
         found["buy"] = found["coin"]
-    favour = _favour(simulation, profile)
+    favour = favour_wanted(simulation, profile)
     if favour:  # a favour (version 2): bring them the item they want
         found["favour"] = favour
     return found
@@ -423,7 +423,7 @@ def sells(simulation: Mapping[str, Any], npc_id: str) -> bool:
     return bool(_l(_d(_d(_sections.world_model_of(simulation)).get("offers")).get(npc_id)))
 
 
-def _favour(simulation: Mapping[str, Any], profile: Profile) -> dict[str, str]:
+def favour_wanted(simulation: Mapping[str, Any], profile: Profile) -> dict[str, str]:
     """The item the person wants brought, when the world has it: its id and name, fixed with the ask."""
     item_id = profile.favour_item
     if not item_id or not _item_known(simulation, item_id):

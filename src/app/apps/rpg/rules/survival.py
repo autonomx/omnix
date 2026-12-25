@@ -15,19 +15,21 @@ from app.apps.rpg.foundation.state.reducer import WATERSKIN_ITEM as WATERSKIN
 from app.apps.rpg.rules.dice import die
 from app.apps.rpg.rules.outcome import RuleOutcome
 from .survival_body import (
-    _exposure as _exposure, _member_activity, _setting, _whole, at_worst as at_worst, attribute_modifier, body_of,
-    body_words as body_words, BOOST as BOOST, boost as boost, boost_gained as boost_gained, check_help as check_help,
-    COLD as COLD, DAY, DEFAULT_SURVIVAL_STATE as DEFAULT_SURVIVAL_STATE, DRAIN_FROM as DRAIN_FROM, effect_gained,
-    effect_label as effect_label, effective_attribute as effective_attribute, effects_now as effects_now,
-    elapse as elapse, factors as factors, fatigue_penalty as fatigue_penalty, going_without as going_without,
-    healing_share as healing_share, is_boost as is_boost, KCAL_PER_POINT, kept_rite as kept_rite,
-    kept_rite_gained as kept_rite_gained, member_bodies, members_lived as members_lived, ML_PER_POINT,
-    NEED_CRITICAL_AT as NEED_CRITICAL_AT, need_level as need_level, NEED_WARNING_AT, NEEDS as NEEDS,
-    normalize_survival_state as normalize_survival_state, RATES, rest_relief as rest_relief, ROAD_SPARE as ROAD_SPARE,
-    span as span, stages as stages, stale_factors as stale_factors, SURVIVAL_EVENT_LIMIT as SURVIVAL_EVENT_LIMIT,
-    SURVIVAL_MAX as SURVIVAL_MAX, SURVIVAL_STATE_KEY as SURVIVAL_STATE_KEY, WARMED_BACK as WARMED_BACK, WITHOUT,
-    worn_points as worn_points,
+    exposure_over as exposure_over, member_activity, setting_amount, at_worst as at_worst, attribute_modifier,
+    body_of, body_words as body_words, BOOST as BOOST, boost as boost, boost_gained as boost_gained,
+    check_help as check_help, COLD as COLD, DAY, DEFAULT_SURVIVAL_STATE as DEFAULT_SURVIVAL_STATE,
+    DRAIN_FROM as DRAIN_FROM, effect_gained, effect_label as effect_label,
+    effective_attribute as effective_attribute, effects_now as effects_now, elapse as elapse, factors as factors,
+    fatigue_penalty as fatigue_penalty, going_without as going_without, healing_share as healing_share,
+    is_boost as is_boost, KCAL_PER_POINT, kept_rite as kept_rite, kept_rite_gained as kept_rite_gained,
+    member_bodies, members_lived as members_lived, ML_PER_POINT, NEED_CRITICAL_AT as NEED_CRITICAL_AT,
+    need_level as need_level, NEED_WARNING_AT, NEEDS as NEEDS,
+    normalize_survival_state as normalize_survival_state, RATES, rest_relief as rest_relief,
+    ROAD_SPARE as ROAD_SPARE, span as span, stages as stages, stale_factors as stale_factors,
+    SURVIVAL_EVENT_LIMIT as SURVIVAL_EVENT_LIMIT, SURVIVAL_MAX as SURVIVAL_MAX,
+    SURVIVAL_STATE_KEY as SURVIVAL_STATE_KEY, WARMED_BACK as WARMED_BACK, WITHOUT, worn_points as worn_points,
 )
+from app.apps.rpg.foundation.safe_values import whole_from_zero
 from app.apps.rpg.foundation.state.settlements import land_of
 
 
@@ -54,7 +56,7 @@ def item_kind(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> str:
     return own or str(world.get(key, {}).get("type") or "").casefold()
 
 
-def _world_item(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
+def world_item(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]:
     from app.apps.rpg.foundation.state import access as _sections
 
     # By what it was made from (gear-and-items.md section 3), and the row's own id for a thing made before.
@@ -70,15 +72,15 @@ def nourishment(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[
     kind = item_kind(simulation, item)
     if kind not in FOOD_KINDS | DRINK_KINDS:
         return {}
-    world = _world_item(simulation, item)
+    world = world_item(simulation, item)
     quality = str(item.get("quality") or world.get("quality") or "plain")
     quality = quality if quality in QUALITY_RELIEF else "plain"
     if kind in FOOD_KINDS:
-        kcal = _whole(item.get("kcal") or world.get("kcal")) or SIZES_KCAL["meal"]
+        kcal = whole_from_zero(item.get("kcal") or world.get("kcal")) or SIZES_KCAL["meal"]
         points = max(1, (kcal + KCAL_PER_POINT // 2) // KCAL_PER_POINT)
         need, amount = "hunger", {"kcal": kcal}
     else:
-        ml = _whole(item.get("ml") or world.get("ml")) or SIZES_ML["cup"]
+        ml = whole_from_zero(item.get("ml") or world.get("ml")) or SIZES_ML["cup"]
         points = max(1, (ml + ML_PER_POINT // 2) // ML_PER_POINT)
         need, amount = "thirst", {"ml": ml}
     # its goods group, for a creed's or a culture's ``eat:`` and ``drink:`` taboos (belief-and-culture.md, 5.1)
@@ -154,7 +156,7 @@ MEMBER_DRINKS_TO = 25
 
 def expected_rise(simulation: Mapping[str, Any], need: str, minutes: int, activity: str) -> int:
     rate = RATES.get(activity, RATES["awake"])[need]
-    return rate * minutes * _setting(simulation, need) // 600_000
+    return rate * minutes * setting_amount(simulation, need) // 600_000
 
 
 def edible(simulation: Mapping[str, Any], need: str) -> list[tuple[dict[str, Any], dict[str, Any]]]:
@@ -226,7 +228,7 @@ def provisions(simulation: Mapping[str, Any], *, minutes: int, activity: str, no
             for _ in range(20):
                 sim = {**simulation, **simulation_state_of(document)}
                 now_needs = next((body for body_id, _n, body in member_bodies(sim) if body_id == npc_id), {})
-                own = _member_activity(activity, npc_id, member_activities)
+                own = member_activity(activity, npc_id, member_activities)
                 if (not now_needs or not now_needs[need]
                         or now_needs[need] + expected_rise(sim, need, minutes, own) + 1 < until):  # the rise rounds up
                     break

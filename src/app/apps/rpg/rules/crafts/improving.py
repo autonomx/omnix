@@ -94,7 +94,7 @@ def considered(simulation: Mapping[str, Any], item: Mapping[str, Any]) -> dict[s
 
 def improve(simulation: Mapping[str, Any], item_id: str, *, agreed: Iterable[str] = ()) -> Outcome:
     from app.apps.rpg.foundation.state.changes import PurseChanged
-    from app.apps.rpg.rules.economy.trade import _paid_to, coins
+    from app.apps.rpg.rules.economy.trade import paid_to, coins
 
     item = next((row for row in M.pack(simulation) if M.item_id(row) == item_id), None)
     if item is None:
@@ -115,7 +115,7 @@ def improve(simulation: Mapping[str, Any], item_id: str, *, agreed: Iterable[str
     changes = M.taken(simulation, plan["units"], {})
     if plan["rent"]:
         changes.append(PurseChanged(delta_copper=-plan["rent"], reason=f"rented {word}",
-                                    counterparty=_paid_to(simulation, plan["keeper"])))
+                                    counterparty=paid_to(simulation, plan["keeper"])))
     changes += [better.change, T.spent(simulation, plan["minutes"])]
     at = where if plan["at_own"] else \
         f"at {_s(_d(plan['keeper']).get('provider_name'))}'s {bare} ({coins(plan['rent'], simulation)})"

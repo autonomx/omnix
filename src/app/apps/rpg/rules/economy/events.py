@@ -256,15 +256,15 @@ def pressures_of(simulation: Mapping[str, Any]) -> list[dict[str, Any]]:
     from app.apps.rpg.foundation.state import access as _sections
     from app.apps.rpg.rules import pressures as _pressures
 
-    runtime = _pressures._runtime(simulation)
+    runtime = _pressures.causal_runtime(simulation)
     world_model = _d(_sections.world_model_of(simulation))
     out = []
-    for row in _pressures._pressures(runtime):
+    for row in _pressures.planned_pressures(runtime):
         kind = fitting(row)
-        region = _pressures._pressure_region(world_model, row)
+        region = _pressures.pressure_region(world_model, row)
         if kind and region and REGION in KINDS[kind].scopes:
             out.append({"pressure_id": _s(row.get("pressure_id")), "region": region, "kind": kind, "words": _words(row),
-                        "severity": int(_pressures._severity(runtime, _s(row.get("pressure_id"))))})
+                        "severity": int(_pressures.severity_of(runtime, _s(row.get("pressure_id"))))})
     return sorted(out, key=lambda row: row["pressure_id"])
 
 

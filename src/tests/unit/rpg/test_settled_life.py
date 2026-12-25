@@ -68,7 +68,7 @@ def test_where_everybody_has_a_settled_life_a_debt_or_a_sum_short_falls_and_want
     monkeypatch.setattr(F, "ORDINARY_KINDS", ((kind, 1),))
     monkeypatch.setattr(F, "ORDINARY_IN", 100)
     simulation = _sim(_document())
-    week = troubles._week(simulation)
+    week = troubles.week_days(simulation)
     assert troubles.ordinary(simulation, week, SQUARE, HERE, fit=set()) == []
     fell = troubles.ordinary(simulation, week, SQUARE, HERE, fit=set(), settled=set(HERE))
     if kind == "wants_out":

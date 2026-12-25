@@ -95,7 +95,7 @@ def _foe(simulation: Mapping[str, Any], npc_id: str) -> bool:
     return any(_s(_d(row).get("event")) == "attacked" for row in memories_met(simulation, npc_id))
 
 
-def _roll(simulation: Mapping[str, Any], minute: int, purpose: str, place: str):
+def roll_for(simulation: Mapping[str, Any], minute: int, purpose: str, place: str):
     return rng_for(_seed(simulation), max(0, int(minute)), purpose, stable_sub_index(place))
 
 
@@ -147,7 +147,7 @@ def people_here(simulation: Mapping[str, Any], place: str, minute: int, *, heari
 
 
 @dataclass
-class _Topic:
+class Topic:
     kind: str
     key: str  # what it is about, for the place's week (``said``)
     about: str  # its stable reference (section 8)
@@ -165,12 +165,12 @@ def _known_facts(simulation: Mapping[str, Any], npc_id: str) -> set[str]:
     return {_s(fact) for fact in _l(_d(_d(_sections.dialogue_of(simulation)).get("known_facts")).get(npc_id))}
 
 
-def _people_named(world: Mapping[str, Any], values: Sequence[Any]) -> frozenset[str]:
+def people_named(world: Mapping[str, Any], values: Sequence[Any]) -> frozenset[str]:
     people = _d(world.get("npcs"))
     return frozenset(_s(value) for value in values if _s(value) in people)
 
 
-def _hooks(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
+def _hooks(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
     from app.apps.rpg.rules.consequences import names_a_secret_here
 
     world = _d(_sections.world_model_of(simulation))
@@ -186,13 +186,13 @@ def _hooks(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
                         or (_s(fact.get("shares")) or "freely") != "freely" or _int(fact.get("trust_needed"))
                         or names_a_secret_here(simulation, text)):
                     continue
-                found.append(_Topic(kind="hook", key=f"fact:{fact_id}", about=fact_id, holder=npc_id, must_say=text,
-                                    subjects=_people_named(world, [*_l(fact.get("topics")), *_l(fact.get("concerns"))]),
-                                    learns=[{"kind": "fact", "id": fact_id, "npc_id": npc_id, "text": text}]))
+                found.append(Topic(kind="hook", key=f"fact:{fact_id}", about=fact_id, holder=npc_id, must_say=text,
+                                   subjects=people_named(world, [*_l(fact.get("topics")), *_l(fact.get("concerns"))]),
+                                   learns=[{"kind": "fact", "id": fact_id, "npc_id": npc_id, "text": text}]))
     return sorted(found, key=lambda topic: topic.about)
 
 
-def _news(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
+def _news(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
     from app.apps.rpg.rules.rumours import news_here
     from app.apps.rpg.rules.word import records as R
 
@@ -207,15 +207,15 @@ def _news(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
             # the topic keeps the word's id and settlement only: the conversation sets its own place on its row, and
             # the word itself (where it happened) is read back by id when it is heard (_hearing)
             # no one talked about in their hearing without a say (section 3): the word's people are its subjects
-            named = _people_named(_d(_sections.world_model_of(simulation)),
-                                  [_s(row.get("actor")), *_l(row.get("subjects"))])
-            topics.append(_Topic(kind="news", key=f"word:{word_id}", about=word_id, must_say=said, subjects=named,
-                                 row={"word_id": word_id, "settlement": _s(row.get("settlement"))},
-                                 learns=[{"kind": "word", "id": word_id, "text": said}]))
+            named = people_named(_d(_sections.world_model_of(simulation)),
+                                 [_s(row.get("actor")), *_l(row.get("subjects"))])
+            topics.append(Topic(kind="news", key=f"word:{word_id}", about=word_id, must_say=said, subjects=named,
+                                row={"word_id": word_id, "settlement": _s(row.get("settlement"))},
+                                learns=[{"kind": "word", "id": word_id, "text": said}]))
     return topics
 
 
-def _log_row(simulation: Mapping[str, Any], quest_id: str) -> dict[str, Any]:
+def log_row(simulation: Mapping[str, Any], quest_id: str) -> dict[str, Any]:
     return next((_d(row) for row in _l(_d(_sections.quest_state_of(simulation)).get("quests"))
                  if _s(_d(row).get("quest_id") or _d(row).get("id")) == quest_id), {})
 
@@ -229,7 +229,7 @@ def offerable_ids(simulation: Mapping[str, Any], npc_id: str) -> list[str]:
     found = []
     for quest in offerable(simulation, world, person_of(simulation, npc_id), npc_id):
         quest_id = _s(quest.get("quest_id") or quest.get("id"))
-        if quest_id and not _s(_log_row(simulation, quest_id).get("offered_by")):
+        if quest_id and not _s(log_row(simulation, quest_id).get("offered_by")):
             found.append(quest_id)
     return found
 
@@ -239,13 +239,13 @@ def pointer_live(simulation: Mapping[str, Any], npc_id: str, quest_id: str) -> b
     return bool(quest_id) and quest_id in offerable_ids(simulation, npc_id)
 
 
-def _quests(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
+def _quests(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
     from app.apps.rpg.rules.dialogue.plan import names_an_amount, offerable
     from app.apps.rpg.rules import currency
 
     world = _d(_sections.world_model_of(simulation))
     coins = currency.units(world)
-    found: dict[str, _Topic] = {}
+    found: dict[str, Topic] = {}
     for npc_id in here.pool:
         live = set(offerable_ids(simulation, npc_id))
         for quest in offerable(simulation, world, person_of(simulation, npc_id), npc_id):
@@ -256,8 +256,8 @@ def _quests(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
                     or _s(quest.get("tier")) == "finale" or names_an_amount(f"{title} {objective}", coins)):
                 continue
             said = f"{title}: {objective}" if objective else title
-            found[quest_id] = _Topic(kind="quest", key=f"quest:{quest_id}", about=quest_id, holder=npc_id,
-                                     must_say=said, pointer=quest_id)
+            found[quest_id] = Topic(kind="quest", key=f"quest:{quest_id}", about=quest_id, holder=npc_id,
+                                    must_say=said, pointer=quest_id)
     return sorted(found.values(), key=lambda topic: topic.about)
 
 
@@ -273,7 +273,7 @@ def _worry_pointer(simulation: Mapping[str, Any], npc_id: str, goal_id: str) -> 
     return ""
 
 
-def worries(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
+def worries(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
     from app.apps.rpg.rules.health.talk import shows
     from app.apps.rpg.rules.places.talk import on_mind
     from app.apps.rpg.rules.survival import NEED_CRITICAL_AT, NEEDS
@@ -286,23 +286,23 @@ def worries(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
         goals = [goal for goal in goals_told(simulation, npc_id) if _s(goal.get("summary")) and _s(goal.get("goal_id"))]
         for goal in sorted(goals, key=lambda row: (-int(row.get("priority") or 1), _s(row.get("goal_id")))):
             goal_id = _s(goal.get("goal_id"))
-            found.append(_Topic(kind="worry", key=f"goal:{goal_id}", about=f"goal:{goal_id}", holder=npc_id,
-                                must_say=_s(goal.get("summary")), subjects=_people_named(world, _l(goal.get("topics"))),
-                                pointer=_worry_pointer(simulation, npc_id, goal_id)))
+            found.append(Topic(kind="worry", key=f"goal:{goal_id}", about=f"goal:{goal_id}", holder=npc_id,
+                               must_say=_s(goal.get("summary")), subjects=people_named(world, _l(goal.get("topics"))),
+                               pointer=_worry_pointer(simulation, npc_id, goal_id)))
         needs = _d(_d(member(simulation, npc_id)).get("needs"))
         for need in NEEDS:
             if int(needs.get(need) or 0) >= NEED_CRITICAL_AT:
                 said = {"hunger": "they have had nothing to eat", "thirst": "they are parched",
                         "fatigue": "they are worn out"}.get(need, f"their {need} is at its worst")
-                found.append(_Topic(kind="worry", key=f"need:{npc_id}:{need}", about=f"need:{need}", holder=npc_id,
-                                    must_say=said))
+                found.append(Topic(kind="worry", key=f"need:{npc_id}:{need}", about=f"need:{need}", holder=npc_id,
+                                   must_say=said))
         if ill := shows(simulation, npc_id):
-            found.append(_Topic(kind="worry", key=f"ill:{npc_id}:{ill}", about=f"ill:{npc_id}", holder=npc_id,
-                                must_say=f"they are {ill}"))
+            found.append(Topic(kind="worry", key=f"ill:{npc_id}:{ill}", about=f"ill:{npc_id}", holder=npc_id,
+                               must_say=f"they are {ill}"))
         hurt, said = on_mind(simulation, npc_id)
         if hurt:  # the building they live, work or worship in isn't whole (building-and-places.md, 13)
-            found.append(_Topic(kind="worry", key=f"place:{hurt}:{condition_of(simulation, hurt)}",
-                                about=f"place:{hurt}", holder=npc_id, must_say=said))
+            found.append(Topic(kind="worry", key=f"place:{hurt}:{condition_of(simulation, hurt)}",
+                               about=f"place:{hurt}", holder=npc_id, must_say=said))
     return found
 
 
@@ -354,13 +354,13 @@ def _days_ago(simulation: Mapping[str, Any], day: int) -> str:
     return "today" if ago <= 0 else "yesterday" if ago == 1 else f"{ago} days ago"
 
 
-def _named_in(world: Mapping[str, Any], text: str) -> frozenset[str]:
+def named_in(world: Mapping[str, Any], text: str) -> frozenset[str]:
     """The world's people whose names ``text`` says (a fight's memory names the beaten by name alone)."""
     return frozenset(npc_id for npc_id, row in _d(world.get("npcs")).items()
                      if (name := _s(_d(row).get("name"))) and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text))
 
 
-def _the_hero(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
+def _the_hero(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
     world = _d(_sections.world_model_of(simulation))
     found = []
     for npc_id in here.pool:
@@ -368,14 +368,14 @@ def _the_hero(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
             deed = deed_words(row)
             # The one beaten is never talked of in their hearing, as any other subject (section 3).
             # Keyed by the deed, not the witness's memory: a fight seen by many is talked of once a week here.
-            found.append(_Topic(kind="the_hero", key=f"deed:{_s(row.get('event'))}:{int(row.get('day') or 0)}:{deed}",
-                                about=_s(row.get("memory_id")), holder=npc_id, subjects=_named_in(world, deed),
-                                must_say=f"{deed}, {_days_ago(simulation, int(row.get('day') or 0))}", row=row))
+            found.append(Topic(kind="the_hero", key=f"deed:{_s(row.get('event'))}:{int(row.get('day') or 0)}:{deed}",
+                               about=_s(row.get("memory_id")), holder=npc_id, subjects=named_in(world, deed),
+                               must_say=f"{deed}, {_days_ago(simulation, int(row.get('day') or 0))}", row=row))
     found.sort(key=lambda topic: (-int(topic.row.get("day") or 0), topic.about))
-    return [*found, *_reputation(simulation, here)]
+    return [*found, *reputation_topics(simulation, here)]
 
 
-def _reputation(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
+def reputation_topics(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
     """What is said of the hero where a local of the place lives (news-and-reputation.md, 7): one topic a settlement
     that has heard of them, held by its first local, hearsay in its telling (``heard_here``); after the speakers' own
     memories. Its key moves with the reading, so a changed reputation is talked of again. Whoever its words are about
@@ -387,7 +387,7 @@ def _reputation(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]
 
     world = _d(_sections.world_model_of(simulation))
     done: set[str] = set()
-    out: list[_Topic] = []
+    out: list[Topic] = []
     for npc_id in sorted(here.locals):
         settlement = person_settlement(simulation, npc_id)
         if not settlement or settlement in done:
@@ -404,10 +404,10 @@ def _reputation(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]
         told = reputation(simulation, settlement, day_of(simulation), whose)["words"][:2]
         about = {_s(person) for item in told for person in _l(_d(W.word(simulation, item["word_id"])).get("subjects"))}
         traits = ",".join(sorted(_s(trait) for trait in _l(read.get("known_for"))))  # its set: a reorder is no news
-        out.append(_Topic(kind="the_hero", key=f"reputation:{settlement}:{_s(read.get('level'))}:{traits}",
-                          about=f"reputation:{settlement}", holder=npc_id,
-                          subjects=frozenset(about - {""}) | _named_in(world, must_say), must_say=must_say,
-                          row={"reputation": True, "settlement": settlement, "standing": standing}))
+        out.append(Topic(kind="the_hero", key=f"reputation:{settlement}:{_s(read.get('level'))}:{traits}",
+                         about=f"reputation:{settlement}", holder=npc_id,
+                         subjects=frozenset(about - {""}) | named_in(world, must_say), must_say=must_say,
+                         row={"reputation": True, "settlement": settlement, "standing": standing}))
     return out
 
 
@@ -416,14 +416,14 @@ def _split(simulation: Mapping[str, Any], pair_key: str) -> str:
     return _s(_d(party.get("pair_split")).get(pair_key))
 
 
-def _move_at(simulation: Mapping[str, Any], npc_id: str, deed: str) -> int:
+def move_at(simulation: Mapping[str, Any], npc_id: str, deed: str) -> int:
     """A companion's own kept bond move at ``deed`` (their relation row's last moves), 0 when none is kept."""
     moves = [int(_d(row).get("delta") or 0) for row in _l(relation(simulation, npc_id).get("history"))
              if _s(_d(row).get("deed")) == deed and int(_d(row).get("delta") or 0)]
     return moves[-1] if moves else 0
 
 
-def _pair_topic(simulation: Mapping[str, Any], first: str, second: str) -> _Topic:
+def pair_topic(simulation: Mapping[str, Any], first: str, second: str) -> Topic:
     from app.apps.rpg.rules.party.pairs import key, regard
 
     pair_key = key(first, second)
@@ -431,8 +431,8 @@ def _pair_topic(simulation: Mapping[str, Any], first: str, second: str) -> _Topi
     held = regard(simulation, first, second)
     said = (f"the {split.replace('_', ' ')} still sits between them" if split and held < 0
             else tone_of(held))
-    return _Topic(kind="pair", key=f"pair:{pair_key}:{split if held < 0 else ''}", about=f"{pair_key}|{split}",
-                  must_say=said, pair=(first, second), row={"split": split if held < 0 else "", "regard": held})
+    return Topic(kind="pair", key=f"pair:{pair_key}:{split if held < 0 else ''}", about=f"{pair_key}|{split}",
+                 must_say=said, pair=(first, second), row={"split": split if held < 0 else "", "regard": held})
 
 
 def tone_of(held: int) -> str:
@@ -443,13 +443,13 @@ def tone_of(held: int) -> str:
             else "they talk as travellers do")
 
 
-def _pairs(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
+def _pairs(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
     from app.apps.rpg.rules.party.pairs import key, regard
 
     members = sorted(here.companions)
     pairs = [(first, second) for index, first in enumerate(members) for second in members[index + 1:]]
     pairs.sort(key=lambda pair: (-abs(regard(simulation, *pair)), key(*pair)))
-    return [_pair_topic(simulation, *pair) for pair in pairs[:1]]
+    return [pair_topic(simulation, *pair) for pair in pairs[:1]]
 
 
 def small_statement(simulation: Mapping[str, Any], subject: str, place: str, minute: int) -> str:
@@ -482,36 +482,36 @@ def small_statement(simulation: Mapping[str, Any], subject: str, place: str, min
             + (to_come(simulation) if kept else ""))
 
 
-def _small_talk(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
+def _small_talk(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
     names = {"weather": "the weather", "season": "the season", "trade": "the place's trade", "day": "the day",
              "creatures": "the creatures on the move"}
     found = []
     for subject in _SMALL_SUBJECTS:
         said = small_statement(simulation, subject, here.place, here.minute)
         if said:
-            found.append(_Topic(kind="small_talk", key=f"small:{subject}", about=subject, must_say=said,
-                                gist=names[subject]))
+            found.append(Topic(kind="small_talk", key=f"small:{subject}", about=subject, must_say=said,
+                               gist=names[subject]))
     return found
 
 
-def _undertakings(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
+def _undertakings(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
     """Two of a plan's people talking of it where the hero can hear (undertakings.md, section 8): its one fact, or,
     for lawless talk not said in front of strangers, only the two of them lowering their voices."""
     from app.apps.rpg.rules.undertakings.finding import said, talk_topics
 
     out = []
     for talk in talk_topics(simulation, here.place, here.minute, here.pool):
-        out.append(_Topic(kind="undertaking", key=f"undertaking:{talk.lead}:{talk.other}:{talk.fact or 'hushed'}",
-                          about=talk.undertaking_id, holder=talk.lead, pair=(talk.lead, talk.other),
-                          must_say="" if talk.hushed else said(simulation, talk.fact, talk.value, now=here.minute),
-                          row={"changes": list(talk.learns), "hushed": talk.hushed}))
+        out.append(Topic(kind="undertaking", key=f"undertaking:{talk.lead}:{talk.other}:{talk.fact or 'hushed'}",
+                         about=talk.undertaking_id, holder=talk.lead, pair=(talk.lead, talk.other),
+                         must_say="" if talk.hushed else said(simulation, talk.fact, talk.value, now=here.minute),
+                         row={"changes": list(talk.learns), "hushed": talk.hushed}))
     return out
 
 
 PRIVATE_MOST = 3  # private things put forward at a place a turn, one a pair
 
 
-def _private(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
+def private_topics(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
     """One local telling another a private thing (social-life.md, sections 6 and 8; step 4): what the lead would tell
     the other (``telling.worth``, every rule of who tells whom and what is never told), of nobody else in earshot
     (a speaker's own trouble may be told by them), said as code writes it (``telling.statement``), and not what the
@@ -544,18 +544,18 @@ def _private(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
                 if not telling.room_for_hero(simulation, f"heard:{about[0]}:{about[1]}"):
                     continue  # said only where the hero comes to know it (section 8)
                 have.add(about)  # one pair a thing
-                out.append(_Topic(kind="private", key=f"private:{about[0]}:{about[1]}", about=about[0], holder=lead,
-                                  pair=(lead, other), gist=said,
-                                  must_say=telling.statement(item, names, by=lead, roads=roads),
-                                  subjects=frozenset(parties),
-                                  row={"item": dict(item), "day": day}))
+                out.append(Topic(kind="private", key=f"private:{about[0]}:{about[1]}", about=about[0], holder=lead,
+                                 pair=(lead, other), gist=said,
+                                 must_say=telling.statement(item, names, by=lead, roads=roads),
+                                 subjects=frozenset(parties),
+                                 row={"item": dict(item), "day": day}))
                 break
             if len(out) >= PRIVATE_MOST:
                 return out
     return out
 
 
-def _guarded(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
+def _guarded(simulation: Mapping[str, Any], here: PeopleHere) -> list[Topic]:
     """What two here keep between them, with nobody near they know of: the hero is hidden (stealth-and-intrigue.md, 12).
     It holds nothing of the fact until the roll is won (``_hearing``)."""
     from app.apps.rpg.rules.intrigue.hiding import concealed
@@ -566,16 +566,16 @@ def _guarded(simulation: Mapping[str, Any], here: PeopleHere) -> list[_Topic]:
     return [guarded_topic(fact) for fact in shared(simulation, here.locals, present=frozenset(here.present))]
 
 
-def guarded_topic(fact: Any, *, won: bool = False) -> _Topic:
+def guarded_topic(fact: Any, *, won: bool = False) -> Topic:
     """The talk of a guarded fact (``overhearing.Shared``): what is said is in it only once ``won``."""
-    return _Topic(kind="guarded", key=f"guarded:{'|'.join(fact.pair)}", about=fact.fact_id if won else "",
-                  holder=fact.lead, pair=fact.pair, subjects=fact.subjects, must_say=fact.text if won else "",
-                  learns=[{"kind": "fact", "id": fact.fact_id, "npc_id": fact.lead, "text": fact.text}] if won else [],
-                  row={"fact": fact} if won else {"fact": fact, "hushed": True})
+    return Topic(kind="guarded", key=f"guarded:{'|'.join(fact.pair)}", about=fact.fact_id if won else "",
+                 holder=fact.lead, pair=fact.pair, subjects=fact.subjects, must_say=fact.text if won else "",
+                 learns=[{"kind": "fact", "id": fact.fact_id, "npc_id": fact.lead, "text": fact.text}] if won else [],
+                 row={"fact": fact} if won else {"fact": fact, "hushed": True})
 
 
-_READERS = {"guarded": _guarded, "undertaking": _undertakings, "private": _private, "hook": _hooks, "news": _news,
-            "quest": _quests, "worry": worries, "the_hero": _the_hero, "pair": _pairs, "small_talk": _small_talk}
+READERS = {"guarded": _guarded, "undertaking": _undertakings, "private": private_topics, "hook": _hooks, "news": _news,
+           "quest": _quests, "worry": worries, "the_hero": _the_hero, "pair": _pairs, "small_talk": _small_talk}
 
 
 def conversation_id(revision: int, place: str) -> str:

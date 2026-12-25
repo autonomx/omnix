@@ -104,7 +104,7 @@ def night(schedule: Sequence[Any], place: str) -> tuple[int, int] | None:
 
 def shortened(schedule: Sequence[Any], place: str) -> list[Any]:
     """A keeper's day with those hours at home, but for an hour of duty, which isn't given up for a shut counter."""
-    from app.apps.rpg.rules.routines import HOME, _stepped
+    from app.apps.rpg.rules.routines import HOME, steps_from_hours
 
     gone = cut(schedule, place)
     if not gone:
@@ -112,7 +112,7 @@ def shortened(schedule: Sequence[Any], place: str) -> list[Any]:
     home = {"location_id": HOME, "activity": "at home", "state": "awake", "kind": "home"}
     slots = [dict(home) if hour in gone and _s(slot.get("kind")) != "duty" else slot
              for hour, slot in enumerate(_slots(schedule))]
-    return [step for step in _stepped(slots) if _s(step.get("location_id"))]  # an hour the day says nothing of stays so
+    return [step for step in steps_from_hours(slots) if _s(step.get("location_id"))]  # an hour the day says nothing of stays so
 
 
 def shut_now(simulation: Mapping[str, Any]) -> dict[str, int]:

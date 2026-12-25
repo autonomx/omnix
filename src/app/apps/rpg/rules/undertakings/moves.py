@@ -484,9 +484,9 @@ def inform(at: _At, target: str, *, price: bool = False) -> Moved:
     if price and not paid_before:
         treasury = _book.treasury_of(_s(at.row.get("settlement")))
         book = market_trade.book_of(at.simulation)
-        from app.apps.rpg.rules.undertakings.troubles import _meal
+        from app.apps.rpg.rules.undertakings.troubles import meal_price
 
-        paid = min(F.INFORM_PRICE_MEALS * _meal(at.simulation),
+        paid = min(F.INFORM_PRICE_MEALS * meal_price(at.simulation),
                    _book.cash_of(book, treasury) if _book.part_of(book, treasury) else 0)
         if paid:
             changes.append(PurseChanged(delta_copper=paid, reason="an informer's price", counterparty=treasury))
@@ -578,7 +578,7 @@ def threaten(at: _At, target: str) -> Moved:
     from app.apps.rpg.rules.economy.trade import coins
     from app.apps.rpg.rules.undertakings.bent import character_of
     from app.apps.rpg.rules.undertakings.finding import lawless
-    from app.apps.rpg.rules.undertakings.troubles import _meal, grudge as held
+    from app.apps.rpg.rules.undertakings.troubles import meal_price, grudge as held
 
     npc = _member_here(at, target)
     if not lawless(at.row):
@@ -594,7 +594,7 @@ def threaten(at: _At, target: str) -> Moved:
     if character.trait("temper") >= 4 or character.trait("caution") < 3:
         return Moved([at.hero("threaten", with_=npc, refused=True), *grudge], [f"{name} tells you to do your worst."])
     book = market_trade.book_of(at.simulation)
-    want = F.THREAT_MEALS * _meal(at.simulation)
+    want = F.THREAT_MEALS * meal_price(at.simulation)
     pot = _s(at.row.get("pot"))
     from_pot = min(want, _book.cash_of(book, pot)) if pot and _book.part_of(book, pot) else 0
     household = market_trade.household_of_person(at.simulation, npc, "")

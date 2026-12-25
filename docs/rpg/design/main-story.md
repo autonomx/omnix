@@ -401,7 +401,7 @@ series, so an act does not use the story quest's chapters.
     written into the story. Without it, a failed check in a story changes nothing. The fold checks the facts as it
     checks `sets`. The ending checker counts `on_failure` facts as set, so an ending that needs one can be reached.
   - **`gives: [item]`**, a package item handed to the hero when the way is taken (`ItemAdded`). Without it, a story's
-    item can only lie at a place (`story._entries` keeps `location_id`). The fold checks that the item is the
+    item can only lie at a place (`story_package.checked_entries` keeps `location_id`). The fold checks that the item is the
     package's own, and that a later way that holds it comes after the way that gives it.
 
   Check kinds are the engine's own: persuade, intimidate, deceive, sneak, climb, pick_lock, recall_lore, search and

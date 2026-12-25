@@ -223,8 +223,8 @@ def test_the_setting_chance_is_rolled_seeded_by_place_and_minute() -> None:
     from app.apps.rpg.rules.settings import amount
 
     assert amount(simulation, "ambient_talk") == 50
-    rolls = [talk._roll(simulation, minute, f"talk:{HERE}", HERE).randrange(100) for minute in range(540, 600)]
-    assert rolls == [talk._roll(simulation, minute, f"talk:{HERE}", HERE).randrange(100)
+    rolls = [talk.roll_for(simulation, minute, f"talk:{HERE}", HERE).randrange(100) for minute in range(540, 600)]
+    assert rolls == [talk.roll_for(simulation, minute, f"talk:{HERE}", HERE).randrange(100)
                      for minute in range(540, 600)]
 
 
@@ -363,7 +363,7 @@ def test_the_one_the_hero_beat_is_not_talked_of_in_their_hearing() -> None:
     simulation.setdefault("people_memory", {})[ORIK] = [
         {"memory_id": "m:1", "kind": "saw", "event": "won_a_fight", "subject": "hero", "day": 0,
          "text": f"I saw the hero win a fight against {name}."}]
-    assert talk._named_in(simulation["world_model"], f"the hero won a fight against {name}") == {foe}
+    assert talk.named_in(simulation["world_model"], f"the hero won a fight against {name}") == {foe}
     simulation["world_model"]["npcs"][foe]["location_id"] = HERE
     simulation["npc_index"].setdefault(foe, {})["location_id"] = HERE
     for change in _step(document):
@@ -525,12 +525,12 @@ def test_what_is_said_of_the_hero_is_talked_of_as_hearsay() -> None:
     simulation = _sim(document)
     here = talk.PeopleHere(place=HERE, minute=540, pool=[LIORA, ORIK], present={LIORA, ORIK}, locals=[LIORA, ORIK],
                       companions=[])
-    assert talk._reputation(simulation, here) == []  # no one has heard of them yet
+    assert talk.reputation_topics(simulation, here) == []  # no one has heard of them yet
     row = R.word_row(word_id="fight:rep", act="defeated", day=0, minute=500, source="seen", actor=S.HERO,
                      subjects=["wolf"], place=village, settlement=village, base_weight=3, witnesses=[ORIK])
     sent, due = R.releases(simulation, row, [village], day=0, weight=3, named=True, minute=500)
     document = _apply(document, [R.made(row, sent, due=due)])
-    topics = talk._reputation(_sim(document), here)
+    topics = talk.reputation_topics(_sim(document), here)
     assert len(topics) == 1 and topics[0].kind == "the_hero" and topics[0].holder == LIORA
     assert topics[0].key.startswith(f"reputation:{village}:") and "the hero" in topics[0].must_say.lower()
     gist = talk._gist(topics[0], {LIORA: "Liora", ORIK: "Orik"}, LIORA, ORIK)

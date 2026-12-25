@@ -84,7 +84,7 @@ def _routine_place(simulation: Mapping[str, Any], npc_id: str) -> tuple[str, str
 
     world = _d(_sections.world_model_of(simulation))
     schedule = routines.days_of(simulation).get(npc_id) or []  # their day as it is now, a new job's included
-    now = routines._step(schedule, routines.clock(simulation))
+    now = routines.step_index_at(schedule, routines.clock(simulation))
     step = _d(schedule[now]) if now is not None else {}
     place = _s(step.get("location_id"))
     return (place if place in _d(world.get("locations")) else "", _s(step.get("activity")))
@@ -191,7 +191,7 @@ def wage(simulation: Mapping[str, Any], npc_id: str) -> int:
 def recruit_terms(simulation: Mapping[str, Any], npc_id: str, *, waives: bool = False) -> dict[str, Any]:
     """What they ask to join: the first day's wage, their favour item, or a persuade check aimed at the ask; never
     "buy first". ``waives``: a willing person's wage, which the check waives (at +2 difficulty for greed 5)."""
-    from app.apps.rpg.rules.dialogue.disposition import _favour, check_difficulty
+    from app.apps.rpg.rules.dialogue.disposition import favour_wanted, check_difficulty
     from app.apps.rpg.rules.dialogue.profiles import profile_of
 
     profile = profile_of(simulation, npc_id)
@@ -201,7 +201,7 @@ def recruit_terms(simulation: Mapping[str, Any], npc_id: str, *, waives: bool = 
         return {"coin": pay, "wage": pay, "waives": True,
                 "checks": {"persuade": difficulty + (GREEDIEST_STEP if profile.trait("greed") >= 5 else 0)}}
     found: dict[str, Any] = {"coin": pay, "wage": pay, "checks": {"persuade": difficulty}}
-    favour = _favour(simulation, profile)
+    favour = favour_wanted(simulation, profile)
     if favour:
         found["favour"] = favour
     return found

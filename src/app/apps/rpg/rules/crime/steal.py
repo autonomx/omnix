@@ -161,9 +161,9 @@ def pocket(simulation: Mapping[str, Any], npc_id: str, *, turn_key: str, n: int 
             lines.append(f"{name}'s purse is empty.")
     else:
         lines.append(f"{name} catches your hand at their purse.")
-    return _committed(simulation, who, kind="pickpocket", act_id=act_id, law_id=law_id, place_id=here,
-                      victim_id=npc_id, taken=taken, value=value, band=band, turn_key=turn_key,
-                      changes=changes, lines=lines, rolls=rolls)
+    return committed(simulation, who, kind="pickpocket", act_id=act_id, law_id=law_id, place_id=here,
+                     victim_id=npc_id, taken=taken, value=value, band=band, turn_key=turn_key,
+                     changes=changes, lines=lines, rolls=rolls)
 
 
 def _coins(simulation: Mapping[str, Any], amount: int) -> str:
@@ -173,10 +173,10 @@ def _coins(simulation: Mapping[str, Any], amount: int) -> str:
 
 
 def _stall_match(simulation: Mapping[str, Any], target_id: str) -> tuple[dict[str, Any], dict[str, Any]] | None:
-    from app.apps.rpg.rules.economy.trade import _offers, _providers_here
+    from app.apps.rpg.rules.economy.wares import offers_of, providers_here
 
-    for provider in _providers_here(simulation):
-        for offer in _offers(simulation, provider):
+    for provider in providers_here(simulation):
+        for offer in offers_of(simulation, provider):
             items = {_s(_d(item).get("item_id")) for item in _l(_d(offer.get("effects")).get("items_added"))}
             if target_id and (_s(offer.get("offer_id")) == target_id or target_id in items) and items - {""}:
                 return provider, offer
@@ -259,15 +259,15 @@ def stall(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: in
                      + (" and nobody is watching." if not who.awake else "."))
     else:
         lines.append(f"Your hand closes on {label}, and you are seen.")
-    return _committed(simulation, who, kind="theft", act_id=act_id, law_id=law_id, place_id=here,
-                      victim_id=owner or holder, taken=taken, value=value if taken else 0, band=band,
-                      turn_key=turn_key, changes=changes, lines=lines, rolls=rolls)
+    return committed(simulation, who, kind="theft", act_id=act_id, law_id=law_id, place_id=here,
+                     victim_id=owner or holder, taken=taken, value=value if taken else 0, band=band,
+                     turn_key=turn_key, changes=changes, lines=lines, rolls=rolls)
 
 
-def _committed(simulation: Mapping[str, Any], who: N.Present, *, kind: str, act_id: str, law_id: str, place_id: str,
-               victim_id: str, taken: list[dict[str, Any]], value: int, band: str, turn_key: str,
-               changes: list[StateChange], lines: list[str], rolls: tuple[dict[str, Any], ...],
-               doer: str = "", noticed: str = "") -> Stolen:
+def committed(simulation: Mapping[str, Any], who: N.Present, *, kind: str, act_id: str, law_id: str, place_id: str,
+              victim_id: str, taken: list[dict[str, Any]], value: int, band: str, turn_key: str,
+              changes: list[StateChange], lines: list[str], rolls: tuple[dict[str, Any], ...],
+              doer: str = "", noticed: str = "") -> Stolen:
     """The act, its notices and decisions, and what they set going now: the offence identified by a guard's arrest
     or a call, a hush asked, the arrest or the fight to open. ``doer``: the companion who did it, else the hero.
     ``noticed``: the band those there notice it at, where that isn't how it went (a power done in the open)."""
@@ -384,9 +384,9 @@ def strongbox(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n
         changes, lines = [*changes, *moved], [*lines, *said]
     else:
         lines.append("You are seen at the strongbox.")
-    return _committed(simulation, who, kind="theft", act_id=act_id, law_id=L.law_at(simulation, here),
-                      place_id=here, victim_id=owner, taken=taken, value=value, band=band, turn_key=turn_key,
-                      changes=changes, lines=lines, rolls=rolls)
+    return committed(simulation, who, kind="theft", act_id=act_id, law_id=L.law_at(simulation, here),
+                     place_id=here, victim_id=owner, taken=taken, value=value, band=band, turn_key=turn_key,
+                     changes=changes, lines=lines, rolls=rolls)
 
 
 def owned_floor_thing(simulation: Mapping[str, Any], item_id: str) -> dict[str, Any]:
@@ -445,9 +445,9 @@ def floor(simulation: Mapping[str, Any], item_id: str, *, turn_key: str, n: int 
         lines.append((f"You take the {name}" if count == there else f"You take {count} × {name}, all you have room for") + (" while nobody is looking." if not who.awake else "."))
     else:
         lines.append(f"Your hand is on the {name} when you are seen.")
-    return _committed(simulation, who, kind="theft", act_id=act_id, law_id=L.law_at(simulation, here),
-                      place_id=here, victim_id=owner, taken=taken, value=value, band=band, turn_key=turn_key,
-                      changes=changes, lines=lines, rolls=rolls)
+    return committed(simulation, who, kind="theft", act_id=act_id, law_id=L.law_at(simulation, here),
+                     place_id=here, victim_id=owner, taken=taken, value=value, band=band, turn_key=turn_key,
+                     changes=changes, lines=lines, rolls=rolls)
 
 
 def steal(simulation: Mapping[str, Any], target_id: str, *, turn_key: str, n: int = 0) -> Stolen:

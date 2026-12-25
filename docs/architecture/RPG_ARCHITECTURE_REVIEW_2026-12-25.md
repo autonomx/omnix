@@ -345,8 +345,8 @@ campaign.
 
 ### Lint for rule packages (F, step 7)
 
-AL024 counts the pairs of rule packages that import each other (108), AL025 the private names used outside their package
-(182). Both can only fall. No package has an `api.py` yet: a package gets one when its pairs are untangled.
+AL024 counts the pairs of rule packages that import each other, AL025 the private names used outside their package. Both
+can only fall. They began at 108 and 182; "The follow-up" below says where they are now.
 
 ### Intent corrections (4, G, steps 1 and 8)
 
@@ -406,12 +406,26 @@ AL024 counts the pairs of rule packages that import each other (108), AL025 the 
 - **The empty policy at publication** (Q-1106; 6.3, "To check"). An older run that kept no graph could reach it. A node
   without a policy is now held to the one its own ledger was signed with.
 
+### The follow-up
+
+- **Independent review.** Four reviewers read the merged changes and found no change of behaviour. What they did find is
+  fixed. The one that mattered: 34 change types put their own dicts and lists into the document, so a later write in the
+  same turn could alter what the turn had recorded. The reducer now hands each writer a copy.
+- **Error handlers.** Every broad handler was read. Each now logs the failure, names the errors it expects, or is gone;
+  24 that report the failure another way stay (AL026). Three hid real bugs: scene lore was reported as saved when
+  nothing had kept it, a topic whose result was stored could be marked failed, and a mistyped persistence mode silently
+  used memory.
+- **Rule packages.** 108 pairs are now 64, and the 182 private names are 0. What two packages both need moved below them.
+  No package has an `api.py`: a module's `__all__` says what it offers.
+- **The play screen and the hero's step.** `RpgWorkspace.tsx` is a frame of 87 lines over three columns. The hero's
+  choices are one form (`useRpgHeroForm`), and each section of the step is a component.
+
 ### Still open
 
 - Imports inside functions (2): about 7,600.
-- About 100 broad `except` handlers that neither re-raise nor visibly log (2). Each needs reading.
-- The 108 pairs of rule packages and the 182 private names, which are frozen but not untangled.
+- 64 pairs of rule packages. The largest are rules of one subject split in two (crime and intrigue, economy and crime,
+  aspirations and undertakings, social life and undertakings). Moving functions won't part them; merging or an event
+  between them might.
 - The document upgrades, a module each (3).
-- `RpgCampaignCharacterStep.tsx` and its 31 `useState` values (3).
 - `PostgresRpgWorldForgeRepository` and its table `omnix_rpg_world_forge_proposals`, which only a test uses.
-- A topic job whose bookkeeping fails after its result is stored can mark that result as failed. It did so before too.
+- Entering the RPG loads 749 KB of scripts and styles against a budget of 674 KB. It was over before this work.

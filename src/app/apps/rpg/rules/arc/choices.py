@@ -86,7 +86,7 @@ def fold_sequel(document: Mapping[str, Any], payload: Mapping[str, Any]):
     an offer that names nothing the hero does not know."""
     from app.apps.rpg.foundation.state.proposals import Folded, refused
     from app.apps.rpg.rules.arc.acts import check_throughline
-    from app.apps.rpg.rules.quest import story as _story
+    from app.apps.rpg.rules.quest import story_package as _package
 
     simulation = _d(_sections.simulation_state_of(document))
     row = _threads.thread(simulation, _s(payload.get("thread_id")))
@@ -94,22 +94,22 @@ def fold_sequel(document: Mapping[str, Any], payload: Mapping[str, Any]):
     revision = int(payload.get("revision") if payload.get("revision") is not None else -1)
     if row is None or not wanted or revision != int(wanted.get("revision") or 0) or _d(row.get("sequel")).get("offered"):
         return refused("no ended main story waits for its sequel, or it was asked for in another timeline")
-    offer = _story._text(payload.get("offer"), 300)
+    offer = _package.text_of(payload.get("offer"), 300)
     try:
         throughline = check_throughline(simulation, _d(payload.get("throughline")))
         if not offer:
-            raise _story._Refused("a sequel has its offer")
+            raise _package.Refused("a sequel has its offer")
         # Neither the new story's names nor what the hero never learned of the one that ended.
         unrevealed = [throughline["title"], *_threads.force_names(simulation, {"throughline": throughline}),
                       *_threads.unrevealed_names(simulation, row)]
         if _threads.names_in(offer, unrevealed):
-            raise _story._Refused("the offer names what the hero does not know")
-        _story._secret_free(_story._Package(document, f"sequel:{_s(row['id'])}"), [offer, *_story._texts(throughline)])
-    except _story._Refused as exc:
+            raise _package.Refused("the offer names what the hero does not know")
+        _package.refuse_secrets(_package.Package(document, f"sequel:{_s(row['id'])}"), [offer, *_package.texts_of(throughline)])
+    except _package.Refused as exc:
         return refused(str(exc))
     except (TypeError, ValueError, ArithmeticError) as exc:
         return refused(f"unreadable: {type(exc).__name__}")
-    notes = [_story._text(note, 300) for note in payload.get("notes") or () if _s(note)][:3]
+    notes = [_package.text_of(note, 300) for note in payload.get("notes") or () if _s(note)][:3]
     return Folded([ArcSequelOffered(thread_id=_s(row["id"]), offer=offer, sequel={**throughline, "notes": notes})])
 
 

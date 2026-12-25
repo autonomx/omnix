@@ -138,7 +138,7 @@ def named(simulation: Mapping[str, Any], npc_id: str, name: str) -> str:
 def _sent(simulation: Mapping[str, Any], npc_id: str, name: str, topics: tuple[str, ...], step: str) -> Use | None:
     from app.apps.rpg.rules.dialogue.asks import unresolved_ask
     from app.apps.rpg.rules.dialogue.disposition import decide, fact_subject, way_subject
-    from app.apps.rpg.rules.dialogue.plan import _facts
+    from app.apps.rpg.rules.dialogue.plan import facts_held
     from app.apps.rpg.rules.quest.marks import open_way
 
     if not named(simulation, npc_id, name):
@@ -153,7 +153,7 @@ def _sent(simulation: Mapping[str, Any], npc_id: str, name: str, topics: tuple[s
     if way is not None and way.person == npc_id:
         willing = decide(simulation, npc_id, way_subject(simulation, way)).answer in {"give", "grant"}
         return of(way.address) if way.gated and not willing else None
-    kept = [subject for fact in _facts(L.world_of(simulation), npc_id) if _s(fact.get("fact_id")) in topics
+    kept = [subject for fact in facts_held(L.world_of(simulation), npc_id) if _s(fact.get("fact_id")) in topics
             and (subject := fact_subject(simulation, npc_id, fact)).shares == "when_trusted"
             and decide(simulation, npc_id, subject).reason == "not_trusted_yet"]
     if len(kept) > 1:

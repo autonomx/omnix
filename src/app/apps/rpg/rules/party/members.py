@@ -43,4 +43,4 @@ def travelling(simulation: Mapping[str, Any], npc_id: str) -> dict[str, Any]:
     return {"with_the_hero": True, **{key: value for key, value in told.items() if value}}
 
 
-__all__ = ["DEFAULT_SIZE", "FRIEND", "WAITING_BOND_AFTER", "active_members", "bond", "limit", "travelling"]
+__all__ = ["FRIEND", "WAITING_BOND_AFTER", "active_members", "bond", "travelling"]

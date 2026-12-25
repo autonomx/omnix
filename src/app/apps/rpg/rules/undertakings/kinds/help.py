@@ -60,7 +60,7 @@ follows = T.follows
 def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today: int) -> list[StateChange]:
     from app.apps.rpg.rules.social import ties
     from app.apps.rpg.rules.undertakings import need
-    from app.apps.rpg.rules.undertakings.troubles import _meal
+    from app.apps.rpg.rules.undertakings.troubles import meal_price
 
     if T.failed(undertaking):
         return T.ended(undertaking, today, "failed", {"step": T.failed(undertaking)})
@@ -71,7 +71,7 @@ def settled(simulation: Mapping[str, Any], undertaking: Mapping[str, Any], today
     if not trouble or trouble.get("state") != "open":
         return T.ended(undertaking, today, "dropped", {"settled_before": True})
     character = T.character(simulation, helper)
-    spare = max(1, SPARES + character.trait("warmth") - character.trait("greed")) * max(1, _meal(simulation))
+    spare = max(1, SPARES + character.trait("warmth") - character.trait("greed")) * max(1, meal_price(simulation))
     warmer = ties.moved(simulation, troubled, helper, 1, "helped", today)
     if need.still_needed(simulation, trouble) <= spare:
         return [*warmer, TroubleSettled(trouble_id=_s(trouble.get("id")), how="paid", day=today),

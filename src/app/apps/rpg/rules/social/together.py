@@ -42,10 +42,10 @@ ANSWERED_BY_HELP = ("quarrel", "wants_out")
 
 def close_place(simulation: Mapping[str, Any], place: str) -> bool:
     from app.apps.rpg.rules import whose_place
-    from app.apps.rpg.rules.meeting_places import _serves
+    from app.apps.rpg.rules.meeting_places import serves_guests
 
     world = _world(simulation)
-    return whose_place.building(world, place) or _serves(_d(_d(world.get("locations")).get(place)))
+    return whose_place.building(world, place) or serves_guests(_d(_d(world.get("locations")).get(place)))
 
 
 def _open_ok(simulation: Mapping[str, Any], one: str, other: str, met: bool) -> bool:

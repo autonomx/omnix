@@ -219,5 +219,5 @@ def personal_stories(simulation: Mapping[str, Any], changes: Sequence[StateChang
     return _opening(simulation, changes, revision=revision)
 
 
-__all__ = ["END", "END_BOND", "PERSONAL", "STAYS_BEHIND", "STEP", "STEP_BOND", "authored", "had_story", "open_story",
-           "personal_of", "personal_stories", "reserved", "whose"]
+__all__ = ["END", "END_BOND", "PERSONAL", "STAYS_BEHIND", "STEP", "STEP_BOND", "authored", "had_story",
+           "open_story", "personal_of", "personal_stories", "whose"]

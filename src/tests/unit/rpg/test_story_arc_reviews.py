@@ -158,7 +158,7 @@ def test_an_acts_way_does_one_thing_on_a_turn_and_the_rest_are_states() -> None:
 
 def test_the_writers_world_names_the_ids_a_price_effect_takes() -> None:
     from app.apps.rpg.narration.game_master.story_call import _context
-    from app.apps.rpg.rules.quest import story
+    from app.apps.rpg.rules.quest import story_package as _package
 
     world = _context(_begun())["WORLD"]
     assert world["regions"] and all(key.startswith("region:") for key in world["regions"])
@@ -166,7 +166,7 @@ def test_the_writers_world_names_the_ids_a_price_effect_takes() -> None:
     region, seller = next(iter(world["regions"])), next(iter(world["sellers"]))
     package = type("Package", (), {"simulation": _begun()["simulation_state"]})()
     for effect in ({"price": {"region": region, "percent": 5}}, {"price": {"provider": seller, "percent": -5}}):
-        assert story._act_effect(package, effect)["price"]["percent"] == effect["price"]["percent"]
+        assert _package.act_effect(package, effect)["price"]["percent"] == effect["price"]["percent"]
 
 
 def test_the_act_writer_sees_each_earlier_acts_stakes() -> None:

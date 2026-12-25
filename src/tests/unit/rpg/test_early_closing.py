@@ -145,7 +145,7 @@ def test_nobody_sells_at_a_counter_that_is_shut_in_an_empty_room_either() -> Non
         simulation = _on(document, day, hour)
         simulation["player_state"]["location_id"] = SQUARE
         simulation["present_npc_state"] = {"location_id": SQUARE, "present_npc_ids": present}
-        return [_["provider_id"] for _ in wares._providers_here(simulation)]
+        return [_["provider_id"] for _ in wares.providers_here(simulation)]
 
     assert sellers(FIRST - 1, 18, []) == [ELARA] == sellers(FIRST, 17, [])
     for hour in (*range(18, 24), *range(7)):  # till it opens again, not for the lost hours alone
@@ -208,7 +208,7 @@ def test_a_bed_that_was_paid_for_stays_the_heros() -> None:
     _sim(document)["world_model"]["providers"][ELARA]["service_kinds"] = ["lodging"]
     simulation = _on(document, FIRST, 23)
     simulation["active_services"] = [{"status": "active", "service_kind": "lodging", "provider_id": ELARA, "label": "A cot"}]
-    assert rest._room(simulation, SQUARE)["label"] == "A cot"
+    assert rest.room_paid_for(simulation, SQUARE)["label"] == "A cot"
 
 
 def test_the_work_itself_stays_what_the_world_wrote_so_the_lost_hours_are_not_planned_over() -> None:

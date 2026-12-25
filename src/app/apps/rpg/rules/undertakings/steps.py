@@ -115,7 +115,7 @@ def _peace_holds(simulation: Mapping[str, Any], minute: int, found: dict[str, Re
                                            ON_THE_ROAD if on_road else INNOCENT[0], "", f"peace:{name}"))
 
 
-def _taken_hours(simulation: Mapping[str, Any], npc_id: str, day: int) -> set[int]:
+def taken_hours(simulation: Mapping[str, Any], npc_id: str, day: int) -> set[int]:
     """The hours of ``day`` another reservation already holds for ``npc_id``, a lesson's and the way to it among them."""
     from app.apps.rpg.rules.aspirations.lessons import hours_taken
 
@@ -195,7 +195,7 @@ def _ways(simulation: Mapping[str, Any], npc_id: str, place: str, hour: int, set
 
 
 def _busy(simulation: Mapping[str, Any], npc_id: str, day: int) -> set[int]:
-    return _taken_hours(simulation, npc_id, day) | _service_hours(simulation, npc_id, day)
+    return taken_hours(simulation, npc_id, day) | _service_hours(simulation, npc_id, day)
 
 
 def plan(simulation: Mapping[str, Any], npc_id: str, place: str, first_day: int, settlement: str

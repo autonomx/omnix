@@ -60,8 +60,8 @@ def watched(chance: int, step: int) -> int:
 def _step_at(world: Mapping[str, Any], npc_id: str, minute: int) -> dict[str, Any]:
     from app.apps.rpg.rules import routines
 
-    schedule = routines._schedules(world).get(npc_id) or []
-    index = routines._step(schedule, minute)
+    schedule = routines.written_days(world).get(npc_id) or []
+    index = routines.step_index_at(schedule, minute)
     return _d(schedule[index]) if index is not None and index < len(schedule) else {}
 
 
@@ -78,9 +78,9 @@ def next_step_minute(simulation: Mapping[str, Any], npc_id: str, minute: int) ->
     schedule = routines.days_of(simulation).get(npc_id) or []
     if not schedule:
         return minute + 8 * 60
-    start = routines._step(schedule, minute)
+    start = routines.step_index_at(schedule, minute)
     for later in range(minute + 30, minute + L.MINUTES_PER_DAY + 1, 30):
-        if routines._step(schedule, later) != start:
+        if routines.step_index_at(schedule, later) != start:
             return later - later % 30
     return minute + L.MINUTES_PER_DAY
 

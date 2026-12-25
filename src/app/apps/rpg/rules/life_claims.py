@@ -26,7 +26,7 @@ TITLES = frozenset({"The", "Old", "Young", "Little", "Big", "Lady", "Lord", "Sir
                     "Mistress", "Mother", "Father", "Brother", "Sister", "Elder", "Saint", "Widow", "Uncle", "Aunt",
                     "Granny", "Grandmother", "Grandfather", "Goodwife", "Goodman", "Cousin", "Mister", "Madam"})
 WORDS = {"dead": "died", "wed": "wed", "parent": "had a child"}
-_SENTENCE = re.compile(r"(?<=[.!?])\s+")
+SENTENCE = re.compile(r"(?<=[.!?])\s+")
 _HEDGED = re.compile(r"\b(?:if|unless|lest|else|otherwise|would|could|might|may|will|shall|should|must|nearly|"
                      r"almost|never|not|no|perhaps|maybe|rumou?r|rumou?red|say|says|said|whisper|whispers|"
                      r"fear|fears|feared|hope|hopes|wish|wishes|dream|dreams|dreamt|dreamed|whether|ask|asks|"
@@ -34,11 +34,11 @@ _HEDGED = re.compile(r"\b(?:if|unless|lest|else|otherwise|would|could|might|may|
 _HEDGED_AFTER = re.compile(r"\b(?:would|could|might|may|will|shall|should|or\s+so)\b", re.I)  # "Tom's death would"
 _QUESTION = re.compile(r"\?\s*[\"'”’)]?\s*(?:,|$)|\?[\"'”’]")  # "Tom died?" you ask
 _TO_BE = r"(?i:\s+(?:has|had|is|was|have|were))?"
-_ENDS = r"(?=\s*(?:[.,;:!?\u2014)\"\u201d]|$))"  # the clause ends
+ENDS = r"(?=\s*(?:[.,;:!?\u2014)\"\u201d]|$))"  # the clause ends
 _WHEN_WHERE = (r"(?i:in|at|on\s+(?:the|a|that|this)|last|this|that|yesterday|today|tonight|before|"
                r"after|during|of|from|beside|under|among|by|with|years?|days?|weeks?|months?|ago|since|alone|"
                r"peacefully|quietly)")
-_THEN = rf"(?:{_ENDS}|(?=\s+{_WHEN_WHERE}\b))"
+_THEN = rf"(?:{ENDS}|(?=\s+{_WHEN_WHERE}\b))"
 _DIED = r"(?i:died|dies|passed\s+away|passes\s+away|is\s+dead|was\s+dead|lies\s+dead|lay\s+dead)"
 _WED = r"(?i:wed|weds|wedded|married|marries|was\s+wed|was\s+married|were\s+wed|were\s+married|got\s+married)"
 _WED_TO = r"(?=\s+(?i:to)\s+[A-Z])"  # "married to Mara": a person; "married to the sea" is not
@@ -104,7 +104,7 @@ def _patterns(name: str) -> dict[str, list[re.Pattern[str]]]:
     }
 
 
-def _counts(match: re.Match[str], sentence: str, *, word: bool, whole: bool) -> bool:
+def counts(match: re.Match[str], sentence: str, *, word: bool, whole: bool) -> bool:
     """The match is a claim: not hedged, and a single word of a longer name not opening the sentence unless the whole
     name is in the text."""
     if _QUESTION.search(sentence) or _HEDGED.search(sentence[:match.start()]):  # a question claims nothing
@@ -117,7 +117,7 @@ def _counts(match: re.Match[str], sentence: str, *, word: bool, whole: bool) -> 
 def claimed(text: str, known: Mapping[str, Mapping[str, bool]]) -> list[str]:
     """What ``text`` claims that wasn't committed, as ``"<name> <what>"``: a death, a wedding or a child."""
     found: list[str] = []
-    sentences = _SENTENCE.split(text)
+    sentences = SENTENCE.split(text)
     for name, held in sorted(known.items(), key=lambda item: (-len(item[0]), item[0])):
         if all(held.get(key) for key in WORDS) or name not in text:
             continue
@@ -127,7 +127,7 @@ def claimed(text: str, known: Mapping[str, Mapping[str, bool]]) -> list[str]:
         for key, patterns in _patterns(name).items():
             if held.get(key):
                 continue
-            if any(_counts(match, sentence, word=word, whole=whole)
+            if any(counts(match, sentence, word=word, whole=whole)
                    for sentence in sentences for pattern in patterns for match in pattern.finditer(sentence)):
                 claim = f"{name} {WORDS[key]}"
                 if claim not in found:

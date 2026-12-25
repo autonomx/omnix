@@ -220,10 +220,10 @@ def _in_their_dress(simulation: Mapping[str, Any], row: captives.Held, *, turn_k
         changes += written(simulation, Looked(asked, B.WARY, new=True), told=True)
         if not row.law:
             return Freeing(changes, rolled.lines, rolled.minutes, rolls=tuple(rolled.rolls))
-        done = S._committed(simulation, replace(N.present(simulation, ""), awake=(asked,), sleepers=()),
-                            kind="jailbreak", act_id=S.act_id_for(turn_key, 0), law_id=row.by, place_id=row.place_id,
-                            victim_id="", taken=[], value=0, band="failure", turn_key=turn_key, changes=changes,
-                            lines=list(rolled.lines), rolls=tuple(rolled.rolls))
+        done = S.committed(simulation, replace(N.present(simulation, ""), awake=(asked,), sleepers=()),
+                           kind="jailbreak", act_id=S.act_id_for(turn_key, 0), law_id=row.by, place_id=row.place_id,
+                           victim_id="", taken=[], value=0, band="failure", turn_key=turn_key, changes=changes,
+                           lines=list(rolled.lines), rolls=tuple(rolled.rolls))
         return Freeing(done.changes, done.lines, rolled.minutes, rolls=done.rolls, arrest=done.arrest)
     if not row.law:
         made, said = freeing.freed(simulation, row.npc_id, "disguise")
@@ -262,9 +262,9 @@ def _unlocked(simulation: Mapping[str, Any], row: captives.Held, *, turn_key: st
                   sleepers=tuple(npc for npc in who.sleepers if npc not in held_too))
     if row.law:
         made, said = freeing.broken_out(simulation, row.npc_id) if opened else ([], [f"{name}'s cell stays shut."])
-        done = S._committed(simulation, who, kind="jailbreak", act_id=S.act_id_for(turn_key, 0), law_id=row.by,
-                            place_id=row.place_id, victim_id="", taken=[], value=0, band=rolled.band, turn_key=turn_key,
-                            changes=changes, lines=[*lines, *said], rolls=rolls)
+        done = S.committed(simulation, who, kind="jailbreak", act_id=S.act_id_for(turn_key, 0), law_id=row.by,
+                           place_id=row.place_id, victim_id="", taken=[], value=0, band=rolled.band, turn_key=turn_key,
+                           changes=changes, lines=[*lines, *said], rolls=rolls)
         return Freeing([*done.changes, *made], done.lines, rolled.minutes, rolls=rolls, arrest=done.arrest)
     hidden = hiding.concealed(simulation)
     saw = N.seen(simulation, who, band=rolled.band, kind="jailbreak", turn_key=turn_key, law_id="", took=False,
@@ -298,9 +298,9 @@ def _by_force(simulation: Mapping[str, Any], row: captives.Held, *, turn_key: st
     who = N.present(simulation, "")
     who = replace(who, awake=tuple(npc for npc in who.awake if npc not in held_too),
                   sleepers=tuple(npc for npc in who.sleepers if npc not in held_too))
-    done = S._committed(simulation, who, kind="jailbreak", act_id=S.act_id_for(turn_key, 0), law_id=row.by,
-                        place_id=row.place_id, victim_id="", taken=[], value=0, band="failure", turn_key=turn_key,
-                        changes=[], lines=[f"You go for {name}'s cell in front of everybody."], rolls=())
+    done = S.committed(simulation, who, kind="jailbreak", act_id=S.act_id_for(turn_key, 0), law_id=row.by,
+                       place_id=row.place_id, victim_id="", taken=[], value=0, band="failure", turn_key=turn_key,
+                       changes=[], lines=[f"You go for {name}'s cell in front of everybody."], rolls=())
     return Freeing(done.changes, done.lines, arrest=done.arrest or {"law_id": row.by, "npc_ids": there},
                    frees=row.npc_id)
 

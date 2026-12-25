@@ -17,7 +17,7 @@ from app.apps.rpg.foundation.state.changes import LayerAdded, LayerWriting, Lead
 from app.apps.rpg.foundation.state.quest_layers import TAKEN, loose_state, writing_under
 from app.apps.rpg.rules.quest import layers as L
 from app.apps.rpg.rules.quest.deeper import kept_short, may_write, written_here
-from app.apps.rpg.rules.quest.story_package import MINUTES_PER_DAY, _lead_quest_id, _Refused, _reward, _text
+from app.apps.rpg.rules.quest.story_package import MINUTES_PER_DAY, _lead_quest_id, Refused, _reward, text_of
 from app.apps.rpg.rules.quest.written import check
 
 _UNREADABLE = (TypeError, ValueError, ArithmeticError, KeyError, AttributeError)  # a draft no rule can read
@@ -77,7 +77,7 @@ def read(document: Mapping[str, Any], quest: Mapping[str, Any], draft: Mapping[s
     """(the draft's changes, the layer they add, "") or ([], {}, why it can't be played)."""
     try:
         return *check(document, quest, draft, chronicle), ""
-    except _Refused as exc:
+    except Refused as exc:
         return [], {}, str(exc)[:600]
     except _UNREADABLE as exc:
         return [], {}, f"unreadable: {type(exc).__name__}"
@@ -138,29 +138,29 @@ def first(document: Mapping[str, Any], lead_id: str, lead: Mapping[str, Any], ra
 
     simulation = _d(_sections.simulation_state_of(document))
     if not layered_lead(simulation, lead):
-        raise _Refused("deeper questions are not written in this campaign")
-    title, blank = _text(raw.get("title"), 120), blank_quest(document, lead_id, lead)
+        raise Refused("deeper questions are not written in this campaign")
+    title, blank = text_of(raw.get("title"), 120), blank_quest(document, lead_id, lead)
     quest_id = _s(blank["quest_id"])
     if not title:
-        raise _Refused("a story has a title")
+        raise Refused("a story has a title")
     if L.quest_named(simulation, quest_id) or any(_s(row.get("quest_id") or row.get("id")) == quest_id
                                                   or _s(row.get("title")).casefold() == title.casefold()
                                                   for row in L.quests(simulation)):
-        raise _Refused(f"{title!r} is already in the log")
+        raise Refused(f"{title!r} is already in the log")
     reward = _reward(simulation, raw.get("reward"))
     changes, layer, why = read(document, {**blank, "reward": reward}, _d(raw.get("layer")))
     if why:
-        raise _Refused(why)
+        raise Refused(why)
     now, giver = clock(simulation), _s(lead.get("npc_id"))
     people = _d(_d(_sections.world_model_of(simulation)).get("npcs"))
-    row = {"title": title, "objective": layer["question"], "description": _text(raw.get("premise")),
-           "premise": _text(raw.get("premise")), "stakes": _text(raw.get("stakes")), "giver_id": giver,
+    row = {"title": title, "objective": layer["question"], "description": text_of(raw.get("premise")),
+           "premise": text_of(raw.get("premise")), "stakes": text_of(raw.get("stakes")), "giver_id": giver,
            "giver_name": _s(_d(people.get(giver)).get("name")), "tier": "side", "story": True, "lead_id": lead_id,
            "lead_topic": _s(lead.get("topic")), "added_at_minute": now, "reward": reward, "layers": [layer]}
     _told_early(simulation, [title, row["premise"], row["stakes"]], layer)
     limit = allows(simulation, "story")
     if limit:
-        raise _Refused(limit)
+        raise Refused(limit)
     return [*(change for change in changes if not isinstance(change, LayerAdded)),
             QuestAdded(quest_id=quest_id, quest=row),
             LeadUsed(lead_id=lead_id, outcome="story", quest_id=quest_id, day=now // MINUTES_PER_DAY),
@@ -172,7 +172,7 @@ def read_first(document: Mapping[str, Any], lead_id: str, lead: Mapping[str, Any
     """(what ``first`` makes, "") or ([], why not)."""
     try:
         return first(document, lead_id, lead, raw), ""
-    except _Refused as exc:
+    except Refused as exc:
         return [], str(exc)[:600]
     except _UNREADABLE as exc:
         return [], f"unreadable: {type(exc).__name__}"
@@ -183,9 +183,9 @@ def _told_early(simulation: Mapping[str, Any], texts: list[str], layer: Mapping[
     from app.apps.rpg.rules.secrets import names_a_secret
 
     if any(names_a_secret(text, [_s(layer.get("answer"))]) for text in texts if text):
-        raise _Refused("what it opens with tells its answer")
+        raise Refused("what it opens with tells its answer")
     if any(names_a_secret_here(simulation, text) for text in texts):
-        raise _Refused("it names a secret of the world's")
+        raise Refused("it names a secret of the world's")
 
 
 __all__ = ["asking", "blank_quest", "first", "fold_layer", "jobs_wanted", "layered_lead", "opening", "read", "read_first",

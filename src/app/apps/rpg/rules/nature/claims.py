@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
-from app.apps.rpg.rules.life_claims import _SENTENCE, _counts
+from app.apps.rpg.rules.life_claims import SENTENCE, counts
 from app.apps.rpg.rules.nature.known import about, believed
 from app.apps.rpg.rules.nature.land import FLOOD, WILDFIRE, places
 
@@ -51,7 +51,7 @@ def claimed(text: str, known: Mapping[str, Any], evidence_text: str = "") -> lis
     for kind, patterns in _CLAIMS.items():
         if known.get(kind) or _SPOKEN[kind].search(evidence_text):
             continue
-        if any(_counts(match, part, word=False, whole=True) for part in _SENTENCE.split(text)
+        if any(counts(match, part, word=False, whole=True) for part in SENTENCE.split(text)
                for pattern in patterns for match in pattern.finditer(part)):
             found.append(WORDS[kind])
     return found

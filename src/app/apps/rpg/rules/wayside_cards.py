@@ -99,9 +99,9 @@ def _needs_met(simulation: Mapping[str, Any], card: Mapping[str, Any], region_id
 def _meetable(simulation: Mapping[str, Any], region_id: str) -> list[dict[str, Any]]:
     """``region_id``'s cards that can still be met: none whose stranger now shares a name with one of the world's
     people (a town peopled since it was cast); such a card is never met, and leaves the deck when the next is added."""
-    from app.apps.rpg.rules.inventions import _known_names
+    from app.apps.rpg.rules.inventions import known_names
 
-    names = _known_names(simulation)
+    names = known_names(simulation)
     return [card for card in deck(simulation, region_id) if not _card_names(card) & names]
 
 
@@ -113,7 +113,7 @@ def wanted(simulation: Mapping[str, Any], region_id: str) -> dict[str, int]:
             if sum(1 for card in held if _s(card.get("kind")) == kind) < DECK_WANTED}
 
 
-def _name(simulation: Mapping[str, Any], npc_id: str) -> str:
+def person_name(simulation: Mapping[str, Any], npc_id: str) -> str:
     return _s(_d(_people(simulation).get(npc_id)).get("name")) or npc_id
 
 
@@ -141,7 +141,7 @@ def checked_card(simulation: Mapping[str, Any], card: Mapping[str, Any]) -> tupl
     from app.apps.rpg.rules.checks import CHECK_KINDS
     from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
     from app.apps.rpg.rules.consequences import names_a_secret_here
-    from app.apps.rpg.rules.inventions import _known_names
+    from app.apps.rpg.rules.inventions import known_names
 
     kind = _s(card.get("kind"))
     if kind not in KINDS:
@@ -206,7 +206,7 @@ def checked_card(simulation: Mapping[str, Any], card: Mapping[str, Any]) -> tupl
                                                                        for key in ("try", "success", "failure")})
         if not made["try"] or not made["success"] or not made["failure"]:
             return {}, "a situation says what trying is called, and what success and failure are"
-    names = _known_names(simulation) | _dealt_names(simulation)  # the world's people, and every deck's strangers
+    names = known_names(simulation) | _dealt_names(simulation)  # the world's people, and every deck's strangers
     seen: set[str] = set()
     for person in strangers:
         name = person["name"].casefold()
@@ -241,7 +241,7 @@ def creatures_live_in(simulation: Mapping[str, Any], card: Mapping[str, Any], re
     return all(lives_in_region(simulation, creature, region_id) for creature in _card_creatures(simulation, card))
 
 
-def _lives_here(simulation: Mapping[str, Any], card: Mapping[str, Any], place_id: str) -> bool:
+def lives_here(simulation: Mapping[str, Any], card: Mapping[str, Any], place_id: str) -> bool:
     """Whether a card's creatures each live at the place the hero has reached: a card whose don't stays in the deck
     for a place where they do (enemies.md, 2)."""
     from app.apps.rpg.rules.ecology import lives_at

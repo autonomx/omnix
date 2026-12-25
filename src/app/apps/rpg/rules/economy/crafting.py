@@ -65,9 +65,9 @@ def rents(simulation: Mapping[str, Any], provider: Mapping[str, Any], station: s
 
 def station_here(simulation: Mapping[str, Any], station: str) -> dict[str, Any]:
     """The provider here who rents ``station``, or {}."""
-    from app.apps.rpg.rules.economy.trade import _providers_here
+    from app.apps.rpg.rules.economy.wares import providers_here
 
-    return next((row for row in _providers_here(simulation) if rents(simulation, row, station)), {})
+    return next((row for row in providers_here(simulation) if rents(simulation, row, station)), {})
 
 
 def made_here(simulation: Mapping[str, Any]) -> list[str]:

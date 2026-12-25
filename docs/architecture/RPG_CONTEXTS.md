@@ -75,8 +75,13 @@ baseline holds the count when the rule arrived (2026-10-24: 320 in 56 modules) a
 ## Rule packages among themselves (AL024, AL025)
 
 Imports within a context are not checked by the order above. Within `rules`, two counts are frozen: AL024, the pairs of
-packages that import each other (108 on 2026-12-25), and AL025, the uses of a package's private names (`_name`) outside
-it (182). Both only shrink.
+packages that import each other (64; it was 108 on 2026-12-25), and AL025, the uses of a package's private names
+(`_name`) outside it (0; it was 182). Both only shrink.
+
+What two packages both need belongs below them: a reader of the campaign in `foundation/state`, a fact about people or
+places in a small module at the top of `rules` (`whose_place.py`, `occupation.py`, `spots.py`). AL024 counts packages
+only. It doesn't see a module at the top of `rules` that imports a package importing it, so keep those modules to
+reading.
 
 ## Errors nobody hears of (AL026)
 

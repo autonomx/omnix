@@ -102,18 +102,18 @@ def _written(changes: Sequence[StateChange]) -> list[str]:
     """The texts a story's writer wrote, as an act's check reads them (``check_act``): never a name the package
     copies in from the world (its giver's, its places'), which names a person, not what the person is part of."""
     from app.apps.rpg.foundation.state.changes import GoalAdded, InventionAdded, KnowledgeAdded, QuestAdded, SecretAdded
-    from app.apps.rpg.rules.quest.story import _texts
+    from app.apps.rpg.rules.quest.story_package import texts_of
 
     texts: list[str] = []
     for change in changes:
         if isinstance(change, QuestAdded):
-            texts += _texts([change.quest.get(key) for key in _WRITTEN_QUEST_KEYS])
+            texts += texts_of([change.quest.get(key) for key in _WRITTEN_QUEST_KEYS])
         elif isinstance(change, InventionAdded):
-            texts += [change.name, *_texts([change.row, change.play])]
+            texts += [change.name, *texts_of([change.row, change.play])]
         elif isinstance(change, GoalAdded):
-            texts += _texts(change.goal)
+            texts += texts_of(change.goal)
         elif isinstance(change, KnowledgeAdded):
-            texts += _texts(change.facts)
+            texts += texts_of(change.facts)
         elif isinstance(change, SecretAdded):
             texts.append(change.secret)
     return texts
@@ -191,10 +191,10 @@ def _threads_slug(quest_id: str) -> str:
     (cut at 60 characters, or differing only in punctuation) never grow into one thread."""
     import hashlib
 
-    from app.apps.rpg.rules.quest.story import _slug
+    from app.apps.rpg.rules.quest.story_package import slug
 
     digest = hashlib.sha256(quest_id.encode("utf-8")).hexdigest()[:8]
-    return f"{_slug(quest_id.rsplit(':', 1)[-1])[:60] or 'story'}-{digest}"
+    return f"{slug(quest_id.rsplit(':', 1)[-1])[:60] or 'story'}-{digest}"
 
 
 def candidate_asked(simulation: Mapping[str, Any], *, revision: int, now: int) -> list[StateChange]:
@@ -218,6 +218,7 @@ def fold_grow(document: Mapping[str, Any], payload: Mapping[str, Any]):
     from app.apps.rpg.foundation.state.proposals import Folded, refused
     from app.apps.rpg.rules.arc.acts import check_throughline, story_cast
     from app.apps.rpg.rules.quest import story as _story
+    from app.apps.rpg.rules.quest import story_package as _package
     from app.apps.rpg.rules.routines import clock
 
     simulation = _d(_sections.simulation_state_of(document))
@@ -236,15 +237,15 @@ def fold_grow(document: Mapping[str, Any], payload: Mapping[str, Any]):
     scope = _s(payload.get("scope")).casefold() or "personal"
     try:
         if scope not in {"personal", "local"}:
-            raise _story._Refused("a grown thread starts at Personal or Local")
+            raise _package.Refused("a grown thread starts at Personal or Local")
         throughline = check_throughline(simulation, _d(payload.get("throughline")))
         force = _d(throughline.get("force"))
         cast, places = story_cast(simulation, quest)
         if force.get("kind") == "new_person":
-            raise _story._Refused("a grown thread's force is the world's, or a person of the story")
-    except _story._Refused as exc:
+            raise _package.Refused("a grown thread's force is the world's, or a person of the story")
+    except _package.Refused as exc:
         return refused(str(exc))
-    notes = [_story._text(note, 300) for note in _l(payload.get("loose_ends"))[:3] if _s(note)]
+    notes = [_package.text_of(note, 300) for note in _l(payload.get("loose_ends"))[:3] if _s(note)]
     now = clock(simulation)
     if _threads.side_slots_free(simulation) <= 0:  # every slot full: kept for when one frees
         from app.apps.rpg.rules.consequences import fact_value

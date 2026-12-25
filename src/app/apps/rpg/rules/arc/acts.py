@@ -21,6 +21,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
+from app.apps.rpg.foundation.state.reads import campaign_key
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.quest_layers import layers_of
@@ -43,17 +44,18 @@ from app.apps.rpg.rules.interactions.gear_items import definition_id_of
 from app.apps.rpg.foundation.state import arc_book as _threads
 from app.apps.rpg.rules import story_moves as moves
 from app.apps.rpg.rules.quest import story as _story
+from app.apps.rpg.rules.quest import story_package as _package
 
 ACT_LIMITS = _story.Limits(creatures=0)  # an act invents no creature: it names one of the bestiary's (Q-87)
 NOTES_MOST = 3  # the loose ends an act leaves (section 2)
 DEADLINE_MOST_HOURS = 24 * 30
 HISTORY_TOPICS = frozenset({"history", "cosmology", "ancient", "origins"})  # knowledge an Ancient act may add
-_Refused = _story._Refused
+_Refused = _package.Refused
 
 
 # -- the facts an act may write and read ----------------------------------------------------------------------
 
-class _ActPackage(_story._Package):
+class _ActPackage(_package.Package):
     """A package being checked as an act of ``thread``: its facts are named as section 3 says."""
 
     def __init__(self, document: Mapping[str, Any], quest_id: str, thread: Mapping[str, Any], *, finale: bool,
@@ -79,12 +81,12 @@ class _ActPackage(_story._Package):
         raw = _s(name)
         if raw.startswith("thread:"):
             local = raw.removeprefix("thread:")
-            if not _story._LOCAL_FACT.match(local):
+            if not _package.LOCAL_FACT.match(local):
                 raise _Refused(f"{raw!r} is no thread fact's name")
             return _threads.thread_fact(self.thread_id, local)
         if raw.startswith("arc:"):
             parts = raw.split(":")
-            if len(parts) != 3 or not _story._LOCAL_FACT.match(parts[2]):
+            if len(parts) != 3 or not _package.LOCAL_FACT.match(parts[2]):
                 raise _Refused(f"{raw!r} is no thread fact")
             if parts[1] == self.thread_id:
                 return raw
@@ -108,13 +110,13 @@ class _ActPackage(_story._Package):
         for row in map(_d, _l(value)[:_story.SETS_MOST]):
             fact = self.fact(row.get("fact"))
             held = self.held.get(fact)
-            written = _story._value(row.get("value", True))
+            written = _package.fact_value(row.get("value", True))
             # A thread's facts move on with its story; any other fact that holds is not contradicted.
             if held is not None and held.get("value") != written and not fact.startswith("arc:"):
                 raise _Refused(f"it contradicts {fact}, which holds")
             self.written.append((fact, written))
             rows.append({"fact": fact, "value": written,
-                         **({"told": _story._text(row.get("told"))} if _s(row.get("told")) else {})})
+                         **({"told": _package.text_of(row.get("told"))} if _s(row.get("told")) else {})})
         return rows
 
 
@@ -319,7 +321,7 @@ def _endings_reachable(package: _ActPackage, stages: Sequence[Mapping[str, Any]]
                                         for way in _l(stage.get("any_of"))]} if _l(stage.get("any_of")) else
                             {"sets": [*_l(stage.get("sets")), *_l(_d(stage.get("on_failure")).get("sets"))]})}
                for stage in stages]
-    _story._endings_reachable(package.quest_id, widened, opposition, endings)
+    _package.endings_reachable(package.quest_id, widened, opposition, endings)
 
 
 # -- the throughline check (section 2) ----------------------------------------------------------------------------
@@ -376,7 +378,7 @@ def _crossings(package: _ActPackage, raw: Sequence[Any]) -> tuple[list[dict[str,
         if not changes:
             raise _Refused("a crossing names what it changes")
         facts |= {_s(change.get("fact")) for change in changes if _s(change.get("fact")).startswith(f"arc:{_s(other['id'])}:")}
-        crossings.append({"thread": _s(other["id"]), "through": _story._text(row.get("through"), 200), "changes": changes})
+        crossings.append({"thread": _s(other["id"]), "through": _package.text_of(row.get("through"), 200), "changes": changes})
     return crossings, facts
 
 
@@ -499,7 +501,7 @@ def _dormant_until(package: _ActPackage, raw: Mapping[str, Any]) -> dict[str, An
     if _s(raw.get("fact")):
         fact = _s(raw["fact"])
         key = "thread_fact" if fact.startswith("arc:") else "fact"
-        return {key: fact, "value": _story._value(raw.get("value", True))}
+        return {key: fact, "value": _package.fact_value(raw.get("value", True))}
     if _s(raw.get("pressure")):
         known = {_s(_d(row).get("pressure_id")) for row in _l(_d(_d(package.simulation.get("causal_world_runtime"))
                                                                    .get("pressure_plan")).get("pressures"))}
@@ -626,11 +628,11 @@ def check_act(document: Mapping[str, Any], row: Mapping[str, Any], raw: Mapping[
     simulation = _d(_sections.simulation_state_of(document))
     throughline = _d(throughline if throughline is not None else row.get("throughline"))
     thread_id = _s(row.get("id"))
-    title = _story._text(raw.get("title"), 120)
+    title = _package.text_of(raw.get("title"), 120)
     if not title:
         raise _Refused("an act has a title")
     scope, finale = _s(raw.get("scope")).casefold(), raw.get("finale") is True
-    quest_id = f"gm:{_story._campaign(document)}:act-{_story._slug(thread_id)}-{act}-{revision}"
+    quest_id = f"gm:{campaign_key(document)}:act-{_package.slug(thread_id)}-{act}-{revision}"
     logged = {_s(_d(item).get("quest_id") or _d(item).get("id")) for item in _l(_d(_sections.quest_state_of(simulation)).get("quests"))}
     if quest_id in logged:
         raise _Refused(f"{title!r} is already in the log")
@@ -642,18 +644,18 @@ def check_act(document: Mapping[str, Any], row: Mapping[str, Any], raw: Mapping[
     _scope_rules(package, row, act, scope, finale, replaces)
     if title.casefold() in {_s(entry.get("title")).casefold() for entry in package.entries.values() if _s(entry.get("title"))}:
         raise _Refused(f"{title!r} clashes with an entry the world has")
-    truth = _story._text(raw.get("truth"))
+    truth = _package.text_of(raw.get("truth"))
     if not truth:
         raise _Refused("an act has a hidden truth")
-    entries = _story._entries(package, raw)
+    entries = _package.checked_entries(package, raw)
     keeper = package.ref(raw.get("keeper"), "person")
     giver = package.ref(raw.get("giver"), "person")
-    stages = _story._stages(package, _story._rules_reveal_dropped(_l(raw.get("stages")), raw.get("reveal_stage")),
-                            chapter=1, act=True)
+    stages = _package.checked_stages(package, _package.rules_reveal_dropped(_l(raw.get("stages")), raw.get("reveal_stage")),
+                                     chapter=1, act=True)
     reveal = int(raw.get("reveal_stage") if raw.get("reveal_stage") is not None else -1)
     if not 0 <= reveal < len(stages):
         raise _Refused("an act names the stage that reveals its truth")
-    opposition = _story._opposition(package, _l(raw.get("opposition")))
+    opposition = _package.checked_opposition(package, _l(raw.get("opposition")))
     if not opposition:
         raise _Refused("someone works against the hero")
     creatures = {_s(_d(condition).get("defeat")) for stage in stages for way in (_l(stage.get("any_of")) or [stage])
@@ -676,12 +678,12 @@ def check_act(document: Mapping[str, Any], row: Mapping[str, Any], raw: Mapping[
     # A returning person the package can no longer name (since hidden) gains no row; their return is checked below.
     carried = [{"npc": who, "text": _d(value).get("knows"), "topics": _d(value).get("topics") or []}
                for key, value in _d(raw.get("returning")).items()
-               if (who := named(key)) in earlier and who not in told and _story._text(_d(value).get("knows"))]
+               if (who := named(key)) in earlier and who not in told and _package.text_of(_d(value).get("knows"))]
     if carried and len(known) + len(carried) > package.limits.knowledge:
         raise _Refused(f"at most {package.limits.knowledge} things people know, a returning person's \"knows\" "
                        "included: write fewer knowledge rows, or give a returning person a goal instead")
-    knowledge = _story._knowledge(package, [*known, *carried], truth)
-    endings, effects = _story._endings(package, _l(raw.get("endings")), act=True)
+    knowledge = _package.checked_knowledge(package, [*known, *carried], truth)
+    endings, effects = _package.checked_endings(package, _l(raw.get("endings")), act=True)
     _endings_reachable(package, stages, opposition, endings)
     _routes(package, stages, entries, opposition, endings, reveal)
     fail_when = package.when(raw.get("fail_when")) if _d(raw.get("fail_when")) else {}
@@ -695,9 +697,9 @@ def check_act(document: Mapping[str, Any], row: Mapping[str, Any], raw: Mapping[
     if hours is not None and (not isinstance(hours, (int, float)) or not 1 <= float(hours) <= DEADLINE_MOST_HOURS):
         raise _Refused("an act's deadline is 1 hour to 30 days")
     # A returning person's line (section 2a): what they have become, written by the act, recorded when it ends.
-    returning = {person: _story._text(line, 200) for person, value in _d(raw.get("returning")).items()
+    returning = {person: _package.text_of(line, 200) for person, value in _d(raw.get("returning")).items()
                  if person in earlier
-                 and _story._text(line := (_d(value).get("line") if isinstance(value, Mapping) else value), 200)}
+                 and _package.text_of(line := (_d(value).get("line") if isinstance(value, Mapping) else value), 200)}
     # The story's own secret checks: its truth is told only in the reveal stage's ways and the keeper's secret.
     reveal_tells = {_s(way.get("told")) for way in ([stages[reveal]] if "all_of" in stages[reveal]
                                                     else _l(stages[reveal].get("any_of")))}
@@ -705,21 +707,21 @@ def check_act(document: Mapping[str, Any], row: Mapping[str, Any], raw: Mapping[
     linking = [index for index, stage in enumerate(stages)
                for way in ([stage] if "all_of" in stage else _l(stage.get("any_of")))
                if "link" in _l(_d(way).get("reveals"))]
-    link_text = _story._text(raw.get("link"), 300)
+    link_text = _package.text_of(raw.get("link"), 300)
     if linking and link_text and all(index == reveal for index in linking):
         reveal_tells.add(link_text)
         link_text = ""
-    told_elsewhere = [_story._text(raw.get("premise")), _story._text(raw.get("stakes")), link_text,
-                      *(text for change in entries for text in _story._texts([change.row, change.play])),
-                      *_story._texts([goal.goal for goal in opposition]), *_story._texts(knowledge),
-                      *_story._texts(endings), *(_s(crossing["through"]) for crossing in crossings),
+    told_elsewhere = [_package.text_of(raw.get("premise")), _package.text_of(raw.get("stakes")), link_text,
+                      *(text for change in entries for text in _package.texts_of([change.row, change.play])),
+                      *_package.texts_of([goal.goal for goal in opposition]), *_package.texts_of(knowledge),
+                      *_package.texts_of(endings), *(_s(crossing["through"]) for crossing in crossings),
                       *returning.values()]
-    texts = [*told_elsewhere, _story._text(raw.get("link"), 300), *(text for stage in stages
-                                                                     for text in _story._texts(stage))]
-    _story._secret_free(package, [title, *told_elsewhere, *(text for index, stage in enumerate(stages)
-                                                            for text in _story._texts(stage)
-                                                            if index != reveal or text not in reveal_tells)], truth=truth)
-    _story._secret_free(package, [*reveal_tells, truth])
+    texts = [*told_elsewhere, _package.text_of(raw.get("link"), 300), *(text for stage in stages
+                                                                     for text in _package.texts_of(stage))]
+    _package.refuse_secrets(package, [title, *told_elsewhere, *(text for index, stage in enumerate(stages)
+                                                                for text in _package.texts_of(stage)
+                                                                if index != reveal or text not in reveal_tells)], truth=truth)
+    _package.refuse_secrets(package, [*reveal_tells, truth])
     _throughline_free(package, title, stages, texts, throughline, truth=truth, reveal=reveal)
     _crossings_free(simulation, crossings)
     # Q-119's epic facts, set only by the main thread's finale at Epic (``_ActPackage.fact``), and what scope allows.
@@ -756,8 +758,8 @@ def check_act(document: Mapping[str, Any], row: Mapping[str, Any], raw: Mapping[
                                threads=(package.thread_id, merges), needed=named):
         raise _Refused(why)
     dormant = _dormant_until(package, _d(raw.get("dormant_until")))
-    notes = [_story._text(note, 300) for note in _l(raw.get("notes"))[:NOTES_MOST] if _s(note)]
-    link = _story._text(raw.get("link"), 300)
+    notes = [_package.text_of(note, 300) for note in _l(raw.get("notes"))[:NOTES_MOST] if _s(note)]
+    link = _package.text_of(raw.get("link"), 300)
     if any("link" in _l(_d(way).get("reveals")) for stage in stages for way in (_l(stage.get("any_of")) or [stage])) and not link:
         raise _Refused("an act that reveals the link writes its working premise (link)")
     now = clock(simulation)
@@ -774,8 +776,8 @@ def check_act(document: Mapping[str, Any], row: Mapping[str, Any], raw: Mapping[
         raise _Refused("the giver has no name the hero could be told")
     if _threads.names_in(giver_name, _threads.unrevealed_names(simulation, {**row, "throughline": throughline})):
         raise _Refused("its giver is the story's force, which the hero has not learned")
-    quest = {"title": title, "objective": stages[0]["summary"], "description": _story._text(raw.get("premise")),
-             "premise": _story._text(raw.get("premise")), "stakes": _story._text(raw.get("stakes")),
+    quest = {"title": title, "objective": stages[0]["summary"], "description": _package.text_of(raw.get("premise")),
+             "premise": _package.text_of(raw.get("premise")), "stakes": _package.text_of(raw.get("stakes")),
              "giver_id": giver, "giver_name": giver_name, "tier": "side", "story": True,
              "arc": {"id": thread_id, "act": act, "scope": scope, **({"link": link} if link else {})},
              **({"finale": True} if finale else {}), "added_at_minute": now, "chapter": 1, "chapters": 1,
@@ -847,12 +849,12 @@ def check_throughline(simulation: Mapping[str, Any], raw: Mapping[str, Any]) -> 
     """A throughline the game master wrote (a premise's first call, a sequel, a growth): a title, premise and
     question, and a force that is one of the world's groups, people or pressures, or a new person (Q-87)."""
     world = _d(_sections.world_model_of(simulation))
-    title, premise, question = (_story._text(raw.get(key), limit) for key, limit in
+    title, premise, question = (_package.text_of(raw.get(key), limit) for key, limit in
                                 (("title", 120), ("premise", 600), ("question", 300)))
     if not title or not premise or not question:
         raise _Refused("a throughline has a title, a premise and a question")
     force = _d(raw.get("force"))
-    force_id, name = _s(force.get("id")), _story._text(force.get("name"), 120)
+    force_id, name = _s(force.get("id")), _package.text_of(force.get("name"), 120)
     pressures = _threads.pressures(simulation)
     if force_id in _d(world.get("groups")):
         kind = "group"
@@ -864,11 +866,11 @@ def check_throughline(simulation: Mapping[str, Any], raw: Mapping[str, Any]) -> 
         kind = "new_person"  # a person the story brings in later, by this name (Q-87: never a new faction)
     else:
         raise _Refused("the force is one of the world's groups, people or pressures, or a new person")
-    tone = _story._text(raw.get("tone"), 200)
+    tone = _package.text_of(raw.get("tone"), 200)
     return {"title": title, "premise": premise, "question": question,
             "force": {"kind": kind, "id": force_id, "name": (_threads.force_name(simulation, force_id) if force_id else "")
                       or name,
-                      "aims": _story._text(force.get("aims"), 300), "hidden_aims": _story._text(force.get("hidden_aims"), 300)},
+                      "aims": _package.text_of(force.get("aims"), 300), "hidden_aims": _package.text_of(force.get("hidden_aims"), 300)},
             **({"tone": tone} if tone else {})}
 
 
@@ -891,7 +893,7 @@ def fold_start(document: Mapping[str, Any], payload: Mapping[str, Any]):
     try:
         throughline = {**check_throughline(simulation, _d(payload.get("throughline"))),
                        "premise_given": _s(row.get("premise_given"))}
-        notes = [_story._text(note, 300) for note in _l(payload.get("notes"))[:NOTES_MOST] if _s(note)]
+        notes = [_package.text_of(note, 300) for note in _l(payload.get("notes"))[:NOTES_MOST] if _s(note)]
         formed = ArcFormed(thread_id=_s(row["id"]), throughline=throughline, notes=notes)
         package = _d(payload.get("package"))  # the first call's loose ends are act 1's notes, unless it wrote its own
         act = check_act(document, {**row, "status": "running"}, {**package, "notes": package.get("notes") or notes},

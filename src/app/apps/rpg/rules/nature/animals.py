@@ -350,7 +350,7 @@ def _name(simulation: Mapping[str, Any], row: Mapping[str, Any], name: str) -> D
 def _care(simulation: Mapping[str, Any], row: Mapping[str, Any], today: int) -> Done:
     """Half an hour with it, once a day: trust, a tenth of its health, and a tenth more with a dressing where it needs one."""
     from app.apps.rpg.rules.health.supplies import BANDAGE
-    from app.apps.rpg.rules.health.treat import _spent, carried
+    from app.apps.rpg.rules.health.treat import spent_item, carried
 
     if int(row.get("cared_day") or 0) >= today:
         return _no(f"You have seen to {called(simulation, row)} today already.")
@@ -362,7 +362,7 @@ def _care(simulation: Mapping[str, Any], row: Mapping[str, Any], today: int) -> 
     if mended > health:
         lines.append(f"{'You dress its wounds, and it' if dressing else 'It'} has {mended} of {most} health.")
     trust = min(100, int(row.get("trust") or 0) + CARED)
-    return Done([*map(_spent, dressing), AnimalChanged(animal_id=row["id"], trust=trust, cared_day=today, hp=mended)],
+    return Done([*map(spent_item, dressing), AnimalChanged(animal_id=row["id"], trust=trust, cared_day=today, hp=mended)],
                 lines, minutes=CARE_MINUTES)
 
 

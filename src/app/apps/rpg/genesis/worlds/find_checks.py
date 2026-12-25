@@ -12,7 +12,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.rules import life_claims as claims
-from app.apps.rpg.rules.quest.layer_checks import _ID
+from app.apps.rpg.rules.quest.layer_checks import ID
 
 from .lore_sections import _KINDS, _PLACE_KINDS, _of_kind, lore_entities, lore_rows
 from .published_finds import is_hidden, own_roads
@@ -145,12 +145,12 @@ def _finds_problems(sections: WorldPlaySections, world: World) -> Iterable[str]:
         elif rows.count(finds.id) > 1:
             yield f"{finds.id}: it is written twice"
         for row in (*finds.spots, *finds.inscriptions):
-            if not _ID.match(row.id):
+            if not ID.match(row.id):
                 yield f"{row.id!r} is no id for a spot or an inscription"
             elif held.count(row.id) > 1:
                 yield f"{row.id}: something else has that id"
         for thing in (thing for spot in finds.spots for thing in spot.things):
-            if not _ID.match(thing.id):
+            if not ID.match(thing.id):
                 yield f"{thing.id!r} is no id for a thing"
             elif lying.count(thing.id) > 1:
                 yield f"{thing.id}: it lies somewhere else already"

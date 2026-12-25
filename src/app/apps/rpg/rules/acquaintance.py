@@ -43,7 +43,7 @@ def size_of(simulation: Mapping[str, Any], settlement: str) -> str:
     return _s(row.get("size")) or "town"
 
 
-def _sleeps_in(simulation: Mapping[str, Any], npc_id: str) -> str:
+def sleeps_in(simulation: Mapping[str, Any], npc_id: str) -> str:
     """The building a person's day has them asleep in, or "" (no day, or asleep at no building)."""
     from app.apps.rpg.rules import routines
     from app.apps.rpg.rules.whose_place import building
@@ -61,8 +61,8 @@ def household(simulation: Mapping[str, Any], one: str, other: str) -> bool:
     written = _s(_d(people.get(one)).get("household"))
     if written and written == _s(_d(people.get(other)).get("household")):
         return True
-    where = _sleeps_in(simulation, one)
-    return bool(where) and where == _sleeps_in(simulation, other)
+    where = sleeps_in(simulation, one)
+    return bool(where) and where == sleeps_in(simulation, other)
 
 
 def close(simulation: Mapping[str, Any], one: str, other: str) -> bool:

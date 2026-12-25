@@ -167,7 +167,7 @@ def take_apart(simulation: Mapping[str, Any], item_id: str, *, turn_key: str, no
                ) -> Outcome:
     from app.apps.rpg.foundation.state.changes import ItemRemoved, PatternLearned, PieceTakenApart, PurseChanged
     from app.apps.rpg.rules.dice import die
-    from app.apps.rpg.rules.economy.trade import _paid_to, coins
+    from app.apps.rpg.rules.economy.trade import paid_to, coins
     from app.apps.rpg.rules.interactions.items import pools_after_leaving
 
     item = next((row for row in M.pack(simulation) if M.item_id(row) == item_id), None)
@@ -187,7 +187,7 @@ def take_apart(simulation: Mapping[str, Any], item_id: str, *, turn_key: str, no
     word = making.station_word(plan["station"])
     if plan["rent"]:
         changes.append(PurseChanged(delta_copper=-plan["rent"], reason=f"rented {word}",
-                                    counterparty=_paid_to(simulation, plan["keeper"])))
+                                    counterparty=paid_to(simulation, plan["keeper"])))
     changes += [M.good_row(simulation, group, count) for group, count in plan["kept"].items()]
     changes.append(T.spent(simulation, plan["minutes"]))
     lines, dice = [], ()
