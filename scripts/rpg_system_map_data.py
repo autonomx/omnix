@@ -190,16 +190,16 @@ NODES = [
     node("turn_pipeline", "Turn pipeline", "session",
          "Steps 1-6 of every turn (roadmap §4.1): load the turn-start campaign and fold in pending proposals; plan a "
          "PlannedAction (one PipelineMechanic); the owning rule resolves it as StateChange values; the reducer applies "
-         "them; the body step and the world tick run for the minutes it took, each midnight landing the facts that are due "
-         "and following what they lead to (rules/later.py FactPass); then what the turn led to (consequences.py, one "
-         "consequence step after another in a fixed order), the local map, what the hero now knows, how people were "
+         "them, each stretch of the turn folding into the one TurnWorld (turn_world.py); the body step and the world tick run for the minutes it took, each midnight landing the facts that are due "
+         "and following what they lead to (rules/later.py FactPass); then what the turn led to (consequences.py, the "
+         "steps declared in consequence_steps.py, one after another in that order), the local map, what the hero now knows, how people were "
          "changed by it and the journal; then the commit stage. Whom each person took the hero for is "
          "read once a turn (seen.py, over rules/intrigue/reading.py), and a hero in hiding comes out before an act that "
          "can't be done from there (hidden.py). Structured actions (cards, loadout, rewind, grid, "
          "settings) skip the intent call.",
          [T, A + "session/pipeline.py", A + "session/loadout.py", A + "session/causal_turn_runtime.py", A + "session/site_maps.py"],
          key_files=[T + "run.py", T + "planning.py", T + "resolution.py", T + "resolvers.py", T + "proposals.py", T + "world_tick.py",
-                    T + "consequences.py", T + "told.py", T + "body.py", T + "local_map.py", A + "session/pipeline.py"],
+                    T + "turn_world.py", T + "consequences.py", T + "consequence_steps.py", T + "told.py", T + "body.py", T + "local_map.py", A + "session/pipeline.py"],
          invariants=["Every state change is a turn through this pipeline.", "Rules are pure; only the reducer changes the document (AL019).",
                      "One owning rule per mechanic: PipelineMechanic + MECHANIC_OWNERS/CHANGE_WRITES.",
                      "No unseeded randomness, uuid4 or wall clock on the turn path (AL013)."],

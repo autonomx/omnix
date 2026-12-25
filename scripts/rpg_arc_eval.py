@@ -243,7 +243,7 @@ def _refusal(document: dict[str, Any], thread_id: str, payload: dict[str, Any]) 
 
 def _played(document: dict[str, Any], quest_id: str, revision: int, thread_id: str,
             secrets: list[str]) -> tuple[dict[str, Any], dict[str, Any], int]:
-    """The act played through in memory, one turn a stage, as ``session/turn/run.turn_consequences`` plays a turn
+    """The act played through in memory, one turn a stage, as ``session/turn/consequences.turn_consequences`` plays a turn
     whose way is taken: the stage's changes as ``rules/quest/progress.py`` makes them for the first way (the hidden
     truth told at the reveal stage, the way's ``gives``, the step completed with its ``branch`` and next objective;
     at the last stage the ending, completion, rewards and the giver's thanks), then the turn's own steps on them:
@@ -260,7 +260,7 @@ def _played(document: dict[str, Any], quest_id: str, revision: int, thread_id: s
     from app.apps.rpg.rules.quest import story
     from app.apps.rpg.rules.quest.arrival import quest_rewards
     from app.apps.rpg.rules.quest.progress import _given, giver_thanks
-    from app.apps.rpg.session.turn.world_tick import facts_lead_on
+    from app.apps.rpg.session.turn.turn_world import facts_lead_on
     from app.apps.rpg.world.causal_runtime import pull_levers
 
     def quest() -> dict[str, Any]:

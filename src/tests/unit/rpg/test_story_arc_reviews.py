@@ -15,7 +15,7 @@ from app.apps.rpg.rules.arc.turn import arc_turn
 from app.apps.rpg.rules.arc.view import public_arc_change, stories_view
 from app.apps.rpg.rules.later import FactPass
 from app.apps.rpg.rules.quest import story
-from app.apps.rpg.session.turn.world_tick import facts_lead_on
+from app.apps.rpg.session.turn.turn_world import facts_lead_on
 from tests.unit.rpg.story_arc_campaign import (
     BRINDLE, DAY, GROVE, LIORA, MAIN_STORY, MALREC, ORIK, TRUTHS, VILLAGE, _act, _apply, _begun, _clock, _complete,
     _days, _document, _fold, _led, _main, _quest, _refused, _side, _sim, _told_on_the_last_turn)

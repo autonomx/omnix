@@ -21,7 +21,7 @@ from app.apps.rpg.rules.brokers import money
 from app.apps.rpg.rules.brokers import state as S
 from app.apps.rpg.rules.brokers import world as W
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
-from app.apps.rpg.session.turn.run import turn_consequences
+from app.apps.rpg.session.turn.consequences import turn_consequences
 
 FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "aurelia.json.gz"
 GUILD = "broker:aurelia:wayfarers-guild"

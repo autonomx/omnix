@@ -109,24 +109,25 @@ class Recorder:
 
         self.ticks: list[dict[str, Any]] = []
         self.initial_maps: dict[str, dict[str, Any]] = {}
-        world_tick = run.world_tick
+        move_on = run.move_on
 
-        def recorded(document: Any, **kwargs: Any) -> Any:
+        def recorded(work: Any, **kwargs: Any) -> Any:
             from app.apps.rpg.foundation.state import access as sections
             from app.apps.rpg.rules import routines
 
-            changes, receipt, seen = world_tick(document, **kwargs)
-            simulation = sections.simulation_state_of(document) or {}
-            _, before = routines.present_now(simulation)
+            _, present = routines.present_now(sections.simulation_state_of(work.document) or {})
+            before = list(present)
+            receipt, seen = move_on(work, **kwargs)
+            changes = work.changes
             after = next((list(change.present_npc_ids) for change in changes if change.type == "presence_changed"),
                          before)
             ticked = next((change for change in changes if change.type == "world_ticked"), None)
             events = [str(event) for event in ((ticked.summary.get("event_ids") if ticked else None) or ())]
-            self.ticks.append({"before": list(before), "after": after, "events": events, "seen": list(seen),
+            self.ticks.append({"before": before, "after": after, "events": events, "seen": list(seen),
                                "minutes": int(kwargs.get("minutes") or 0)})
-            return changes, receipt, seen
+            return receipt, seen
 
-        setattr(run, "world_tick", recorded)
+        setattr(run, "move_on", recorded)
         create = maps.PostgresRpgMapInstanceRepository.create_instance
 
         def created(repository: Any, context: Any, **kwargs: Any) -> Any:

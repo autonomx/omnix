@@ -768,7 +768,7 @@ RULE_NODES = [
          "counting.py says which of them count and for what; the arithmetic, the words and the acts kept behind them "
          "are the part's own (foundation/state/conduct_book.py: four scales of -100 to 100 in tenths, a day's limits, "
          "whom the hero struck, what each theft took). It runs as a turn's last step (_people_changed in "
-         "session/turn/run.py), whether or not anyone saw. telling.py words it for the player: the You card's lines, "
+         "session/turn/consequences.py), whether or not anyone saw. telling.py words it for the player: the You card's lines, "
          "the turn's your_character line, a finished tale's last page. ways.py opens the ways of a quest an author "
          "marked with a word (conduct), and takes the closed ones out of whatever leaves the server. Letting someone "
          "who yielded go is a turn of its own (rules/combat/yielded.py, mechanic spare). Who was there and who missed "

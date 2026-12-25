@@ -12,7 +12,7 @@ from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.quest import layers as L
 from app.apps.rpg.rules.quest.settling import Settled
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
-from app.apps.rpg.session.turn.run import turn_consequences
+from app.apps.rpg.session.turn.consequences import turn_consequences
 
 FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "aurelia.json.gz"
 QUEST = "quest:quiet-ledger"

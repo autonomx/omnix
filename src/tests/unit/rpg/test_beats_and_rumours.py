@@ -17,7 +17,7 @@ from app.apps.rpg.rules.later import FactPass
 from app.apps.rpg.rules.rumours import NEWS, fold_rumour, news_here, rumours
 from app.apps.rpg.rules.word.records import told as told_word
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
-from app.apps.rpg.session.turn.world_tick import facts_lead_on
+from app.apps.rpg.session.turn.turn_world import facts_lead_on
 
 FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "aurelia.json.gz"
 GROVE, VILLAGE, GUILD = "location:aurelia:arrival-grove", "location:aurelia:starfall-village", "location:aurelia:wayfarer-guild"

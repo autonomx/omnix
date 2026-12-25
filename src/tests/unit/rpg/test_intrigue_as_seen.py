@@ -15,7 +15,7 @@ from app.apps.rpg.rules.intrigue import esteem as E
 from app.apps.rpg.rules.intrigue import state as S
 from app.apps.rpg.rules.intrigue.reading import THE_HERO, Taken, read, went
 from app.apps.rpg.rules.undertakings.view import reported
-from app.apps.rpg.session.turn.run import turn_consequences
+from app.apps.rpg.session.turn.consequences import turn_consequences
 from app.apps.rpg.session.turn.seen import first_seen
 
 from .test_crime_reach import SQUARE, TOMAS, _at, _sim

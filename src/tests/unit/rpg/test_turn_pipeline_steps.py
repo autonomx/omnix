@@ -157,28 +157,31 @@ def test_a_question_back_is_a_counted_turn_in_which_no_time_passes() -> None:
 
 
 def test_a_turn_copies_the_campaign_once_and_leaves_the_one_it_was_given_alone(monkeypatch) -> None:
-    """The first reduction copies the document; the later ones change that copy, which only the turn holds."""
+    """The turn takes one copy of the document (``TurnWorld.of``); every fold after changes that copy, which only the
+    turn holds."""
     from copy import deepcopy
 
-    from app.apps.rpg.session.turn import consequences, run
+    from app.apps.rpg.session.turn import turn_world
 
     campaign = _campaign()
     before = deepcopy(campaign)
     owned: list[bool] = []
+    copies: list[object] = []
 
     def noted(document, changes, *, copying=False, **how):
-        owned.append(bool(how.get("owned")))
+        if "manifest" in document:  # the campaign, not the world shown to a pass over the turn's facts
+            owned.append(bool(how.get("owned")))
         return reduce(document, changes, **({} if copying else how))
 
-    for module in (run, consequences):
-        monkeypatch.setattr(module, "reduce", noted)
+    copy_state = turn_world.copy_state
+    monkeypatch.setattr(turn_world, "copy_state", lambda document: copies.append(document) or copy_state(document))
+    monkeypatch.setattr(turn_world, "reduce", noted)
     result = _run(campaign, "I look around.", IntentCandidate("look"))
     assert campaign == before
-    assert owned[0] is False and sum(owned) >= 3
+    assert len(copies) == 1 and all(owned) and len(owned) >= 3
 
-    for module in (run, consequences):
-        monkeypatch.setattr(
-            module, "reduce", lambda document, changes, **how: noted(document, changes, copying=True, **how))
+    monkeypatch.setattr(turn_world, "reduce",
+                        lambda document, changes, **how: noted(document, changes, copying=True, **how))
     copied = _run(deepcopy(before), "I look around.", IntentCandidate("look"))
     assert copied["session"] == result["session"]
     assert copied["turn_pipeline"]["changes"] == result["turn_pipeline"]["changes"]

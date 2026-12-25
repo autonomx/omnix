@@ -16,7 +16,7 @@ from app.apps.rpg.rules.consequences import authored_outcome, effects_come, worl
 from app.apps.rpg.rules.later import FactPass, known_all
 from app.apps.rpg.rules.places import authored, condition as C, serving
 from app.apps.rpg.rules.places.aftermath import aftermath
-from app.apps.rpg.session.turn.world_tick import _Working
+from app.apps.rpg.session.turn.turn_world import TurnWorld
 from tests.unit.rpg.places_world import BARN, BRINDLE, DAY, GROVE, HALL, INN, LOFT, SMITHY, TOWN, document, hurt, made, sim
 
 SECTION = {
@@ -163,7 +163,7 @@ def test_the_hero_and_everyone_else_get_out_of_a_place_that_falls() -> None:
 
 def test_the_day_scheduler_folds_the_outcome_and_what_follows() -> None:
     doc = _world(SECTION)
-    work = _Working(doc, FactPass(sim(doc)))
+    work = TurnWorld.of(doc, FactPass(sim(doc)))
     work.fold([c.FactSet(fact_id="the_fire", value="set")])
     work.lead_on("")
     assert C.condition_of(work.simulation, SMITHY) == "ruined"

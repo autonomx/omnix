@@ -89,7 +89,7 @@ speaker's secrets are never in it.
   `witnessed` (what the rules saw), `recall` and `subjects` (what the line writer is told). `MemoryNoted` is reduced
   by `reducer._note_memory`; `rules/dialogue/plan.py` carries `remembers_of_hero` and `memory_subjects`;
   `session/turn/dialogue.py` splits the `REMEMBERS:` line off before the `OFFERS:` line and decides the shown
-  answer's proposals (prompt `rpg.ai_compact_dialogue.plan` v20, 120 more tokens); `session/turn/run.turn_consequences`
+  answer's proposals (prompt `rpg.ai_compact_dialogue.plan` v20, 120 more tokens); `session/turn/consequences.turn_consequences`
   runs `witnessed` as its last step, wherever consequences run (a turn, what a load folded in, a return), so a quest
   the turn completed or that expired is seen. The `REMEMBERS:` mark starts a line (a speaker's "he remembers: ..."
   is their words), its reading stops at an `OFFERS` line whichever comes first, and both readings take only their

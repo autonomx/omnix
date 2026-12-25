@@ -15,7 +15,7 @@ from app.apps.rpg.rules.consequences import world_facts
 from app.apps.rpg.rules.later import FactPass
 from app.apps.rpg.rules.quest import story
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
-from app.apps.rpg.session.turn.world_tick import facts_lead_on
+from app.apps.rpg.session.turn.turn_world import facts_lead_on
 
 FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "aurelia.json.gz"
 

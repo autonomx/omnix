@@ -6,7 +6,7 @@ from app.apps.rpg.foundation.state.changes import CombatAdvanced, ConductMoved, 
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.rules.combat.yielded import left_over, left_standing, let_go, spare, spared_in_words, yielded
-from app.apps.rpg.session.turn import run
+from app.apps.rpg.session.turn import consequences, run
 from app.apps.rpg.session.turn.suggestions import suggestions
 from app.apps.rpg.session.upgrades.conduct import upgrade_conduct
 
@@ -123,7 +123,7 @@ def test_a_turns_end_counts_the_mercy_and_who_the_hero_was_is_read_as_the_turn_b
     before = _simulation(KIN)
     changes = spare(before, KIN)[0]
     document, _ = reduce(_document(before), changes)
-    after, made, _ = run.turn_consequences(document, changes, before=before)
+    after, made, _ = consequences.turn_consequences(document, changes, before=before)
     (moved,) = [change for change in made if isinstance(change, ConductMoved)]
     assert [(deed.kind, deed.target) for deed in moved.deeds] == [("let_go", KIN)]
     assert after["simulation_state"]["conduct"]["scales"]["mercy"] > 0

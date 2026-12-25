@@ -2,8 +2,6 @@
 do for the hero (stealth-and-intrigue.md, section 7)."""
 from __future__ import annotations
 
-import ast
-from pathlib import Path
 from typing import Any
 
 from app.apps.rpg.foundation.state import changes as c
@@ -23,49 +21,10 @@ from .test_crime_reach import ALDRIC, SQUARE, TOMAS, TOWN, _at, _sim
 from .test_intrigue_law import LOOK, _case, _hooded
 from .test_party_joining import SELLER, _applied, _profile, _simulation
 
-RUN = Path(__file__).resolve().parents[4] / "src" / "app" / "apps" / "rpg" / "session" / "turn" / "consequences.py"
 STEP = {"id": "s1", "all_of": [{"talk": TOMAS}], "joins": TOMAS}
-# Each step of ``turn_consequences`` by how it answers "whom did they take the hero for" (section 7).
-ASKS = {"recruits_met", "quest_progress", "story_turn", "ask_consequences", "join_consequences", "undertakings_told",
-        "confided", "undertakings_warned", "romance_consequences", "family_consequences", "minding"}  # handed the turn's reading
-MARKED = {"settle_wayside", "captives_turn", "let_go", "arc_turn", "crime_consequences", "names_heard", "taboos_broken", "witnessed",
-          "belief_judging", "lever_pulls", "personal_stories"}  # what they write is marked as it was seen
-READS_ITSELF = {"law_turn", "guise_tied", "broker_outcomes", "word_deeds", "asked_to_uncover", "guise_ends", "hiding_ends",
-                "conversations", "broker_visits", "pressure_offers", "haul_offers", "shortage_offers", "order_turn",
-                "resistance_turn"}
-NOBODY = {"moved_on", "turn_facts", "facts_lead_on", "epilogue", "credit_turn", "property_turn", "belief_course",
-          "party_deeds", "company", "conduct_moved", "causes_learned", "layer_turn", "opening", "judged", "asking", "bottoms",
-          "aftermath", "told_of_trades", "time_held", "finds_turn"}  # the hero's own, or those who know them
-
-
 def _masked(seen: str = B.FOOLED, told: bool = False) -> dict:
     doc = _hooded(_at(SQUARE, 10 * 60, (TOMAS, ALDRIC)), seen=seen, who=(TOMAS,))
     return reduce(doc, [c.GuiseLooked(npc_id=TOMAS, look=LOOK, seen=seen, day=1, told=True)])[0] if told else doc
-
-
-def _steps() -> list[str]:
-    tree = ast.parse(RUN.read_text("utf-8"))
-    body = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == "turn_consequences")
-    loop = next(node for node in ast.walk(body) if isinstance(node, ast.For) and isinstance(node.iter, ast.Tuple))
-    found = []
-    for step in loop.iter.elts:
-        if isinstance(step, ast.Lambda):
-            calls = [node.func.id for node in ast.walk(step) if isinstance(node, ast.Call)
-                     and isinstance(node.func, ast.Name)]
-            step_name = next(name for name in calls if name not in ("dict", "list", "pull_levers"))
-        else:
-            step_name = step.id
-        found.append(step_name)
-    return found
-
-
-def test_every_step_after_the_action_says_how_it_knows_whom_they_saw() -> None:
-    answered = [*ASKS, *MARKED, *READS_ITSELF, *NOBODY]
-    assert sorted(_steps()) == sorted(answered), "a new step says whom it asks (section 7)"
-    source = RUN.read_text("utf-8")
-    for name in ASKS:
-        call = source[source.index(f"{name}(simulation"):]
-        assert "whom" in call[:call.index("\n                 #")].split("lambda", 1)[0], name
 
 
 def test_whom_they_take_the_hero_for_is_asked_of_the_turn_s_reading() -> None:

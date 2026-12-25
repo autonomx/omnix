@@ -285,12 +285,8 @@ def test_a_member_who_saw_it_is_moved_by_the_table_inside_the_cap() -> None:
 
 def test_belief_runs_in_its_slots_of_the_turns_consequences() -> None:
     """Section 15: ``taboos`` between crime's consequences and witnessing; ``judging`` after it, before the party."""
-    from pathlib import Path
+    from app.apps.rpg.session.turn.consequence_steps import STEPS
 
-    from app.apps.rpg.session.turn import consequences
-
-    text = Path(consequences.__file__).read_text(encoding="utf-8")
-    steps = ["crime_consequences(simulation", "taboos_broken(simulation", "(witnessed(simulation",
-             "belief_judging(simulation", "belief_course(simulation", "party_deeds(simulation"]
-    at = [text.index(step) for step in steps]
+    names = [step.name for step in STEPS]
+    at = [names.index(name) for name in ("crime", "taboos", "witnessed", "belief_judging", "belief_course", "party_deeds")]
     assert at == sorted(at)

@@ -526,7 +526,7 @@
       "id": "turn_pipeline",
       "label": "Turn pipeline",
       "layer": "session",
-      "summary": "Steps 1-6 of every turn (roadmap §4.1): load the turn-start campaign and fold in pending proposals; plan a PlannedAction (one PipelineMechanic); the owning rule resolves it as StateChange values; the reducer applies them; the body step and the world tick run for the minutes it took, each midnight landing the facts that are due and following what they lead to (rules/later.py FactPass); then what the turn led to (consequences.py, one consequence step after another in a fixed order), the local map, what the hero now knows, how people were changed by it and the journal; then the commit stage. Whom each person took the hero for is read once a turn (seen.py, over rules/intrigue/reading.py), and a hero in hiding comes out before an act that can't be done from there (hidden.py). Structured actions (cards, loadout, rewind, grid, settings) skip the intent call.",
+      "summary": "Steps 1-6 of every turn (roadmap §4.1): load the turn-start campaign and fold in pending proposals; plan a PlannedAction (one PipelineMechanic); the owning rule resolves it as StateChange values; the reducer applies them, each stretch of the turn folding into the one TurnWorld (turn_world.py); the body step and the world tick run for the minutes it took, each midnight landing the facts that are due and following what they lead to (rules/later.py FactPass); then what the turn led to (consequences.py, the steps declared in consequence_steps.py, one after another in that order), the local map, what the hero now knows, how people were changed by it and the journal; then the commit stage. Whom each person took the hero for is read once a turn (seen.py, over rules/intrigue/reading.py), and a hero in hiding comes out before an act that can't be done from there (hidden.py). Structured actions (cards, loadout, rewind, grid, settings) skip the intent call.",
       "paths": [
         "src/app/apps/rpg/session/turn/",
         "src/app/apps/rpg/session/pipeline.py",
@@ -541,7 +541,9 @@
         "src/app/apps/rpg/session/turn/resolvers.py",
         "src/app/apps/rpg/session/turn/proposals.py",
         "src/app/apps/rpg/session/turn/world_tick.py",
+        "src/app/apps/rpg/session/turn/turn_world.py",
         "src/app/apps/rpg/session/turn/consequences.py",
+        "src/app/apps/rpg/session/turn/consequence_steps.py",
         "src/app/apps/rpg/session/turn/told.py",
         "src/app/apps/rpg/session/turn/body.py",
         "src/app/apps/rpg/session/turn/local_map.py",
@@ -2337,7 +2339,7 @@
       "id": "conduct",
       "label": "The hero's conduct, and who noticed",
       "layer": "rules",
-      "summary": "What the hero's own deeds say of them (conduct-and-character.md, sections 3 to 5). One reader says what the hero did in a turn from its committed changes (rules/deeds.py; the party's deeds_in is built on it). counting.py says which of them count and for what; the arithmetic, the words and the acts kept behind them are the part's own (foundation/state/conduct_book.py: four scales of -100 to 100 in tenths, a day's limits, whom the hero struck, what each theft took). It runs as a turn's last step (_people_changed in session/turn/run.py), whether or not anyone saw. telling.py words it for the player: the You card's lines, the turn's your_character line, a finished tale's last page. ways.py opens the ways of a quest an author marked with a word (conduct), and takes the closed ones out of whatever leaves the server. Letting someone who yielded go is a turn of its own (rules/combat/yielded.py, mechanic spare). Who was there and who missed something is kept with each turn (rules/noticing.py, foundation/state/witnesses.py), and every reader that tells a person what happened, talk, narration and word among them, asks it first.",
+      "summary": "What the hero's own deeds say of them (conduct-and-character.md, sections 3 to 5). One reader says what the hero did in a turn from its committed changes (rules/deeds.py; the party's deeds_in is built on it). counting.py says which of them count and for what; the arithmetic, the words and the acts kept behind them are the part's own (foundation/state/conduct_book.py: four scales of -100 to 100 in tenths, a day's limits, whom the hero struck, what each theft took). It runs as a turn's last step (_people_changed in session/turn/consequences.py), whether or not anyone saw. telling.py words it for the player: the You card's lines, the turn's your_character line, a finished tale's last page. ways.py opens the ways of a quest an author marked with a word (conduct), and takes the closed ones out of whatever leaves the server. Letting someone who yielded go is a turn of its own (rules/combat/yielded.py, mechanic spare). Who was there and who missed something is kept with each turn (rules/noticing.py, foundation/state/witnesses.py), and every reader that tells a person what happened, talk, narration and word among them, asks it first.",
       "paths": [
         "src/app/apps/rpg/rules/conduct/",
         "src/app/apps/rpg/rules/deeds.py",
@@ -4822,9 +4824,10 @@
         },
         {
           "node": "turn_pipeline",
-          "action": "turn_consequences: what the turn led to, one owner after another in a fixed order: captives and recruits, quests and their layers, facts, story and pressures, orders and brokers' visits, the law, belief, the party, family, brokers' outcomes, word, then talk within earshot. A turn that crossed midnight has turned the day over before this (flow day_turns_over)",
+          "action": "led_to: what the turn led to, the declared steps (consequence_steps.py) in their order: captives and recruits, quests and their layers, facts, story and pressures, orders and brokers' visits, the law, belief, the party, family, brokers' outcomes, word, then talk within earshot. A turn that crossed midnight has turned the day over before this (flow day_turns_over)",
           "files": [
-            "src/app/apps/rpg/session/turn/consequences.py"
+            "src/app/apps/rpg/session/turn/consequences.py",
+            "src/app/apps/rpg/session/turn/consequence_steps.py"
           ],
           "n": 21,
           "from": "world_state",
@@ -5312,7 +5315,7 @@
         },
         {
           "node": "turn_pipeline",
-          "action": "turn_consequences with player=False: a deadline may have run out; then what the hero knows and the recap of what changed",
+          "action": "led_to with player=False: a deadline may have run out; then what the hero knows and the recap of what changed",
           "files": [
             "src/app/apps/rpg/session/turn/consequences.py",
             "src/app/apps/rpg/session/turn/run.py"

@@ -603,7 +603,7 @@ def _turn(session: dict[str, Any], text: str, reading: Mapping[str, Any] | None 
     from app.apps.rpg.session.turn.intent import valid_readings
     from app.apps.rpg.session.turn.planning import plan_action
     from app.apps.rpg.session.turn.resolution import resolve_turn
-    from app.apps.rpg.session.turn.run import turn_consequences
+    from app.apps.rpg.session.turn.consequences import turn_consequences
     from app.apps.rpg.session.turn.world_tick import world_tick
     from tests.support.rpg_line_reader.reader import read_line, scene_of
 

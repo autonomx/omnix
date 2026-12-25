@@ -4,10 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from app.apps.rpg.foundation.safe_values import safe_dict as _d
-from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state.changes import StateChange
-from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolution import MINUTES_PER_TICK, Resolution
 from app.apps.rpg.session.turn.world_tick import clock_minute
@@ -30,11 +27,8 @@ def stops_at(session: Mapping[str, Any], planned: PlannedAction, resolution: Res
     return start + max(1, -(-(grave_from - start) // MINUTES_PER_TICK)) * MINUTES_PER_TICK
 
 
-def health_told(document: dict[str, Any]) -> tuple[dict[str, Any], list[StateChange], list[str]]:
+def health_told(simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
     """The turn's last step for the hero's and the companions' health: a grave stage told of, and stored as told."""
     from app.apps.rpg.rules.health.day import tell
 
-    changes, lines = tell(_d(_sections.simulation_state_of(document)))
-    if changes:
-        document, _ = reduce(document, changes, owned=True)
-    return document, changes, lines
+    return tell(simulation)

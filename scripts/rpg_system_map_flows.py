@@ -46,11 +46,11 @@ FLOWS = [
          S("world_state", "causal_tick at the calendar's hours (24 a day at the standard world activity, scaled by that "
                           "setting; keyed by the hour, a high-water mark): pressures and what they push on",
            frm="turn_pipeline", files=[A + "session/causal_turn_runtime.py", A + "world/causal_runtime.py"]),
-         S("turn_pipeline", "turn_consequences: what the turn led to, one owner after another in a fixed order: captives and "
+         S("turn_pipeline", "led_to: what the turn led to, the declared steps (consequence_steps.py) in their order: captives and "
                             "recruits, quests and their layers, facts, story and pressures, orders and brokers' visits, the law, "
                             "belief, the party, family, brokers' outcomes, word, then talk within earshot. A turn that crossed "
                             "midnight has turned the day over before this (flow day_turns_over)",
-           files=[T + "consequences.py"]),
+           files=[T + "consequences.py", T + "consequence_steps.py"]),
          S("maps", "The local map the hero stands on; the world map projected from where they now are", frm="turn_pipeline",
            files=[T + "local_map.py", A + "world/map_world_integration.py"]),
          S("turn_pipeline", "What the hero now knows; the story's pace; signs of sickness told; how people were changed by what "
@@ -145,7 +145,7 @@ FLOWS = [
          S("people_rules", "Routines: where everyone is now", frm="turn_pipeline"),
          S("world_state", "causal_tick at the hours crossed; each midnight crossed turns the day over (flow day_turns_over)",
            frm="turn_pipeline"),
-         S("turn_pipeline", "turn_consequences with player=False: a deadline may have run out; then what the hero knows and the "
+         S("turn_pipeline", "led_to with player=False: a deadline may have run out; then what the hero knows and the "
                             "recap of what changed", files=[T + "consequences.py", T + "run.py"]),
          S("state", "reduce, after each step"),
          S("commit", "One unit of work", frm="turn_pipeline"),

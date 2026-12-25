@@ -95,8 +95,8 @@ class Run:
         from app.apps.rpg.rules.later import FactPass
         from app.apps.rpg.rules.life_stories import turns
         from app.apps.rpg.rules.undertakings.moves import told
-        from app.apps.rpg.session.turn.consequences import _knowledge, _people_changed
-        from app.apps.rpg.session.turn.run import turn_consequences
+        from app.apps.rpg.session.turn.consequences import _knowledge, _people_changed, turn_consequences
+        from app.apps.rpg.session.turn.turn_world import TurnWorld
         from app.apps.rpg.session.turn.world_tick import clock_minute, world_tick
 
         session, before, was = self.document, self.sim, self.book["open"]
@@ -123,11 +123,11 @@ class Run:
         document = {**document, "runtime_state": {**runtime, "state_revision": int(state_revision_of(runtime) or 0) + 1}}
         document, led, _ = turn_consequences(document, applied, start=clock_minute(session), facts=facts, before=before)
         applied += led
-        document, known = _knowledge(document, applied, session=session)
-        applied += known
-        document, noted, _ = _people_changed(session, document, applied, turn_id=key, facts=facts.first)
+        work = TurnWorld(document, facts)
+        applied += _knowledge(work, applied, session=session)
+        noted, _ = _people_changed(work, session, applied, turn_id=key, facts=facts.first)
         applied += noted
-        self.document = document
+        self.document = work.document
         for change in applied:
             if isinstance(change, TroubleBegan):
                 self.troubles[change.trouble["id"]] = {"who": change.trouble["who"], "kind": change.trouble["kind"],

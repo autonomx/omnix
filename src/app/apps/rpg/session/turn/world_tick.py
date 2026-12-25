@@ -13,7 +13,6 @@ from __future__ import annotations
 from typing import Any, Collection, Mapping
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
-from app.apps.rpg.foundation.safe_values import copy_state
 from app.apps.rpg.foundation.state.changes import (
     DayBegan,
     PersonWhereabouts,
@@ -34,7 +33,7 @@ from app.apps.rpg.rules.places.aftermath import aftermath
 from app.apps.rpg.session.causal_turn_runtime import causal_tick
 from app.apps.rpg.world.environment_time import advance_environment_time
 from app.apps.rpg.foundation.state import access as _sections
-from app.apps.rpg.foundation.state.reducer import reduce
+from app.apps.rpg.session.turn.turn_world import TurnWorld
 
 DEFAULT_START_MINUTE = routines.START_MINUTE
 
@@ -139,54 +138,14 @@ def causal_hours(simulation: Mapping[str, Any], day: int) -> list[int]:
     return sorted(rng.sample(range(24), count))
 
 
-class _Working:
-    """The scheduler's working copy of the turn's document (politics.md, section 10): each step's changes folded into
-    it by the reducer, in place (AL019; nothing is saved until the turn commits), and kept in order to return."""
-
-    def __init__(self, document: Mapping[str, Any], facts: FactPass | None = None) -> None:
-        self.document = copy_state(dict(document))
-        self.facts = facts or FactPass(self.simulation)
-        self.changes: list[StateChange] = []
-        self.lines: list[str] = []
-
-    @property
-    def simulation(self) -> dict[str, Any]:
-        return _d(_sections.simulation_state_of(self.document))
-
-    def fold(self, changes: list[StateChange], lines: list[str] = ()) -> None:
-        if changes:
-            self.document, _ = reduce(self.document, list(changes), owned=True)
-            self.changes.extend(changes)
-            self.facts.note(changes)
-        self.lines.extend(lines)
-
-    def lead_on(self, hero_at: str | None = None) -> None:
-        """What the facts changed since the last pass lead to, that day (delayed-consequences.md, 3)."""
-        made, said = facts_lead_on(self.facts, self.simulation)
-        self.fold(made, said)
-        self.fold(*aftermath(self.simulation, made, routines.clock(self.simulation), hero_at=hero_at))
-
-
-def facts_lead_on(facts: FactPass, simulation: Mapping[str, Any]) -> tuple[list[StateChange], list[str]]:
-    """A pass over the turn's facts, with the causal runtime to pull the pressures they move, and the reducer to show
-    it the world between two changes of one fact (a copy: the caller folds what the pass returns)."""
-    from app.apps.rpg.world.causal_runtime import pull_levers
-
-    def fold(world: Mapping[str, Any], changes: list[StateChange]) -> dict[str, Any]:
-        return _d(_sections.simulation_state_of(reduce({"simulation_state": dict(world)}, changes)[0]))
-
-    return facts.run(simulation, fold=fold,
-                     pull=lambda runtime, pulls, cause: pull_levers(runtime, pulls, cause=cause))
-
-
-def _public_lots(work: _Working, made: list[StateChange]) -> None:
+def _public_lots(work: TurnWorld, made: list[StateChange]) -> None:
     """A lot of the town's map for each public work a council has just opened (building-and-places.md, 10.1)."""
     from app.apps.rpg.session.turn.plots import public_lots
 
     work.fold(public_lots(work.document, made))
 
 
-def _turn_over(work: _Working, day: int, *, ahead: Ahead, hero_at: str | None = None) -> None:
+def _turn_over(work: TurnWorld, day: int, *, ahead: Ahead, hero_at: str | None = None) -> None:
     """The day's turn-over (politics.md section 10, steps 4 to 7), once, on the working copy: the floods and wildfires
     that begin (living-nature.md, 4.2); the facts left for this day, what they lead to, then people's goals a beat at a time, each with what it led to (delayed-consequences.md, 3;
     ``hero_at``: ``""`` while the hero is on the road, at no place); the story
@@ -201,7 +160,7 @@ def _turn_over(work: _Working, day: int, *, ahead: Ahead, hero_at: str | None = 
     for made, said in routines.daily_beats(lambda: work.simulation, day, hero_at=hero_at):
         work.fold(made, said)
         work.lead_on(hero_at)
-    revision = int(_sections.state_revision_of(_sections.runtime_state_of(work.document)) or 0)
+    revision = int(_sections.state_revision_of(work.runtime) or 0)
     work.fold(*arc_day(work.simulation, before=before, after=after, revision=revision))
     work.fold(*party_upkeep(work.simulation, before=before, after=after))
     from app.apps.rpg.rules.intrigue.captives_day import captives_day
@@ -235,7 +194,7 @@ def _turn_over(work: _Working, day: int, *, ahead: Ahead, hero_at: str | None = 
     work.lead_on(hero_at)
 
 
-def _undertakings_day(work: _Working, day: int) -> None:
+def _undertakings_day(work: TurnWorld, day: int) -> None:
     """What the world's people are up to, after the economy's day (undertakings.md, section 14): the watch's day with
     other people's acts, troubles, sums raised, what opens or ends, the stalls' look, who begins something,
     and what members hold against the hero, told on and acted on (section 10)."""
@@ -271,7 +230,7 @@ def _undertakings_day(work: _Working, day: int) -> None:
     work.fold(character_day(work.simulation, day))
 
 
-def _peace_hours(work: _Working, start: int, end: int, road_until: int = 0) -> None:
+def _peace_hours(work: TurnWorld, start: int, end: int, road_until: int = 0) -> None:
     """The hours the hero named for two people at odds that end in ``(start, end]``, each rolled at its end; before
     ``road_until`` the hero is on the road, so not there."""
     from app.apps.rpg.rules.undertakings import peace
@@ -281,7 +240,7 @@ def _peace_hours(work: _Working, start: int, end: int, road_until: int = 0) -> N
         work.fold(*peace.settle(work.simulation, name, since=start, on_road=minute <= road_until))
 
 
-def _windows(work: _Working, start: int, end: int, road_until: int = 0) -> None:
+def _windows(work: TurnWorld, start: int, end: int, road_until: int = 0) -> None:
     """Each window in the piece at its own minute, one at a time on the world as the one before left it
     (undertakings.md, section 11). A window waited on, or put off, moves; one settled leaves the list. Before
     ``road_until`` the hero is on the road, at no place, whatever the turn has recorded as where they arrive."""
@@ -297,7 +256,7 @@ def _windows(work: _Working, start: int, end: int, road_until: int = 0) -> None:
         work.fold(settle(work.simulation, undertaking_id, minute, since=start, on_road=minute < road_until))
 
 
-def _causal(work: _Working, start: int, end: int) -> tuple[dict[str, Any], list[str]]:
+def _causal(work: TurnWorld, start: int, end: int) -> tuple[dict[str, Any], list[str]]:
     """The causal runtime's ticks at the calendar's hours inside the segment ``(start, end]``, each keyed by its hour,
     folded as one ``WorldTicked``; its last receipt and the events raised."""
     minute_of = routines.MINUTES_PER_DAY
@@ -308,7 +267,7 @@ def _causal(work: _Working, start: int, end: int) -> tuple[dict[str, Any], list[
     events: list[str] = []
     receipt: dict[str, Any] = {}
     for minute in ticks:
-        ticking = {**work.document, "runtime_state": {**_d(_sections.runtime_state_of(work.document)), **runtime},
+        ticking = {**work.document, "runtime_state": {**work.runtime, **runtime},
                    "simulation_state": {**work.simulation, **sections}}
         hour = minute // 60
         receipt = causal_tick(ticking, turn_key=f"causal:{hour // 24}:{hour % 24}", turn=0, hour=hour) or {}
@@ -333,31 +292,49 @@ def world_tick(
     facts: FactPass | None = None,
     ahead: Ahead | None = None,
 ) -> tuple[list[StateChange], dict[str, Any], list[str]]:
-    """The world's changes for this turn, the causal runtime's receipt ({} for a world without one), and what the
-    hero sees of it (people coming and going, and word of the world's pressures turning).
+    """:func:`move_on` on a copy of ``document``, which stays as it is: the world's changes, then its receipt and what
+    the hero sees. ``facts``: the turn's pass over its facts, holding them as the turn found them and its changes so
+    far."""
+    work = TurnWorld.of(document, facts)
+    receipt, seen = move_on(work, minutes=minutes, turn_key=turn_key, on_road=on_road, away=away,
+                            ahead=ahead or Ahead(document))
+    return work.changes, receipt, seen
+
+
+def move_on(
+    work: TurnWorld,
+    *,
+    minutes: int,
+    turn_key: str,
+    ahead: Ahead,
+    on_road: int = 0,
+    away: bool = False,
+) -> tuple[dict[str, Any], list[str]]:
+    """The world moved on in ``work``, a part of the turn with no changes yet (``TurnWorld.part``), which keeps the
+    world's changes for this turn: the causal runtime's receipt ({} for a world without one), and what the hero sees of it (people
+    coming and going, and word of the world's pressures turning).
 
     The day scheduler (politics.md, section 10): the turn's interval ``(before, after]`` is cut at each midnight it
-    crosses, and the world runs one segment at a time against a working copy, never the turn-start document. For each
-    segment, its minutes: the clock, the world's people and who is present (one ``WorldTicked``), the law's tick and
+    crosses, and the world runs one segment at a time, each on the world as the one before left it. For each segment,
+    its minutes: the clock, the world's people and who is present (one ``WorldTicked``), the law's tick and
     stale trips, then the causal runtime at the calendar's hours (a second ``WorldTicked``). At each midnight crossed
     above ``day_turned``, the political close of the day ending there (``politics/day.close``: legitimacy, announcements,
     sittings), then ``DayBegan`` and the day's turn-over: goals, the story's clocks, wages, the economy, animals.
     So a long turn gives the world that the same days lived one at a time would. ``on_road``: how many of the turn's
     first minutes were a journey's, when the hero is on the road and not yet where the turn has them arrive (read by
-    other people's windows, undertakings.md, section 11). ``facts``: the turn's pass over its facts, holding them as the
-    turn found them and its changes so far; each day's passes are run on it, and the turn's last one after. ``ahead``: the turn's
-    look at the floods and wildfires to come (living-nature.md, 4.2), made from the campaign as the turn found it.
+    other people's windows, undertakings.md, section 11). Each day's passes over the turn's facts are run on
+    ``work.facts``, and the turn's last one after. ``ahead``: the turn's look at the floods and wildfires to come
+    (living-nature.md, 4.2), made from the campaign as the turn found it.
     """
     if minutes <= 0:
-        return [], {}, []
-    work = _Working(document, facts)
-    ahead = ahead or Ahead(document)
+        return {}, []
     start = work.simulation
-    before = clock_minute(document)
+    before = clock_minute(work.document)
+    turn_count = _sections.turn_count_of(work.document)
     after = before + minutes
     here_at_start = routines.hero_location(start)
     last_at, present_at_start = routines.present_now(start)
-    mark = _sections.day_turned_of(_sections.runtime_state_of(document))
+    mark = _sections.day_turned_of(work.runtime)
     turned = mark if isinstance(mark, int) and not isinstance(mark, bool) else before // routines.MINUTES_PER_DAY
     per_day = routines.MINUTES_PER_DAY
     cuts = [before, *(day * per_day for day in range(before // per_day + 1, after // per_day + 1) if day * per_day < after),
@@ -381,7 +358,7 @@ def world_tick(
         from app.apps.rpg.rules.passage import lapse
 
         work.fold(*law_tick(work.simulation, before=segment_start, after=segment_end,
-                            turn=_sections.turn_count_of(document), road_until=before + max(0, on_road) if on_road else 0,
+                            turn=turn_count, road_until=before + max(0, on_road) if on_road else 0,
                             pending=people))
         # whoever came while the hero hid looks once (stealth-and-intrigue.md, 10)
         work.fold(*hiding.arrivals(work.simulation, before=segment_start, after=segment_end))
@@ -467,7 +444,7 @@ def world_tick(
         receipt["event_ids"] = events
     if notices or grave_from is not None:  # handed to the turn, which takes it out of the receipt
         receipt["health"] = {"notices": notices, "grave_from": grave_from}
-    return work.changes, receipt, seen
+    return receipt, seen
 
 
-__all__ = ["CAUSAL_TICKS_PER_DAY", "causal_hours", "clock_minute", "world_tick"]
+__all__ = ["CAUSAL_TICKS_PER_DAY", "causal_hours", "clock_minute", "move_on", "world_tick"]

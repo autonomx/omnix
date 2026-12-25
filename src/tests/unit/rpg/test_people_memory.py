@@ -325,7 +325,7 @@ def test_a_held_reply_stands_for_a_plan_whose_topics_name_only_more_subjects() -
 
 
 def test_the_turns_consequences_see_what_people_saw_on_every_path() -> None:
-    from app.apps.rpg.session.turn.run import turn_consequences
+    from app.apps.rpg.session.turn.consequences import turn_consequences
 
     document, _ = reduce(_document(), [_memory("quest:rats", "The hero promised to clear my cellar.",
                                                kind="promised", status="open")])

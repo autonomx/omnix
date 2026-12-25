@@ -440,7 +440,8 @@ def test_out_of_the_cells_counts_once_a_day_and_only_when_nothing_holds_them() -
 
 def test_the_turns_last_rule_reads_the_facts_the_load_recorded() -> None:
     from app.apps.rpg.session.turn.proposals import FoldRecord, fold_at_load, take_folded
-    from app.apps.rpg.session.turn.run import _people_changed
+    from app.apps.rpg.session.turn.consequences import _people_changed
+    from app.apps.rpg.session.turn.turn_world import TurnWorld
 
     document = _authored(trait="warmth", delta=-1)
     fold_at_load("", document)
@@ -448,10 +449,11 @@ def test_the_turns_last_rule_reads_the_facts_the_load_recorded() -> None:
     assert at_load is not None and take_folded().facts is None  # one record a turn
     assert not FoldRecord(facts=at_load)  # nothing folded in is still nothing
     after = _apply(document, [c.FactSet(fact_id="daughter_dead", value=True)])
-    end, made, _ = _people_changed(document, after, [], turn_id="turn:1", facts=at_load.first)
+    work = TurnWorld.of(after)
+    made, _ = _people_changed(work, document, [], turn_id="turn:1", facts=at_load.first)
     assert [(change.npc_id, change.now) for change in made] == [(ELARA, 2)]
-    assert P.profile_of(_sim(end), ELARA).trait("warmth") == 2
-    assert _people_changed(document, after, [], turn_id="turn:1", facts=None)[1] == []
+    assert P.profile_of(work.simulation, ELARA).trait("warmth") == 2
+    assert _people_changed(TurnWorld.of(after), document, [], turn_id="turn:1", facts=None)[0] == []
 
 
 # -- the authors' file ---------------------------------------------------------------------------------------------------
