@@ -5,6 +5,7 @@ import { PersonFigure, personLookOf } from '../figures/PersonFigure';
 import { DrawnScene } from '../sceneArt/DrawnScene';
 import { ROAD_AT_NIGHT, sceneViewOf } from '../sceneArt/sceneView';
 import { CampaignCard } from './CampaignCard';
+import { DeletedCampaigns } from './DeletedCampaigns';
 import { OpeningIcon } from './openingIcons';
 import { OpeningTop } from './OpeningTop';
 import { placeLine, playedLine } from './openingWords';
@@ -21,10 +22,13 @@ export interface RpgTitlePageProps {
   failure: string;
   frontId: string;
   stage: 'front' | 'entering' | 'fading';
+  onAllCampaigns: () => void;
   onChooseFront: (card: RpgTitleCard) => void;
   onEnter: (card: RpgTitleCard) => void;
   onNewCampaign: () => void;
   onQuickStart: () => void;
+  /** A deleted campaign was brought back: the title screen has a campaign again. */
+  onRestored: (card: RpgTitleCard) => void;
   onRetry: () => void;
   onWorlds: () => void;
 }
@@ -38,7 +42,7 @@ function shownCards(answer: RpgTitleResponse | undefined): RpgTitleCard[] {
 }
 
 export function RpgTitlePage({
-  answer, error, failure, frontId, stage, onChooseFront, onEnter, onNewCampaign, onQuickStart, onRetry, onWorlds,
+  answer, error, failure, frontId, stage, onAllCampaigns, onChooseFront, onEnter, onNewCampaign, onQuickStart, onRestored, onRetry, onWorlds,
 }: RpgTitlePageProps) {
   const [now] = useState(() => Date.now());
   const enterRef = useRef<HTMLButtonElement | null>(null);
@@ -110,7 +114,12 @@ export function RpgTitlePage({
         </section>
         {isReturning ? (
           <section className="rpg-opening-campaigns" aria-label="Your campaigns">
-            <h2><i className="rpg-opening-diamond" aria-hidden="true" /> Your campaigns <i className="rpg-opening-diamond" aria-hidden="true" /></h2>
+            <header>
+              <h2><i className="rpg-opening-diamond" aria-hidden="true" /> Your campaigns <i className="rpg-opening-diamond" aria-hidden="true" /></h2>
+              <button type="button" className="rpg-opening-link" disabled={isBusy} onClick={onAllCampaigns}>
+                <OpeningIcon name="all" /> All campaigns
+              </button>
+            </header>
             <div className="rpg-opening-row">
               {cards.map((card) => (
                 <CampaignCard key={card.id} card={card} isFront={card.id === front?.id} onChoose={() => { if (!isBusy) onChooseFront(card); }} />
@@ -122,6 +131,15 @@ export function RpgTitlePage({
                 <OpeningIcon name="add" size={34} /> New campaign
               </button>
             </div>
+          </section>
+        ) : null}
+        {answer && !isReturning ? (
+          <section className="rpg-opening-gone" aria-labelledby="rpg-opening-gone-title">
+            <h2 id="rpg-opening-gone-title">Recently deleted</h2>
+            <DeletedCampaigns cards={answer.cards} disabled={isBusy} onRestored={onRestored} />
+            <button type="button" className="rpg-opening-link" disabled={isBusy} onClick={onAllCampaigns}>
+              <OpeningIcon name="all" /> All campaigns
+            </button>
           </section>
         ) : null}
       </div>

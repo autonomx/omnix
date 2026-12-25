@@ -5,6 +5,7 @@ const DRAWN = {
   all: <path d="M12 2.5L22 7.5 12 12.5 2 7.5zM2 12l10 5 10-5M2 16.5l10 5 10-5" />,
   settings: <><circle cx="12" cy="12" r="3.2" /><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22M4.9 4.9l2.5 2.5M16.6 16.6l2.5 2.5M4.9 19.1l2.5-2.5M16.6 7.4l2.5-2.5" /></>,
   picture: <><rect x="2.5" y="4" width="19" height="16" rx="1.5" /><circle cx="8" cy="9.5" r="1.8" /><path d="M3 18l6-5 4 3 4-5 4.5 5" /></>,
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="4" strokeLinecap="round" />,
   back: <path d="M14 4L6 12l8 8" />,
 } as const;
 

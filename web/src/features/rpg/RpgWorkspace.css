@@ -55,33 +55,20 @@
     z-index: 25;
   }
 
-  .rpg-campaign-menu-host {
+  /* The header's left end: its button, and what came of the last save or return. */
+  .rpg-save-points {
     align-items: center;
     display: flex;
-    min-width: 0;
     flex: 1 1 0;
-  }
-
-  /* The campaign launcher inside the header is part of the bar, not a second bar. */
-  .rpg-campaign-menu-host .rpg-session-launcher {
-    backdrop-filter: none;
-    background: transparent;
-    border: 0;
-    box-shadow: none;
-    flex-wrap: nowrap;
-    margin: 0;
+    gap: 0.65rem;
     min-width: 0;
-    padding: 0;
-    position: static;
   }
 
-  .rpg-campaign-menu-host .rpg-session-launcher > button {
+  .rpg-save-points > button {
     flex: none;
   }
 
-  .rpg-campaign-menu-host .rpg-session-launcher-summary,
-  .rpg-campaign-menu-host .rpg-session-launcher-status,
-  .rpg-campaign-menu-host .rpg-session-launcher-error {
+  .rpg-save-points > .rpg-session-launcher-status {
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     display: -webkit-box;

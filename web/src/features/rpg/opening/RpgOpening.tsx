@@ -9,7 +9,9 @@ import type { RpgCampaignEntry } from '../rpgUiTypes';
 import {
   openingPlace, readFrontCard, readOpeningMemory, writeFrontCard, writeOpeningMemory,
 } from './openingMemory';
+import { ROAD_AT_NIGHT, sceneViewOf } from '../sceneArt/sceneView';
 import { entryOf } from './openingWords';
+import { RpgAllCampaigns } from './RpgAllCampaigns';
 import { RpgFirstVisit } from './RpgFirstVisit';
 import { RpgTitlePage } from './RpgTitlePage';
 import './RpgOpening.css';
@@ -18,7 +20,7 @@ const RpgWorldsPage = lazy(() => import('./RpgWorldsPage').then((module) => ({ d
 const RpgNewCampaign = lazy(() => import('./RpgNewCampaign').then((module) => ({ default: module.RpgNewCampaign })));
 
 /** `title` and `quick` have the scene, which stays in front of a campaign while it loads. */
-type OpeningPage = 'title' | 'quick' | 'worlds' | 'new';
+type OpeningPage = 'title' | 'quick' | 'all' | 'worlds' | 'new';
 
 /** How often a tab renews that its campaign is in front of the player: a long read isn't an absence. */
 const SEEN_EVERY_MS = 30_000;
@@ -26,7 +28,7 @@ const SEEN_EVERY_MS = 30_000;
 const FADE_MS = 1_300;
 
 /**
- * What the RPG opens with (opening-screen.md): the title screen, the worlds and the way to a new campaign. The play
+ * What the RPG opens with (opening-screen.md): the title screen, every campaign, the worlds and the way to a new one. The play
  * screen is mounted only when a campaign is entered, with that campaign; before that nothing of it runs, its resume
  * turn and its polling least of all.
  */
@@ -155,13 +157,21 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
     setFailure('');
   }, []);
 
-  const leaveFor = (next: OpeningPage) => {
-    const from = entered?.id ?? frontId;
-    if (entered) goToTitle(from);
-    setPage(next);
-  };
   const enterFromElsewhere = (campaign: RpgCampaignEntry) => void enter(campaign, { behindScene: false });
 
+  if (page === 'all') {
+    const front = titleData?.state === 'returning'
+      ? [...titleData.cards, titleData.remembered].find((card) => card?.id === frontId) ?? titleData.cards[0] : undefined;
+    return (
+      <RpgAllCampaigns
+        view={front ? sceneViewOf(front) : ROAD_AT_NIGHT}
+        onBack={() => goToTitle(frontId)}
+        onEnterCampaign={enterFromElsewhere}
+        onNewCampaign={() => setPage('new')}
+        onWorlds={() => setPage('worlds')}
+      />
+    );
+  }
   if (page === 'worlds' || page === 'new') {
     const Page = page === 'worlds' ? RpgWorldsPage : RpgNewCampaign;
     return (
@@ -184,10 +194,7 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
           key={entered.id}
           module={module}
           campaign={entered}
-          onEnterCampaign={enterFromElsewhere}
           onFailed={(error) => goToTitle(entered.id, rpgPlayerMessage(error, 'This campaign could not be opened.'))}
-          onNewCampaign={() => leaveFor('new')}
-          onOpenWorlds={() => leaveFor('worlds')}
           onReady={() => setIsPlaying(true)}
           onTitleScreen={() => {
             goToTitle(entered.id);
@@ -204,8 +211,8 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
           stage={stage}
           onBack={isFirstVisit ? undefined : () => goToTitle(frontId)}
           onStarted={enterBehindScene}
-          onNewCampaign={() => leaveFor('new')}
-          onWorlds={() => leaveFor('worlds')}
+          onNewCampaign={() => setPage('new')}
+          onWorlds={() => setPage('worlds')}
         />
       ) : null}
       {showsTitle && !quickStart ? (
@@ -215,12 +222,14 @@ export function RpgOpening({ module }: { module: OmnixModuleDefinition }) {
           failure={failure}
           frontId={frontId}
           stage={stage}
+          onAllCampaigns={() => setPage('all')}
           onChooseFront={chooseFront}
           onEnter={enterBehindScene}
-          onNewCampaign={() => leaveFor('new')}
+          onNewCampaign={() => setPage('new')}
           onQuickStart={() => setPage('quick')}
+          onRestored={(card) => goToTitle(card.id)}
           onRetry={() => void title.refetch()}
-          onWorlds={() => leaveFor('worlds')}
+          onWorlds={() => setPage('worlds')}
         />
       ) : null}
     </div>

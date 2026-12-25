@@ -658,7 +658,7 @@ describe('RpgWorkspace', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'North Road' })).toBeInTheDocument();
     expect(within(await screen.findByRole('region', { name: 'Map' })).getByRole('heading', { name: 'North Road' })).toBeInTheDocument();
 
-    // Saving is the campaign's own save points (the Campaign Menu), not a platform checkpoint.
+    // Saving is the campaign's own save points (their button in the header), not a platform checkpoint.
     expect(screen.queryByRole('button', { name: 'Create checkpoint' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
@@ -791,8 +791,8 @@ describe('RpgWorkspace', () => {
       expect(document.documentElement).not.toHaveClass('rpg-play-focus-mode');
     });
     expect(screen.queryByRole('button', { name: 'New Campaign' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Campaign Menu' })).toBeInTheDocument();
-    expect(within(screen.getByRole('banner', { name: 'Campaign menu header' })).getByRole('button', { name: 'Campaign Menu' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save points' })).toBeInTheDocument();
+    expect(within(screen.getByRole('banner', { name: 'Campaign menu header' })).getByRole('button', { name: 'Save points' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Hide player rail' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
     expect(screen.getByRole('button', { name: 'Hide player rail' })).toBeInTheDocument();
@@ -806,7 +806,7 @@ describe('RpgWorkspace', () => {
       expect(document.documentElement).toHaveClass('rpg-play-focus-mode');
     });
     expect(screen.getByRole('button', { name: 'Show header' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Campaign Menu' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save points' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Hide player rail' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Expand live data' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Your turn' })).toBeInTheDocument();

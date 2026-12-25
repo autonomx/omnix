@@ -132,6 +132,13 @@ function titleAnswer(url: URL, cards: RpgTitleCard[]): object | undefined {
       remembered: cards.find((card) => card.id === asked) ?? null, quick_start: QUICK_START,
     };
   }
+  if (url.pathname === '/api/rpg/title/campaigns') {
+    const wanted = (url.searchParams.get('search') ?? '').toLowerCase();
+    const kept = cards.filter((card) => (card.days_left !== null) === (url.searchParams.get('deleted') === 'true'));
+    const found = kept.filter((card) => `${card.title} ${card.place} ${card.hero?.name ?? ''}`.toLowerCase().includes(wanted));
+    const from = Number(url.searchParams.get('after') || 0);
+    return { ok: true, total: kept.length, next: from + 12 < found.length ? String(from + 12) : '', cards: found.slice(from, from + 12) };
+  }
   const [, id] = /^\/api\/rpg\/title\/([^/]+)\/recap$/.exec(url.pathname) ?? [];
   if (!id) return undefined;
   const card = cards.find((one) => one.id === decodeURIComponent(id));
@@ -183,6 +190,12 @@ export async function mockRpg(page: Page, options: RpgMockOptions = {}): Promise
     options.onRequest?.(method, path);
     const title = method === 'GET' ? titleAnswer(url, cards) : undefined;
     if (title) return route.fulfill({ json: title });
+    const [, movedId, move] = (method === 'POST' && /^\/api\/rpg\/sessions\/([^/]+)\/(delete|restore)$/.exec(path)) || [];
+    const moved = cards.find((card) => card.id === decodeURIComponent(movedId ?? ''));
+    if (moved) {
+      moved.days_left = move === 'delete' ? 30 : null;
+      return route.fulfill({ json: move === 'delete' ? { ok: true, session_id: moved.id } : { ok: true, card: moved } });
+    }
     if (method === 'POST' && path === '/api/rpg/quick-start') {
       return route.fulfill({ json: { ok: true, card: { ...DEMO_CARD, last_played: new Date().toISOString() } } });
     }

@@ -5,10 +5,7 @@ export function rpgWorkspaceProps(sessionId: string, title?: string): Omit<RpgWo
   const nothing = () => undefined;
   return {
     campaign: { id: sessionId, title, lastPlayedMs: Date.now() },
-    onEnterCampaign: nothing,
     onFailed: nothing,
-    onNewCampaign: nothing,
-    onOpenWorlds: nothing,
     onReady: nothing,
     onTitleScreen: nothing,
   };

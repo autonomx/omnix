@@ -78377,6 +78377,24 @@
         "title": "RpgRenameSessionRequest",
         "type": "object"
       },
+      "RpgRestoreResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/RpgTitleCard"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "card"
+        ],
+        "title": "RpgRestoreResponse",
+        "type": "object"
+      },
       "RpgRestoreWorldTopicDraftRequestBody": {
         "additionalProperties": true,
         "properties": {
@@ -79856,6 +79874,39 @@
           "lines"
         ],
         "title": "RpgTalkLinesResponse",
+        "type": "object"
+      },
+      "RpgTitleCampaignsResponse": {
+        "additionalProperties": false,
+        "description": "``total``: how many there are, whatever was searched for. ``next``: what ``after`` is for the next page.",
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/RpgTitleCard"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "next": {
+            "title": "Next",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ok",
+          "total",
+          "next",
+          "cards"
+        ],
+        "title": "RpgTitleCampaignsResponse",
         "type": "object"
       },
       "RpgTitleCard": {
@@ -132502,6 +132553,48 @@
         ]
       }
     },
+    "/api/rpg/sessions/{session_id}/restore": {
+      "post": {
+        "operationId": "rpg_restore_session_api_rpg_sessions__session_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgRestoreResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Restore Session",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
     "/api/rpg/sessions/{session_id}/resume": {
       "post": {
         "description": "The player returns after time away: the world moves on, as a world_tick turn with a recap (RQ-2.7).",
@@ -133725,6 +133818,71 @@
           }
         },
         "summary": "Rpg Title",
+        "tags": [
+          "rpg"
+        ]
+      }
+    },
+    "/api/rpg/title/campaigns": {
+      "get": {
+        "operationId": "rpg_title_campaigns_api_rpg_title_campaigns_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "deleted",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Deleted",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Search",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 400,
+              "title": "After",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgTitleCampaignsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Title Campaigns",
         "tags": [
           "rpg"
         ]

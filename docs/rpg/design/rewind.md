@@ -39,7 +39,7 @@ rewind moves them back to where they stood at that revision, as one more event o
 map's command ids never rest on them alone. Every revision written outside a turn (the
 campaign's first, an edit) now keeps its document as a snapshot, so the history can rebuild every revision. Save
 points: `POST/GET /save-points`, `DELETE /save-points/{name}` (migration 0183 `save_point_name`; at most 20; none in
-hardcore). The play screen (RQ-7.7): Undo beside Submit, and the Campaign Menu's save points (name this
+hardcore). The play screen (RQ-7.7): Undo beside Submit, and the header's save points (name this
 moment, return here, delete), each a turn in the story log. Not yet: the undone turns' narration marked superseded.
 
 ## Out of scope

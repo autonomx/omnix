@@ -1990,6 +1990,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{session_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Restore Session */
+        post: operations["rpg_restore_session_api_rpg_sessions__session_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}/resume": {
         parameters: {
             query?: never;
@@ -2395,6 +2412,23 @@ export interface paths {
         };
         /** Rpg Title */
         get: operations["rpg_title_api_rpg_title_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/title/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Title Campaigns */
+        get: operations["rpg_title_campaigns_api_rpg_title_campaigns_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -21599,6 +21633,12 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** RpgRestoreResponse */
+        RpgRestoreResponse: {
+            card: components["schemas"]["RpgTitleCard"];
+            /** Ok */
+            ok: boolean;
+        };
         /** RpgRestoreWorldTopicDraftRequestBody */
         RpgRestoreWorldTopicDraftRequestBody: {
             /** Expected Current Draft Revision */
@@ -22253,6 +22293,20 @@ export interface components {
             };
             /** Ok */
             ok: boolean;
+        };
+        /**
+         * RpgTitleCampaignsResponse
+         * @description ``total``: how many there are, whatever was searched for. ``next``: what ``after`` is for the next page.
+         */
+        RpgTitleCampaignsResponse: {
+            /** Cards */
+            cards: components["schemas"]["RpgTitleCard"][];
+            /** Next */
+            next: string;
+            /** Ok */
+            ok: boolean;
+            /** Total */
+            total: number;
         };
         /** RpgTitleCard */
         RpgTitleCard: {
@@ -31116,6 +31170,37 @@ export interface operations {
             };
         };
     };
+    rpg_restore_session_api_rpg_sessions__session_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgRestoreResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_resume_session_api_rpg_sessions__session_id__resume_post: {
         parameters: {
             query?: never;
@@ -31873,6 +31958,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgTitleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_title_campaigns_api_rpg_title_campaigns_get: {
+        parameters: {
+            query?: {
+                deleted?: boolean;
+                search?: string;
+                after?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgTitleCampaignsResponse"];
                 };
             };
             /** @description Validation Error */

@@ -7,6 +7,7 @@ import copy
 import logging
 import math
 from collections.abc import Mapping
+from datetime import datetime
 from typing import Any
 
 from app.apps.rpg.session.title.card import CARD_VERSION, card_of, plain_card
@@ -21,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 RETURNING, ONLY_DELETED, FIRST_VISIT = "returning", "only_deleted", "first_visit"
 CARDS_SHOWN = 5  # the one in front and up to four others
+PAGE_SIZE = 12  # of *All campaigns*
 
 
 def title_screen(campaign_id: str = "", *, database: PostgresDatabase | None = None) -> dict[str, Any]:
@@ -41,6 +43,26 @@ def title_screen(campaign_id: str = "", *, database: PostgresDatabase | None = N
              for row in (*rows, *((remembered,) if remembered else ()))}
     return {"ok": True, "state": state, "quick_start": quick_start_page(), "cards": [cards[row["id"]] for row in rows],
             "remembered": cards[remembered["id"]] if remembered else None}
+
+
+def campaigns(*, deleted: bool = False, search: str = "", after: str = "",
+              database: PostgresDatabase | None = None) -> dict[str, Any]:
+    """*All campaigns*, twelve at a time: the active ones or, with ``deleted``, those that can still be brought back,
+    never both. ``after`` is an answer's ``next``. ``total`` counts them all, whatever was searched for. ValueError when
+    ``after`` is no such mark."""
+    database, context = reach(database)
+    status = "archived" if deleted else "active"
+    played, _, last_id = after.partition("|")
+    if after:
+        datetime.fromisoformat(played)
+    with unit_of_work(database) as work:
+        total = work.rpg_campaign_cards.count(context, status=status)
+        work.rollback()
+    rows, days_kept = _rows(database, context, status=status, limit=PAGE_SIZE + 1, search=" ".join(search.split()),
+                            before=(played, last_id) if after else None)
+    shown, rest = rows[:PAGE_SIZE], rows[PAGE_SIZE:]
+    return {"ok": True, "total": total, "next": f"{shown[-1]['updated_at']}|{shown[-1]['id']}" if rest else "",
+            "cards": [_shown(database, context, row, days_kept if deleted else None) for row in shown]}
 
 
 def campaign_card(campaign_id: str, *, database: PostgresDatabase | None = None) -> dict[str, Any]:
@@ -104,7 +126,7 @@ def _shown(database: PostgresDatabase, context: TenantContext, row: Mapping[str,
            days_kept: int | None) -> dict[str, Any]:
     card = row["card"] or _worked_out(database, context, str(row["id"]))
     days_left = None if days_kept is None else max(1, math.ceil(days_kept - row["days_ago"]))
-    return {**card, "id": row["id"], "title": row["title"], "last_played": row["updated_at"], "turns": row["turns"],
+    return {**card, "id": row["id"], "title": row["title"], "last_played": row["last_played"], "turns": row["turns"],
             "level": row["level"], "place": card.get("place") or row["location_name"], "days_left": days_left}
 
 
@@ -140,4 +162,4 @@ def _worked_out(database: PostgresDatabase, context: TenantContext, campaign_id:
     return card
 
 
-__all__ = ["CARDS_SHOWN", "FIRST_VISIT", "ONLY_DELETED", "RETURNING", "campaign_card", "reach", "recap", "title_screen"]
+__all__ = ["CARDS_SHOWN", "FIRST_VISIT", "ONLY_DELETED", "PAGE_SIZE", "RETURNING", "campaign_card", "campaigns", "reach", "recap", "title_screen"]

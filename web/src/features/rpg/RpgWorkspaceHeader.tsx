@@ -8,7 +8,6 @@ import { RpgHeaderMoreMenu } from './RpgHeaderMoreMenu';
 import { RpgLorePanel } from './RpgLorePanel';
 import { pushWorldEditorRoute } from './RpgWorldCompletionModels';
 import { RpgWorldEditorShell } from './RpgWorldEditorShell';
-import { useRpgLauncherSlots } from './rpgLauncherSlots';
 import type { RpgSessionSummaryPreview } from './rpgUiTypes';
 import './RpgLoreOverlay.css';
 import './RpgPlayFocus.css';
@@ -24,8 +23,6 @@ interface RpgWorkspaceHeaderProps {
   /** Opens the prompt inspector: only for the operator of a workspace that has it switched on. */
   onOpenPrompts?: () => void;
   onOpenSettings?: () => void;
-  /** The world library, a page of the opening: it leaves the campaign. */
-  onOpenWorlds: () => void;
   /** The table theme row, in the panel column or the sheet (play-screen-look.md, 6.7). */
   onOpenTableTheme?: () => void;
   onOpenVoices?: () => void;
@@ -67,7 +64,6 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
     onOpenSettings,
     onOpenTableTheme,
     onOpenVoices,
-    onOpenWorlds,
     onTitleScreen,
     onToggleDeveloperTools,
     onToggleLiveData,
@@ -76,7 +72,6 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
   } = props;
   const [isHidden, setIsHidden] = useState(false);
   const [isLoreOpen, setIsLoreOpen] = useState(false);
-  const { homeGrid: campaignLauncherHomeGrid } = useRpgLauncherSlots();
   const worldLoreQuery = useQuery({
     queryKey: ['feature', 'rpg', 'world-lore', selectedSessionSummary.worldId],
     queryFn: () => rpgWorldLibraryClient.list(),
@@ -189,18 +184,6 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
           )}
         </RpgHeaderMoreMenu>
       </div>
-
-      {campaignLauncherHomeGrid ? createPortal(
-        <button
-          className="rpg-launcher-card"
-          type="button"
-          onClick={onOpenWorlds}
-        >
-          <strong>Worlds &amp; Campaigns</strong>
-          <span>Create or import worlds, manage maps and images, and launch published scenarios.</span>
-        </button>,
-        campaignLauncherHomeGrid,
-      ) : null}
 
       {isLoreOpen && typeof document !== 'undefined' ? createPortal(
         <div className="rpg-lore-overlay" role="dialog" aria-modal="true" aria-labelledby="rpg-lore-overlay-title">

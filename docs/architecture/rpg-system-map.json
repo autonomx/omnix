@@ -146,7 +146,7 @@
       "id": "web_opening",
       "label": "Title screen",
       "layer": "client",
-      "summary": "What /rpg opens with (opening/RpgOpening): the campaign in front, its recap, the other campaigns' cards, New campaign and Worlds; for a new player, and behind Quick start, \"Who are you?\" with three ready-made heroes (RpgFirstVisit), whose request keeps its id until the server has answered. It mounts the play screen when the player enters, keeps its scene in front until the campaign is loaded, and remembers for ten minutes, per tab, that the player was in play. sceneArt/ draws the scene behind it as SVG layers from a card's closed words (ground, light, sky, season, art style).",
+      "summary": "What /rpg opens with (opening/RpgOpening): the campaign in front, its recap, the other campaigns' cards, New campaign and Worlds; for a new player, and behind Quick start, \"Who are you?\" with three ready-made heroes (RpgFirstVisit), whose request keeps its id until the server has answered; All campaigns (RpgAllCampaigns): search, rename, save to a file, import, delete with Undo, Recently deleted. It mounts the play screen when the player enters, keeps its scene in front until the campaign is loaded, and remembers for ten minutes, per tab, that the player was in play. sceneArt/ draws the scene behind it as SVG layers from a card's closed words (ground, light, sky, season, art style).",
       "paths": [
         "web/src/features/rpg/opening/",
         "web/src/features/rpg/sceneArt/",
@@ -157,6 +157,7 @@
         "web/src/features/rpg/opening/RpgOpening.tsx",
         "web/src/features/rpg/opening/RpgTitlePage.tsx",
         "web/src/features/rpg/opening/openingMemory.ts",
+        "web/src/features/rpg/opening/RpgAllCampaigns.tsx",
         "web/src/features/rpg/sceneArt/drawScene.ts",
         "web/src/features/rpg/sceneArt/sceneView.ts"
       ],
@@ -168,6 +169,7 @@
       "tests": [
         "web/src/features/rpg/opening/RpgOpening.test.tsx",
         "web/src/features/rpg/opening/openingMemory.test.ts",
+        "web/src/features/rpg/opening/RpgAllCampaigns.test.tsx",
         "web/src/features/rpg/sceneArt/sceneArt.test.ts",
         "web/tests/e2e/rpg-opening.spec.ts"
       ],
@@ -808,7 +810,7 @@
       "id": "title_screen",
       "label": "Title screen",
       "layer": "session",
-      "summary": "What the opening screen shows before a campaign is entered (docs/rpg/design/opening-screen.md): whether the player is coming back, has only deleted campaigns or is new; a card for each campaign last played (hero, companions, place, day and hour, the four words its scene is drawn from), kept beside the campaign list and worked out again when the campaign's revision or the code's CARD_VERSION changed; and the end of the last telling the play screen would show, read at each asking. Quick start: the starter world's ready-made heroes, and a campaign for one of them, made once for each request.",
+      "summary": "What the opening screen shows before a campaign is entered (docs/rpg/design/opening-screen.md): whether the player is coming back, has only deleted campaigns or is new; a card for each campaign last played (hero, companions, place, day and hour, the four words its scene is drawn from), kept beside the campaign list and worked out again when the campaign's revision or the code's CARD_VERSION changed; and the end of the last telling the play screen would show, read at each asking. Quick start: the starter world's ready-made heroes, and a campaign for one of them, made once for each request. All campaigns: active or deleted ones, twelve at a time, by title, hero or place; a deleted one comes back unchanged until the retention sweep takes it.",
       "paths": [
         "src/app/apps/rpg/session/title/",
         "src/app/apps/rpg/rules/places/scenery.py",
@@ -833,7 +835,8 @@
         "src/tests/unit/rpg/test_title_recap.py",
         "src/tests/rpg/playthrough/test_title_screen.py",
         "src/tests/unit/rpg/test_ready_heroes.py",
-        "src/tests/rpg/playthrough/test_quick_start.py"
+        "src/tests/rpg/playthrough/test_quick_start.py",
+        "src/tests/rpg/playthrough/test_all_campaigns.py"
       ],
       "docs": [
         "docs/rpg/design/opening-screen.md"
@@ -2576,7 +2579,7 @@
       "from": "web_opening",
       "to": "title_screen",
       "kind": "calls",
-      "label": "the cards, the recap and the quick start"
+      "label": "the cards, the recap, the quick start, all campaigns, and restore"
     },
     {
       "id": "title_screen->world_library:calls",

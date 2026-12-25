@@ -12,20 +12,28 @@ from app.persistence.tenant import TenantContext
 from app.runtime.pagination import page_limit
 
 
+def _literal(search: str) -> str:
+    """Words to look for with ``LIKE``, whose own signs are letters here."""
+    return search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 class PostgresRpgCampaignCardRepository:
     def __init__(self, connection: Any) -> None:
         self.connection = connection
 
     def page(self, context: TenantContext, *, status: str, card_version: int, limit: int = 12,
-             before: tuple[str, str] | None = None, campaign_id: str = "") -> list[dict[str, Any]]:
-        """Campaigns with ``status``, last played first, each with its list columns and its stored card; the card is
-        None when it was made from another revision or by another version of the code. ``campaign_id``: that one only.
-        One a quick start never opened is in no list."""
+             before: tuple[str, str] | None = None, campaign_id: str = "",
+             search: str = "") -> list[dict[str, Any]]:
+        """Campaigns with ``status``, last played (or deleted) first, each with its list columns and its stored card;
+        the card is None when it was made from another revision or by another version of the code. ``campaign_id``: that
+        one only; ``search``: those whose title, hero or place has these words. ``before``: those after this row's
+        ``updated_at`` and id. One a quick start never opened is in no list."""
         rows = self.connection.execute(
             f"""
             SELECT campaign.id, campaign.title, campaign.updated_at, campaign.revision, campaign.turn_count,
                    campaign.player_level, campaign.location_name, card.card_jsonb,
-                   EXTRACT(EPOCH FROM CURRENT_TIMESTAMP - campaign.updated_at)
+                   EXTRACT(EPOCH FROM CURRENT_TIMESTAMP - campaign.updated_at),
+                   COALESCE((campaign.metadata ->> 'last_played_at')::timestamptz, campaign.updated_at)
               FROM omnix_rpg_campaigns AS campaign
               LEFT JOIN omnix_rpg_campaign_cards AS card
                 ON card.workspace_id = campaign.workspace_id AND card.campaign_id = campaign.id
@@ -33,15 +41,24 @@ class PostgresRpgCampaignCardRepository:
              WHERE campaign.workspace_id = %s AND campaign.status = %s
                AND NOT {never_opened("campaign")}
                AND (%s = '' OR campaign.id = %s)
+               AND (%s = '' OR concat_ws(' | ', campaign.title, campaign.hero_name, campaign.location_name,
+                                         card.card_jsonb ->> 'place') ILIKE %s)
                AND (%s::timestamptz IS NULL OR (campaign.updated_at, campaign.id) < (%s::timestamptz, %s::text))
              ORDER BY campaign.updated_at DESC, campaign.id DESC LIMIT %s
             """,
             (int(card_version), context.workspace_id, status, campaign_id, campaign_id,
-             before[0] if before else None, before[0] if before else None, before[1] if before else None,
-             page_limit(limit, default=12))).fetchall()
+             search, f"%{_literal(search)}%", before[0] if before else None, before[0] if before else None,
+             before[1] if before else None, page_limit(limit, default=12))).fetchall()
         return [{"id": str(row[0]), "title": str(row[1]), "updated_at": row[2].isoformat(), "revision": int(row[3]),
                  "turns": int(row[4] or 0), "level": int(row[5] or 0), "location_name": str(row[6] or ""),
-                 "card": None if row[7] is None else dict(row[7]), "days_ago": float(row[8] or 0) / 86_400} for row in rows]
+                 "card": None if row[7] is None else dict(row[7]), "days_ago": float(row[8] or 0) / 86_400,
+                 "last_played": row[9].isoformat()} for row in rows]
+
+    def count(self, context: TenantContext, *, status: str) -> int:
+        """How many campaigns ``page`` has with ``status`` and nothing else asked."""
+        return int(self.connection.execute(
+            f"SELECT count(*) FROM omnix_rpg_campaigns WHERE workspace_id = %s AND status = %s AND NOT {never_opened()}",
+            (context.workspace_id, status)).fetchone()[0])
 
     def opened(self, context: TenantContext, campaign_id: str) -> tuple[str, bool] | None:
         """A campaign's status, and whether it was opened (False only for one a quick start left); None without one."""

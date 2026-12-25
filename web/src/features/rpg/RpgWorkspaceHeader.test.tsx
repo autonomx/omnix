@@ -1,9 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OmnixModuleDefinition } from '../../app/modules';
-import { RpgCampaignMenu } from './RpgCampaignMenu';
 import { RpgWorkspaceHeader } from './RpgWorkspaceHeader';
-import { resetRpgLauncherSlotsForTests } from './rpgLauncherSlots';
 import { previewSessionSummary } from '../../test/rpgUiFixtures';
 import { renderWithProviders } from '../../test/renderWithProviders';
 
@@ -18,7 +16,6 @@ const headerProps = {
   isLiveDataExpanded: false,
   isPlayerRailCollapsed: false,
   module: rpgModule,
-  onOpenWorlds: () => undefined,
   onTitleScreen: () => undefined,
   onToggleLiveData: () => undefined,
   onTogglePlayerRail: () => undefined,
@@ -29,7 +26,6 @@ const headerProps = {
 describe('RpgWorkspaceHeader', () => {
   beforeEach(() => {
     window.localStorage.clear();
-    resetRpgLauncherSlotsForTests();
   });
 
   it('offers the campaign settings under More when a campaign is open, and opens them', () => {
@@ -78,29 +74,10 @@ describe('RpgWorkspaceHeader', () => {
     expect(screen.queryByRole('dialog', { name: previewSessionSummary.title })).not.toBeInTheDocument();
   });
 
-  it('leaves for the title screen, and for the worlds from the campaign menu it does not own', async () => {
-    const onOpenWorlds = vi.fn();
+  it('leaves for the title screen', () => {
     const onTitleScreen = vi.fn();
-    renderWithProviders(
-      <>
-        <RpgCampaignMenu
-          isPending={false}
-          liveSessionId=""
-          onEnterCampaign={vi.fn()}
-          onNewCampaign={vi.fn()}
-          onTitleScreen={vi.fn()}
-          onTurnApplied={vi.fn()}
-          sessionSummaries={[previewSessionSummary]}
-        />
-        <RpgWorkspaceHeader {...headerProps} onOpenWorlds={onOpenWorlds} onTitleScreen={onTitleScreen} />
-      </>
-    );
+    renderWithProviders(<RpgWorkspaceHeader {...headerProps} onTitleScreen={onTitleScreen} />);
     fireEvent.click(screen.getByRole('button', { name: 'Title screen' }));
     expect(onTitleScreen).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Campaign Menu' }));
-    const launcher = await screen.findByRole('dialog', { name: 'Campaign Menu' });
-    fireEvent.click(await within(launcher).findByRole('button', { name: /^Worlds & Campaigns/ }));
-    expect(onOpenWorlds).toHaveBeenCalledTimes(1);
   });
 });

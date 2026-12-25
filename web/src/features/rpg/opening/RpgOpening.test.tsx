@@ -181,6 +181,34 @@ describe('what the RPG opens with', () => {
     expect(await screen.findByText('You have no campaign open.')).toBeInTheDocument();
   });
 
+  it('brings a deleted campaign back to the title screen', async () => {
+    let isBack = false;
+    const deleted = titleCard('one', { days_left: 3 });
+    stubCampaigns([one], {
+      '/api/rpg/title': () => (isBack ? titleAnswer([one], 'one') : { ...titleAnswer([]), state: 'only_deleted', cards: [deleted] }),
+      'POST /api/rpg/sessions/one/restore': () => { isBack = true; return { ok: true, card: one }; },
+    });
+    open();
+    expect(await screen.findByRole('list', { name: 'Deleted campaigns' })).toHaveTextContent('3 days left');
+    fireEvent.click(screen.getByRole('button', { name: 'Bring back Campaign one' }));
+    await front();
+    expect(screen.getByRole('heading', { level: 1, name: 'Campaign one' })).toBeInTheDocument();
+  });
+
+  it('opens all campaigns, and plays one from there', async () => {
+    stubCampaigns([one, two], {
+      '/api/rpg/title/campaigns': ({ url }) => ({ ok: true, total: 2, next: '', cards: url.searchParams.get('deleted') === 'true' ? [] : [one, two] }),
+    });
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'All campaigns' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'All campaigns' })).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Title screen' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'All campaigns' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Campaign two/ }));
+    await waitFor(() => expect(playScreen()).not.toBeNull());
+    expect(readFrontCard()).toBe('two');
+  });
+
   it('opens the worlds with no campaign, and a world being edited after a reload', async () => {
     stubCampaigns([], { '/api/rpg/worlds': () => ({ ok: true, worlds: [] }) });
     const first = open();

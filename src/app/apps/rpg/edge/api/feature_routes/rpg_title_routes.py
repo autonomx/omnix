@@ -4,6 +4,9 @@ only the quick start makes a campaign.
 - ``GET /api/rpg/title``: whether the player is coming back, has only deleted campaigns or is new, with the cards of the
   campaigns last played. ``campaign_id`` names one the browser remembers; its card is answered only if it is active.
 - ``GET /api/rpg/title/{campaign_id}/recap``: the end of the campaign's last telling.
+- ``GET /api/rpg/title/campaigns``: *All campaigns*, twelve at a time, searched by title, hero and place; the active
+  ones or, with ``deleted``, those that can be brought back.
+- ``POST /api/rpg/sessions/{session_id}/restore``: a deleted campaign is brought back, as it was last played.
 - ``POST /api/rpg/quick-start``: a campaign in the starter world with one of its ready-made heroes. The same
   ``request_id`` always answers with the same campaign.
 """
@@ -108,6 +111,13 @@ class RpgQuickStartResponse(BaseModel):
     card: RpgTitleCard
 
 
+class RpgRestoreResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ok: bool
+    card: RpgTitleCard
+
+
 class RpgTitleResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -116,6 +126,17 @@ class RpgTitleResponse(BaseModel):
     quick_start: RpgQuickStartPage
     cards: list[RpgTitleCard]
     remembered: RpgTitleCard | None
+
+
+class RpgTitleCampaignsResponse(BaseModel):
+    """``total``: how many there are, whatever was searched for. ``next``: what ``after`` is for the next page."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ok: bool
+    total: int
+    next: str
+    cards: list[RpgTitleCard]
 
 
 class RpgTitleRecapResponse(BaseModel):
@@ -143,6 +164,26 @@ def register_rpg_title_routes(router: APIRouter, state: Any) -> None:
         from app.apps.rpg.session.title.service import title_screen
 
         return title_screen(campaign_id)
+
+    @router.get("/api/rpg/title/campaigns", response_model=RpgTitleCampaignsResponse, tags=["rpg"])
+    def rpg_title_campaigns(deleted: bool = False, search: str = Query(default="", max_length=200),
+                            after: str = Query(default="", max_length=400)) -> dict[str, Any]:
+        from app.apps.rpg.session.title.service import campaigns
+
+        try:
+            return campaigns(deleted=deleted, search=search, after=after)
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail="There is no such page of campaigns.") from error
+
+    @router.post("/api/rpg/sessions/{session_id}/restore", response_model=RpgRestoreResponse, tags=["rpg-session"])
+    def rpg_restore_session(session_id: str) -> dict[str, Any]:
+        from app.apps.rpg.session.service import restore_session
+        from app.apps.rpg.session.title.service import campaign_card
+
+        if not restore_session(session_id)["ok"]:
+            detail = {"code": "session_not_found", "message": "This campaign is gone for good. It was deleted too long ago."}
+            raise HTTPException(status_code=404, detail=detail)
+        return {"ok": True, "card": campaign_card(session_id)}
 
     @router.get("/api/rpg/title/{campaign_id}/recap", response_model=RpgTitleRecapResponse, tags=["rpg"])
     def rpg_title_recap(campaign_id: str) -> dict[str, Any]:

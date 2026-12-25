@@ -16,7 +16,6 @@ import { useRpgPlayScreen } from './useRpgPlayScreen';
 import { useRpgTableTheme } from './useRpgTableTheme';
 import { FeatureSubmitFeedback, FeatureValidationMessage } from '../../shared/FeatureSubmitFeedback';
 import { RpgActionComposer } from './RpgActionComposer';
-import { RpgCampaignMenu } from './RpgCampaignMenu';
 import { useRpgHermesAssist } from './useRpgHermesAssist';
 import { useRpgResumeAfterAway } from './useRpgResumeAfterAway';
 import { useRpgPromptInspector } from './useRpgPromptInspector';
@@ -32,6 +31,7 @@ import { RpgColumnSeparator } from './RpgColumnSeparator';
 import { useRpgAutoplay } from './useRpgAutoplay';
 import { HERO_WIDTH, PANEL_WIDTH } from './useRpgColumnWidths';
 import '../../design/motion.css';
+import { RpgSavePoints } from './RpgSavePoints';
 import { RpgStoryScene } from './RpgStoryScene';
 import { aimedOnTheGrid } from './rpgGridAiming';
 import { RpgTacticalGrid } from './RpgTacticalGrid';
@@ -122,18 +122,15 @@ export interface RpgWorkspaceProps {
   module: OmnixModuleDefinition;
   /** The campaign the opening entered: the only one this screen reads. Another one is another workspace. */
   campaign: RpgCampaignEntry;
-  onEnterCampaign: (campaign: RpgCampaignEntry) => void;
   /** The campaign could not be read, before it ever was. */
   onFailed: (error: unknown) => void;
-  onNewCampaign: () => void;
-  onOpenWorlds: () => void;
   /** The campaign has been read: there is something to show. */
   onReady: () => void;
   onTitleScreen: () => void;
 }
 
 export function RpgWorkspace({
-  module, campaign, onEnterCampaign, onFailed, onNewCampaign, onOpenWorlds, onReady, onTitleScreen,
+  module, campaign, onFailed, onReady, onTitleScreen,
 }: RpgWorkspaceProps) {
   const queryClient = useQueryClient();
   const [isPlayerRailCollapsed, setIsPlayerRailCollapsed] = useState(false);
@@ -142,7 +139,6 @@ export function RpgWorkspace({
     characterTab, gameMasterTab, journalTab, openPanel, choosePanel, closeSheet, focusPanelOnOpen, gridStyle, isNarrow,
     layout, loreReturn, openLore, widths, workstationRef,
   } = useRpgPlayScreen();
-  const [campaignMenuHost, setCampaignMenuHost] = useState<HTMLElement | null>(null);
   // Hermes sequence tools and job ids are for developers; players see the story (RQ-7.1).
   const [developerTools, setDeveloperTools] = useState(readStoredDeveloperTools);
   const toggleDeveloperTools = () => {
@@ -210,7 +206,6 @@ export function RpgWorkspace({
     hotbarAbilities,
     worldStateRows, politics, family, placeState, settlementWorks,
     npcRelationships,
-    sessionSummaries,
     selectedSessionSummary,
     checkpointSummary,
     rpgJobs,
@@ -421,7 +416,11 @@ export function RpgWorkspace({
       data={{ 'data-layout': layout, ...tableTheme.attributes }}>
       <h2 id="module-title" className="workspace-module-heading">{module.label}</h2>
       <header className="rpg-unified-header" aria-label="Campaign menu header">
-        <div className="rpg-campaign-menu-host" ref={setCampaignMenuHost} />
+        <RpgSavePoints
+          isPending={createJobMutation.isPending || isReconcilingTimedOutTurn}
+          liveSessionId={selectedLiveSessionId ?? ''}
+          onReturned={refreshAfterTurn}
+        />
         <RpgWorkspaceHeader
           isLiveDataExpanded={isLiveDataExpanded}
           isPlayerRailCollapsed={isPlayerRailCollapsed}
@@ -432,7 +431,6 @@ export function RpgWorkspace({
           onOpenSettings={selectedLiveSessionId ? () => choosePanel('settings') : undefined}
           onOpenTableTheme={selectedLiveSessionId ? () => choosePanel('settings') : undefined}
           onOpenVoices={() => choosePanel('voices')}
-          onOpenWorlds={onOpenWorlds}
           onTitleScreen={onTitleScreen}
           onToggleDeveloperTools={toggleDeveloperTools}
           onToggleLiveData={() => setIsLiveDataExpanded((value) => !value)}
@@ -517,16 +515,6 @@ export function RpgWorkspace({
             storyMessages={visibleStoryMessages}
             timeLabel={worldStateRows.find((row) => row.label === 'Day / Time')?.value}
           >
-            <RpgCampaignMenu
-              campaignMenuHost={campaignMenuHost}
-              isPending={createJobMutation.isPending || isReconcilingTimedOutTurn}
-              liveSessionId={selectedLiveSessionId ?? ''}
-              onEnterCampaign={onEnterCampaign}
-              onNewCampaign={onNewCampaign}
-              onTitleScreen={onTitleScreen}
-              onTurnApplied={refreshAfterTurn}
-              sessionSummaries={sessionSummaries}
-            />
             <RpgActionComposer
               commandRegistration={register('command', { required: true })}
               hasCommandError={Boolean(errors.command)}

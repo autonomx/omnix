@@ -8,9 +8,10 @@ export type RpgTitleResponse = components['schemas']['RpgTitleResponse'];
 export type RpgReadyHero = components['schemas']['RpgReadyHero'];
 export type RpgQuickStartPage = components['schemas']['RpgQuickStartPage'];
 export type RpgQuickStartRequest = components['schemas']['RpgQuickStartRequest'];
+export type RpgTitleCampaigns = components['schemas']['RpgTitleCampaignsResponse'];
 export type RpgScene = components['schemas']['RpgScene'];
 
-/** The title screen's calls (opening-screen.md, 2.2 and 2.3). None of them plays a turn; only the quick start makes a
+/** The opening's calls (opening-screen.md, 2.2, 2.3 and 2.5). None of them plays a turn; only the quick start makes a
  *  campaign, one for each `request_id` however often it is sent. */
 export const rpgTitleClient = {
   title: async (campaignId = ''): Promise<RpgTitleResponse> =>
@@ -19,4 +20,10 @@ export const rpgTitleClient = {
     (await unwrap(api.GET('/api/rpg/title/{campaign_id}/recap', { params: { path: { campaign_id: campaignId } } }))).recap,
   quickStart: async (body: RpgQuickStartRequest): Promise<RpgTitleCard> =>
     (await unwrap(api.POST('/api/rpg/quick-start', { body }))).card,
+  /** Twelve of the campaigns, newest first: the active ones or the deleted ones. `after` is an answer's `next`. */
+  campaigns: async (query: { deleted?: boolean; search?: string; after?: string }): Promise<RpgTitleCampaigns> =>
+    await unwrap(api.GET('/api/rpg/title/campaigns', { params: { query } })),
+  /** Brings a deleted campaign back as it was. */
+  restore: async (sessionId: string): Promise<RpgTitleCard> =>
+    (await unwrap(api.POST('/api/rpg/sessions/{session_id}/restore', { params: { path: { session_id: sessionId } } }))).card,
 };

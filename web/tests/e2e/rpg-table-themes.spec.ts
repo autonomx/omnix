@@ -108,7 +108,7 @@ test('the notice is shown once, and keeping the look ends it', async ({ page }) 
   const notice = page.getByText('This world has its own look: Fantasy.');
   await expect(notice).toBeVisible();
   await page.getByRole('button', { name: 'Keep it' }).press('Enter');
-  await expect(page.getByRole('button', { name: 'Campaign Menu' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Save points' })).toBeFocused();
   await expect(notice).toHaveCount(0);
   await page.reload();
   await log(page).waitFor();

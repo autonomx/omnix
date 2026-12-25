@@ -72,6 +72,57 @@ test('entering shows the campaign, and a reload stays in it', async ({ page }) =
   await expect(page.getByRole('log', { name: 'Conversation' })).toBeVisible({ timeout: 30_000 });
 });
 
+test.describe('all campaigns', () => {
+  const MANY = [
+    ...CARDS,
+    ...Array.from({ length: 10 }, (_, index) => card(`rpg:more-${index}`, `Campaign ${index + 6}`, { light: index % 2 ? 'day' : 'dusk' })),
+    card('rpg:old', 'The Drowned Bell', { light: 'night' }, { days_left: 1 }),
+  ];
+  const all = (page: Page) => page.getByRole('region', { name: 'All campaigns' });
+  const openAll = async (page: Page) => {
+    await openRpgTitle(page, { cards: MANY });
+    await title(page).getByRole('button', { name: 'All campaigns' }).click();
+    await expect(all(page).getByRole('list', { name: 'Your campaigns' }).getByRole('listitem')).toHaveCount(12);
+  };
+
+  for (const [width, height] of [[1440, 900], [360, 740]] as const) {
+    test(`fits ${width} by ${height}, with a card's menu and its new name inside it`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await openAll(page);
+      await all(page).getByRole('button', { name: 'More for Glimmerdeep Pass' }).click();
+      await expect(all(page).getByRole('button', { name: 'Delete' })).toBeInViewport({ ratio: 1 });
+      await all(page).getByRole('button', { name: 'Rename' }).click();
+      await expect(all(page).getByRole('textbox', { name: 'New name for Glimmerdeep Pass' })).toBeFocused();
+      await expect(all(page).getByRole('button', { name: 'Save' })).toBeInViewport({ ratio: 1 });
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(wide, 'nothing scrolls sideways').toBeLessThanOrEqual(0);
+    });
+  }
+
+  test('by the keyboard: a campaign is found, deleted and brought back', async ({ page }) => {
+    await openAll(page);
+    await all(page).getByRole('searchbox').focus();
+    await page.keyboard.type('emerald');
+    await expect(all(page).getByRole('list', { name: 'Your campaigns' }).getByRole('listitem')).toHaveCount(1);
+    await all(page).getByRole('button', { name: 'More for The Emerald Oath' }).press('Enter');
+    await all(page).getByRole('button', { name: 'Delete' }).press('Enter');
+    await expect(all(page).getByRole('button', { name: 'Undo' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(all(page).getByRole('button', { name: 'More for The Emerald Oath' })).toBeVisible();
+    await all(page).getByRole('button', { name: 'Bring back The Drowned Bell' }).press('Enter');
+    await expect(all(page).getByRole('list', { name: 'Deleted campaigns' })).toHaveCount(0);
+  });
+
+  test('has no accessibility violations, with a menu and a new name open', async ({ page }) => {
+    await openAll(page);
+    await all(page).getByRole('button', { name: 'More for Glimmerdeep Pass' }).click();
+    await all(page).getByRole('button', { name: 'Rename' }).click();
+    await all(page).getByRole('button', { name: 'More for The Emerald Oath' }).click();
+    const { violations } = await new AxeBuilder({ page }).include('.rpg-opening').analyze();
+    expect(violations.map((one) => `${one.id}: ${one.nodes.map((node) => node.target).join(' ')}`)).toEqual([]);
+  });
+});
+
 test.describe('the first visit', () => {
   for (const [width, height] of [[1440, 900], [1024, 700], [360, 740]] as const) {
     test(`three heroes fit ${width} by ${height}`, async ({ page }) => {
