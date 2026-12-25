@@ -22,7 +22,6 @@ from .generation_candidate_spool import (
     read_provider_started_spool,
     read_raw_candidate_spool,
 )
-from .generation_coordinator import execute_claimed_world_topic_job
 from .generation_diagnostics import log_world_generation_event
 from .generation_failure_spool import (
     FailureSpoolingWorldForgeGenerator,
@@ -31,6 +30,7 @@ from .generation_failure_spool import (
     read_failure_spool,
 )
 from .generation_jobs import WORLD_TOPIC_JOB_TYPE, WORLD_TOPIC_RESOURCE_CLASS
+from .generation_topic_job import execute_claimed_world_topic_job
 from .generation_validation import PublicationValidatedWorldForgeGenerator
 from .profile_generation_jobs import (
     WORLD_PROFILE_JOB_TYPE,

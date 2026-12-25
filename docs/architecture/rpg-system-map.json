@@ -955,6 +955,7 @@
       ],
       "key_files": [
         "src/app/apps/rpg/genesis/worlds/generation_coordinator.py",
+        "src/app/apps/rpg/genesis/worlds/generation_topic_job.py",
         "src/app/apps/rpg/genesis/worlds/generation_worker.py",
         "src/app/apps/rpg/genesis/worlds/generation_jobs.py",
         "src/app/apps/rpg/genesis/worlds/generation_publication.py",
@@ -6000,7 +6001,7 @@
           "node": "world_generation",
           "action": "execute_claimed_world_topic_job: the topic's generator",
           "files": [
-            "src/app/apps/rpg/genesis/worlds/generation_coordinator.py",
+            "src/app/apps/rpg/genesis/worlds/generation_topic_job.py",
             "src/app/apps/rpg/genesis/forge/world_forge_generation.py"
           ],
           "n": 8,

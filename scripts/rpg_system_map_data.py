@@ -393,7 +393,7 @@ NODES = [
          "workspace (run as that workspace, so its rows and key), "
          "structured model calls, candidate spools, audits and review, then compiled into a revision and release.",
          [A + "genesis/worlds/generation_*", A + "genesis/forge/world_forge_*", A + "genesis/worlds/profile_generation_jobs.py"],
-         key_files=[A + "genesis/worlds/generation_coordinator.py", A + "genesis/worlds/generation_worker.py",
+         key_files=[A + "genesis/worlds/generation_coordinator.py", A + "genesis/worlds/generation_topic_job.py", A + "genesis/worlds/generation_worker.py",
                     A + "genesis/worlds/generation_jobs.py", A + "genesis/worlds/generation_publication.py",
                     A + "genesis/forge/world_forge_generation.py"],
          tests=["src/tests/rpg/worlds/"], docs=["docs/rpg/design/world-forge.md"]),
