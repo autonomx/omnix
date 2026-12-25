@@ -81,7 +81,7 @@ def test_soldiers_hold_the_door_before_their_captain_and_come_when_nobody_does()
     play = _at_the_door()
     assert _cells(play, T1, T2) == IN_THE_DOOR and play.who(T3)["cell"][0] > 5
     changes, lines = foe_warnings.announced(play.document["simulation_state"])
-    assert changes and lines == ["The Troll takes its stand, and holds its place."] * 2
+    assert changes and lines == [f"The {which} Troll takes its stand, and holds its place." for which in ("first", "second")]
     play.who(T3).update(moves="hold", post=play.who(T3)["cell"], idle=-9)  # the captain waits behind them
     assert not _by(_turn(play), T1) and not _by(_turn(play), T2) and _cells(play, T1, T2) == IN_THE_DOOR
     came = _turn(play)

@@ -246,7 +246,7 @@ def test_in_text_a_foes_servant_goes_when_the_foe_flees_or_yields() -> None:
     gone = summoning.dismissed(play.combat)
     assert [row["actor_id"] for row in gone] == [wolf] and not _servant(play, ONE)
     said = exchange({"combat_state": play.combat, "other_turns": gone}, {})
-    assert said == ["The Dire Wolf is gone, as the Troll can keep it here no longer."]
+    assert said == ["The first Dire Wolf is gone, as the first Troll can keep it here no longer."]
 
 
 def test_the_companions_power_in_text(monkeypatch: pytest.MonkeyPatch) -> None:

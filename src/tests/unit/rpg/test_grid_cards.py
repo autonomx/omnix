@@ -74,7 +74,7 @@ def _told(play: GridFight, monkeypatch: pytest.MonkeyPatch, order: str, foe: str
 
 def test_she_goes_round_the_one_named_and_keeps_to_them(monkeypatch: pytest.MonkeyPatch) -> None:
     play = _fight(ROOM, (5, 4), {MIRA: {"cell": (4, 6), "role": FRONT}}, (5, 3), (6, 4), foe=TOUGH)
-    assert _told(play, monkeypatch, "flank", T2) == ["Mira will go round the Troll."]
+    assert _told(play, monkeypatch, "flank", T2) == ["Mira will go round the second Troll."]
     assert (member(play.document["simulation_state"], MIRA) or {})["flanks"]["foe"] == T2
     for _ in range(2):
         blows = [row for row in _by(_turn(play), MIRA) if "hit" in row]

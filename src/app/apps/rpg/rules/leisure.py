@@ -15,7 +15,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, NamedTuple
 
-from app.apps.rpg.foundation.core.d20 import deterministic_roll
+from app.apps.rpg.foundation.core.d20 import deterministic_roll, roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import coin_book as _coins
@@ -384,7 +384,7 @@ def stake_named(simulation: Mapping[str, Any], money: str) -> int | None:
 def _throw(simulation: Mapping[str, Any], key: tuple[Any, ...], game: Mapping[str, Any], turn: int, side: str) -> int:
     if game.get("kind") == CHANCE:
         return sum(deterministic_roll(seed(simulation, *key, turn, side, die), 1, 6) for die in (1, 2))
-    return deterministic_roll(seed(simulation, *key, turn, side), 1, 20)
+    return roll_d20(seed(simulation, *key, turn, side)).natural
 
 
 def rounds(simulation: Mapping[str, Any], key: tuple[Any, ...], game: Mapping[str, Any], edge: int

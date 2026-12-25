@@ -4,6 +4,7 @@ prices, and what keeps such a world from publishing."""
 from __future__ import annotations
 
 import copy
+import io
 import json
 import zipfile
 from pathlib import Path
@@ -27,6 +28,7 @@ from app.apps.rpg.rules.combat import distance, points
 from app.apps.rpg.rules.combat.fighters import blow_price
 from app.apps.rpg.rules.interactions import gear_items
 from app.apps.rpg.rules.player import tree as growth_tree
+from tests.rpg.playthrough.campaigns import bundle_bytes
 
 BUNDLES = Path(__file__).resolve().parents[4] / "resources" / "examples" / "rpg" / "world-bundles"
 KNIFE = {"id": "item:shiv", "name": "Glass Shiv", "type": "weapon", "rarity": "common", "effect": "a shard, wrapped",
@@ -195,9 +197,7 @@ def test_a_bundled_worlds_things_name_their_prices(world: str) -> None:
         canon = source["revision"]["canon"]
         assert source["world"]["metadata"]["names_prices"] is True and canon["names_prices"] is True
     else:
-        if not (BUNDLES / f"{world}.omnix-world.zip").exists():
-            pytest.skip("the bundle is materialized when it is needed")
-        with zipfile.ZipFile(BUNDLES / f"{world}.omnix-world.zip") as archive:
+        with zipfile.ZipFile(io.BytesIO(bundle_bytes(BUNDLES / world))) as archive:
             data, manifest = json.loads(archive.read("world.json")), json.loads(archive.read("manifest.json"))
         assert manifest["version"] == 8 and data["world"]["metadata"]["names_prices"] is True
         canon = data["world_revisions"][-1]["document"]["canon"] if data["world_revisions"] else {

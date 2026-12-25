@@ -77,10 +77,11 @@ def earned(walk: Walk) -> set[str]:
             if taken or L.missing_for(walk.simulation, quest, layer, ending) == "":
                 out |= marks([ending["id"], ending["label"]])
             if taken or ending["id"] in (layer.get("shut") or []):
-                # and what those it was done to remember of it, on their cards
-                out |= marks([ending["id"], ending["label"], ending["told"], ending.get("effects"), (ending.get("failure") or {}).get("told"),
-                              [row.get("told") for row in ending.get("sets") or []],
-                              [row.get("told") for row in (ending.get("failure") or {}).get("sets") or []]])
+                # as its check fell: what it said, and what those it was done to remember of it, on their cards
+                failed = not taken or layer.get("settled_failed")
+                came = (ending.get("failure") or {}) if failed else ending
+                out |= marks([ending["id"], ending["label"], came.get("told"), came.get("effects"),
+                              [row.get("told") for row in came.get("sets") or []]])
     return out
 
 

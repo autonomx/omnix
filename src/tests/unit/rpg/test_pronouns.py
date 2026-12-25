@@ -2,6 +2,7 @@
 guessed, and two foes of one name told apart."""
 from __future__ import annotations
 
+import io
 import json
 import zipfile
 from pathlib import Path
@@ -20,6 +21,7 @@ from app.apps.rpg.rules.family.hero_kin import hero_kin
 from app.apps.rpg.rules.inventions import _person
 from app.apps.rpg.rules.wayside_cards import _stranger
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
+from tests.rpg.playthrough.campaigns import VESPER, bundle_bytes
 from tests.unit.rpg.test_crime_reach import ALDRIC, SQUARE, TOMAS, _at, _sim
 
 BUNDLES = Path(__file__).resolve().parents[4] / "resources" / "examples" / "rpg" / "world-bundles"
@@ -94,11 +96,10 @@ def test_the_shipped_worlds_state_their_people_s() -> None:
     [market] = BUNDLES.glob("*/world.source.json")
     stated["market"] = _found(json.loads(market.read_text(encoding="utf-8")), {})
     assert all(rows and set(rows.values()) <= set(pronouns.CHOICES) for rows in stated.values())
-    zipped = BUNDLES / "vesper-9-city-of-borrowed-minds.omnix-world.zip"
-    if zipped.exists():  # the packed world is not in the repository: made by its script
-        with zipfile.ZipFile(zipped) as bundle:
-            packed = _found(json.loads(bundle.read("world.json")), {})
-        assert packed == stated["vesper-9-city-of-borrowed-minds"]
+    # The packed world is not in the repository: its script makes it from the folder.
+    with zipfile.ZipFile(io.BytesIO(bundle_bytes(VESPER))) as bundle:
+        packed = _found(json.loads(bundle.read("world.json")), {})
+    assert packed == stated["vesper-9-city-of-borrowed-minds"]
 
 
 def test_a_campaign_begun_before_has_names_only() -> None:

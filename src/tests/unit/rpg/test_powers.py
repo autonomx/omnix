@@ -311,7 +311,7 @@ def test_a_bursts_choices_name_whom_it_catches_and_the_square_that_catches_more(
     play = _grid((2, 4), (6, 3), (6, 5), (8, 4))
     on_one, between = _cards(play, monkeypatch, _ability(shape="burst"))
     assert on_one.label.startswith("Use Fireball on ") and on_one.catches.startswith("Catches ")
-    assert between.label == "Use Fireball between them" and between.catches.endswith("×3 by half")
+    assert between.label == "Use Fireball between them" and between.catches == "Catches the first Troll, the second Troll and the third Troll by half"
     square = between.action["slots"]["square"] if "slots" in between.action else between.action["square"]
     turn = _cast(play, shape="burst", to=tuple(int(part) for part in square.split(",")))
     assert {row["target_id"] for row in _hits(turn)} == {T1, T2, T3}  # whom the choice named

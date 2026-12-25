@@ -174,7 +174,7 @@ def test_a_take_tells_the_same_turn_in_other_words_and_the_chosen_one_is_the_tur
     assert _shown(play, turn_id) == second["visible_response"]["narration"]
     assert _response_rows(play) == before and play.stored() == document  # neither the canon nor the campaign moved
 
-    _narrated(play, "look at the hearth", "next")
+    _narrated(play, "look at Mira", "next")
     told_so_far = json.dumps(play.model.writer_payloads[-1]["scene_so_far"])
     assert "Moment 2." in told_so_far and "Moment 1." not in told_so_far  # the narrator remembers the words shown
     assert _shown(play, turn_id) == second["visible_response"]["narration"]
@@ -190,7 +190,7 @@ def test_the_scenes_turns_are_read_at_once_each_as_it_is_shown(play, monkeypatch
     look = _narrated(play, "look around", "look")["turn_id"]
     _take(play, look)
     assert _choose(play, look, 2).status_code == 200
-    hearth = _narrated(play, "look at the hearth", "hearth")["turn_id"]
+    hearth = _narrated(play, "look at Mira", "hearth")["turn_id"]
 
     reads: list[list[str]] = []
     kept = PostgresRpgNarrativeResponseRepository.get_for_turns
@@ -459,7 +459,7 @@ def test_undo_after_a_take_goes_back_a_turn_and_every_turn_keeps_the_take_it_sho
     _, chosen = _take(play, first)
     assert _choose(play, first, 2).status_code == 200
     before = play.turn_count()
-    second = _narrated(play, "look at the hearth", "next")["turn_id"]
+    second = _narrated(play, "look at Mira", "next")["turn_id"]
     _, again = _take(play, second)
     assert _choose(play, second, 2).status_code == 200
     _undo(play)
@@ -485,7 +485,7 @@ def test_compaction_takes_the_words_of_the_turns_it_folds_and_no_others(play, mo
     from app.persistence.tenant_scope import system_scope
 
     tellings = []
-    for at, command in enumerate(("look around", "look at the hearth", "look at the door", "look outside"), start=1):
+    for at, command in enumerate(("look around", "look at Mira", "look at Bran", "look outside"), start=1):
         told = _narrated(play, command, f"look-{at}")
         assert _take(play, told["turn_id"])[0] == "take.final"
         assert _choose(play, told["turn_id"], 2).status_code == 200

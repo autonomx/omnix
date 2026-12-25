@@ -4,26 +4,25 @@ from __future__ import annotations
 
 import copy
 import importlib
+import io
 import json
 import zipfile
-from pathlib import Path
 
 import pytest
 
 from app.apps.rpg.genesis.worlds import map_atlas_authoring as authoring
 from app.apps.rpg.genesis.worlds import map_atlas_source as source
 from app.apps.rpg.world.map_atlas_assembler import WORLD_MAP_ID, region_map_id
+from tests.rpg.playthrough.campaigns import AURELIA, bundle_bytes
 
 WORLD = "world:aurelia"
-BUNDLE = (Path(__file__).resolve().parents[3].parent
-          / "resources/examples/rpg/world-bundles/aurelia-echoes-beyond-the-gate.omnix-world.zip")
 
 
 class _Store:
     """One world and its latest published revision, as the repository keeps them."""
 
     def __init__(self, *, metadata: dict | None = None, published: bool = True) -> None:
-        document = json.loads(zipfile.ZipFile(BUNDLE).read("world.json"))["world_revisions"][-1]["document"]
+        document = json.loads(zipfile.ZipFile(io.BytesIO(bundle_bytes(AURELIA))).read("world.json"))["world_revisions"][-1]["document"]
         self.world = {"id": WORLD, "title": "Aurelia", "seed": 7, "status": "active", "metadata": dict(metadata or {})}
         self.revision = {"document": document} if published else None
         self.commits = 0

@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any, NamedTuple
 
-from app.apps.rpg.foundation.core.d20 import deterministic_roll
+from app.apps.rpg.foundation.core.d20 import deterministic_roll, roll_d20
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_int as _i, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import leisure_book as B
@@ -453,7 +453,7 @@ def _bout(simulation: Mapping[str, Any], contest: Contest, turn: int, first: str
 
 
 def _die(simulation: Mapping[str, Any], contest: Contest, turn: int, who: str, again: int) -> int:
-    return deterministic_roll(L.seed(simulation, contest.id, turn, who, again), 1, 20)
+    return roll_d20(L.seed(simulation, contest.id, turn, who, again)).natural
 
 
 def bracket(simulation: Mapping[str, Any], contest: Contest, entrants: list[str]) -> list[ContestBout]:

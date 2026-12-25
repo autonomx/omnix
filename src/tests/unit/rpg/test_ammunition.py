@@ -3,9 +3,9 @@ hero's count of it, bundles bought and sold, what the stalls sell and what a few
 from __future__ import annotations
 
 import copy
+import io
 import json
 import zipfile
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -23,8 +23,8 @@ from app.apps.rpg.rules.economy.crime import _worth
 from app.apps.rpg.rules.interactions import ammunition, gear, gear_items
 from app.apps.rpg.rules.player import tree as growth_tree
 from app.apps.rpg.session.upgrades.ammunition import upgrade_ammunition
+from tests.rpg.playthrough.campaigns import AURELIA, bundle_bytes
 
-BUNDLES = Path(__file__).resolve().parents[4] / "resources" / "examples" / "rpg" / "world-bundles"
 
 
 def _weapon(name: str, kind: str = "", **extra) -> dict:
@@ -326,7 +326,7 @@ def test_an_author_is_told_of_a_bow_by_name_only_and_of_abilities_no_shop_can_ar
 def _canon_of(name: str) -> dict:
     if name == "market":
         return world_source(STARTER)["revision"]["canon"]
-    data = json.loads(zipfile.ZipFile(next(BUNDLES.glob(f"{name}*.zip"))).read("world.json"))
+    data = json.loads(zipfile.ZipFile(io.BytesIO(bundle_bytes(AURELIA))).read("world.json"))
     return max(data["world_revisions"], key=lambda row: row["revision"])["document"]["canon"]
 
 

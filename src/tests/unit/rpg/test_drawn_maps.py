@@ -203,15 +203,15 @@ def test_browsing_shows_what_the_hero_knows_and_changes_nothing():
 
 def test_a_published_worlds_lore_draws_its_buildings_inside_its_towns():
     """Aurelia as published: its guild is a room in Starfall Village, its capitals are towns, its regions read."""
+    import io
     import json
     import zipfile
-    from pathlib import Path
 
     from app.apps.rpg.genesis.worlds.map_atlas_source import atlas_inputs_from_revision
     from app.apps.rpg.world.world_graph import RpgLocationNode, RpgRegionGraph, RpgRoute
+    from tests.rpg.playthrough.campaigns import AURELIA, bundle_bytes
 
-    bundle = Path(__file__).resolve().parents[3].parent / "resources/examples/rpg/world-bundles/aurelia-echoes-beyond-the-gate.omnix-world.zip"
-    document = json.loads(zipfile.ZipFile(bundle).read("world.json"))["world_revisions"][-1]["document"]
+    document = json.loads(zipfile.ZipFile(io.BytesIO(bundle_bytes(AURELIA))).read("world.json"))["world_revisions"][-1]["document"]
     stored, lore = atlas_inputs_from_revision(document)
     topology = document["topology"]
     graph = RpgRegionGraph(
