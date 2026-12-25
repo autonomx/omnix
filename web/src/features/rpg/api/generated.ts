@@ -2369,6 +2369,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/title": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Title */
+        get: operations["rpg_title_api_rpg_title_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/title/{campaign_id}/recap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Title Recap */
+        get: operations["rpg_title_recap_api_rpg_title__campaign_id__recap_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/world-catalog": {
         parameters: {
             query?: never;
@@ -21589,6 +21623,23 @@ export interface components {
             /** World Id */
             world_id: string;
         };
+        /**
+         * RpgScene
+         * @description Four words from closed lists (opening-screen.md, 2.4); the web has a fallback for one it can't draw.
+         */
+        RpgScene: {
+            /** Ground */
+            ground: string;
+            /**
+             * Light
+             * @enum {string}
+             */
+            light: "dawn" | "day" | "dusk" | "night" | "lamplight";
+            /** Season */
+            season: string;
+            /** Sky */
+            sky: string;
+        };
         /** RpgScheduleCampaignMaterializationRequestBody */
         RpgScheduleCampaignMaterializationRequestBody: {
             /** Current Location Id */
@@ -22099,6 +22150,71 @@ export interface components {
             };
             /** Ok */
             ok: boolean;
+        };
+        /** RpgTitleCard */
+        RpgTitleCard: {
+            /** Companions */
+            companions: components["schemas"]["RpgTitleFigure"][];
+            /** Day */
+            day: number | null;
+            /** Days Left */
+            days_left: number | null;
+            hero: components["schemas"]["RpgTitleFigure"] | null;
+            /** Id */
+            id: string;
+            /** Last Played */
+            last_played: string;
+            /** Level */
+            level: number;
+            /** Part Of Day */
+            part_of_day: string;
+            /** Place */
+            place: string;
+            /** Place Id */
+            place_id: string;
+            /** Readable */
+            readable: boolean;
+            scene: components["schemas"]["RpgScene"];
+            /** Style */
+            style: string;
+            /** Title */
+            title: string;
+            /** Turns */
+            turns: number;
+        };
+        /**
+         * RpgTitleFigure
+         * @description The hero or a companion: a name and a look (looks.md) the web's parts kit draws.
+         */
+        RpgTitleFigure: {
+            /** Look */
+            look: {
+                [key: string]: unknown;
+            };
+            /** Name */
+            name: string;
+        };
+        /** RpgTitleRecapResponse */
+        RpgTitleRecapResponse: {
+            /** Campaign Id */
+            campaign_id: string;
+            /** Ok */
+            ok: boolean;
+            /** Recap */
+            recap: string;
+        };
+        /** RpgTitleResponse */
+        RpgTitleResponse: {
+            /** Cards */
+            cards: components["schemas"]["RpgTitleCard"][];
+            /** Ok */
+            ok: boolean;
+            remembered: components["schemas"]["RpgTitleCard"] | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "returning" | "only_deleted" | "first_visit";
         };
         /**
          * RpgTradeAction
@@ -31589,6 +31705,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgVoiceCastResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_title_api_rpg_title_get: {
+        parameters: {
+            query?: {
+                campaign_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgTitleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_title_recap_api_rpg_title__campaign_id__recap_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgTitleRecapResponse"];
                 };
             };
             /** @description Validation Error */

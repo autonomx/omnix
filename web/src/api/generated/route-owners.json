@@ -472,6 +472,8 @@
     "POST /api/rpg/sessions/{session_id}/voice-designs/previous": "rpg",
     "GET /api/rpg/sessions/{session_id}/voices": "rpg",
     "PUT /api/rpg/sessions/{session_id}/voices/{speaker_id}": "rpg",
+    "GET /api/rpg/title": "rpg",
+    "GET /api/rpg/title/{campaign_id}/recap": "rpg",
     "GET /api/rpg/world-catalog": "rpg",
     "GET /api/rpg/world-catalog/{entry_id}/cover": "rpg",
     "POST /api/rpg/world-catalog/{entry_id}/install": "rpg",

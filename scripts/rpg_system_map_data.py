@@ -296,6 +296,22 @@ NODES = [
                 "src/tests/unit/rpg/test_stoppable_call.py", "src/tests/persistence/test_rpg_chatter_integration.py",
                 "src/tests/unit/rpg/test_small_talk.py", "src/tests/rpg/playthrough/test_chatter_join.py"],
          docs=["docs/rpg/design/npc-chatter.md"]),
+    node("title_screen", "Title screen", "session",
+         "What the opening screen shows before a campaign is entered (docs/rpg/design/opening-screen.md): whether the "
+         "player is coming back, has only deleted campaigns or is new; a card for each campaign last played (hero, "
+         "companions, place, day and hour, the four words its scene is drawn from), kept beside the campaign list and "
+         "worked out again when the campaign's revision or the code's CARD_VERSION changed; and the end of the last "
+         "telling the play screen would show, read at each asking.",
+         [A + "session/title/", A + "rules/places/scenery.py", A + "foundation/persistence/rpg_campaign_card_repository.py",
+          A + "edge/api/feature_routes/rpg_title_routes.py"],
+         key_files=[A + "session/title/service.py", A + "session/title/card.py", A + "rules/places/scenery.py"],
+         invariants=["It plays no turn and changes no campaign: an older document is brought to the current version in "
+                     "memory only.",
+                     "Whatever is on a card raises the campaign's revision when it changes, or isn't on the card.",
+                     "A campaign that can't be read has a plain card and never hides the others."],
+         tests=["src/tests/unit/rpg/test_scenery.py", "src/tests/unit/rpg/test_title_card.py",
+                "src/tests/unit/rpg/test_title_recap.py", "src/tests/rpg/playthrough/test_title_screen.py"],
+         docs=["docs/rpg/design/opening-screen.md"]),
     node("voice_cast", "Voice cast", "session",
          "A campaign's cast: the narrator and every speaker heard in a castable voice (matched by description words, "
          "seeded tie-break), the player's choices, and a world's designed voices. Presentation, kept outside the document.",

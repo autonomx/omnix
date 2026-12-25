@@ -78489,6 +78489,43 @@
         "title": "RpgScenarioSummary",
         "type": "object"
       },
+      "RpgScene": {
+        "additionalProperties": false,
+        "description": "Four words from closed lists (opening-screen.md, 2.4); the web has a fallback for one it can't draw.",
+        "properties": {
+          "ground": {
+            "title": "Ground",
+            "type": "string"
+          },
+          "light": {
+            "enum": [
+              "dawn",
+              "day",
+              "dusk",
+              "night",
+              "lamplight"
+            ],
+            "title": "Light",
+            "type": "string"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          },
+          "sky": {
+            "title": "Sky",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ground",
+          "light",
+          "sky",
+          "season"
+        ],
+        "title": "RpgScene",
+        "type": "object"
+      },
       "RpgScheduleCampaignMaterializationRequestBody": {
         "additionalProperties": true,
         "properties": {
@@ -79643,6 +79680,199 @@
           "lines"
         ],
         "title": "RpgTalkLinesResponse",
+        "type": "object"
+      },
+      "RpgTitleCard": {
+        "properties": {
+          "companions": {
+            "items": {
+              "$ref": "#/components/schemas/RpgTitleFigure"
+            },
+            "title": "Companions",
+            "type": "array"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
+          },
+          "hero": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RpgTitleFigure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_played": {
+            "title": "Last Played",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "part_of_day": {
+            "title": "Part Of Day",
+            "type": "string"
+          },
+          "place": {
+            "title": "Place",
+            "type": "string"
+          },
+          "place_id": {
+            "title": "Place Id",
+            "type": "string"
+          },
+          "readable": {
+            "title": "Readable",
+            "type": "boolean"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/RpgScene"
+          },
+          "style": {
+            "title": "Style",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "turns": {
+            "title": "Turns",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "last_played",
+          "turns",
+          "level",
+          "readable",
+          "style",
+          "hero",
+          "companions",
+          "place_id",
+          "place",
+          "day",
+          "part_of_day",
+          "scene",
+          "days_left"
+        ],
+        "title": "RpgTitleCard",
+        "type": "object"
+      },
+      "RpgTitleFigure": {
+        "additionalProperties": false,
+        "description": "The hero or a companion: a name and a look (looks.md) the web's parts kit draws.",
+        "properties": {
+          "look": {
+            "additionalProperties": true,
+            "title": "Look",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "look"
+        ],
+        "title": "RpgTitleFigure",
+        "type": "object"
+      },
+      "RpgTitleRecapResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "campaign_id": {
+            "title": "Campaign Id",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "recap": {
+            "title": "Recap",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "campaign_id",
+          "recap"
+        ],
+        "title": "RpgTitleRecapResponse",
+        "type": "object"
+      },
+      "RpgTitleResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/RpgTitleCard"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "remembered": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RpgTitleCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "enum": [
+              "returning",
+              "only_deleted",
+              "first_visit"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "state",
+          "cards",
+          "remembered"
+        ],
+        "title": "RpgTitleResponse",
         "type": "object"
       },
       "RpgTradeAction": {
@@ -133232,6 +133462,92 @@
         "summary": "Rpg Choose Voice",
         "tags": [
           "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/title": {
+      "get": {
+        "operationId": "rpg_title_api_rpg_title_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "campaign_id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 300,
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgTitleResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Title",
+        "tags": [
+          "rpg"
+        ]
+      }
+    },
+    "/api/rpg/title/{campaign_id}/recap": {
+      "get": {
+        "operationId": "rpg_title_recap_api_rpg_title__campaign_id__recap_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgTitleRecapResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Title Recap",
+        "tags": [
+          "rpg"
         ]
       }
     },

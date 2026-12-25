@@ -99,7 +99,7 @@
       "docs/rpg/design/README.md"
     ],
     "counts": {
-      "nodes": 83,
+      "nodes": 84,
       "edges": 195,
       "flows": 10
     }
@@ -769,6 +769,37 @@
       ],
       "docs": [
         "docs/rpg/design/npc-chatter.md"
+      ]
+    },
+    {
+      "id": "title_screen",
+      "label": "Title screen",
+      "layer": "session",
+      "summary": "What the opening screen shows before a campaign is entered (docs/rpg/design/opening-screen.md): whether the player is coming back, has only deleted campaigns or is new; a card for each campaign last played (hero, companions, place, day and hour, the four words its scene is drawn from), kept beside the campaign list and worked out again when the campaign's revision or the code's CARD_VERSION changed; and the end of the last telling the play screen would show, read at each asking.",
+      "paths": [
+        "src/app/apps/rpg/session/title/",
+        "src/app/apps/rpg/rules/places/scenery.py",
+        "src/app/apps/rpg/foundation/persistence/rpg_campaign_card_repository.py",
+        "src/app/apps/rpg/edge/api/feature_routes/rpg_title_routes.py"
+      ],
+      "key_files": [
+        "src/app/apps/rpg/session/title/service.py",
+        "src/app/apps/rpg/session/title/card.py",
+        "src/app/apps/rpg/rules/places/scenery.py"
+      ],
+      "invariants": [
+        "It plays no turn and changes no campaign: an older document is brought to the current version in memory only.",
+        "Whatever is on a card raises the campaign's revision when it changes, or isn't on the card.",
+        "A campaign that can't be read has a plain card and never hides the others."
+      ],
+      "tests": [
+        "src/tests/unit/rpg/test_scenery.py",
+        "src/tests/unit/rpg/test_title_card.py",
+        "src/tests/unit/rpg/test_title_recap.py",
+        "src/tests/rpg/playthrough/test_title_screen.py"
+      ],
+      "docs": [
+        "docs/rpg/design/opening-screen.md"
       ]
     },
     {
@@ -5237,6 +5268,7 @@
     "src/app/apps/rpg/edge/api/feature_routes/rpg_progression_tree_routes.py": "world_routes",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_progressive_map_routes.py": "map_routes",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_tactical_spatial_routes.py": "map_routes",
+    "src/app/apps/rpg/edge/api/feature_routes/rpg_title_routes.py": "title_screen",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_trades_routes.py": "crafts",
     "src/app/apps/rpg/edge/api/feature_routes/rpg_world_*": "world_routes",
     "src/app/apps/rpg/edge/api/grid_contracts.py": "web_contracts",
@@ -5269,6 +5301,7 @@
     "src/app/apps/rpg/foundation/model_records.py": "model_access",
     "src/app/apps/rpg/foundation/performance_trace.py": "tracing",
     "src/app/apps/rpg/foundation/persistence/": "repositories",
+    "src/app/apps/rpg/foundation/persistence/rpg_campaign_card_repository.py": "title_screen",
     "src/app/apps/rpg/foundation/persistence/rpg_chatter_repository.py": "chatter",
     "src/app/apps/rpg/foundation/persistence/rpg_model_call_repository.py": "model_access",
     "src/app/apps/rpg/foundation/prompt_inspector.py": "model_access",
@@ -5404,6 +5437,7 @@
     "src/app/apps/rpg/rules/party/": "party",
     "src/app/apps/rpg/rules/people_memory.py": "people_rules",
     "src/app/apps/rpg/rules/places/": "places",
+    "src/app/apps/rpg/rules/places/scenery.py": "title_screen",
     "src/app/apps/rpg/rules/player/": "hero",
     "src/app/apps/rpg/rules/politics/": "politics",
     "src/app/apps/rpg/rules/population.py": "people_rules",
@@ -5471,6 +5505,7 @@
     "src/app/apps/rpg/session/site_maps.py": "turn_pipeline",
     "src/app/apps/rpg/session/state_normalization.py": "campaign_store",
     "src/app/apps/rpg/session/survival_persistence.py": "campaign_store",
+    "src/app/apps/rpg/session/title/": "title_screen",
     "src/app/apps/rpg/session/turn/": "turn_pipeline",
     "src/app/apps/rpg/session/turn/animals.py": "nature",
     "src/app/apps/rpg/session/turn/bed.py": "health",
