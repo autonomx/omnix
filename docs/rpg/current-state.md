@@ -380,8 +380,8 @@ The playthrough suite has no expected failures left.
 
 ## Open engineering work
 
-- **The opening screen** (`design/opening-screen.md`; every recommendation taken, owner 2026-12-24; being built on branch
-  `rpg-opening-screen`; no change to a campaign's document). `/rpg` opens with a title screen: the campaign last played, its
+- **The opening screen** (`design/opening-screen.md`; every recommendation taken, owner 2026-12-24; all seven steps built on
+  branch `rpg-opening-screen`, its agent review satisfied in round 2 on 2026-12-25; no change to a campaign's document). `/rpg` opens with a title screen: the campaign last played, its
   scene drawn by code, what was told last, and one large button. Nothing is sent until the player enters. Step 1 is built:
   `session/title/` (cards kept in `omnix_rpg_campaign_cards`, migration 0237, valid for one revision), web `opening/` and
   `sceneArt/`. The made-up preview campaign is gone from the play screen. Step 2 is built: quick start. A new player is asked
