@@ -215,6 +215,25 @@ def archive_session(session_id: str) -> dict[str, Any]:
     return archive_session_on_disk(session_id)
 
 
+def restore_session(session_id: str) -> dict[str, Any]:
+    """Bring a deleted campaign back (opening-screen.md, 2.5); ``session_not_found`` once it was swept."""
+    from app.apps.rpg.session.persistence.session_records import restore_session_in_postgres
+
+    return restore_session_in_postgres(session_id)
+
+
+def save_without_playing(session: dict[str, Any]) -> dict[str, Any]:
+    """Save an edit that is no play, such as a new name: the campaign keeps the time it was last played."""
+    from app.persistence.runtime import uses_postgresql_runtime
+
+    if not uses_postgresql_runtime():
+        return save_session(session)
+    from app.apps.rpg.session.persistence.session_records import saved_without_playing
+
+    return saved_without_playing(str(_safe_dict(session.get("manifest")).get("session_id") or ""),
+                                 lambda: save_session(session))
+
+
 # The campaign session store the World Forge uses (genesis.contracts.CampaignSessions,
 # R-3): genesis does not import the session pipeline, so the edge and the
 # session pass this to the forge functions that load, save, archive or

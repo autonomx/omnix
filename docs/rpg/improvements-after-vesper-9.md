@@ -203,7 +203,9 @@ unclear lines none was. The three wrong answers and the clock are played as whol
 
   Read one by one, five of the eight wrong changes did what the line says (three sales, a dagger put away twice), two
   took a question for study ("who is Oren Pike?"), and one was plainly wrong: "I ready my ration" ate it. Sixteen of the
-  missed changes are a rest by a hero who isn't tired, which is read rightly and changes nothing.
+  missed changes are a rest by a hero who isn't tired, which is read rightly and changes nothing. Those two questions were
+  in truth answered by a check of lore, which taught the hero a little; the owner decided later that day that this alone
+  is no change, which makes it 6 (1.46%) and meets the goal ([rescored](../measurements/rpg-intent-route-haiku-low-2026-12-24-rescored.json)).
 - *Two answers the measurement showed were wrong are put right since,* after the last review, so no reviewer has read
   them. "I flee" with no fight on said the line wasn't understood; it now says that no one is fighting the hero. A
   question with nobody to ask was answered as an act that failed: "could I sell my dagger somewhere?" got "You carry
@@ -714,8 +716,8 @@ with a case for each source and each kind of return. Where it is more than the p
   here" is the right answer; the measurement's list of names is from an older starter town. Without those 13 it is 480
   of 485, lower bound 97.6%, which meets the goal. The list was put right after the
   measurement, at the merge: Mira is called by her name or "the informant". The intent measurement shares the list, so its
-  later scores can't be set beside earlier ones to the last line. Its frozen lines still speak of a serving girl; whether
-  to relabel or drop them is the owner's choice ([the label review](../measurements/rpg-intent-label-review-2026-10-26.md)).
+  later scores can't be set beside earlier ones to the last line. Its frozen lines spoke of a serving girl too; the owner
+  had them renamed on 2026-12-24, 17 of 1,200 ([the corpus's README](../../resources/benchmarks/rpg/intent_corpus/README.md)).
   No turn failed, came out empty or gave away a secret. In nine turns in Aurelia, Captain Rhea or Miri was "she",
   though that world stated no pronouns for either. It states "she/her" for both since the merge.
 - *A first run was thrown away.* The model stopped answering after 179 turns, and the rest was stock lines. The script

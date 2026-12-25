@@ -18,7 +18,6 @@ export interface RpgHeroSummaryPreview {
   gold: string;
   // Trade goods carried and how much the hero can carry, in bulk (world-economy.md, 20); absent without an economy.
   load?: string;
-  source: 'live' | 'preview';
   /** The six attributes, as the character sheet shows them; empty when the sheet has none. */
   attributes: RpgAttributePreview[];
   /** The growth points waiting to be spent on the growth tree (ability-trees.md). */
@@ -98,7 +97,6 @@ export interface RpgSurvivalPreview {
   actions: RpgQuickActionPreview[];
   detail: string;
   needs: RpgSurvivalNeedPreview[];
-  source: 'live' | 'preview';
   status: 'Stable' | 'Warning' | 'Critical';
   warnings: string[];
   /** The body over time (needs.md): timed effects, the water carried, attribute points going without has worn. */
@@ -455,7 +453,13 @@ export interface RpgJobCardPreview {
   progress: number;
   detail: string;
   errorDetail?: string;
-  source: 'live' | 'preview';
+}
+
+/** A campaign to enter. `lastPlayedMs` is what the resume after an absence is measured from; a new one has none. */
+export interface RpgCampaignEntry {
+  id: string;
+  title?: string;
+  lastPlayedMs?: number;
 }
 
 export interface RpgSessionSummaryPreview {
@@ -470,13 +474,11 @@ export interface RpgSessionSummaryPreview {
   sortRank: number;
   /** When the campaign was last played (epoch ms), when the list says. */
   lastPlayedMs?: number;
-  source: 'live' | 'preview';
 }
 
 export interface RpgCheckpointSummaryPreview {
   label: string;
   detail: string;
-  source: 'live' | 'preview';
 }
 
 export interface RpgOutcomeFactPreview {

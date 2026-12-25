@@ -10,6 +10,8 @@ const maps = fixture as unknown as Record<'interior' | 'region' | 'world', RpgMa
 const BASE = '/api/rpg/worlds/world%3Atest/map-atlas';
 const ATLAS = { art_style: 'village', places: [], regions: [{ id: 'reg:march', position: 'west', terrain: 'plain' }], sea: 'west' };
 
+const SCENERY = { failed: false, grounds: {}, ok: true, places: {}, state: 'none' };
+
 interface Call { method: string; url: string }
 
 function json(body: unknown, status = 200): Response {
@@ -36,6 +38,8 @@ function serve(initial: Record<string, unknown>, proposeStatus = 200) {
       state = { ...state, adopted: ATLAS, corrections: undefined, proposal: null };
     } else if (url.pathname === `${BASE}/discard`) {
       state = { ...state, corrections: undefined, proposal: null };
+    } else if (url.pathname.endsWith('/scenery')) {
+      return json(SCENERY);
     } else if (url.pathname !== BASE) {
       return json({ detail: 'not found' }, 404);
     }
@@ -65,6 +69,7 @@ function serveDesign(initial: string) {
       const definition = { ...maps.interior, design };
       return json({ definition, definition_revision: design, map_id: definition.map_id, ok: true });
     }
+    if (url.pathname.endsWith('/scenery')) return json(SCENERY);
     if (url.pathname.startsWith(`${BASE}/maps/`)) return json({ definition: world, definition_revision: 'w', map_id: world.map_id, ok: true });
     return json({ adopted: null, derived: ATLAS, ok: true, proposal: null, world_id: 'world:test' });
   }));

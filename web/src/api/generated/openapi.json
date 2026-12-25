@@ -77360,6 +77360,120 @@
         "title": "RpgOldStoryProposalResponse",
         "type": "object"
       },
+      "RpgOpeningChoice": {
+        "additionalProperties": false,
+        "description": "``under_way``: a story already begun, with its hero, party and journal.",
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "heroes": {
+            "items": {
+              "$ref": "#/components/schemas/RpgReadyHero"
+            },
+            "title": "Heroes",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "place": {
+            "title": "Place",
+            "type": "string"
+          },
+          "recommended": {
+            "title": "Recommended",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "under_way": {
+            "title": "Under Way",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "place",
+          "level",
+          "recommended",
+          "under_way",
+          "heroes"
+        ],
+        "title": "RpgOpeningChoice",
+        "type": "object"
+      },
+      "RpgOpeningChoicesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "openings": {
+            "items": {
+              "$ref": "#/components/schemas/RpgOpeningChoice"
+            },
+            "title": "Openings",
+            "type": "array"
+          },
+          "world": {
+            "$ref": "#/components/schemas/RpgWorldChoice"
+          }
+        },
+        "required": [
+          "ok",
+          "world",
+          "openings"
+        ],
+        "title": "RpgOpeningChoicesResponse",
+        "type": "object"
+      },
+      "RpgOpeningReadyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "scenario_id": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Scenario Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scenario_id"
+        ],
+        "title": "RpgOpeningReadyRequest",
+        "type": "object"
+      },
+      "RpgOpeningReadyResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "scenario_id": {
+            "title": "Scenario Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "scenario_id"
+        ],
+        "title": "RpgOpeningReadyResponse",
+        "type": "object"
+      },
       "RpgOperationsDay": {
         "description": "One day of the workspace's turns (RQ-8.4).",
         "properties": {
@@ -77622,6 +77736,28 @@
           "mode"
         ],
         "title": "RpgPictureModeResponse",
+        "type": "object"
+      },
+      "RpgPlaceScenery": {
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "scenery": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Scenery",
+            "type": "object"
+          }
+        },
+        "required": [
+          "ok",
+          "scenery"
+        ],
+        "title": "RpgPlaceScenery",
         "type": "object"
       },
       "RpgPlaySectionsDraftResponse": {
@@ -78667,6 +78803,221 @@
         "title": "RpgPublishedLaunchResponse",
         "type": "object"
       },
+      "RpgQuickStartGameplay": {
+        "additionalProperties": false,
+        "description": "The player's saved defaults for pace and danger, as a new game takes them.",
+        "properties": {
+          "combat_lethality": {
+            "default": "normal",
+            "enum": [
+              "safe",
+              "normal",
+              "deadly"
+            ],
+            "title": "Combat Lethality",
+            "type": "string"
+          },
+          "companions_enabled": {
+            "default": true,
+            "title": "Companions Enabled",
+            "type": "boolean"
+          },
+          "difficulty": {
+            "default": "normal",
+            "enum": [
+              "story",
+              "normal",
+              "harsh"
+            ],
+            "title": "Difficulty",
+            "type": "string"
+          },
+          "economy_pressure": {
+            "default": "normal",
+            "enum": [
+              "relaxed",
+              "normal",
+              "strict"
+            ],
+            "title": "Economy Pressure",
+            "type": "string"
+          },
+          "permadeath": {
+            "default": false,
+            "title": "Permadeath",
+            "type": "boolean"
+          },
+          "world_activity": {
+            "default": "standard",
+            "enum": [
+              "quiet",
+              "standard",
+              "living_world"
+            ],
+            "title": "World Activity",
+            "type": "string"
+          }
+        },
+        "title": "RpgQuickStartGameplay",
+        "type": "object"
+      },
+      "RpgQuickStartPage": {
+        "additionalProperties": false,
+        "description": "The starter world's name and art style, the scene behind its heroes and the heroes.",
+        "properties": {
+          "heroes": {
+            "items": {
+              "$ref": "#/components/schemas/RpgReadyHero"
+            },
+            "title": "Heroes",
+            "type": "array"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/RpgScene"
+          },
+          "scenery": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Scenery",
+            "type": "object"
+          },
+          "style": {
+            "title": "Style",
+            "type": "string"
+          },
+          "world": {
+            "title": "World",
+            "type": "string"
+          }
+        },
+        "required": [
+          "world",
+          "style",
+          "scene",
+          "scenery",
+          "heroes"
+        ],
+        "title": "RpgQuickStartPage",
+        "type": "object"
+      },
+      "RpgQuickStartRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Features",
+            "type": "object"
+          },
+          "gameplay": {
+            "$ref": "#/components/schemas/RpgQuickStartGameplay"
+          },
+          "hero_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Hero Id",
+            "type": "string"
+          },
+          "main_story_premise": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Main Story Premise",
+            "type": "string"
+          },
+          "request_id": {
+            "maxLength": 100,
+            "minLength": 8,
+            "title": "Request Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551616,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "world_id": {
+            "default": "",
+            "maxLength": 300,
+            "title": "World Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hero_id",
+          "request_id"
+        ],
+        "title": "RpgQuickStartRequest",
+        "type": "object"
+      },
+      "RpgQuickStartResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/RpgTitleCard"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "card"
+        ],
+        "title": "RpgQuickStartResponse",
+        "type": "object"
+      },
+      "RpgReadyHero": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "look": {
+            "additionalProperties": true,
+            "title": "Look",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sentence": {
+            "title": "Sentence",
+            "type": "string"
+          },
+          "what": {
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "what",
+          "sentence",
+          "look"
+        ],
+        "title": "RpgReadyHero",
+        "type": "object"
+      },
       "RpgRegenerateWorldEntityDossierRequestBody": {
         "additionalProperties": true,
         "properties": {
@@ -78761,6 +79112,24 @@
           "name"
         ],
         "title": "RpgRenameSessionRequest",
+        "type": "object"
+      },
+      "RpgRestoreResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/RpgTitleCard"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "card"
+        ],
+        "title": "RpgRestoreResponse",
         "type": "object"
       },
       "RpgRestoreWorldTopicDraftRequestBody": {
@@ -79049,6 +79418,114 @@
           "updated_at"
         ],
         "title": "RpgScenarioSummary",
+        "type": "object"
+      },
+      "RpgScene": {
+        "additionalProperties": false,
+        "description": "Four words from closed lists (opening-screen.md, 2.4); the web has a fallback for one it can't draw.",
+        "properties": {
+          "ground": {
+            "title": "Ground",
+            "type": "string"
+          },
+          "light": {
+            "enum": [
+              "dawn",
+              "day",
+              "dusk",
+              "night",
+              "lamplight"
+            ],
+            "title": "Light",
+            "type": "string"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          },
+          "sky": {
+            "title": "Sky",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ground",
+          "light",
+          "sky",
+          "season"
+        ],
+        "title": "RpgScene",
+        "type": "object"
+      },
+      "RpgScenePicture": {
+        "additionalProperties": false,
+        "description": "The painting of the scene ``key`` names: where it stands, the picture shown meanwhile and why the last failed.",
+        "properties": {
+          "can_paint": {
+            "title": "Can Paint",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "picture": {
+            "title": "Picture",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "none",
+              "queued",
+              "painting",
+              "ready",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "key",
+          "state",
+          "picture",
+          "can_paint",
+          "reason"
+        ],
+        "title": "RpgScenePicture",
+        "type": "object"
+      },
+      "RpgScenePictureRequest": {
+        "additionalProperties": false,
+        "description": "``guide_asset_id``: the scene's drawing, uploaded as an image reference; ``key``: the scene it was drawn from.",
+        "properties": {
+          "guide_asset_id": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Guide Asset Id",
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "guide_asset_id"
+        ],
+        "title": "RpgScenePictureRequest",
         "type": "object"
       },
       "RpgScheduleCampaignMaterializationRequestBody": {
@@ -80205,6 +80682,263 @@
           "lines"
         ],
         "title": "RpgTalkLinesResponse",
+        "type": "object"
+      },
+      "RpgTitleCampaignsResponse": {
+        "additionalProperties": false,
+        "description": "``total``: how many there are, whatever was searched for. ``next``: what ``after`` is for the next page.",
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/RpgTitleCard"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "next": {
+            "title": "Next",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ok",
+          "total",
+          "next",
+          "cards"
+        ],
+        "title": "RpgTitleCampaignsResponse",
+        "type": "object"
+      },
+      "RpgTitleCard": {
+        "description": "``picture``: the asset of the scene's painting, \"\" while it is only drawn. ``can_paint``: whether one can be asked\nfor. ``painting``: one waits or is being painted. ``scenery``: the pieces its world has chosen, by part; none for the\nground's own drawing.",
+        "properties": {
+          "can_paint": {
+            "default": false,
+            "title": "Can Paint",
+            "type": "boolean"
+          },
+          "companions": {
+            "items": {
+              "$ref": "#/components/schemas/RpgTitleFigure"
+            },
+            "title": "Companions",
+            "type": "array"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
+          },
+          "hero": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RpgTitleFigure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_played": {
+            "title": "Last Played",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "painting": {
+            "default": false,
+            "title": "Painting",
+            "type": "boolean"
+          },
+          "part_of_day": {
+            "title": "Part Of Day",
+            "type": "string"
+          },
+          "picture": {
+            "default": "",
+            "title": "Picture",
+            "type": "string"
+          },
+          "place": {
+            "title": "Place",
+            "type": "string"
+          },
+          "place_id": {
+            "title": "Place Id",
+            "type": "string"
+          },
+          "readable": {
+            "title": "Readable",
+            "type": "boolean"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/RpgScene"
+          },
+          "scenery": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Scenery",
+            "type": "object"
+          },
+          "style": {
+            "title": "Style",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "turns": {
+            "title": "Turns",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "last_played",
+          "turns",
+          "level",
+          "readable",
+          "style",
+          "hero",
+          "companions",
+          "place_id",
+          "place",
+          "day",
+          "part_of_day",
+          "scene",
+          "scenery",
+          "days_left",
+          "picture",
+          "can_paint",
+          "painting"
+        ],
+        "title": "RpgTitleCard",
+        "type": "object"
+      },
+      "RpgTitleFigure": {
+        "additionalProperties": false,
+        "description": "The hero or a companion: a name and a look (looks.md) the web's parts kit draws.",
+        "properties": {
+          "look": {
+            "additionalProperties": true,
+            "title": "Look",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "look"
+        ],
+        "title": "RpgTitleFigure",
+        "type": "object"
+      },
+      "RpgTitleRecapResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "campaign_id": {
+            "title": "Campaign Id",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "recap": {
+            "title": "Recap",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "campaign_id",
+          "recap"
+        ],
+        "title": "RpgTitleRecapResponse",
+        "type": "object"
+      },
+      "RpgTitleResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/RpgTitleCard"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "quick_start": {
+            "$ref": "#/components/schemas/RpgQuickStartPage"
+          },
+          "remembered": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RpgTitleCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "enum": [
+              "returning",
+              "only_deleted",
+              "first_visit"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "state",
+          "quick_start",
+          "cards",
+          "remembered"
+        ],
+        "title": "RpgTitleResponse",
         "type": "object"
       },
       "RpgTradeAction": {
@@ -82387,6 +83121,90 @@
           "worlds"
         ],
         "title": "RpgWorldCatalogResponse",
+        "type": "object"
+      },
+      "RpgWorldChoice": {
+        "additionalProperties": false,
+        "description": "A world to begin in. ``state``: ``adopt`` for one made in another Omnix and not yet adopted, ``prepare`` for one\nwithout a published opening. ``picture``: the asset of its painted cover, \"\" when its cover is drawn.",
+        "properties": {
+          "genre": {
+            "title": "Genre",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "line": {
+            "title": "Line",
+            "type": "string"
+          },
+          "picture": {
+            "title": "Picture",
+            "type": "string"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/RpgScene"
+          },
+          "scenery": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Scenery",
+            "type": "object"
+          },
+          "state": {
+            "enum": [
+              "ready",
+              "adopt",
+              "prepare"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "style": {
+            "title": "Style",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "line",
+          "genre",
+          "style",
+          "state",
+          "scene",
+          "scenery",
+          "picture"
+        ],
+        "title": "RpgWorldChoice",
+        "type": "object"
+      },
+      "RpgWorldChoicesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "worlds": {
+            "items": {
+              "$ref": "#/components/schemas/RpgWorldChoice"
+            },
+            "title": "Worlds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "worlds"
+        ],
+        "title": "RpgWorldChoicesResponse",
         "type": "object"
       },
       "RpgWorldDeletionBlocker": {
@@ -85492,6 +86310,59 @@
           }
         },
         "title": "RpgWorldSaveTopicRequestBody",
+        "type": "object"
+      },
+      "RpgWorldScenery": {
+        "additionalProperties": false,
+        "description": "The pieces a world's scenes are drawn with, by ground and for special places. ``failed``: the last try did; what\nwas chosen before it, if anything, is still in use.",
+        "properties": {
+          "failed": {
+            "title": "Failed",
+            "type": "boolean"
+          },
+          "grounds": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Grounds",
+            "type": "object"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "places": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Places",
+            "type": "object"
+          },
+          "state": {
+            "enum": [
+              "none",
+              "choosing",
+              "ready",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "state",
+          "failed",
+          "grounds",
+          "places"
+        ],
+        "title": "RpgWorldScenery",
         "type": "object"
       },
       "RpgWorldShareRequestBody": {
@@ -130602,6 +131473,47 @@
         ]
       }
     },
+    "/api/rpg/quick-start": {
+      "post": {
+        "operationId": "rpg_quick_start_api_rpg_quick_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgQuickStartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgQuickStartResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Quick Start",
+        "tags": [
+          "rpg"
+        ]
+      }
+    },
     "/api/rpg/scenarios": {
       "post": {
         "operationId": "rpg_create_scenario_api_rpg_scenarios_post",
@@ -132991,6 +133903,48 @@
         ]
       }
     },
+    "/api/rpg/sessions/{session_id}/restore": {
+      "post": {
+        "operationId": "rpg_restore_session_api_rpg_sessions__session_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgRestoreResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Restore Session",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
     "/api/rpg/sessions/{session_id}/resume": {
       "post": {
         "description": "The player returns after time away: the world moves on, as a world_tick turn with a recap (RQ-2.7).",
@@ -134172,6 +135126,500 @@
         "summary": "Rpg Choose Voice",
         "tags": [
           "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/title": {
+      "get": {
+        "operationId": "rpg_title_api_rpg_title_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "campaign_id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 300,
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgTitleResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Title",
+        "tags": [
+          "rpg"
+        ]
+      }
+    },
+    "/api/rpg/title/campaigns": {
+      "get": {
+        "operationId": "rpg_title_campaigns_api_rpg_title_campaigns_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "deleted",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Deleted",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Search",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 400,
+              "title": "After",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgTitleCampaignsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Title Campaigns",
+        "tags": [
+          "rpg"
+        ]
+      }
+    },
+    "/api/rpg/title/worlds": {
+      "get": {
+        "operationId": "rpg_title_worlds_api_rpg_title_worlds_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldChoicesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rpg Title Worlds",
+        "tags": [
+          "rpg"
+        ]
+      }
+    },
+    "/api/rpg/title/worlds/{world_id}/openings": {
+      "get": {
+        "operationId": "rpg_title_openings_api_rpg_title_worlds__world_id__openings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgOpeningChoicesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Title Openings",
+        "tags": [
+          "rpg"
+        ]
+      }
+    },
+    "/api/rpg/title/worlds/{world_id}/ready": {
+      "post": {
+        "operationId": "rpg_title_opening_ready_api_rpg_title_worlds__world_id__ready_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgOpeningReadyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgOpeningReadyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Title Opening Ready",
+        "tags": [
+          "rpg"
+        ]
+      }
+    },
+    "/api/rpg/title/{campaign_id}/picture": {
+      "delete": {
+        "operationId": "rpg_remove_scene_picture_api_rpg_title__campaign_id__picture_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "maxLength": 400,
+              "minLength": 1,
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "waiting_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Waiting Only",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgScenePicture"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Remove Scene Picture",
+        "tags": [
+          "rpg"
+        ]
+      },
+      "get": {
+        "operationId": "rpg_scene_picture_api_rpg_title__campaign_id__picture_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "maxLength": 400,
+              "minLength": 1,
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgScenePicture"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Scene Picture",
+        "tags": [
+          "rpg"
+        ]
+      },
+      "post": {
+        "operationId": "rpg_paint_scene_api_rpg_title__campaign_id__picture_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgScenePictureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgScenePicture"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Paint Scene",
+        "tags": [
+          "rpg"
+        ]
+      }
+    },
+    "/api/rpg/title/{campaign_id}/recap": {
+      "get": {
+        "operationId": "rpg_title_recap_api_rpg_title__campaign_id__recap_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgTitleRecapResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Title Recap",
+        "tags": [
+          "rpg"
+        ]
+      }
+    },
+    "/api/rpg/title/{campaign_id}/scenery": {
+      "get": {
+        "operationId": "rpg_place_scenery_api_rpg_title__campaign_id__scenery_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ground",
+            "required": true,
+            "schema": {
+              "maxLength": 40,
+              "minLength": 1,
+              "title": "Ground",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "place_id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 300,
+              "title": "Place Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgPlaceScenery"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Place Scenery",
+        "tags": [
+          "rpg"
         ]
       }
     },
@@ -138486,6 +139934,88 @@
           }
         },
         "summary": "Rpg Publish World Release",
+        "tags": [
+          "rpg-world"
+        ]
+      }
+    },
+    "/api/rpg/worlds/{world_id}/scenery": {
+      "get": {
+        "operationId": "rpg_world_scenery_api_rpg_worlds__world_id__scenery_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldScenery"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg World Scenery",
+        "tags": [
+          "rpg-world"
+        ]
+      },
+      "post": {
+        "operationId": "rpg_choose_world_scenery_api_rpg_worlds__world_id__scenery_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "world_id",
+            "required": true,
+            "schema": {
+              "title": "World Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgWorldScenery"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Choose World Scenery",
         "tags": [
           "rpg-world"
         ]

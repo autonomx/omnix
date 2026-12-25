@@ -1,4 +1,3 @@
-import { previewJournalDetail, previewJournalEntries, previewRecentEvents, previewSessionSummary } from './rpgUiPreview';
 import { compactTimestamp, firstArray, firstNumber, firstRecord, firstString, getSessionRecords, peopleNames, recordValue, speakerLabel } from './rpgUiRecords';
 import type { RpgHeroSummaryPreview, RpgJob, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgSession, RpgSessionSummaryPreview, RpgStoryMessagePreview } from './rpgUiTypes';
 
@@ -13,13 +12,11 @@ interface TimelineEvent {
 const EMPTY_VISIBLE_RESPONSE_TEXT = new Set(['', '[]', '{}', '[ ]', '{ }', 'null', 'none', 'false', 'true']);
 
 export function buildRecentEvents(selectedSession: RpgSessionSummaryPreview, timeline: TimelineEvent[]): string[] {
-  if (selectedSession.source === 'preview') return previewRecentEvents;
   if (timeline.length) return timeline.slice(0, 4).map((event) => formatTimelineEvent(event));
   return [`Loaded ${selectedSession.title}.`, `Current location: ${selectedSession.location}.`, `${selectedSession.turnLabel} • ${selectedSession.updatedAt}.`];
 }
 
 export function buildJournalEntries(selectedSession: RpgSessionSummaryPreview, session: RpgSession | undefined): RpgJournalEntryPreview[] {
-  if (selectedSession.source === 'preview') return previewJournalEntries;
   const roots = getSessionRecords(session);
   const journal = firstRecord(
     ...roots.flatMap((root) => [root.player_journal, recordValue(root.runtime_state)?.player_journal]),
@@ -55,7 +52,6 @@ export function buildJournalEntries(selectedSession: RpgSessionSummaryPreview, s
 }
 
 export function buildJournalDetail(selectedSession: RpgSessionSummaryPreview, entries: RpgJournalEntryPreview[]): RpgJournalDetailPreview {
-  if (selectedSession.source === 'preview') return previewJournalDetail;
   const latest = entries[0];
   const bullets = [`Where: ${selectedSession.location}`, selectedSession.turnLabel];
   return latest
@@ -99,7 +95,7 @@ function turnLabelFor(record: Record<string, unknown>, index: number): string {
 }
 
 export function buildRpgTurnJobTimelineEvents(jobs: RpgJob[], sessionId: string, playerName: string): TimelineEvent[] {
-  if (!sessionId || sessionId === previewSessionSummary.id) return [];
+  if (!sessionId) return [];
   return jobs
     .filter((job) => {
       const inputRef = recordValue(job.input_ref);

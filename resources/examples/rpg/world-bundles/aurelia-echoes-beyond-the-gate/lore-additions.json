@@ -1202,6 +1202,112 @@
       ]
     }
   },
+  "cover": {
+    "ground": "forest",
+    "light": "dawn",
+    "sky": "clear",
+    "season": "spring"
+  },
+  "heroes": {
+    "scenario:aurelia:gateborn": [
+      {
+        "id": "protagonist:jonah-reyes",
+        "name": "Jonah Reyes",
+        "what": "Gatewarden",
+        "sentence": "Carried people out of burning buildings on Earth. Here, the fire answers him.",
+        "pronouns": "he/him",
+        "background": "Firefighter from Earth",
+        "build": "warrior",
+        "path": "gatewarden",
+        "primary_capability": "combat",
+        "secondary_capabilities": [
+          "support",
+          "survival"
+        ],
+        "power_source": "magic",
+        "initial_stats": {
+          "strength": 16,
+          "agility": 12,
+          "endurance": 16,
+          "intellect": 10,
+          "charisma": 11,
+          "perception": 12
+        },
+        "gear": [
+          "travel cloak",
+          "trail rations x2"
+        ],
+        "starting_items": [
+          "item:gatewarden-shortsword",
+          "item:ward-glass-buckler",
+          "item:watch-leathers"
+        ]
+      },
+      {
+        "id": "protagonist:maya-lindqvist",
+        "name": "Maya Lindqvist",
+        "what": "Weaver",
+        "sentence": "A night nurse from Earth. Here, the threads she pulls close wounds.",
+        "pronouns": "she/her",
+        "background": "Night nurse from Earth",
+        "build": "silver_tongue",
+        "path": "weaver",
+        "primary_capability": "support",
+        "secondary_capabilities": [
+          "influence"
+        ],
+        "power_source": "magic",
+        "initial_stats": {
+          "strength": 9,
+          "agility": 12,
+          "endurance": 13,
+          "intellect": 15,
+          "charisma": 14,
+          "perception": 14
+        },
+        "gear": [
+          "travel cloak",
+          "trail rations x2"
+        ],
+        "starting_items": [
+          "item:healing-potion",
+          "item:rootsong-primer"
+        ]
+      },
+      {
+        "id": "protagonist:priya-nair",
+        "name": "Priya Nair",
+        "what": "Echoborn",
+        "sentence": "An engineer from Earth who can make the tools she remembers real, for a while.",
+        "pronouns": "she/her",
+        "background": "Engineer from Earth",
+        "build": "balanced_adventurer",
+        "path": "echoborn",
+        "primary_capability": "technical",
+        "secondary_capabilities": [
+          "knowledge",
+          "recon"
+        ],
+        "power_source": "magic",
+        "initial_stats": {
+          "strength": 10,
+          "agility": 13,
+          "endurance": 12,
+          "intellect": 17,
+          "charisma": 11,
+          "perception": 14
+        },
+        "gear": [
+          "travel cloak",
+          "trail rations x2"
+        ],
+        "starting_items": [
+          "item:sunward-drill-roll",
+          "item:aether-shard"
+        ]
+      }
+    ]
+  },
   "places": [
     {
       "id": "location:aurelia:arrival-grove",

@@ -17,8 +17,6 @@ import type { RpgConditionPreview, RpgHeroSummaryPreview, RpgPartyMemberPreview,
 import './RpgVisualAssets.css';
 import './RpgPlayerRail.css';
 
-const HERO_ART_SRC = '/rpg/hero-alyndra.svg';
-
 interface RpgPlayerRailProps {
   activeQuests: RpgQuestPreview[];
   className?: string;
@@ -59,7 +57,7 @@ export function currentGoals(quests: RpgQuestPreview[]): RpgQuestPreview[] {
  * they have in a fight; their initial before the server says how they look. Their name beside it says who it is. */
 function HeroPortrait({ hero }: { hero: RpgHeroSummaryPreview }) {
   const painted = usePicture('person:player');
-  const src = hero.source === 'preview' ? HERO_ART_SRC : painted;
+  const src = painted;
   if (!src && !hero.look) return <div aria-hidden="true" className="rpg-avatar rpg-hero-avatar">{hero.avatar}</div>;
   return (
     <div aria-hidden="true" className="rpg-hero-portrait">

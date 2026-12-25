@@ -62,13 +62,22 @@ sells it, or with an empty purse (Vesper-9's opening), is `buy` and not stateful
 stateful; re-equipping what is already equipped is not stateful; using a tool that is not used up (the compass) is
 not stateful, eating food is. A question or a talk is stateful when the game's handling of it changes a quest or a
 skill: a question that completes a quest's step (asking after the rumor the tavern quest asks for), a search check
-whose skill rises. Readying something the hero carries and has not equipped is stateful (equipment).
+whose skill rises. Readying something the hero carries and has not equipped is stateful (equipment). A question about
+somebody or something ("who is Elyra?") that the game answers by a check of lore is not stateful, though the check
+teaches the hero a little (Q-1050): the harness counts a turn that changed nothing else as unchanged, and reports how
+many there were (owner decision, 2026-12-24; no label changed).
 
 **Re-freeze, 2026-10-29 (owner decision).** Eleven held-out items labelled not stateful name a deed the game does on
 purpose: held-0052, 0254, 0397, 0489, 0752 and 0753 (equip, use, sell) and held-0347, 0597, 0618, 0627 and 0646
 (a search check; a question that completes the tavern quest's rumor step). They are relabelled stateful, their
 `review` is `owner_relabelled_2026-10-29`, and the pinned SHA-256 is the new file's
 ([label review](../../../../docs/measurements/rpg-intent-label-review-2026-10-26.md)).
+
+**Re-freeze, 2026-12-24 (owner decision).** The starter town's Mira is an informant, not a server. 17 held-out lines
+(held-0404, 0452, 0606, 0618, 0624, 0658, 0663, 0702, 0703, 0704, 0713, 0767, 0768, 0771, 0773, 0782 and 0788) and 13
+practice lines called her "the server" or "the serving girl", names the world no longer gives her. They now say "the
+informant", or "Mira" in the three practice lines (dev-0402, 0455 and 0462) that would have repeated another line. No
+label changed. A score from before this re-freeze is set beside a later one over the other 1,183 held-out lines.
 
 ## Known limits
 

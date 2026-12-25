@@ -24,8 +24,6 @@ export interface PendingRpgTurnSubmission {
 }
 
 
-const RPG_SELECTED_SESSION_STORAGE_KEY = 'omnix:rpg:selected-session-id';
-
 const RPG_DEVELOPER_TOOLS_STORAGE_KEY = 'omnix:rpg:developer-tools';
 
 export const RPG_TURN_QUEUE_TIMEOUT_MS = 45_000;
@@ -38,18 +36,6 @@ export function formatQueryError(error: unknown) {
   }
 
   return 'Request failed before the RPG workspace could read this source.';
-}
-
-export function readStoredRpgSessionId(): string {
-  if (typeof window === 'undefined') {
-    return '';
-  }
-
-  try {
-    return window.localStorage.getItem(RPG_SELECTED_SESSION_STORAGE_KEY)?.trim() ?? '';
-  } catch {
-    return '';
-  }
 }
 
 export function readStoredDeveloperTools(): boolean {
@@ -73,22 +59,6 @@ export function writeStoredDeveloperTools(enabled: boolean): void {
     }
   } catch {
     // Storage can be unavailable; the choice still holds for this visit.
-  }
-}
-
-export function writeStoredRpgSessionId(sessionId: string | null): void {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  try {
-    if (sessionId?.trim()) {
-      window.localStorage.setItem(RPG_SELECTED_SESSION_STORAGE_KEY, sessionId.trim());
-    } else {
-      window.localStorage.removeItem(RPG_SELECTED_SESSION_STORAGE_KEY);
-    }
-  } catch {
-    // Storage can be unavailable in private or embedded contexts; the live selection still works in memory.
   }
 }
 

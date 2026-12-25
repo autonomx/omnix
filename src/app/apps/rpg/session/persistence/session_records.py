@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+from collections.abc import Callable
 from typing import Any
 
 from app.persistence.database import PostgresDatabase, default_database
@@ -359,6 +360,9 @@ def list_session_summaries_from_postgres(
 
 
 def archive_session_in_postgres(session_id: str) -> dict[str, Any]:
+    """Delete a campaign, for as long as the retention policy keeps it. Its ``updated_at`` is then when it was deleted,
+    which the sweep counts from; when it was last played is kept in ``metadata``. One already archived stays as it is:
+    a second tab's *Delete* starts no new count of days."""
     database = _database()
     context = _context(database)
     with database.transaction() as connection:
@@ -372,8 +376,9 @@ def archive_session_in_postgres(session_id: str) -> dict[str, Any]:
                        'true'::jsonb,
                        TRUE
                    ),
+                   metadata = metadata || jsonb_build_object('last_played_at', updated_at),
                    updated_at = CURRENT_TIMESTAMP
-             WHERE id = %s AND workspace_id = %s
+             WHERE id = %s AND workspace_id = %s AND status <> 'archived'
             RETURNING state_jsonb, """ + CAMPAIGN_PARTS + ", revision",
             (session_id, context.workspace_id),
         ).fetchone()
@@ -381,10 +386,69 @@ def archive_session_in_postgres(session_id: str) -> dict[str, Any]:
             from app.apps.rpg.foundation.persistence.rpg_chronicle_repository import record_revision
 
             record_revision(connection, context.workspace_id, session_id, int(row[2]), int(row[2]) - 1)
+        else:
+            row = connection.execute(
+                f"SELECT state_jsonb, {CAMPAIGN_PARTS} FROM omnix_rpg_campaigns WHERE id = %s AND workspace_id = %s",
+                (session_id, context.workspace_id),
+            ).fetchone()
     if row is None:
         # Absent, or another workspace's: either way this caller has no such campaign.
         return {"ok": False, "error": "session_not_found", "session": None}
     return {"ok": True, "session": assembled(dict(row[0]), row[1])[0]}
+
+
+def restore_session_in_postgres(session_id: str) -> dict[str, Any]:
+    """Bring a deleted campaign back (opening-screen.md, 2.5), with the time it was last played. The whole document is
+    written, since archiving raised the row's revision and not the document's: a turn, checked against the document's,
+    would be refused for ever. An active campaign stays as it is; one that was swept, or that a quick start never
+    opened, is not found."""
+    database = _database()
+    context = _context(database)
+    with unit_of_work(database) as work:
+        existing = work.rpg.get_campaign(context, session_id, for_update=True)
+        opened = work.rpg_campaign_cards.opened(context, session_id)
+        if existing is None or opened is None or not opened[1]:
+            work.rollback()
+            return {"ok": False, "error": "session_not_found", "session_id": session_id}
+        if opened[0] != "archived":
+            work.rollback()
+            return {"ok": True, "session_id": session_id}
+        session = existing["state"]
+        session["manifest"] = {**(session.get("manifest") or {}), "archived": False}
+        runtime = _sections.runtime_state_of(session)
+        session["runtime_state"] = {**(runtime if isinstance(runtime, dict) else {}),
+                                    "state_revision": existing["revision"]}
+        save_session_to_postgres(session, work=work)  # an edit outside a turn: the next revision, and a snapshot
+        work.connection.execute(
+            """
+            UPDATE omnix_rpg_campaigns AS campaign
+               SET updated_at = COALESCE(
+                       (campaign.metadata ->> 'last_played_at')::timestamptz,
+                       (SELECT max(turn.created_at) FROM omnix_rpg_turns AS turn WHERE turn.campaign_id = campaign.id),
+                       campaign.created_at),
+                   metadata = campaign.metadata - 'last_played_at'
+             WHERE id = %s AND workspace_id = %s
+            """,
+            (session_id, context.workspace_id),
+        )
+        work.commit()
+    return {"ok": True, "session_id": session_id}
+
+
+def saved_without_playing(session_id: str, save: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+    """Run ``save``, an edit that is no play (a new name), and leave the time the campaign was last played as it was. A
+    turn that is committed right after keeps its own time."""
+    context = _context(database := _database())
+    with database.transaction() as connection:
+        row = connection.execute("SELECT updated_at FROM omnix_rpg_campaigns WHERE id = %s AND workspace_id = %s",
+                                 (session_id, context.workspace_id)).fetchone()
+    saved = save()
+    if row is not None:
+        with database.transaction() as connection:
+            connection.execute(
+                "UPDATE omnix_rpg_campaigns SET updated_at = %s WHERE id = %s AND workspace_id = %s AND revision = %s",
+                (row[0], session_id, context.workspace_id, _revision(saved)))
+    return saved
 
 
 def append_interaction_event_postgres(

@@ -12,13 +12,13 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from app.apps.rpg.rules.economy import currency as _currency
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state.changes import FactSet, PressuresMoved, QuestOffered, QuestStatusChanged, StateChange
 from app.apps.rpg.rules import routines
-from app.apps.rpg.rules.later import changed_by, known_all
+from app.apps.rpg.rules.later import changed_by
 from app.apps.rpg.rules.combat.campaign_mechanics import campaign_creature_definition
 from app.apps.rpg.rules.quest.progress import victories
 from app.apps.rpg.rules.unfound import open_places
@@ -196,13 +196,15 @@ def cause_source(cause: str) -> dict[str, str]:
 
 
 def fact_pulls(simulation: Mapping[str, Any], since: Sequence[StateChange], *, before: Mapping[str, Mapping[str, Any]],
-               pull: CausedPull) -> tuple[list[StateChange], list[str]]:
-    """What the facts changed since the last pass do to the pressures (delayed-consequences.md, 3; ``FactPass``): the
+               after: Mapping[str, Mapping[str, Any]], known: Callable[[Iterable[str]], bool], pull: CausedPull
+               ) -> tuple[list[StateChange], list[str]]:
+    """What the facts changed in one moment of a pass do to the pressures (delayed-consequences.md, 3; ``FactPass``): the
     ``fact:`` levers first ("fact:<id>" pulls on any new value, "fact:<id>=<value>" on one), then the ``pressure``
     fact effects whose condition came to hold (main-story.md, State section), each with the cause ``fact_effect`` and
-    its package's source. ``since``: the changes since that pass; ``before``: the facts as it left them, so a value
-    written again moves nothing. A line is said only to a hero who knows the facts that moved it as they are."""
-    from app.apps.rpg.rules.consequences import fact_effects, world_facts
+    its package's source. ``since``: that moment's changes; ``before`` and ``after``: the facts as it found and left
+    them, so a value written again moves nothing. A line is said only to a hero who knew the facts that moved it as
+    they were (``known``)."""
+    from app.apps.rpg.rules.consequences import fact_effects
 
     runtime = _runtime(simulation)
     pressures = _pressures(runtime)
@@ -223,25 +225,24 @@ def fact_pulls(simulation: Mapping[str, Any], since: Sequence[StateChange], *, b
             if kind == "fact" and any(row[0] == fact and (not value or row[1] == value) for row in written):
                 key = _s(pressure["pressure_id"])
                 pulls[key] = pulls.get(key, 0.0) + _amount(lever)
-                told[key] = told.get(key, True) and known_all(simulation, [fact])
+                told[key] = told.get(key, True) and known([fact])
     moved, event = pull(runtime, pulls, "hero")
     if event is not None:
         changes.append(PressuresMoved(moves=_moves(runtime, moved, pulls), runtime=moved, cause=event.event_id))
         lines += _hero_lines(pressures, moved, {key: delta for key, delta in pulls.items() if told[key]})
         runtime = moved
-    now = world_facts(simulation)
     by_cause: dict[str, dict[str, float]] = {}
     unknown: set[tuple[str, str]] = set()
     for row in fact_effects(simulation):
         effect, when = _d(row.get("pressure")), _d(row.get("when"))
-        holds = all(fact in now and now[fact].get("value") == value for fact, value in when.items())
+        holds = all(fact in after and _d(after[fact]).get("value") == value for fact, value in when.items())
         held = all(fact in before and _d(before[fact]).get("value") == value for fact, value in when.items())
         if not effect or not when or not holds or held or _s(effect.get("id")) not in names:
             continue
         cause = effect_cause(_d(row.get("source")))
         moves = by_cause.setdefault(cause, {})
         moves[_s(effect["id"])] = moves.get(_s(effect["id"]), 0.0) + float(effect.get("delta") or 0)
-        if not known_all(simulation, when):
+        if not known(when):
             unknown.add((cause, _s(effect["id"])))
     for cause, moves in sorted(by_cause.items()):
         moved, event = pull(runtime, moves, cause)

@@ -12,22 +12,13 @@ type Status = { text: string; tone: 'done' | 'error' };
 
 const REFRESH_MS = 5000;
 
-function selectedSessionId(): string {
-  try {
-    return window.localStorage.getItem('omnix:rpg:selected-session-id')?.trim() ?? '';
-  } catch {
-    return '';
-  }
-}
-
 /**
  * The Voices panel (evolution roadmap EV-13): the narrator and everyone who has spoken, each with their voice, a
  * preview and a choice of any voice offered (the library for one who may clone voices, as a story's writer has); and
  * whether new lines are read by themselves. Only the castable voices are ever given to someone automatically. One who
  * may make voices can generate a voice of their own for anyone, kept for the world (designed-voices.md).
  */
-export function RpgVoicesPanel() {
-  const sessionId = selectedSessionId();
+export function RpgVoicesPanel({ sessionId }: { sessionId: string }) {
   const [cast, setCast] = useState<Cast | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
   const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());

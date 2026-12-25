@@ -61,6 +61,7 @@ class _Library:
                             record("prepare", lambda: {"prepared": library.prepared}))
         monkeypatch.setattr(f"{worlds}.map_atlas_authoring.make_world_atlas", record("maps", False))
         monkeypatch.setattr(f"{worlds}.map_atlas_authoring.mark_world_atlas_pending", record("mark", True))
+        monkeypatch.setattr(f"{worlds}.scenery_authoring.request_world_scenery", record("scenery", True))
         monkeypatch.setattr(f"{worlds}.progression_authoring.make_world_tree", record("tree", False))
         monkeypatch.setattr(f"{worlds}.progression_authoring.mark_world_tree_pending", record("mark_tree", True))
         monkeypatch.setattr(f"{worlds}.main_story_drafting.make_world_main_story", record("story", False))
@@ -130,8 +131,8 @@ def test_generation_awaited_then_accepted_published_and_launched_from_the_named_
     marked = _Library(world={"id": "w", "metadata": {"map_atlas_proposal": {"atlas": None, "pending": True}, **tried}},
                       review={"status": "approved"}, runs=[{"run_id": "r", "status": "ready"}], prepared=openings)
     step = _step(marked, monkeypatch)
-    # ... then made, and on to the launch in the same step (a failed atlas is never retried in a loop).
-    assert step.launched and [name for name, _ in marked.calls] == ["maps", "prepare"]
+    # ... then made, its scenery asked for beside it, and on to the launch in the same step (a failed atlas is never retried in a loop).
+    assert step.launched and [name for name, _ in marked.calls] == ["maps", "scenery", "prepare"]
 
     ready = _Library(world={"id": "w", "metadata": {"map_atlas_proposal": {"error": "no_model"}, **tried}},
                      review={"status": "approved"}, runs=[{"run_id": "r", "status": "ready"}], prepared=openings)

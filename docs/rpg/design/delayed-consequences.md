@@ -287,6 +287,13 @@ up waivers stay at the end of the turn, once. `lever_pulls` does more in one fun
 quests done, and the hunts others took. Those stay at the end, so it is split. Its `fact:` levers read the list of
 changes, so each pass sees only its own and none pulls twice.
 
+**A fact may change and change back before a pass,** as when the load folds in one value and the hero's deed writes
+another. The two ends are then the same, and comparing them alone would lose what the first value led to. So a pass
+walks its list of changes and parts it wherever a fact that has changed in it changes again. What the first part led to
+comes first, and the second is judged by the world with that in it, so a quest the first value opened is there for the
+second to close. The facts a deed writes together, each once, stay one part. A line is said only if the hero knew the
+fact as it was in its own part.
+
 **One more pass closes the turn-over,** since steps after the beats may write facts too. With no fact changed since the
 last one, a pass does nothing.
 
@@ -709,6 +716,9 @@ that claims a false state of the market, harm to a child, or a birth or a marria
 - **What it looks for:** that something a fact's effect can change **has changed**. In step 1: prices at a seller or in
   a region gone up or come down, a seller closed or open again, a person gone away or come back. It takes only the
   sellers, regions and people that the world's `fact_effects` name.
+- **"Is no longer in town" is a claim** that a person has gone, like "has left town". "Is gone" with nothing after it is
+  one too, but not where the hero stands with the person or where that person's days are spent: there it may only mean
+  that they left the room.
 - **What it doesn't take for a claim:** a question, a denial, a fear or a rumour ("bread may go up"). A claim must be
   about its own subject, as elsewhere (Q-14): dear bread in Oxmere doesn't bear out dear bread in Harrow.
 - **Whose words:** the narrator's own, not what people say. A person may be wrong or may lie, as the market check has
@@ -788,7 +798,8 @@ Step 1 is useful alone. Each step updates `docs/rpg/rules-coverage.md` and the R
     write different facts on one day: each effect fires once, and none is missed. Two beats that change **the same**
     fact on one day: both are written, both values' effects fire, in turn, and the fact ends as the second left it. A
     `fact:` lever pulls once for each change, on its day, and not for a claim. A fact that goes from calm to angry and
-    back pulls both levers, on two days or within one pass. A fact folded in at the load of a turn that crosses a
+    back pulls both levers, on two days or within one pass, and both values' effects fire: a quest the first opens, the
+    second closes. A fact folded in at the load of a turn that crosses a
     midnight pulls once.
 13. `told_at` a town the hero isn't in: nothing on the day in the journal, the chronicle, the epilogue or the narrator's
     prompt. Heard on day 12, it stands in the chronicle under day 8, once.
@@ -845,6 +856,8 @@ Step 1 is useful alone. Each step updates `docs/rpg/rules-coverage.md` and the R
     back to friendly unheard, and their deed writes `friendly`.
 36. Bread is dear in Oxmere and the hero has heard nothing. In its market the narrator may say that it is dear, and
     the baker's price gives no reason. On the road there, and in the next town, the claim is refused.
+    "She is no longer in town" and "she is gone", by name, of a person an effect may send away, are refused in the same
+    words whether or not she has gone, and stand once the hero knows it.
 37. A landing told in Oxmere is unheard when a deed of the hero's claims the fact: the journal and the chronicle both
     show it from that turn, and neither says the hero saw it happen.
 38. A landing has moved a standing, opened a quest and raised a pressure, and the hero undoes the turn. All three are as

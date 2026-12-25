@@ -17,7 +17,6 @@ describe('RpgPromptsPanel', () => {
   });
 
   it('lists the last turns with their calls and opens one to its request, parts, reply and outcome', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     const asked: string[] = [];
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
       const url = typeof input === 'object' && 'url' in input ? input.url : String(input);
@@ -28,7 +27,7 @@ describe('RpgPromptsPanel', () => {
           calls: [{ id: 3, kind: 'gm_direction', outcome: 'refused', latency_ms: 900 }] }] };
       return new Response(JSON.stringify(body), { status: 200 });
     }));
-    render(<RpgPromptsPanel />);
+    render(<RpgPromptsPanel sessionId="campaign:test" />);
 
     const turn = (await screen.findByText(/Turn at revision 4/)).closest('details') as HTMLDetailsElement;
     expect(screen.queryByText('PACING idle')).not.toBeInTheDocument();
@@ -47,7 +46,6 @@ describe('RpgPromptsPanel', () => {
   });
 
   it('opens the calls made before the first turn', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     const asked: string[] = [];
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
       asked.push(new URL(typeof input === 'object' && 'url' in input ? input.url : String(input), 'http://localhost').pathname);
@@ -56,7 +54,7 @@ describe('RpgPromptsPanel', () => {
         : { ok: true, session_id: 'campaign:test', turns: [{ turn_id: 'before-the-first-turn', revision: null,
           calls: [{ id: 3, kind: 'gm_area', outcome: 'refused', latency_ms: 900 }] }] }), { status: 200 });
     }));
-    render(<RpgPromptsPanel />);
+    render(<RpgPromptsPanel sessionId="campaign:test" />);
     const turn = (await screen.findByText(/Before the first turn/)).closest('details') as HTMLDetailsElement;
     turn.open = true;
     fireEvent(turn, new Event('toggle'));

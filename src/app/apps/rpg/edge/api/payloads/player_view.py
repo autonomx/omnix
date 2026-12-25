@@ -92,6 +92,9 @@ def player_session_view(session: Any) -> Any:
     view["stories"] = _stories(simulation)
     view["brokers"] = _brokers(simulation)
     view["here"] = _here(simulation, style)
+    scene = _scene(simulation, style)
+    if scene:
+        view["scene"] = scene
     view["needs"] = _needs(simulation)
     view["bestiary"] = _bestiary(simulation, style)
     view["gear_sheet"] = _gear_sheet(simulation)
@@ -637,6 +640,15 @@ def _with_pack_actions(state: Mapping[str, Any], simulation: Mapping[str, Any],
         for item in player["inventory"]
     ]
     return {**state, "player": {**player, "inventory": inventory}}
+
+
+def _scene(simulation: Mapping[str, Any], style: str) -> dict[str, Any]:
+    """What the hero's place looks like now, drawn behind the story as on the title (opening-screen.md, 2.4)."""
+    from app.apps.rpg.rules.places.scenery import scene_of
+    from app.apps.rpg.rules import weather
+
+    place = weather.hero_place(simulation)
+    return {"place_id": place, "style": style, "scene": scene_of(simulation, place, style=style).as_row()} if place else {}
 
 
 def with_player_session_view(payload: dict[str, Any]) -> dict[str, Any]:

@@ -12,8 +12,8 @@ from app.apps.rpg.genesis.worlds.world_play_sections import (
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.arc.acts import fact_scope
 from app.apps.rpg.rules.arc import threads
-from app.apps.rpg.rules.consequences import authored_outcome, effects_come
-from app.apps.rpg.rules.later import FactPass
+from app.apps.rpg.rules.consequences import authored_outcome, effects_come, world_facts
+from app.apps.rpg.rules.later import FactPass, known_all
 from app.apps.rpg.rules.places import authored, condition as C, serving
 from app.apps.rpg.rules.places.aftermath import aftermath
 from app.apps.rpg.session.turn.world_tick import _Working
@@ -115,20 +115,24 @@ def test_a_campaign_begins_with_its_authors_ruins_known() -> None:
     assert authored.opening({"places": {HALL: {"keeps": True}}}, 0) == {}
 
 
+def _come(state: dict) -> tuple[list, list[str]]:
+    return effects_come(state, {}, after=world_facts(state), known=lambda facts: known_all(state, facts))
+
+
 def test_an_outcome_comes_about_once_when_its_facts_come_to_hold() -> None:
     doc = _world(SECTION)
     lit = _fact(doc, "the_fire", "set")
-    changes, _ = effects_come(sim(lit), {})
+    changes, _ = _come(sim(lit))
     [change] = [row for row in changes if isinstance(row, c.PlaceConditionChanged)]
     assert (change.place_id, change.condition, change.cause, change.line) == (
         SMITHY, "ruined", "author", "The forge stands open to the sky.")
     fallen = made(lit, change)
     assert C.condition_of(sim(fallen), LOFT) == "ruined"
     whole = made(fallen, c.PlaceConditionChanged(place_id=SMITHY, condition="sound", cause="repair", day=9))
-    assert not [row for row in effects_come(sim(whole), {})[0] if isinstance(row, c.PlaceConditionChanged)]
+    assert not [row for row in _come(sim(whole))[0] if isinstance(row, c.PlaceConditionChanged)]
     again = {**SECTION, "place_outcomes": [{**SECTION["place_outcomes"][0], "once": False}]}
     _model(whole)["place_works"] = again
-    assert [row for row in effects_come(sim(whole), {})[0] if isinstance(row, c.PlaceConditionChanged)]
+    assert [row for row in _come(sim(whole))[0] if isinstance(row, c.PlaceConditionChanged)]
 
 
 def test_its_facts_are_the_authors_and_local() -> None:

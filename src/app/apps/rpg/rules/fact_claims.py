@@ -63,6 +63,7 @@ def facts(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
                 entry["goods"] = here
             if GONE in entry["what"]:
                 entry["towns"] = towns
+                entry["near"] = entry.get("near") is True or _near(simulation, identity)
     return _without_strangers(simulation, found, {identity for kind, identity in subjects if kind == "person"})
 
 
@@ -110,6 +111,12 @@ def _seen(simulation: Mapping[str, Any], kind: str, identity: str, what: Iterabl
     if identity in routines.with_hero(simulation) or _dead(simulation, identity) or _heard_of(simulation, identity):
         may |= {GONE, BACK, SHUT, OPEN}
     return may
+
+
+def _near(simulation: Mapping[str, Any], person: str) -> bool:
+    """Whether the hero stands with this person or where their days are spent: "she is gone" may only mean the room."""
+    return person in routines.present_now(simulation)[1] \
+        or routines.hero_location(simulation) in _usual_places(simulation, person)
 
 
 def _market_of(simulation: Mapping[str, Any], kind: str, identity: str) -> bool:
@@ -275,19 +282,24 @@ _PATTERNS = {
     OPEN: (rf"(?:{_HAS}{_ADVERB}\s+(?:reopened{_REOPENED}|opened\s+(?:up\s+)?again)|{_TO_BE}{_ADVERB}\s+(?:open\s+again|"
            rf"back\s+in\s+business|trading\s+again|selling\s+again)|reopened{_REOPENED}|(?:trades|sells)\s+again)"),
     GONE: (rf"(?:(?:{_HAS}{_ADVERB}\s+)?(?:left|fled|quit|skipped)\s+(?:PLACE)|{_HAS}{_ADVERB}\s+(?:gone\s+away|"
-           rf"moved\s+away|left\s+for\s+good|gone\s+for\s+good)|{_TO_BE}{_ADVERB}\s+gone\s+(?:for\s+good|from\s+"
+           rf"moved\s+away|left\s+for\s+good|gone\s+for\s+good|gone\s+from\s+(?:PLACE))|"
+           rf"(?:{_TO_BE}{_ADVERB}\s+no\s+longer|no\s+longer\s+(?:lives|stays|works))\s+(?:in|at)\s+(?:PLACE)|"
+           rf"{_TO_BE}{_ADVERB}\s+gone\s+(?:for\s+good|from\s+"
            rf"(?:PLACE))|{_HAS}{_ADVERB}\s+(?:vanished|disappeared)\s+from\s+(?:PLACE))\b"),
     BACK: (rf"(?:{_TO_BE}{_ADVERB}\s+back\s+in\s+(?:PLACE)|(?:{_HAS}{_ADVERB}\s+)?(?:returned|come\s+back|"
            rf"came\s+back)\s+to\s+(?:PLACE))\b"),
 }
 _SHOP_SHUT = rf"{_TO_BE}{_ADVERB}\s+(?:closed|shut)(?:\s+(?:up|down))?(?=\s*(?:[.,;:!?)]|$)|\s+(?:now|for\s+good|since)\b)"
+# "Rhea is gone.": the whole of what is said, and her name what it is said of
+_BARELY_GONE = rf"(?:{_TO_BE}|{_HAS}){_ADVERB}\s+(?:long\s+)?gone(?:\s+(?:now|these\s+days))?\s*[.!]*\s*$"
+_OPENS = re.compile(r"(?:^|[,;:\u2014]|\b(?:and|but|so|now|that|today|already))\s*$", re.I)
 # What the turn's evidence says of a name in one sentence bears out a claim of its kind, whichever way it puts it.
 _EVIDENCE = {
     "price": re.compile(r"\b(?:prices?|costs?|dear(?:er)?|cheap(?:er)?|gone\s+up|gone\s+down|come\s+(?:back\s+)?down|"
                         r"risen|fallen|expensive)\b", re.I),
     "closes": re.compile(r"\b(?:clos\w+|shut\w*|open\w*|reopen\w*|trad\w+|sell\w*|business|boarded)\b", re.I),
     "whereabouts": re.compile(r"\b(?:gone|left|leaves|fled|away|back|return\w*|moved|vanished|disappeared|arriv\w+|"
-                              r"come|came|departed)\b", re.I),
+                              r"come|came|departed|no\s+longer)\b", re.I),
 }
 _KIND_OF = {direction: kind for kind, directions in KINDS.items() for direction in directions}
 
@@ -329,6 +341,15 @@ def _others(clause: str, name: str, held: Mapping[str, Any]) -> list[tuple[re.Ma
     return found
 
 
+def _barely_gone(sentence: str, name: str, held: Mapping[str, Any]) -> list[tuple[re.Match[str], str]]:
+    """The claim "Rhea is gone", with no word of from where. It is one only where she couldn't have just left the room
+    (``near``), and only as the end of its sentence: "Rhea is gone before you can answer" is the scene's."""
+    if GONE not in _l(held.get("what")) or held.get("near") is True:
+        return []
+    return [(match, GONE) for match in re.finditer(rf"{_named(name)}\s*(?i:{_BARELY_GONE})", sentence)
+            if _OPENS.search(sentence[:match.start()])]
+
+
 def claimed(text: str, known: Mapping[str, Mapping[str, Any]], evidence: Iterable[str] = ()) -> list[str]:
     """What ``text`` claims that the hero couldn't know, as ``"<name>: <what>"``. ``evidence`` is what the turn tells,
     line by line: a sentence of it about the same name bears the claim out."""
@@ -340,8 +361,9 @@ def claimed(text: str, known: Mapping[str, Mapping[str, Any]], evidence: Iterabl
         for name, held in sorted(known.items(), key=lambda item: (-len(item[0]), item[0])):
             if name not in sentence:
                 continue
-            for clause in _CLAUSE.split(sentence):
-                claims = _others(clause, name, held) + (_price_claims(clause, name) if DEARER in _l(held.get("what")) else [])
+            parts = [(clause, _others(clause, name, held) + (
+                _price_claims(clause, name) if DEARER in _l(held.get("what")) else [])) for clause in _CLAUSE.split(sentence)]
+            for clause, claims in [*parts, (sentence, _barely_gone(sentence, name, held))]:
                 for match, direction in claims:
                     if _hedged(clause, match, sentence) or _stands(match, direction, held) \
                             or held.get("word") is True and _another(name, clause, match, text, known) \

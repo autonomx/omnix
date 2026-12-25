@@ -102,6 +102,16 @@ def test_time_and_needs_drifting_are_not_material():
     assert intent.observed_reading([], {"family": "wait", "target_ref": None}, later) is None
 
 
+def test_a_question_that_only_teaches_a_little_lore_changed_nothing():
+    """"who is Elyra?" is answered by a check of lore, which teaches a little (Q-1050; the owner, 2026-12-24)."""
+    learnt, lore = {"kind": "skill_changed", "ids": ["lore"]}, {"mechanic": "check", "reason": "recall_lore"}
+    assert intent.only_lore_learnt([learnt], lore)
+    assert not intent.only_lore_learnt([learnt, {"kind": "purse", "delta": -9}], lore)
+    assert not intent.only_lore_learnt([], lore)
+    for ran in ({"mechanic": "check", "reason": "persuade"}, {"mechanic": "practice", "reason": "model_reading"}):
+        assert not intent.only_lore_learnt([learnt], ran)
+
+
 def test_the_turn_is_scored_on_the_reading_it_ran_on():
     ran = {"mechanic": "talk", "family": "ask", "target_ref": "npc:liora"}
     assert intent.turn_reading(ran) == {"family": "ask", "target_ref": "npc:liora", "topics": []}

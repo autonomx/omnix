@@ -5,15 +5,14 @@ import { createRpgWorkspaceState, progressPercent, safeSessionId } from './rpgUi
 import { fixture } from '../../test/fixture';
 
 describe('rpg UI state', () => {
-  it('keeps preview data until live RPG sessions are available', () => {
-    const state = createRpgWorkspaceState({});
+  it('shows nothing invented before a campaign has been read', () => {
+    const state = createRpgWorkspaceState({ selectedSessionId: 'session:one', selectedSessionTitle: 'The Salt Road' });
 
-    expect(state.jobCards).toHaveLength(3);
-    expect(state.jobCards[0]).toMatchObject({ source: 'preview', title: 'rpg.turn' });
-    expect(state.selectedSessionSummary).toMatchObject({ source: 'preview', title: 'Preview campaign' });
-    expect(state.heroSummary).toMatchObject({ source: 'preview', name: 'Alyndra' });
-    expect(state.worldStateRows.map((row) => row.label)).toContain('Calendar / Season');
-    expect(state.worldStateRows.map((row) => row.label)).toContain('Hazards');
+    expect(state.selectedSessionSummary).toMatchObject({ id: 'session:one', title: 'The Salt Road' });
+    expect(state.heroSummary).toMatchObject({ avatar: '?', name: 'Loading your hero' });
+    expect(state.here).toEqual({ people: [], exits: [] });
+    for (const list of [state.jobCards, state.partyMembers, state.activeQuests, state.inventoryItems, state.quickActions,
+      state.hotbarAbilities, state.npcRelationships]) expect(list).toEqual([]);
   });
 
   it('reads a listed campaign turn count from its manifest, and shows none for a fresh one', () => {
@@ -82,7 +81,7 @@ describe('rpg UI state', () => {
     expect(state.rpgJobs).toHaveLength(1);
     expect(state.rpgAssets).toHaveLength(1);
     expect(state.rpgReports).toHaveLength(1);
-    expect(state.jobCards[0]).toMatchObject({ id: 'job:rpg', progress: 25, source: 'live', title: 'rpg.turn' });
+    expect(state.jobCards[0]).toMatchObject({ id: 'job:rpg', progress: 25, title: 'rpg.turn' });
   });
 
   it('binds a live session to its published World Forge world', () => {
@@ -296,7 +295,7 @@ describe('rpg UI state', () => {
 
     const state = createRpgWorkspaceState({ inventory, selectedSessionId: 'player-live' });
 
-    expect(state.heroSummary).toMatchObject({ source: 'live', avatar: 'M', name: 'Mira Vale', subtitle: 'Level 4 • Scout', origin: 'Caravan outrider', xpLabel: '350 / 500', xpPercent: 70, gold: '17g 5s 2c' });
+    expect(state.heroSummary).toMatchObject({ avatar: 'M', name: 'Mira Vale', subtitle: 'Level 4 • Scout', origin: 'Caravan outrider', xpLabel: '350 / 500', xpPercent: 70, gold: '17g 5s 2c' });
     // The sheet's attributes with their modifiers, and the growth points waiting (ability-trees.md).
     expect(state.heroSummary.pointsWaiting).toBe(3);
     expect(state.heroSummary.attributes.map(({ id, value, modifier }) => [id, value, modifier])).toEqual([
@@ -319,7 +318,7 @@ describe('rpg UI state', () => {
     expect(state.partyMembers[0].bond).toBeUndefined();
     expect(state.activeQuests[0]).toMatchObject({ title: 'Find the Quarry Trail', detail: 'Ask Bran about the old quarry road.' });
     expect(state.inventoryItems[0]).toMatchObject({ label: 'Ration', count: '3' });
-    expect(state.survival).toMatchObject({ source: 'live', status: 'Critical', warnings: [] });
+    expect(state.survival).toMatchObject({ status: 'Critical', warnings: [] });
     expect(state.survival.needs).toEqual([
       { id: 'hunger', label: 'Hunger', percent: 72, severity: 'warning', value: '72 / 100' },
       { id: 'thirst', label: 'Thirst', percent: 41, severity: 'stable', value: '41 / 100' },
@@ -401,7 +400,7 @@ describe('rpg UI state', () => {
       },
     });
 
-    expect(state.heroSummary).toMatchObject({ source: 'live', name: 'Elara', subtitle: 'Level 1 • Frontier Scout', xpLabel: '0 / 100', gold: '0g' });
+    expect(state.heroSummary).toMatchObject({ name: 'Elara', subtitle: 'Level 1 • Frontier Scout', xpLabel: '0 / 100', gold: '0g' });
     expect(state.heroStats.map((stat) => stat.value)).toEqual(['92 / 92', '91 / 91', '30 / 30']);
     expect(state.partyMembers).toEqual([]);
     expect(state.activeQuests[0]).toMatchObject({ title: 'Rumor at the Rusty Flagon', detail: 'Ask Bran which rumor is true.' });

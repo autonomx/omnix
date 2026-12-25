@@ -13,6 +13,7 @@ import { StorytellerWorkspace } from '../features/storyteller/StorytellerWorkspa
 import { VoiceCloningWorkspace } from '../features/voice-cloning/VoiceCloningWorkspace';
 import { VoiceWorkspace } from '../features/voice/VoiceWorkspace';
 import { createTestQueryClient } from './renderWithProviders';
+import { rpgWorkspaceProps } from './rpgWorkspaceProps';
 
 // CodeMirror needs a real layout engine; jsdom gets a textarea with the same contract.
 vi.mock('../features/voice/VoiceScriptEditor', () => ({
@@ -230,7 +231,7 @@ describe('provider-backed feature submit feedback', () => {
 
   it('surfaces RPG turn job failures', async () => {
     installFailingJobApiMock();
-    renderWithProviders(<RpgWorkspace module={moduleById('rpg')} />);
+    renderWithProviders(<RpgWorkspace module={moduleById('rpg')} {...rpgWorkspaceProps('rpg-session-1')} />);
 
     expect(await screen.findByRole('heading', { name: 'Your turn' })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'Look around the tavern.' } });

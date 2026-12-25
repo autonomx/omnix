@@ -151,7 +151,7 @@ export function RpgWorldAuthoringWorkspace({ onBack, onSessionLaunched }: RpgWor
       <section className="rpg-authoring-library" aria-label="World library">
         <header className="rpg-authoring-heading">
           <div><p className="eyebrow">RPG authoring</p><h2>Worlds</h2><p>Create reusable worlds, then edit or play them.</p></div>
-          <div><button className="rpg-secondary-button" type="button" onClick={onBack}>Back to Play</button><button type="button" onClick={() => setShowCreate(true)}>Create New World</button></div>
+          <div><button className="rpg-secondary-button" type="button" onClick={onBack}>Back to the title screen</button><button type="button" onClick={() => setShowCreate(true)}>Create New World</button></div>
         </header>
         <div className="rpg-authoring-tabs" role="tablist" aria-label="Worlds">
           <button aria-selected={tab === 'mine'} className={tab === 'mine' ? 'is-active' : undefined} onClick={() => setTab('mine')} role="tab" type="button">My worlds</button>
@@ -241,7 +241,14 @@ export function RpgWorldAuthoringWorkspace({ onBack, onSessionLaunched }: RpgWor
   }
 
   const world = libraryQuery.data?.worlds.find((candidate) => candidate.id === view.worldId);
-  if (!world) return <p>Loading world editor…</p>;
+  if (!world) {
+    return (
+      <div className="rpg-world-editor-wait">
+        <p role="status">{libraryQuery.isPending ? 'Loading world editor…' : 'This world could not be opened. It may have been deleted.'}</p>
+        <button className="rpg-secondary-button" type="button" onClick={() => openLibrary()}>Back to Worlds</button>
+      </div>
+    );
+  }
   return (
     <RpgWorldEditorShell
       onBack={() => openLibrary()}

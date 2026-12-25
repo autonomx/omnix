@@ -45,6 +45,7 @@ class ProviderDownloadRequestBody(_TypedRequestModel):
     provider: _TypedRequestAny = None
 
 class GenerateRequestBody(_TypedRequestModel):
+    load_if_needed: _TypedRequestAny = None
     num_inference_steps: _TypedRequestAny = None
     provider: _TypedRequestAny = None
     steps: _TypedRequestAny = None
@@ -169,6 +170,89 @@ def image_model_status(provider: str | None = None) -> Dict[str, Any]:
         "cache": get_image_provider_cache_status(),
         "explicit_load_required": _truthy(environment().get("OMNIX_IMAGE_REQUIRE_EXPLICIT_LOAD", "1")),
     }
+
+
+# Models a job loaded for itself, and how many such jobs are using each. Pressing Load takes the claim away.
+_JOB_CLAIMS: dict[str, int] = {}
+_LOAD_LOCK = threading.RLock()
+
+
+class _GenerationRefused(RuntimeError):
+    """A job that may load its own model couldn't paint, for a reason its owner can act on."""
+
+    def __init__(self, code: str, reason: str = "") -> None:
+        super().__init__(code)
+        self.code = code
+        self.reason = reason
+
+
+def _load_model(provider: str, *, for_job: bool) -> Dict[str, Any]:
+    """Load one image model in place of any other: for whoever pressed Load, or for a job that frees it again."""
+    with _LOAD_LOCK:
+        if is_image_provider_loaded(provider):
+            if not for_job:
+                _JOB_CLAIMS.pop(provider, None)
+            elif provider in _JOB_CLAIMS:
+                _JOB_CLAIMS[provider] += 1
+            return {"ok": True, "provider": provider, "loaded": True, "already_loaded": True}
+        _JOB_CLAIMS.clear()
+        unload_all_image_providers()
+        _set_model_operation("loading", provider)
+        try:
+            result = load_image_provider(provider)
+        finally:
+            _set_model_operation("idle")
+        if for_job and result.get("ok") is not False:
+            _JOB_CLAIMS[provider] = 1
+        return result
+
+
+def _free_job_model(provider: str) -> None:
+    """The job is done: free the model it loaded, unless another such job uses it or somebody pressed Load."""
+    with _LOAD_LOCK:
+        users = _JOB_CLAIMS.get(provider, 0)
+        if users > 1:
+            _JOB_CLAIMS[provider] = users - 1
+        elif users == 1:
+            _JOB_CLAIMS.pop(provider)
+            unload_image_provider(provider)
+
+
+def _generate(payload: Dict[str, Any]) -> Any:
+    """Generate one image; a job marked ``load_if_needed`` loads the model first and frees what it loaded."""
+    if not payload.get("load_if_needed"):
+        return generate_image_local(payload)
+    provider = _provider_name(payload.get("provider") or get_active_image_provider_name())
+    if not is_image_generation_enabled():
+        raise _GenerationRefused("image_generation_disabled")
+    if not _local_model_status(provider).get("complete", True):
+        raise _GenerationRefused("image_model_not_downloaded")
+    claimed = False
+    try:
+        try:
+            with _LOAD_LOCK:
+                _load_model(provider, for_job=True)
+                claimed = provider in _JOB_CLAIMS
+        except ImageLoadBudgetError as exc:
+            raise _GenerationRefused("image_memory_short", exc.user_message) from exc
+        result = generate_image_local(payload)
+    finally:
+        if claimed:
+            _free_job_model(provider)
+    if not result.ok and _ran_out_of_memory(str(result.error or "")):
+        raise _GenerationRefused(
+            "image_memory_short",
+            "Not enough video memory to paint the picture. Close other GPU programs, or end live voice, then try again.",
+        )
+    return result
+
+
+def _ran_out_of_memory(error: str) -> bool:
+    return "_insufficient_generation_vram" in error or "out of memory" in error.lower()
+
+
+def _refused_response(refusal: _GenerationRefused) -> Dict[str, Any]:
+    return {"ok": False, "status": "refused", "error": refusal.code, "metadata": {"reason": refusal.reason}}
 
 
 def _publish_shared_output(local_path: str) -> dict[str, str]:
@@ -354,11 +438,16 @@ async def generate(request: Request, request_body: GenerateRequestBody):
     provider = _provider_name(payload.get("provider") or get_active_image_provider_name())
     definition = _model_definition(provider)
     explicit_load = _truthy(environment().get("OMNIX_IMAGE_REQUIRE_EXPLICIT_LOAD", "1"))
-    if explicit_load and definition.get("supports_local_model") and not is_image_provider_loaded(provider):
+    needs_load = explicit_load and definition.get("supports_local_model") and not is_image_provider_loaded(provider)
+    if needs_load and not payload.get("load_if_needed"):
         raise HTTPException(status_code=503, detail="model_unavailable")
     if _NDJSON in request.headers.get("accept", ""):
         return StreamingResponse(_generation_events(payload), media_type=_NDJSON)
-    result = await run_in_threadpool(generate_image_local, payload)
+    try:
+        result = await run_in_threadpool(_generate, payload)
+    except _GenerationRefused as refusal:
+        # Answered, not failed, as a refused load is: an error's body would be replaced with a bare code.
+        return _refused_response(refusal)
     if not result.ok:
         raise HTTPException(status_code=500, detail="model_service_error")
     return await run_in_threadpool(_generation_response, result)
@@ -376,7 +465,7 @@ async def _generation_events(payload: Dict[str, Any]) -> AsyncIterator[bytes]:
         })
 
     payload["_progress_callback"] = report_progress
-    generation = asyncio.ensure_future(run_in_threadpool(generate_image_local, payload))
+    generation = asyncio.ensure_future(run_in_threadpool(_generate, payload))
     while not generation.done() or not events.empty():
         step = asyncio.ensure_future(events.get())
         await asyncio.wait({step, generation}, return_when=asyncio.FIRST_COMPLETED)
@@ -386,6 +475,9 @@ async def _generation_events(payload: Dict[str, Any]) -> AsyncIterator[bytes]:
             step.cancel()
     try:
         result = generation.result()
+    except _GenerationRefused as refusal:
+        yield _ndjson_line({"event": "refused", **_refused_response(refusal)})
+        return
     except Exception:
         yield _ndjson_line({"event": "error", "error": "model_service_error"})
         return
@@ -411,16 +503,12 @@ async def provider_load(request: Request, request_body: ProviderLoadRequestBody)
         local_status = _local_model_status(provider)
         if not local_status.get("complete", True):
             raise HTTPException(status_code=503, detail="model_unavailable")
-        if not is_image_provider_loaded(provider):
-            await run_in_threadpool(unload_all_image_providers)
-            try:
-                result = await run_in_threadpool(load_image_provider, provider)
-            except ImageLoadBudgetError as exc:
-                # Answered, not failed: error bodies are replaced with codes, and this reason is the user's to act on.
-                return {"ok": False, "provider": provider, "error": exc.user_message,
-                        "status": image_model_status(provider)}
-        else:
-            result = {"ok": True, "provider": provider, "loaded": True, "already_loaded": True}
+        try:
+            result = await run_in_threadpool(lambda: _load_model(provider, for_job=False))
+        except ImageLoadBudgetError as exc:
+            # Answered, not failed: error bodies are replaced with codes, and this reason is the user's to act on.
+            return {"ok": False, "provider": provider, "error": exc.user_message,
+                    "status": image_model_status(provider)}
         if result.get("ok") is False:
             raise HTTPException(status_code=500, detail="model_service_error")
         return {**result, "status": image_model_status(provider)}

@@ -7,7 +7,8 @@ import pytest
 from app.apps.rpg.foundation.state import changes as c
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.genesis.worlds.published_opening_state import _held
-from app.apps.rpg.rules.consequences import effects_come
+from app.apps.rpg.rules.consequences import effects_come, world_facts
+from app.apps.rpg.rules import later
 from app.apps.rpg.rules.intrigue import captives, captives_day, freeing
 from app.apps.rpg.rules.intrigue.captives_card import captives_card, help_card
 from app.apps.rpg.rules.quest.marks import people_named
@@ -57,7 +58,8 @@ def _come(doc: dict) -> tuple[list, list[str]]:
     sim = _sim(doc)
     sim["world_model"]["fact_effects"] = [TAKEN]
     doc = reduce(doc, [c.FactSet(fact_id="gone:north", value=True)])[0]
-    return effects_come(_sim(doc), {})
+    sim = _sim(doc)
+    return effects_come(sim, {}, after=world_facts(sim), known=lambda facts: later.known_all(sim, facts))
 
 
 def test_a_fact_of_a_quest_takes_somebody() -> None:

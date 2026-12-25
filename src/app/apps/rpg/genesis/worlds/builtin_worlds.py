@@ -9,6 +9,7 @@ content: which opening a starting place means is the world's own scenario metada
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 from dataclasses import dataclass
@@ -243,33 +244,68 @@ def presets(world: BuiltinWorld = STARTER) -> list[dict[str, Any]]:
 
 def launch_preset(preset_id: str, *, sessions: Any, database: Any | None = None) -> dict[str, Any]:
     """A campaign already under way, as the world's preset opening has it: its hero, kit, party and journal."""
-    from .postgres_service import load_published_resources
-    from .published_launch import launch_published_scenario
-
     world_id = ensure_builtin_world(STARTER, database=database)
     document = _opening(world_id, preset=preset_id, database=database)
-    _, _, scenario = load_published_resources(
-        world_id=world_id, world_revision=int(document["world_revision"]),
-        world_release=int(document["compatible_release"]), scenario_id=str(document["scenario_id"]),
-        scenario_revision=int(document["revision"]), database=database,
-    )
-    hero = dict(next(iter(scenario.protagonist_options), {}))
-    player = {key: hero[key] for key in ("name", "pronouns", "background", "build") if hero.get(key)}
-    made = {key: hero[key] for key in ("primary_capability", "secondary_capabilities", "power_source",
-                                       "generated_class_name") if hero.get(key)}
-    launched = launch_published_scenario(
-        sessions=sessions,
-        world_id=world_id,
-        world_revision=int(document["world_revision"]),
-        world_release=int(document["compatible_release"]),
-        scenario_id=str(document["scenario_id"]),
-        scenario_revision=int(document["revision"]),
-        player=player,
-        new_game={**made, "player": player},
-        database=database,
-    )
-    return launched
+    return launch_option(document, "", sessions=sessions, database=database)
+
+
+def launch_option(document: Mapping[str, Any], hero_id: str, *, sessions: Any, database: Any | None,
+                  choices: Mapping[str, Any] | None = None, **launch: Any) -> dict[str, Any]:
+    """An opening (its revision's document) begun by one of its ready-made heroes: ``hero_id``, or its first when "".
+    ``choices`` are the player's own for the new game (``seed``, ``main_story_premise``); ``launch`` is what else
+    ``launch_published_scenario`` takes."""
+    from .postgres_service import load_published_resources
+    from .published_launch import launch_published_scenario
+    from .ready_heroes import hero_option, hero_request
+
+    opening: dict[str, Any] = {
+        "world_id": str(document["world_id"]), "world_revision": int(document["world_revision"]),
+        "world_release": int(document["compatible_release"]), "scenario_id": str(document["scenario_id"]),
+        "scenario_revision": int(document["revision"])}
+    _, _, scenario = load_published_resources(**opening, database=database)
+    options = scenario.protagonist_options
+    hero = hero_option(options, hero_id) if hero_id else dict(next(iter(options), {}))
+    if hero is None:
+        raise KeyError(f"ready_hero_not_found:{hero_id}")
+    player, new_game = hero_request(hero)
+    return launch_published_scenario(sessions=sessions, **opening, player=player,
+                                     new_game={**new_game, **(choices or {})}, ready_made=True, database=database,
+                                     **launch)
+
+
+@bounded_lru_cache(max_entries=8, ttl_seconds=3600.0)
+def _first_page(world: BuiltinWorld) -> dict[str, Any]:
+    from app.apps.rpg.rules.places.scenery import plain_scene
+    from app.apps.rpg.rules.places.scenery_pieces import pieces_for
+    from app.apps.rpg.world.map_atlas import art_style_of_genre
+
+    from .ready_heroes import shown_heroes
+
+    source = world_source(world)
+    row = source["world"]
+    default = str(row["metadata"].get("default_scenario_id") or "")
+    opening = next(opening for opening in source["scenarios"] if opening["scenario_id"] == default)
+    style = art_style_of_genre(str(row.get("genre") or ""))
+    scene = dict(row["metadata"].get("cover") or plain_scene(style).as_row())
+    return {"world": str(row["title"]), "style": style, "scene": scene,
+            "scenery": pieces_for(row["metadata"].get("scenery"), scene["ground"]),
+            "heroes": shown_heroes(row, opening.get("protagonist_options") or ())}
+
+
+def quick_start_page(world: BuiltinWorld = STARTER) -> dict[str, Any]:
+    """What a first visit shows: the world's name, the scene its title page is drawn from and the ready-made heroes of
+    its default opening. Read from the bundle, so looking installs nothing."""
+    return copy.deepcopy(_first_page(world))
+
+
+def launch_ready_hero(hero_id: str, *, sessions: Any, session_id: str, gameplay: Mapping[str, Any] | None = None,
+                      features: Mapping[str, Any] | None = None, choices: Mapping[str, Any] | None = None,
+                      database: Any | None = None) -> dict[str, Any]:
+    """The starter world's default opening with one of its ready-made heroes, as the campaign ``session_id``."""
+    world_id = ensure_builtin_world(STARTER, database=database)
+    return launch_option(_opening(world_id, database=database), hero_id, sessions=sessions, database=database,
+                          session_id=session_id, gameplay=gameplay, features=features, choices=choices)
 
 
 __all__ = ["STARTER", "BuiltinWorld", "bind_to_starter_world", "builtin_world_model", "ensure_builtin_world", "installed_world_id",
-           "launch_preset", "launch_starter", "legacy_ids", "presets", "world_source"]
+           "launch_option", "launch_preset", "launch_ready_hero", "launch_starter", "legacy_ids", "presets", "quick_start_page", "world_source"]

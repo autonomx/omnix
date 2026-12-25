@@ -12,7 +12,8 @@ write makes. Pure: it returns the changes, and the reducer gives the numbers (``
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from app.apps.rpg.foundation.core.determinism import rng_for, stable_sub_index
@@ -26,6 +27,7 @@ from app.apps.rpg.foundation.state.changes import (
     LaterFactSettled,
     StateChange,
     WordHeard,
+    WordMade,
 )
 
 HERO = "hero"  # ``told_at`` for what comes to the hero wherever they are
@@ -34,6 +36,7 @@ LANDING_REACH = 2  # how far a landing's word travels, as a beat's
 MINUTES_PER_DAY = 1440
 
 Step = tuple[list[StateChange], list[str]]
+Fold = Callable[[Mapping[str, Any], list[StateChange]], Mapping[str, Any]]
 
 
 def _facts(simulation: Mapping[str, Any]) -> dict[str, Any]:
@@ -250,7 +253,7 @@ class FactPass:
     def __init__(self, simulation: Mapping[str, Any]) -> None:
         self.first = _picture(simulation)
         self.knew = facts_book.facts_as_known(_facts(simulation))  # by the hero, as the turn found them
-        self._before = self.first
+        self._before, self._known_before = self.first, _known(simulation)
         self._since: list[StateChange] = []
 
     @classmethod
@@ -275,19 +278,83 @@ class FactPass:
     def note(self, changes: Iterable[StateChange]) -> None:
         self._since.extend(changes)
 
-    def run(self, simulation: Mapping[str, Any], *, pull: Any, groups: Mapping[str, Any] | None = None) -> Step:
+    def run(self, simulation: Mapping[str, Any], *, pull: Any, fold: Fold,
+            groups: Mapping[str, Any] | None = None) -> Step:
         """What the facts changed since the last pass lead to, once: the one-time effects whose condition came to
-        hold, the ``fact:`` levers and the pressures' fact effects. The caller folds and notes what it returns."""
+        hold, the ``fact:`` levers and the pressures' fact effects. A fact that changed twice since then had both
+        values, so what the first led to comes first, and ``fold`` gives the world with it for the second to be judged
+        by (``_moments``). The caller folds and notes what it returns."""
         from app.apps.rpg.rules.consequences import effects_come
         from app.apps.rpg.rules.pressures import fact_pulls
 
-        before, since, now = self._before, self._since, _picture(simulation)
-        self._before, self._since = now, []
+        before, since, knew, now = self._before, self._since, self._known_before, _picture(simulation)
+        self._before, self._since, self._known_before = now, [], _known(simulation)
         if before == now and not any(isinstance(change, FactSet) for change in since):
             return [], []
-        changes, lines = effects_come(simulation, before, groups=groups)
-        moved, said = fact_pulls(simulation, since, before=before, pull=pull)
-        return [*changes, *moved], [*lines, *said]
+        changes: list[StateChange] = []
+        lines: list[str] = []
+        moments = _moments(before, since, now, knew, _known(simulation))
+        for at, moment in enumerate(moments):
+            come, told = effects_come(simulation, before, after=moment.facts, known=moment.known, groups=groups)
+            moved, said = fact_pulls(simulation, moment.changes, before=before, after=moment.facts, known=moment.known,
+                                     pull=pull)
+            changes += [*come, *moved]
+            lines += [*told, *said]
+            before = moment.facts
+            if at + 1 < len(moments):
+                simulation = fold(simulation, [*come, *moved])
+        return changes, lines
+
+
+@dataclass(frozen=True)
+class _Moment:
+    """A stretch of the turn's changes in which no fact changed twice: they are one moment, as a deed's rows are."""
+
+    facts: Mapping[str, Mapping[str, Any]]  # as it left them
+    changes: Sequence[StateChange]
+    knew: Mapping[str, bool]  # whether the hero knew each fact as it then was
+
+    def known(self, fact_ids: Iterable[str]) -> bool:
+        return all(self.knew.get(fact, False) for fact in fact_ids)
+
+
+def _moments(before: Mapping[str, dict[str, Any]], since: Sequence[StateChange], now: Mapping[str, dict[str, Any]],
+             knew: Mapping[str, bool], knows: Mapping[str, bool]) -> list[_Moment]:
+    """The changes since a pass, parted where a fact that changed changes again: calm, then angry, then calm is two
+    moments, though the facts end as they began. The last one is the world as it stands. ``knew`` and ``knows``:
+    whether the hero knew each fact as it was at the pass before, and knows it as it is."""
+    picture, then = dict(before), dict(knew)
+    parted: list[tuple[dict[str, dict[str, Any]], list[StateChange], dict[str, bool], set[str]]] = []
+    changes: list[StateChange] = []
+    changed: set[str] = set()
+    tells: dict[str, dict[str, dict[str, Any]]] = {}  # each word made since, with the facts it was made from
+    for change in since:
+        held = dict(picture)
+        if changed_by(change, picture):
+            assert isinstance(change, FactSet)
+            if change.fact_id in changed:
+                parted.append((held, changes, dict(then), changed))
+                changes, changed = [], set()
+            changed.add(change.fact_id)
+            then[change.fact_id] = change.known
+        elif isinstance(change, (FactSet, FactClaimed)) and change.known:
+            then[change.fact_id] = True
+        elif isinstance(change, WordMade):
+            tells[_s(change.word.get("id"))] = held
+        elif isinstance(change, FactLearned) and (
+                not change.word_id or _d(tells.get(change.word_id)).get(change.fact_id) == held.get(change.fact_id)):
+            then[change.fact_id] = True
+        changes.append(change)
+    moments = [_Moment(now, changes, knows)]
+    for facts, made, known_then, own in reversed(parted):
+        # a fact that changes again later was known, or not, as it then was; of any other, as it is
+        moments.insert(0, _Moment(facts, made, {**knows, **{fact: known_then.get(fact, False) for fact in changed}}))
+        changed = changed | own
+    return moments
+
+
+def _known(simulation: Mapping[str, Any]) -> dict[str, bool]:
+    return {_s(fact): facts_book.known_as_it_is(row) for fact, row in _facts(simulation).items()}
 
 
 def _picture(simulation: Mapping[str, Any]) -> dict[str, dict[str, Any]]:

@@ -1138,6 +1138,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/quick-start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Quick Start */
+        post: operations["rpg_quick_start_api_rpg_quick_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/scenarios": {
         parameters: {
             query?: never;
@@ -1973,6 +1990,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{session_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Restore Session */
+        post: operations["rpg_restore_session_api_rpg_sessions__session_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}/resume": {
         parameters: {
             query?: never;
@@ -2362,6 +2396,144 @@ export interface paths {
         get?: never;
         /** Rpg Choose Voice */
         put: operations["rpg_choose_voice_api_rpg_sessions__session_id__voices__speaker_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/title": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Title */
+        get: operations["rpg_title_api_rpg_title_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/title/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Title Campaigns */
+        get: operations["rpg_title_campaigns_api_rpg_title_campaigns_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/title/worlds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Title Worlds */
+        get: operations["rpg_title_worlds_api_rpg_title_worlds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/title/worlds/{world_id}/openings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Title Openings */
+        get: operations["rpg_title_openings_api_rpg_title_worlds__world_id__openings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/title/worlds/{world_id}/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Title Opening Ready */
+        post: operations["rpg_title_opening_ready_api_rpg_title_worlds__world_id__ready_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/title/{campaign_id}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Scene Picture */
+        get: operations["rpg_scene_picture_api_rpg_title__campaign_id__picture_get"];
+        put?: never;
+        /** Rpg Paint Scene */
+        post: operations["rpg_paint_scene_api_rpg_title__campaign_id__picture_post"];
+        /** Rpg Remove Scene Picture */
+        delete: operations["rpg_remove_scene_picture_api_rpg_title__campaign_id__picture_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/title/{campaign_id}/recap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Title Recap */
+        get: operations["rpg_title_recap_api_rpg_title__campaign_id__recap_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/title/{campaign_id}/scenery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg Place Scenery */
+        get: operations["rpg_place_scenery_api_rpg_title__campaign_id__scenery_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -3794,6 +3966,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/worlds/{world_id}/scenery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rpg World Scenery */
+        get: operations["rpg_world_scenery_api_rpg_worlds__world_id__scenery_get"];
+        put?: never;
+        /** Rpg Choose World Scenery */
+        post: operations["rpg_choose_world_scenery_api_rpg_worlds__world_id__scenery_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/worlds/{world_id}/share": {
         parameters: {
             query?: never;
@@ -4167,6 +4357,23 @@ export interface paths {
         put?: never;
         /** Rpg Restore World Topic */
         post: operations["rpg_restore_world_topic_api_rpg_worlds__world_id__topics__topic_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/image-generation/model/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Image Model Status */
+        get: operations["image_model_status_api_image_generation_model_status_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -11958,6 +12165,14 @@ export interface components {
          * @description What the IBKR Web API connection has saved: never a secret, only whether it is there.
          */
         IbkrWebApiStatus: core["schemas"]["IbkrWebApiStatus"];
+        /** ImageModelDownloadProgress */
+        ImageModelDownloadProgress: core["schemas"]["ImageModelDownloadProgress"];
+        /** ImageModelEntry */
+        ImageModelEntry: core["schemas"]["ImageModelEntry"];
+        /** ImageModelLocalStatus */
+        ImageModelLocalStatus: core["schemas"]["ImageModelLocalStatus"];
+        /** ImageModelStatusResponse */
+        ImageModelStatusResponse: core["schemas"]["ImageModelStatusResponse"];
         /**
          * IncidentKnown
          * @description The law's case (section 4): something it knows happened under it, reported or discovered.
@@ -21088,6 +21303,48 @@ export interface components {
             world_id: string;
         };
         /**
+         * RpgOpeningChoice
+         * @description ``under_way``: a story already begun, with its hero, party and journal.
+         */
+        RpgOpeningChoice: {
+            /** Description */
+            description: string;
+            /** Heroes */
+            heroes: components["schemas"]["RpgReadyHero"][];
+            /** Id */
+            id: string;
+            /** Level */
+            level: number;
+            /** Place */
+            place: string;
+            /** Recommended */
+            recommended: boolean;
+            /** Title */
+            title: string;
+            /** Under Way */
+            under_way: boolean;
+        };
+        /** RpgOpeningChoicesResponse */
+        RpgOpeningChoicesResponse: {
+            /** Ok */
+            ok: boolean;
+            /** Openings */
+            openings: components["schemas"]["RpgOpeningChoice"][];
+            world: components["schemas"]["RpgWorldChoice"];
+        };
+        /** RpgOpeningReadyRequest */
+        RpgOpeningReadyRequest: {
+            /** Scenario Id */
+            scenario_id: string;
+        };
+        /** RpgOpeningReadyResponse */
+        RpgOpeningReadyResponse: {
+            /** Ok */
+            ok: boolean;
+            /** Scenario Id */
+            scenario_id: string;
+        };
+        /**
          * RpgOperationsDay
          * @description One day of the workspace's turns (RQ-8.4).
          */
@@ -21191,6 +21448,15 @@ export interface components {
             ok: boolean;
             /** World Id */
             world_id: string;
+        };
+        /** RpgPlaceScenery */
+        RpgPlaceScenery: {
+            /** Ok */
+            ok: boolean;
+            /** Scenery */
+            scenery: {
+                [key: string]: string;
+            };
         };
         /**
          * RpgPlaySectionsDraftResponse
@@ -21679,6 +21945,113 @@ export interface components {
             /** World Forge Invoked */
             world_forge_invoked?: boolean;
         };
+        /**
+         * RpgQuickStartGameplay
+         * @description The player's saved defaults for pace and danger, as a new game takes them.
+         */
+        RpgQuickStartGameplay: {
+            /**
+             * Combat Lethality
+             * @default normal
+             * @enum {string}
+             */
+            combat_lethality?: "safe" | "normal" | "deadly";
+            /**
+             * Companions Enabled
+             * @default true
+             */
+            companions_enabled?: boolean;
+            /**
+             * Difficulty
+             * @default normal
+             * @enum {string}
+             */
+            difficulty?: "story" | "normal" | "harsh";
+            /**
+             * Economy Pressure
+             * @default normal
+             * @enum {string}
+             */
+            economy_pressure?: "relaxed" | "normal" | "strict";
+            /**
+             * Permadeath
+             * @default false
+             */
+            permadeath?: boolean;
+            /**
+             * World Activity
+             * @default standard
+             * @enum {string}
+             */
+            world_activity?: "quiet" | "standard" | "living_world";
+        };
+        /**
+         * RpgQuickStartPage
+         * @description The starter world's name and art style, the scene behind its heroes and the heroes.
+         */
+        RpgQuickStartPage: {
+            /** Heroes */
+            heroes: components["schemas"]["RpgReadyHero"][];
+            scene: components["schemas"]["RpgScene"];
+            /** Scenery */
+            scenery: {
+                [key: string]: string;
+            };
+            /** Style */
+            style: string;
+            /** World */
+            world: string;
+        };
+        /** RpgQuickStartRequest */
+        RpgQuickStartRequest: {
+            /** Features */
+            features?: {
+                [key: string]: boolean;
+            };
+            gameplay?: components["schemas"]["RpgQuickStartGameplay"];
+            /** Hero Id */
+            hero_id: string;
+            /**
+             * Main Story Premise
+             * @default
+             */
+            main_story_premise?: string;
+            /** Request Id */
+            request_id: string;
+            /**
+             * Scenario Id
+             * @default
+             */
+            scenario_id?: string;
+            /** Seed */
+            seed?: number | null;
+            /**
+             * World Id
+             * @default
+             */
+            world_id?: string;
+        };
+        /** RpgQuickStartResponse */
+        RpgQuickStartResponse: {
+            card: components["schemas"]["RpgTitleCard"];
+            /** Ok */
+            ok: boolean;
+        };
+        /** RpgReadyHero */
+        RpgReadyHero: {
+            /** Id */
+            id: string;
+            /** Look */
+            look: {
+                [key: string]: unknown;
+            };
+            /** Name */
+            name: string;
+            /** Sentence */
+            sentence: string;
+            /** What */
+            what: string;
+        };
         /** RpgRegenerateWorldEntityDossierRequestBody */
         RpgRegenerateWorldEntityDossierRequestBody: {
             /** Directives */
@@ -21734,6 +22107,12 @@ export interface components {
         RpgRenameSessionRequest: {
             /** Name */
             name: string;
+        };
+        /** RpgRestoreResponse */
+        RpgRestoreResponse: {
+            card: components["schemas"]["RpgTitleCard"];
+            /** Ok */
+            ok: boolean;
         };
         /** RpgRestoreWorldTopicDraftRequestBody */
         RpgRestoreWorldTopicDraftRequestBody: {
@@ -21861,6 +22240,54 @@ export interface components {
             updated_at: string;
             /** World Id */
             world_id: string;
+        };
+        /**
+         * RpgScene
+         * @description Four words from closed lists (opening-screen.md, 2.4); the web has a fallback for one it can't draw.
+         */
+        RpgScene: {
+            /** Ground */
+            ground: string;
+            /**
+             * Light
+             * @enum {string}
+             */
+            light: "dawn" | "day" | "dusk" | "night" | "lamplight";
+            /** Season */
+            season: string;
+            /** Sky */
+            sky: string;
+        };
+        /**
+         * RpgScenePicture
+         * @description The painting of the scene ``key`` names: where it stands, the picture shown meanwhile and why the last failed.
+         */
+        RpgScenePicture: {
+            /** Can Paint */
+            can_paint: boolean;
+            /** Key */
+            key: string;
+            /** Ok */
+            ok: boolean;
+            /** Picture */
+            picture: string;
+            /** Reason */
+            reason: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "none" | "queued" | "painting" | "ready" | "failed";
+        };
+        /**
+         * RpgScenePictureRequest
+         * @description ``guide_asset_id``: the scene's drawing, uploaded as an image reference; ``key``: the scene it was drawn from.
+         */
+        RpgScenePictureRequest: {
+            /** Guide Asset Id */
+            guide_asset_id: string;
+            /** Key */
+            key: string;
         };
         /** RpgScheduleCampaignMaterializationRequestBody */
         RpgScheduleCampaignMaterializationRequestBody: {
@@ -22372,6 +22799,110 @@ export interface components {
             };
             /** Ok */
             ok: boolean;
+        };
+        /**
+         * RpgTitleCampaignsResponse
+         * @description ``total``: how many there are, whatever was searched for. ``next``: what ``after`` is for the next page.
+         */
+        RpgTitleCampaignsResponse: {
+            /** Cards */
+            cards: components["schemas"]["RpgTitleCard"][];
+            /** Next */
+            next: string;
+            /** Ok */
+            ok: boolean;
+            /** Total */
+            total: number;
+        };
+        /**
+         * RpgTitleCard
+         * @description ``picture``: the asset of the scene's painting, "" while it is only drawn. ``can_paint``: whether one can be asked
+         *     for. ``painting``: one waits or is being painted. ``scenery``: the pieces its world has chosen, by part; none for the
+         *     ground's own drawing.
+         */
+        RpgTitleCard: {
+            /**
+             * Can Paint
+             * @default false
+             */
+            can_paint: boolean;
+            /** Companions */
+            companions: components["schemas"]["RpgTitleFigure"][];
+            /** Day */
+            day: number | null;
+            /** Days Left */
+            days_left: number | null;
+            hero: components["schemas"]["RpgTitleFigure"] | null;
+            /** Id */
+            id: string;
+            /** Last Played */
+            last_played: string;
+            /** Level */
+            level: number;
+            /**
+             * Painting
+             * @default false
+             */
+            painting: boolean;
+            /** Part Of Day */
+            part_of_day: string;
+            /**
+             * Picture
+             * @default
+             */
+            picture: string;
+            /** Place */
+            place: string;
+            /** Place Id */
+            place_id: string;
+            /** Readable */
+            readable: boolean;
+            scene: components["schemas"]["RpgScene"];
+            /** Scenery */
+            scenery: {
+                [key: string]: string;
+            };
+            /** Style */
+            style: string;
+            /** Title */
+            title: string;
+            /** Turns */
+            turns: number;
+        };
+        /**
+         * RpgTitleFigure
+         * @description The hero or a companion: a name and a look (looks.md) the web's parts kit draws.
+         */
+        RpgTitleFigure: {
+            /** Look */
+            look: {
+                [key: string]: unknown;
+            };
+            /** Name */
+            name: string;
+        };
+        /** RpgTitleRecapResponse */
+        RpgTitleRecapResponse: {
+            /** Campaign Id */
+            campaign_id: string;
+            /** Ok */
+            ok: boolean;
+            /** Recap */
+            recap: string;
+        };
+        /** RpgTitleResponse */
+        RpgTitleResponse: {
+            /** Cards */
+            cards: components["schemas"]["RpgTitleCard"][];
+            /** Ok */
+            ok: boolean;
+            quick_start: components["schemas"]["RpgQuickStartPage"];
+            remembered: components["schemas"]["RpgTitleCard"] | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "returning" | "only_deleted" | "first_visit";
         };
         /**
          * RpgTradeAction
@@ -23189,6 +23720,42 @@ export interface components {
             updated_at: string;
             /** Worlds */
             worlds: components["schemas"]["RpgWorldCatalogEntry"][];
+        };
+        /**
+         * RpgWorldChoice
+         * @description A world to begin in. ``state``: ``adopt`` for one made in another Omnix and not yet adopted, ``prepare`` for one
+         *     without a published opening. ``picture``: the asset of its painted cover, "" when its cover is drawn.
+         */
+        RpgWorldChoice: {
+            /** Genre */
+            genre: string;
+            /** Id */
+            id: string;
+            /** Line */
+            line: string;
+            /** Picture */
+            picture: string;
+            scene: components["schemas"]["RpgScene"];
+            /** Scenery */
+            scenery: {
+                [key: string]: string;
+            };
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "adopt" | "prepare";
+            /** Style */
+            style: string;
+            /** Title */
+            title: string;
+        };
+        /** RpgWorldChoicesResponse */
+        RpgWorldChoicesResponse: {
+            /** Ok */
+            ok: boolean;
+            /** Worlds */
+            worlds: components["schemas"]["RpgWorldChoice"][];
         };
         /** RpgWorldDeletionBlocker */
         RpgWorldDeletionBlocker: {
@@ -24415,6 +24982,34 @@ export interface components {
             topic_id?: unknown;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * RpgWorldScenery
+         * @description The pieces a world's scenes are drawn with, by ground and for special places. ``failed``: the last try did; what
+         *     was chosen before it, if anything, is still in use.
+         */
+        RpgWorldScenery: {
+            /** Failed */
+            failed: boolean;
+            /** Grounds */
+            grounds: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            /** Ok */
+            ok: boolean;
+            /** Places */
+            places: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "none" | "choosing" | "ready" | "failed";
         };
         /** RpgWorldShareRequestBody */
         RpgWorldShareRequestBody: {
@@ -29742,6 +30337,39 @@ export interface operations {
             };
         };
     };
+    rpg_quick_start_api_rpg_quick_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgQuickStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgQuickStartResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_create_scenario_api_rpg_scenarios_post: {
         parameters: {
             query?: never;
@@ -31320,6 +31948,37 @@ export interface operations {
             };
         };
     };
+    rpg_restore_session_api_rpg_sessions__session_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgRestoreResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_resume_session_api_rpg_sessions__session_id__resume_post: {
         parameters: {
             query?: never;
@@ -32046,6 +32705,323 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgVoiceCastResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_title_api_rpg_title_get: {
+        parameters: {
+            query?: {
+                campaign_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgTitleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_title_campaigns_api_rpg_title_campaigns_get: {
+        parameters: {
+            query?: {
+                deleted?: boolean;
+                search?: string;
+                after?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgTitleCampaignsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_title_worlds_api_rpg_title_worlds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldChoicesResponse"];
+                };
+            };
+        };
+    };
+    rpg_title_openings_api_rpg_title_worlds__world_id__openings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgOpeningChoicesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_title_opening_ready_api_rpg_title_worlds__world_id__ready_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgOpeningReadyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgOpeningReadyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_scene_picture_api_rpg_title__campaign_id__picture_get: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgScenePicture"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_paint_scene_api_rpg_title__campaign_id__picture_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgScenePictureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgScenePicture"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_remove_scene_picture_api_rpg_title__campaign_id__picture_delete: {
+        parameters: {
+            query: {
+                key: string;
+                waiting_only?: boolean;
+            };
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgScenePicture"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_title_recap_api_rpg_title__campaign_id__recap_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgTitleRecapResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_place_scenery_api_rpg_title__campaign_id__scenery_get: {
+        parameters: {
+            query: {
+                ground: string;
+                place_id?: string;
+            };
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgPlaceScenery"];
                 };
             };
             /** @description Validation Error */
@@ -34928,6 +35904,68 @@ export interface operations {
             };
         };
     };
+    rpg_world_scenery_api_rpg_worlds__world_id__scenery_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldScenery"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_choose_world_scenery_api_rpg_worlds__world_id__scenery_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                world_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgWorldScenery"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rpg_world_share_api_rpg_worlds__world_id__share_post: {
         parameters: {
             query?: never;
@@ -35744,6 +36782,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgAuthoringTopicMutationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    image_model_status_api_image_generation_model_status_get: {
+        parameters: {
+            query?: {
+                provider?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageModelStatusResponse"];
                 };
             };
             /** @description Validation Error */

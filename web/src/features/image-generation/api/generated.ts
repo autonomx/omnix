@@ -449,18 +449,7 @@ export interface components {
             provider?: string;
         };
         /** ImageModelDownloadProgress */
-        ImageModelDownloadProgress: {
-            /** Bytes Downloaded */
-            bytes_downloaded: number;
-            /** Bytes Total */
-            bytes_total: number;
-            /** Indeterminate */
-            indeterminate: boolean;
-            /** Percent */
-            percent: number | null;
-            /** Status */
-            status: string;
-        };
+        ImageModelDownloadProgress: core["schemas"]["ImageModelDownloadProgress"];
         /** ImageModelDownloadRequest */
         ImageModelDownloadRequest: {
             /** Hf Token */
@@ -472,108 +461,11 @@ export interface components {
             provider?: string;
         };
         /** ImageModelEntry */
-        ImageModelEntry: {
-            download_progress?: components["schemas"]["ImageModelDownloadProgress"] | null;
-            /** Downloaded */
-            downloaded?: boolean | null;
-            /** Gated */
-            gated?: boolean | null;
-            /** Key */
-            key?: string | null;
-            /** Label */
-            label?: string | null;
-            /** License */
-            license?: string | null;
-            /** Loaded */
-            loaded?: boolean | null;
-            local_model?: components["schemas"]["ImageModelLocalStatus"] | null;
-            /** Minimum Diffusers */
-            minimum_diffusers?: string | null;
-            /** Minimum Torch */
-            minimum_torch?: string | null;
-            /** Model */
-            model?: string | null;
-            /** Provider */
-            provider?: string | null;
-            /** Repo Id */
-            repo_id?: string | null;
-            /** State */
-            state?: string | null;
-            /** Supports Download */
-            supports_download?: boolean | null;
-            /** Supports Image To Image */
-            supports_image_to_image?: boolean | null;
-        } & {
-            [key: string]: unknown;
-        };
+        ImageModelEntry: core["schemas"]["ImageModelEntry"];
         /** ImageModelLocalStatus */
-        ImageModelLocalStatus: {
-            /** Complete */
-            complete?: boolean | null;
-            /** Exists */
-            exists?: boolean | null;
-            /** Gated */
-            gated?: boolean | null;
-            /** License */
-            license?: string | null;
-            /** Local Dir */
-            local_dir?: string | null;
-            /** Missing */
-            missing?: string[] | null;
-            /** Ok */
-            ok?: boolean | null;
-            /** Repo Id */
-            repo_id?: string | null;
-        } & {
-            [key: string]: unknown;
-        };
+        ImageModelLocalStatus: core["schemas"]["ImageModelLocalStatus"];
         /** ImageModelStatusResponse */
-        ImageModelStatusResponse: {
-            download_progress?: components["schemas"]["ImageModelDownloadProgress"] | null;
-            /** Downloaded */
-            downloaded?: boolean | null;
-            /** Enabled */
-            enabled?: boolean | null;
-            /** Error */
-            error?: string | null;
-            /** Explicit Load Required */
-            explicit_load_required?: boolean | null;
-            /** Gated */
-            gated?: boolean | null;
-            /** Key */
-            key?: string | null;
-            /** Label */
-            label?: string | null;
-            /** License */
-            license?: string | null;
-            /** Loaded */
-            loaded?: boolean | null;
-            local_model?: components["schemas"]["ImageModelLocalStatus"] | null;
-            /** Minimum Diffusers */
-            minimum_diffusers?: string | null;
-            /** Minimum Torch */
-            minimum_torch?: string | null;
-            /** Model */
-            model?: string | null;
-            /** Models */
-            models?: components["schemas"]["ImageModelEntry"][] | null;
-            /** Ok */
-            ok?: boolean | null;
-            /** Provider */
-            provider?: string | null;
-            /** Repo Id */
-            repo_id?: string | null;
-            /** Service */
-            service?: string | null;
-            /** State */
-            state?: string | null;
-            /** Supports Download */
-            supports_download?: boolean | null;
-            /** Supports Image To Image */
-            supports_image_to_image?: boolean | null;
-        } & {
-            [key: string]: unknown;
-        };
+        ImageModelStatusResponse: core["schemas"]["ImageModelStatusResponse"];
         /** ImageReferenceUploadResponse */
         ImageReferenceUploadResponse: {
             asset: components["schemas"]["PublicAssetRecord"];

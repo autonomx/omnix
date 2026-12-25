@@ -131,7 +131,7 @@ A quick-depth Cyberpunk 2099 run on Haiku 5.5 at low effort, with steps 1 to 3 i
 
 ## The systems built since, brought to the Forge (2026-12-24)
 
-Built on branch `rpg-forge-newgame`; not yet tried on a real model.
+Built 2026-12-24, on `main` 2026-12-25; not yet tried on a real model.
 
 - **The closed blocks reach the model.** A polity, a culture, a creed, illnesses and games were asked for in a part of
   the request that the providers in use replace whole, and an answer that carried one was refused. They are now declared

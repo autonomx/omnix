@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from app.apps.rpg.foundation.persistence.quick_start_rows import QUICK_START_PREFIX
 from app.apps.rpg.world.map_grid_contracts import GridMapDefinition, with_grid_definition_hashes
 from app.apps.rpg.world.map_interior_grid import DRAWN_PREFIX
 from app.persistence.unit_of_work import unit_of_work
@@ -155,6 +156,11 @@ def import_campaign(package: Any) -> dict[str, Any]:
     transfer = _mapping(_mapping(package).get("transfer"))
     campaign_id = _campaign_id(document)
     binding = _mapping(transfer.get("world_binding"))
+    if not binding and campaign_id.startswith(QUICK_START_PREFIX):
+        # Without a binding a quick start's campaign counts as never opened, and no list shows it.
+        binding = _mapping(_mapping(document.get("state")).get("world_binding"))
+        if not binding:
+            raise CampaignTransferRefused("rpg_campaign_world_not_installed:")
     bible = _mapping(transfer.get("campaign_bible"))
     database = _database()
     context = _context(database)

@@ -33,18 +33,20 @@ interface RpgPlayPanelContentProps {
   /** After a turn the panel itself ran (the settings changed): the story and the sheet as it left them. */
   onTurnApplied?: () => void;
   panel: RpgPlayPanelId | null;
+  /** The campaign being played: what every panel reads and changes. */
+  sessionId: string;
   survival: RpgSurvivalPreview;
   /** The theme this world dresses itself in, for the table theme row's Follow the world (6.7). */
   tableThemeFollows?: RpgTableThemeId;
   /** The map and who is here, on a screen too narrow to keep them beside the story. */
   worldHere?: ReactNode;
-  world: Omit<ComponentProps<typeof RpgWorldPanel>, 'animal' | 'here' | 'onCardAction' | 'onSelectCommand'>;
+  world: Omit<ComponentProps<typeof RpgWorldPanel>, 'animal' | 'here' | 'onCardAction' | 'onSelectCommand' | 'sessionId'>;
 }
 
 /** What each of the play bar's panels holds. */
 export function RpgPlayPanelContent({
   characterTab = 'status', gameMasterTab, heroSummary, journal, journalTab, loadout, loadoutFeedback, onCardAction, onSelectCommand, onTurnApplied, panel,
-  survival, tableThemeFollows, world, worldHere,
+  sessionId, survival, tableThemeFollows, world, worldHere,
 }: RpgPlayPanelContentProps) {
   return (
     <>
@@ -80,17 +82,17 @@ export function RpgPlayPanelContent({
       ) : null}
       {panel === 'journal' ? <RpgNarrativeTabs {...journal} initialTab={journalTab} key={journalTab} /> : null}
       {panel === 'world' ? (
-        <RpgWorldPanel {...world} animal={heroSummary.animal} here={worldHere} onCardAction={onCardAction} onSelectCommand={onSelectCommand} />
+        <RpgWorldPanel {...world} sessionId={sessionId} animal={heroSummary.animal} here={worldHere} onCardAction={onCardAction} onSelectCommand={onSelectCommand} />
       ) : null}
-      {panel === 'game-master' ? <RpgGameMasterPanel initialTab={gameMasterTab} key={gameMasterTab ?? 'last'} onApplied={onTurnApplied} /> : null}
-      {panel === 'voices' ? <RpgVoicesPanel /> : null}
+      {panel === 'game-master' ? <RpgGameMasterPanel initialTab={gameMasterTab} key={gameMasterTab ?? 'last'} sessionId={sessionId} onApplied={onTurnApplied} /> : null}
+      {panel === 'voices' ? <RpgVoicesPanel sessionId={sessionId} /> : null}
       {panel === 'settings' ? (
         <>
           <RpgTableThemePicker follows={tableThemeFollows} />
-          <RpgSettingsPanel onApplied={onTurnApplied} />
+          <RpgSettingsPanel sessionId={sessionId} onApplied={onTurnApplied} />
         </>
       ) : null}
-      {panel === 'prompts' ? <RpgPromptsPanel /> : null}
+      {panel === 'prompts' ? <RpgPromptsPanel sessionId={sessionId} /> : null}
     </>
   );
 }

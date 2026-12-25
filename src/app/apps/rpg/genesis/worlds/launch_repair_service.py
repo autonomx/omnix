@@ -458,11 +458,14 @@ def repair_world_for_launch(
     *,
     scenario_id: str,
     starting_location_id: str,
+    protagonist_options: Sequence[Mapping[str, Any]] = (),
     database: Any | None = None,
     starting_kit: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Repair canon, materialize starter maps, and repin the selected scenario. ``starting_kit`` is what the opening's
-    own entry gives the hero (``opening_starting_kit``), put over what the scenario gave before."""
+    """Repair canon, materialize starter maps, and repin the selected scenario. ``protagonist_options`` are the opening's
+    own heroes, for a scenario published for the first time: a later revision keeps those of the one before.
+    ``starting_kit`` is what the opening's own entry gives the hero (``opening_starting_kit``), put over what the
+    scenario gave before."""
 
     if not scenario_id.strip():
         raise ValueError("world_launch_repair_scenario_required")
@@ -565,7 +568,7 @@ def repair_world_for_launch(
         "starting_location_id": starting_location_id,
         "activated_conflict_ids": list(previous_document.get("activated_conflict_ids") or ()),
         "initial_npc_ids": list(previous_document.get("initial_npc_ids") or ()),
-        "protagonist_options": list(previous_document.get("protagonist_options") or ()),
+        "protagonist_options": list(previous_document.get("protagonist_options") or protagonist_options),
         "starting_resources": resources,
         "opening_seed_ids": list(previous_document.get("opening_seed_ids") or ()),
         "map_initialization": list(previous_document.get("map_initialization") or ()),
@@ -742,7 +745,8 @@ def prepare_opening_scenarios_for_launch(
                     world_id=world_id,
                     title=title,
                     description=str(opening.get("description") or opening.get("short_summary") or ""),
-                    metadata={"source_opening_entity_id": opening_id, "materialized_from": "opening_scenarios"},
+                    metadata={"source_opening_entity_id": opening_id, "materialized_from": "opening_scenarios",
+                              **({"recommended": opening["recommended"]} if opening.get("recommended") else {})},
                 ),
                 database=database,
             )
@@ -750,6 +754,7 @@ def prepare_opening_scenarios_for_launch(
             world_id,
             scenario_id=scenario_id,
             starting_location_id=starting_location_id,
+            protagonist_options=[row for row in opening.get("protagonist_options") or () if isinstance(row, Mapping)],
             database=database,
             starting_kit=kits.get(opening_id),
         )

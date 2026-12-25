@@ -39,6 +39,8 @@ const RpgWorldPlaySectionsPanel = lazyWithRetry(() => import('./RpgWorldPlaySect
 
 interface RpgWorldEditorShellProps {
   backLabel?: string;
+  /** Beside a campaign being played the world is only looked at: the address stays the campaign's. */
+  isInPlay?: boolean;
   onBack: () => void;
   onPlay: () => void;
   runtimeLoreCards?: RpgAuthoringEntityCard[];
@@ -189,22 +191,28 @@ export function mergeRuntimeLoreCards(
   return { ...page, entities: Array.from(cards.values()) };
 }
 
+/** The place in this world that the address names. */
+function routeInto(worldId: string) {
+  const route = parseWorldEditorRoute();
+  return route?.worldId === worldId ? route : null;
+}
+
 export function RpgWorldEditorShell({
   backLabel = 'Back to Worlds',
+  isInPlay = false,
   onBack,
   onPlay,
   runtimeLoreCards = [],
   world,
   worldId,
 }: RpgWorldEditorShellProps) {
-  const initialRoute = parseWorldEditorRoute();
   const queryClient = useQueryClient();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const notificationsRef = useRef<HTMLElement>(null);
-  const routed = initialRoute?.worldId === worldId ? initialRoute : null;
+  const routed = isInPlay ? null : routeInto(worldId);
   const [sectionId, setSectionId] = useState(routed ? routed.sectionId : 'overview');
   const [entityId, setEntityId] = useState<string | null>(routed?.entityId ?? null);
   const manifestQuery = useQuery({
@@ -254,13 +262,13 @@ export function RpgWorldEditorShell({
     setEntityId(nextEntityId);
     setSearchOpen(false);
     setNotificationsOpen(false);
-    pushWorldEditorRoute({ worldId, sectionId: nextSectionId, entityId: nextEntityId ?? undefined }, replace);
+    if (!isInPlay) pushWorldEditorRoute({ worldId, sectionId: nextSectionId, entityId: nextEntityId ?? undefined }, replace);
   };
 
   useEffect(() => {
     const syncRoute = () => {
-      const route = parseWorldEditorRoute();
-      if (!route || route.worldId !== worldId) return;
+      const route = isInPlay ? null : routeInto(worldId);
+      if (!route) return;
       setSectionId(route.sectionId || 'overview');
       setEntityId(route.entityId ?? null);
     };
@@ -270,7 +278,7 @@ export function RpgWorldEditorShell({
       window.removeEventListener('popstate', syncRoute);
       window.removeEventListener('hashchange', syncRoute);
     };
-  }, [worldId]);
+  }, [isInPlay, worldId]);
 
   useEffect(() => {
     if (!notificationsOpen) return undefined;
@@ -297,8 +305,7 @@ export function RpgWorldEditorShell({
   }, [sectionId, sections]);
 
   useEffect(() => {
-    const route = parseWorldEditorRoute();
-    if (!route || route.worldId !== worldId) navigate(sectionId, entityId, true);
+    if (!routeInto(worldId)) navigate(sectionId, entityId, true);
   }, [worldId]);
 
   const updateWorld = useMutation({

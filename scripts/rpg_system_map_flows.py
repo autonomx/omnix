@@ -43,19 +43,27 @@ FLOWS = [
            frm="turn_pipeline", files=[T + "body.py", T + "world_tick.py", A + "world/environment_time.py"]),
          S("people_rules", "People go where their day takes them; who is present follows", frm="turn_pipeline",
            files=[A + "rules/routines.py"]),
-         S("world_state", "causal_tick at the calendar's hours (4 a day, keyed by the hour, a high-water mark): "
-                          "pressures and what they push on", frm="turn_pipeline",
-           files=[A + "session/causal_turn_runtime.py", A + "world/causal_runtime.py"]),
+         S("world_state", "causal_tick at the calendar's hours (24 a day at the standard world activity, scaled by that "
+                          "setting; keyed by the hour, a high-water mark): pressures and what they push on",
+           frm="turn_pipeline", files=[A + "session/causal_turn_runtime.py", A + "world/causal_runtime.py"]),
+         S("turn_pipeline", "turn_consequences: what the turn led to, one owner after another in a fixed order: captives and "
+                            "recruits, quests and their layers, facts, story and pressures, orders and brokers' visits, the law, "
+                            "belief, the party, family, brokers' outcomes, word, then talk within earshot. A turn that crossed "
+                            "midnight has turned the day over before this (flow day_turns_over)",
+           files=[T + "consequences.py"]),
          S("maps", "The local map the hero stands on; the world map projected from where they now are", frm="turn_pipeline",
            files=[T + "local_map.py", A + "world/map_world_integration.py"]),
+         S("turn_pipeline", "What the hero now knows; the story's pace; signs of sickness told; how people were changed by what "
+                            "they saw and life stories kept (_people_changed); the journal and the chronicle's rows",
+           files=[T + "run.py", T + "told.py"]),
          S("commit", "Step 7: InteractionCommitStage -> commit_interaction -> persist_foreground_turn", frm="turn_pipeline",
            files=[A + "session/interaction_stages.py", A + "session/persistence/rpg_turn_service.py"]),
          S("postgres", "One unit of work: changed document parts and revision, turn row and patch, interaction, submission, "
                        "consumed proposals, map events, a pending delivery",
            files=[A + "foundation/persistence/document_parts.py"]),
-         S("off_turn_jobs", "after_commit queues rpg.game_master when the turn calls for it, and rpg.talk_lines for each "
-           "conversation the hero overheard (ambient-talk.md)", frm="commit",
-           files=[A + "session/jobs/game_master_job.py", A + "session/jobs/talk_lines_job.py"]),
+         S("off_turn_jobs", "after_commit queues rpg.game_master when the turn calls for it, rpg.talk_lines for each "
+           "conversation the hero overheard (ambient-talk.md), and rpg.lives_name for each newborn", frm="commit",
+           files=[A + "session/jobs/game_master_job.py", A + "session/jobs/talk_lines_job.py", A + "session/jobs/lives_names_job.py"]),
          S("turn_route", "Publishes committed and the outcome; the response returns at the commit, narration pending", frm="commit",
            files=[A + "edge/api/turn_pipeline.py", A + "narration/presentation/turn_outcome.py"]),
          S("web_turn", "The outcome card renders at once", frm="web_api", files=[W + "RpgStoryScene.tsx"]),
@@ -120,26 +128,79 @@ FLOWS = [
          S("web_maps", "The grid redraws from the response and its overlay", frm="web_api"),
      ]},
     {"id": "world_tick", "name": "Coming back after time away", "trigger": "The play screen opens a campaign the player left",
-     "summary": "Time away is one world_tick turn: a tick per five seconds away, at most twelve. The world's clock, "
-                "people, party, economy, story clocks and causal runtime move on as changes, a day at a time behind "
-                "DayBegan (the day scheduler), and the recap lists only "
-                "what happened.",
+     "summary": "Time away is one world_tick turn: a tick per five seconds away, at most twelve, stopping short of what the "
+                "hero means to be at and of a health roll nobody was there for, and none at all while a contest they entered "
+                "is open. No need of the hero's rises. The world's clock, people and causal runtime move on as changes, a "
+                "day at a time behind DayBegan (the day scheduler; flow day_turns_over), and the recap lists only what "
+                "happened, with no model call.",
      "steps": [
          S("web_turn", "useRpgResumeAfterAway measures the time away", files=[W + "useRpgResumeAfterAway.ts"]),
          S("web_api", "POST /api/rpg/sessions/{id}/resume {elapsed_seconds}"),
          S("gateway", "The RPG router"),
          S("play_routes", "rpg_resume_session -> execute_foreground_rpg_turn, turn_kind world_tick", files=[FR + "rpg_session_routes.py"]),
          S("turn_route", "The gates and the campaign's turn order"),
-         S("turn_pipeline", "run_world_tick_turn: the elapsed ticks", files=[T + "run.py", T + "world_tick.py"]),
+         S("turn_pipeline", "run_world_tick_turn: the elapsed ticks, cut short where the hero is awaited; effects still run out",
+           files=[T + "run.py", T + "world_tick.py"]),
          S("environment", "The clock and the weather", frm="turn_pipeline"),
          S("people_rules", "Routines: where everyone is now", frm="turn_pipeline"),
-         S("party", "party_upkeep at each day's turn-over", frm="turn_pipeline", files=[A + "rules/party/upkeep.py"]),
-         S("economy", "economy_day at each day's turn-over, one EconomyAdvanced a day", frm="turn_pipeline",
-           files=[A + "rules/economy/world.py"]),
-         S("quests", "arc_day: the story threads' clocks", frm="turn_pipeline", files=[A + "rules/arc/clock.py"]),
-         S("world_state", "causal_tick", frm="turn_pipeline"),
-         S("state", "reduce, then the recap of what changed", frm="turn_pipeline"),
+         S("world_state", "causal_tick at the hours crossed; each midnight crossed turns the day over (flow day_turns_over)",
+           frm="turn_pipeline"),
+         S("turn_pipeline", "turn_consequences with player=False: a deadline may have run out; then what the hero knows and the "
+                            "recap of what changed", files=[T + "consequences.py", T + "run.py"]),
+         S("state", "reduce, after each step"),
          S("commit", "One unit of work", frm="turn_pipeline"),
+     ]},
+    {"id": "day_turns_over", "name": "A day turns over", "trigger": "The minutes of a turn, or of time away, cross midnight",
+     "summary": "The world tick cuts a turn at each midnight. Up to it, each piece of the day runs its owners; at it, politics "
+                "closes the day, DayBegan is written and _turn_over runs each rule's day once, in a fixed order, each on the "
+                "working copy the one before it left. The order is the contract: an owner reads what earlier ones wrote "
+                "today, so a new day's rule is placed in it on purpose.",
+     "steps": [
+         S("turn_pipeline", "world_tick cuts the minutes at each midnight and works on a copy", files=[T + "world_tick.py"]),
+         S("environment", "Each piece first: the clock and the weather", files=[A + "world/environment_time.py"]),
+         S("people_rules", "Who is where, and who is present", frm="turn_pipeline", files=[A + "rules/routines.py"]),
+         S("crime", "law_tick; then who is hidden or held", frm="turn_pipeline"),
+         S("undertakings", "Steps that are due and what the hero notices of them; peace made and other people's steps",
+           frm="turn_pipeline"),
+         S("belief", "Penances, pilgrimages and sanctuary at their term; then the curfew", frm="turn_pipeline",
+           files=[A + "rules/belief/day.py"]),
+         S("word", "Word arriving", frm="turn_pipeline", files=[A + "rules/word/day.py"]),
+         S("travel", "A trip on a line gone stale", frm="turn_pipeline", files=[A + "rules/passage.py"]),
+         S("health", "The hours of an illness or a wound", frm="turn_pipeline", files=[A + "rules/health/day.py"]),
+         S("nature", "What staying in a flood or a fire costs", frm="turn_pipeline", files=[A + "rules/nature/staying.py"]),
+         S("world_state", "The causal runtime's hours, last in each piece", frm="turn_pipeline",
+           files=[A + "session/causal_turn_runtime.py"]),
+         S("politics", "At midnight: the day closed under the laws it had; then DayBegan", frm="turn_pipeline",
+           files=[A + "rules/politics/day.py"]),
+         S("nature", "_turn_over: the floods and wildfires that begin", frm="turn_pipeline", files=[A + "rules/nature/day.py"]),
+         S("rules_core", "The facts due today land and lead on", frm="turn_pipeline", files=[A + "rules/later.py"]),
+         S("people_rules", "People's goals, a beat at a time (daily_beats)", frm="turn_pipeline", files=[A + "rules/routines.py"]),
+         S("quests", "arc_day: the story threads' clocks", frm="turn_pipeline", files=[A + "rules/arc/clock.py"]),
+         S("party", "party_upkeep: wages", frm="turn_pipeline", files=[A + "rules/party/upkeep.py"]),
+         S("intrigue", "captives_day: who is held, and until when", frm="turn_pipeline", files=[A + "rules/intrigue/captives_day.py"]),
+         S("economy", "economy_day: every market's day, one EconomyAdvanced a day", frm="turn_pipeline",
+           files=[A + "rules/economy/world.py"]),
+         S("places", "places_day: what became of the world's buildings, and what follows", frm="turn_pipeline",
+           files=[A + "rules/places/works.py"]),
+         S("social_life", "What came of the day that ends, first in _undertakings_day", frm="turn_pipeline",
+           files=[A + "rules/social/day.py"]),
+         S("aspirations", "Lessons, and lives reached or ended; later, wishes that look further", frm="turn_pipeline",
+           files=[A + "rules/aspirations/day.py", A + "rules/aspirations/further.py"]),
+         S("undertakings", "The watch's day, troubles, sums raised, what ends; then who begins something, and members' doubts",
+           frm="turn_pipeline", files=[A + "rules/undertakings/day.py"]),
+         S("social_life", "The new day's meetings", frm="turn_pipeline"),
+         S("character", "character_day: who has changed by now, last of the people's day", frm="turn_pipeline",
+           files=[A + "rules/character/day.py"]),
+         S("brokers", "brokers_day: boards filled and lapsed, jobs others took", frm="turn_pipeline",
+           files=[A + "rules/brokers/board.py"]),
+         S("family", "family_day: kin's news on its day", frm="turn_pipeline", files=[A + "rules/family/news.py"]),
+         S("economy", "carrying.daily, when a market day passed: the rides' feed and keep, one left unpaid stolen, hired ones gone back", frm="turn_pipeline",
+           files=[A + "rules/economy/carrying.py"]),
+         S("nature", "News of a flood or a fire at its height, or past it", frm="turn_pipeline", files=[A + "rules/nature/news.py"]),
+         S("word", "The day's word: releases due, lies exposed, old word dropped", frm="turn_pipeline", files=[A + "rules/word/day.py"]),
+         S("health", "The sick towns' day", frm="turn_pipeline", files=[A + "rules/health/outbreaks.py"]),
+         S("nature", "After the turn-over, unless the player was away: the hero's animal's day", frm="turn_pipeline",
+           files=[A + "rules/nature/animals.py"]),
      ]},
     {"id": "game_master", "name": "The game master after a turn", "trigger": "A committed turn calls for direction, an area to fill, people to make or a story to write",
      "summary": "Off the turn's path: the commit queues an rpg.game_master job keyed to its revision; the job worker runs "
@@ -147,14 +208,17 @@ FLOWS = [
                 "stored, never written into the campaign. The next turn's load folds them in through the rules that "
                 "accept or drop them.",
      "steps": [
-         S("commit", "after_commit picks the job's why: direction, fill:<area>, wayside:, topup:, people, profiles, deepen:",
+         S("commit", "after_commit picks each job's why: a direction (a scene ended, a return, a direction given, a stall), "
+                     "fill:<area>, wayside:, topup:, people, profiles, deepen:, story: and chapter:, arc: and telling:, layer:, "
+                     "life:, broker_story: and job_words:",
            files=[A + "session/persistence/rpg_turn_service.py", A + "session/jobs/game_master_job.py"]),
          S("off_turn_jobs", "enqueue_game_master: create_job_once, keyed per campaign revision and purpose, with its priority"),
          S("postgres", "The job row"),
          S("job_worker", "Claims rpg.game_master in the GPU_LLM pool", frm="postgres"),
          S("off_turn_jobs", "run_game_master_job"),
          S("campaign_store", "load_session_from_postgres: the committed campaign", files=[A + "session/persistence/session_records.py"]),
-         S("game_master", "direction_call, area_call, wayside_call, creature_call, deepen_call, story_call, life_story_call or arc_call",
+         S("game_master", "The why's own call: direction, area, wayside, creature, deepen, story, arc, telling, layer, life_story or "
+                          "broker (narration/game_master/*_call.py); people and profiles are world_people's",
            frm="off_turn_jobs", files=[A + "narration/game_master/direction_call.py", A + "narration/game_master/area_call.py"]),
          S("quests", "Bounded by rules/direction.py: what the game master may do and invent", files=[A + "rules/direction.py", A + "rules/inventions.py"]),
          S("model_access", "The game master's call", frm="game_master"),
@@ -165,13 +229,14 @@ FLOWS = [
            files=[T + "proposals.py"]),
          S("state", "What the rules accepted, reduced"),
      ]},
-    {"id": "campaign_launch", "name": "Starting a campaign", "trigger": "The player creates a campaign from a published world",
-     "summary": "The wizard launches a scenario of a certified world release: the published world is set up for the turn "
+    {"id": "campaign_launch", "name": "Starting a campaign", "trigger": "The player begins a new campaign in a published world",
+     "summary": "New campaign asks which world, where it begins and who the hero is. A ready-made hero goes through "
+                "POST /api/rpg/quick-start; a hero of the player's own launches a scenario of a certified world release: the published world is set up for the turn "
                 "engine, the hero is seated with their growth tree and main story, the campaign is saved in one unit of "
                 "work, and the start's areas are queued for the game master to fill ahead of the hero.",
      "steps": [
-         S("web_forge", "The create-campaign wizard: world, opening, hero, settings",
-           files=[W + "RpgCreateCampaignWizard.tsx", W + "RpgWorldCampaignSetup.tsx"]),
+         S("web_forge", "The player's own hero, or a campaign made in World Forge",
+           files=[W + "RpgCampaignCharacterStep.tsx", W + "publishedOpening.ts", W + "RpgWorldCampaignSetup.tsx"]),
          S("web_api", "POST /api/rpg/scenarios/{id}/revisions/{rev}/launch"),
          S("gateway", "The RPG router"),
          S("world_routes", "rpg_world_launch_scenario", files=[FR + "rpg_world_library_routes.py"]),
@@ -184,7 +249,8 @@ FLOWS = [
          S("quests", "The main story begins", frm="world_launch", files=[A + "rules/arc/setup.py"]),
          S("campaign_store", "The CampaignSessions port creates the campaign", frm="world_launch", files=[A + "session/service.py"]),
          S("postgres", "One unit of work: the campaign and its bible", frm="world_launch"),
-         S("off_turn_jobs", "fill_areas_at_launch: the start's areas filled ahead (EV-10)", frm="world_routes",
+         S("off_turn_jobs", "fill_areas_at_launch: the start's areas filled ahead (EV-10), profiles, the story threads' first jobs",
+           frm="world_routes",
            files=[A + "session/jobs/game_master_job.py"]),
          S("web_forge", "The new campaign opens on the play screen", frm="web_api"),
      ]},

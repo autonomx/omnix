@@ -6,7 +6,7 @@ import { RpgActionComposer } from './RpgActionComposer';
 import { rpgSessionClient } from './api/rpgSessionClient';
 import { rpgNarrationStyle } from './rpgNarrationStyle';
 import { resetRpgDiceSettingsForTests, rpgClickToRoll } from './rpgDiceSettings';
-import { quickActions } from './rpgUiPreview';
+import { quickActions } from '../../test/rpgUiFixtures';
 import { renderWithProviders } from '../../test/renderWithProviders';
 
 function registration<TName extends 'sessionId' | 'command'>(name: TName): UseFormRegisterReturn<TName> {
@@ -59,7 +59,7 @@ describe('RpgActionComposer', () => {
 
     expect(screen.getByRole('heading', { name: 'Your turn' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Submit RPG turn' })).toBeInTheDocument();
-    // The Campaign Menu switches campaigns: the only choice here is the Narration setting.
+    // The title screen switches campaigns: the only choice here is the Narration setting.
     expect(screen.getAllByRole('combobox').map((box) => box.getAttribute('aria-label'))).toEqual(['Narration']);
     expect(screen.getByRole('textbox', { name: 'Command' })).toHaveAttribute('aria-invalid', 'false');
 

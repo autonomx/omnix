@@ -11,9 +11,12 @@ export const rpgModule = defineModule({
   apiPrefixes: [
     '/api/rpg', '/api/assets', '/api/jobs', '/api/reports', '/api/replay', '/api/hermes', '/api/agent',
     '/api/prompts',
+    // Its paintings: whether the painter is there, and the drawing it follows (scenes and maps).
+    '/api/image-generation/model/status', '/api/image-generation/references',
   ],
+  usesOperations: ['GET /api/image-generation/model/status'],
   modeLabel: 'RPG',
-  loadWorkspace: () => import('./RpgWorkspace').then((module) => module.RpgWorkspace),
+  loadWorkspace: () => import('./opening/RpgOpening').then((module) => module.RpgOpening),
   activateRuntime: async (_context, store) => {
     store.add((await import('./rpgTurnUiStore')).installRpgTurnUiFetchInterceptor());
   },

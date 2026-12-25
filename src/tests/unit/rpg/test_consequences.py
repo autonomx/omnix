@@ -40,7 +40,8 @@ def _led(document: dict, applied: list) -> tuple[dict, list, list[str]]:
     made, lines = rule.turn_facts(document["simulation_state"], applied)
     after, _ = reduce(document, made)
     facts.note(made)
-    more, said = facts.run(after["simulation_state"], pull=lambda runtime, pulls, cause: (runtime, None))
+    more, said = facts.run(after["simulation_state"], pull=lambda runtime, pulls, cause: (runtime, None),
+                           fold=lambda world, changes: reduce({"simulation_state": world}, changes)[0]["simulation_state"])
     after, _ = reduce(after, more)
     return after, [*made, *more], [*lines, *said]
 
@@ -184,5 +185,6 @@ def test_a_fact_written_pulls_a_pressure_lever() -> None:
 
     for value in ("mended", "broken"):
         simulation["world_facts"] = {"engine": {"value": value}}
-        FactPass.after(simulation, [c.FactSet(fact_id="engine", value=value)]).run(simulation, pull=pull)
+        FactPass.after(simulation, [c.FactSet(fact_id="engine", value=value)]).run(
+            simulation, pull=pull, fold=lambda world, changes: world)
     assert pulled[0] == {} and set(pulled[1]) == {"p:unrest"}  # only the value the lever names pulls it

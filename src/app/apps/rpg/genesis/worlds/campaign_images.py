@@ -253,10 +253,11 @@ def _upsert(work: Any, context: Any, world_id: str, targets: Sequence[Mapping[st
 
 
 def _listed(work: Any, context: Any, world_id: str) -> list[dict[str, Any]]:
+    """The campaigns' targets but their painted scenes, which are the title screen's (``session/title/pictures.py``)."""
     rows = work.connection.execute(
         "SELECT target_id, campaign_id, target_type, entity_id, role, source_content_hash, status, review_state, "
         "suggested_prompt, active_asset_id, latest_job_id, metadata_jsonb FROM omnix_rpg_world_image_targets "
-        "WHERE workspace_id = %s AND world_id = %s AND campaign_id IS NOT NULL ORDER BY campaign_id, target_id",
+        "WHERE workspace_id = %s AND world_id = %s AND campaign_id IS NOT NULL AND target_type <> 'scene' ORDER BY campaign_id, target_id",
         (context.workspace_id, world_id)).fetchall()
     keys = ("target_id", "campaign_id", "target_type", "entity_id", "role", "source_content_hash", "status",
             "review_state", "suggested_prompt", "active_asset_id", "latest_job_id", "metadata")
@@ -341,7 +342,8 @@ def session_images(document: Mapping[str, Any], *, database: Any | None = None) 
         rows = work.connection.execute(
             "SELECT campaign_id, entity_id, active_asset_id, metadata_jsonb FROM omnix_rpg_world_image_targets "
             "WHERE workspace_id = %s AND world_id = %s AND (campaign_id IS NULL OR campaign_id = %s) "
-            "AND status = 'ready' AND review_state = 'approved' AND active_asset_id IS NOT NULL",
+            "AND target_type <> 'scene' AND status = 'ready' AND review_state = 'approved' "
+            "AND active_asset_id IS NOT NULL",
             (context.workspace_id, world_id, campaign_id)).fetchall()
         work.rollback()
     images: dict[str, str] = {}

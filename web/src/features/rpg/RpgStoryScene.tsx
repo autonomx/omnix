@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/exhaustive-deps -- baseline WP-9.x */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { CONSIDERING, STORYTELLER_WRITING, type RpgTurnUiEntry } from './rpgTurnEntries';
-import type { RpgHeroSummaryPreview, RpgRollOfferPreview, RpgSessionSummaryPreview, RpgStoryMessagePreview } from './rpgUiTypes';
+import type { RpgRollOfferPreview, RpgSessionSummaryPreview, RpgStoryMessagePreview } from './rpgUiTypes';
 import {
   markRpgTurnReactCommitted,
   markRpgTurnVisible,
@@ -23,20 +23,22 @@ import { RpgTakes } from './RpgTakes';
 import { diceLanded, RpgDiceTray, RpgRollOfferCard } from './RpgDice';
 import { useRpgDiceSettings } from './rpgDiceSettings';
 import { RpgCharacterWords } from './RpgYourCharacter';
+import type { SceneView } from './sceneArt/sceneView';
 import './RpgVisualAssets.css';
 import './RpgOutcomeFacts.css';
 import './RpgStoryScene.css';
 
-const SCENE_ART_SRC = '/rpg/glimmerdeep-pass-scene.svg';
+const PlayedScene = lazy(async () => ({ default: (await import('./sceneArt/PlayedScene')).PlayedScene }));
 
 interface RpgStorySceneProps {
   children: ReactNode;
   /** Developer tools on: the turn's diagnostics show under the story. */
   developerTools?: boolean;
-  heroSummary: RpgHeroSummaryPreview;
   /** How the place stands when it is damaged, closed or in ruins. */
   placeState?: RpgPlaceStatePreview;
   settlementWorks?: RpgSettlementWorksPreview;
+  /** The place, drawn behind the story; a fight's board takes its room. */
+  scene?: SceneView;
   recentEvents: string[];
   selectedSessionSummary: RpgSessionSummaryPreview;
   /** Rolls a roll the game showed first (dice.md): its line and card, played as the turn. None while a turn is on
@@ -51,8 +53,7 @@ interface RpgStorySceneProps {
   timeLabel?: string;
 }
 
-export function RpgStoryScene({ children, developerTools = false, heroSummary, onRoll, placeState, recentEvents, selectedSessionSummary, settlementWorks, stage, storyLoaded = true, storyMessages = [], timeLabel }: RpgStorySceneProps) {
-  const isPreview = selectedSessionSummary.source === 'preview';
+export function RpgStoryScene({ children, developerTools = false, onRoll, placeState, recentEvents, scene, selectedSessionSummary, settlementWorks, stage, storyLoaded = true, storyMessages = [], timeLabel }: RpgStorySceneProps) {
   const loreLinks = useRpgLoreLinks();
   const dice = useRpgDiceSettings();
   const [, setLandings] = useState(0);
@@ -86,7 +87,7 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
     [visibleStoryMessages],
   );
   const interactionKey = interactionIds.join('|');
-  const retold = isPreview ? undefined : latestNarration(visibleStoryMessages);
+  const retold = latestNarration(visibleStoryMessages);
   const newest = visibleStoryMessages[visibleStoryMessages.length - 1];
   // What moves the end of the story: a new message, or the one being written growing as its words arrive.
   const storyEnd = `${visibleStoryMessages.length}:${newest?.text.length ?? 0}`;
@@ -120,42 +121,20 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
 
   return (
     <section className={`rpg-card rpg-story-card${stage ? ' has-stage' : ''}`} aria-labelledby="rpg-story-scene-title">
+      {scene && !stage ? <div className="rpg-story-place"><Suspense fallback={null}><PlayedScene campaignId={selectedSessionSummary.id} view={scene} /></Suspense></div> : null}
       <div className="rpg-story-heading">
         <h1 id="rpg-story-scene-title">{selectedSessionSummary.location}</h1>
         {timeLabel ? <p className="rpg-story-time">{timeLabel}</p> : null}
-        {isPreview ? null : <RpgAutoplaySwitch />}
+        <RpgAutoplaySwitch />
         {placeState ? <RpgPlaceState state={placeState} /> : null}
         {settlementWorks ? <RpgSettlementWorks works={settlementWorks} /> : null}
-        {/* Live sessions have no scene art yet: no empty placeholder box. */}
-        {isPreview ? (
-          <div role="img" className="rpg-scene-art rpg-scene-art-has-image" aria-label={`${selectedSessionSummary.location} scene preview`}>
-            <img src={SCENE_ART_SRC} alt="" aria-hidden="true" />
-          </div>
-        ) : null}
       </div>
       {selectedSessionSummary.summary && !stage ? <p className="rpg-scene-copy" title={selectedSessionSummary.summary}>{selectedSessionSummary.summary}</p> : null}
       {stage ? <div className="rpg-story-stage">{stage}</div> : null}
       {/* Focusable, so the story can be scrolled from the keyboard (RQ-7.6). */}
       {/* The log is read by navigation and announces nothing by itself; RpgAnnouncer says each outcome once (7.2). */}
       <div role="log" ref={dialogueRef} className="rpg-dialogue-stack" aria-label="Conversation" aria-live="off" tabIndex={0}>
-        {isPreview ? (
-          <>
-            <article data-tone="player">
-              <span className="rpg-avatar rpg-avatar-small">{heroSummary.avatar}</span>
-              <div>
-                <strong>{heroSummary.name} (You)</strong>
-                <p>“I scan the current scene for useful details before committing to the next deterministic turn.”</p>
-              </div>
-            </article>
-            <article>
-              <span className="rpg-avatar rpg-avatar-small rpg-avatar-omnix">O</span>
-              <div>
-                <strong>Omnix (Narrator)</strong>
-                <p>The preview session is ready for a replay-preserving command.</p>
-              </div>
-            </article>
-          </>
-        ) : visibleStoryMessages.length ? (
+        {visibleStoryMessages.length ? (
           visibleStoryMessages.map((message, index) => (
             <article key={lineElementKey(message, index)} data-interaction-id={message.interactionId}
               data-status={entryStatus(message)} data-tone={message.tone}
@@ -219,7 +198,7 @@ export function RpgStoryScene({ children, developerTools = false, heroSummary, o
           ))
         )}
       </div>
-      {isPreview ? null : <RpgAnnouncer key={selectedSessionSummary.id} loaded={storyLoaded} messages={allStoryMessages} />}
+      <RpgAnnouncer key={selectedSessionSummary.id} loaded={storyLoaded} messages={allStoryMessages} />
       {speech === 'silent' ? <p className="rpg-speech-status" role="status">The voices are unavailable just now; the text stands.</p> : null}
       {showDiagnostics && diagnostics ? <TurnDiagnostics diagnostics={diagnostics} /> : null}
       {children}

@@ -12,15 +12,6 @@ type GameMasterDirection = components['schemas']['RpgGameMasterDirection'];
 
 const DIRECTIONS_REFRESH_MS = 15_000;
 
-function selectedSessionId(): string {
-  if (typeof window === 'undefined') return '';
-  try {
-    return window.localStorage.getItem('omnix:rpg:selected-session-id')?.trim() ?? '';
-  } catch {
-    return '';
-  }
-}
-
 const USUAL = 'usual';
 
 const WISH_SAID: Record<string, (value: string) => string> = {
@@ -67,6 +58,8 @@ interface RpgGameMasterPanelProps {
   initialTab?: GameMasterTab;
   /** After a wish was noted (a turn): the story as it left it. */
   onApplied?: () => void;
+  /** The campaign being played. */
+  sessionId: string;
 }
 
 /**
@@ -75,8 +68,7 @@ interface RpgGameMasterPanelProps {
  * secret is withheld; a wish, the game master's offer or your own choice, is noted as a turn that takes no time. Each
  * is a tab: Direct (wishes and directions), Your quests, and Ask.
  */
-export function RpgGameMasterPanel({ initialTab, onApplied }: RpgGameMasterPanelProps = {}) {
-  const sessionId = selectedSessionId();
+export function RpgGameMasterPanel({ initialTab, onApplied, sessionId }: RpgGameMasterPanelProps) {
   const [entries, setEntries] = useState<GameMasterEntry[]>([]);
   const [wishes, setWishes] = useState<Record<string, string>>({});
   const [directions, setDirections] = useState<GameMasterDirection[]>([]);

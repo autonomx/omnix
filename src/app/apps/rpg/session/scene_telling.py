@@ -55,7 +55,7 @@ def scene_so_far(session: Mapping[str, Any], interaction_id: str = "", people: I
     rows = _heard(_before(session, interaction_id)[-SO_FAR:], people, to_a_person)
     tellings = _tellings(session, rows)
     for row in rows:
-        text = _shown(tellings.get(_s(row.get("interaction_id")), _d(row.get("visible_response"))))
+        text = shown_text(tellings.get(_s(row.get("interaction_id")), _d(row.get("visible_response"))))
         if text:  # small talk the hero joined stands under its own heading (npc-chatter.md, 6)
             told.append((f"[{SMALL_TALK}]\n" if row.get("small_talk") else "") + text[:SO_FAR_CHARS])
     return told
@@ -73,7 +73,7 @@ def told_before(session: Mapping[str, Any], interaction_id: str = "", people: It
     rows = _heard(_before(session, interaction_id)[:-SO_FAR], people, True)
     nearest = sorted(reversed(rows), key=lambda row: not here or row.get("place_id") != here)[:BEFORE_THAT_READ]
     tellings = _tellings(session, nearest)
-    shown = [(row, _shown(tellings.get(_s(row.get("interaction_id")), _d(row.get("visible_response"))))) for row in nearest
+    shown = [(row, shown_text(tellings.get(_s(row.get("interaction_id")), _d(row.get("visible_response"))))) for row in nearest
              if row.get("narrative_response_id") or _s(row.get("interaction_id")) in tellings]
     kept = [(row, text) for row, text in shown if text][:BEFORE_THAT]
     return [text[:BEFORE_THAT_CHARS] for row, text in sorted(kept, key=lambda pair: rows.index(pair[0]))]
@@ -196,7 +196,7 @@ def _tellings(session: Mapping[str, Any], rows: list[Mapping[str, Any]]) -> dict
         return {}
 
 
-def _shown(visible: Mapping[str, Any]) -> str:
+def shown_text(visible: Mapping[str, Any]) -> str:
     """The narration, then each line said, as the player read them."""
     parts = [_s(visible.get("narration")).strip()]
     for message in _l(visible.get("messages")):
@@ -325,4 +325,4 @@ def fighting_with(session: Mapping[str, Any], outcome: str) -> dict[str, Any]:
     return {"hero_fights_with": {key: value for key, value in (("in_hand", held), ("abilities", used)) if value}}
 
 
-__all__ = ["CREATURES_TOLD", "SO_FAR", "creatures_told", "fighting_with", "moment", "people_fought", "people_told", "scene_so_far", "told_before", "told_why", "witnesses_of", "worn_details"]
+__all__ = ["CREATURES_TOLD", "SO_FAR", "creatures_told", "fighting_with", "moment", "people_fought", "people_told", "scene_so_far", "shown_text", "told_before", "told_why", "witnesses_of", "worn_details"]

@@ -18,7 +18,9 @@ commands, and snapshots it. Then, for every item, it measures today's determinis
    decides the family and target (a changed place is a move, a smaller purse a purchase, ...). Without one, the
    reading the turn ran on stands (the grammar's, or the intent call's when the grammar left it to the model; a
    question back is a clarification) and the turn is not stateful. Time passing and needs drifting are not
-   material.
+   material, and neither is the practice a check of lore gives when nothing else changed: "who is Elyra?" is answered
+   by that check, and trying it teaches a little by rule (Q-1050; the owner, 2026-12-24). How many such turns there were
+   is reported as ``taught_by_a_lore_check``.
 
 Metrics, each with its own denominator and Wilson 95% bounds: action family accuracy (all items), target entity
 accuracy (items with a gold target; the prediction is resolved to a catalog entity by id, alias id or name), and the
@@ -55,8 +57,9 @@ from tests.rehearsal.rpg.stats import proportion  # noqa: E402
 
 CORPUS = ROOT / "resources/benchmarks/rpg/intent_corpus"
 HELD_OUT = CORPUS / "held_out.jsonl"
-# Frozen 2026-10-23 (RQ-0.4). Changing the held-out set is a re-freeze: change this pin in a reviewed commit.
-HELD_OUT_SHA256 = "b6c19c4889ed4e173fcf21d527bf8b7c8e0652b305c9744db0b57c2e29be1d2f"
+# Frozen 2026-10-23 (RQ-0.4), again on 2026-10-29 and 2026-12-24 (the corpus's README says why). Changing the held-out
+# set is a re-freeze: change this pin in a reviewed commit.
+HELD_OUT_SHA256 = "ee5d7725d7dbae681dc8f42c0c923482b893d41426a77694587a15b598613aa3"
 STATEFUL_FAMILIES = {"move", "buy", "sell", "attack", "take", "drop", "give", "use_item", "equip", "unequip", "rest",
                      "quest", "practice", "party"}
 
@@ -259,6 +262,12 @@ def changes(before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, Any
     return found
 
 
+def only_lore_learnt(found: list[dict[str, Any]], ran: dict[str, Any]) -> bool:
+    """Whether all a turn changed is the skill practised by a check of what the hero knows: a question, answered."""
+    return [change["kind"] for change in found] == ["skill_changed"] and (ran.get("mechanic"), ran.get("reason")) == (
+        "check", "recall_lore")
+
+
 def observed_reading(found: list[dict[str, Any]], static: dict[str, Any], session: dict[str, Any]) -> dict[str, Any] | None:
     """The family and target the material changes show, or None when nothing material changed."""
     kinds = {change["kind"]: change for change in found}
@@ -400,7 +409,8 @@ class Worlds:
             after = self.harness.load(session_id)
             found = changes(material_state(snapshot), material_state(after))
             ran = turn_reading(self.ran[-1]) if self.ran else static
-            observed = observed_reading(found, ran, after)
+            learnt = bool(self.ran) and only_lore_learnt(found, self.ran[-1])
+            observed = None if learnt else observed_reading(found, ran, after)
             prediction = {"family": (observed or ran)["family"], "target_ref": (observed or ran)["target_ref"],
                           "stateful": observed is not None, "topics": (observed or ran).get("topics") or []}
             record.update({"http": status, "turn_ms": round(elapsed, 1), "changes": found, "ran": self.ran[-1:],
@@ -441,6 +451,8 @@ def metrics(items: list[dict[str, Any]], records: dict[str, dict[str, Any]]) -> 
         "false_stateful_rate": proportion(false_stateful, len(calm)),
         "missed_stateful_rate": proportion(missed, len(stateful)),
         "resolved_without_model": proportion(gate, len(items)),
+        "taught_by_a_lore_check": sum(only_lore_learnt(record["changes"], record["ran"][-1]) for record in (
+            records[item["id"]] for item in items) if record.get("changes") and record.get("ran")),
     }
 
 

@@ -19,7 +19,6 @@ describe('RpgVoicesPanel', () => {
   });
 
   it('lists everyone who speaks with any voice in the library to choose; auto-play is off until switched on', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     const puts: Array<{ url: string; body: unknown }> = [];
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const isRequest = typeof input === 'object' && 'method' in input;
@@ -34,7 +33,7 @@ describe('RpgVoicesPanel', () => {
       return new Response(JSON.stringify(CAST), { status: 200 });
     }));
 
-    render(<RpgVoicesPanel />);
+    render(<RpgVoicesPanel sessionId="campaign:test" />);
     const liora = await screen.findByLabelText('Liora Fen');
     expect(voiceAutoplay()).toBe(false);
     expect(screen.getByRole('button', { name: 'Read aloud' })).toHaveAttribute('aria-pressed', 'false');
@@ -55,7 +54,6 @@ describe('RpgVoicesPanel', () => {
   });
 
   it('generates a voice of their own for one person or everyone, and switches generating as people are met', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     const designs = {
       available: true, automatic: true, may_design: true,
       designs: [{ speaker_id: 'narrator', status: 'ready', description: 'a warm, unhurried storyteller', inferred: false,
@@ -82,7 +80,7 @@ describe('RpgVoicesPanel', () => {
       { status: 200 });
     }));
 
-    render(<RpgVoicesPanel />);
+    render(<RpgVoicesPanel sessionId="campaign:test" />);
     expect(await screen.findByText('Voices of their own')).toBeInTheDocument();
     expect(screen.getByText('Their own voice')).toBeInTheDocument();
     expect(screen.getByText('Their own voice: a warm, unhurried storyteller')).toBeInTheDocument();
@@ -105,7 +103,6 @@ describe('RpgVoicesPanel', () => {
   });
 
   it('makes a voice again with what should change, and goes back to the previous voice', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     const designs = {
       available: true, automatic: true, may_design: true,
       designs: [{ speaker_id: 'narrator', status: 'ready', description: 'a warm storyteller', inferred: false,
@@ -124,7 +121,7 @@ describe('RpgVoicesPanel', () => {
         designs: [{ ...designs.designs[0], can_go_back: false }] } }), { status: 200 });
     }));
 
-    render(<RpgVoicesPanel />);
+    render(<RpgVoicesPanel sessionId="campaign:test" />);
     fireEvent.click(await screen.findByRole('button', { name: "Use The narrator's previous voice" }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The narrator has their previous voice again.'));
     expect(sent[0]).toEqual({ url: '/api/rpg/sessions/campaign:test/voice-designs/previous', body: { speaker_id: 'narrator' } });
@@ -142,27 +139,25 @@ describe('RpgVoicesPanel', () => {
   });
 
   it('says why a voice could not be generated, and offers no button to one who may not make voices', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     const failed = { ...CAST, designs: { available: true, automatic: true, may_design: false, designs: [
       { speaker_id: 'npc:liora-fen', status: 'failed', description: '', inferred: false, error: 'no model to describe voices',
         has_voice: false }] } };
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(failed), { status: 200 })));
 
-    render(<RpgVoicesPanel />);
+    render(<RpgVoicesPanel sessionId="campaign:test" />);
     expect(await screen.findByText('Could not generate a voice: no model to describe voices')).toBeInTheDocument();
     expect(screen.queryByText('Voices of their own')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Generate/ })).not.toBeInTheDocument();
   });
 
   it('says when a choice could not be saved, and does not stay saving', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const method = (typeof input === 'object' && 'method' in input ? (input as Request).method : init?.method) ?? 'GET';
       if (method === 'PUT') throw new TypeError('the network went away');
       return new Response(JSON.stringify(CAST), { status: 200 });
     }));
 
-    render(<RpgVoicesPanel />);
+    render(<RpgVoicesPanel sessionId="campaign:test" />);
     const liora = await screen.findByLabelText('Liora Fen');
     fireEvent.change(liora, { target: { value: 'calm' } });
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The voice could not be saved.'));

@@ -1,5 +1,6 @@
-import { NOT_TRACKED } from './rpgUiPreview';
 import type { RpgConditionPreview, RpgSession, RpgStatPreview } from './rpgUiTypes';
+
+export const NOT_TRACKED = 'Not tracked yet';
 
 export function getEnvironmentSnapshot(session: RpgSession | undefined): Record<string, unknown> | undefined {
   const state = recordValue(session?.state);

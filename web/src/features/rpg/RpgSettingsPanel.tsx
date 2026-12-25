@@ -14,14 +14,6 @@ const CUSTOM = 'custom';
 /** The groups the player left open, kept in this browser. */
 const OPEN_KEY = 'omnix.rpg.settingsOpenGroups';
 
-function selectedSessionId(): string {
-  try {
-    return window.localStorage.getItem('omnix:rpg:selected-session-id')?.trim() ?? '';
-  } catch {
-    return '';
-  }
-}
-
 function openGroups(): string[] | null {
   try {
     const kept: unknown = JSON.parse(window.localStorage.getItem(OPEN_KEY) ?? 'null');
@@ -115,8 +107,7 @@ function ApplyBar({ changes, waiting, status, pending, onDiscard, onApply }: {
  * made here are applied together as one turn of the story, which takes no time and is undone like any other; a hardcore
  * campaign's settings only get harder.
  */
-export function RpgSettingsPanel({ onApplied }: { onApplied?: () => void }) {
-  const sessionId = selectedSessionId();
+export function RpgSettingsPanel({ onApplied, sessionId }: { onApplied?: () => void; sessionId: string }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [opened, setOpened] = useState<Record<string, boolean>>({}); // the presets whose Custom was chosen

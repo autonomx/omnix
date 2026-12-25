@@ -179,7 +179,7 @@ NODES = [
          key_files=[A + "platform/research/planner.py", A + "platform/research/synthesis.py", A + "platform/research/outbound_web.py"],
          tests=["src/tests/research/"]),
     node("image", "Image", "platform",
-         "Image jobs and providers, Flux pipeline loading, explicit download/load/unload (service availability separate from GPU residency), reference assets.",
+         "Image jobs and providers, Flux pipeline loading, explicit download/load/unload (service availability separate from GPU residency), jobs that load the model they need and free it afterwards (load_if_needed, for a painted RPG scene), reference assets.",
          [A + "platform/image/"], feature="image",
          key_files=[A + "platform/image/service.py", A + "platform/image/jobs.py", A + "platform/image/lifecycle.py"], tests=["src/tests/image/"]),
     # ---- apps
@@ -639,7 +639,7 @@ FLOWS = [
          S("web_media", "Chapter job states and the result render", frm="web_api"),
      ]},
     {"id": "image_generation", "name": "Image generation with residency", "trigger": "User loads a model and generates an image",
-     "summary": "Service availability is separate from GPU residency. Generate is a generic image.generate job (resource class gpu:image) that the job worker's image pool runs; the page polls and also listens to /events. Load and unload are a side path: image routes/models.py -> image_http_client -> the service's /provider/load (lifecycle.py is the service's own residency cache).",
+     "summary": "Service availability is separate from GPU residency. Generate is a generic image.generate job (resource class gpu:image) that the job worker's image pool runs; the page polls and also listens to /events. Load and unload are a side path: image routes/models.py -> image_http_client -> the service's /provider/load (lifecycle.py is the service's own residency cache). A request with load_if_needed has the service load its model first, if memory allows, and free it again when it is done.",
      "steps": [
          S("web_media", "Image Generation page: generate", files=["web/src/features/image-generation/ImageGenerationWorkspaceMultiModel.tsx"]),
          S("web_api", "POST /api/jobs with type image.generate and resource class gpu:image (createJob)"),

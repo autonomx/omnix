@@ -41,3 +41,19 @@ def test_a_world_without_a_tree_offers_the_generic_paths_and_refuses_another() -
         _hero_path({"path": "mage"}, {})
     with pytest.raises(ValueError, match="hero_path_refused:scholar"):
         _hero_path({"path": "scholar"}, _world(TREES[0]))
+
+
+def test_a_ready_made_hero_still_begins_in_a_world_whose_tree_lost_their_path(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from app.apps.rpg.genesis.worlds import postgres_service, published_launch
+    from app.apps.rpg.genesis.worlds.builtin_worlds import launch_option
+
+    assert _hero_path({"path": "scholar"}, {}, ready_made=True) == "scholar"
+    assert _hero_path({"path": "mage"}, {}, ready_made=True) == ""  # the path their capability names
+    opening = SimpleNamespace(protagonist_options=({"id": "protagonist:a", "name": "A", "path": "mage"},))
+    monkeypatch.setattr(postgres_service, "load_published_resources", lambda **_: (None, None, opening))
+    monkeypatch.setattr(published_launch, "launch_published_scenario", lambda **launch: launch)
+    begun = launch_option({"world_id": "world:a", "world_revision": 1, "compatible_release": 1,
+                           "scenario_id": "scenario:a", "revision": 1}, "", sessions=None, database=None)
+    assert begun["ready_made"] is True and begun["new_game"]["path"] == "mage"
