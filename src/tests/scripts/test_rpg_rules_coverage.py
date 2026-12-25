@@ -47,7 +47,7 @@ def _bundled() -> list[dict]:
 def _mechanics() -> set[str]:
     from typing import get_args
 
-    from app.apps.rpg.session.turn.planning import PipelineMechanic
+    from app.apps.rpg.rules.mechanics import PipelineMechanic
 
     return set(get_args(PipelineMechanic))
 

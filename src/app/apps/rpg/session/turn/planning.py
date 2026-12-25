@@ -13,15 +13,8 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.apps.rpg.rules.intent.reading import NO_SLOTS, IntentCandidate, ReadingSlots
+from app.apps.rpg.rules.mechanics import PipelineMechanic
 
-# clarify: the command is unclear whatever is going on, so the turn ends with the game's question (step 3).
-PipelineMechanic = Literal["look", "wait", "clarify", "travel", "trade", "use_item", "drop", "give", "take", "rest",
-                           "quest", "practice", "status", "party", "order", "talk", "fight", "equip", "unequip",
-                           "ability", "let_go", "hotbar", "check", "grow", "growth_service", "learn_power", "rewind", "act", "note_preference", "explore",
-                           "settings", "provision", "wayside", "story_arc", "romance", "work", "craft",
-                           "lend", "own", "steal", "law", "ride", "broker", "politics", "kin", "word", "rite",
-                           "undertaking", "spare", "stealth", "treat", "settle", "life_story", "build", "burn", "game",
-                           "animal", "tell_story"]
 
 
 # What cannot be done while a fight is on: leaving, resting, trading, talking it over (combat.md).

@@ -7,7 +7,7 @@ through the proposal record (EV-11), folded in by the rule that owns each kind. 
   person arriving or leaving where the hero is; an item or coin gained beyond a purchase. The campaign keeps the turn
   of the last one (``DirectionTracked``);
 - **the pace** (takes-inspector-pacing-settings.md, part 3): each of the hero's turns is meaningful, busy, idle or
-  neither (``ACTIVITY``), and a run of idle turns, not of unremarkable ones, is a stall that asks the game master to
+  neither (``rules/mechanics.py``), and a run of idle turns, not of unremarkable ones, is a stall that asks the game master to
   move the story. After a peak (a fight or a quest over, a story ended) there is a **breath**: for ``BREATH_TURNS``
   turns no complication, encounter or force move of the game master's, unless the player asked for it since;
 - **daily limits**: at most ``EVENTS_PER_DAY`` of its events a day (the world's activity setting moves it,
@@ -24,7 +24,7 @@ through the proposal record (EV-11), folded in by the rule that owns each kind. 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from typing import Any, Literal
+from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d, safe_list as _l, safe_str as _s
 from app.apps.rpg.foundation.state import access as _sections
@@ -55,6 +55,7 @@ from app.apps.rpg.foundation.state.changes import (
     StateChange,
 )
 from app.apps.rpg.rules.later import changed_by
+from app.apps.rpg.rules.mechanics import MECHANICS
 from app.apps.rpg.rules.outcome import RuleOutcome
 
 EVENTS_PER_DAY = 3
@@ -64,20 +65,6 @@ COMPLICATIONS_PER_SCENE = 1
 IDLE_TURNS = {"quiet": 10, "standard": 6, "busy": 4}
 BREATH_TURNS = 3  # the turns after a peak that its breath covers
 BREATH = "the hero has just come through something"
-Activity = Literal["idle", "neither", "busy"]
-# What a turn of each mechanic is to the story's pace when nothing meaningful came of it: ``idle``, play stands still;
-# ``neither``, housekeeping that is no play at all; ``busy``, the hero is doing something. Every mechanic of the
-# pipeline has its entry (``test_mechanic_owners.py``).
-ACTIVITY: dict[str, Activity] = {
-    **dict.fromkeys(("look", "wait", "clarify"), "idle"),
-    **dict.fromkeys(("status", "hotbar", "let_go", "equip", "unequip", "drop", "settings", "note_preference", "rewind", "grow",
-                     "story_arc", "life_story"), "neither"),
-    **dict.fromkeys(("travel", "trade", "use_item", "give", "take", "rest", "quest", "practice", "party", "order",
-                     "talk", "fight", "ability", "check", "growth_service", "learn_power", "act", "explore", "provision", "wayside",
-                     "romance", "work", "craft", "lend", "own", "steal", "law", "ride", "broker", "politics", "kin",
-                     "word", "rite", "undertaking", "spare", "stealth", "treat", "settle", "build", "burn", "game",
-                     "animal", "tell_story"), "busy"),
-}
 MINUTES_PER_DAY = 24 * 60
 # The wishes a player may note, and the values each takes; a person or a thread names an entry (``entry:<id>``).
 # ``usual`` takes a wish back: the story goes as the game master would have it (the panel's "as usual").
@@ -165,7 +152,7 @@ def pace_tracked(simulation: Mapping[str, Any], *, turn_count: int, mechanic: st
     held = direction(simulation)
     event = bool(tracked(simulation, applied, turn_count, facts))
     kind = peak(applied)
-    activity = "open" if open_turn else "idle" if refused else ACTIVITY.get(mechanic, "busy")
+    activity = "open" if open_turn else "idle" if refused else MECHANICS[mechanic].pace if mechanic in MECHANICS else "busy"
     run = int(held.get("idle_run") or 0)
     after = 0 if event or activity == "busy" else run + 1 if activity == "idle" else run
     if not event and not kind and after == run:
@@ -426,7 +413,7 @@ def fold_direction(document: Mapping[str, Any], payload: Mapping[str, Any]):
     return Folded([DirectionAnswered(direction_id=direction_id, status="could_not", turn=turn, reason=reason)])
 
 
-__all__ = ["ACTIVITY", "BREATH", "BREATH_TURNS", "COMPLICATIONS_PER_SCENE", "minors", "DIRECTIONS_STANDING",
+__all__ = ["BREATH", "BREATH_TURNS", "COMPLICATIONS_PER_SCENE", "minors", "DIRECTIONS_STANDING",
            "DIRECTION_LENGTH", "EVENTS_PER_DAY", "IDLE_TURNS", "USUAL", "WISHES", "allows", "awaits", "breathing",
            "counted", "direction", "directions", "events_today", "fold_direction", "give_direction", "idle_turns",
            "meaningful", "note_preference", "pace_tracked", "pacing", "panel_view", "peak", "protected", "stall", "standing", "stands", "tracked", "wishes",

@@ -8,40 +8,9 @@ from app.apps.rpg.foundation.state.changes import (
     DialogueExchanged, EconomyAdvanced, JournalWritten, PressuresMoved, StateChange, WorldTicked,
 )
 from app.apps.rpg.rules.later import Cause
+from app.apps.rpg.rules.mechanics import MECHANICS
 from app.apps.rpg.session.turn.world_tick import clock_minute
 from app.apps.rpg.foundation.state import access as _sections
-
-# Each mechanic as the turn's outcome names it: its action type and family.
-_ACTION_TYPE = {"look": "observe", "wait": "ambient_wait", "clarify": "clarification", "travel": "travel",
-                "trade": "trade", "use_item": "use_item", "drop": "drop_item", "give": "give_item", "take": "pick_up_item",
-                "rest": "rest",
-                "quest": "quest_accept", "practice": "skill_practice", "status": "status_report", "party": "party",
-                "order": "companion_order", "talk": "npc_interpretive_dialogue", "fight": "attack",
-                "equip": "equip_item", "unequip": "unequip_item", "ability": "use_ability", "let_go": "let_go_of_ability", "hotbar": "hotbar_slot",
-                "check": "skill_check",
-                "grow": "growth", "growth_service": "growth_service", "learn_power": "learn_power", "rewind": "rewind", "act": "free_action", "note_preference": "preference",
-                "explore": "explore", "settings": "settings", "provision": "provision", "story_arc": "story_arc",
-                "wayside": "wayside_encounter", "romance": "romance", "work": "work",
-                "craft": "craft", "lend": "lend", "own": "own", "steal": "steal", "law": "law", "ride": "ride",
-                "broker": "broker", "politics": "politics", "kin": "kin", "word": "word", "rite": "rite",
-                "undertaking": "undertaking", "spare": "spare", "treat": "treat",
-                "settle": "quest_settle", "stealth": "stealth", "life_story": "life_story", "build": "build", "burn": "burn",
-                "game": "game", "animal": "animal", "tell_story": "tell_story"}
-_FAMILY = {"look": "observation", "wait": "ambient", "clarify": "clarification", "travel": "travel",
-           "trade": "commerce", "use_item": "inventory", "drop": "inventory", "give": "inventory", "take": "inventory",
-           "rest": "survival",
-           "quest": "quest", "practice": "progression", "status": "status", "party": "party", "order": "party",
-           "talk": "social", "fight": "combat", "equip": "inventory", "unequip": "inventory", "ability": "combat", "let_go": "combat",
-           "hotbar": "loadout",
-           "check": "check", "grow": "progression", "growth_service": "progression", "learn_power": "progression", "rewind": "meta", "act": "action", "note_preference": "meta",
-           "explore": "exploration", "settings": "meta", "provision": "survival", "story_arc": "meta",
-           "wayside": "encounter", "romance": "social", "work": "commerce",
-           "craft": "commerce", "lend": "commerce", "own": "commerce", "steal": "crime", "law": "crime",
-           "ride": "travel", "broker": "quest", "politics": "politics", "kin": "social", "word": "social",
-           "rite": "faith", "undertaking": "social", "spare": "combat", "treat": "survival",
-           "settle": "quest", "stealth": "stealth", "life_story": "meta", "build": "commerce", "burn": "crime",
-           "game": "social", "animal": "survival", "tell_story": "social"}
-
 
 _TOLD_IN_PART = (DialogueExchanged, WorldTicked, PressuresMoved, EconomyAdvanced, JournalWritten)
 
@@ -105,7 +74,7 @@ def _still_waiting(session: Mapping[str, Any], document: Mapping[str, Any]) -> s
 
     last = _d(InteractionsSection.from_document(session).extensions.get("last_interaction"))
     npc_id = under_way(document)
-    if _s(last.get("action_type")) != _ACTION_TYPE["talk"] or not npc_id:
+    if _s(last.get("action_type")) != MECHANICS["talk"].action or not npc_id:
         return ""
     simulation = _d(_sections.simulation_state_of(document))
     people = {**_d(_sections.npc_index_of(simulation)), **_d(_d(_sections.world_model_of(simulation)).get("npcs"))}

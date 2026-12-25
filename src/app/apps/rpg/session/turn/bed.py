@@ -18,13 +18,13 @@ from app.apps.rpg.foundation.state.changes import CompanionOrdered, CompanionRet
 from app.apps.rpg.rules import routines
 from app.apps.rpg.rules.health import healers
 from app.apps.rpg.rules.health.effects import abed
+from app.apps.rpg.rules.mechanics import MECHANICS
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.foundation.state.reads import fighting as _fighting
 from app.apps.rpg.foundation.state.reads import place_name as _name
 from app.apps.rpg.foundation.state.reads import simulation_of as _simulation
 
 ABED = "You are gravely ill. You can rest, eat and drink, talk and be cared for, and no more."
-_EXERTS = frozenset({"work", "craft", "steal", "burn", "game"})
 _CHECKS = frozenset({"climb", "search"})
 _WAYSIDE = frozenset({"help", "strike", "try"})
 _WATER = frozenset({"fill", "boil", "forage_water"})
@@ -191,7 +191,7 @@ def _exerting(document: Mapping[str, Any], planned: PlannedAction) -> bool:
 
         ability = ability_use.find(document, planned.target_id)
         return ability is not None and ability_use.in_fight(ability).strikes
-    return (planned.mechanic in _EXERTS or (planned.mechanic == "fight" and planned.reason not in _NOT_A_FIGHT)
+    return (MECHANICS[planned.mechanic].exerts or (planned.mechanic == "fight" and planned.reason not in _NOT_A_FIGHT)
             or (planned.mechanic == "explore" and planned.reason != "forecast")
             or (planned.mechanic == "check" and planned.reason in _CHECKS)
             or (planned.mechanic == "wayside" and planned.reason in _WAYSIDE)

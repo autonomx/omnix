@@ -11,6 +11,7 @@ from app.apps.rpg.rules import ability_use, held_abilities
 from app.apps.rpg.rules.combat.fight import fight
 from app.apps.rpg.rules.combat.fighters import blow_price
 from app.apps.rpg.rules.interactions.items import inventory_items
+from app.apps.rpg.rules.mechanics import MECHANICS
 from app.apps.rpg.rules.powers import contract, noticed, paying, wards
 from app.apps.rpg.session.turn.fighting import asks_first, fought
 from app.apps.rpg.session.turn.planning import PlannedAction
@@ -254,17 +255,14 @@ def _wards_saw(session: Mapping[str, Any], resolved: Resolution) -> Resolution:
     return replace(resolved, changes=[*resolved.changes, *told], lines=[*resolved.lines, *lines]) if told else resolved
 
 
-# The hero's acts no one may aim at a child or a youth (family.md, section 4, Q-387): an attack, a threat, a theft
-# from them, taking them into the party, and romance. Refused here, with the reason, before any rule makes a change.
-_NEVER_AT_A_MINOR = frozenset({"fight", "steal", "party", "romance", "ability"})
-
-
 def _minor_refusal(planned: PlannedAction, session: Mapping[str, Any]) -> Resolution | None:
+    """An act no one may aim at a child or a youth (family.md, section 4, Q-387): an attack, a threat, a theft from
+    them, taking them into the party, and romance. Refused with the reason, before any rule makes a change."""
     from app.apps.rpg.foundation.state.kinship import band_of, people
 
     simulation = _d(_sections.simulation_state_of(session))
     target = _s(planned.target_id)
-    aimed = planned.mechanic in _NEVER_AT_A_MINOR or (
+    aimed = MECHANICS[planned.mechanic].never_at_a_minor or (
         planned.mechanic == "check" and "intimidate" in _s(planned.reason))
     if not aimed or not target or target not in people(simulation):
         return None

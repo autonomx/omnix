@@ -15,12 +15,12 @@ from app.apps.rpg.foundation.state.changes import CombatAdvanced, StateChange, T
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.rules.crime import law as L
 from app.apps.rpg.rules.intrigue import following, free_ways, hiding
+from app.apps.rpg.rules.mechanics import MECHANICS
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolution import _crime_reaction, journey, trespassed
 from app.apps.rpg.foundation.state.reads import simulation_of as _simulation
 from app.apps.rpg.session.turn.resolved import came_to, done_in, MINUTES_PER_TICK, next_turn, refuse, Resolution, timed_changes
 
-_QUIET = frozenset({"wait", "stealth", "steal"})
 PLAIN_SIGHT = "Nobody knows you followed, but there is nothing here to hide behind: you stand in plain sight."
 
 
@@ -29,7 +29,7 @@ def stays_hidden(session: Mapping[str, Any], planned: PlannedAction) -> bool:
     guise, striking first."""
     if planned.mechanic == "stealth" and planned.target_id.startswith(free_ways.PREFIX):
         return free_ways.stays_unseen(planned.target_id)
-    if planned.mechanic in _QUIET:
+    if MECHANICS[planned.mechanic].unseen:
         return True
     if planned.mechanic == "travel":
         return planned.entering == "sneak"

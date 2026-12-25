@@ -1,6 +1,6 @@
 """RQ-2.9 (roadmap §4.3): one owner per mechanic, and one writer per state section.
 
-Each mechanic on the turn pipeline has one rule that owns it (``MECHANIC_OWNERS``). Every change of the closed
+Each mechanic on the turn pipeline has one rule that owns it (``rules/mechanics.py``). Every change of the closed
 vocabulary writes only the document sections it is declared to (``CHANGE_WRITES``), as the sections themselves name
 their paths (``SECTION_PATHS``); a change that writes another section, or a path no section owns, fails here, so a
 second writer of a section has to be declared. Writes outside the reducer on the turn path are AL019's.
@@ -22,62 +22,13 @@ from app.apps.rpg.foundation.state.extract import CHANGE_SECTIONS
 from app.apps.rpg.foundation.state.reducer import reduce
 from app.apps.rpg.foundation.state.sections import SECTION_PATHS
 from app.apps.rpg.session.campaign_state import upcast_campaign_document
-from app.apps.rpg.session.turn.planning import PipelineMechanic
+from app.apps.rpg.rules.mechanics import Fooled, MECHANICS, Pace, PipelineMechanic
 from tests.unit.rpg.change_examples import _examples
 
 FIXTURE = Path(__file__).resolve().parents[2] / "rpg" / "fixtures" / "campaign_documents_v5" / "aurelia.json.gz"
 TURN_PACKAGE = Path(__file__).resolve().parents[3] / "app" / "apps" / "rpg" / "session" / "turn"
 
-MECHANIC_OWNERS = {
-    "look": "app.apps.rpg.session.turn.resolvers", "wait": "app.apps.rpg.session.turn.resolvers",
-    "clarify": "app.apps.rpg.session.turn.resolvers", "travel": "app.apps.rpg.session.turn.travel",
-    "trade": "app.apps.rpg.rules.economy.trade", "use_item": "app.apps.rpg.rules.interactions.items",
-    "drop": "app.apps.rpg.rules.interactions.items", "take": "app.apps.rpg.rules.interactions.items",
-    "give": "app.apps.rpg.rules.interactions.items",
-    "equip": "app.apps.rpg.rules.interactions.items", "unequip": "app.apps.rpg.rules.interactions.items",
-    "rest": "app.apps.rpg.rules.rest", "quest": "app.apps.rpg.rules.player.requests",
-    "practice": "app.apps.rpg.rules.player.requests", "status": "app.apps.rpg.rules.player.requests",
-    "party": "app.apps.rpg.rules.party.join", "order": "app.apps.rpg.rules.party.orders",
-    "romance": "app.apps.rpg.rules.party.romance",  # asking for more, or ending it (party.md, 10)
-    "talk": "app.apps.rpg.rules.dialogue.plan", "fight": "app.apps.rpg.rules.combat.fight",
-    "ability": "app.apps.rpg.rules.ability_use", "hotbar": "app.apps.rpg.rules.ability_use",
-    "let_go": "app.apps.rpg.rules.held_abilities",
-    "check": "app.apps.rpg.rules.checks",
-    "burn": "app.apps.rpg.rules.crime.arson",
-    "build": "app.apps.rpg.rules.places.dealings",  # a hand in a building's repair (building-and-places.md, 6.6)
-    "settle": "app.apps.rpg.rules.quest.matters",  # a deep quest's ending, let lie, looked into (deep-quests.md)
-    "grow": "app.apps.rpg.rules.player.progression", "rewind": "app.apps.rpg.session.turn.rewind",
-    "growth_service": "app.apps.rpg.rules.player.services",  # an augment or a respec (ability-trees.md)
-    "learn_power": "app.apps.rpg.rules.powers.learning",  # a power learned from a teacher (powers.md, 9)
-    "note_preference": "app.apps.rpg.rules.direction",  # a wish the game master's panel offered (EV-0)
-    "explore": "app.apps.rpg.rules.exploration",  # a search for what is hidden (EV-10)
-    "provision": "app.apps.rpg.rules.survival",  # foraging, filling, boiling (needs.md)
-    "ride": "app.apps.rpg.rules.ride_acts",  # a ride parked, taken back, filled or kept hired (travel-modes.md, 12)
-    "act": "app.apps.rpg.session.turn.unplayed",  # an attempt: no rule of the game decides it
-    "settings": "app.apps.rpg.rules.settings",  # the campaign's settings, from the Settings panel (settings.md)
-    "wayside": "app.apps.rpg.rules.wayside",  # the hero's choice about an encounter on the road (encounters.md)
-    "story_arc": "app.apps.rpg.rules.arc.choices",  # a story thread's Retry, Let it go, Begin, Decline (main-story.md)
-    "tell_story": "app.apps.rpg.rules.finds",  # an old story told to somebody it matters to (finds-and-old-stories.md)
-    "life_story": "app.apps.rpg.rules.life_stories.turns",  # a person's story followed, or no longer (life-stories.md)
-    "undertaking": "app.apps.rpg.rules.undertakings.finding",  # listening closer to a plan (undertakings.md, 8)
-    "work": "app.apps.rpg.rules.economy.livelihood",  # paid work for an employer here (world-economy.md, 13)
-    "craft": "app.apps.rpg.rules.economy.crafting",  # an item made from trade goods (world-economy.md, 14)
-    "game": "app.apps.rpg.rules.leisure",  # a game, a stake given back, a festival's contest (leisure.md, 3)
-    "lend": "app.apps.rpg.rules.economy.credit",  # borrowing, repaying, lending (world-economy.md, 18)
-    "own": "app.apps.rpg.rules.economy.property",  # property, business and stakes (world-economy.md, 19)
-    "steal": "app.apps.rpg.rules.crime.steal",  # a pocket or a stall (crime-and-law.md, 6 and 7)
-    "law": "app.apps.rpg.rules.crime.dealings",  # paying, turning oneself in, the cells (crime-and-law.md, 9, 10)
-    # a broker of paid work: joining, leaving, taking, reporting, collecting (guilds-and-fixers.md, 9)
-    "broker": "app.apps.rpg.rules.brokers.dealings",
-    "politics": "app.apps.rpg.rules.politics.acts",  # petitions, favours, bribes, backing, government (18, 19)
-    "kin": "app.apps.rpg.rules.family.acts",  # weddings, a marriage's end, a home, children (family.md, 6 to 8)
-    "word": "app.apps.rpg.rules.word.tales",  # claim, boast, deny, tales, carry, crier (news-and-reputation.md, 9)
-    "rite": "app.apps.rpg.rules.belief.acts",  # acts of faith (belief-and-culture.md, 6)
-    "stealth": "app.apps.rpg.rules.intrigue.moves",  # guises, hiding, following, freeing (stealth-and-intrigue.md, 16)
-    "treat": "app.apps.rpg.rules.health.treat",  # care by the hero's hands or a healer's (disease-and-medicine.md, 5)
-    "spare": "app.apps.rpg.rules.combat.yielded",  # one who yielded, let go by choice (conduct-and-character.md, 3)
-    "animal": "app.apps.rpg.rules.nature.animals",  # a beast won with food, and the hero's own (living-nature.md, 5)
-}
+MECHANIC_OWNERS = {name: f"app.apps.rpg.{row.owner}" for name, row in MECHANICS.items()}
 
 # The world tick's own rules (step 6): people's days, and the beats of their goals (EV-4).
 TICK_OWNERS = ("app.apps.rpg.rules.routines",
@@ -279,21 +230,12 @@ def test_every_pipeline_mechanic_has_one_owner_and_the_pipeline_uses_it() -> Non
         assert module in imported or (TURN_PACKAGE / f"{local}.py").exists(), f"the pipeline never uses {module}"
 
 
-def test_every_pipeline_mechanic_is_named_in_the_turns_outcome() -> None:
-    # A mechanic missing from these tables answered every turn it planned with a 500 (the wayside choices, found in a
-    # real Vesper-9 run on 2026-12-09: "I'll pay the toll" read as a road encounter's toll).
-    from app.apps.rpg.session.turn import run
-
-    mechanics = set(get_args(PipelineMechanic))
-    assert set(run._ACTION_TYPE) == mechanics, mechanics ^ set(run._ACTION_TYPE)
-    assert set(run._FAMILY) == mechanics, mechanics ^ set(run._FAMILY)
-
-
-def test_every_pipeline_mechanic_says_what_it_is_to_the_storys_pace() -> None:
-    from app.apps.rpg.rules.direction import ACTIVITY
-
-    assert set(ACTIVITY) == set(get_args(PipelineMechanic))
-    assert set(ACTIVITY.values()) == {"idle", "neither", "busy"}
+def test_every_row_of_the_table_answers_with_one_of_its_words() -> None:
+    # A mechanic missing from the tables this one replaced answered every turn it planned with a 500 (the wayside
+    # choices, found in a real Vesper-9 run on 2026-12-09: "I'll pay the toll" read as a road encounter's toll).
+    for name, row in MECHANICS.items():
+        assert row.action and row.family, name
+        assert row.pace in get_args(Pace) and row.fooled in get_args(Fooled), name
 
 
 def test_every_change_has_an_example_here() -> None:

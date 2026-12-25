@@ -73,7 +73,7 @@
     "global_invariants": [
       "Every state change is a turn through one pipeline (session/turn/run.py).",
       "Rules are pure and return StateChange values; only the reducer changes the document (AL019); only the turn's commit saves it (AL018).",
-      "One owning rule per mechanic: PipelineMechanic + MECHANIC_OWNERS and CHANGE_WRITES (src/tests/unit/rpg/test_mechanic_owners.py).",
+      "One owning rule per mechanic: a row in rules/mechanics.py and a resolver in session/turn/resolution.RESOLVERS; a change's sections are in CHANGE_WRITES (src/tests/unit/rpg/test_mechanic_owners.py).",
       "Model output is a proposal; deterministic code decides what happened; the narrator only phrases the committed outcome, and its claims are checked.",
       "A state section's keys are named once (foundation/state/sections.py, access.py); no string-key reads of simulation_state or runtime_state (AL020).",
       "No world's names or content in rules, world, session or narration (AL021); worlds are bundles.",
@@ -526,9 +526,10 @@
       "id": "turn_pipeline",
       "label": "Turn pipeline",
       "layer": "session",
-      "summary": "Steps 1-6 of every turn (roadmap §4.1): load the turn-start campaign and fold in pending proposals; plan a PlannedAction (one PipelineMechanic); the owning rule resolves it as StateChange values, which resolved.py makes the turn's Resolution; the reducer applies them, each stretch of the turn folding into the one TurnWorld (turn_world.py); the body step and the world tick run for the minutes it took, each midnight landing the facts that are due and following what they lead to (rules/later.py FactPass); then what the turn led to (consequences.py, the steps declared in consequence_steps.py, one after another in that order), the local map, what the hero now knows, how people were changed by it and the journal; then the commit stage. Whom each person took the hero for is read once a turn (seen.py, over rules/intrigue/reading.py), and a hero in hiding comes out before an act that can't be done from there (hidden.py). Structured actions (cards, loadout, rewind, grid, settings) skip the intent call: structured.py names the act that answers each.",
+      "summary": "Steps 1-6 of every turn (roadmap §4.1): load the turn-start campaign and fold in pending proposals; plan a PlannedAction (one mechanic, whose facts are its row in rules/mechanics.py); the owning rule resolves it as StateChange values, which resolved.py makes the turn's Resolution; the reducer applies them, each stretch of the turn folding into the one TurnWorld (turn_world.py); the body step and the world tick run for the minutes it took, each midnight landing the facts that are due and following what they lead to (rules/later.py FactPass); then what the turn led to (consequences.py, the steps declared in consequence_steps.py, one after another in that order), the local map, what the hero now knows, how people were changed by it and the journal; then the commit stage. Whom each person took the hero for is read once a turn (seen.py, over rules/intrigue/reading.py), and a hero in hiding comes out before an act that can't be done from there (hidden.py). Structured actions (cards, loadout, rewind, grid, settings) skip the intent call: structured.py names the act that answers each.",
       "paths": [
         "src/app/apps/rpg/session/turn/",
+        "src/app/apps/rpg/rules/mechanics.py",
         "src/app/apps/rpg/session/pipeline.py",
         "src/app/apps/rpg/session/loadout.py",
         "src/app/apps/rpg/session/causal_turn_runtime.py",
@@ -536,6 +537,7 @@
       ],
       "key_files": [
         "src/app/apps/rpg/session/turn/run.py",
+        "src/app/apps/rpg/rules/mechanics.py",
         "src/app/apps/rpg/session/turn/planning.py",
         "src/app/apps/rpg/session/turn/resolution.py",
         "src/app/apps/rpg/session/turn/resolved.py",
@@ -554,7 +556,7 @@
       "invariants": [
         "Every state change is a turn through this pipeline.",
         "Rules are pure; only the reducer changes the document (AL019).",
-        "One owning rule per mechanic: PipelineMechanic + MECHANIC_OWNERS/CHANGE_WRITES.",
+        "One owning rule per mechanic: a row in rules/mechanics.py and a resolver in resolution.RESOLVERS; a change's sections are in CHANGE_WRITES.",
         "No unseeded randomness, uuid4 or wall clock on the turn path (AL013)."
       ],
       "tests": [
@@ -6495,6 +6497,7 @@
     "src/app/apps/rpg/rules/life_stories/": "life_stories",
     "src/app/apps/rpg/rules/lines.py": "travel",
     "src/app/apps/rpg/rules/loot.py": "combat",
+    "src/app/apps/rpg/rules/mechanics.py": "turn_pipeline",
     "src/app/apps/rpg/rules/meeting_places.py": "undertakings",
     "src/app/apps/rpg/rules/nature/": "nature",
     "src/app/apps/rpg/rules/noticing.py": "conduct",

@@ -328,6 +328,7 @@ modules = [
   "app.apps.rpg.rules.interactions.items",
   "app.apps.rpg.rules.inventions",
   "app.apps.rpg.rules.loot",
+  "app.apps.rpg.rules.mechanics",
   "app.apps.rpg.rules.outcome",
   "app.apps.rpg.rules.party.callings",
   "app.apps.rpg.rules.party.deeds",

@@ -32,6 +32,7 @@ from app.apps.rpg.rules.interactions.items import (
     unequip_item,
     use_item,
 )
+from app.apps.rpg.rules.mechanics import MECHANICS
 from app.apps.rpg.rules.party.join import join, leave
 from app.apps.rpg.rules.party.orders import POWER, can_use_now
 from app.apps.rpg.rules.player.requests import accept_quest, manage_quest, practise, status
@@ -203,14 +204,6 @@ def _in_plain_sight(simulation: Mapping[str, Any], npc_id: str) -> str:
             "something from them unseen.")
 
 
-# What the hero may still do in the cells, besides the law's own choices (crime-and-law.md, 10).
-_IN_THE_CELLS = frozenset({"law", "status", "look", "clarify", "settings", "note_preference", "rewind", "hotbar",
-                           "let_go", "grow", "talk", "tell_story", "act", "treat"})
-# What the law's reach does not wait for (crime-and-law.md, 9): looking, asking how the hero stands, the game's own.
-_THE_LAW_WAITS = frozenset({"status", "look", "clarify", "settings", "note_preference", "rewind", "hotbar", "let_go",
-                             "grow"})
-
-
 def _law_cards(simulation: Mapping[str, Any]) -> tuple[Any, ...]:
     from app.apps.rpg.rules.crime.dealings import choices
     from app.apps.rpg.session.turn.suggestions import card
@@ -233,7 +226,7 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
         if planned.mechanic in {"wait", "rest"}:  # before the court, waiting is waiting for what it finds
             choice = "finding" if standing_for(simulation) else "wait_day"
             planned = PlannedAction(mechanic="law", target_id=f"law:{choice}", ticks=0, reason=choice)
-        elif planned.mechanic not in _IN_THE_CELLS:
+        elif not MECHANICS[planned.mechanic].in_the_cells:
             return refuse(session, [
                 "You are before the court. Speak, or hear what it finds." if standing_for(simulation) else
                 "You are in the cells. Wait out the day, serve the rest, or try to get out."],
@@ -244,7 +237,7 @@ def resolve_turn(planned: PlannedAction, session: Mapping[str, Any], text: str) 
     ill = bed.refusal(session, planned)
     if ill:  # too ill for it (disease-and-medicine.md, section 8)
         return refuse(session, [ill], choices=tuple(bed.cards(session) or ()))
-    if planned.mechanic in _THE_LAW_WAITS:
+    if MECHANICS[planned.mechanic].before_the_law:
         return _resolve_turn(planned, session, text)
     return held_off(planned, session, out_first(planned, session, lambda out: law_around(  # what can't be done unseen
         planned, out, lambda current: _resolve_turn(planned, current, text))))  # comes out of hiding first

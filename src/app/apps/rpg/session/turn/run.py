@@ -18,6 +18,7 @@ from app.apps.rpg.rules.intent.reading import IntentCandidate
 from app.apps.rpg.rules import held_abilities
 from app.apps.rpg.rules.combat.foe_warnings import announced
 from app.apps.rpg.rules.later import Cause
+from app.apps.rpg.rules.mechanics import MECHANICS
 from app.apps.rpg.rules.nature.course import Ahead
 from app.apps.rpg.session.turn import second_act
 from app.apps.rpg.session.turn.nature_stop import asked_first
@@ -35,13 +36,12 @@ from app.apps.rpg.session.turn.world_tick import clock_minute, move_on
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.session.turn.resolved import MINUTES_PER_TICK, Resolution
 from .consequences import (
-    _journal, _knowledge, _named_to_the_player, _NOTHING_DONE_IN_THE_WORLD, _offered, _paced, _people_changed, _SHOWN_NOT_DONE, _story,
-    led_to, turn_still_open,
+    _journal, _knowledge, _named_to_the_player, _offered, _paced, _people_changed, _story, led_to, turn_still_open,
 )
 from .health_told import health_told, stops_at
 from .player_text import card_action as card_action, command_for, plan_player_text, present_addressee
 from .told import (
-    _ACTION_TYPE, _chronicled, _FAMILY, _reported, _returned_last, _still_waiting, _told_cause, _your_character,
+    _chronicled, _reported, _returned_last, _still_waiting, _told_cause, _your_character,
 )
 from .turn_start import _load, _refused, keeping_turn_start as keeping_turn_start
 SOURCE = "rpg_turn_pipeline_v1"
@@ -137,7 +137,7 @@ def run_planned_turn(
     applied = [*folded.changes, *resolution.changes, *lived.changes, *slipped, *world.changes]
     after = work.part()  # what it led to
     quest_lines: list[str] = []
-    seen_taken = planned.mechanic not in _NOTHING_DONE_IN_THE_WORLD and not resolution.refused
+    seen_taken = MECHANICS[planned.mechanic].in_the_world and not resolution.refused
     if seen_taken:  # step 5: what it led to
         quest_lines = led_to(after, applied, seen=witnessed_by, start=clock_minute(session), whom=whom, before=began)
     elif planned.mechanic != "rewind" and (went_on := [*folded.changes, *lived.changes, *slipped, *world.changes]):
@@ -148,7 +148,7 @@ def run_planned_turn(
     applied += after.changes
     maps_made: list[dict[str, Any]] = []
     map_events: list[dict[str, Any]] = [resolution.map_event] if resolution.map_event else []
-    if planned.mechanic not in _NOTHING_DONE_IN_THE_WORLD and not resolution.refused:  # the grid the hero stands on
+    if seen_taken:  # the grid the hero stands on
         from app.apps.rpg.foundation.state.changes import LocationChanged
         from app.apps.rpg.session.turn.local_map import on_the_local_map
 
@@ -191,7 +191,7 @@ def run_planned_turn(
     # A question back, a refusal or a hotbar slot (the play screen's, not the hero's doing) is no journal entry.
     # What the hero did in a turn of a fight that goes on is told, and kept, as it ends (action-points.md, 7).
     if planned.mechanic not in {"clarify", "hotbar", "let_go"} and not resolution.refused and not open_turn:
-        shown = planned.mechanic in _SHOWN_NOT_DONE or (planned.mechanic, planned.reason) == ("broker", "board")
+        shown = MECHANICS[planned.mechanic].only_shows or (planned.mechanic, planned.reason) == ("broker", "board")
         journal = _journal(work.document, request=request, turn_index=turn_index,
                            summary=" ".join([*warnings, *seen, *quest_lines] if shown else [*lines, *notices]),
                            # what a person here is told of it holds no cause: the hero alone knows it
@@ -205,9 +205,9 @@ def run_planned_turn(
     resolved = {
         "ok": True,
         "outcome": outcome,
-        "action_type": _ACTION_TYPE[mechanic],
-        "semantic_action_type": _ACTION_TYPE[mechanic],
-        "semantic_family": _FAMILY[mechanic],
+        "action_type": MECHANICS[mechanic].action,
+        "semantic_action_type": MECHANICS[mechanic].action,
+        "semantic_family": MECHANICS[mechanic].family,
         "target_id": target_id,
         "summary": " ".join(lines),
         "outcome_lines": lines,

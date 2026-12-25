@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from importlib import import_module
 from pathlib import Path
-from typing import get_args
 
 import pytest
 
@@ -15,7 +14,7 @@ from app.apps.rpg.rules.intrigue import gate as G
 from app.apps.rpg.rules.party import join as party
 from app.apps.rpg.rules.party import romance
 from app.apps.rpg.rules.player import requests
-from app.apps.rpg.session.turn.planning import PipelineMechanic
+from app.apps.rpg.rules.mechanics import MECHANICS
 
 from .test_crime_reach import ALDRIC, SQUARE, TOMAS, _at, _sim
 from .test_intrigue_law import LOOK, _hooded
@@ -27,14 +26,12 @@ def _masked(seen: str = B.FOOLED, who: tuple[str, ...] = (TOMAS,)) -> dict:
     return _sim(_hooded(_at(SQUARE, 10 * 60, (TOMAS, ALDRIC)), seen=seen, who=who))
 
 
-def test_every_mechanic_has_a_row() -> None:
-    assert set(G.GATE) == set(get_args(PipelineMechanic))
-    assert set(G.GATE.values()) <= {G.YES, G.NO, G.PART, G.NOBODY}
-    assert set(G.REFUSED) == {name for name, answer in G.GATE.items() if answer == G.PART}
+def test_a_mechanic_refused_in_part_says_which_acts() -> None:
+    assert set(G.REFUSED) == {name for name, row in MECHANICS.items() if row.fooled == "part"}
 
 
 def test_every_row_with_a_person_says_who_finds_them() -> None:
-    assert set(G.FINDERS) == {name for name, answer in G.GATE.items() if answer != G.NOBODY}
+    assert set(G.FINDERS) == {name for name, row in MECHANICS.items() if row.fooled != "nobody"}
     assert [name for name, found in G.FINDERS.items() if not found] == ["word"]  # the place is told, and no person
     for dotted in (path for found in G.FINDERS.values() for path in found):
         module, _, name = dotted.rpartition(".")
@@ -45,8 +42,8 @@ def test_every_refusing_finder_s_module_asks_the_gate() -> None:
     """A mechanic that refuses asks right after its finder: in the finder's own module, or for a check in the turn's
     resolution, and for a broker's person in the module of the act."""
     beside = {"check": "session/turn/resolution.py", "broker": "rules/brokers/jobs.py"}
-    for name, answer in G.GATE.items():
-        if answer not in (G.NO, G.PART):
+    for name, row in MECHANICS.items():
+        if row.fooled not in ("no", "part"):
             continue
         files = {beside[name]} if name in beside else {
             path.rpartition(".")[0].replace(".", "/") + ".py" for path in G.FINDERS[name]}

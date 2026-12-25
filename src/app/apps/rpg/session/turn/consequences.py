@@ -14,14 +14,6 @@ from app.apps.rpg.session.turn.turn_world import TurnWorld
 from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.session.turn.resolved import MINUTES_PER_TICK, Resolution
 
-# Turns in which the hero does nothing in the world: a question back, a rewind, a hotbar slot, points spent, a
-# setting changed. What
-# a turn leads to (quests, pressures) and the foes on the grid do not follow them.
-_NOTHING_DONE_IN_THE_WORLD = frozenset({"clarify", "rewind", "hotbar", "let_go", "grow", "note_preference", "settings",
-                                        "story_arc", "life_story"})
-# Turns that show the player something and do nothing else: what they show is no part of the hero's account of the day.
-_SHOWN_NOT_DONE = frozenset({"look", "status", "grow", "note_preference", "settings", "story_arc", "life_story", "rewind"})
-
 
 def _to_do(document: Mapping[str, Any]) -> list[str]:
     """What the hero's quests ask next, the newest first: what the day's journal page ends on."""

@@ -197,7 +197,7 @@ NODES = [
          key_files=[A + "apps/rpg/session/turn/run.py", A + "apps/rpg/session/turn/planning.py", A + "apps/rpg/foundation/state/changes.py",
                     A + "apps/rpg/foundation/state/reducer.py", A + "apps/rpg/foundation/state/sections.py", A + "apps/rpg/foundation/persistence/document_parts.py",
                     A + "apps/rpg/session/campaign_state.py", "scripts/architecture_lint.py"],
-         invariants=["Only the reducer changes the document (AL019); only the turn commit saves (AL018).", "One owning rule per mechanic (PipelineMechanic + MECHANIC_OWNERS/CHANGE_WRITES).",
+         invariants=["Only the reducer changes the document (AL019); only the turn commit saves (AL018).", "One owning rule per mechanic (a row in rules/mechanics.py and a resolver in resolution.RESOLVERS); one declared writer per section (CHANGE_WRITES).",
                      "No string-key reads of simulation_state/runtime_state (AL020).", "No world names/content in rules/world/session/narration (AL021).",
                      "No unseeded randomness, uuid4 or wall clock on the turn path (AL013).", "Keep JSONB key order when caching/assembling documents.",
                      "Stored-shape change = new CURRENT_SCHEMA_VERSION + upgrade in session/upgrades/.", "World text is untrusted; speaker secrets never reach the model."],

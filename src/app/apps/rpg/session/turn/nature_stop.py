@@ -9,6 +9,7 @@ from typing import Any
 
 from app.apps.rpg.foundation.safe_values import safe_dict as _d
 from app.apps.rpg.foundation.state import access as _sections
+from app.apps.rpg.rules.mechanics import MECHANICS
 from app.apps.rpg.rules.nature import staying
 from app.apps.rpg.rules.nature.course import Ahead
 from app.apps.rpg.rules.nature.land import FLOOD, WILDFIRE
@@ -17,9 +18,6 @@ from app.apps.rpg.rules.ways import road_open
 from app.apps.rpg.session.turn.planning import PlannedAction
 from app.apps.rpg.session.turn.resolved import MINUTES_PER_TICK, refuse, Resolution
 
-# The acts that may take hours, a sleep among them. Whatever takes hours for another reason (a road, a fight lost, the
-# cells) isn't begun as an act of hours, and a wait is always allowed.
-OF_HOURS = frozenset({"rest", "work", "craft", "growth_service", "learn_power", "ability", "build", "rite", "practice"})
 _WHY = {FLOOD: "the water has come up about you", WILDFIRE: "the fire has come to where you are"}
 
 
@@ -81,7 +79,7 @@ def stay_or_leave(document: Mapping[str, Any]) -> list[Any]:
 
 def held_off(planned: PlannedAction, session: Mapping[str, Any], resolution: Resolution | None) -> Resolution | None:
     """``resolution``, or the refusal of an act of hours at a place the hero knows is under water or burning."""
-    if resolution is None or resolution.refused or planned.mechanic not in OF_HOURS:
+    if resolution is None or resolution.refused or not MECHANICS[planned.mechanic].takes_hours:
         return resolution
     why = _ask(staying.refusal, session, resolution)
     return resolution if not why else refuse(session, [why])
@@ -91,7 +89,7 @@ def asked_first(planned: PlannedAction, reading: Any, session: Mapping[str, Any]
                 played: Mapping[str, Any] | None = None) -> Resolution | None:
     """``resolution``, or the question before an act of more than two hours where the hero saw the sign: the card it
     offers plays the same act, confirmed."""
-    if resolution is None or resolution.refused or planned.confirmed or planned.mechanic not in OF_HOURS:
+    if resolution is None or resolution.refused or planned.confirmed or not MECHANICS[planned.mechanic].takes_hours:
         return resolution
     said = _ask(staying.warning, session, resolution)
     if not said:

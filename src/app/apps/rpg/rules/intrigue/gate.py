@@ -1,5 +1,6 @@
-"""What somebody who takes the hero for somebody else does with them (stealth-and-intrigue.md, section 7): the table of
-the turn's mechanics, one answer each, and the finder that says who is asked. A mechanic asks right after its own finder
+"""What somebody who takes the hero for somebody else does with them (stealth-and-intrigue.md, section 7): which
+acts of a mechanic they won't deal in, and the finder that says who is asked; each mechanic's own answer is its row's
+(``rules/mechanics.py``, ``fooled``). A mechanic asks right after its own finder
 has found the person, before it rolls or takes payment. A person who takes the hero for the hero is never asked. Pure."""
 from __future__ import annotations
 
@@ -10,23 +11,7 @@ from app.apps.rpg.foundation.state import access as _sections
 from app.apps.rpg.foundation.state import intrigue_book as B
 from app.apps.rpg.rules.intrigue import state as S
 
-YES, NO, PART, NOBODY = "yes", "no", "part", "nobody"
-# mechanic -> what a fooled person says: ``yes`` (they deal with whoever they see), ``no``, ``part`` (the acts of it
-# in ``REFUSED`` and no other), or ``nobody`` (it is done to nobody, or only to one who travels with the hero)
-GATE: dict[str, str] = {
-    "look": YES, "talk": YES, "use_item": YES, "ability": YES, "steal": YES, "fight": YES, "spare": YES, "law": YES,
-    "stealth": YES, "word": YES, "wayside": YES, "ride": YES, "give": YES, "treat": YES,
-    "check": PART, "trade": PART, "quest": PART, "undertaking": PART, "broker": PART, "settle": PART,
-    "party": NO, "romance": NO, "kin": NO, "lend": NO, "own": NO, "politics": NO, "rite": NO, "growth_service": NO,
-    "learn_power": NO,
-    "burn": YES, "build": NO, "tell_story": YES,
-    "order": NOBODY, "wait": NOBODY, "clarify": NOBODY, "travel": NOBODY, "drop": NOBODY, "take": NOBODY,
-    "rest": NOBODY, "practice": NOBODY, "status": NOBODY, "equip": NOBODY, "unequip": NOBODY, "let_go": NOBODY,
-    "hotbar": NOBODY, "grow": NOBODY, "rewind": NOBODY, "act": NOBODY, "note_preference": NOBODY, "explore": NOBODY,
-    "settings": NOBODY, "provision": NOBODY, "story_arc": NOBODY, "craft": PART, "work": NOBODY, "game": YES,
-    "animal": NOBODY,  # said to a beast, or to nobody
-    "life_story": NOBODY,  # the player follows a story: nothing is asked of the one it is about
-}
+# mechanic -> the acts of it a fooled person won't deal in, for each whose row answers ``part``
 REFUSED: dict[str, frozenset[str]] = {
     "check": frozenset({"join"}),  # aimed at an ask to join the hero
     "trade": frozenset({"join"}),  # paying for an ask to join
@@ -129,4 +114,4 @@ def joins(simulation: Mapping[str, Any], subject: str) -> bool:
     return way is not None and bool(_s(way.marks.get("joins")))
 
 
-__all__ = ["FINDERS", "GATE", "NO", "NOBODY", "PART", "REFUSED", "YES", "called", "fooled", "joins", "known_first", "only_knows"]
+__all__ = ["FINDERS", "REFUSED", "called", "fooled", "joins", "known_first", "only_knows"]

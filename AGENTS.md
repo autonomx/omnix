@@ -83,8 +83,9 @@ Invariants (most are counted by `scripts/architecture_lint.py` or `scripts/archi
   commit saves it (AL018).
 - Every RPG file is under 1,000 lines: source, tests, web feature and scripts (`scripts/check_rpg_file_lines.py`). Split
   by subject before a file gets there. Only generated files and data fixtures are exempt.
-- One owning rule per mechanic. A new mechanic or change type goes into `PipelineMechanic`
-  (`session/turn/planning.py`) and into `MECHANIC_OWNERS` and `CHANGE_WRITES`
+- One owning rule per mechanic. A new mechanic is a name and a row in `rules/mechanics.py` (`PipelineMechanic`,
+  `MECHANICS`: its owner and every fact the turn asks of it) and a resolver in `RESOLVERS`
+  (`session/turn/resolution.py`). A new change type goes into `CHANGE_WRITES`
   (`src/tests/unit/rpg/test_mechanic_owners.py`).
 - Model output is a proposal. Deterministic code decides what a reading means and what happened; the narrator
   only phrases the committed outcome, and its claims are checked against it.
