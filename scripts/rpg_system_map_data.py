@@ -131,8 +131,8 @@ NODES = [
     # ---- edge
     node("feature", "Feature declaration", "edge",
          "feature.py: the rpg FeatureModule (depends_on chat; uses image, voice), its two routers, its job handlers "
-         "(rpg.turn, rpg.narration, rpg.scene_lore, rpg.game_master, rpg.director, rpg.world_voices.*, the report job) "
-         "and migrations/ beside it.",
+         "(rpg.turn, rpg.narration, rpg.scene_lore, rpg.game_master, rpg.director, rpg.world_voices.*, rpg.talk_lines, "
+         "rpg.lives_name, rpg.report.last10) and migrations/ beside it.",
          [A + "feature.py", A + "declarations.py", A + "__init__.py"], key_files=[A + "feature.py"],
          docs=["docs/architecture/RPG_CONTEXTS.md"]),
     node("turn_route", "Turn route", "edge",
@@ -191,8 +191,9 @@ NODES = [
          "Steps 1-6 of every turn (roadmap §4.1): load the turn-start campaign and fold in pending proposals; plan a "
          "PlannedAction (one PipelineMechanic); the owning rule resolves it as StateChange values; the reducer applies "
          "them; the body step and the world tick run for the minutes it took, each midnight landing the facts that are due "
-         "and following what they lead to (rules/later.py FactPass); consequences, quests, the local map and "
-         "what the hero now knows follow (consequences.py); then the commit stage. Whom each person took the hero for is "
+         "and following what they lead to (rules/later.py FactPass); then what the turn led to (consequences.py, one "
+         "consequence step after another in a fixed order), the local map, what the hero now knows, how people were "
+         "changed by it and the journal; then the commit stage. Whom each person took the hero for is "
          "read once a turn (seen.py, over rules/intrigue/reading.py), and a hero in hiding comes out before an act that "
          "can't be done from there (hidden.py). Structured actions (cards, loadout, rewind, grid, "
          "settings) skip the intent call.",
@@ -202,8 +203,9 @@ NODES = [
          invariants=["Every state change is a turn through this pipeline.", "Rules are pure; only the reducer changes the document (AL019).",
                      "One owning rule per mechanic: PipelineMechanic + MECHANIC_OWNERS/CHANGE_WRITES.",
                      "No unseeded randomness, uuid4 or wall clock on the turn path (AL013)."],
-         tests=["src/tests/unit/rpg/test_turn_pipeline_steps.py", "src/tests/unit/rpg/test_mechanic_owners.py", "src/tests/rpg/playthrough/"],
-         docs=["docs/RPG_PRODUCTION_ROADMAP_2026-10-23.md"]),
+         tests=["src/tests/unit/rpg/test_turn_pipeline_steps.py", "src/tests/unit/rpg/test_day_scheduler.py",
+                "src/tests/unit/rpg/test_mechanic_owners.py", "src/tests/rpg/playthrough/"],
+         docs=["docs/RPG_PRODUCTION_ROADMAP_2026-10-23.md", "docs/rpg/design/rewind.md"]),
     node("intent", "Intent reading", "session",
          "Step 2: one structured model call reads every typed line against the scene (people present, known people, "
          "exits, items, offers, abilities) and what the hero already holds though the scene may not list it (HERO: "
@@ -262,11 +264,12 @@ NODES = [
          "beside the request and never saves the campaign. Also the fixed narration of a question back or a refusal, "
          "and rpg.narration jobs for deferred and ambient narration. Another take of the latest turn (narration_takes) is "
          "written from the first telling's kept request and evidence, checked as any narration, and shown if chosen "
-         "until the next turn's commit fixes the choice; it makes no proposal and changes no canonical row.",
+         "until the next turn's commit fixes the choice; it makes no proposal and changes no canonical row. "
+         "narration_facts.py gathers what the campaign knows that a telling is written from and checked against.",
          [A + "session/committed_narration.py", A + "session/narrative_engine_bridge.py", A + "session/turn_presenter.py",
           A + "session/deferred_narration_guard.py", A + "session/narration_jobs.py", A + "session/narration_queue_runtime.py",
           A + "session/narration_trace.py", A + "session/narration_worker.py", A + "session/jobs/narration_job.py",
-          A + "session/narration_takes.py", A + "session/first_telling.py"],
+          A + "session/narration_takes.py", A + "session/first_telling.py", A + "session/narration_facts.py"],
          key_files=[A + "session/committed_narration.py", A + "session/narrative_engine_bridge.py", A + "session/turn_presenter.py",
                     A + "session/narration_takes.py"],
          invariants=["Narration changes no state; its side effects are proposals a later turn folds in.",
@@ -281,13 +284,16 @@ NODES = [
          tests=["src/tests/rpg/session/test_rpg_new_game_genesis_route.py"]),
     node("off_turn_jobs", "Off-turn jobs", "session",
          "Durable jobs after a commit: rpg.game_master (direction, area fills, wayside casting, creature top-ups, "
-         "people on arrival, profiles, deepening, story threads), rpg.director (a director's quest), "
+         "people on arrival, profiles, deepening, stories and their chapters, story threads and their tellings, quest "
+         "layers, life stories, a broker's stories and job words), rpg.director (a director's quest), "
          "rpg.world_voices.describe/design, rpg.talk_lines (an overheard conversation's lines, written and checked "
-         "after the turn into omnix_rpg_talk_lines), rpg.lives_name (a world newborn's name, two calls claimed in "
+         "after the turn into omnix_rpg_talk_lines; session/around_you.py joins them to the conversations the document "
+         "lists, for the play screen), rpg.lives_name (a world newborn's name, two calls claimed in "
          "omnix_rpg_lives_names, proposed as lives_name; after a rewind or restore a name undone with its timeline "
-         "is asked again, a spent budget stays spent), the last-ten-turn report. Their results are proposals or side tables, "
+         "is asked again, a spent budget stays spent), rpg.report.last10 (the last-ten-turn report). Their results are proposals or side tables, "
          "never a campaign write.",
-         [A + "session/jobs/", A + "session/director_drafts.py", A + "session/lore_review.py"],
+         [A + "session/jobs/", A + "session/director_drafts.py", A + "session/lore_review.py", A + "session/around_you.py",
+          A + "narration/talk_lines.py", A + "narration/lives_names.py"],
          key_files=[A + "session/jobs/game_master_job.py", A + "session/jobs/director_job.py", A + "session/jobs/world_voices_job.py",
                     A + "session/jobs/talk_lines_job.py"],
          invariants=["Off the turn's path: no latency, no turn's model calls; one job per committed revision and purpose (idempotency key)."],
@@ -359,7 +365,8 @@ NODES = [
          "coverage telemetry, the world conversation hooks (ConversationHooks, R-3), and older action and companion "
          "runtimes the ambient narration still reaches.",
          [A + "session/"], key_files=[A + "session/ability_detail.py", A + "session/item_detail.py", A + "session/conversation_hooks.py",
-                                      A + "session/ability_coverage.py"]),
+                                      A + "session/ability_coverage.py"],
+         docs=["docs/rpg/design/item-descriptions.md"]),
     # ---- genesis
     node("world_library", "World library & releases", "genesis",
          "Reusable worlds as projects, drafts, immutable revisions and releases, with scenarios; authoring "
@@ -375,7 +382,8 @@ NODES = [
                     A + "genesis/worlds/world_sharing.py", A + "genesis/worlds/story_checks.py", A + "genesis/worlds/story_grounds.py", A + "genesis/worlds/hidden_checks.py", A + "genesis/worlds/old_story_drafting.py",
                     A + "genesis/worlds/hidden_lore.py", A + "genesis/contracts.py"],
          invariants=["No world's names or content in rules, world, session or narration (AL021): worlds are bundles."],
-         tests=["src/tests/rpg/worlds/", "src/tests/unit/rpg/test_builtin_worlds.py"], docs=["docs/rpg/world-author-guide.md"]),
+         tests=["src/tests/rpg/worlds/", "src/tests/unit/rpg/test_builtin_worlds.py"],
+         docs=["docs/rpg/world-author-guide.md", "docs/rpg/design/world-authoring.md"]),
     node("world_generation", "World Forge generation", "genesis",
          "Durable single-pass topic generation: jobs planned per topic, an in-process lease-backed worker pool per "
          "workspace (run as that workspace, so its rows and key), "
@@ -384,7 +392,7 @@ NODES = [
          key_files=[A + "genesis/worlds/generation_coordinator.py", A + "genesis/worlds/generation_worker.py",
                     A + "genesis/worlds/generation_jobs.py", A + "genesis/worlds/generation_publication.py",
                     A + "genesis/forge/world_forge_generation.py"],
-         tests=["src/tests/rpg/worlds/"]),
+         tests=["src/tests/rpg/worlds/"], docs=["docs/rpg/design/world-forge.md"]),
     node("world_launch", "Campaign launch", "genesis",
          "A campaign from a certified release: the published world's places, people, routes, kit and bestiary set up "
          "for the turn engine, the hero record, growth tree and main story, the starter bubble; the launch-ready "
@@ -412,7 +420,7 @@ NODES = [
           A + "genesis/worlds/progressive_materialization*"],
          key_files=[A + "genesis/worlds/map_atlas_authoring.py", A + "genesis/worlds/map_interior_authoring.py",
                     A + "genesis/worlds/map_paint.py", A + "genesis/worlds/world_images.py"],
-         docs=["docs/rpg/design/maps.md", "docs/rpg/design/looks.md"]),
+         docs=["docs/rpg/design/maps.md", "docs/rpg/design/looks.md", "docs/rpg/design/item-descriptions.md"]),
     node("world_scenery", "World scenery", "genesis",
          "What a world's scenes are drawn from (docs/rpg/design/opening-screen.md §2.4): for each kind of ground, and for a "
          "special place, a skyline, trees, density, buildings, a landmark and a colour, chosen by a model from closed lists "
@@ -472,7 +480,8 @@ NODES = [
          tests=["src/tests/unit/rpg/test_outcome_facts.py", "src/tests/unit/rpg/test_turn_response_budget.py"]),
     node("game_master", "Game master calls", "narration",
          "The model calls the game master makes off the turn: direction, areas filled ahead, wayside casting, creature "
-         "designs, deepening a person, stories from leads, story-thread acts, director quests; and the panel the "
+         "designs, deepening a person, stories from leads and their chapters, story-thread acts and tellings, a quest's next "
+         "layer, a life story's next chapter, a broker's stories and job words, director quests; and the panel the "
          "player asks. Bounded by rules/direction.py; every answer is a proposal. Direction, area, story and arc calls "
          "carry a CHRONICLE digest (chronicle_digest.py: the last season's weightiest rows plus those naming people "
          "present or the hero's settlement, at most 20, secrets filtered), context never to contradict.",
@@ -507,8 +516,8 @@ NODES = [
     node("environment", "Time, weather & seasons", "world",
          "The one in-game clock (the simulation's environment) and its narration guardrails; the weather as rules "
          "(rules/environment: calendar, climates, fronts, terrain memory, long-horizon signals, the timeline and "
-         "readings; rules/weather.py: the sky at any minute and its effects).",
-         [A + "world/environment*", A + "rules/environment/", A + "rules/weather.py"],
+         "readings; rules/weather.py: the sky at any minute and its effects; rules/forecast.py: a hero reading the sky).",
+         [A + "world/environment*", A + "rules/environment/", A + "rules/weather.py", A + "rules/forecast.py"],
          key_files=[A + "world/environment_time.py", A + "world/environment_snapshot.py", A + "rules/environment/timeline.py",
                     A + "rules/environment/climates.py", A + "rules/weather.py"],
          tests=["src/tests/rpg/session/test_rpg_environment_clock.py", "src/tests/rpg/session/test_rpg_weather_fronts.py"],
@@ -710,7 +719,7 @@ EDGE_ROWS = [
     ("dialogue", "model_access", "calls", "the line, written beside the intent call"),
     ("dialogue", "presentation", "calls", "narration drafts, lore-link quotes"),
     ("commit", "postgres", "sql", "persist_foreground_turn: one unit of work"),
-    ("commit", "off_turn_jobs", "enqueues", "after_commit: rpg.game_master, rpg.talk_lines (queue_lines)"),
+    ("commit", "off_turn_jobs", "enqueues", "after_commit: rpg.game_master; queue_lines: rpg.talk_lines; queue_names: rpg.lives_name"),
     ("commit", "committed_narration", "calls", "the narration lifecycle stage"),
     ("chatter", "people_rules", "calls", "ambient_talk: who is here, what may be told, how they get on"),
     ("web_chatter", "chatter", "http", "POST chatter: one conversation; GET chatter/now: may the next line be shown"),
@@ -725,7 +734,10 @@ EDGE_ROWS = [
     ("campaign_creation", "world_library", "calls", "builtin_worlds: launch_starter, launch_preset"),
     ("off_turn_jobs", "postgres", "sql", "job rows (create_job_once)"),
     ("off_turn_jobs", "campaign_store", "calls", "load_session_from_postgres"),
-    ("off_turn_jobs", "game_master", "calls", "direct, fill_area, cast, top_up, deepen, stories, arcs, director"),
+    ("off_turn_jobs", "game_master", "calls", "direct, fill_area, cast, top_up, deepen, stories, arcs, tellings, layers, life stories, brokers, director"),
+    ("off_turn_jobs", "model_access", "calls", "an overheard conversation's lines, a newborn's name"),
+    ("off_turn_jobs", "people_rules", "reads", "around_you: the conversations the document lists"),
+    ("play_routes", "off_turn_jobs", "calls", "around_you, overheard: conversations joined to their lines"),
     ("off_turn_jobs", "world_people", "calls", "people_for_arrival, profiles_for_present"),
     ("off_turn_jobs", "voice_platform", "calls", "designed voices: describe, design"),
     ("voice_cast", "voice_platform", "calls", "match_voices, offered and owned voices"),
@@ -756,15 +768,21 @@ EDGE_ROWS = [
     # narration
     ("narrative_engine", "model_access", "calls", "narrative_provider: the narrator's prose"),
     ("narrative_engine", "postgres", "sql", "narrative responses and deliveries"),
-    ("game_master", "model_access", "calls", "direction, area, wayside, creature, story, arc calls"),
+    ("game_master", "model_access", "calls", "one call a job: direction, area, wayside, creature, deepening, story, arc, telling, layer, life story, broker"),
     ("game_master", "repositories", "sql", "the proposal record (EV-11)"),
     ("game_master", "quests", "calls", "bounds (direction.py), leads, stories"),
     ("game_master", "chronicle", "reads", "the digest: the current line's rows for direction, area, story, arc calls"),
+    ("game_master", "nature", "uses", "where the weather would let a flood or a wildfire be proposed"),
+    ("game_master", "brokers", "calls", "a broker's story and job words, and the fold of them"),
+    ("game_master", "aspirations", "uses", "the goals the hero knows of, never one untold"),
     ("presentation", "state", "uses", "TurnOutcome reads the applied changes"),
+    ("presentation", "social_life", "uses", "a person's lore entry: who they know"),
+    ("presentation", "aspirations", "uses", "a person's lore entry: since you met"),
     # world and rules on the state they change
     ("maps", "repositories", "sql", "map instances, interior designs, observers"),
     ("rules_core", "state", "uses", "StateChange values"),
     ("combat", "state", "uses", "StateChange values"),
+    ("combat", "powers", "calls", "a power's blow, its kind of harm, what it leaves on the ground"),
     ("combat", "nature", "calls", "where a creature lives today, and in any season; the hero's animal in a fight"),
     ("economy", "state", "uses", "StateChange values"),
     ("economy", "crafts", "calls", "the craft mechanic: make, take apart, study, a lesson, a pattern"),
@@ -796,6 +814,18 @@ EDGE_ROWS = [
     ("people_rules", "state", "uses", "StateChange values"),
     ("people_rules", "occupation", "calls", "days_of reads the record of work; role_of answers what someone's work is"),
     ("occupation", "state", "uses", "WorkChanged; the jobs part"),
+    ("turn_pipeline", "powers", "calls", "learning, finding, workings and wards; who notices"),
+    ("turn_pipeline", "crafts", "calls", "making and lessons; orders in the consequences"),
+    ("turn_pipeline", "leisure", "calls", "games, contests and an hour's leisure"),
+    ("turn_pipeline", "travel", "calls", "the way, the means and the hours of a journey; a line taken; a trip gone stale"),
+    ("turn_pipeline", "brokers", "calls", "a job taken or handed in; brokers_day; visits and outcomes in the consequences"),
+    ("turn_pipeline", "politics", "calls", "the day's close, before the markets and the people"),
+    ("turn_pipeline", "belief", "calls", "the rites; penances in the world tick; judging and course in the consequences"),
+    ("turn_pipeline", "family", "calls", "family acts and outcomes; family_day"),
+    ("turn_pipeline", "word", "calls", "deeds witnessed and told; word's segments and its day"),
+    ("turn_pipeline", "nature", "calls", "the look ahead at floods and wildfires; their day, their toll, the hero's animal"),
+    ("turn_pipeline", "social_life", "calls", "what came of the day that ends; the new day's meetings"),
+    ("turn_pipeline", "aspirations", "calls", "lessons, lives and wishes in the day; what changed since the hero was here"),
     ("turn_pipeline", "undertakings", "calls", "the day's troubles, choice and stalls; steps in each piece"),
     ("turn_pipeline", "conduct", "calls", "_people_changed, a turn's last step; who was there kept with the turn"),
     ("turn_pipeline", "character", "calls", "events noted in the last step; the day's changes in the world tick"),
@@ -825,6 +855,56 @@ EDGE_ROWS = [
     ("economy", "places", "uses", "a holder whose place is out of use sells and makes nothing"),
     ("people_rules", "places", "uses", "routines: where somebody goes whose place is out of use"),
     ("narrative_engine", "places", "uses", "how the scene's place stands, and claims about the town's buildings"),
+    ("powers", "state", "uses", "StateChange values"),
+    ("powers", "crime", "uses", "where a power is forbidden, licences, the act a watch answers"),
+    ("powers", "economy", "uses", "what a teacher or a working costs"),
+    ("hero", "powers", "calls", "the growth tree's powers: what one needs, takes and lends"),
+    ("party", "powers", "calls", "a companion's powers, by themselves or as told"),
+    ("maps", "powers", "uses", "what a power left lying on a fight's ground"),
+    ("nature", "state", "uses", "StateChange values; what the hero knows of an event"),
+    ("nature", "environment", "uses", "seasons, fronts and the timeline an event's course is worked out from"),
+    ("maps", "nature", "uses", "the floods and fires the hero knows of"),
+    ("chatter", "nature", "uses", "a flood, a fire or a creature on the move as something to talk of"),
+    ("narrative_engine", "nature", "uses", "claims of a flood or a fire the hero can't know"),
+    ("narrative_engine", "health", "uses", "claims of a sickness or a death"),
+    ("narrative_engine", "leisure", "uses", "claims about a game or a contest"),
+    ("belief", "state", "uses", "the belief section and its changes"),
+    ("belief", "word", "calls", "what is told of a profaned place or a creed renounced"),
+    ("belief", "politics", "uses", "sacred law among a realm's laws"),
+    ("politics", "belief", "uses", "whose creed a ruler and a people hold"),
+    ("family", "belief", "uses", "customs, naming and funerals by the home culture"),
+    ("people_rules", "belief", "uses", "observance in routines; a creed's and a culture's terms in willingness"),
+    ("social_life", "state", "uses", "the social section and its changes"),
+    ("social_life", "occupation", "uses", "workmates, and the hours people have free"),
+    ("social_life", "undertakings", "uses", "the troubles and steps people tell each other of"),
+    ("undertakings", "social_life", "uses", "who is close enough to help, to ask or to be told"),
+    ("life_stories", "social_life", "uses", "whom a story's people know, and how they get on"),
+    ("people_rules", "social_life", "uses", "today's meetings in someone's day; how two people talk to each other"),
+    ("aspirations", "state", "uses", "the aspirations section and its changes"),
+    ("aspirations", "undertakings", "uses", "a way tried and how it ended; who may begin one"),
+    ("aspirations", "occupation", "uses", "trades, and the work someone has"),
+    ("aspirations", "family", "uses", "the griefs the family section holds: a death that turns someone"),
+    ("aspirations", "social_life", "uses", "ties between people, and what is heard of them; meetings already held"),
+    ("undertakings", "aspirations", "uses", "the next thing a wish still lacks"),
+    ("life_stories", "aspirations", "uses", "the wish a chapter grows from"),
+    ("people_rules", "aspirations", "uses", "a wish asked after, urged or dissuaded in talk; lesson hours in routines"),
+    ("travel", "state", "uses", "RideMoved, passage changes; the rides and passage sections"),
+    ("travel", "economy", "uses", "median_meal: what rides, fares and permits cost"),
+    ("travel", "nature", "uses", "roads a flood or a fire closes"),
+    ("travel", "places", "uses", "a stop or a repairer out of use; roads made easier"),
+    ("travel", "environment", "uses", "the weather's part in an edge's minutes"),
+    ("economy", "travel", "uses", "how long goods take by each way; rides sold and hired"),
+    ("word", "travel", "uses", "how fast word goes from town to town"),
+    ("world_state", "travel", "uses", "the travel graph's routes by way"),
+    ("brokers", "state", "uses", "the brokers section and its changes"),
+    ("brokers", "economy", "uses", "who pays, hauling and trade as work; the purse and the coin book"),
+    ("brokers", "quests", "calls", "a job as a quest, a pressure as work, the director's checks on a story"),
+    ("brokers", "people_rules", "uses", "whether a keeper is at the desk"),
+    ("quests", "brokers", "calls", "a quest's end tells its opportunity; pressures register what they offer"),
+    ("hero", "brokers", "calls", "requests: a broker's job asked for, taken, handed in"),
+    ("economy", "brokers", "calls", "hauls and shortages registered as opportunities"),
+    ("crime", "brokers", "calls", "bounties as a sheriff's work"),
+    ("party", "brokers", "uses", "a member of a rival house"),
     ("quests", "state", "uses", "StateChange values"),
     ("party", "state", "uses", "StateChange values"),
     ("hero", "state", "uses", "StateChange values"),
@@ -833,7 +913,7 @@ EDGE_ROWS = [
     ("repositories", "postgres", "sql", "omnix_rpg_* tables"),
     ("model_access", "providers", "calls", "provider service: counted calls, foreground priority"),
     ("job_worker", "postgres", "sql", "claims jobs (SKIP LOCKED, leases)"),
-    ("job_worker", "off_turn_jobs", "runs", "rpg.game_master, rpg.director, rpg.world_voices.*, rpg.talk_lines"),
+    ("job_worker", "off_turn_jobs", "runs", "rpg.game_master, rpg.director, rpg.world_voices.*, rpg.talk_lines, rpg.lives_name, rpg.report.last10"),
     ("job_worker", "committed_narration", "runs", "rpg.narration"),
     ("job_worker", "turn_route", "runs", "rpg.turn (fallback)"),
 ]

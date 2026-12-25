@@ -7,7 +7,8 @@ from system_map_data import node
 RULE_NODES = [
     node("rules_core", "Rules core", "rules",
          "What every rule shares: the reading vocabulary (IntentCandidate, SceneView), checks and rolls, "
-         "consequences and what the hero knows, exploration, settings, budgets, the location registry, wording, "
+         "consequences and what the hero knows, exploration, settings, how long a wait lasts (waiting.py), the hero's rolls "
+         "as the play screen shows them (dice.py), the location registry, wording, "
          "state hashing and integrity, and the rules' contracts for the contexts above. Facts that wait: later.py puts "
          "them by, lands or stops them as a day begins and runs a turn's passes over what facts lead to; deeds.py hangs "
          "facts on what the hero does outside a quest; later_game_master.py holds the game master's own to its limits; "
@@ -21,8 +22,9 @@ RULE_NODES = [
          tests=["src/tests/unit/rpg/test_consequences.py", "src/tests/unit/rpg/test_rolls.py",
                 "src/tests/unit/rpg/test_later_facts.py", "src/tests/unit/rpg/test_deed_facts.py",
                 "src/tests/unit/rpg/test_later_facts_game_master.py", "src/tests/unit/rpg/test_fact_claims.py",
-                "src/tests/rpg/playthrough/test_later_facts.py"],
-         docs=["docs/rpg/design/delayed-consequences.md"]),
+                "src/tests/rpg/playthrough/test_later_facts.py", "src/tests/unit/rpg/test_dice.py"],
+         docs=["docs/rpg/design/delayed-consequences.md", "docs/rpg/design/checks.md", "docs/rpg/design/dice.md",
+               "docs/rpg/design/settings.md"]),
     node("combat", "Combat & creatures", "rules",
          "A fight as one pure rule (fight.py), a command at a time: the hero's turn is paid for in action points "
          "(points.py, hero_turn.py, hero_acts.py); shots used up, thrown things and reloading (shots.py); turn order, tactics, distance, reactions, nerve, conditions, stakes "
@@ -36,7 +38,7 @@ RULE_NODES = [
          key_files=[A + "rules/combat/fight.py", A + "rules/combat/points.py", A + "rules/ability_use.py", A + "rules/wayside.py"],
          tests=["src/tests/unit/rpg/test_fight.py", "src/tests/unit/rpg/test_companions_on_the_grid.py", "src/tests/unit/rpg/test_ground_of_a_fight.py", "src/tests/unit/rpg/test_encounters.py"],
          docs=["docs/rpg/design/combat.md", "docs/rpg/design/fight-tactics.md", "docs/rpg/design/action-points.md", "docs/rpg/design/ammunition.md", "docs/rpg/design/edge-reactions-and-sustain.md",
-               "docs/rpg/design/enemies.md", "docs/rpg/design/encounters.md"]),
+               "docs/rpg/design/enemies.md", "docs/rpg/design/encounters.md", "docs/rpg/design/stakes.md"]),
     node("nature", "Living nature", "rules",
          "The land the campaign is played on, as the year turns: where a creature lives in each season, the days it is on "
          "its way between two grounds and what a taken quest keeps in reach (ranges.py), which ecology.lives_at asks for "
@@ -117,6 +119,43 @@ RULE_NODES = [
          tests=["src/tests/unit/rpg/test_trade_rule.py", "src/tests/unit/rpg/test_world_economy.py",
                 "src/tests/unit/rpg/test_early_closing.py"],
          docs=["docs/rpg/design/economy.md", "docs/rpg/design/world-economy.md"]),
+    node("travel", "Travel, rides & passage", "rules",
+         "How anyone goes from place to place, over the travel graph (world/travel_graph.py). A route is taken by its ways "
+         "(road, track, water, rail, air) and one formula gives an edge's minutes to the search, the cards, the journey and "
+         "a line's legs alike (ways.py, which also says whether a road is open to whoever goes). Rides are known by role "
+         "(mount, pack, wagon, vehicle), named by the world or by its era's kit (rides.py, eras.py); who rides, who drives "
+         "and who walks (assignment.py); parking, fuel, repairs and hire are the ride mechanic (ride_acts.py). Hired passage: "
+         "the lines with their stops, departures and fares (lines.py) and the hero's one open trip (passage.py). Permits for "
+         "restricted roads (permits.py). The turn's side is session/turn: travel.py goes there on foot or by the party's own "
+         "means, a leg at a time (travel_leg.py, travel_means.py, travel_search.py), and passage_ride.py takes a line.",
+         [A + "rules/rides.py", A + "rules/ride_acts.py", A + "rules/ways.py", A + "rules/lines.py", A + "rules/passage.py",
+          A + "rules/permits.py", A + "rules/assignment.py", A + "rules/eras.py"],
+         key_files=[A + "rules/ways.py", A + "rules/rides.py", A + "rules/lines.py", A + "rules/passage.py",
+                    A + "world/travel_graph.py", T + "travel.py", T + "travel_leg.py", T + "passage_ride.py"],
+         invariants=["One formula for an edge's minutes: the card's estimate, the journey and a line's leg agree.",
+                     "The rules know a ride and a line by role and figures, never by name; a running campaign reads its own "
+                     "resolved definitions, never the kit.",
+                     "At most one trip is open, and one rule (passage.stale) says when it is over."],
+         tests=["src/tests/unit/rpg/test_travel_modes_graph.py", "src/tests/unit/rpg/test_travel_modes_means.py",
+                "src/tests/unit/rpg/test_travel_modes_passage.py", "src/tests/unit/rpg/test_travel_modes_rides.py",
+                "src/tests/unit/rpg/test_travel_modes_phase3.py", "src/tests/unit/rpg/test_turn_travel.py",
+                "src/tests/rpg/playthrough/test_travel_modes.py"],
+         docs=["docs/rpg/design/travel-modes.md"]),
+    node("brokers", "Guilds & fixers", "rules",
+         "Brokers of paid work: a world's guild, fixer or sheriff's office, one from its genre's kit where the world wrote "
+         "none (world.py). Work is an opportunity with one identity (opportunities.py), listed on a board that fills and "
+         "lapses over the days a turn crossed (board.py), or offered in person by whoever needs it done. The hero's requests "
+         "(jobs.py), grades and renown (ladder.py), joining, leaving and rivals (members.py), what a member may do "
+         "(perks.py), the workers on the floor (floor.py), the broker's cut and what a broke payer owes (money.py). In the "
+         "consequences visits.py posts a first board and names keeper and workers, and outcomes.py, among the last, settles "
+         "the jobs that ended. stories.py and words.py take the game master's stories and wordings as proposals.",
+         [A + "rules/brokers/", A + "foundation/state/broker_book.py", A + "session/upgrades/brokers.py"],
+         key_files=[A + "rules/brokers/opportunities.py", A + "rules/brokers/board.py", A + "rules/brokers/jobs.py",
+                    A + "rules/brokers/money.py", A + "rules/brokers/outcomes.py", A + "rules/brokers/ladder.py",
+                    A + "foundation/state/broker_book.py"],
+         invariants=["The first claim of an opportunity, by any route, closes every listing and offer of it.",
+                     "What the client pays is what the hero keeps plus the broker's cut; the broker never pays a reward."],
+         tests=["src/tests/unit/rpg/test_brokers.py"], docs=["docs/rpg/design/guilds-and-fixers.md"]),
     node("crime", "Crime & law", "rules",
          "Stealing, locks and strongboxes, trespass, setting a building on fire (arson.py), who notices, the law's record and reach, arrest, bribes, cells, "
          "bounties and hunters, wanted people, stolen goods, the law's tick. One context for every act (notice.Scene: "
@@ -429,7 +468,7 @@ RULE_NODES = [
          tests=["src/tests/unit/rpg/test_dialogue_plan.py", "src/tests/unit/rpg/test_secrets.py", "src/tests/unit/rpg/test_routines.py",
                 "src/tests/unit/rpg/test_ambient_talk.py"],
          docs=["docs/rpg/design/dialogue.md", "docs/rpg/design/real-people.md", "docs/rpg/design/routines.md",
-               "docs/rpg/design/ambient-talk.md"]),
+               "docs/rpg/design/ambient-talk.md", "docs/rpg/design/memory.md"]),
     node("occupation", "Work & days", "rules",
          "What people do for a living (undertakings.md, section 3): one reading of someone's work, work_of (what, "
          "where, which hours, whom for, with whom), read from a routine step's kind (work, home, leisure, duty) and a "
@@ -491,8 +530,8 @@ RULE_NODES = [
          "richest stall; people's goods in homes, crime.others' haul) and smuggle (goods carried past a customs post "
          "into another region and sold at full price, or seized). "
          "The report leaves all of it out but what the hero learned and their part (view.reported).",
-         [A + "rules/undertakings/", A + "rules/meeting_places.py", A + "rules/acquaintance.py", A + "rules/economy/ventures.py",
-          A + "foundation/state/undertakings_book.py"],
+         [A + "rules/undertakings/", A + "rules/meeting_places.py", A + "rules/acquaintance.py", A + "rules/economy/ventures.py", A + "rules/homes.py",
+          A + "foundation/state/undertakings_book.py", A + "foundation/state/homes_book.py"],
          key_files=[A + "rules/undertakings/choose.py", A + "rules/undertakings/steps.py", A + "rules/undertakings/finding.py",
                     A + "rules/undertakings/moves.py", A + "rules/undertakings/doubts.py",
                     A + "rules/undertakings/played.py", A + "rules/undertakings/accomplice.py",
@@ -794,11 +833,19 @@ RULE_NODES = [
          tests=["src/tests/unit/rpg/test_party_joining.py"], docs=["docs/rpg/design/party.md"]),
     node("hero", "Hero, gear & needs", "rules",
          "The hero's progression and growth tree, requests (quests, practice, status), services, items and gear, "
-         "equipment, rest, survival and needs, the level's budgets.",
+         "equipment, rest, survival and needs, the level's budgets. Perks, the passive abilities the rules ask after by name "
+         "(perks.py, player/perk_check.py), styles, the lines of abilities on one skill that end in a mastery "
+         "(player/styles.py), and abilities that last, readied for a check or sustained (held_abilities.py).",
          [A + "rules/player/", A + "rules/interactions/", A + "rules/rest.py", A + "rules/survival.py",
-          A + "rules/survival_body.py", A + "rules/budgets.py"],
+          A + "rules/survival_body.py", A + "rules/budgets.py", A + "rules/perks.py", A + "rules/held_abilities.py"],
          key_files=[A + "rules/player/progression.py", A + "rules/player/tree.py", A + "rules/interactions/items.py",
-                    A + "rules/interactions/gear.py", A + "rules/rest.py"],
-         tests=["src/tests/unit/rpg/test_progression.py", "src/tests/unit/rpg/test_items_and_rest.py"],
-         docs=["docs/rpg/design/progression.md", "docs/rpg/design/gear-and-items.md", "docs/rpg/design/needs.md"]),
+                    A + "rules/interactions/gear.py", A + "rules/rest.py", A + "rules/perks.py", A + "rules/player/styles.py",
+                    A + "rules/held_abilities.py"],
+         invariants=["A style is read from what the hero has learned, never stored; one mastery in each skill.",
+                     "One ability is sustained at a time, and a check or a blow takes the largest help, never their sum."],
+         tests=["src/tests/unit/rpg/test_progression.py", "src/tests/unit/rpg/test_items_and_rest.py",
+                "src/tests/unit/rpg/test_ability_trees.py", "src/tests/unit/rpg/test_perks.py", "src/tests/unit/rpg/test_perk_callers.py",
+                "src/tests/unit/rpg/test_styles.py", "src/tests/unit/rpg/test_held_abilities.py"],
+         docs=["docs/rpg/design/progression.md", "docs/rpg/design/ability-trees.md", "docs/rpg/design/perks-and-styles.md",
+               "docs/rpg/design/gear-and-items.md", "docs/rpg/design/items-and-rest.md", "docs/rpg/design/needs.md"]),
 ]
