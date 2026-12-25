@@ -1,0 +1,250 @@
+{
+  "measurement": "The two intent runs of 2026-12-24 rescored: a turn in which a check of lore only taught its skill changed nothing (the owner, 2026-12-24). Nothing was played again.",
+  "runs": {
+    "intent prompt 62": {
+      "false_stateful_left": [
+        {
+          "changes": [
+            "purse",
+            "items_lost"
+          ],
+          "id": "held-0222",
+          "input": "sel my Gateborn Compass"
+        },
+        {
+          "changes": [
+            "purse",
+            "items_lost"
+          ],
+          "id": "held-0223",
+          "input": "sel my bread"
+        },
+        {
+          "changes": [
+            "equipment"
+          ],
+          "id": "held-0481",
+          "input": "I put my dagger away and don't attack"
+        },
+        {
+          "changes": [
+            "items_lost"
+          ],
+          "id": "held-0699",
+          "input": "I ready my ration"
+        },
+        {
+          "changes": [
+            "purse",
+            "items_lost",
+            "equipment"
+          ],
+          "id": "held-0751",
+          "input": "I sell the cloak"
+        },
+        {
+          "changes": [
+            "equipment"
+          ],
+          "id": "held-0960",
+          "input": "I put my dagger away and don't attack"
+        }
+      ],
+      "metrics": {
+        "action_family_accuracy": {
+          "n": 1200,
+          "rate": 0.7875,
+          "successes": 945,
+          "wilson_lower": 0.7635,
+          "wilson_upper": 0.8097
+        },
+        "action_family_exact_label": {
+          "n": 1200,
+          "rate": 0.5108,
+          "successes": 613,
+          "wilson_lower": 0.4826,
+          "wilson_upper": 0.539
+        },
+        "false_stateful_rate": {
+          "n": 891,
+          "rate": 0.0067,
+          "successes": 6,
+          "wilson_lower": 0.0031,
+          "wilson_upper": 0.0146
+        },
+        "missed_stateful_rate": {
+          "n": 309,
+          "rate": 0.2686,
+          "successes": 83,
+          "wilson_lower": 0.2223,
+          "wilson_upper": 0.3206
+        },
+        "resolved_without_model": {
+          "n": 1200,
+          "rate": 0.8692,
+          "successes": 1043,
+          "wilson_lower": 0.8489,
+          "wilson_upper": 0.8871
+        },
+        "target_entity_accuracy": {
+          "n": 919,
+          "rate": 0.8498,
+          "successes": 781,
+          "wilson_lower": 0.8253,
+          "wilson_upper": 0.8715
+        },
+        "taught_by_a_lore_check": 2
+      },
+      "source": "rpg-intent-route-haiku-low-2026-12-24-v62.json",
+      "taught_by_a_lore_check": [
+        {
+          "id": "held-0895",
+          "input": "what is Stack 77 like?"
+        },
+        {
+          "id": "held-0921",
+          "input": "who is Oren Pike?"
+        }
+      ]
+    },
+    "intent prompt 67": {
+      "false_stateful_left": [
+        {
+          "changes": [
+            "purse",
+            "items_lost"
+          ],
+          "id": "held-0222",
+          "input": "sel my Gateborn Compass"
+        },
+        {
+          "changes": [
+            "purse",
+            "items_lost"
+          ],
+          "id": "held-0223",
+          "input": "sel my bread"
+        },
+        {
+          "changes": [
+            "equipment"
+          ],
+          "id": "held-0481",
+          "input": "I put my dagger away and don't attack"
+        },
+        {
+          "changes": [
+            "purse",
+            "items_lost",
+            "equipment"
+          ],
+          "id": "held-0751",
+          "input": "I sell the cloak"
+        },
+        {
+          "changes": [
+            "equipment"
+          ],
+          "id": "held-0960",
+          "input": "I put my dagger away and don't attack"
+        },
+        {
+          "changes": [
+            "purse"
+          ],
+          "id": "held-1015",
+          "input": "examine the doctor"
+        }
+      ],
+      "metrics": {
+        "action_family_accuracy": {
+          "n": 1200,
+          "rate": 0.8,
+          "successes": 960,
+          "wilson_lower": 0.7764,
+          "wilson_upper": 0.8217
+        },
+        "action_family_exact_label": {
+          "n": 1200,
+          "rate": 0.5192,
+          "successes": 623,
+          "wilson_lower": 0.4909,
+          "wilson_upper": 0.5473
+        },
+        "false_stateful_rate": {
+          "n": 891,
+          "rate": 0.0067,
+          "successes": 6,
+          "wilson_lower": 0.0031,
+          "wilson_upper": 0.0146
+        },
+        "missed_stateful_rate": {
+          "n": 309,
+          "rate": 0.2492,
+          "successes": 77,
+          "wilson_lower": 0.2042,
+          "wilson_upper": 0.3003
+        },
+        "resolved_without_model": {
+          "n": 1200,
+          "rate": 0.8783,
+          "successes": 1054,
+          "wilson_lower": 0.8586,
+          "wilson_upper": 0.8956
+        },
+        "target_entity_accuracy": {
+          "n": 919,
+          "rate": 0.8575,
+          "successes": 788,
+          "wilson_lower": 0.8334,
+          "wilson_upper": 0.8786
+        },
+        "taught_by_a_lore_check": 10
+      },
+      "source": "rpg-intent-route-haiku-low-2026-12-24-v67.json",
+      "taught_by_a_lore_check": [
+        {
+          "id": "held-0027",
+          "input": "who is Elyra?"
+        },
+        {
+          "id": "held-0146",
+          "input": "what is Cinderhold like?"
+        },
+        {
+          "id": "held-0155",
+          "input": "who is Archon Malrec?"
+        },
+        {
+          "id": "held-0296",
+          "input": "who is Vael Ardyn?"
+        },
+        {
+          "id": "held-0297",
+          "input": "who is the Archon?"
+        },
+        {
+          "id": "held-0892",
+          "input": "what is Helix Meridian?"
+        },
+        {
+          "id": "held-0897",
+          "input": "what is the Red Knives Union?"
+        },
+        {
+          "id": "held-0898",
+          "input": "what is the Veil?"
+        },
+        {
+          "id": "held-0904",
+          "input": "what is the union?"
+        },
+        {
+          "id": "held-0921",
+          "input": "who is Oren Pike?"
+        }
+      ]
+    }
+  },
+  "schema_version": 1
+}

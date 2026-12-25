@@ -62,7 +62,10 @@ sells it, or with an empty purse (Vesper-9's opening), is `buy` and not stateful
 stateful; re-equipping what is already equipped is not stateful; using a tool that is not used up (the compass) is
 not stateful, eating food is. A question or a talk is stateful when the game's handling of it changes a quest or a
 skill: a question that completes a quest's step (asking after the rumor the tavern quest asks for), a search check
-whose skill rises. Readying something the hero carries and has not equipped is stateful (equipment).
+whose skill rises. Readying something the hero carries and has not equipped is stateful (equipment). A question about
+somebody or something ("who is Elyra?") that the game answers by a check of lore is not stateful, though the check
+teaches the hero a little (Q-1050): the harness counts a turn that changed nothing else as unchanged, and reports how
+many there were (owner decision, 2026-12-24; no label changed).
 
 **Re-freeze, 2026-10-29 (owner decision).** Eleven held-out items labelled not stateful name a deed the game does on
 purpose: held-0052, 0254, 0397, 0489, 0752 and 0753 (equip, use, sell) and held-0347, 0597, 0618, 0627 and 0646
