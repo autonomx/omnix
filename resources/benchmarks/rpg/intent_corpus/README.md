@@ -70,6 +70,12 @@ purpose: held-0052, 0254, 0397, 0489, 0752 and 0753 (equip, use, sell) and held-
 `review` is `owner_relabelled_2026-10-29`, and the pinned SHA-256 is the new file's
 ([label review](../../../../docs/measurements/rpg-intent-label-review-2026-10-26.md)).
 
+**Re-freeze, 2026-12-24 (owner decision).** The starter town's Mira is an informant, not a server. 17 held-out lines
+(held-0404, 0452, 0606, 0618, 0624, 0658, 0663, 0702, 0703, 0704, 0713, 0767, 0768, 0771, 0773, 0782 and 0788) and 13
+practice lines called her "the server" or "the serving girl", names the world no longer gives her. They now say "the
+informant", or "Mira" in the three practice lines (dev-0402, 0455 and 0462) that would have repeated another line. No
+label changed. A score from before this re-freeze is set beside a later one over the other 1,183 held-out lines.
+
 ## Known limits
 
 - Inputs come from templates over each world's real people, places, items, offers and quests, filled at random
