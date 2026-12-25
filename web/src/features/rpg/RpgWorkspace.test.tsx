@@ -1,19 +1,22 @@
 import { MantineProvider } from '@mantine/core';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { omnixModules } from '../../app/modules';
 import { omnixTheme } from '../../design/theme';
-import { RpgWorkspace } from './RpgWorkspace';
+import { RpgWorkspace, type RpgWorkspaceProps } from './RpgWorkspace';
 import { buildSubmittedTurnStoryMessages } from './rpgWorkspaceSupport';
-import { createTestQueryClient } from '../../test/renderWithProviders';
+import { createTestQueryClient, stubGateway } from '../../test/renderWithProviders';
+import { rpgWorkspaceProps } from '../../test/rpgWorkspaceProps';
+
+type RenderOptions = Partial<RpgWorkspaceProps> & { queryClient?: QueryClient };
 
 /** The campaign being played, as the turn form holds it. */
 function sessionField() {
   return document.querySelector('input[name="sessionId"]');
 }
 
-function renderRpg(queryClient = createTestQueryClient()) {
+function renderRpg(sessionId = 'rpg-session-1', { queryClient = createTestQueryClient(), ...overrides }: RenderOptions = {}) {
   const module = omnixModules.find((entry) => entry.id === 'rpg');
 
   if (!module) {
@@ -23,7 +26,7 @@ function renderRpg(queryClient = createTestQueryClient()) {
   return render(
     <MantineProvider theme={omnixTheme} defaultColorScheme="dark">
       <QueryClientProvider client={queryClient}>
-        <RpgWorkspace module={module} />
+        <RpgWorkspace module={module} {...rpgWorkspaceProps(sessionId)} {...overrides} />
       </QueryClientProvider>
     </MantineProvider>,
   );
@@ -109,8 +112,7 @@ describe('RpgWorkspace', () => {
     expect(buildSubmittedTurnStoryMessages(job, 'Alyndra', 'A', 'session:bran')).toEqual([]);
   });
 
-  it('restores the last selected live session after refresh instead of defaulting to the newest demo', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'ongoing-session');
+  it('reads the campaign it was given and no other, whichever is the newest', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const path = requestPath(input);
 
@@ -170,10 +172,9 @@ describe('RpgWorkspace', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    renderRpg();
+    renderRpg('ongoing-session');
 
     await waitFor(() => expect(sessionField()).toHaveValue('ongoing-session'));
-    expect(window.localStorage.getItem('omnix:rpg:selected-session-id')).toBe('ongoing-session');
 
     await waitFor(() => {
       const sessionPaths = fetchMock.mock.calls
@@ -184,51 +185,28 @@ describe('RpgWorkspace', () => {
     });
   });
 
-  it('repairs a stale stored RPG session id to the first indexed live session', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'missing-session');
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-      const path = requestPath(input);
-
-      if (path === '/api/rpg/sessions') {
-        return Response.json({
-          sessions: [
-            {
-              session_id: 'indexed-session',
-              title: 'Indexed Campaign',
-              location: 'North Road',
-              updated_at: '2026-06-24T02:00:00Z',
-            },
-          ],
-          diagnostics: [],
-        });
-      }
-
-      if (path === '/api/rpg/sessions/indexed-session') {
-        return Response.json({
-          ok: true,
-          session_id: 'indexed-session',
-          session: {
-            session_id: 'indexed-session',
-            title: 'Indexed Campaign',
-            location: 'North Road',
-            updated_at: '2026-06-24T02:00:00Z',
-            turn_count: 8,
-          },
-        });
-      }
-
-      if (path === '/api/jobs') return Response.json(emptyWorkspaceResponses.jobs);
-      if (path === '/api/assets') return Response.json({ assets: [] });
-      if (path === '/api/reports') return Response.json({ reports: [] });
-
-      return new Response('not found', { status: 404 });
+  it('says once that its campaign has been read, or why it could not be, and keeps nothing in the browser', async () => {
+    const answers = { ok: true, session_id: 'rpg-far-down', session: { session_id: 'rpg-far-down', title: 'Beyond the first hundred', location: 'North Road' } };
+    stubGateway({
+      '/api/rpg/sessions': () => ({ sessions: [], diagnostics: [] }),  // the list doesn't hold it, and needn't
+      '/api/rpg/sessions/rpg-far-down': () => answers,
+      '/api/jobs': () => ({ jobs: [] }),
+      '/api/assets': () => ({ assets: [] }),
+      '/api/reports': () => ({ reports: [] }),
     });
-    vi.stubGlobal('fetch', fetchMock);
+    const onReady = vi.fn();
+    const onFailed = vi.fn();
+    const view = renderRpg('rpg-far-down', { onReady, onFailed });
+    await waitFor(() => expect(onReady).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('heading', { level: 1, name: 'North Road' })).toBeInTheDocument();
+    expect(onFailed).not.toHaveBeenCalled();
+    view.unmount();
 
-    renderRpg();
-
-    await waitFor(() => expect(sessionField()).toHaveValue('indexed-session'));
-    await waitFor(() => expect(window.localStorage.getItem('omnix:rpg:selected-session-id')).toBe('indexed-session'));
+    onReady.mockClear();
+    renderRpg('rpg-gone', { onReady, onFailed });
+    await waitFor(() => expect(onFailed).toHaveBeenCalledTimes(1));
+    expect(onReady).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem('omnix:rpg:selected-session-id')).toBeNull();
   });
 
   it('uses replay inventory and queues RPG turns through shared jobs', async () => {
@@ -276,7 +254,7 @@ describe('RpgWorkspace', () => {
     const queryClient = createTestQueryClient();
     const games = ['feature', 'rpg', 'games', 'rpg-session-1']; // an open games menu: its cards are of the turn it was read in
     queryClient.setQueryData(games, { people: [] });
-    renderRpg(queryClient);
+    renderRpg('rpg-session-1', { queryClient });
 
     expect(await screen.findByRole('heading', { name: 'Your turn' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'rpg_checkpoint / rpg' })).not.toBeInTheDocument(); // a developer panel
@@ -675,7 +653,7 @@ describe('RpgWorkspace', () => {
     vi.stubGlobal('fetch', fetchMock);
     dockedWidth();  // the map beside the story: the World view the docked panel column starts on
 
-    renderRpg();
+    renderRpg('rpg-session-2');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'North Road' })).toBeInTheDocument();
     expect(within(await screen.findByRole('region', { name: 'Map' })).getByRole('heading', { name: 'North Road' })).toBeInTheDocument();
@@ -736,11 +714,20 @@ describe('RpgWorkspace', () => {
   });
 
   it('opens the quests from the goal, and the journal itself from the bar', async () => {
-    stubEmptyWorkspaceFetch();
+    stubGateway({
+      '/api/rpg/sessions': () => emptyWorkspaceResponses.inventory,
+      '/api/rpg/sessions/rpg-session-1': () => ({
+        ok: true,
+        session: {
+          session_id: 'rpg-session-1',
+          state: { quests: [{ id: 'quarry', title: 'Find the Quarry Trail', objective: 'Ask Bran about the old quarry road.', status: 'active' }] },
+        },
+      }),
+    });
 
     renderRpg();
 
-    fireEvent.click(await screen.findByRole('button', { name: /The Frostbound Relic/ }));  // the goal opens in place
+    fireEvent.click(await screen.findByRole('button', { name: /Find the Quarry Trail/ }));  // the goal opens in place
     fireEvent.click(screen.getByRole('button', { name: 'Open in quest log' }));
     expect(screen.getByRole('tab', { name: 'Quests' })).toHaveAttribute('aria-selected', 'true');
 
@@ -825,7 +812,7 @@ describe('RpgWorkspace', () => {
     expect(screen.getByRole('heading', { name: 'Your turn' })).toBeInTheDocument();
   });
 
-  it('surfaces live data empty and error states while keeping preview fallback usable', async () => {
+  it('surfaces live data empty and error states and keeps the play screen usable', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const path = requestPath(input);
 

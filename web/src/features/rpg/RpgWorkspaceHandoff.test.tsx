@@ -4,8 +4,11 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { omnixModules } from '../../app/modules';
 import { omnixTheme } from '../../design/theme';
+import { RpgCreateCampaignWizard } from './RpgCreateCampaignWizard';
 import { RpgWorkspace } from './RpgWorkspace';
-import { createTestQueryClient } from '../../test/renderWithProviders';
+import type { RpgCampaignEntry } from './rpgUiTypes';
+import { createTestQueryClient, renderWithProviders } from '../../test/renderWithProviders';
+import { rpgWorkspaceProps } from '../../test/rpgWorkspaceProps';
 
 function requestPath(input: RequestInfo | URL): string {
   return typeof input === 'string'
@@ -13,7 +16,12 @@ function requestPath(input: RequestInfo | URL): string {
     : new URL(input.toString(), 'http://localhost').pathname;
 }
 
-function renderRpg() {
+/** The page that starts a campaign: what it hands to the opening is the campaign to enter. */
+function renderNewCampaign(onEnterCampaign: (campaign: RpgCampaignEntry) => void) {
+  return renderWithProviders(<RpgCreateCampaignWizard onClose={vi.fn()} onEnterCampaign={onEnterCampaign} />);
+}
+
+function renderRpg(sessionId: string) {
   const queryClient = createTestQueryClient();
   const module = omnixModules.find((entry) => entry.id === 'rpg');
   if (!module) throw new Error('RPG module is missing');
@@ -21,7 +29,7 @@ function renderRpg() {
   return render(
     <MantineProvider theme={omnixTheme} defaultColorScheme="dark">
       <QueryClientProvider client={queryClient}>
-        <RpgWorkspace module={module} />
+        <RpgWorkspace module={module} {...rpgWorkspaceProps(sessionId)} />
       </QueryClientProvider>
     </MantineProvider>,
   );
@@ -162,7 +170,7 @@ afterEach(() => {
 });
 
 describe('RpgWorkspace campaign handoff', () => {
-  it('stores the published-world campaign selection before inventory catches up', async () => {
+  it('enters the campaign a published world started, before the list of campaigns holds it', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = requestPath(input);
       if (path === '/api/rpg/sessions') return Response.json({ sessions: [previousSessionSummary()], diagnostics: [] });
@@ -184,9 +192,8 @@ describe('RpgWorkspace campaign handoff', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    renderRpg();
-    fireEvent.click(await screen.findByRole('button', { name: 'Campaign Menu' }));
-    fireEvent.click(screen.getByRole('button', { name: /^New Campaign/ }));
+    const onEnterCampaign = vi.fn();
+    renderNewCampaign(onEnterCampaign);
     fireEvent.click(await screen.findByRole('button', { name: `New campaign in ${world.title}` }));
     expect(await screen.findByText(`Ready: ${world.title} · ${scenario.title}`)).toBeInTheDocument();
     // The hero's name starts empty: the player names them.
@@ -194,7 +201,8 @@ describe('RpgWorkspace campaign handoff', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create Campaign' }));
 
     expect(await screen.findByRole('dialog', { name: 'Campaign Ready' })).toBeInTheDocument();
-    expect(window.localStorage.getItem('omnix:rpg:selected-session-id')).toBe('rpg-created-lagging');
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Campaign Ready' })).getByRole('button', { name: 'Enter World' }));
+    expect(onEnterCampaign).toHaveBeenCalledWith({ id: 'rpg-created-lagging' });
     expect(fetchMock.mock.calls.some(([input]) => requestPath(input) === '/api/rpg/new-game')).toBe(false);
     const launchCall = fetchMock.mock.calls.find(([input]) => (
       requestPath(input) === `/api/rpg/scenarios/${encodeURIComponent(scenario.id)}/revisions/1/launch`
@@ -203,7 +211,7 @@ describe('RpgWorkspace campaign handoff', () => {
     expect(String(launchCall?.[1]?.body)).toContain('"world_release":1');
   });
 
-  it('restores the launched campaign after entry reload and queues its first turn', async () => {
+  it('plays the campaign it launched and queues its first turn', async () => {
     let launched = false;
     let turnApplied = false;
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -269,19 +277,19 @@ describe('RpgWorkspace campaign handoff', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    const firstView = renderRpg();
-    fireEvent.click(await screen.findByRole('button', { name: 'Campaign Menu' }));
-    fireEvent.click(screen.getByRole('button', { name: /^New Campaign/ }));
+    const onEnterCampaign = vi.fn();
+    const firstView = renderNewCampaign(onEnterCampaign);
     fireEvent.click(await screen.findByRole('button', { name: `New campaign in ${world.title}` }));
     expect(await screen.findByText(`Ready: ${world.title} · ${scenario.title}`)).toBeInTheDocument();
     // The hero's name starts empty: the player names them.
     fireEvent.change(within(screen.getByRole('region', { name: 'Create Campaign' })).getByLabelText('Name'), { target: { value: 'Elara' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create Campaign' }));
     expect(await screen.findByRole('dialog', { name: 'Campaign Ready' })).toBeInTheDocument();
-    expect(window.localStorage.getItem('omnix:rpg:selected-session-id')).toBe('rpg-created-1');
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Campaign Ready' })).getByRole('button', { name: 'Enter World' }));
+    expect(onEnterCampaign).toHaveBeenCalledWith({ id: 'rpg-created-1' });
     firstView.unmount();
 
-    renderRpg();
+    renderRpg('rpg-created-1');
     await waitFor(() => expect(document.querySelector('input[name="sessionId"]')).toHaveValue('rpg-created-1'));
     expect(await screen.findByRole('heading', { name: 'Elara' })).toBeInTheDocument();
     const playerRail = screen.getByRole('complementary', { name: 'Player, party, and quests' });
@@ -325,9 +333,7 @@ describe('RpgWorkspace campaign handoff', () => {
       if (path === '/api/reports') return Response.json({ reports: [] });
       return new Response('not found', { status: 404 });
     }));
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'rpg-played');
-
-    renderRpg();
+    renderRpg('rpg-played');
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Old Town' })).toBeInTheDocument();
     const command = screen.getByRole('textbox', { name: 'Command' });

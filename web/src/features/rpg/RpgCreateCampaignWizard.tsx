@@ -14,16 +14,17 @@ import { RpgCampaignCharacterStep } from './RpgCampaignCharacterStep';
 import { creedChoicesFor, startingItemChoicesFor } from './RpgStartingChoices';
 import { RpgWorldCampaignCatalog } from './RpgWorldCampaignCatalog';
 import { authoredOpeningCount, needsAdoption, RpgWorldOpeningPreparation, useWorldAdoption } from './RpgWorldOpeningReadiness';
+import type { RpgCampaignEntry } from './rpgUiTypes';
 import { applyRpgWizardDefaults, rpgWizardDefaultsFromSettings } from './rpgWizardDefaults';
 
 interface RpgCreateCampaignWizardProps {
-  onCreateCampaign?: (request: RpgNewGameRequest) => Promise<RpgLaunchResponse>;
-  onEnterWorld?: () => void;
+  /** Leaves the wizard without a campaign. */
+  onClose: () => void;
+  /** Enters a campaign: the one just started, or one of a world's that the player goes on with. */
+  onEnterCampaign: (campaign: RpgCampaignEntry) => void;
 }
 
 type CampaignWizardView = 'catalog' | 'setup';
-
-const RPG_SELECTED_SESSION_STORAGE_KEY = 'omnix:rpg:selected-session-id';
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -91,14 +92,6 @@ function releaseIsLaunchReady(release: RpgWorldRelease | undefined): boolean {
   return Boolean(record(record(release?.document).certification).launch_ready);
 }
 
-function storeSelectedSession(sessionId: string): void {
-  try {
-    window.localStorage.setItem(RPG_SELECTED_SESSION_STORAGE_KEY, sessionId);
-  } catch {
-    // Reload still refreshes the session inventory when storage is unavailable.
-  }
-}
-
 /** The world's places by name, for where the hero comes from: its places (or locations) topic's entries, but for those
  * hidden from the player (`visibility: hidden_from_player`). Places only not yet learned (`game_master_canon`) stay. */
 function worldPlaceNames(topics: Array<{ topic_id: string; content: unknown }> | undefined): string[] {
@@ -153,8 +146,6 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
   const [selectedWorldId, setSelectedWorldId] = useState('');
   const [selectedScenarioId, setSelectedScenarioId] = useState('');
   const [launchedSessionId, setLaunchedSessionId] = useState('');
-  const [catalogError, setCatalogError] = useState<string>();
-  const [isContinuing, setIsContinuing] = useState(false);
 
   const libraryQuery = useQuery({
     queryKey: ['feature', 'rpg', 'world-library', 'campaign-wizard'],
@@ -230,27 +221,9 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
     touchedRef.current = false;
     setSelectedWorldId(worldId);
     setSelectedScenarioId('');
-    setCatalogError(undefined);
     setView('setup');
   };
   const adoption = useWorldAdoption(availableWorlds, openCampaignSetup);
-
-  const continueCampaign = async (campaignId: string) => {
-    setIsContinuing(true);
-    setCatalogError(undefined);
-    try {
-      const result = await rpgSessionClient.continueRpgSession(campaignId);
-      if (!result.ok) throw new Error(result.error ?? 'The selected campaign could not be continued.');
-      const sessionId = result.session_id ?? campaignId;
-      storeSelectedSession(sessionId);
-      props.onEnterWorld?.();
-      window.location.reload();
-    } catch (error) {
-      setCatalogError(error instanceof Error ? error.message : 'The selected campaign could not be continued.');
-    } finally {
-      setIsContinuing(false);
-    }
-  };
 
   const launchExistingCampaign = async (request: RpgNewGameRequest): Promise<RpgLaunchResponse> => {
     if (!selectedWorld || !selectedScenario || !selectedScenarioRevision || !selectedRelease) {
@@ -302,7 +275,6 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
     }
 
     setLaunchedSessionId(result.session_id);
-    storeSelectedSession(result.session_id);
     return {
       ok: true,
       session_id: result.session_id,
@@ -313,8 +285,8 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
   };
 
   const enterExistingWorld = () => {
-    props.onEnterWorld?.();
-    if (launchedSessionId) window.location.reload();
+    if (launchedSessionId) props.onEnterCampaign({ id: launchedSessionId });
+    else props.onClose();
   };
 
   const sourceStatus = detailQuery.isPending
@@ -330,10 +302,10 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
       <div ref={rootRef} style={{ display: 'contents' }}>
         <RpgWorldCampaignCatalog
           campaigns={libraryQuery.data?.campaigns ?? []}
-          error={catalogError ?? (libraryQuery.isError ? 'Unable to load reusable worlds.' : undefined)}
-          isLoading={libraryQuery.isPending || isContinuing}
-          onBack={props.onEnterWorld ?? (() => undefined)}
-          onContinueCampaign={(campaignId) => void continueCampaign(campaignId)}
+          error={libraryQuery.isError ? 'Unable to load reusable worlds.' : undefined}
+          isLoading={libraryQuery.isPending}
+          onBack={props.onClose}
+          onContinueCampaign={(campaignId) => props.onEnterCampaign({ id: campaignId })}
           onNewCampaign={adoption.choose}
           scenarios={libraryQuery.data?.scenarios ?? []}
           worlds={availableWorlds}
@@ -381,7 +353,6 @@ export function RpgCreateCampaignWizard(props: RpgCreateCampaignWizardProps) {
       </section>
       {launchReady && selectedWorld && selectedScenario ? (
         <RpgCampaignCharacterStep
-          {...props}
           onCreateCampaign={launchExistingCampaign}
           onEnterWorld={enterExistingWorld}
           publishedWorld={{

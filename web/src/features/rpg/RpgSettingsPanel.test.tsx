@@ -80,10 +80,9 @@ describe('RpgSettingsPanel', () => {
   });
 
   it('shows each setting by group and applies the choices made as one turn', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     const posts = serve();
     const applied = vi.fn();
-    render(<RpgSettingsPanel onApplied={applied} />);
+    render(<RpgSettingsPanel sessionId="campaign:test" onApplied={applied} />);
 
     fireEvent.click(within(await screen.findByRole('radiogroup', { name: 'Needs' })).getByRole('radio', { name: 'Custom' }));
     const thirst = screen.getByRole('radiogroup', { name: 'Thirst' });
@@ -102,9 +101,8 @@ describe('RpgSettingsPanel', () => {
   });
 
   it('keeps the three kinds of talk under one heading, chatter first', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     const posts = serve();
-    render(<RpgSettingsPanel />);
+    render(<RpgSettingsPanel sessionId="campaign:test" />);
     const talk = await screen.findByRole('group', { name: 'People talking' });
     expect(within(talk).getAllByRole('radiogroup').map((row) => row.getAttribute('aria-label')))
       .toEqual(['Chatter', 'Speak chatter aloud', 'Tell a screen reader when chatter begins', 'Talk around you']);
@@ -114,9 +112,8 @@ describe('RpgSettingsPanel', () => {
   });
 
   it('folds each group, says what it is set to, and keeps open what the player opened', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     serve();
-    const { unmount } = render(<RpgSettingsPanel />);
+    const { unmount } = render(<RpgSettingsPanel sessionId="campaign:test" />);
 
     const survival = await screen.findByRole('group', { name: 'Survival needs' }) as HTMLDetailsElement;
     const party = screen.getByRole('group', { name: 'Party' }) as HTMLDetailsElement;
@@ -132,14 +129,13 @@ describe('RpgSettingsPanel', () => {
     expect(screen.getByRole('button', { name: 'Apply change' }).closest('.rpg-settings-actions')).toHaveTextContent('Family Off');
 
     unmount();
-    render(<RpgSettingsPanel />);
+    render(<RpgSettingsPanel sessionId="campaign:test" />);
     expect((await screen.findByRole('group', { name: 'Party' }) as HTMLDetailsElement).open).toBe(true);
   });
 
   it('names the default of a saved choice that differs from it', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(SETTINGS(false, 'fast', 'fast')), { status: 200 })));
-    render(<RpgSettingsPanel />);
+    render(<RpgSettingsPanel sessionId="campaign:test" />);
     const needs = await screen.findByRole('radiogroup', { name: 'Needs' });
     expect(needs).toHaveTextContent('Default: Normal');
     expect(screen.getByRole('group', { name: 'Survival needs' }).querySelector('summary')).toHaveTextContent('Harsh');
@@ -147,9 +143,8 @@ describe('RpgSettingsPanel', () => {
   });
 
   it('in a hardcore campaign offers only what is harder, and says why the game refused', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     serve(true, { status: 409, body: { detail: { ok: false, detail: 'The settings are already so.' } } });
-    render(<RpgSettingsPanel />);
+    render(<RpgSettingsPanel sessionId="campaign:test" />);
 
     const needs = await screen.findByRole('radiogroup', { name: 'Needs' });
     expect(within(needs).getByRole('radio', { name: 'Off' })).toBeDisabled();
@@ -170,9 +165,8 @@ describe('RpgSettingsPanel', () => {
   });
 
   it('offers a preset as one choice, opens its settings at Custom, and reads it again from what was saved', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     const posts = serve();
-    render(<RpgSettingsPanel />);
+    render(<RpgSettingsPanel sessionId="campaign:test" />);
 
     const needs = await screen.findByRole('radiogroup', { name: 'Needs' });
     expect(within(needs).getByRole('radio', { name: 'Normal' })).toBeChecked();
@@ -194,9 +188,8 @@ describe('RpgSettingsPanel', () => {
   });
 
   it('keeps tuning settings under Advanced, and hides a setting while the one it needs is off', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     serve();
-    render(<RpgSettingsPanel />);
+    render(<RpgSettingsPanel sessionId="campaign:test" />);
 
     const family = await screen.findByRole('radiogroup', { name: 'Family' });
     const advanced = screen.getByText('Advanced').closest('details') as HTMLDetailsElement;

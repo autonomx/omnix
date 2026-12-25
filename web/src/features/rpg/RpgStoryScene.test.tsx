@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RpgLoreLinksProvider } from './rpgLoreLinks';
 import { RpgWorldPanel } from './RpgWorldPanel';
 import { RpgStoryScene } from './RpgStoryScene';
-import { previewHeroSummary, previewRecentEvents, previewSessionSummary } from './rpgUiPreview';
+import { previewRecentEvents, previewSessionSummary } from '../../test/rpgUiFixtures';
 import { renderWithProviders } from '../../test/renderWithProviders';
 
 
@@ -32,8 +32,8 @@ describe('RpgStoryScene', () => {
     ];
     renderWithProviders(
       <RpgLoreLinksProvider sessionId="live">
-        <RpgStoryScene heroSummary={previewHeroSummary} recentEvents={[]}
-          selectedSessionSummary={{ ...previewSessionSummary, id: 'live', source: 'live' }} storyMessages={storyMessages}>
+        <RpgStoryScene recentEvents={[]}
+          selectedSessionSummary={{ ...previewSessionSummary, id: 'live' }} storyMessages={storyMessages}>
           <button type="button">Submit RPG turn</button>
         </RpgStoryScene>
         <RpgWorldPanel npcRelationships={[]} onSelectCommand={vi.fn()} partyMembers={[]} worldStateRows={[]} />
@@ -54,7 +54,6 @@ describe('RpgStoryScene', () => {
   it('renders the place, the time, the story and its controls, with nothing else around them', () => {
     renderWithProviders(
       <RpgStoryScene
-        heroSummary={previewHeroSummary}
         recentEvents={previewRecentEvents}
         selectedSessionSummary={previewSessionSummary}
         timeLabel="Day 1 • 09:00"
@@ -66,10 +65,8 @@ describe('RpgStoryScene', () => {
     expect(screen.getByRole('region', { name: /Glimmerdeep Pass/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Glimmerdeep Pass' })).toBeInTheDocument();
     expect(screen.getByText('Day 1 • 09:00')).toBeInTheDocument();
-    expect(screen.getByLabelText('Glimmerdeep Pass scene preview')).toBeInTheDocument();
-    expect(screen.getByText('Alyndra (You)')).toBeInTheDocument();
-    expect(screen.getByText('Omnix (Narrator)')).toBeInTheDocument();
     expect(screen.getByLabelText('Conversation')).toHaveClass('rpg-dialogue-stack');
+    expect(screen.getByLabelText('Conversation')).toHaveTextContent(previewRecentEvents[0]);
     expect(screen.getByRole('button', { name: 'Submit RPG turn' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Recent events' })).not.toBeInTheDocument(); // the Journal's history
     expect(screen.queryByText('Turn 12')).not.toBeInTheDocument();
@@ -78,7 +75,6 @@ describe('RpgStoryScene', () => {
   it('gives a fight the stage above the story', () => {
     renderWithProviders(
       <RpgStoryScene
-        heroSummary={previewHeroSummary}
         recentEvents={[]}
         selectedSessionSummary={previewSessionSummary}
         stage={<div>The board</div>}
@@ -102,9 +98,8 @@ describe('RpgStoryScene', () => {
 
     renderWithProviders(
       <RpgStoryScene
-        heroSummary={previewHeroSummary}
         recentEvents={[]}
-        selectedSessionSummary={{ ...previewSessionSummary, id: 'live-session', source: 'live' }}
+        selectedSessionSummary={{ ...previewSessionSummary, id: 'live-session' }}
         storyMessages={storyMessages}
       >
         <button type="button">Submit RPG turn</button>
@@ -127,8 +122,8 @@ describe('RpgStoryScene', () => {
         tone: 'narrator' as const, messageKind: 'narration', speakerId: 'narrator' },
     ];
     renderWithProviders(
-      <RpgStoryScene heroSummary={previewHeroSummary} recentEvents={[]}
-        selectedSessionSummary={{ ...previewSessionSummary, id: 'live-voices', source: 'live' }} storyMessages={storyMessages}>
+      <RpgStoryScene recentEvents={[]}
+        selectedSessionSummary={{ ...previewSessionSummary, id: 'live-voices' }} storyMessages={storyMessages}>
         <button type="button">Submit RPG turn</button>
       </RpgStoryScene>
     );
@@ -154,9 +149,8 @@ describe('RpgStoryScene', () => {
     }];
     renderWithProviders(
       <RpgStoryScene
-        heroSummary={previewHeroSummary}
         recentEvents={[]}
-        selectedSessionSummary={{ ...previewSessionSummary, id: 'live-card', source: 'live' }}
+        selectedSessionSummary={{ ...previewSessionSummary, id: 'live-card' }}
         storyMessages={storyMessages}
       >
         <button type="button">Submit RPG turn</button>
@@ -176,9 +170,8 @@ describe('RpgStoryScene', () => {
     }));
     const scene = (count: number) => (
       <RpgStoryScene
-        heroSummary={previewHeroSummary}
         recentEvents={[]}
-        selectedSessionSummary={{ ...previewSessionSummary, id: `live-follow-${expect.getState().currentTestName}`, source: 'live' }}
+        selectedSessionSummary={{ ...previewSessionSummary, id: `live-follow-${expect.getState().currentTestName}` }}
         storyMessages={say(count)}
       >
         <button type="button">Submit RPG turn</button>

@@ -13,6 +13,8 @@ function kitsFetched(page: Page): Set<string> {
   page.on('request', (request) => {
     const url = new URL(request.url());
     const kit = /themes\/assets\/([a-z]+)\//.exec(url.pathname);
+    // The title screen's own lettering is the fantasy kit's heading font, on every table.
+    if (/fantasy\/heading\.woff2$/.test(url.pathname)) return;
     // The dev server sends each file's address as a small module; the file itself is the request without `import`.
     if (kit && !url.searchParams.has('import')) kits.add(kit[1]);
   });

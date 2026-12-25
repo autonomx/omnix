@@ -12,12 +12,12 @@ function requestPath(input: RequestInfo | URL): string {
     : new URL(input.toString(), 'http://localhost').pathname;
 }
 
-function renderWizard() {
+function renderWizard(onEnterCampaign = vi.fn(), onClose = vi.fn()) {
   const client = createTestQueryClient();
   return render(
     <QueryClientProvider client={client}>
       <MantineProvider theme={omnixTheme} defaultColorScheme="dark">
-        <RpgCreateCampaignWizard />
+        <RpgCreateCampaignWizard onClose={onClose} onEnterCampaign={onEnterCampaign} />
       </MantineProvider>
     </QueryClientProvider>,
   );

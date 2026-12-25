@@ -6,16 +6,12 @@ import { rpgCampaignLoreClient } from './api/rpgCampaignLoreClient';
 import { rpgWorldLibraryClient } from './api/rpgWorldLibraryClient';
 import { RpgHeaderMoreMenu } from './RpgHeaderMoreMenu';
 import { RpgLorePanel } from './RpgLorePanel';
-import { RpgStarterBubblePromotionPanel } from './RpgStarterBubblePromotionPanel';
-import { RpgWorldAuthoringWorkspace } from './RpgWorldAuthoringWorkspace';
-import { RpgWorldBundleTransfer } from './RpgWorldBundleTransfer';
 import { pushWorldEditorRoute } from './RpgWorldCompletionModels';
 import { RpgWorldEditorShell } from './RpgWorldEditorShell';
-import { requestRpgLauncherHome, useRpgLauncherSlots } from './rpgLauncherSlots';
+import { useRpgLauncherSlots } from './rpgLauncherSlots';
 import type { RpgSessionSummaryPreview } from './rpgUiTypes';
 import './RpgLoreOverlay.css';
 import './RpgPlayFocus.css';
-import './RpgWorldLibraryOverlay.css';
 import './RpgWorkspaceHeader.css';
 
 interface RpgWorkspaceHeaderProps {
@@ -28,9 +24,13 @@ interface RpgWorkspaceHeaderProps {
   /** Opens the prompt inspector: only for the operator of a workspace that has it switched on. */
   onOpenPrompts?: () => void;
   onOpenSettings?: () => void;
+  /** The world library, a page of the opening: it leaves the campaign. */
+  onOpenWorlds: () => void;
   /** The table theme row, in the panel column or the sheet (play-screen-look.md, 6.7). */
   onOpenTableTheme?: () => void;
   onOpenVoices?: () => void;
+  /** Back to the title screen. */
+  onTitleScreen: () => void;
   onToggleDeveloperTools?: () => void;
   onToggleLiveData: () => void;
   onTogglePlayerRail: () => void;
@@ -39,8 +39,6 @@ interface RpgWorkspaceHeaderProps {
 }
 
 const RPG_PLAY_FOCUS_CLASS = 'rpg-play-focus-mode';
-const RPG_SELECTED_SESSION_STORAGE_KEY = 'omnix:rpg:selected-session-id';
-const RPG_WORLD_LIBRARY_DIALOG_CLASS = 'rpg-launcher-dialog-world-library';
 
 /** A More menu entry that opens one of the play panels (none when the panel cannot open now). */
 function RpgMenuPanelButton({ closeMenu, label, onOpen }: { closeMenu: () => void; label: string; onOpen?: () => void }) {
@@ -69,6 +67,8 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
     onOpenSettings,
     onOpenTableTheme,
     onOpenVoices,
+    onOpenWorlds,
+    onTitleScreen,
     onToggleDeveloperTools,
     onToggleLiveData,
     onTogglePlayerRail,
@@ -76,9 +76,7 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
   } = props;
   const [isHidden, setIsHidden] = useState(false);
   const [isLoreOpen, setIsLoreOpen] = useState(false);
-  const [isWorldLibraryOpen, setIsWorldLibraryOpen] = useState(false);
-  const [worldLibraryRequested, setWorldLibraryRequested] = useState(false);
-  const { dialog: campaignLauncherDialog, homeGrid: campaignLauncherHomeGrid } = useRpgLauncherSlots();
+  const { homeGrid: campaignLauncherHomeGrid } = useRpgLauncherSlots();
   const worldLoreQuery = useQuery({
     queryKey: ['feature', 'rpg', 'world-lore', selectedSessionSummary.worldId],
     queryFn: () => rpgWorldLibraryClient.list(),
@@ -120,40 +118,6 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
     };
   }, [isLoreOpen]);
 
-  useEffect(() => {
-    if (!campaignLauncherDialog) setIsWorldLibraryOpen(false);
-  }, [campaignLauncherDialog]);
-
-  useEffect(() => {
-    if (worldLibraryRequested && campaignLauncherDialog) {
-      setIsWorldLibraryOpen(true);
-      setWorldLibraryRequested(false);
-    }
-  }, [campaignLauncherDialog, worldLibraryRequested]);
-
-  useEffect(() => {
-    campaignLauncherDialog?.classList.toggle(RPG_WORLD_LIBRARY_DIALOG_CLASS, isWorldLibraryOpen);
-    return () => campaignLauncherDialog?.classList.remove(RPG_WORLD_LIBRARY_DIALOG_CLASS);
-  }, [campaignLauncherDialog, isWorldLibraryOpen]);
-
-  const openWorldLibrary = () => {
-    if (campaignLauncherDialog) {
-      setIsWorldLibraryOpen(true);
-      return;
-    }
-    setWorldLibraryRequested(true);
-    requestRpgLauncherHome();
-  };
-
-  const selectLaunchedSession = (sessionId: string) => {
-    try {
-      window.localStorage.setItem(RPG_SELECTED_SESSION_STORAGE_KEY, sessionId);
-    } catch {
-      // Reload still refreshes the session list when storage is unavailable.
-    }
-    setIsWorldLibraryOpen(false);
-    window.location.reload();
-  };
   const closeWorldLore = () => {
     pushWorldEditorRoute(null, true);
     setIsLoreOpen(false);
@@ -168,11 +132,11 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
           </button>
         ) : null}
         <button
-          className="rpg-secondary-button rpg-world-library-entry-control"
+          className="rpg-secondary-button rpg-title-screen-control"
           type="button"
-          onClick={openWorldLibrary}
+          onClick={onTitleScreen}
         >
-          Worlds &amp; Campaigns
+          Title screen
         </button>
         <RpgHeaderMoreMenu>
           {(closeMenu) => (
@@ -230,24 +194,12 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
         <button
           className="rpg-launcher-card"
           type="button"
-          onClick={openWorldLibrary}
+          onClick={onOpenWorlds}
         >
           <strong>Worlds &amp; Campaigns</strong>
           <span>Create or import worlds, manage maps and images, and launch published scenarios.</span>
         </button>,
         campaignLauncherHomeGrid,
-      ) : null}
-
-      {campaignLauncherDialog && isWorldLibraryOpen ? createPortal(
-        <div className="rpg-launcher-world-library-view" role="region" aria-label="Worlds and Campaigns view">
-          <RpgWorldAuthoringWorkspace
-            onBack={() => setIsWorldLibraryOpen(false)}
-            onSessionLaunched={selectLaunchedSession}
-          />
-          <RpgWorldBundleTransfer />
-          <RpgStarterBubblePromotionPanel />
-        </div>,
-        campaignLauncherDialog,
       ) : null}
 
       {isLoreOpen && typeof document !== 'undefined' ? createPortal(
@@ -294,6 +246,7 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
                 labelledById="rpg-lore-overlay-title"
                 panelId="rpg-lore-overlay-panel"
                 role="region"
+                sessionId={selectedSessionSummary.id}
               />
                 </div>
               </>

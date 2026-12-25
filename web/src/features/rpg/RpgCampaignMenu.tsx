@@ -1,15 +1,13 @@
 import { Button } from '@mantine/core';
 import { useQueryClient } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { UseFormRegisterReturn } from 'react-hook-form';
 import { rpgSessionClient, type RpgLaunchResponse } from './api/rpgSessionClient';
 import { downloadCampaign, readCampaignFile } from './rpgCampaignTransfer';
 import { rpgPlayerMessage } from './rpgPlayerMessage';
 import { RpgSavePointsPanel } from './RpgSavePointsPanel';
 import { setRpgLauncherDialog, setRpgLauncherHomeGrid, useRpgLauncherView } from './rpgLauncherSlots';
-import type { RpgSessionSummaryPreview } from './rpgUiTypes';
+import type { RpgCampaignEntry, RpgSessionSummaryPreview } from './rpgUiTypes';
 import './RpgSessionLauncher.css';
 import { jobKeys } from '../../api/jobs';
 
@@ -18,20 +16,22 @@ interface RpgCampaignMenuProps {
   isPending: boolean;
   /** The campaign being played, when there is one. */
   liveSessionId: string;
+  /** Another campaign was chosen, started or imported: it takes the played one's place. */
+  onEnterCampaign: (campaign: RpgCampaignEntry) => void;
+  /** The page that starts a campaign, which leaves this one. */
+  onNewCampaign: () => void;
+  /** The campaign being played is gone: back to the title screen. */
+  onTitleScreen: () => void;
   /** A turn the menu ran (returning to a save point) changed the campaign. */
   onTurnApplied: () => void;
-  renderNewCampaign: (closeLauncher: () => void) => ReactNode;
-  selectedSessionId: string;
-  sessionRegistration: UseFormRegisterReturn<'sessionId'>;
   sessionSummaries: RpgSessionSummaryPreview[];
 }
 
-type LauncherView = 'closed' | 'home' | 'campaign_wizard' | 'load_game' | 'save_points';
+type LauncherView = 'closed' | 'home' | 'load_game' | 'save_points';
 
 const LAUNCHER_TITLES: Record<LauncherView, string> = {
   closed: 'Campaign Menu',
   home: 'Campaign Menu',
-  campaign_wizard: 'New Campaign',
   load_game: 'Load Game',
   save_points: 'Save points',
 };
@@ -60,10 +60,10 @@ export function RpgCampaignMenu({
   campaignMenuHost,
   isPending,
   liveSessionId,
+  onEnterCampaign,
+  onNewCampaign,
+  onTitleScreen,
   onTurnApplied,
-  renderNewCampaign,
-  selectedSessionId,
-  sessionRegistration,
   sessionSummaries,
 }: RpgCampaignMenuProps) {
   const queryClient = useQueryClient();
@@ -73,22 +73,14 @@ export function RpgCampaignMenu({
   const [launcherView, setLauncherView] = useRpgLauncherView<LauncherView>('closed', 'home'); // opens on the header's request
 
   const liveSessionSummaries = useMemo(
-    () => sessionSummaries.filter((session) => session.source === 'live').sort((a, b) => b.sortRank - a.sortRank),
+    () => [...sessionSummaries].sort((a, b) => b.sortRank - a.sortRank),
     [sessionSummaries],
   );
-  const mostRecentLiveSession = liveSessionSummaries[0];
   const refreshRpgWorkspace = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['feature', 'rpg', 'replay-inventory'] }),
       queryClient.invalidateQueries({ queryKey: jobKeys.all }),
     ]);
-  };
-
-  const applySelectedSessionId = (sessionId: string) => {
-    void sessionRegistration.onChange({
-      target: { name: sessionRegistration.name, value: sessionId },
-      type: 'change',
-    });
   };
 
   const closeLauncher = () => setLauncherView('closed');
@@ -108,28 +100,26 @@ export function RpgCampaignMenu({
     }
   };
 
-  const finishLaunch = async (response: RpgLaunchResponse, fallbackSessionId: string | undefined, ready: string) => {
+  const finishLaunch = async (response: RpgLaunchResponse, ready: string) => {
     if (!response.ok) {
       throw new Error(response.error ?? 'The campaign could not be opened.');
     }
-    const sessionId = launchedSessionId(response) ?? fallbackSessionId;
-    if (sessionId) {
-      applySelectedSessionId(sessionId);
-    }
+    const sessionId = launchedSessionId(response);
     await refreshRpgWorkspace();
     closeLauncher();
+    if (sessionId) onEnterCampaign({ id: sessionId });
     return ready;
   };
 
   const launchDemoSession = () => run('Starting the demo…', async () => {
     const response = await rpgSessionClient.startRpgPreset('demo_glimmerdeep_pass_lvl14');
-    return finishLaunch(response, undefined, 'Demo campaign ready.');
+    return finishLaunch(response, 'Demo campaign ready.');
   }, 'The demo could not be started.');
 
-  const continueSession = (session: RpgSessionSummaryPreview) => run(`Loading ${session.title}…`, async () => {
-    const response = await rpgSessionClient.continueRpgSession(session.id);
-    return finishLaunch(response, session.id, `${session.title} loaded.`);
-  }, 'The campaign could not be loaded.');
+  const continueSession = (session: RpgSessionSummaryPreview) => {
+    closeLauncher();
+    onEnterCampaign({ id: session.id, title: session.title, lastPlayedMs: session.lastPlayedMs });
+  };
 
   const renameSession = (session: RpgSessionSummaryPreview) => {
     const nextName = window.prompt('Rename campaign', session.title);
@@ -155,10 +145,8 @@ export function RpgCampaignMenu({
       if (!response.ok) {
         throw new Error(response.error ?? 'The campaign could not be deleted.');
       }
-      if (selectedSessionId === session.id) {
-        applySelectedSessionId('');
-      }
       await refreshRpgWorkspace();
+      if (liveSessionId === session.id) onTitleScreen();
       return `${session.title} deleted.`;
     }, 'The campaign could not be deleted.');
   };
@@ -170,9 +158,9 @@ export function RpgCampaignMenu({
 
   const importCampaign = (file: File) => void run('Importing…', async () => {
     const response = await rpgSessionClient.importRpgSession(await readCampaignFile(file));
-    applySelectedSessionId(response.session_id);
     await refreshRpgWorkspace();
     closeLauncher();
+    onEnterCampaign({ id: response.session_id });
     return 'Campaign imported.';
   }, 'The campaign could not be imported.');
 
@@ -189,7 +177,7 @@ export function RpgCampaignMenu({
         Campaign Menu
       </Button>
       <span className="rpg-session-launcher-summary">
-        {mostRecentLiveSession ? `Continue: ${mostRecentLiveSession.title}` : 'Start or load a campaign'}
+        Save points and your other campaigns
       </span>
       {launchStatus ? <span className="rpg-session-launcher-status" aria-live="polite">{launchStatus}</span> : null}
       {launchError ? <span className="rpg-session-launcher-error" aria-live="assertive">{launchError}</span> : null}
@@ -204,7 +192,7 @@ export function RpgCampaignMenu({
       {launcherView !== 'closed' ? createPortal(
         <div className="rpg-launcher-modal" role="dialog" aria-modal="true" aria-label={launcherTitle}>
           <button className="rpg-launcher-backdrop" type="button" aria-label="Close RPG launcher" onClick={closeLauncher} />
-          <section ref={setRpgLauncherDialog} className={launcherView === 'campaign_wizard' ? 'rpg-launcher-dialog rpg-launcher-dialog-wide' : 'rpg-launcher-dialog'}>
+          <section ref={setRpgLauncherDialog} className="rpg-launcher-dialog">
             <div className="rpg-launcher-panel-heading">
               <div>
                 <p className="eyebrow">Campaign launcher</p>
@@ -217,11 +205,7 @@ export function RpgCampaignMenu({
 
             {launcherView === 'home' ? (
               <div ref={setRpgLauncherHomeGrid} className="rpg-launcher-home-grid">
-                <button className="rpg-launcher-card" type="button" disabled={busy || !mostRecentLiveSession} onClick={() => mostRecentLiveSession && void continueSession(mostRecentLiveSession)}>
-                  <strong>Continue</strong>
-                  <span>{mostRecentLiveSession ? mostRecentLiveSession.title : 'No campaign yet'}</span>
-                </button>
-                <button className="rpg-launcher-card" type="button" disabled={busy} onClick={() => setLauncherView('campaign_wizard')}>
+                <button className="rpg-launcher-card" type="button" disabled={busy} onClick={onNewCampaign}>
                   <strong>New Campaign</strong>
                   <span>Choose a world, an opening and your hero.</span>
                 </button>
@@ -239,8 +223,6 @@ export function RpgCampaignMenu({
                 </button>
               </div>
             ) : null}
-
-            {launcherView === 'campaign_wizard' ? renderNewCampaign(closeLauncher) : null}
 
             {launcherView === 'save_points' ? (
               <RpgSavePointsPanel
@@ -276,7 +258,7 @@ export function RpgCampaignMenu({
                 <div className="rpg-load-game-list">
                   {liveSessionSummaries.map((session) => (
                     <div key={session.id} className="rpg-load-game-card">
-                      <button className="rpg-load-game-main" type="button" disabled={busy} onClick={() => void continueSession(session)}>
+                      <button className="rpg-load-game-main" type="button" disabled={busy} onClick={() => continueSession(session)}>
                         <strong>{session.title}</strong>
                         <span>{session.location} • {session.turnLabel} • {session.updatedAt}</span>
                       </button>

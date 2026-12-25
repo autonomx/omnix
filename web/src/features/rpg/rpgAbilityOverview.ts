@@ -59,7 +59,6 @@ export interface AbilityOverview {
   hotbarSlots: HotbarSlotPreview[];
   hotbarAbilities: RpgHotbarAbilityPreview[];
   activeEffects: EffectPreview[];
-  source: 'live' | 'preview';
 }
 
 export function formatAbilityCost(cost: Record<string, unknown> | undefined): string {
@@ -73,7 +72,6 @@ export function formatAbilityCost(cost: Record<string, unknown> | undefined): st
 export function buildAbilityOverview(
   payload: RpgLaunchResponse | undefined,
   fallbackHotbar: RpgHotbarAbilityPreview[],
-  hasLiveSession = false,
 ): AbilityOverview {
   const payloadRecord = recordValue(payload);
   const session = recordValue(payloadRecord?.session);
@@ -84,29 +82,24 @@ export function buildAbilityOverview(
   const player = recordValue(state?.player);
   const rawAbilities = firstArray(tree?.abilities);
   if (!state || !tree || !rawAbilities.length) {
-    const previewAbilities = fallbackHotbar.map((ability) => ({
-      ...previewAbilityFromHotbar(ability),
-      capability: hasLiveSession ? 'session' : 'preview',
-      powerSource: hasLiveSession ? 'session' : 'preview',
-    }));
+    const hotbarOnly = fallbackHotbar.map(abilityFromHotbar);
     return {
-      className: hasLiveSession ? 'Session hotbar' : 'Preview ability kit',
-      treeId: hasLiveSession ? 'session-hotbar' : 'preview-hotbar',
+      className: 'Session hotbar',
+      treeId: 'session-hotbar',
       playerLevel: 1,
       categories: [
         {
-          id: hasLiveSession ? 'session' : 'preview',
-          name: hasLiveSession ? 'Session Hotbar' : 'Preview Hotbar',
-          capability: hasLiveSession ? 'session' : 'preview',
+          id: 'session',
+          name: 'Session Hotbar',
+          capability: 'session',
           dimensions: ['resources', 'position'],
-          abilities: previewAbilities,
+          abilities: hotbarOnly,
         },
       ],
-      allAbilities: previewAbilities,
-      hotbarSlots: fallbackHotbar.map((ability) => ({ slot: ability.key, ability: previewAbilities.find((candidate) => candidate.name === ability.label) })),
+      allAbilities: hotbarOnly,
+      hotbarSlots: fallbackHotbar.map((ability) => ({ slot: ability.key, ability: hotbarOnly.find((candidate) => candidate.name === ability.label) })),
       hotbarAbilities: fallbackHotbar,
       activeEffects: [],
-      source: hasLiveSession ? 'live' : 'preview',
     };
   }
 
@@ -145,7 +138,6 @@ export function buildAbilityOverview(
     hotbarSlots,
     hotbarAbilities,
     activeEffects: buildActiveEffects(state, abilityState),
-    source: 'live',
   };
 }
 
@@ -224,15 +216,15 @@ function buildActiveEffects(state: Record<string, unknown>, abilityState: Record
   });
 }
 
-function previewAbilityFromHotbar(ability: RpgHotbarAbilityPreview): AbilityPreview {
+function abilityFromHotbar(ability: RpgHotbarAbilityPreview): AbilityPreview {
   return {
     id: ability.label,
     name: ability.label,
     icon: ability.icon,
-    description: 'Preview hotbar ability. Select or create a session to inspect the saved ability tree.',
+    description: 'An ability at hand.',
     kind: 'active',
-    capability: 'preview',
-    powerSource: 'preview',
+    capability: 'session',
+    powerSource: 'session',
     purpose: 'utility',
     dimensions: ['resources', 'position'],
     levelRequired: 1,

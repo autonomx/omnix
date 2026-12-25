@@ -13,7 +13,7 @@ export const rpgModule = defineModule({
     '/api/prompts',
   ],
   modeLabel: 'RPG',
-  loadWorkspace: () => import('./RpgWorkspace').then((module) => module.RpgWorkspace),
+  loadWorkspace: () => import('./opening/RpgOpening').then((module) => module.RpgOpening),
   activateRuntime: async (_context, store) => {
     store.add((await import('./rpgTurnUiStore')).installRpgTurnUiFetchInterceptor());
   },

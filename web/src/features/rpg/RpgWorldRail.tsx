@@ -17,7 +17,6 @@ import type { RpgCheckpointSummaryPreview, RpgHerePreview, RpgJobCardPreview, Rp
 import './RpgVisualAssets.css';
 import './RpgWorldRail.css';
 
-const MAP_ART_SRC = '/rpg/glimmerdeep-pass-map.svg';
 /** The conditions that change what the hero does now; the rest are in the World panel. */
 const NEAR_CONDITIONS: ReadonlySet<string> = new Set(['Weather', 'Temperature', 'Light', 'Hazards']);
 /** How a promise the hero made stands, as a person's memory of it says. */
@@ -247,12 +246,11 @@ export function RpgWorldRail({
   worldStateRows,
 }: RpgWorldRailProps) {
   const railClassName = className ? `rpg-right-rail ${className}` : 'rpg-right-rail';
-  const isPreview = selectedSessionSummary.source === 'preview';
   const lore = useRpgLoreLinks();
   const liveSessionQuery = useQuery({
     queryKey: ['feature', 'rpg', 'session', selectedSessionSummary.id],
     queryFn: () => rpgSessionClient.getRpgSession(selectedSessionSummary.id),
-    enabled: !isPreview && Boolean(selectedSessionSummary.id.trim()),
+    enabled: Boolean(selectedSessionSummary.id.trim()),
   });
   const sessionRecord = recordValue(liveSessionQuery.data?.session);
   const stateRecord = recordValue(sessionRecord.state);
@@ -264,7 +262,7 @@ export function RpgWorldRail({
 
   return (
     <aside className={railClassName} aria-label="World and places">
-      <RpgRailMapCard activeMapId={activeMapId} isPreview={isPreview} revision={liveSessionQuery.dataUpdatedAt}
+      <RpgRailMapCard activeMapId={activeMapId} revision={liveSessionQuery.dataUpdatedAt}
         selectedSessionSummary={selectedSessionSummary} sessionRecord={sessionRecord} />
 
       <section className="rpg-card rpg-here-card" aria-label="Here">
@@ -289,7 +287,7 @@ export function RpgWorldRail({
           <p className="rpg-here-said" key={`ails-${person.id}`}>{person.name} is {person.ailing}</p>
         ))}
         {(here.talkTo ?? []).map((person) => <RpgHereAsks key={`asks-${person.id}`} onCardAction={onCardAction} onSelectCommand={onSelectCommand} person={person} />)}
-        {isPreview ? null : (here.talkTo ?? []).map((person) => (
+        {(here.talkTo ?? []).map((person) => (
           <RpgGameTable key={`game-${person.id}`} onCardAction={onCardAction} person={person} sessionId={selectedSessionSummary.id} />
         ))}
         <RpgWorksHere onCardAction={onCardAction} onSelectCommand={onSelectCommand} works={here.works} />
@@ -330,14 +328,14 @@ export function RpgWorldRail({
             {isRefreshingJobs ? 'Refreshing…' : 'Refresh RPG jobs'}
           </button>
         </div>
-        <span>{rpgJobCount ? `${rpgJobCount} live` : isPreview ? 'Preview' : 'No active RPG jobs'}</span>
+        <span>{rpgJobCount ? `${rpgJobCount} live` : 'No active RPG jobs'}</span>
         <div className="rpg-list-stack">
           {visibleJobCards.length ? (
             visibleJobCards.map((job) => (
               <article className="rpg-job-row" key={job.id}>
                 <div>
                   <strong>{job.title}</strong>
-                  <small>{job.source === 'live' ? job.status : `${job.status} preview`}</small>
+                  <small>{job.status}</small>
                 </div>
                 <Progress value={job.progress} aria-label={`${job.title} progress`} />
                 <Text size="xs">{job.detail}</Text>
@@ -371,7 +369,6 @@ export function RpgWorldRail({
 interface RpgRailMapCardProps {
   /** The map the interactive map opens at: the turn's, or the campaign's as last read. */
   activeMapId: string;
-  isPreview: boolean;
   /** Changes whenever the campaign does: the minimap asks for its map again. */
   revision: number;
   selectedSessionSummary: RpgSessionSummaryPreview;
@@ -379,13 +376,13 @@ interface RpgRailMapCardProps {
 }
 
 /** The place the hero stands in and its minimap, with the icons for the map around it and the interactive map. */
-function RpgRailMapCard({ activeMapId, isPreview, revision, selectedSessionSummary, sessionRecord }: RpgRailMapCardProps) {
+function RpgRailMapCard({ activeMapId, revision, selectedSessionSummary, sessionRecord }: RpgRailMapCardProps) {
   const { heroName, mapInstanceId, playerActorId } = rpgLocalMap(sessionRecord, selectedSessionSummary.id);
-  const canOpenLiveMap = !isPreview && Boolean(selectedSessionSummary.id.trim() && (activeMapId || mapInstanceId));
+  const canOpenLiveMap = Boolean(selectedSessionSummary.id.trim() && (activeMapId || mapInstanceId));
   const [isMapOpen, setIsMapOpen] = useState(false);
   // The minimap shows where the hero stands, or, with World on, the map one level above it (a room's district).
   const [showsAround, setShowsAround] = useState(false);
-  const liveSessionId = isPreview ? '' : selectedSessionSummary.id.trim();
+  const liveSessionId = selectedSessionSummary.id.trim();
   const { chain: mapChain } = useRpgCardMapChain(liveSessionId, revision);
   const hasMapAbove = mapChain.length > 1;
   const showsAbove = showsAround && hasMapAbove;
@@ -409,10 +406,8 @@ function RpgRailMapCard({ activeMapId, isPreview, revision, selectedSessionSumma
             onClick={() => setIsMapOpen(true)} title="Open interactive map" type="button">{EXPAND_ICON}</button>
         </header>
         {/* The room's grid is a zoomable minimap with controls inside, so a group; a picture otherwise. */}
-        <div role={!isPreview && (mapInstanceId || showsAbove) ? 'group' : 'img'} className={isPreview ? 'rpg-map-preview rpg-map-preview-has-image' : mapInstanceId && !showsAbove ? 'rpg-map-preview rpg-map-preview-has-grid' : 'rpg-map-preview'} aria-label={`${selectedSessionSummary.location} travel map`}>
-          {isPreview ? (
-            <img className="rpg-map-image" src={MAP_ART_SRC} alt="" aria-hidden="true" loading="lazy" />
-          ) : showsAbove ? (
+        <div role={mapInstanceId || showsAbove ? 'group' : 'img'} className={mapInstanceId && !showsAbove ? 'rpg-map-preview rpg-map-preview-has-grid' : 'rpg-map-preview'} aria-label={`${selectedSessionSummary.location} travel map`}>
+          {showsAbove ? (
             // Not while the map is open: two drawings of a map on one page would share their SVG ids.
             isMapOpen ? mapLabel : <RpgMapThumbnail fallback={mapLabel} levelsUp={1} place={selectedSessionSummary.location}
               revision={revision} sessionId={liveSessionId} />
@@ -423,7 +418,7 @@ function RpgRailMapCard({ activeMapId, isPreview, revision, selectedSessionSumma
             isMapOpen ? mapLabel : <RpgMapThumbnail fallback={mapLabel} place={selectedSessionSummary.location}
               revision={revision} sessionId={selectedSessionSummary.id.trim()} />
           )}
-          {isPreview || !mapInstanceId || showsAbove ? <span className="rpg-map-pin" aria-hidden="true" /> : null}
+          {!mapInstanceId || showsAbove ? <span className="rpg-map-pin" aria-hidden="true" /> : null}
         </div>
       </section>
       {canOpenLiveMap ? (

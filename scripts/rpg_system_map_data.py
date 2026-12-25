@@ -52,6 +52,21 @@ NODES = [
          tests=[W + "RpgWorkspace.test.tsx", W + "rpgTableThemes.test.ts", "web/tests/e2e/rpg-play-screen.spec.ts",
                 "web/tests/e2e/rpg-table-themes.spec.ts"],
          docs=["docs/rpg/design/play-screen-look.md"]),
+    node("web_opening", "Title screen", "client",
+         "What /rpg opens with (opening/RpgOpening): the campaign in front, its recap, the other campaigns' cards, "
+         "New campaign and Worlds. It mounts the play screen when the player enters, keeps its scene in front until the "
+         "campaign is loaded, and remembers for ten minutes, per tab, that the player was in play. sceneArt/ draws the "
+         "scene behind it as SVG layers from a card's closed words (ground, light, sky, season, art style).",
+         [W + "opening/", W + "sceneArt/", W + "api/rpgTitleClient.ts", W + "rpgStyles.ts"],
+         key_files=[W + "opening/RpgOpening.tsx", W + "opening/RpgTitlePage.tsx", W + "opening/openingMemory.ts",
+                    W + "sceneArt/drawScene.ts", W + "sceneArt/sceneView.ts"],
+         invariants=["No turn is sent, and no campaign's play screen is mounted, before the player enters.",
+                     "A drawing is standalone SVG markup made by code; a model never draws it (Q-285).",
+                     "The remembered front card belongs to the title screen alone; play panels take the entered "
+                     "campaign's id."],
+         tests=[W + "opening/RpgOpening.test.tsx", W + "opening/openingMemory.test.ts", W + "sceneArt/sceneArt.test.ts",
+                "web/tests/e2e/rpg-opening.spec.ts"],
+         docs=["docs/rpg/design/opening-screen.md"]),
     node("web_turn", "Turn store & stream", "client",
          "rpgTurnUiStore installs a fetch interceptor for turn POSTs and follows each submission on its SSE stream "
          "(accepted, committed, outcome, narration.delta/final, error), polling the turn draft when EventSource is "
@@ -573,6 +588,8 @@ EDGE_KINDS = {
 # (from, to, kind, label)
 EDGE_ROWS = [
     # client
+    ("web_opening", "web_play", "calls", "mounts the play screen for the campaign the player enters"),
+    ("web_opening", "title_screen", "calls", "the cards and the recap"),
     ("web_play", "web_turn", "calls", "the composer, cards and replies submit through the turn store"),
     ("web_play", "web_maps", "calls", "map dialog, tactical grid"),
     ("web_play", "web_voices", "calls", "speak buttons"),

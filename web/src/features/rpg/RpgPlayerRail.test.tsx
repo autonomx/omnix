@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { RpgPicturesValue } from './figures/pictures';
 import { animalOf } from './rpgAnimal';
 import { currentGoals, RpgPlayerRail } from './RpgPlayerRail';
-import { activeQuests, heroStats as previewHeroStats, partyMembers, previewHeroSummary, previewSurvival } from './rpgUiPreview';
+import { activeQuests, heroStats as previewHeroStats, partyMembers, previewHeroSummary, previewSurvival } from '../../test/rpgUiFixtures';
 import { renderWithProviders } from '../../test/renderWithProviders';
 
 
@@ -88,7 +88,7 @@ describe('RpgPlayerRail', () => {
   it('shows the hero large: painted when ready, else drawn from their look, else their initial', () => {
     const look = { style: 'village', skin: 'tan', hair: 'tied', hairColour: 'auburn', beard: 'none', build: 'average', age: 'adult',
       outfit: 'rogue', colour: 'ink', trim: 'bone', headwear: 'hood', accessory: 'none' } as const;
-    const hero = { ...previewHeroSummary, source: 'live' as const };
+    const hero = previewHeroSummary;
     const card = () => screen.getByRole('region', { name: 'Your hero' });
     const { rerender } = renderWithProviders(<RpgPlayerRail {...baseRailProps} heroSummary={hero} />);
     expect(card().querySelector('.rpg-hero-portrait')).toBeNull();

@@ -46,11 +46,10 @@ describe('RpgGameMasterPanel', () => {
   });
 
   it('asks the game master, shows its answer, and offers its wish as a card to confirm', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     const calls: Call[] = [];
     stubGateway(calls);
 
-    renderWithProviders(<RpgGameMasterPanel />);
+    renderWithProviders(<RpgGameMasterPanel sessionId="campaign:test" />);
     fireEvent.click(screen.getByRole('tab', { name: 'Ask' }));
     expect(screen.getByText('No questions yet.')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Ask the game master'), { target: { value: 'I want more danger.' } });
@@ -66,13 +65,12 @@ describe('RpgGameMasterPanel', () => {
   });
 
   it('opens on the tab last chosen, moves between tabs by arrow key, and counts what stands in each', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     window.localStorage.setItem('omnix:rpg:game-master-tab', 'ask');
     stubGateway([], {}, [
       { id: 'direction:1', text: 'A chase.', status: 'waiting' },
       { id: 'direction:2', text: 'Rain.', status: 'done', taken_turn: 3 },
     ]);
-    renderWithProviders(<RpgGameMasterPanel />);
+    renderWithProviders(<RpgGameMasterPanel sessionId="campaign:test" />);
 
     const ask = screen.getByRole('tab', { name: 'Ask' });
     expect(ask).toHaveAttribute('aria-selected', 'true');
@@ -91,12 +89,11 @@ describe('RpgGameMasterPanel', () => {
   });
 
   it('shows the wishes standing, takes one back as usual, and holds the quests the player writes', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     const calls: Call[] = [];
     stubGateway(calls, { pace: 'faster' });
     const onApplied = vi.fn();
 
-    renderWithProviders(<RpgGameMasterPanel onApplied={onApplied} />);
+    renderWithProviders(<RpgGameMasterPanel sessionId="campaign:test" onApplied={onApplied} />);
 
     const pace = screen.getByRole('group', { name: 'Pace' });
     await waitFor(() => expect(pace.querySelector('[aria-pressed="true"]')).toHaveTextContent('Faster'));
@@ -117,14 +114,13 @@ describe('RpgGameMasterPanel', () => {
   });
 
   it('gives the game master a direction, shows where each stands, and withdraws one', async () => {
-    window.localStorage.setItem('omnix:rpg:selected-session-id', 'campaign:test');
     const calls: Call[] = [];
     stubGateway(calls, {}, [
       { id: 'direction:2', text: 'I want to meet Liora again.', status: 'could_not', reason: 'No one knows where she went.' },
       { id: 'direction:1', text: 'A chase.', status: 'done', taken_turn: 4 },
     ]);
     const onApplied = vi.fn();
-    renderWithProviders(<RpgGameMasterPanel onApplied={onApplied} />);
+    renderWithProviders(<RpgGameMasterPanel sessionId="campaign:test" onApplied={onApplied} />);
 
     const list = await screen.findByRole('list', { name: 'Your directions' });
     expect(within(list).getByText('Could not yet: No one knows where she went.')).toBeInTheDocument();

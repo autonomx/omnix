@@ -1,23 +1,18 @@
 import { fireEvent, screen, within } from '@testing-library/react';
-import type { UseFormRegisterReturn } from 'react-hook-form';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RpgCampaignMenu } from './RpgCampaignMenu';
 import { rpgSessionClient } from './api/rpgSessionClient';
 import { renderWithProviders } from '../../test/renderWithProviders';
-
-function registration(): UseFormRegisterReturn<'sessionId'> {
-  return { name: 'sessionId', onBlur: vi.fn(), onChange: vi.fn(), ref: vi.fn() };
-}
 
 function renderMenu(overrides: Partial<Parameters<typeof RpgCampaignMenu>[0]> = {}) {
   return renderWithProviders(
     <RpgCampaignMenu
       isPending={false}
       liveSessionId=""
+      onEnterCampaign={vi.fn()}
+      onNewCampaign={vi.fn()}
+      onTitleScreen={vi.fn()}
       onTurnApplied={vi.fn()}
-      renderNewCampaign={() => <div>Full campaign options</div>}
-      selectedSessionId=""
-      sessionRegistration={registration()}
       sessionSummaries={[]}
       {...overrides}
     />
@@ -35,8 +30,9 @@ describe('RpgCampaignMenu', () => {
     vi.restoreAllMocks();
   });
 
-  it('routes New Campaign into the campaign wizard, and offers no older setup', () => {
-    renderMenu();
+  it('leaves for the page that starts a campaign, and offers no older setup', () => {
+    const onNewCampaign = vi.fn();
+    renderMenu({ onNewCampaign });
 
     fireEvent.click(screen.getByRole('button', { name: 'Campaign Menu' }));
     expect(screen.queryByRole('button', { name: /^New Game/ })).not.toBeInTheDocument();
@@ -44,8 +40,7 @@ describe('RpgCampaignMenu', () => {
     expect(screen.getByRole('button', { name: /^Save points/ })).toBeDisabled(); // no campaign to save
     fireEvent.click(screen.getByRole('button', { name: /^New Campaign/ }));
 
-    expect(screen.getByRole('dialog', { name: 'New Campaign' })).toBeInTheDocument();
-    expect(screen.getByText('Full campaign options')).toBeInTheDocument();
+    expect(onNewCampaign).toHaveBeenCalledTimes(1);
   });
 
   it('names this moment a save point and lists it', async () => {
@@ -105,7 +100,7 @@ describe('RpgCampaignMenu', () => {
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: revokeUrl }));
     const clicked = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     const session = { id: 'session-a', title: 'Wren: Starfall Grove', location: 'Starfall Grove', summary: '', turnLabel: 'Turn 3',
-      updatedAt: 'today', checkpointLabel: '', sortRank: 1, source: 'live' as const };
+      updatedAt: 'today', checkpointLabel: '', sortRank: 1 };
     const view = renderMenu({ sessionSummaries: [session] });
 
     fireEvent.click(screen.getByRole('button', { name: 'Campaign Menu' }));

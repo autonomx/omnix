@@ -60,8 +60,8 @@ export function RpgLoadoutTabs({ inventoryItems, hotbarAbilities, isApplyingLoad
     staleTime: 0,
   });
   const abilityOverview = useMemo(
-    () => buildAbilityOverview(sessionQuery.data, hotbarAbilities, Boolean(selectedSessionId)),
-    [hotbarAbilities, selectedSessionId, sessionQuery.data],
+    () => buildAbilityOverview(sessionQuery.data, hotbarAbilities),
+    [hotbarAbilities, sessionQuery.data],
   );
   const growthTree = useMemo(() => parseGrowthTree(sessionQuery.data), [sessionQuery.data]);
   const displayedHotbarAbilities = abilityOverview.hotbarAbilities.length ? abilityOverview.hotbarAbilities : hotbarAbilities;

@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { drawScene } from './drawScene';
+import { LAYERS } from './layers';
+import { fallingIn } from './weather';
+import { sceneKey, sceneViewOf, type SceneView } from './sceneView';
+
+/** Every word the campaign's card can say (`rules/places/scenery.py`). */
+const GROUNDS = ['room', 'street', 'road', 'fields', 'forest', 'jungle', 'hills', 'mountain', 'snow', 'volcanic', 'swamp',
+  'desert', 'coast', 'water', 'underground', 'ruin'];
+const LIGHTS = ['dawn', 'day', 'dusk', 'night', 'lamplight'];
+const SKIES = ['clear', 'partly_cloudy', 'cloudy', 'overcast', 'rain', 'storm', 'snow', 'blizzard', 'fog', 'windy', 'dust', 'none'];
+const SEASONS = ['early_spring', 'spring', 'summer', 'early_autumn', 'late_autumn', 'winter', 'none'];
+
+const base: SceneView = { ground: 'street', light: 'night', sky: 'clear', season: 'summer', style: 'medieval', seed: 'place:one' };
+const drawn = (view: SceneView) => LAYERS.map((name) => drawScene(view)[name]());
+
+/** One layer as a browser would read it: a whole SVG document with its own colours, and nothing from elsewhere. */
+function expectStandsAlone(markup: string, view: string) {
+  expect(markup, view).toMatch(/^<svg [^>]*xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+  expect(markup, view).not.toMatch(/NaN|undefined|Infinity|var\(--|href="(?!#)/);
+  const ids = new Set([...markup.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
+  const used = [...markup.matchAll(/url\(#([^)]+)\)|href="#([^"]+)"/g)].map((match) => match[1] ?? match[2]);
+  expect(used.filter((id) => !ids.has(id)), view).toEqual([]);
+}
+
+describe('the drawn scenes', () => {
+  it('is well formed, whatever stands in it', () => {
+    for (const view of [base, { ...base, style: 'cyber' }, { ...base, ground: 'forest', season: 'winter' }]) {
+      for (const markup of drawn(view)) {
+        const parsed = new DOMParser().parseFromString(markup, 'image/svg+xml');
+        expect(parsed.querySelector('parsererror')?.textContent ?? '', sceneKey(view)).toBe('');
+      }
+    }
+  }, 30_000);
+
+  it.each(['medieval', 'cyber'])('has a drawing for every ground and light of the %s style', (style) => {
+    for (const ground of GROUNDS) {
+      for (const light of LIGHTS) {
+        const view = { ...base, style, ground, light };
+        for (const markup of drawn(view)) expectStandsAlone(markup, sceneKey(view));
+      }
+    }
+  }, 30_000);
+
+  it('draws every sky and season, a word it doesn\'t know included', () => {
+    for (const sky of [...SKIES, 'a word from a later version']) {
+      for (const markup of drawn({ ...base, sky })) expectStandsAlone(markup, sky);
+    }
+    for (const season of [...SEASONS, 'a word from a later version']) {
+      for (const markup of drawn({ ...base, ground: 'forest', season })) expectStandsAlone(markup, season);
+    }
+    for (const markup of drawn({ ground: '', light: '', sky: '', season: '', style: '', seed: '' })) expectStandsAlone(markup, 'no words');
+  }, 20_000);
+
+  it('draws one view the same each time, and another place, hour and weather otherwise', () => {
+    expect(drawn(base)).toEqual(drawn({ ...base }));
+    for (const change of [{ seed: 'place:two' }, { light: 'day' }, { sky: 'overcast' }, { style: 'cyber' }, { ground: 'forest' }]) {
+      expect(drawn({ ...base, ...change }), JSON.stringify(change)).not.toEqual(drawn(base));
+    }
+  });
+
+  it('lets rain and snow fall outside, and nothing in a closed place', () => {
+    expect(fallingIn({ ...base, sky: 'rain' })).toBeTruthy();
+    expect(fallingIn({ ...base, sky: 'blizzard' })).toBeTruthy();
+    expect(fallingIn({ ...base, sky: 'clear' })).toBeFalsy();
+    expect(fallingIn({ ...base, ground: 'underground', light: 'lamplight', sky: 'none' })).toBeFalsy();
+  });
+
+  it('is told apart by the place a campaign stands in, or by the campaign where that is not known', () => {
+    const card = { id: 'one', place_id: 'inn', style: 'cyber', scene: { ground: 'room', light: 'day', sky: 'clear', season: 'none' } };
+    expect(sceneViewOf(card).seed).toBe('inn');
+    expect(sceneViewOf({ ...card, place_id: '' }).seed).toBe('one');
+  });
+});

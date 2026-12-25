@@ -46,40 +46,6 @@
     margin: 0;
   }
 
-  .rpg-scene-art {
-    background:
-    radial-gradient(circle at 72% 32%, color-mix(in srgb, var(--wash-neutral-1000) 34%, transparent), transparent 0.2rem),
-    radial-gradient(circle at 62% 48%, color-mix(in srgb, var(--c-sky-830) 24%, transparent), transparent 4rem),
-    linear-gradient(145deg, color-mix(in srgb, var(--bg-indigo-210) 92%, transparent), color-mix(in srgb, var(--bg-blue-280-2) 72%, transparent)),
-    repeating-linear-gradient(135deg, color-mix(in srgb, var(--wash-neutral-1000) 9%, transparent) 0 0.08rem, transparent 0.08rem 1rem);
-    border: 1px solid color-mix(in srgb, var(--accent-violet-660) 18%, transparent);
-    border-radius: 0.78rem;
-    box-shadow: inset 0 0 3rem color-mix(in srgb, var(--accent-indigo-210) 84%, transparent);
-    flex-basis: 100%;
-    height: 6rem;
-    overflow: hidden;
-    position: relative;
-  }
-
-  .rpg-scene-art::before,
-  .rpg-scene-art::after {
-    background: linear-gradient(135deg, transparent 30%, color-mix(in srgb, var(--c-slate-930) 38%, transparent) 31% 39%, transparent 40%);
-    bottom: -1rem;
-    content: "";
-    height: 7rem;
-    position: absolute;
-    width: 9rem;
-  }
-
-  .rpg-scene-art::before {
-    left: -0.8rem;
-  }
-
-  .rpg-scene-art::after {
-    right: -1rem;
-    transform: scaleX(-1);
-  }
-
   .rpg-scene-copy {
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;

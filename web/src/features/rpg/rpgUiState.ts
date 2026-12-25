@@ -1,8 +1,7 @@
 import type { AssetListResponse, JobListResponse, ReportListResponse } from '../../api/client';
 import { jobProgressPercent } from '../../api/jobProgress';
 import { buildInteractionStoryMessages, buildJournalDetail, buildJournalEntries, buildRecentEvents, buildRpgTurnJobTimelineEvents, buildStoryMessages, buildTimelineEvents } from './rpgStoryState';
-import { NOT_TRACKED, activeQuests, heroStats, hotbarAbilities, inventoryItems, npcRelationships, partyMembers, previewHere, previewHeroSummary, previewJobs, previewSessionSummary, previewSurvival, previewWorldStateRows, quickActions } from './rpgUiPreview';
-import { compactTimestamp, conditionsOf, emptyHeroStats, emptyStat, firstArray, firstNumber, firstRecord, firstString, formatCurrency, formatNumber, getEnvironmentSnapshot, getPlayerRecord, getSessionRecords, iconForInventory, initialFor, metricLabel, metricPercent, peopleNames, placeNames, questIcon, quickActionIcon, quickActionLabel, readMetric, recordValue, relationshipScore, stanceForScore, timestampRank, titleCase, toStat } from './rpgUiRecords';
+import { NOT_TRACKED, compactTimestamp, conditionsOf, emptyHeroStats, emptyStat, firstArray, firstNumber, firstRecord, firstString, formatCurrency, formatNumber, getEnvironmentSnapshot, getPlayerRecord, getSessionRecords, iconForInventory, initialFor, metricLabel, metricPercent, peopleNames, placeNames, questIcon, quickActionIcon, quickActionLabel, readMetric, recordValue, relationshipScore, stanceForScore, timestampRank, titleCase, toStat } from './rpgUiRecords';
 import { buildWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
 import { buildBestiary, type RpgBestiaryEntry } from './rpgBestiary';
 import { buildBrokerCards, type RpgBrokerCard } from './RpgBrokerCards';
@@ -71,6 +70,8 @@ export interface RpgWorkspaceStateSources {
   assets?: AssetListResponse;
   reports?: ReportListResponse;
   selectedSessionId?: string;
+  /** What the opening called the campaign, until it has been read. */
+  selectedSessionTitle?: string;
   selectedSession?: RpgSession;
 }
 
@@ -92,18 +93,13 @@ export function createRpgWorkspaceState(sources: RpgWorkspaceStateSources): RpgW
     (selectedInventorySummary && loadedSummary
       ? { ...selectedInventorySummary, location: loadedSummary.location, summary: loadedSummary.summary, turnLabel: loadedSummary.turnLabel }
       : selectedInventorySummary ?? loadedSummary)
-    ?? (requestedSessionId ? pendingSessionSummary(requestedSessionId) : sessionSummaries[0])
-    ?? previewSessionSummary;
-  const selectedSession =
-    selectedSessionSummary.source === 'live'
-      ? selectedResponseSession ?? findSessionById(sessions, selectedSessionSummary.id)
-      : undefined;
+    ?? (requestedSessionId ? undefined : sessionSummaries[0])
+    ?? pendingSessionSummary(requestedSessionId ?? '', sources.selectedSessionTitle);
+  const selectedSession = selectedResponseSession ?? findSessionById(sessions, selectedSessionSummary.id);
   const rpgJobs = sources.jobs?.jobs?.filter((job) => job.module === 'rpg') ?? [];
   const rpgAssets = sources.assets?.assets?.filter((asset) => asset.type === 'rpg_checkpoint' || asset.module === 'rpg') ?? [];
   const rpgReports = sources.reports?.reports?.filter((report) => report.kind.includes('rpg') || report.id.includes('rpg')) ?? [];
-  const jobCards = rpgJobs.length
-    ? [...rpgJobs].sort(compareRpgJobsForCards).map(toJobCard)
-    : selectedSessionSummary.source === 'live' ? [] : previewJobs;
+  const jobCards = [...rpgJobs].sort(compareRpgJobsForCards).map(toJobCard);
   const heroSummary = buildHeroSummary(selectedSession);
   const persistedStoryMessages = buildInteractionStoryMessages(selectedSession, heroSummary);
   const turnMessages = buildRpgTurnJobTimelineEvents(rpgJobs, selectedSessionSummary.id, heroSummary.name);
@@ -176,17 +172,16 @@ function findSessionById(sessions: RpgSession[], id: string): RpgSession | undef
 /** A campaign's place while it loads: the map card names no place until it knows. */
 export const LOADING_LOCATION = 'Loading location';
 
-function pendingSessionSummary(id: string): RpgSessionSummaryPreview {
+function pendingSessionSummary(id: string, title?: string): RpgSessionSummaryPreview {
   return {
     id,
-    title: 'Loading selected campaign',
+    title: title || 'Loading selected campaign',
     location: LOADING_LOCATION,
     summary: 'Loading the selected campaign without displaying another session.',
     updatedAt: 'Refreshing session',
     turnLabel: 'Turn count pending',
     checkpointLabel: 'Checkpoint pending',
     sortRank: Number.MAX_SAFE_INTEGER,
-    source: 'live',
   };
 }
 
@@ -258,23 +253,20 @@ function toSessionSummary(session: RpgSession, index: number): RpgSessionSummary
     checkpointLabel,
     sortRank: timestampRank(updatedRaw),
     lastPlayedMs: timestampRank(updatedRaw) || undefined,
-    source: 'live',
   };
 }
 
 function buildHeroSummary(session: RpgSession | undefined): RpgHeroSummaryPreview {
   const player = getPlayerRecord(session);
   if (!player) {
-    if (!session) return previewHeroSummary;
     return {
       avatar: '?',
-      name: 'Character data unavailable',
-      subtitle: 'Live session',
-      origin: 'Character details are not present in the loaded session.',
+      name: session ? 'Character data unavailable' : 'Loading your hero',
+      subtitle: '',
+      origin: session ? 'Character details are not present in the loaded session.' : '',
       xpLabel: NOT_TRACKED,
       xpPercent: 0,
       gold: NOT_TRACKED,
-      source: 'live',
       attributes: [],
       pointsWaiting: 0,
     };
@@ -305,7 +297,7 @@ function buildHeroSummary(session: RpgSession | undefined): RpgHeroSummaryPrevie
   const load = bulk !== undefined && capacity !== undefined ? `${bulk} / ${capacity}` : undefined;
   return {
     avatar: initialFor(name), name, subtitle: [level !== undefined ? `Level ${level}` : undefined, role].filter(Boolean).join(' • '),
-    origin, xpLabel, xpPercent, gold, source: 'live', attributes: buildAttributes(stats), pointsWaiting,
+    origin, xpLabel, xpPercent, gold, attributes: buildAttributes(stats), pointsWaiting,
     ...(ails.length ? { conditions: ails } : {}), ...(gearSheet ? { gearSheet } : {}), ...(yourCharacter ? { yourCharacter } : {}), ...(owned ? { owned } : {}), ...(intrigue ? { intrigue } : {}), ...(animal ? { animal } : {}), ...(load ? { load } : {}), ...(look ? { look } : {}),
   };
 }
@@ -331,7 +323,7 @@ function buildAttributes(stats: Record<string, unknown> | undefined): RpgAttribu
 
 function buildHeroStats(session: RpgSession | undefined): RpgStatPreview[] {
   const player = getPlayerRecord(session);
-  if (!player) return session ? emptyHeroStats() : heroStats;
+  if (!player) return emptyHeroStats();
   const stats = recordValue(player.stats);
   const resources = recordValue(player.resources);
   const sources = [player, stats, resources];
@@ -346,10 +338,8 @@ function buildHeroStats(session: RpgSession | undefined): RpgStatPreview[] {
 }
 
 function buildSurvivalState(session: RpgSession | undefined): RpgSurvivalPreview {
-  if (!session) return previewSurvival;
-
   // The campaign's view carries the needs as the survival rules keep them, with the levels the rules decide.
-  const needs = recordValue(session.needs);
+  const needs = recordValue(session?.needs);
   const levelOf = (value: unknown): RpgSurvivalNeedPreview['severity'] =>
     value === 'critical' || value === 'warning' ? value : 'stable';
   const reading = (id: RpgSurvivalNeedPreview['id']) => {
@@ -423,7 +413,6 @@ function buildSurvivalState(session: RpgSession | undefined): RpgSurvivalPreview
         ? 'One or more needs are creating survival pressure.'
         : 'Hunger, thirst and fatigue rise as time passes; eat, drink and rest to ease them.',
     needs: [need('hunger', 'Hunger'), need('thirst', 'Thirst'), need('fatigue', 'Fatigue')],
-    source: 'live',
     status,
     warnings: [...warnings, ...(fatiguePenalty ? [`Exhausted: −${fatiguePenalty} to every check and attack`] : [])],
   };
@@ -502,7 +491,7 @@ function buildLike(value: unknown): RpgPersonLikePreview | undefined {
 }
 
 function buildHere(session: RpgSession | undefined): RpgHerePreview {
-  if (!session) return previewHere;
+  if (!session) return { people: [], exits: [] };
   const here = recordValue(session.here);
   const names = (value: unknown) => firstArray(value).filter((name): name is string => typeof name === 'string' && Boolean(name.trim()));
   const talkTo = firstArray(here?.talk_to).flatMap((row) => {
@@ -562,7 +551,7 @@ function partyPowers(record: Record<string, unknown>): Pick<RpgPartyMemberPrevie
 }
 
 function buildPartyMembers(session: RpgSession | undefined): RpgPartyMemberPreview[] {
-  if (!session) return partyMembers;
+  if (!session) return [];
   const roots = getSessionRecords(session);
   const party = firstArray(...roots.flatMap((root) => [root.party, root.companions, root.party_members]));
   if (!party.length) return [];
@@ -580,7 +569,7 @@ function buildPartyMembers(session: RpgSession | undefined): RpgPartyMemberPrevi
 }
 
 function buildActiveQuests(session: RpgSession | undefined): RpgQuestPreview[] {
-  if (!session) return activeQuests;
+  if (!session) return [];
   const roots = getSessionRecords(session);
   const quests = firstArray(...roots.flatMap((root) => [root.quests, root.active_quests, root.objectives, recordValue(root.journal)?.quests]));
   if (!quests.length) return [];
@@ -639,7 +628,7 @@ function questRewards(record: Record<string, unknown>): Pick<RpgQuestPreview, 'r
 }
 
 function buildInventoryItems(session: RpgSession | undefined): RpgInventoryItemPreview[] {
-  if (!session) return inventoryItems;
+  if (!session) return [];
   const player = getPlayerRecord(session);
   const roots = getSessionRecords(session);
   const inventoryState = recordValue(player?.inventory_state);
@@ -766,7 +755,7 @@ function itemSize(record: Record<string, unknown>): string | undefined {
 }
 
 function buildQuickActions(session: RpgSession | undefined): RpgQuickActionPreview[] {
-  if (!session) return quickActions;
+  if (!session) return [];
   const roots = getSessionRecords(session);
   const actions = firstArray(
     ...roots.flatMap((root) => [
@@ -785,7 +774,7 @@ function buildQuickActions(session: RpgSession | undefined): RpgQuickActionPrevi
 }
 
 function buildHotbarAbilities(session: RpgSession | undefined): RpgHotbarAbilityPreview[] {
-  if (!session) return hotbarAbilities;
+  if (!session) return [];
   const roots = getSessionRecords(session);
   const hotbar = firstRecord(...roots.flatMap((root) => [root.hotbar, recordValue(root.ability_state)?.hotbar]));
   const abilities = firstArray(...roots.map((root) => recordValue(root.ability_tree)?.abilities));
@@ -814,7 +803,6 @@ function buildHotbarAbilities(session: RpgSession | undefined): RpgHotbarAbility
 }
 
 function buildWorldStateRows(selectedSession: RpgSessionSummaryPreview, session: RpgSession | undefined): RpgWorldStateRowPreview[] {
-  if (selectedSession.source === 'preview' || !session) return previewWorldStateRows;
   const snapshot = getEnvironmentSnapshot(session);
   if (!snapshot) {
     return environmentRowsFromValues({});
@@ -859,7 +847,7 @@ function environmentRowsFromValues(values: Record<string, string | undefined>, h
 }
 
 function buildNpcRelationships(session: RpgSession | undefined): RpgNpcRelationshipPreview[] {
-  if (!session) return npcRelationships;
+  if (!session) return [];
   const roots = getSessionRecords(session);
   const candidates = roots.flatMap((root) => [root.npc_relationships, root.relationships, root.social_state, root.social, recordValue(root.npcs)?.relationships, recordValue(root.memory)?.npc_relationships]);
   const relationshipArray = firstArray(...candidates);
@@ -886,13 +874,12 @@ function buildNpcRelationships(session: RpgSession | undefined): RpgNpcRelations
 function buildCheckpointSummary(assets: RpgAsset[], selectedSession: RpgSessionSummaryPreview): RpgCheckpointSummaryPreview {
   if (!assets.length) {
     return {
-      label: selectedSession.source === 'live' ? selectedSession.checkpointLabel : 'Preview only',
-      detail: selectedSession.source === 'live' ? `Session checkpoint: ${selectedSession.id}` : 'No RPG checkpoint assets indexed',
-      source: selectedSession.source,
+      label: selectedSession.checkpointLabel,
+      detail: `Session checkpoint: ${selectedSession.id}`,
     };
   }
   const latestAsset = [...assets].sort((left, right) => timestampRank(right.created_at) - timestampRank(left.created_at))[0];
-  return { label: 'Latest checkpoint', detail: latestAsset.file_name || latestAsset.id, source: 'live' };
+  return { label: 'Latest checkpoint', detail: latestAsset.file_name || latestAsset.id };
 }
 
 function toJobCard(job: RpgJob): RpgJobCardPreview {
@@ -904,7 +891,6 @@ function toJobCard(job: RpgJob): RpgJobCardPreview {
     progress: progressPercent(job.progress),
     detail: job.stages?.map((stage) => stage.label).join(' / ') || String(job.resource_class),
     ...(errorDetail ? { errorDetail } : {}),
-    source: 'live',
   };
 }
 

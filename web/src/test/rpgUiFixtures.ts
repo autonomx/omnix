@@ -1,7 +1,7 @@
-import type { RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgQuestPreview, RpgQuickActionPreview, RpgSessionSummaryPreview, RpgStatPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from './rpgUiTypes';
+import type { RpgHerePreview, RpgHeroSummaryPreview, RpgHotbarAbilityPreview, RpgInventoryItemPreview, RpgJobCardPreview, RpgJournalDetailPreview, RpgJournalEntryPreview, RpgNpcRelationshipPreview, RpgPartyMemberPreview, RpgQuestPreview, RpgQuickActionPreview, RpgSessionSummaryPreview, RpgStatPreview, RpgSurvivalPreview, RpgWorldStateRowPreview } from '../features/rpg/rpgUiTypes';
+import { NOT_TRACKED } from '../features/rpg/rpgUiRecords';
 
-export const NOT_TRACKED = 'Not tracked yet';
-
+/** A made-up campaign for the tests of the play screen's parts. */
 export const previewHeroSummary: RpgHeroSummaryPreview = {
   avatar: 'A',
   name: 'Alyndra',
@@ -10,7 +10,6 @@ export const previewHeroSummary: RpgHeroSummaryPreview = {
   xpLabel: '7,450 / 12,000',
   xpPercent: 62,
   gold: '1,248',
-  source: 'preview',
   attributes: [],
   pointsWaiting: 0,
 };
@@ -98,7 +97,6 @@ export const previewSurvival: RpgSurvivalPreview = {
     { id: 'thirst', label: 'Thirst', percent: 18, severity: 'stable', value: '18 / 100' },
     { id: 'fatigue', label: 'Fatigue', percent: 31, severity: 'stable', value: '31 / 100' },
   ],
-  source: 'preview',
   status: 'Stable',
   warnings: [],
 };
@@ -125,14 +123,14 @@ export const npcRelationships: RpgNpcRelationshipPreview[] = [
 ];
 
 export const previewJobs: RpgJobCardPreview[] = [
-  { id: 'preview-turn', title: 'rpg.turn', status: 'Running', progress: 68, detail: 'Load / Apply turn / Narrate / Checkpoint', source: 'preview' },
-  { id: 'preview-narration', title: 'narration.generate', status: 'Running', progress: 42, detail: 'Generating presentation text', source: 'preview' },
-  { id: 'preview-world', title: 'world.state.update', status: 'Queued', progress: 0, detail: 'Waiting for turn output', source: 'preview' },
+  { id: 'preview-turn', title: 'rpg.turn', status: 'Running', progress: 68, detail: 'Load / Apply turn / Narrate / Checkpoint' },
+  { id: 'preview-narration', title: 'narration.generate', status: 'Running', progress: 42, detail: 'Generating presentation text' },
+  { id: 'preview-world', title: 'world.state.update', status: 'Queued', progress: 0, detail: 'Waiting for turn output' },
 ];
 
 export const previewSessionSummary: RpgSessionSummaryPreview = {
   id: 'preview-session',
-  title: 'Preview campaign',
+  title: 'The Frostbound Pass',
   location: 'Glimmerdeep Pass',
   summary:
     'The mountain winds howl through the narrow pass, carrying the scent of pine and snow. Jagged cliffs rise on both sides, and an ancient stone archway stands ahead, half-buried in drifts.',
@@ -140,5 +138,4 @@ export const previewSessionSummary: RpgSessionSummaryPreview = {
   turnLabel: 'Turn 12',
   checkpointLabel: 'Saved 2m ago',
   sortRank: 0,
-  source: 'preview',
 };

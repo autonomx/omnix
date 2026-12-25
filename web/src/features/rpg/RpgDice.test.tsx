@@ -14,7 +14,7 @@ import {
   resetRpgTurnUiStoreForTests,
 } from './rpgTurnUiStore';
 import type { RpgDiceRollPreview, RpgStoryMessagePreview } from './rpgUiTypes';
-import { previewHeroSummary, previewSessionSummary } from './rpgUiPreview';
+import { previewSessionSummary } from '../../test/rpgUiFixtures';
 
 const SNEAK: RpgDiceRollPreview = {
   label: 'Sneak', low: 1, high: 20, natural: 8, bonus: 1, total: 9, against: 10, against_label: 'Difficulty',
@@ -201,8 +201,8 @@ describe('the dice on the turn (Q-123, Q-125)', () => {
         tone: 'narrator', messageKind: 'narration' },
     ];
     renderWithProviders(
-      <RpgStoryScene heroSummary={previewHeroSummary} recentEvents={[]} storyMessages={messages}
-        selectedSessionSummary={{ ...previewSessionSummary, id: 'live-dice', source: 'live' }}>
+      <RpgStoryScene recentEvents={[]} storyMessages={messages}
+        selectedSessionSummary={{ ...previewSessionSummary, id: 'live-dice' }}>
         <span />
       </RpgStoryScene>,
     );
@@ -217,8 +217,8 @@ describe('the dice on the turn (Q-123, Q-125)', () => {
   it('show the story at once with the animation off', () => {
     setRpgDiceAnimation(false);
     renderWithProviders(
-      <RpgStoryScene heroSummary={previewHeroSummary} recentEvents={[]}
-        selectedSessionSummary={{ ...previewSessionSummary, id: 'live-dice-still', source: 'live' }}
+      <RpgStoryScene recentEvents={[]}
+        selectedSessionSummary={{ ...previewSessionSummary, id: 'live-dice-still' }}
         storyMessages={[
           { id: 'i:2:dice', interactionId: 'i:2', avatar: '⚄', speaker: 'Dice', text: '', tone: 'narrator', messageKind: 'dice',
             dice: [SNEAK] },

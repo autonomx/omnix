@@ -1,17 +1,11 @@
 import { fireEvent, screen, within } from '@testing-library/react';
-import type { UseFormRegisterReturn } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OmnixModuleDefinition } from '../../app/modules';
 import { RpgCampaignMenu } from './RpgCampaignMenu';
 import { RpgWorkspaceHeader } from './RpgWorkspaceHeader';
-import { resetRpgLauncherSlotsForTests, setRpgLauncherDialog, setRpgLauncherHomeGrid } from './rpgLauncherSlots';
-import { previewSessionSummary } from './rpgUiPreview';
+import { resetRpgLauncherSlotsForTests } from './rpgLauncherSlots';
+import { previewSessionSummary } from '../../test/rpgUiFixtures';
 import { renderWithProviders } from '../../test/renderWithProviders';
-
-function registration<TName extends 'sessionId' | 'command'>(name: TName): UseFormRegisterReturn<TName> {
-  return { name, onBlur: vi.fn(), onChange: vi.fn(), ref: vi.fn() };
-}
-
 
 const rpgModule: OmnixModuleDefinition = {
   id: 'rpg',
@@ -24,6 +18,8 @@ const headerProps = {
   isLiveDataExpanded: false,
   isPlayerRailCollapsed: false,
   module: rpgModule,
+  onOpenWorlds: () => undefined,
+  onTitleScreen: () => undefined,
   onToggleLiveData: () => undefined,
   onTogglePlayerRail: () => undefined,
   selectedSessionSummary: previewSessionSummary,
@@ -75,68 +71,36 @@ describe('RpgWorkspaceHeader', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'World Lore' }));
 
-    const loreDialog = screen.getByRole('dialog', { name: 'Preview campaign' });
-    expect(within(loreDialog).getByRole('heading', { name: 'Preview campaign' })).toBeInTheDocument();
-    expect(within(loreDialog).getByText('Select or create a campaign to browse its Campaign Bible.')).toBeInTheDocument();
+    const loreDialog = screen.getByRole('dialog', { name: previewSessionSummary.title });
+    expect(within(loreDialog).getByRole('heading', { name: previewSessionSummary.title })).toBeInTheDocument();
 
     fireEvent.click(within(loreDialog).getByRole('button', { name: 'Back to Play' }));
-    expect(screen.queryByRole('dialog', { name: 'Preview campaign' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: previewSessionSummary.title })).not.toBeInTheDocument();
   });
 
-  it('opens the world library and keeps bundle import available', async () => {
-    const view = renderWithProviders(
-      <>
-        <section ref={setRpgLauncherDialog} className="rpg-launcher-dialog">
-          <div className="rpg-launcher-panel-heading">Campaign Menu</div>
-          <div ref={setRpgLauncherHomeGrid} className="rpg-launcher-home-grid" />
-        </section>
-        <RpgWorkspaceHeader {...headerProps} />
-      </>
-    );
-    const launcherGrid = view.container.querySelector<HTMLElement>('.rpg-launcher-home-grid');
-    const launcherDialog = view.container.querySelector<HTMLElement>('.rpg-launcher-dialog');
-    expect(launcherGrid).not.toBeNull();
-    expect(launcherDialog).not.toBeNull();
-
-    const worldCard = await within(launcherGrid as HTMLElement).findByRole('button', {
-      name: /Worlds & Campaigns Create or import worlds/i,
-    });
-    fireEvent.click(worldCard);
-
-    const worldView = await screen.findByRole('region', { name: 'Worlds and Campaigns view' });
-    expect(launcherDialog).toHaveClass('rpg-launcher-dialog-world-library');
-    expect(within(worldView).getByRole('heading', { name: 'Worlds' })).toBeInTheDocument();
-    expect(within(worldView).getByRole('button', { name: 'Create New World' })).toBeInTheDocument();
-    expect(within(worldView).getByText('Export / import world')).toBeInTheDocument();
-
-    fireEvent.click(within(worldView).getByRole('button', { name: 'Back to Play' }));
-    expect(screen.queryByRole('region', { name: 'Worlds and Campaigns view' })).not.toBeInTheDocument();
-    expect(launcherDialog).not.toHaveClass('rpg-launcher-dialog-world-library');
-  });
-
-  it('opens the launcher it does not own and shows the world library once the launcher mounts', async () => {
+  it('leaves for the title screen, and for the worlds from the campaign menu it does not own', async () => {
+    const onOpenWorlds = vi.fn();
+    const onTitleScreen = vi.fn();
     renderWithProviders(
       <>
         <RpgCampaignMenu
           isPending={false}
           liveSessionId=""
+          onEnterCampaign={vi.fn()}
+          onNewCampaign={vi.fn()}
+          onTitleScreen={vi.fn()}
           onTurnApplied={vi.fn()}
-          renderNewCampaign={() => null}
-          selectedSessionId=""
-          sessionRegistration={registration('sessionId')}
           sessionSummaries={[previewSessionSummary]}
         />
-        <RpgWorkspaceHeader {...headerProps} />
+        <RpgWorkspaceHeader {...headerProps} onOpenWorlds={onOpenWorlds} onTitleScreen={onTitleScreen} />
       </>
     );
-    expect(screen.queryByRole('dialog', { name: 'Campaign Menu' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Title screen' }));
+    expect(onTitleScreen).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Worlds & Campaigns' }));
-
+    fireEvent.click(screen.getByRole('button', { name: 'Campaign Menu' }));
     const launcher = await screen.findByRole('dialog', { name: 'Campaign Menu' });
-    expect(await within(launcher).findByRole('region', { name: 'Worlds and Campaigns view' })).toBeInTheDocument();
-
-    fireEvent.click(within(launcher).getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('region', { name: 'Worlds and Campaigns view' })).not.toBeInTheDocument();
+    fireEvent.click(await within(launcher).findByRole('button', { name: /^Worlds & Campaigns/ }));
+    expect(onOpenWorlds).toHaveBeenCalledTimes(1);
   });
 });

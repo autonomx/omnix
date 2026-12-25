@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockRpg, openRpg } from './support/rpgMocks';
+import { enterWorld, mockRpg, openRpg } from './support/rpgMocks';
 import { composer, goTo, log, movement, OMNIX, PANELS, panelButton, pixelsApart, SEEN, send, sidewaysOverflow, workspace } from './support/rpgPlay';
 
 /** The play screen's layout, motion and turns in a real browser (play-screen-look.md, section 8). */
@@ -402,7 +402,7 @@ test('no other module gains anything from the RPG having been open', async ({ pa
   await look();  // a module's first visit loads it; the second is the one compared
   const before = await look();
   await goTo(page, 'RPG', '/rpg');
-  await log(page).waitFor();
+  await enterWorld(page);
   await panelButton(page, 'Journal').click();
   const after = await look();
   for (const [index, module] of before.entries()) {

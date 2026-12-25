@@ -20,6 +20,8 @@ export interface RpgMockOptions {
   session?: Record<string, unknown>;
   /** Stored in the browser before the page loads, where nothing is stored yet. */
   storage?: Record<string, string>;
+  /** The campaigns on the title screen; the demo's own card alone when left out. */
+  cards?: Array<Partial<RpgTitleCard> & { id: string }>;
   onRequest?: (method: string, path: string) => void;
   /** Answers each turn; an accepted one is in the campaign's timeline from then on. */
   turn?: (command: string) => RpgTurnAnswer | Promise<RpgTurnAnswer>;
@@ -91,9 +93,60 @@ function interaction(sequence: number, player: string, narration: string): Inter
   } as unknown as Interaction;
 }
 
+/** A campaign as the title screen reads it (opening-screen.md, 2.2). */
+export interface RpgTitleCard {
+  id: string; title: string; last_played: string; turns: number; level: number; readable: boolean; style: string;
+  hero: { name: string; look: unknown } | null; companions: Array<{ name: string; look: unknown }>;
+  place_id: string; place: string; day: number | null; part_of_day: string;
+  scene: { ground: string; light: string; sky: string; season: string }; days_left: number | null;
+}
+
+const HERO_LOOK = {
+  style: 'medieval', skin: 'fair', hair: 'short', hair_colour: 'brown', beard: 'short', build: 'average', age: 'adult',
+  outfit: 'cloak', colour: 'green', trim: 'gold', headwear: 'none', accessory: 'none',
+};
+
+const DEMO_CARD: RpgTitleCard = {
+  id: SESSION_ID, title: 'Glimmerdeep Pass', last_played: '2026-12-18T00:00:00Z', turns: 2, level: 14, readable: true, style: '',
+  hero: { name: 'Kaelen', look: HERO_LOOK }, companions: [], place_id: 'place:pass', place: 'Glimmerdeep Pass', day: 4,
+  part_of_day: 'evening', scene: { ground: 'road', light: 'dusk', sky: 'clear', season: 'summer' }, days_left: null,
+};
+
+/** The title screen's own routes over the mocked campaigns, or undefined. */
+function titleAnswer(url: URL, cards: RpgTitleCard[]): object | undefined {
+  if (url.pathname === '/api/rpg/title') {
+    const asked = url.searchParams.get('campaign_id');
+    return {
+      ok: true, state: cards.length ? 'returning' : 'first_visit', cards: cards.slice(0, 5),
+      remembered: cards.find((card) => card.id === asked) ?? null,
+    };
+  }
+  const [, id] = /^\/api\/rpg\/title\/([^/]+)\/recap$/.exec(url.pathname) ?? [];
+  if (!id) return undefined;
+  const card = cards.find((one) => one.id === decodeURIComponent(id));
+  return { ok: true, campaign_id: card?.id, recap: `${card?.title}: you shared bread with Tobin and learned the north road is watched. The bell rang twice.` };
+}
+
+/** The title screen, with nothing entered. */
+export async function openRpgTitle(page: Page, options: RpgMockOptions = {}): Promise<void> {
+  await mockRpg(page, options);
+  await page.goto('/rpg');
+  await page.getByRole('region', { name: 'Omnix RPG title screen' }).waitFor({ timeout: 30_000 });
+}
+
+/** The play screen: the title screen first, then its front campaign entered. A page that was playing a moment ago goes
+ *  back to its campaign by itself. */
 export async function openRpg(page: Page, options: RpgMockOptions = {}): Promise<void> {
   await mockRpg(page, options);
   await page.goto('/rpg');
+  const title = page.getByRole('region', { name: 'Omnix RPG title screen' });
+  const story = page.getByRole('log', { name: 'Conversation' });
+  await title.or(story).first().waitFor({ timeout: 30_000 });
+  if (await title.isVisible()) await enterWorld(page);
+}
+
+export async function enterWorld(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Enter the world' }).click();
   await page.getByRole('log', { name: 'Conversation' }).waitFor({ timeout: 30_000 });
 }
 
@@ -110,11 +163,15 @@ export async function mockRpg(page: Page, options: RpgMockOptions = {}): Promise
     }
   }, { 'omnix:rpg:selected-session-id': SESSION_ID, ...options.storage });
   await page.route((url) => url.pathname === '/events' || url.pathname.startsWith('/events/'), (route) => route.abort());
+  const cards = (options.cards ?? [DEMO_CARD]).map((card) => ({ ...DEMO_CARD, ...card }));
   await page.route((url) => url.pathname.startsWith('/api/'), async (route) => {
     const request = route.request();
     const method = request.method();
-    const path = new URL(request.url()).pathname;
+    const url = new URL(request.url());
+    const path = url.pathname;
     options.onRequest?.(method, path);
+    const title = method === 'GET' ? titleAnswer(url, cards) : undefined;
+    if (title) return route.fulfill({ json: title });
     if (method === 'POST' && options.turn && path === `/api/rpg/sessions/${SESSION_ID}/turn`) {
       const command = String((request.postDataJSON() as { command?: string }).command ?? '');
       const answer = await options.turn(command);

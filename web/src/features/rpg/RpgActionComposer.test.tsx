@@ -6,7 +6,7 @@ import { RpgActionComposer } from './RpgActionComposer';
 import { rpgSessionClient } from './api/rpgSessionClient';
 import { rpgNarrationStyle } from './rpgNarrationStyle';
 import { resetRpgDiceSettingsForTests, rpgClickToRoll } from './rpgDiceSettings';
-import { quickActions } from './rpgUiPreview';
+import { quickActions } from '../../test/rpgUiFixtures';
 import { renderWithProviders } from '../../test/renderWithProviders';
 
 function registration<TName extends 'sessionId' | 'command'>(name: TName): UseFormRegisterReturn<TName> {

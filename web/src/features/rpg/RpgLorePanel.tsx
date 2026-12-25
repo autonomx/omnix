@@ -18,6 +18,8 @@ interface RpgLorePanelProps {
   labelledById?: string;
   panelId?: string;
   role?: 'region' | 'tabpanel';
+  /** The campaign being played. */
+  sessionId: string;
 }
 
 interface LoreEntry {
@@ -51,15 +53,6 @@ const LORE_CATEGORY_ORDER = [
   'Conflicts',
   'Discoveries',
 ] as const;
-
-function selectedSessionId(): string {
-  if (typeof window === 'undefined') return '';
-  try {
-    return window.localStorage.getItem('omnix:rpg:selected-session-id')?.trim() ?? '';
-  } catch {
-    return '';
-  }
-}
 
 function statusLabel(value: string): string {
   return value.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -154,8 +147,8 @@ export function RpgLorePanel({
   labelledById = 'rpg-lore-tab',
   panelId = 'rpg-lore-panel',
   role = 'tabpanel',
-}: RpgLorePanelProps = {}) {
-  const sessionId = selectedSessionId();
+  sessionId,
+}: RpgLorePanelProps) {
   const [lore, setLore] = useState<LoreResponse | null>(null);
   const [selectedId, setSelectedId] = useState('overview');
   const [detail, setDetail] = useState<LoreDocumentDetail | null>(null);

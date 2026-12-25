@@ -32,6 +32,8 @@ interface RpgWorldPanelProps {
   loreReturn?: { label: string; go: () => void };
   onSelectCommand: (command: string) => void;
   partyMembers: RpgPartyMemberPreview[];
+  /** The campaign whose lore this is. */
+  sessionId?: string;
   /** Who governs here, and a ruler's court and wars (politics.md, section 21); absent in a world without politics. */
   politics?: RpgPoliticsPreview;
   /** Who is here to speak to, and whom the next line is said to. */
@@ -70,7 +72,7 @@ function OpenedEntry({ backTo, entryId, follow, onBack, partyMembers, talk }: Pi
 /** What the hero knows of the world beyond this scene: its lore, its people and how things stand. A name opened
  * anywhere on the play screen shows here: a person under People, anything else under Lore. */
 export function RpgWorldPanel({
-  animal, family, follow, here, loreReturn, npcRelationships, onCardAction, onSelectCommand, partyMembers, politics, talk, worldStateRows,
+  animal, family, follow, here, loreReturn, npcRelationships, onCardAction, onSelectCommand, partyMembers, politics, sessionId = '', talk, worldStateRows,
 }: RpgWorldPanelProps) {
   const tabs: Array<{ id: RpgWorldTab; label: string }> = [
     ...(here ? [{ id: 'here' as const, label: 'Here' }] : []),
@@ -135,7 +137,7 @@ export function RpgWorldPanel({
       ) : null}
       {activeTab === 'lore' ? (entry
         ? <div aria-labelledby="rpg-world-lore-tab" id="rpg-world-lore-panel" role="tabpanel">{entry}</div>
-        : <RpgLorePanel labelledById="rpg-world-lore-tab" panelId="rpg-world-lore-panel" />) : null}
+        : <RpgLorePanel labelledById="rpg-world-lore-tab" panelId="rpg-world-lore-panel" sessionId={sessionId} />) : null}
       {activeTab === 'people' ? (
         <div aria-labelledby="rpg-world-people-tab" className="rpg-world-people" id="rpg-world-people-panel" role="tabpanel">
           {entry ?? (
