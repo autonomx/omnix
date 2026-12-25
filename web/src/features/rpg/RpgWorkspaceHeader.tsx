@@ -1,16 +1,21 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import type { OmnixModuleDefinition } from '../../app/modules';
+import { lazyWithRetry } from '../../app/RouteErrorBoundary';
 import { rpgCampaignLoreClient } from './api/rpgCampaignLoreClient';
 import { rpgWorldLibraryClient } from './api/rpgWorldLibraryClient';
 import { RpgHeaderMoreMenu } from './RpgHeaderMoreMenu';
 import { RpgLorePanel } from './RpgLorePanel';
-import { RpgWorldEditorShell } from './RpgWorldEditorShell';
 import type { RpgSessionSummaryPreview } from './rpgUiTypes';
 import './RpgLoreOverlay.css';
 import './RpgPlayFocus.css';
 import './RpgWorkspaceHeader.css';
+
+// The world's pages are the World Forge's own, most of them an author's: entering a campaign doesn't download them
+// (play-screen-look.md, section 7.1).
+const RpgWorldEditorShell = lazyWithRetry(() => import('./RpgWorldEditorShell')
+  .then((module) => ({ default: module.RpgWorldEditorShell })));
 
 interface RpgWorkspaceHeaderProps {
   developerTools?: boolean;
@@ -189,15 +194,17 @@ export function RpgWorkspaceHeader(props: RpgWorkspaceHeaderProps) {
                 <h2 className="rpg-visually-hidden" id="rpg-lore-overlay-title">
                   {publishedWorld.title} world lore
                 </h2>
-                <RpgWorldEditorShell
-                  backLabel="Back to Play"
-                  isInPlay
-                  onBack={closeWorldLore}
-                  onPlay={closeWorldLore}
-                  runtimeLoreCards={runtimeLoreCards}
-                  world={publishedWorld}
-                  worldId={publishedWorld.id}
-                />
+                <Suspense fallback={<p className="rpg-world-lore-loading" role="status">Loading published world lore…</p>}>
+                  <RpgWorldEditorShell
+                    backLabel="Back to Play"
+                    isInPlay
+                    onBack={closeWorldLore}
+                    onPlay={closeWorldLore}
+                    runtimeLoreCards={runtimeLoreCards}
+                    world={publishedWorld}
+                    worldId={publishedWorld.id}
+                  />
+                </Suspense>
               </>
             ) : (
               <>
