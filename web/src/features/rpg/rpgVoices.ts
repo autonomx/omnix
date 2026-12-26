@@ -24,7 +24,9 @@ export interface RpgVoiceSpan {
   end: number;
 }
 
-export type RpgSpeechOutcome = 'played' | 'silent' | 'stopped';
+/** `song`: a song is being made, and the page's notice says so. */
+export type RpgSpeechOutcome = 'played' | 'silent' | 'stopped' | 'song';
+type Spoken = Exclude<RpgSpeechOutcome, 'song'>;
 
 /** Whose speech it is (npc-chatter.md, 7): the story as auto-play reads it, anything the player started by hand, or
  * people chatting in passing, who speak only while nothing else does and make way at once. */
@@ -155,8 +157,13 @@ async function streamSentence(sessionId: string, sentence: { speakerId: string; 
 export async function speakResponse(sessionId: string, blocks: RpgSpokenBlock[],
   keys: readonly string[] = [], { auto = false }: { auto?: boolean } = {}): Promise<RpgSpeechOutcome> {
   // Started again by hand from the notice, so it is the player's then.
-  const onSong = () => speechWaitsForSong(() => void speakResponse(sessionId, blocks, keys));
-  return speak(sessionId, blocks, keys, { owner: auto ? 'story' : 'player', onSong });
+  let song = false;
+  const onSong = () => {
+    song = true;
+    speechWaitsForSong(() => void speakResponse(sessionId, blocks, keys));
+  };
+  const outcome = await speak(sessionId, blocks, keys, { owner: auto ? 'story' : 'player', onSong });
+  return outcome === 'silent' && song ? 'song' : outcome;
 }
 
 interface RunOptions {
@@ -171,7 +178,7 @@ interface RunOptions {
 }
 
 async function speak(sessionId: string, blocks: RpgSpokenBlock[], keys: readonly string[],
-  options: RunOptions): Promise<RpgSpeechOutcome> {
+  options: RunOptions): Promise<Spoken> {
   const spoken = blocks.filter((block) => block.text.trim());
   if (!sessionId || !spoken.length) return 'silent';
   const run = ++playing;
@@ -186,7 +193,7 @@ async function speak(sessionId: string, blocks: RpgSpokenBlock[], keys: readonly
 }
 
 async function speakRun(sessionId: string, spoken: RpgSpokenBlock[], run: number,
-  { volume = 1, onlyIfReady, onSong, begun }: RunOptions): Promise<RpgSpeechOutcome> {
+  { volume = 1, onlyIfReady, onSong, begun }: RunOptions): Promise<Spoken> {
   const requests = new AbortController();
   let sink: PcmSink | null = null;
   stopCurrent = () => {
@@ -271,7 +278,7 @@ const CHATTER_VOLUME = 0.7;
 /** One line of people chatting in passing (npc-chatter.md, 7), in its speaker's voice: only while nothing else is
  * heard, never during a live call, and only if the voices are ready. ``begun`` when it is first heard. */
 export function speakChatter(sessionId: string, line: { speaker: string; text: string }, begun: () => void):
-  Promise<RpgSpeechOutcome> {
+  Promise<Spoken> {
   if (speaking || liveCallOpen()) return Promise.resolve('silent');
   return speak(sessionId, [{ speakerId: line.speaker, text: line.text }], [],
     { owner: 'chatter', volume: CHATTER_VOLUME, onlyIfReady: true, onSong: () => undefined, begun });

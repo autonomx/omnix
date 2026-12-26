@@ -10,13 +10,14 @@ import { LOUDNESS, useRpgMusicSettings } from './rpgMusicSettings';
 /** Out of sight this long, the music fades out. */
 const AWAY_MS = 60_000;
 /** A page that leaves gives the next one this long to go on with the music (the title gives way to the story). */
-const HAND_OVER_MS = 1500;
+const HAND_OVER_MS = 2200;
 const NONE: RpgMusicPiece[] = [];
 
 // One player for the RPG's pages, so the title's theme fades into the story's music.
 let player: MusicPlayer | null = null;
 let closing: ReturnType<typeof setTimeout> | undefined;
 let users = 0;
+let lastLoudness = 0;
 
 function take(): MusicPlayer {
   clearTimeout(closing);
@@ -28,7 +29,7 @@ function take(): MusicPlayer {
 function giveBack(): void {
   users -= 1;
   if (users) return;
-  player?.update({ pieces: [], cues: [], loudness: 0, voice: false, away: true });
+  player?.update({ pieces: [], cues: [], loudness: lastLoudness, voice: false, away: true });
   closing = setTimeout(() => {
     player?.close();
     player = null;
@@ -85,6 +86,7 @@ export function useRpgMusic(campaignId: string, cues: string[]): boolean {
   }, []);
 
   useEffect(() => {
+    lastLoudness = loudness;
     played.current?.update({ pieces, cues: cueWords.split(' '), loudness, voice: speaking || calling, away });
   }, [away, calling, cueWords, loudness, pieces, speaking]);
 

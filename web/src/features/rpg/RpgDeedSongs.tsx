@@ -54,6 +54,8 @@ function stateWords(song: RpgSong): string {
 }
 
 function Song({ sessionId, song, songs }: { sessionId: string; song: RpgSong; songs: DeedSongs }) {
+  // Removed or left while it plays: a player that is gone tells nobody that it stopped.
+  useEffect(() => () => setListening(song.id, false), [song.id]);
   const name = song.title || 'A song';
   const act = (call: () => Promise<RpgSongs>) => () => songs.mutate(call);
   const words = stateWords(song);
@@ -64,7 +66,7 @@ function Song({ sessionId, song, songs }: { sessionId: string; song: RpgSong; so
       {words ? <p role="status">{words}</p> : null}
       {song.url ? (
         <audio controls preload="none" src={song.url} aria-label={`Listen to ${name}`}
-          onPlay={() => setListening(true)} onPause={() => setListening(false)} onEnded={() => setListening(false)} />
+          onPlay={() => setListening(song.id, true)} onPause={() => setListening(song.id, false)} onEnded={() => setListening(song.id, false)} />
       ) : null}
       {song.words ? <details><summary>Words</summary><p className="rpg-deed-song-words">{song.words}</p></details> : null}
       <div className="rpg-deed-song-actions">
@@ -79,7 +81,6 @@ function Song({ sessionId, song, songs }: { sessionId: string; song: RpgSong; so
 
 /** The songs made of the hero's deeds: an inn sings them on a later evening, and they can be heard here at any time. */
 export function DeedSongList({ sessionId, songs }: { sessionId: string; songs: DeedSongs }) {
-  useEffect(() => () => setListening(false), []);
   if (!songs.data?.songs.length && !songs.isError) return null;
   return (
     <section aria-label="Songs of your deeds" className="rpg-chronicle-season">

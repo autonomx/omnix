@@ -55,7 +55,7 @@ describe('speakResponse', () => {
     }));
     expect(await speakChatter('campaign:test', { speaker: 'npc:a', text: 'Dusk.' }, () => undefined)).toBe('silent');
     expect(song.speakAgain).toBeNull();
-    expect(await speakResponse('campaign:test', [{ speakerId: 'narrator', text: 'Dusk.' }], ['line:1'])).toBe('silent');
+    expect(await speakResponse('campaign:test', [{ speakerId: 'narrator', text: 'Dusk.' }], ['line:1'])).toBe('song');
     expect(song.speakAgain).not.toBeNull();
   });
 

@@ -29,5 +29,7 @@ export function useEdit(done = 'Two takes are on their way.') {
       refresh();
     },
   });
-  return { send, note };
+  /** What was sent is settled: the same edit is a new request from now on. */
+  const forget = () => { last.current = { edit: '', key: '' }; };
+  return { send, note, forget };
 }

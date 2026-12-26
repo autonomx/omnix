@@ -6,6 +6,7 @@ import { CreateSongForm } from './CreateSongForm';
 import { EngineStrip } from './EngineStrip';
 import { Library } from './Library';
 import { RequestList } from './RequestList';
+import { pauseOthers } from './oneAtATime';
 import { SongView } from './SongView';
 import { Styles } from './Styles';
 import { isUnfinished, useEngine, useRequests } from './useMusic';
@@ -19,7 +20,7 @@ export function MusicWorkspace({ module }: { module: OmnixModuleDefinition }) {
   const openLibrary = () => setOpen('library');
   return (
     <WorkspacePanel label={module.label}>
-      <div className="music-app">
+      <div className="music-app" onPlayCapture={(event) => { if (event.target instanceof HTMLMediaElement) pauseOthers(event.currentTarget, event.target); }}>
         <header className="music-header">
           <div><Title order={2}>{module.label}</Title><Text size="sm">{module.summary}</Text></div>
           <EngineStrip engine={engine.data} />
@@ -31,7 +32,7 @@ export function MusicWorkspace({ module }: { module: OmnixModuleDefinition }) {
         </nav>
         {open === 'library' ? <Library engine={engine.data} uploads={requests.data?.filter((request) => request.operation === 'upload') ?? []} onOpen={setOpen} />
           : open === 'styles' ? <Styles engine={engine.data} />
-          : open ? <SongView key={open} songId={open} engine={engine.data} onClose={openLibrary} />
+          : open ? <SongView key={open} songId={open} engine={engine.data} engineError={engine.error} onClose={openLibrary} />
             : (
               <div className="music-create">
                 <CreateSongForm engine={engine.data} error={engine.error} />

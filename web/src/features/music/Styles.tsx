@@ -82,7 +82,7 @@ function StyleRow({ style }: { style: MusicStyle }) {
       <div className="music-take-head">
         <b>{style.name}</b><small role={running ? 'status' : undefined}>{status}</small>
         <span className="music-take-actions">
-          {style.state === 'waiting' && style.waits_for === 'quiet' ? <Button size="compact-sm" variant="light" loading={now.isPending} disabled={now.isSuccess} onClick={() => now.mutate()} title="Doesn’t wait for the quiet minutes: chat replies come without a voice while Omnix learns">{now.isSuccess ? 'It’s next' : 'Learn it now'}</Button> : null}
+          {style.state === 'waiting' && style.waits_for === 'quiet' ? <Button size="compact-sm" variant="light" loading={now.isPending} onClick={() => now.mutate()} title="Doesn’t wait for the quiet minutes: chat replies come without a voice while Omnix learns">Learn it now</Button> : null}
           <Button size="compact-sm" variant="subtle" color="red" loading={remove.isPending} onClick={() => { if (window.confirm(ask)) remove.mutate(); }}>{running ? 'Stop' : 'Delete'}</Button>
         </span>
       </div>
@@ -101,11 +101,12 @@ function StyleRow({ style }: { style: MusicStyle }) {
 export function Styles({ engine }: { engine: EngineView | undefined }) {
   const list = useStyles();
   const [teaching, setTeaching] = useState(false);
-  if (list.error) return <Text size="sm" role="alert">{errorText(list.error)}</Text>;
-  if (!list.data || !engine) return null;
+  const problem = list.error ? <Text size="sm" role="alert">{errorText(list.error)}</Text> : null;
+  if (!list.data || !engine) return problem;
   const { styles, wording, fewest_songs: fewest, most_songs: most } = list.data;
   return (
     <section className="music-songs" aria-label="Styles">
+      {problem}
       <Text size="sm">A style is learnt from recordings you choose. Pick it for a new song or a cover, and the song leans towards their sound. Learning runs on this computer and takes the graphics card for a while: until it is done, chat replies may appear as text only.</Text>
       {teaching ? <LearnForm engine={engine} wording={wording} fewest={fewest} most={most} onDone={() => setTeaching(false)} />
         : <div><Button size="compact-md" onClick={() => setTeaching(true)}>Teach a style</Button></div>}

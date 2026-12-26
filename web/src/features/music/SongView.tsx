@@ -64,29 +64,39 @@ function SongHead({ song }: { song: SongDetail['song'] }) {
 }
 
 /** One song: its versions as a tree, and the takes being made of it. */
-export function SongView({ songId, engine, onClose }: { songId: string; engine: EngineView | undefined; onClose: () => void }) {
+export function SongView({ songId, engine, engineError, onClose }: { songId: string; engine: EngineView | undefined; engineError?: unknown; onClose: () => void }) {
   const requests = useRequests(songId);
   const detail = useSong(songId, Boolean(requests.data?.some((request) => request.takes.some(isUnfinished))));
-  // Empty: the current version, also after it changes.
-  const [editing, setEditing] = useState('');
+  // Nothing: the current version, also after it changes. Else the version that the owner chose or began to work on, and
+  // which one was current then.
+  const [held, setHeld] = useState<{ id: string; current: string } | null>(null);
   const back = <Button size="compact-sm" variant="subtle" onClick={onClose}>← Library</Button>;
-  if (detail.error) return <div>{back}<Text size="sm" role="alert">{errorText(detail.error)}</Text></div>;
-  if (!detail.data) return <div>{back}</div>;
+  const problem = detail.error ? <Text size="sm" role="alert">{errorText(detail.error)}</Text> : null;
+  if (!detail.data) return <div>{back}{problem}</div>;
   const { song, versions } = detail.data;
-  const edited = versions.find((version) => version.id === editing && !version.deleted) ?? versions.find((version) => version.id === song.current_version_id);
+  const current = song.current_version_id ?? '';
+  const chosen = versions.find((version) => version.id === held?.id && !version.deleted);
+  const edited = chosen ?? versions.find((version) => version.id === current);
+  const newer = chosen && held?.current !== current ? versions.find((version) => version.id === current && version.id !== chosen.id) : undefined;
+  const hold = () => { if (!chosen && edited) setHeld({ id: edited.id, current }); };
   const reading = edited ? readingOf(requests.data, edited) : undefined;
   const others = requests.data?.filter((request) => request !== reading);
   const numbers = new Map(versions.map((version) => [version.id, version.number]));
   return (
     <article className="music-open-song" aria-label={song.title}>
-      <div>{back}</div>
+      <div>{back}{problem}</div>
       <SongHead song={song} />
-      {edited?.kind === 'upload' && engine && !song.binned ? <RecordingDetails key={`about ${edited.id}`} version={edited} engine={engine} reading={reading} /> : null}
-      {edited && engine && !song.binned ? <SongEditor key={edited.id} version={edited} engine={engine} /> : null}
-      {others?.length ? <RequestList requests={others} empty="" versions={versions} /> : null}
+      {!engine && engineError ? <Text size="sm" role="alert">{errorText(engineError)}</Text> : null}
+      {newer ? <div className="music-actions" role="status"><Text size="sm">Version {newer.number} is the song’s current version now.</Text><Button size="compact-sm" variant="light" onClick={() => setHeld(null)}>Edit version {newer.number}</Button></div> : null}
+      {/* What the owner has begun here stays when a new version becomes the current one. */}
+      <div role="presentation" onPointerDownCapture={hold} onClickCapture={hold} onChangeCapture={hold}>
+        {edited?.kind === 'upload' && engine && !song.binned ? <RecordingDetails key={`about ${edited.id}`} version={edited} engine={engine} reading={reading} /> : null}
+        {edited && engine && !song.binned ? <SongEditor key={edited.id} version={edited} engine={engine} /> : null}
+      </div>
+      {others?.length || requests.error ? <RequestList requests={others} error={requests.error} empty="" versions={versions} /> : null}
       <section aria-label="Versions">
         <h3>Versions</h3>
-        <ul className="music-versions">{versionTree(versions).map(({ version, depth }) => <VersionRow key={version.id} version={version} depth={depth} current={version.id === song.current_version_id} number={version.parent_version_id ? numbers.get(version.parent_version_id) ?? null : null} engine={engine} editing={version.id === edited?.id} onEdit={() => setEditing(version.id)} />)}</ul>
+        <ul className="music-versions">{versionTree(versions).map(({ version, depth }) => <VersionRow key={version.id} version={version} depth={depth} current={version.id === song.current_version_id} number={version.parent_version_id ? numbers.get(version.parent_version_id) ?? null : null} engine={engine} editing={version.id === edited?.id} onEdit={() => setHeld({ id: version.id, current })} />)}</ul>
       </section>
       <FileList versionIds={versions.map((version) => version.id)} />
     </article>

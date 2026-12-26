@@ -203,7 +203,7 @@ export function RpgStoryScene({ children, developerTools = false, onRoll, placeS
       </div>
       <RpgAnnouncer key={selectedSessionSummary.id} loaded={storyLoaded} messages={allStoryMessages} />
       {songInTheWay ? <Suspense fallback={null}><VoiceSongNotice className="rpg-speech-status" /></Suspense> : null}
-      {speech === 'silent' && !songInTheWay ? <p className="rpg-speech-status" role="status">The voices are unavailable just now; the text stands.</p> : null}
+      {speech === 'silent' ? <p className="rpg-speech-status" role="status">The voices are unavailable just now; the text stands.</p> : null}
       {showDiagnostics && diagnostics ? <TurnDiagnostics diagnostics={diagnostics} /> : null}
       {children}
     </section>

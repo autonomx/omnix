@@ -1,7 +1,8 @@
 import { Button, Text } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { errorText, musicClient, type EngineView, type MusicProject } from './api/musicClient';
+import { keepEnter } from './keepEnter';
 import { newFormKey, sizeText } from './musicText';
 import { useRefresh } from './useMusic';
 
@@ -12,8 +13,15 @@ export function UploadForm({ engine, projects, projectId, onDone }: { engine: En
   const [title, setTitle] = useState('');
   const [project, setProject] = useState(projectId);
   const [confirmed, setConfirmed] = useState(false);
+  // One key for one recording, title and project: sent again after a lost answer, it is the same upload.
+  const last = useRef({ of: '', key: '' });
   const upload = useMutation({
-    mutationFn: (chosen: File) => musicClient.upload(chosen, { form_key: newFormKey(), title: title.trim(), project_id: project, rights_confirmed: confirmed }),
+    mutationFn: (chosen: File) => {
+      const project_id = projects.some((each) => each.id === project) ? project : '';
+      const of = JSON.stringify([chosen.name, chosen.size, chosen.lastModified, title.trim(), project_id]);
+      if (of !== last.current.of) last.current = { of, key: newFormKey() };
+      return musicClient.upload(chosen, { form_key: last.current.key, title: title.trim(), project_id, rights_confirmed: confirmed });
+    },
     onSuccess: () => { refresh(); onDone(true); },
   });
   const known = file && engine.upload_suffixes.some((suffix) => file.name.toLowerCase().endsWith(suffix));
@@ -23,7 +31,7 @@ export function UploadForm({ engine, projects, projectId, onDone }: { engine: En
   const choose = (chosen: File | null) => { setFile(chosen); setConfirmed(false); upload.reset(); };
   return (
     // Not a form: it also stands inside the form of a new song.
-    <div className="music-tool" role="group" aria-label="Upload a recording">
+    <div className="music-tool" role="group" aria-label="Upload a recording" onKeyDown={keepEnter}>
       <label>Recording<input type="file" accept={engine.upload_suffixes.join(',')} onChange={(event) => choose(event.currentTarget.files?.[0] ?? null)} /></label>
       <div className="music-row">
         <label>Title<input value={title} maxLength={200} placeholder={file?.name.replace(/\.[^.]+$/, '') || 'The name of the file'} onChange={(event) => setTitle(event.currentTarget.value)} /></label>

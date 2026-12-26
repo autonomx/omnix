@@ -58,6 +58,44 @@ describe('Create a song', () => {
     expect(sent[2]?.body.form_key).not.toBe(sent[1]?.body.form_key);
   });
 
+  it('asks again for a song to be made now, when it still waits', async () => {
+    const waiting = request([take(1, { waits_for: 'quiet', stage: 'Waiting.' })]);
+    const sent = stubGateway({ 'GET /api/music/requests': () => ({ requests: [waiting] }), 'POST /api/music/requests/request:1/now': () => waiting });
+    renderMusic();
+    const now = await screen.findByRole('button', { name: 'Make it now' });
+    fireEvent.click(now);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await waitFor(() => expect(now).toBeEnabled());
+    fireEvent.click(now);
+    await waitFor(() => expect(sent).toHaveLength(2));
+  });
+
+  it('leaves out a project that is gone, and knows after a visit elsewhere what it asked for', async () => {
+    let projects = [{ id: 'project:1', name: 'Album', songs: 0, created_at: '2026-12-25T10:00:00Z' }];
+    const sent = stubGateway({
+      'GET /api/music/projects': () => ({ projects }),
+      'POST /api/music/requests': () => Response.json(request([take(1)]), { status: 202 }),
+    });
+    const first = renderMusic();
+    type('Style', 'folk');
+    type('Lyrics', 'One line');
+    fireEvent.change(await screen.findByLabelText('Project'), { target: { value: 'project:1' } });
+    first.unmount();
+    projects = [{ id: 'project:2', name: 'Another', songs: 0, created_at: '2026-12-25T10:00:00Z' }];
+    const second = renderMusic();
+    expect(await screen.findByLabelText('Project')).toHaveValue('');
+    fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.body.project_id ?? '').toBe('');
+    await waitFor(() => expect(localStorage.length).toBeGreaterThan(0));
+    await waitFor(() => expect(JSON.stringify({ ...localStorage })).toContain('request:1'));
+    second.unmount();
+    renderMusic();
+    await screen.findByLabelText('Project');
+    fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
+    expect(await screen.findByText(/You already asked for this song/)).toBeInTheDocument();
+  });
+
   it('puts a draft into the form, and what was there back', async () => {
     const sent = stubGateway({
       'POST /api/music/lyrics': () => Response.json({ id: 'job:draft', state: 'waiting', message: '', draft: null }, { status: 202 }),

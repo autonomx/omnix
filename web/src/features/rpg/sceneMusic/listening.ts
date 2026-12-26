@@ -1,12 +1,14 @@
 /** Whether the player is listening to a song of the journal's, so that the scene's music gives way to it. */
 import { useSyncExternalStore } from 'react';
 
-let listening = false;
+/** The songs whose players are playing: two can for a moment, when one is started over the other. */
+const heard = new Set<string>();
 const listeners = new Set<() => void>();
 
-export function setListening(now: boolean): void {
-  if (listening === now) return;
-  listening = now;
+export function setListening(songId: string, now: boolean): void {
+  if (heard.has(songId) === now) return;
+  if (now) heard.add(songId);
+  else heard.delete(songId);
   for (const listener of listeners) listener();
 }
 
@@ -16,5 +18,5 @@ function subscribe(listener: () => void): () => void {
 }
 
 export function useListening(): boolean {
-  return useSyncExternalStore(subscribe, () => listening, () => false);
+  return useSyncExternalStore(subscribe, () => heard.size > 0, () => false);
 }

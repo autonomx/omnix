@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { lyricsText, markedLines, partSize, waveformPath, widened } from './editing';
+import { lyricsText, markedLines, partSize, songText, waveformPath, widened } from './editing';
+import { pauseOthers, PLAYS_TOGETHER } from './oneAtATime';
 import { preciseClock, samplesFrom } from './musicText';
 import { renderMusic, request, song, stubGateway, take, version } from './testing';
 
@@ -121,7 +122,83 @@ describe('The editor', () => {
   });
 });
 
+describe('While something is being edited', () => {
+  it('stays on its version when a new one becomes current, and goes to it when asked', async () => {
+    let versions = [version(1, { audio_url: '/api/assets/a/audio' })];
+    let asked: unknown[] = [];
+    openSong({}, {
+      'GET /api/music/songs/song:1': () => ({ song: song({ current_version_id: versions.at(-1)?.id }), versions }),
+      'GET /api/music/versions/version:2/waveform': () => wave,
+      'GET /api/music/requests': () => ({ requests: asked }),
+      'POST /api/music/requests': () => {
+        versions = [...versions, version(2, { audio_url: '/api/assets/b/audio', parent_version_id: 'version:1' })];
+        asked = [request([take(1), take(2)], { id: 'request:9', operation: 'redo', song_id: 'song:1' })];
+        return asked[0];
+      },
+    });
+    await screen.findByRole('region', { name: 'Edit version 1' });
+    dragOver(18, 40);
+    fireEvent.click(screen.getByRole('button', { name: 'Redo this part' }));
+    fireEvent.change(screen.getByLabelText('Lyrics for this part'), { target: { value: 'Half a thought' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
+    const go = await screen.findByRole('button', { name: 'Edit version 2' });
+    expect(screen.getByRole('region', { name: 'Edit version 1' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Lyrics for this part')).toHaveValue('Half a thought');
+    fireEvent.click(go);
+    expect(await screen.findByRole('region', { name: 'Edit version 2' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit version 2' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the page when the song can’t be read for a moment', async () => {
+    let gone = false;
+    openSong({}, {
+      'GET /api/music/songs/song:1': () => (gone ? Response.json({ detail: 'x' }, { status: 503 }) : { song: song(), versions: [version(1, { audio_url: '/api/assets/a/audio' })] }),
+      'POST /api/music/requests': () => { gone = true; return request([take(1)], { id: 'request:9', operation: 'redo', song_id: 'song:1' }); },
+    });
+    await screen.findByRole('region', { name: 'Edit version 1' });
+    dragOver(18, 40);
+    fireEvent.click(screen.getByRole('button', { name: 'Redo this part' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Edit version 1' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Lyrics for this part')).toBeInTheDocument();
+  });
+
+  it('lets a part be typed without a mouse', async () => {
+    openSong();
+    await screen.findByRole('region', { name: 'Edit version 1' });
+    const type = (label: string, value: string) => { const field = screen.getByLabelText(label); fireEvent.change(field, { target: { value } }); fireEvent.blur(field); };
+    type('From', '0:18');
+    type('To', '0:40');
+    expect(screen.getByText(/^22\.0 seconds selected\./)).toBeInTheDocument();
+  });
+
+  it('stops the other players, but not the one that sounds together with it', () => {
+    const page = document.createElement('div');
+    const together = document.createElement('div');
+    together.setAttribute(Object.keys(PLAYS_TOGETHER)[0]!, '');
+    const [other, fresh, old] = [0, 1, 2].map(() => document.createElement('audio')) as [HTMLAudioElement, HTMLAudioElement, HTMLAudioElement];
+    together.append(fresh, old);
+    page.append(other, together);
+    const stopped: HTMLMediaElement[] = [];
+    vi.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockReturnValue(false);
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(function pause(this: HTMLMediaElement) { stopped.push(this); });
+    pauseOthers(page, fresh);
+    expect(stopped).toEqual([other]);
+    pauseOthers(page, null);
+    expect(stopped).toEqual([other, other, fresh, old]);
+  });
+});
+
 describe('Editing helpers', () => {
+  it('writes the words of a song with every heading the owner wrote', () => {
+    const lines = [
+      line('a', null, null, { section: 'Verse 1', tags: ['Intro', 'Verse 1'] }), line('b', null, null, { section: 'Verse 1' }),
+      line('c', null, null, { section: 'Chorus', tags: ['Chorus'] }), line('d', null, null, { section: 'Chorus', tags: ['Chorus'], closing: ['Outro'] }),
+    ] as never;
+    expect(songText(lines)).toBe('[Intro]\n\n[Verse 1]\nLine a\nLine b\n\n[Chorus]\nLine c\n\n[Chorus]\nLine d\n\n[Outro]');
+  });
+
   it('counts a line to a part when half of it lies inside', () => {
     const lines = [line('a', 8, 12), line('b', 10, 20), line('c', null, null)] as never;
     expect(markedLines(lines, { start: 10 * S, end: 14 * S }, {}).map((each) => each.id)).toEqual(['a']);

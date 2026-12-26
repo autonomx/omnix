@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createMusicPlayer, REST_MS, type MusicAudio, type MusicPiece, type MusicSituation } from './musicPlayer';
+import { BROKEN_MS, createMusicPlayer, REST_MS, type MusicAudio, type MusicPiece, type MusicSituation } from './musicPlayer';
 
 const piece = (cue: string, id = cue): MusicPiece => ({ id, cue, url: `/${id}` });
 const ALL = ['town', 'inn', 'song', 'night', 'fight', 'title'].map((cue) => piece(cue));
@@ -131,6 +131,29 @@ describe('the music player', () => {
     expect(heard()).toEqual({});
     await pass(3000);
     expect(audios.some((audio) => audio.playing)).toBe(false);
+  });
+
+  it('fades out when the moment has no music, and tries a piece again that couldn’t be played', async () => {
+    const { set, pass, heard } = page();
+    set({ cues: ['town'] });
+    await pass(3000);
+    set({ cues: [], pieces: [] });
+    await pass(1000);
+    expect(heard()).toEqual({ town: 0.5 });
+    await pass(2000);
+    expect(heard()).toEqual({});
+    let reason = 'NotSupportedError';
+    const server = page({ refuse: () => reason });
+    server.set({ cues: ['town'] });
+    await server.pass(3000);
+    reason = '';
+    server.set({ cues: ['town'], pieces: [...ALL] });
+    await server.pass(3000);
+    expect(server.heard()).toEqual({});
+    await server.pass(BROKEN_MS);
+    server.set({ cues: ['town'], pieces: [...ALL] });
+    await server.pass(3000);
+    expect(server.heard()).toEqual({ town: 1 });
   });
 
   it('waits for the first click, and leaves out a piece that can’t be played', async () => {

@@ -14,14 +14,17 @@ export function useStoryMusic(project: StoryProject | null, speaking: { pageId: 
   const song = speaking ? songUnder(music, speaking.pageId) : null;
   const id = song?.version_id ?? '';
   const url = song?.audio_url ?? '';
-  const loudness = song ? SONG_LOUDNESS[song.level] : 0;
+  // After the last song its loudness stays, so that it fades out.
+  const loudness = song ? SONG_LOUDNESS[song.level] : undefined;
+  const last = useRef(0);
   const voice = (speaking?.line ?? null) !== null;
 
   useEffect(() => {
     // Reading without a song makes no player at all.
     if (!id && !player.current) return;
     player.current ??= createMusicPlayer({ audio: () => new Audio() });
-    player.current.update({ pieces: id ? [{ id, cue: id, url }] : [], cues: id ? [id] : [], loudness, voice, away: paused });
+    last.current = loudness ?? last.current;
+    player.current.update({ pieces: id ? [{ id, cue: id, url }] : [], cues: id ? [id] : [], loudness: last.current, voice, away: paused });
   }, [id, loudness, paused, url, voice]);
 
   useEffect(() => () => {

@@ -58,9 +58,9 @@ describe('RpgMusic', () => {
     const fetched = stubGateway({ '/api/rpg/title/one/music': () => ({ ok: true, pieces: [town] }) });
     const page = renderWithProviders(<RpgMusic campaignId="one" cues={['town']} withSwitch />);
     await waitFor(() => expect(played).toHaveLength(1));
-    act(() => setListening(true));
+    act(() => setListening('song:1', true));
     await waitFor(() => expect(paused).toContain('/api/assets/a/audio'), { timeout: 4000 });
-    act(() => setListening(false));
+    act(() => setListening('song:1', false));
     page.rerender(<RpgMusic campaignId="one" cues={['song', 'inn', 'town']} withSwitch />);
     await waitFor(() => expect(fetched).toHaveBeenCalledTimes(2));
     act(() => page.unmount());

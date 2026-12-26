@@ -110,6 +110,28 @@ describe('A recording of one’s own', () => {
     expect(Object.fromEntries(sent[0]?.query ?? [])).toMatchObject({ file_name: 'other.wav', rights_confirmed: 'true' });
   });
 
+  it('is the same upload when it is sent again after an error', async () => {
+    page('/music?open=library');
+    const sent = stubGateway({ 'POST /api/music/uploads': () => Response.json({ detail: 'x' }, { status: 503 }) });
+    renderMusic();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Upload a recording' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Upload a recording' }));
+    const form = within(screen.getByRole('group', { name: 'Upload a recording' }));
+    fireEvent.change(form.getByLabelText('Recording'), { target: { files: [new File(['x'], 'demo.wav', { lastModified: 1 })] } });
+    fireEvent.click(form.getByRole('checkbox', { name: engine().rights_wording }));
+    const send = form.getByRole('button', { name: 'Upload' });
+    const again = async (times: number) => { fireEvent.click(send); await waitFor(() => expect(sent).toHaveLength(times)); await waitFor(() => expect(send).toBeEnabled()); };
+    await again(1);
+    await again(2);
+    fireEvent.change(form.getByLabelText('Title'), { target: { value: 'Another name' } });
+    await again(3);
+    const keys = sent.map((call) => call.query.get('form_key'));
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+    // Enter in the title mustn't send a form that this stands in.
+    expect(fireEvent.keyDown(form.getByLabelText('Title'), { key: 'Enter' })).toBe(false);
+  });
+
   it('offers what the engine heard, and saves only what the owner takes', async () => {
     const sent = openSong({ kind: 'upload', language: '', style: '', tempo: null, musical_key: '', time_signature: '' }, {
       'GET /api/music/requests': () => ({ requests: [request([take(1, { state: 'ready', analysis: heard })], { operation: 'analyze', source_version_id: 'version:1', song_id: 'song:1' })] }),

@@ -47,6 +47,8 @@ function useLayerSound(version: MusicVersion, mix: Mix, { position, jumps, onPla
   const player = useRef<LayerPlayer | null>(null);
   const gone = useRef(false);
   const heard = useRef(jumps);
+  // The mix as it is now: it can change while the layers are loading.
+  const latest = useRef(mix);
   const [state, setState] = useState<'' | 'loading' | 'playing'>('');
   const [error, setError] = useState('');
 
@@ -54,7 +56,7 @@ function useLayerSound(version: MusicVersion, mix: Mix, { position, jumps, onPla
     gone.current = false;
     return () => { gone.current = true; player.current?.close(); player.current = null; };
   }, []);
-  useEffect(() => { player.current?.setLevels(levelsOf(version.layers, mix)); }, [version.layers, mix]);
+  useEffect(() => { latest.current = mix; player.current?.setLevels(levelsOf(version.layers, mix)); }, [version.layers, mix]);
   useEffect(() => {
     if (state !== 'playing') return;
     const timer = window.setInterval(() => { if (player.current) onPlace(Math.round(player.current.place() * SAMPLE_RATE)); }, PLACE_MS);
@@ -76,7 +78,7 @@ function useLayerSound(version: MusicVersion, mix: Mix, { position, jumps, onPla
         if (gone.current) { opened.close(); return; }
         player.current = opened;
       }
-      player.current.setLevels(levelsOf(version.layers, mix));
+      player.current.setLevels(levelsOf(version.layers, latest.current));
       onBegin();
       await player.current.play(from >= version.length_samples ? 0 : from / SAMPLE_RATE, () => { setState(''); onStop(0); });
       setState('playing');
@@ -84,7 +86,7 @@ function useLayerSound(version: MusicVersion, mix: Mix, { position, jumps, onPla
       setState('');
       setError(errorText(problem));
     }
-  }, [version, mix, onBegin, onStop]);
+  }, [version, onBegin, onStop]);
 
   useEffect(() => {
     if (heard.current === jumps) return;
@@ -134,8 +136,11 @@ function Mixer({ version, place }: { version: MusicVersion; place: Place }) {
 
 /** Split the song into vocals, drums, bass and the rest, and mix them again. */
 export function LayersTool({ version, place }: { version: MusicVersion; place: Place }) {
+  return version.layers.length ? <Mixer version={version} place={place} /> : <Split version={version} />;
+}
+
+function Split({ version }: { version: MusicVersion }) {
   const { send, note } = useEdit('The song is being split. The mixer opens here when that is done.');
-  if (version.layers.length) return <Mixer version={version} place={place} />;
   return (
     <form className="music-tool" aria-label="Layers" onSubmit={(event) => { event.preventDefault(); send.mutate({ operation: 'layers', source_version_id: version.id }); }}>
       <Text size="sm">Splits the song into vocals, drums, bass and everything else. Then you can change how loud each one is, take the voice out for karaoke, or save a layer as a file.</Text>

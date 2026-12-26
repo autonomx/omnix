@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useDeferredValue, useState } from 'react';
 import { errorText, musicClient, musicKeys, type SongFilter } from './api/musicClient';
+import { keepEnter } from './keepEnter';
 import { sampleClock } from './musicText';
 import './SongPicker.css';
 
@@ -26,7 +27,7 @@ export function SongList({ label, onPick }: { label: string; onPick: (song: Pick
   const found = (songs.data?.items ?? []).flatMap((song) => (song.current_version_id && song.audio_url ? [{ ...song, versionId: song.current_version_id, audioUrl: song.audio_url }] : []));
   return (
     <div className="song-picker-list">
-      <input type="search" aria-label={`Search songs: ${label}`} placeholder="Search your songs" value={typed} onChange={(event) => setTyped(event.currentTarget.value)} />
+      <input type="search" aria-label={`Search songs: ${label}`} placeholder="Search your songs" value={typed} onKeyDown={keepEnter} onChange={(event) => setTyped(event.currentTarget.value)} />
       {songs.error ? <p role="alert">{errorText(songs.error)}</p> : null}
       {songs.data && !found.length ? <p>{search ? 'No song has that name.' : 'Your library has no songs yet. Make one in the Music Studio.'}</p> : null}
       <ul>

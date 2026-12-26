@@ -5,15 +5,18 @@ import { forgetSpeechWaitingForSong, speechWaitsForSong } from '../../shared/spe
 import { VoiceSongNotice } from './voiceSong';
 
 let away = true;
+let refuses = false;
 const asked: string[] = [];
 
 beforeEach(() => {
   away = true;
+  refuses = false;
   asked.length = 0;
   vi.useFakeTimers();
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = input instanceof Request ? input : new Request(new URL(String(input), 'http://localhost'), init);
     asked.push(`${request.method} ${new URL(request.url, 'http://localhost').pathname}`);
+    if (refuses && request.method === 'POST') return Response.json({ detail: 'x' }, { status: 503 });
     return Response.json({ away });
   }));
 });
@@ -56,6 +59,20 @@ describe('VoiceSongNotice', () => {
     expect(speakAgain).toHaveBeenCalledTimes(1);
     expect(asked.filter((call) => call.startsWith('POST'))).toHaveLength(1);
     expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('can be pressed again when the song couldn’t be stopped', async () => {
+    refuses = true;
+    renderWithProviders(<VoiceSongNotice />);
+    act(() => speechWaitsForSong(vi.fn()));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop the song' }));
+    await pass(0);
+    expect(screen.getByRole('status')).toHaveTextContent('The song couldn’t be stopped.');
+    refuses = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Stop the song' }));
+    await pass(0);
+    expect(screen.getByRole('status')).toHaveTextContent('Stopping the song.');
+    expect(asked.filter((call) => call.startsWith('POST'))).toHaveLength(2);
   });
 
   it('is forgotten when the page is left', async () => {

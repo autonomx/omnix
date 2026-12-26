@@ -18,6 +18,8 @@ export interface CreateForm extends SoundChoice {
   length: string;
   /** The draft that is being written. */
   draftId: string;
+  /** The last request this form made. */
+  sent: string;
 }
 
 const STORED_AS = 'omnix.music.create.v1';
@@ -25,7 +27,7 @@ const STORED_AS = 'omnix.music.create.v1';
 export function emptyForm(): CreateForm {
   return {
     key: newFormKey(), description: '', title: '', projectId: '', style: '', lyrics: '', language: '', instrumental: false,
-    tempo: '', musicalKey: '', timeSignature: '', length: '', draftId: '', ...noSound,
+    tempo: '', musicalKey: '', timeSignature: '', length: '', draftId: '', sent: '', ...noSound,
   };
 }
 

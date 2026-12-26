@@ -14,6 +14,7 @@ let shown = 0;
 export function VoiceSongNotice({ className }: { className?: string }) {
   const waiting = useRefusedSpeech();
   const [stopping, setStopping] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     shown += 1;
@@ -27,6 +28,7 @@ export function VoiceSongNotice({ className }: { className?: string }) {
   useEffect(() => {
     if (!waiting) {
       setStopping(false);
+      setFailed(false);
       return undefined;
     }
     let over = false;
@@ -38,7 +40,14 @@ export function VoiceSongNotice({ className }: { className?: string }) {
       if (stopping) waiting.speakAgain();
     };
     const timer = window.setInterval(() => void look(), POLL_MS);
-    if (stopping) void voiceApiClient.stopVoiceSong().catch(() => null).then(() => { if (!over) return look(); });
+    if (stopping) {
+      void voiceApiClient.stopVoiceSong().then(() => (over ? undefined : look()), () => {
+        if (over) return;
+        // It can be pressed again.
+        setFailed(true);
+        setStopping(false);
+      });
+    }
     return () => {
       over = true;
       window.clearInterval(timer);
@@ -48,7 +57,7 @@ export function VoiceSongNotice({ className }: { className?: string }) {
   if (!waiting) return null;
   return (
     <p className={className} role="status">
-      {stopping ? 'Stopping the song. The voice is on its way back. ' : 'A song is being made. The voice is back after this song. '}
+      {stopping ? 'Stopping the song. The voice is on its way back. ' : failed ? 'The song couldn’t be stopped. The voice is back after it. ' : 'A song is being made. The voice is back after this song. '}
       <button disabled={stopping} onClick={() => setStopping(true)} type="button">Stop the song</button>
     </p>
   );

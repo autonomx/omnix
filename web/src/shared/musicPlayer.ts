@@ -14,6 +14,8 @@ const DUCK_MS = 400;
 /** What is left of the music under a voice. */
 const UNDER_A_VOICE = 0.25;
 const STEP_MS = 50;
+/** A piece that couldn't be played is left out this long: the server may only have been away for a moment. */
+export const BROKEN_MS = 5 * 60_000;
 /** After a song, the inn's own music plays this long before the next one. */
 export const REST_MS = 4 * 60_000;
 
@@ -21,7 +23,7 @@ export interface MusicSituation {
   pieces: MusicPiece[];
   /** The moment's cues, the best first (`rules/places/music.py`). */
   cues: string[];
-  /** 0 to 1; 0 while music is off. */
+  /** 0 to 1; 0 while music is off, which silences it at once. For music that ends, take its cues away: it fades. */
   loudness: number;
   /** Somebody speaks: the music is lowered. */
   voice: boolean;
@@ -107,14 +109,14 @@ export function createMusicPlayer({
     deck.audio.onerror = () => fail(deck);
     return deck;
   });
-  const broken = new Set<string>();
+  const broken = new Map<string, number>();  // when each piece couldn't be played
   const heard = new Map<string, number>();  // when each piece was last begun, as a count
   let begun = 0;
 
   /** What fits now; ``over``: what was playing has come to its end. */
   function fitting(over: boolean): MusicPiece | null {
     for (const cue of situation.cues) {
-      const of = situation.pieces.filter((piece) => piece.cue === cue && !broken.has(piece.id));
+      const of = situation.pieces.filter((piece) => piece.cue === cue && !(now() - (broken.get(piece.id) ?? -Infinity) < BROKEN_MS));
       if (!of.length) continue;
       const current = playing?.piece;
       if (!over && current?.cue === cue && of.some((piece) => piece.id === current.id)) return current;
@@ -165,7 +167,7 @@ export function createMusicPlayer({
 
   function fail(deck: Deck): void {
     if (!deck.piece || closed) return;
-    broken.add(deck.piece.id);
+    broken.set(deck.piece.id, now());
     deck.piece = null;
     deck.level = deck.target = 0;
     if (deck === playing) {

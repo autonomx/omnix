@@ -59,17 +59,18 @@ export function RecordingDetails({ version, engine, reading }: { version: MusicV
   const now = { ...saved, ...typed };
   const changed = (Object.keys(saved) as Array<keyof Details>).filter((name) => now[name].trim() !== saved[name]);
   const save = useMutation({
-    mutationFn: (change: VersionChange) => musicClient.changeVersion(version.id, change),
-    onSuccess: () => setTyped({}),
+    mutationFn: ({ change }: { change: VersionChange; sent: Details }) => musicClient.changeVersion(version.id, change),
+    // What was typed while it was being saved stays.
+    onSuccess: (_, { sent }) => setTyped((current) => Object.fromEntries(Object.entries(current).filter(([name, value]) => value !== sent[name as keyof Details]))),
     onSettled: refresh,
   });
-  const { send, note } = useEdit('The engine reads it when its turn comes.');
+  const { send, note, forget } = useEdit('The engine reads it when its turn comes.');
   const change = (name: keyof Details) => (value: string) => setTyped((current) => ({ ...current, [name]: value }));
   const tempo = now.tempo.trim() ? Number(now.tempo.replace(',', '.')) : null;
   const problem = tempo !== null && !(tempo >= 20 && tempo <= 400) ? 'The tempo is 20 to 400 beats a minute.' : '';
   const submit = () => {
     const values = { lyrics: now.lyrics.trim(), language: now.language, tempo, musical_key: now.musical_key.trim(), time_signature: now.time_signature };
-    save.mutate(Object.fromEntries(changed.map((name) => [name, values[name]])));
+    save.mutate({ change: Object.fromEntries(changed.map((name) => [name, values[name]])), sent: now });
   };
   const reads = reading?.takes.some(isUnfinished);
   return (
@@ -86,7 +87,7 @@ export function RecordingDetails({ version, engine, reading }: { version: MusicV
       {changed.includes('lyrics') && version.lyrics.some((line) => line.time_source !== '') ? <Text size="xs">Saving other words forgets when each line is sung.</Text> : null}
       <div className="music-actions">
         <Button type="submit" size="compact-sm" disabled={!changed.length || Boolean(problem)} loading={save.isPending}>Save</Button>
-        <Button size="compact-sm" variant="light" loading={send.isPending} disabled={reads || !engine.info.operations.includes('analyze')} onClick={() => send.mutate({ operation: 'analyze', source_version_id: version.id })}>Read the recording</Button>
+        <Button size="compact-sm" variant="light" loading={send.isPending} disabled={reads || !engine.info.operations.includes('analyze')} onClick={() => { if (send.isSuccess) forget(); send.mutate({ operation: 'analyze', source_version_id: version.id }); }}>Read the recording</Button>
         {problem ? <Text size="xs">{problem}</Text> : null}
       </div>
       {note && !reading ? <Text size="xs" role="status">{note}</Text> : null}

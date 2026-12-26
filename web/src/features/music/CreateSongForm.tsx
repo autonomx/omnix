@@ -6,7 +6,7 @@ import { emptyForm, formProblem, loadForm, songFrom, storeForm, withDraft, type 
 import { newFormKey } from './musicText';
 import { KeyField, LanguageField, TempoField, TimeSignatureField } from './songFields';
 import { SoundFields } from './SoundFields';
-import { useRefresh } from './useMusic';
+import { useProjects, useRefresh } from './useMusic';
 
 const SECTIONS = ['Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Outro'];
 
@@ -21,11 +21,13 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
   const [before, setBefore] = useState<CreateForm | null>(null);
   const [note, setNote] = useState('');
   const lyricsBox = useRef<HTMLTextAreaElement>(null);
-  const sent = useRef('');
   useEffect(() => { storeForm(form); }, [form]);
 
   const change = (values: Partial<CreateForm>) => { setNote(''); setForm((current) => ({ ...current, ...values, key: newFormKey() })); };
   const language = form.language || engine?.settings.language || 'en';
+  const projects = useProjects();
+  // The form is kept in the browser, where its project may outlive the one in the library.
+  const projectId = projects.data && !projects.data.some((project) => project.id === form.projectId) ? '' : form.projectId;
 
   const draft = useQuery({
     queryKey: musicKeys.draft(form.draftId),
@@ -47,19 +49,16 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
   const stopDraft = () => { musicClient.cancelDraft(form.draftId).catch(() => undefined); setForm((current) => ({ ...current, draftId: '' })); };
 
   const submit = useMutation({
-    mutationFn: () => musicClient.submit(songFrom(form, language)),
+    mutationFn: () => musicClient.submit(songFrom({ ...form, projectId }, language)),
     onSuccess: (request) => {
-      if (request.id === sent.current) {
-        // The same form again is the same request. A person who presses on wants the song once more.
-        setNote('You already asked for this song. Press again to have it made once more.');
-        setForm((current) => ({ ...current, key: newFormKey() }));
-      }
-      sent.current = request.id;
-      refresh();
+      // The same form again is the same request. A person who presses on wants the song once more.
+      const again = request.id === form.sent;
+      if (again) setNote('You already asked for this song. Press again to have it made once more.');
+      setForm((current) => ({ ...current, sent: request.id, key: again ? newFormKey() : current.key }));
     },
+    // Also after an error: the project may have been deleted elsewhere.
+    onSettled: refresh,
   });
-
-  const projects = useQuery({ queryKey: musicKeys.projects, queryFn: () => musicClient.projects() });
   const limits = { style: engine?.info.style_limit ?? 512, lyrics: engine?.info.lyrics_limit ?? 4_096, longest: engine?.info.longest_seconds ?? 240 };
   const problem = formProblem(form, limits);
   const blank = !form.style && !form.lyrics;
@@ -112,7 +111,7 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
           <KeyField value={form.musicalKey} onChange={(musicalKey) => change({ musicalKey })} />
           <TimeSignatureField value={form.timeSignature} onChange={(value) => change({ timeSignature: value as CreateForm['timeSignature'] })} />
           {projects.data?.length ? (
-            <label>Project<select value={form.projectId} onChange={(event) => change({ projectId: event.currentTarget.value })}>
+            <label>Project<select value={projectId} onChange={(event) => change({ projectId: event.currentTarget.value })}>
               <option value="">None</option>{projects.data.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
             </select></label>
           ) : null}

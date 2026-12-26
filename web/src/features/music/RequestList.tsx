@@ -76,7 +76,7 @@ function RequestCard({ request, source, onOpenSong }: { request: MusicRequest; s
       </header>
       <ul className="music-takes">{request.takes.map((take) => <TakeCard key={take.id} request={request} take={take} source={source} onOpenSong={onOpenSong} />)}</ul>
       <footer className="music-request-foot">
-        {waits ? <Button size="compact-sm" variant="light" loading={now.isPending} disabled={now.isSuccess} onClick={() => now.mutate()} title="Doesn’t wait for the quiet minutes: chat replies come without a voice while the song is made">{now.isSuccess ? 'It’s next' : 'Make it now'}</Button> : null}
+        {waits ? <Button size="compact-sm" variant="light" loading={now.isPending} onClick={() => now.mutate()} title="Doesn’t wait for the quiet minutes: chat replies come without a voice while the song is made">Make it now</Button> : null}
         {MADE_ONCE.includes(request.operation) ? null
           : <Button size="compact-sm" variant="light" loading={more.isPending} disabled={request.takes.some(isUnfinished)} onClick={() => more.mutate()}>Two more takes</Button>}
       </footer>

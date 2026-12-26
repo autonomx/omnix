@@ -7,6 +7,7 @@ import { ContinueTool } from './ContinueTool';
 import { CoverTool } from './CoverTool';
 import { IntroTool } from './IntroTool';
 import { LayersTool } from './LayersTool';
+import { pauseOthers } from './oneAtATime';
 import { preciseClock, SAMPLE_RATE, samplesFrom } from './musicText';
 import { RedoTool } from './RedoTool';
 import { Sections } from './Sections';
@@ -90,7 +91,7 @@ export function SongEditor({ version, engine }: { version: MusicVersion; engine:
     if (sound.current) sound.current.currentTime = at / SAMPLE_RATE;
   }, []);
   const seek = (at: number) => { goTo(at); setJumps((count) => count + 1); };
-  const quiet = useCallback(() => sound.current?.pause(), []);
+  const quiet = useCallback(() => { if (sound.current) pauseOthers(sound.current.closest('.music-app') ?? document.body, null); }, []);
   const play = (part: Span) => {
     seek(part.start);
     stopAt.current = part.end / SAMPLE_RATE;
@@ -111,17 +112,18 @@ export function SongEditor({ version, engine }: { version: MusicVersion; engine:
       </div>
       {wave.error ? <Text size="xs" role="alert">{errorText(wave.error)}</Text> : null}
       <Timeline length={length} wave={wave.data} regions={version.regions} region={picked} span={shown && shown.end > shown.start ? shown : null} position={position} zoom={zoom} onSpan={(next) => { if (dropped) { setJoin(tool === 'continue' ? next.start : next.end); return; } setPicked(''); select(next); }} onSeek={seek} onRegion={pick} />
-      {dropped ? null : span ? (
+      {dropped ? null : (
         <>
           <div className="music-actions music-part">
-            <PlaceField name="From" value={span.start} onChange={(start) => select({ start, end: span.end })} />
-            <PlaceField name="To" value={span.end} onChange={(end) => select({ start: span.start, end })} />
-            <Button size="compact-sm" variant="light" onClick={() => play(span)}>Play the part</Button>
-            <Button size="compact-sm" variant="subtle" onClick={() => { setSpan(null); setPicked(''); setMarks({}); }}>Clear the selection</Button>
+            <PlaceField name="From" value={span?.start ?? 0} onChange={(start) => select({ start, end: span?.end ?? length })} />
+            <PlaceField name="To" value={span?.end ?? length} onChange={(end) => select({ start: span?.start ?? 0, end })} />
+            {span ? <Button size="compact-sm" variant="light" onClick={() => play(span)}>Play the part</Button> : null}
+            {span ? <Button size="compact-sm" variant="subtle" onClick={() => { setSpan(null); setPicked(''); setMarks({}); }}>Clear the selection</Button> : null}
           </div>
-          <Text size="xs" role="status">{((span.end - span.start) / SAMPLE_RATE).toFixed(1)} seconds selected. {sizeNote(span, engine)}</Text>
+          {span ? <Text size="xs" role="status">{((span.end - span.start) / SAMPLE_RATE).toFixed(1)} seconds selected. {sizeNote(span, engine)}</Text>
+            : <Text size="xs" className="music-quiet">Drag over the waveform to select a part, or write where it begins and ends. Click to go to a place.</Text>}
         </>
-      ) : <Text size="xs" className="music-quiet">Drag over the waveform to select a part. Click to go to a place.</Text>}
+      )}
       {dropped ? null : <Sections version={version} span={span} picked={version.regions.find((region) => region.id === picked)} onPick={setPicked} />}
       <div className="music-actions" role="group" aria-label="Tools">
         {(Object.keys(TOOLS) as Tool[]).map((name) => <Button key={name} size="compact-md" variant={tool === name ? 'filled' : 'light'} aria-pressed={tool === name} disabled={!OWN_TOOLS.includes(name) && !(engine.info.operations as readonly string[]).includes(name)} onClick={() => choose(name)}>{TOOLS[name]}</Button>)}
