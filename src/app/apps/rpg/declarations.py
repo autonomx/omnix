@@ -1,6 +1,7 @@
 """What the kernel reads about the RPG module without loading it (ADR-0016, PA-2.2): kernel imports only."""
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -13,6 +14,7 @@ from app.persistence.declarations import (
     SettingsSection,
 )
 
+logger = logging.getLogger(__name__)
 
 SNAPSHOTS_KEPT_PER_CAMPAIGN = 20
 SNAPSHOT_KEPT_EVERY_REVISIONS = 100
@@ -63,21 +65,42 @@ def _delete_archived_campaigns(connection: Any, retention_days: int, batch_size:
 
     Every RPG table holding a campaign's rows cascades from the campaign row: its turns,
     interactions, snapshots, narration, maps and NPC runtime, so the player's text goes too.
+    The sounds of its songs are files, deleted here.
     """
-    return int(connection.execute(
+    deleted, sounds = connection.execute(
         f"""
-        DELETE FROM omnix_rpg_campaigns
-         WHERE id IN (
+        WITH old AS (
              SELECT id
                FROM omnix_rpg_campaigns
               WHERE (status = 'archived' AND updated_at < CURRENT_TIMESTAMP - (%s * INTERVAL '1 day'))
                  OR (updated_at < CURRENT_TIMESTAMP - INTERVAL '1 day' AND {NEVER_OPENED})
               ORDER BY updated_at, id
               LIMIT %s
-         )
+        ), gone AS (
+             DELETE FROM omnix_rpg_campaigns WHERE id IN (SELECT id FROM old) RETURNING id
+        )
+        SELECT (SELECT count(*) FROM gone),
+               ARRAY(SELECT asset_id FROM omnix_rpg_campaign_songs
+                      WHERE campaign_id IN (SELECT id FROM gone) AND asset_id <> '')
         """,
         (max(1, int(retention_days)), max(1, int(batch_size))),
-    ).rowcount)
+    ).fetchone()
+    _delete_sounds(sounds)
+    return int(deleted)
+
+
+def _delete_sounds(asset_ids: list[str]) -> None:
+    """One that can't be deleted is only a file too many."""
+    if not asset_ids:
+        return
+    from app.assets import default_asset_store
+
+    store = default_asset_store()
+    for asset_id in asset_ids:
+        try:
+            store.delete_asset(asset_id)
+        except (OSError, RuntimeError):
+            logger.warning("The sound of song %s couldn't be deleted", asset_id, exc_info=True)
 
 
 def _compact_long_campaigns(connection: Any, retention_days: int, batch_size: int) -> int:

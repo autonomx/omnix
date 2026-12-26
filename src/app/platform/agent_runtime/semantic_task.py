@@ -670,10 +670,11 @@ def compile_semantic_task(
 
 
 def songs_can_be_made() -> bool:
-    """Whether this installation has the tool that makes songs."""
+    """Whether this installation has the tool that makes songs, and a music service for it to ask."""
     from app.capabilities.registry import default_capability_registry
+    from app.gpu.lock import music_url
 
-    return default_capability_registry().get("music.make_song") is not None
+    return bool(music_url()) and default_capability_registry().get("music.make_song") is not None
 
 
 def _compiled_actions(task):

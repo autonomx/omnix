@@ -203,6 +203,71 @@ def test_a_campaign_holds_ten_songs_and_takes_them_with_it(studio: Any, campaign
     assert client.get("/api/rpg/sessions/campaign:none/songs").status_code == 404
 
 
+def _ready_song(studio: Any, campaign: str, client: TestClient) -> str:
+    path = f"/api/rpg/sessions/{campaign}/songs"
+    revision = _turn(studio.context, campaign, DEED)
+    client.post(path, json={"deed": f"{revision}:0", "form_key": "ballad-page-1"})
+    assert _finish(studio, client, path)["state"] == "ready"
+    with unit_of_work() as work:
+        asset_id = work.rpg_campaign_songs.all(studio.context, campaign)[0]["asset_id"]
+        work.rollback()
+    return asset_id
+
+
+def test_the_sweep_of_an_old_campaign_takes_its_songs_sounds(studio: Any, campaign: str, client: TestClient) -> None:
+    from app.apps.rpg.declarations import _delete_archived_campaigns
+    from app.persistence.tenant_scope import system_scope
+
+    asset_id = _ready_song(studio, campaign, client)
+    assert _asset(asset_id) is not None
+    with system_scope("operator.cli"), studio.database.transaction() as connection:
+        _delete_archived_campaigns(connection, 30, 1_000)
+        assert _asset(asset_id) is not None  # still played
+        connection.execute("UPDATE omnix_rpg_campaigns SET status = 'archived', "
+                           "updated_at = CURRENT_TIMESTAMP - INTERVAL '31 days' WHERE id = %s", (campaign,))
+        assert _delete_archived_campaigns(connection, 30, 1_000) >= 1
+    assert _asset(asset_id) is None
+
+
+def test_a_deleted_world_takes_its_music_and_its_campaigns_songs(studio: Any, campaign: str, client: TestClient) -> None:
+    from app.apps.rpg.genesis.worlds import world_music
+    from app.apps.rpg.genesis.worlds.lifecycle_service import delete_world_project
+    from app.platform.music import contracts as music
+
+    song = _ready_song(studio, campaign, client)
+    with unit_of_work() as work:
+        world_id, title = work.connection.execute(
+            "SELECT world.id, world.title FROM omnix_rpg_worlds AS world JOIN omnix_rpg_campaign_world_bindings AS bound "
+            "ON bound.world_id = world.id AND bound.workspace_id = world.workspace_id WHERE bound.campaign_id = %s",
+            (campaign,)).fetchone()
+        work.rollback()
+    world_music.add_piece(world_id, "town", music.library_songs("")[0].current_version_id)
+    [piece] = [row for row in world_music.campaign_music(campaign) if row["cue"] == "town"]
+    sound = piece["url"].split("/")[3].replace("%3A", ":")
+    assert _asset(sound) is not None and _asset(song) is not None
+    delete_world_project(world_id, confirmation_title=title, acknowledge_permanent=True)
+    assert _asset(sound) is None and _asset(song) is None
+
+
+def test_a_song_that_cant_be_read_or_finished_is_said_and_the_worlds_music_stays(
+        studio: Any, campaign: str, client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.apps.rpg.session import campaign_songs
+
+    path = f"/api/rpg/sessions/{campaign}/songs"
+    revision = _turn(studio.context, campaign, DEED)
+    client.post(path, json={"deed": f"{revision}:0", "form_key": "ballad-page-1"})
+
+    def broken(*_: Any, **__: Any) -> None:
+        raise PermissionError("the disk is full")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(campaign_songs, "_write", broken)
+        [song] = client.get(path).json()["songs"]
+    assert (song["state"], song["message"]) == ("failed", "The song couldn't be finished.")
+    monkeypatch.setattr(campaign_songs, "sung", broken)
+    assert client.get(f"/api/rpg/title/{campaign}/music").json() == {"ok": True, "pieces": []}
+
+
 def test_without_the_music_studio_songs_are_heard_and_none_is_made(
         studio: Any, campaign: str, client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     from app.platform.music import offers

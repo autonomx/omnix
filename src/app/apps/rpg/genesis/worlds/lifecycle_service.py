@@ -3,10 +3,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.apps.rpg.foundation.persistence.rpg_world_music_repository import PostgresRpgWorldMusicRepository
 from app.security.tenant_context import current_tenant
 from app.persistence.unit_of_work import unit_of_work
 
 from .generation_jobs import WORLD_TOPIC_JOB_TYPE
+from .music_sounds import forget_sound
 
 
 def require_world_writable(work: Any, context: Any, world_id: str) -> dict[str, Any]:
@@ -233,6 +235,7 @@ def delete_world_project(
         if confirmation_title != str(world["title"]):
             raise ValueError("world_delete_confirmation_mismatch")
         eligibility = _world_deletion_snapshot(work, context, world)
+        sounds = PostgresRpgWorldMusicRepository(work.connection).sounds_of_world(context, world_id)
 
         work.connection.execute(
             "UPDATE omnix_rpg_world_generation_runs SET parent_run_id = NULL "
@@ -315,6 +318,8 @@ def delete_world_project(
         if deleted is None:
             raise KeyError(f"world_not_found:{world_id}")
         work.commit()
+    for asset_id in sounds:
+        forget_sound(asset_id, database)
     return {
         "ok": True,
         "deleted": True,

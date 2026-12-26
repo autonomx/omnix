@@ -22,6 +22,18 @@ class PostgresRpgWorldMusicRepository:
             "WHERE campaign.workspace_id = %s AND campaign.id = %s", (context.workspace_id, campaign_id)).fetchone()
         return None if row is None else {"music": row[0]} if isinstance(row[0], dict) else {}
 
+    def sounds_of_world(self, context: TenantContext, world_id: str) -> list[str]:
+        """The sounds that go with a world: its pieces', and those of the songs of the campaigns bound to it."""
+        rows = self.connection.execute(
+            "SELECT piece ->> 'asset_id' FROM omnix_rpg_worlds AS world, "
+            "jsonb_path_query(world.metadata_jsonb, '$.music.pieces[*]') AS piece "
+            "WHERE world.workspace_id = %s AND world.id = %s "
+            "UNION SELECT song.asset_id FROM omnix_rpg_campaign_songs AS song "
+            "JOIN omnix_rpg_campaign_world_bindings AS bound ON bound.workspace_id = song.workspace_id "
+            "AND bound.campaign_id = song.campaign_id WHERE bound.workspace_id = %s AND bound.world_id = %s",
+            (context.workspace_id, world_id, context.workspace_id, world_id)).fetchall()
+        return [str(row[0]) for row in rows if row[0]]
+
     def is_used(self, context: TenantContext, asset_id: str) -> bool:
         """Whether a piece of any of the workspace's worlds is this sound: a copied world shares its files."""
         named = json.dumps({"music": {"pieces": [{"asset_id": asset_id}]}})

@@ -178,6 +178,9 @@ def _advance(campaign_id: str) -> list[dict[str, Any]]:
     except ValueError:  # the model's words can't be sung as they are, such as too many of them
         logger.warning("rpg_campaign_song_not_made campaign=%s", campaign_id, exc_info=True)
         _fail(campaign_id, song, "The song couldn't be made from its words.")
+    except (OSError, RuntimeError):  # such as a sound that can't be copied; the player can ask for it again
+        logger.warning("rpg_campaign_song_not_made campaign=%s", campaign_id, exc_info=True)
+        _fail(campaign_id, song, "The song couldn't be finished.")
     return read()
 
 

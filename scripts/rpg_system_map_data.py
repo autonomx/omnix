@@ -449,6 +449,7 @@ NODES = [
          "chronicle that tells of the hero's own deed the player can have a song made (session/campaign_songs.py): the chat "
          "model writes the words from that row, the Music Studio sings them, and an inn sings it on a later evening.",
          [A + "rules/places/music.py", A + "genesis/worlds/world_music.py", A + "genesis/worlds/music_checks.py",
+          A + "genesis/worlds/music_sounds.py",
           A + "foundation/persistence/rpg_world_music_repository.py", A + "edge/api/feature_routes/rpg_music_routes.py",
           A + "session/campaign_songs.py", A + "foundation/persistence/rpg_campaign_song_repository.py"],
          key_files=[A + "rules/places/music.py", A + "genesis/worlds/world_music.py", A + "genesis/worlds/music_checks.py"],

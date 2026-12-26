@@ -6,6 +6,7 @@ Nothing here plays a turn, and only *Make one* and *Have a song made of it* ask 
 """
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from typing import Any, Literal
 
@@ -16,6 +17,7 @@ from app.apps.rpg.genesis.worlds import world_music as music
 from app.apps.rpg.session import campaign_songs as ballads
 from app.platform.music import contracts as studio
 
+_LOGGER = logging.getLogger(__name__)
 _ROUTE_SENTINEL = "_omnix_rpg_music_routes_registered"
 _FORM_KEY = r"^[A-Za-z0-9_-]{8,80}$"
 Cue = Literal["title", "town", "inn", "song", "wilds", "harsh", "deep", "night", "fight", "boss", "fallen"]
@@ -183,9 +185,14 @@ def register_rpg_music_routes(router: APIRouter, state: Any) -> None:
     def rpg_campaign_music(campaign_id: str) -> dict[str, Any]:
         try:
             pieces = music.campaign_music(campaign_id)
-            return {"ok": True, "pieces": [*ballads.sung(campaign_id), *pieces]}
         except KeyError as error:
             raise HTTPException(404, {"code": "session_not_found", "message": "There is no such campaign."}) from error
+        try:
+            songs = ballads.sung(campaign_id)
+        except Exception:  # the hero's songs are extra: without them the world still has its music
+            _LOGGER.warning("The songs of campaign %s couldn't be read", campaign_id, exc_info=True)
+            songs = []
+        return {"ok": True, "pieces": [*songs, *pieces]}
 
     @router.get("/api/rpg/worlds/{world_id}/music", response_model=RpgWorldMusic, tags=["rpg-world"])
     def rpg_world_music(world_id: str) -> dict[str, Any]:

@@ -27,6 +27,7 @@ from .scenery_authoring import world_art_style
 from .music_checks import (
     LONGEST_SECONDS, MOST_BYTES, MOST_OF_A_CUE, MOST_PIECES, MUSIC_KEY, MUSIC_MIME, limits_problem, pieces_of, total_bytes,
 )
+from .music_sounds import forget_sound
 
 _LOGGER = logging.getLogger(__name__)
 NEW_PIECE_SECONDS = 90
@@ -182,7 +183,7 @@ def add_piece(world_id: str, cue: str, version_id: str, *, database: Any | None 
     try:
         _change(world_id, lambda music: {**music, "pieces": _put(pieces_of({MUSIC_KEY: music}), piece)}, database)
     except Exception:
-        _forget_sound(asset_id, database)
+        forget_sound(asset_id, database)
         raise
 
 
@@ -204,21 +205,7 @@ def remove_piece(world_id: str, piece_id: str, *, database: Any | None = None) -
 
     _change(world_id, without, database)
     for asset_id in gone:
-        _forget_sound(asset_id, database)
-
-
-def _forget_sound(asset_id: str, database: Any | None) -> None:
-    """Delete a copy that no world plays any more. One that can't be deleted is only a file too many."""
-    from app.assets import default_asset_store
-
-    try:
-        with unit_of_work(database) as work:
-            used = PostgresRpgWorldMusicRepository(work.connection).is_used(current_tenant(), asset_id)
-            work.rollback()
-        if not used:
-            default_asset_store().delete_asset(asset_id)
-    except (OSError, RuntimeError, KeyError):
-        _LOGGER.warning("A world's music %s couldn't be deleted", asset_id, exc_info=True)
+        forget_sound(asset_id, database)
 
 
 def make_piece(world_id: str, cue: str, words: str, form_key: str, *, database: Any | None = None) -> None:

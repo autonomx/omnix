@@ -27,7 +27,9 @@ SONG = {"title": "Sam's Day", "style": "cheerful pop, piano, female voice", "lyr
 
 
 @pytest.fixture
-def offered() -> Iterator[None]:
+def offered(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    monkeypatch.setenv("OMNIX_MUSIC_URL", "http://127.0.0.1:1")
+    monkeypatch.delenv("OMNIX_MUSIC_ENABLED", raising=False)
     previous = installed_port_bindings()
     install_port_bindings(PortBindings.build([PortBinding(TOOL_DECLARATIONS, MusicTool(), owner="music")]))
     yield
@@ -50,6 +52,12 @@ def test_a_request_for_a_song_gets_that_one_tool(offered: None) -> None:
                                     semantic_action_intents=read.action_intents, allow_text_semantic_fallback=False)
     assert issued.required_external == (MAKE_SONG,)
     assert "music = making a new song" in semantic_task_parser._system_prompt()
+
+
+def test_without_a_music_service_no_song_is_offered(offered: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OMNIX_MUSIC_URL", "")
+    assert "music = making a new song" not in semantic_task_parser._system_prompt()
+    assert compile_semantic_task(ASK, task("create")).action_intents == []
 
 
 def test_talk_about_music_is_only_talk(offered: None) -> None:
