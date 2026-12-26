@@ -1,6 +1,6 @@
 # Omnix Music Studio — Plan & Roadmap
 
-**Status:** Plan, revision 10. Phases 1 to 4 are built and switched on, on the branch `music-studio`, which isn't merged yet: the owner's listening marks of phase 0 come first. Two outside reviews are worked in (§14). A Claude agent reviewed it against the code in six rounds and is satisfied; Codex wasn't used ([review record](OMNIX_MUSIC_STUDIO_ROADMAP-reviews.md)). Every owner question is answered (§13). What is built and measured is in §15.
+**Status:** Plan, revision 10. Phases 1 to 4 are built and switched on, and of phase 5 the learnt styles and "make it sound like this recording"; Flash waits for the owner to accept its licence. All of it is on the branch `music-studio`, which isn't merged yet: the owner's listening marks of phase 0 come first. Two outside reviews are worked in (§14). A Claude agent reviewed it against the code in six rounds and is satisfied; Codex wasn't used ([review record](OMNIX_MUSIC_STUDIO_ROADMAP-reviews.md)). Every owner question is answered (§13). What is built and measured is in §15.
 **Date:** 2026-12-25
 **Route:** `/music` (web), module `music` (`src/app/platform/music`)
 **First model:** ACE-Step 1.5: [paper](https://arxiv.org/abs/2602.00744), [code](https://github.com/ACE-Music/ACE-Step-1.5), [weights](https://huggingface.co/ACE-Step/Ace-Step1.5)
@@ -131,7 +131,7 @@ The code is MIT. The weight repositories are tagged MIT but contain no licence f
 | Read an upload's tempo, key and lyrics | `understand_music` | To prove in phase 0 |
 | Know when each lyric line or section is sung | Lyric timestamps | To prove in phase 0; until then an engine declares that it can't |
 | Add an instrument | `lego`, base model only | Doubtful: users report mostly unusable results ([#1375](https://github.com/ACE-Music/ACE-Step-1.5/issues/1375)) |
-| Copy the sound of a recording | `reference_audio` | Left out of the first release (Q-M6) |
+| Copy the sound of a recording | `reference_audio` | Added in phase 5 (Q-M6) |
 
 ### Known faults to design around
 
@@ -455,12 +455,12 @@ Each take has one job, whose key is the request and the take number (`create_job
 
 ### API
 
-Under `/api/music`, with `music:read` and `music:write`: `projects`, `songs`, `songs/{id}/versions`, `requests` (create, redo, continue, intro, cover), `requests/{id}/takes` (two more), `requests/{id}/takes/{n}/keep`, `lyrics` (a draft by the chat model), `versions/{id}/lyrics` (as text or with times), `versions/{id}/layers` (remove them), `uploads`, `exports`, `storage`, `backups`, `backups/restore`, and `engine` (what it can do, whether it is ready, what is in the way, and "stop the song").
+Under `/api/music`, with `music:read` and `music:write`: `projects`, `songs`, `songs/{id}/versions`, `requests` (create, redo, continue, intro, cover), `requests/{id}/takes` (two more), `requests/{id}/takes/{n}/keep`, `lyrics` (a draft by the chat model), `versions/{id}/lyrics` (as text or with times), `versions/{id}/layers` (remove them), `uploads`, `exports`, `storage`, `backups`, `backups/restore`, `styles` (teach, rename, "learn it now", delete), and `engine` (what it can do, whether it is ready, what is in the way, and "stop the song").
 
 ## 9. Rights and safety
 
 - **Uploads.** The upload form has one confirmation, unticked: "I made this recording, or I have the right to use it. That includes the song and its lyrics, and the agreement of anyone whose voice can be recognised in it." Without it nothing is stored. This confirmation doesn't allow training on the recording; that is asked separately (phase 5). Proposed limits: 200 MB and the longest song allowed (§5). FFmpeg decodes with those limits applied.
-- **No artist imitation.** There is no "sounds like" field. When someone names an artist, the lyric and style drafter describes the genre, mood and instruments instead, and it is told never to reproduce existing lyrics.
+- **No artist imitation.** No field takes an artist's name as something to sound like; only a recording in the library can be chosen (Q-M6). When someone names an artist, the lyric and style drafter describes the genre, mood and instruments instead, and it is told never to reproduce existing lyrics.
 - **Lyrics and style text are data** in prompts, never instructions.
 - **Exports** carry a plain tag saying the audio was made with AI and by which engine. They never contain the owner's name, prompt or file paths. A project backup does contain prompts and rights records, and says so when it is saved.
 - **Restoring a backup** treats the file as untrusted. Before anything is unpacked, Omnix refuses paths that lead outside the restore folder, duplicate names, too many files, and a total unpacked size over the limit. Unpacking stops if a file turns out larger than it claimed, checksums must match, and audio is checked like an upload. The RPG's world bundles already have most of these checks to build on, but a music backup is too large to read into memory whole.
@@ -610,7 +610,7 @@ The owner agreed with every recommended answer to Q-M1 to Q-M9 on 2026-12-25. Q-
 | Q-M3 | Should a live call stop a song that is being made, if the call needs the GPU? | Yes; the song starts again after the call. Every call needs the GPU, for its voice and for understanding speech, so every call stops a song (§7). |
 | Q-M4 | How long are takes you didn't keep stored? | 30 days |
 | Q-M5 | Should Flash be part of the phase 0 trial? | Yes, last. The owner still accepts its licence themselves before it is downloaded |
-| Q-M6 | Should you be able to copy the sound of a recording ("make it sound like this file")? | Not in the first release; it comes close to imitating a singer |
+| Q-M6 | Should you be able to copy the sound of a recording ("make it sound like this file")? | Not in the first release; it comes close to imitating a singer. **On 2026-12-26 the owner asked for it.** It works with recordings in the library, so an upload needs the same confirmation of rights as for a cover, and the form warns that the singer may sound like the one in the recording. |
 | Q-M7 | Should exports be tagged as made with AI? | Yes, in the file's details, not in the sound |
 | Q-M8 | Does the RPG come before Layers? | Yes |
 | Q-M9 | Should the upload confirmation also cover the song and lyrics, and the agreement of anyone whose voice can be recognised? | Yes, as one tick box with the wording in §9. Uploads stay allowed as in D-4. |
@@ -803,3 +803,30 @@ Not checked with real content: a podcast episode with music, an exported audiobo
 - *RAM.* Loading needs 3.1 GB and 2 GB to spare. Docker's Linux machine takes up to half of the PC's RAM when `.wslconfig` sets no limit, and then little more than 3 GB is free. The studio refuses to load rather than risk the PC.
 
 **Step 1.8, switched on (2026-12-26).** The list of unreleased modules is empty: a local installation runs Music unless `OMNIX_FEATURES` or the settings switch it off, the sidebar shows it, and the cloud keeps it closed. The launcher starts the music service only where its environment is installed. The feature list, the setup guide and the system map describe it. The desktop app shows Music as not installed until its runtime pack exists.
+
+**Phase 5, learnt styles and "make it sound like" (2026-12-26).** The page *Styles* teaches ACE-Step a style from 3 to 40 recordings of the library, and a new song or a cover can wear it. Each recording has its own confirmation, off by default and kept with the style (migration 0247). Teaching is a job of its own (`music.style`), done in the engine's process with ACE-Step's trainer during a music turn (migration 0246). It saves every five rounds, so a call that ends the turn costs less than that. A style is a small addition of about 340 MB to one model: it can't be worn by another engine, and it isn't in a project's backup.
+
+A song or a cover can also be made to sound like a recording in the library, or one uploaded on the spot with the same confirmation as for a cover (Q-M6). The form warns that the singer may sound like the one in the recording.
+
+Measured with real models:
+
+| What | Result |
+| --- | --- |
+| Teaching, for each song and round | about 0.4 s with the small model, 1.0 s with XL; 4 songs for 100 rounds took 7.8 minutes with XL |
+| Memory while teaching | small: 6.1 GB on the graphics card, 18.3 GB commit; XL: 12 GB and 28.4 GB |
+| Stopped and started again | goes on from the last saved round |
+| A style heard | Four songs with an "old radio" sound were taught, and the share of energy below 300 Hz was measured. The same pop song: 0.59 without the style, 0.04 with it; the recordings themselves 0.02 to 0.07. A country song: 0.50 and 0.30. |
+| Words with the style | 41 of 42 for both songs |
+| The style taken off again | The next song is the one made before the style was put on, but for a difference of 0.8 % of its level |
+| A recording to sound like | The same pop song after three recordings. After metal the share above 4 kHz went from 0.02 to 0.05 and 0.07; after the "old radio" recording to 0.003 with one seed, but not at all with the other. It leans towards the recording; it doesn't copy it. |
+| Words with a recording | 36 to 42 of 42 in six songs |
+
+What these runs changed:
+
+- *A style is worn without the planner.* The planner writes out how a song goes before it is made, and doesn't know the style: with it, the same style moved the pop song only from 0.77 to 0.67.
+- *A recording to sound like keeps the planner.* Without it the recording is heard more clearly, but one song of three lost nearly all its words (5 of 42).
+- *Teaching is stronger than ACE-Step's own settings:* one song a step at 3e-4. With four songs a step at 1e-4 the style was hardly heard. All songs together are gone through about 600 times.
+
+Not checked: a style taught from real recordings of one singer or band, a style from more than four songs, and whether anybody hears a style as theirs. That needs the owner's own recordings.
+
+**Phase 5, ACE Music v1 Flash: not begun.** The plan has the owner accept its licence before it is installed, and nobody else can do that for them. Nothing of it was downloaded, and there is no code for it. Once the licence is accepted: a short trial like phase 0's with the vocal artefacts of #111 in mind, the engine's adapter, the credit "ACE Music" linked to acemusic.ai wherever its songs are made or played, a limit to the owner alone, and a refusal to teach a style with a song that Flash made or that descends from one. Covers stay on ACE-Step.

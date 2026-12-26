@@ -574,7 +574,7 @@
       "id": "music",
       "label": "Music",
       "layer": "platform",
-      "summary": "Music Studio: songs with vocals on the owner's own graphics card, and their edits. It never runs on the cloud (config/cloud.py CLOSED_FEATURES). A request (/api/music/requests: write, redo, continue, intro, cover, trim) makes takes, one durable job each (music.generate, GPU_MUSIC), keyed by request and take number; a kept take becomes a version of its song, and versions form a tree. The engine is a port (engines.py) with a fake one for tests; Omnix joins an edit into its original itself (splice.py), so everything outside the chosen part stays bit-identical. Positions are samples at 48 kHz. Uploads are imported by music.import and need the person's confirmation of their rights, which is kept. music.lyrics has the chat model draft a style and lyrics (draft.py), which go into the form and never straight into a song. music.export writes a version to a file, and a project to a backup or back from one (exports.py, backup.py); the Library page (web/src/features/music/Library.tsx) shows songs, versions and the space they use. An opened song has the editor (SongEditor.tsx): its waveform, the selected part, its sections, and one form for each tool; an upload also has the form for what is in it (RecordingDetails.tsx). music.separate (GPU_AUDIO) has the audio service split a version into vocals, drums, bass and other (layer_jobs.py), which add up to the song exactly; the mixer (LayersTool.tsx) makes a new version of them (layers.py). Other modules lay songs under speech through its contract (under_speech.py lowers a song while somebody speaks). The assistant makes songs with music.make_song (assistant_tool.py), only from the personal-assistant profile and only after approval. The defaults are the music section of the settings profile.",
+      "summary": "Music Studio: songs with vocals on the owner's own graphics card, and their edits. It never runs on the cloud (config/cloud.py CLOSED_FEATURES). A request (/api/music/requests: write, redo, continue, intro, cover, trim) makes takes, one durable job each (music.generate, GPU_MUSIC), keyed by request and take number; a kept take becomes a version of its song, and versions form a tree. The engine is a port (engines.py) with a fake one for tests; Omnix joins an edit into its original itself (splice.py), so everything outside the chosen part stays bit-identical. Positions are samples at 48 kHz. Uploads are imported by music.import and need the person's confirmation of their rights, which is kept. music.lyrics has the chat model draft a style and lyrics (draft.py), which go into the form and never straight into a song. music.export writes a version to a file, and a project to a backup or back from one (exports.py, backup.py); the Library page (web/src/features/music/Library.tsx) shows songs, versions and the space they use. An opened song has the editor (SongEditor.tsx): its waveform, the selected part, its sections, and one form for each tool; an upload also has the form for what is in it (RecordingDetails.tsx). music.separate (GPU_AUDIO) has the audio service split a version into vocals, drums, bass and other (layer_jobs.py), which add up to the song exactly; the mixer (LayersTool.tsx) makes a new version of them (layers.py). Other modules lay songs under speech through its contract (under_speech.py lowers a song while somebody speaks). The assistant makes songs with music.make_song (assistant_tool.py), only from the personal-assistant profile and only after approval. A song or cover can lean towards the sound of a library recording, or wear a style learnt from the owner's recordings: music.style (GPU_MUSIC, styles.py) has the engine learn it from recordings confirmed one by one for that use. The defaults are the music section of the settings profile.",
       "paths": [
         "src/app/platform/music/"
       ],
@@ -587,6 +587,7 @@
         "src/app/platform/music/layers.py",
         "src/app/platform/music/under_speech.py",
         "src/app/platform/music/assistant_tool.py",
+        "src/app/platform/music/styles.py",
         "src/app/platform/music/engines.py",
         "src/app/platform/music/exports.py",
         "src/app/platform/music/backup.py"
@@ -1092,7 +1093,7 @@
       "id": "music_svc",
       "label": "Music service",
       "layer": "gpu",
-      "summary": "Makes the Music Studio's songs. No model in the service: the engine (ACE-Step 1.5, or a fake one for tests) is a child process, started for a turn on the graphics card and ended to give the memory back. The turn holds the GPU lock file alone (gpu/lock.py); others ask it to leave.",
+      "summary": "Makes the Music Studio's songs. No model in the service: the engine (ACE-Step 1.5, or a fake one for tests) is a child process, started for a turn on the graphics card and ended to give the memory back. The turn holds the GPU lock file alone (gpu/lock.py); others ask it to leave. The same child process can learn a style (ace_step_training.py); it saves as it goes, so a stopped lesson goes on.",
       "paths": [
         "src/services/music/",
         "src/app/gpu/lock.py",

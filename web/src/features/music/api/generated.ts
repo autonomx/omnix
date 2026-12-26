@@ -413,6 +413,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/music/styles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Styles */
+        get: operations["list_styles_api_music_styles_get"];
+        put?: never;
+        /**
+         * Learn Style
+         * @description Learn a style from confirmed recordings. The same ``form_key`` sent again is the same style.
+         */
+        post: operations["learn_style_api_music_styles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/music/styles/{style_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Style */
+        get: operations["read_style_api_music_styles__style_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Style
+         * @description Delete a style, or stop learning it. Songs made with it stay.
+         */
+        delete: operations["delete_style_api_music_styles__style_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename Style */
+        patch: operations["rename_style_api_music_styles__style_id__patch"];
+        trace?: never;
+    };
+    "/api/music/styles/{style_id}/now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Learn Now
+         * @description Learn without waiting for the quiet minutes.
+         */
+        post: operations["learn_now_api_music_styles__style_id__now_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/music/uploads": {
         parameters: {
             query?: never;
@@ -756,6 +819,11 @@ export interface components {
              * @enum {string}
              */
             operation: "cover";
+            /**
+             * Sounds Like
+             * @default
+             */
+            sounds_like?: string;
             /** Source Version Id */
             source_version_id: string;
             /**
@@ -765,6 +833,11 @@ export interface components {
             strength?: number;
             /** Style */
             style: string;
+            /**
+             * Trained Style
+             * @default
+             */
+            trained_style?: string;
         };
         /**
          * CreateChatSessionRequest
@@ -807,6 +880,11 @@ export interface components {
             /** Project Id */
             project_id?: string | null;
             /**
+             * Sounds Like
+             * @default
+             */
+            sounds_like?: string;
+            /**
              * Style
              * @default
              */
@@ -824,6 +902,11 @@ export interface components {
              * @default
              */
             title?: string;
+            /**
+             * Trained Style
+             * @default
+             */
+            trained_style?: string;
         };
         /** DefaultChoice */
         DefaultChoice: core["schemas"]["DefaultChoice"];
@@ -923,6 +1006,11 @@ export interface components {
              */
             state: "off" | "empty" | "waiting" | "holding" | "loading" | "ready" | "making" | "leaving" | "restoring";
             /**
+             * Teaching
+             * @default false
+             */
+            teaching: boolean;
+            /**
              * Turn
              * @default 0
              */
@@ -972,15 +1060,30 @@ export interface components {
             /** Operations */
             operations: ("create" | "redo" | "continue" | "intro" | "cover" | "add_track" | "analyze")[];
             /**
+             * Outputs May Teach
+             * @default true
+             */
+            outputs_may_teach: boolean;
+            /**
              * Shortest Part Seconds
              * @default 3
              */
             shortest_part_seconds: number;
             /**
+             * Sounds Like
+             * @default false
+             */
+            sounds_like: boolean;
+            /**
              * Style Limit
              * @default 512
              */
             style_limit: number;
+            /**
+             * Styles
+             * @default false
+             */
+            styles: boolean;
             /**
              * Timing
              * @default false
@@ -1484,6 +1587,61 @@ export interface components {
              * @default 0
              */
             versions: number;
+        };
+        /** MusicStyle */
+        MusicStyle: {
+            /**
+             * Byte Size
+             * @default 0
+             */
+            byte_size: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Engine Id */
+            engine_id: string;
+            /** Engine Label */
+            engine_label: string;
+            /**
+             * Error Message
+             * @default
+             */
+            error_message: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Fits
+             * @default false
+             */
+            fits: boolean;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Progress
+             * @default 0
+             */
+            progress: number;
+            /** Songs */
+            songs: components["schemas"]["StyleSong"][];
+            /**
+             * Stage
+             * @default
+             */
+            stage: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "making" | "ready" | "failed";
+            /**
+             * Waits For
+             * @default
+             */
+            waits_for: string;
         };
         /** MusicTake */
         MusicTake: {
@@ -2042,6 +2200,11 @@ export interface components {
             exports: number;
             /** Songs */
             songs: number;
+            /**
+             * Styles
+             * @default 0
+             */
+            styles: number;
             /** Takes */
             takes: number;
             /** Total */
@@ -2050,6 +2213,79 @@ export interface components {
             versions: number;
             /** Warn At */
             warn_at: number;
+        };
+        /** StyleInput */
+        StyleInput: {
+            /** Form Key */
+            form_key: string;
+            /** Name */
+            name: string;
+            /** Songs */
+            songs: components["schemas"]["StyleSongInput"][];
+        };
+        /**
+         * StyleList
+         * @description The styles, and what the owner confirms for each recording that teaches a new one.
+         */
+        StyleList: {
+            /**
+             * Fewest Songs
+             * @default 3
+             */
+            fewest_songs: number;
+            /**
+             * Most Songs
+             * @default 40
+             */
+            most_songs: number;
+            /** Styles */
+            styles: components["schemas"]["MusicStyle"][];
+            /**
+             * Wording
+             * @default I made this recording, or I have the right to teach a music model with it. That includes the song and its lyrics, and the agreement of anyone whose voice can be recognised in it, for songs that may sound like them.
+             */
+            wording: string;
+        };
+        /** StyleName */
+        StyleName: {
+            /** Name */
+            name: string;
+        };
+        /**
+         * StyleSong
+         * @description What one recording was to the style, with the confirmation given for it.
+         */
+        StyleSong: {
+            /** Caption */
+            caption: string;
+            /**
+             * Confirmed At
+             * Format: date-time
+             */
+            confirmed_at: string;
+            /** Confirmed By */
+            confirmed_by: string;
+            /** Title */
+            title: string;
+            /** Version Id */
+            version_id: string | null;
+            /** Wording */
+            wording: string;
+        };
+        /** StyleSongInput */
+        StyleSongInput: {
+            /**
+             * Caption
+             * @default
+             */
+            caption?: string;
+            /**
+             * Confirmed
+             * @default false
+             */
+            confirmed?: boolean;
+            /** Version Id */
+            version_id: string;
         };
         /** TrimSong */
         TrimSong: {
@@ -3054,6 +3290,185 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Storage"];
+                };
+            };
+        };
+    };
+    list_styles_api_music_styles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StyleList"];
+                };
+            };
+        };
+    };
+    learn_style_api_music_styles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StyleInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicStyle"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_style_api_music_styles__style_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                style_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicStyle"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_style_api_music_styles__style_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                style_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_style_api_music_styles__style_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                style_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StyleName"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicStyle"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learn_now_api_music_styles__style_id__now_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                style_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicStyle"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -6,7 +6,7 @@ import { useStorage } from './useMusic';
 export function StorageLine() {
   const storage = useStorage().data;
   if (!storage) return null;
-  const parts = [['versions', storage.versions - storage.binned], ['takes nobody kept', storage.takes], ['exported files', storage.exports], ['the bin', storage.binned]] as const;
+  const parts = [['versions', storage.versions - storage.binned], ['takes nobody kept', storage.takes], ['exported files', storage.exports], ['styles', storage.styles], ['the bin', storage.binned]] as const;
   const over = storage.total >= storage.warn_at;
   return (
     <Text size="sm" className={over ? 'music-storage over' : 'music-storage'} role={over ? 'alert' : undefined}>

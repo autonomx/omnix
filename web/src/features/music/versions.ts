@@ -9,6 +9,12 @@ export function versionName(version: MusicVersion, parent: number | null): strin
   return parent === null ? KINDS[version.kind] : `${KINDS[version.kind]}, from version ${parent}`;
 }
 
+/** What it was made to sound like, when a style or a recording was chosen for it. */
+export function soundOf(version: MusicVersion): string {
+  const { trained_style_name: style, sounds_like_title: recording } = version.engine;
+  return [style ? `Made in your style “${String(style)}”.` : '', recording ? `Made to sound like “${String(recording)}”.` : ''].filter(Boolean).join(' ');
+}
+
 /** Each version under the one it was made from, oldest first. */
 export function versionTree(versions: MusicVersion[]): Array<{ version: MusicVersion; depth: number }> {
   const known = new Set(versions.map((version) => version.id));

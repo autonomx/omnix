@@ -91,7 +91,7 @@ describe('A recording of one’s own', () => {
     renderMusic();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Upload a recording' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Upload a recording' }));
-    const form = within(screen.getByRole('form', { name: 'Upload a recording' }));
+    const form = within(screen.getByRole('group', { name: 'Upload a recording' }));
     const pick = (name: string) => fireEvent.change(form.getByLabelText('Recording'), { target: { files: [new File(['x'], name)] } });
     const rights = form.getByRole('checkbox', { name: engine().rights_wording });
     expect(rights).toBeDisabled();

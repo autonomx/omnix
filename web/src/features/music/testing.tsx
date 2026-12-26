@@ -11,7 +11,7 @@ export const engine = (state = 'empty') => ({
   info: {
     id: 'fake', label: 'Test tones', operations: ['create', 'redo', 'continue', 'intro', 'cover', 'analyze'], longest_seconds: 240,
     shortest_part_seconds: 3, longest_part_seconds: 90, timing: false, languages: ['en', 'de'], style_limit: 512, lyrics_limit: 4096,
-    licence: '', licence_notes: [], credit: '',
+    licence: '', licence_notes: [], credit: '', styles: true, sounds_like: true,
   },
   health: { state, engine: '', turn: 0, run_key: '', reason: '', message: '', memory: {} },
   upload_suffixes: ['.wav', '.mp3'], most_upload_bytes: 200_000_000, rights_wording: 'I have the right to use it.',
@@ -38,7 +38,7 @@ export const song = (values: Record<string, unknown> = {}) => ({
 
 export const version = (number: number, values: Record<string, unknown> = {}) => ({
   id: `version:${number}`, song_id: 'song:1', parent_version_id: null, number, kind: 'create', label: '', style: 'country', lyrics: [], regions: [],
-  length_samples: 48_000 * 60, audio_url: null, audio_bytes: 20_000_000, rights: null, layers: [], deleted: false, created_at: '2026-12-25T10:00:00Z', ...values,
+  length_samples: 48_000 * 60, audio_url: null, audio_bytes: 20_000_000, rights: null, layers: [], engine: {}, deleted: false, created_at: '2026-12-25T10:00:00Z', ...values,
 });
 
 export interface Call { method: string; path: string; query: URLSearchParams; body: Record<string, unknown> }
@@ -52,8 +52,9 @@ export function stubGateway(answers: Record<string, Answer>): Call[] {
     'GET /api/music/projects': () => ({ projects: [] }),
     'GET /api/music/requests': () => ({ requests: [] }),
     'GET /api/music/songs': () => ({ items: [], next_cursor: null, has_more: false }),
-    'GET /api/music/storage': () => ({ songs: 0, versions: 0, takes: 0, exports: 0, binned: 0, total: 0, warn_at: 50_000_000_000 }),
+    'GET /api/music/storage': () => ({ songs: 0, versions: 0, takes: 0, exports: 0, styles: 0, binned: 0, total: 0, warn_at: 50_000_000_000 }),
     'GET /api/music/exports': () => ({ exports: [] }),
+    'GET /api/music/styles': () => ({ styles: [], wording: 'I may teach with it.', fewest_songs: 3, most_songs: 40 }),
     ...answers,
   };
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

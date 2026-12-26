@@ -39,6 +39,14 @@ export function useStorage() {
   return useQuery({ queryKey: musicKeys.storage, queryFn: () => musicClient.storage() });
 }
 
+/** The styles that were learnt or are being learnt, asked for again while one is on its way. */
+export function useStyles() {
+  return useQuery({
+    queryKey: musicKeys.styles, queryFn: () => musicClient.styles(),
+    refetchInterval: (query) => (query.state.data?.styles.some((style) => style.state === 'waiting' || style.state === 'making') ? ENGINE_MS : false),
+  });
+}
+
 export function useSongs(filter: SongFilter) {
   return useInfiniteQuery({
     queryKey: [...musicKeys.songs, filter],

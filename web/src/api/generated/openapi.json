@@ -19429,6 +19429,12 @@
             "title": "Operation",
             "type": "string"
           },
+          "sounds_like": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Sounds Like",
+            "type": "string"
+          },
           "source_version_id": {
             "maxLength": 120,
             "minLength": 1,
@@ -19446,6 +19452,13 @@
             "maxLength": 2000,
             "minLength": 1,
             "title": "Style",
+            "type": "string"
+          },
+          "trained_style": {
+            "default": "",
+            "maxLength": 80,
+            "pattern": "^[A-Za-z0-9_-]*$",
+            "title": "Trained Style",
             "type": "string"
           }
         },
@@ -20183,6 +20196,12 @@
             ],
             "title": "Project Id"
           },
+          "sounds_like": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Sounds Like",
+            "type": "string"
+          },
           "style": {
             "default": "",
             "maxLength": 2000,
@@ -20218,6 +20237,13 @@
             "default": "",
             "maxLength": 200,
             "title": "Title",
+            "type": "string"
+          },
+          "trained_style": {
+            "default": "",
+            "maxLength": 80,
+            "pattern": "^[A-Za-z0-9_-]*$",
+            "title": "Trained Style",
             "type": "string"
           }
         },
@@ -26848,6 +26874,11 @@
             "title": "State",
             "type": "string"
           },
+          "teaching": {
+            "default": false,
+            "title": "Teaching",
+            "type": "boolean"
+          },
           "turn": {
             "default": 0,
             "title": "Turn",
@@ -26861,7 +26892,8 @@
           "run_key",
           "reason",
           "message",
-          "memory"
+          "memory",
+          "teaching"
         ],
         "title": "EngineHealth",
         "type": "object"
@@ -26933,15 +26965,30 @@
             "title": "Operations",
             "type": "array"
           },
+          "outputs_may_teach": {
+            "default": true,
+            "title": "Outputs May Teach",
+            "type": "boolean"
+          },
           "shortest_part_seconds": {
             "default": 3,
             "title": "Shortest Part Seconds",
             "type": "number"
           },
+          "sounds_like": {
+            "default": false,
+            "title": "Sounds Like",
+            "type": "boolean"
+          },
           "style_limit": {
             "default": 512,
             "title": "Style Limit",
             "type": "integer"
+          },
+          "styles": {
+            "default": false,
+            "title": "Styles",
+            "type": "boolean"
           },
           "timing": {
             "default": false,
@@ -26962,7 +27009,10 @@
           "lyrics_limit",
           "licence",
           "licence_notes",
-          "credit"
+          "credit",
+          "styles",
+          "outputs_may_teach",
+          "sounds_like"
         ],
         "title": "EngineInfo",
         "type": "object"
@@ -50485,6 +50535,108 @@
           "audio_bytes"
         ],
         "title": "MusicSong",
+        "type": "object"
+      },
+      "MusicStyle": {
+        "properties": {
+          "byte_size": {
+            "default": 0,
+            "title": "Byte Size",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "engine_id": {
+            "title": "Engine Id",
+            "type": "string"
+          },
+          "engine_label": {
+            "title": "Engine Label",
+            "type": "string"
+          },
+          "error_message": {
+            "default": "",
+            "title": "Error Message",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "fits": {
+            "default": false,
+            "title": "Fits",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "progress": {
+            "default": 0,
+            "title": "Progress",
+            "type": "number"
+          },
+          "songs": {
+            "items": {
+              "$ref": "#/components/schemas/StyleSong"
+            },
+            "title": "Songs",
+            "type": "array"
+          },
+          "stage": {
+            "default": "",
+            "title": "Stage",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "waiting",
+              "making",
+              "ready",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "waits_for": {
+            "default": "",
+            "title": "Waits For",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "engine_id",
+          "engine_label",
+          "state",
+          "created_at",
+          "stage",
+          "progress",
+          "error_message",
+          "waits_for",
+          "fits",
+          "byte_size",
+          "songs",
+          "finished_at"
+        ],
+        "title": "MusicStyle",
         "type": "object"
       },
       "MusicTake": {
@@ -96036,6 +96188,11 @@
             "title": "Songs",
             "type": "integer"
           },
+          "styles": {
+            "default": 0,
+            "title": "Styles",
+            "type": "integer"
+          },
           "takes": {
             "title": "Takes",
             "type": "integer"
@@ -96060,7 +96217,8 @@
           "binned",
           "songs",
           "total",
-          "warn_at"
+          "warn_at",
+          "styles"
         ],
         "title": "Storage",
         "type": "object"
@@ -100375,6 +100533,163 @@
           "others"
         ],
         "title": "StrongboxTaken",
+        "type": "object"
+      },
+      "StyleInput": {
+        "additionalProperties": false,
+        "properties": {
+          "form_key": {
+            "maxLength": 80,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Form Key",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "songs": {
+            "items": {
+              "$ref": "#/components/schemas/StyleSongInput"
+            },
+            "maxItems": 40,
+            "title": "Songs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "form_key",
+          "name",
+          "songs"
+        ],
+        "title": "StyleInput",
+        "type": "object"
+      },
+      "StyleList": {
+        "description": "The styles, and what the owner confirms for each recording that teaches a new one.",
+        "properties": {
+          "fewest_songs": {
+            "default": 3,
+            "title": "Fewest Songs",
+            "type": "integer"
+          },
+          "most_songs": {
+            "default": 40,
+            "title": "Most Songs",
+            "type": "integer"
+          },
+          "styles": {
+            "items": {
+              "$ref": "#/components/schemas/MusicStyle"
+            },
+            "title": "Styles",
+            "type": "array"
+          },
+          "wording": {
+            "default": "I made this recording, or I have the right to teach a music model with it. That includes the song and its lyrics, and the agreement of anyone whose voice can be recognised in it, for songs that may sound like them.",
+            "title": "Wording",
+            "type": "string"
+          }
+        },
+        "required": [
+          "styles",
+          "wording",
+          "fewest_songs",
+          "most_songs"
+        ],
+        "title": "StyleList",
+        "type": "object"
+      },
+      "StyleName": {
+        "properties": {
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "StyleName",
+        "type": "object"
+      },
+      "StyleSong": {
+        "description": "What one recording was to the style, with the confirmation given for it.",
+        "properties": {
+          "caption": {
+            "title": "Caption",
+            "type": "string"
+          },
+          "confirmed_at": {
+            "format": "date-time",
+            "title": "Confirmed At",
+            "type": "string"
+          },
+          "confirmed_by": {
+            "title": "Confirmed By",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Id"
+          },
+          "wording": {
+            "title": "Wording",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "caption",
+          "confirmed_by",
+          "confirmed_at",
+          "wording",
+          "version_id"
+        ],
+        "title": "StyleSong",
+        "type": "object"
+      },
+      "StyleSongInput": {
+        "additionalProperties": false,
+        "properties": {
+          "caption": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Caption",
+            "type": "string"
+          },
+          "confirmed": {
+            "default": false,
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "version_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version_id"
+        ],
+        "title": "StyleSongInput",
         "type": "object"
       },
       "SubjectClosed": {
@@ -133552,6 +133867,218 @@
           }
         },
         "summary": "Storage"
+      }
+    },
+    "/api/music/styles": {
+      "get": {
+        "operationId": "list_styles_api_music_styles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StyleList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Styles"
+      },
+      "post": {
+        "description": "Learn a style from confirmed recordings. The same ``form_key`` sent again is the same style.",
+        "operationId": "learn_style_api_music_styles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StyleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MusicStyle"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Learn Style"
+      }
+    },
+    "/api/music/styles/{style_id}": {
+      "delete": {
+        "description": "Delete a style, or stop learning it. Songs made with it stay.",
+        "operationId": "delete_style_api_music_styles__style_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "style_id",
+            "required": true,
+            "schema": {
+              "title": "Style Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Style"
+      },
+      "get": {
+        "operationId": "read_style_api_music_styles__style_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "style_id",
+            "required": true,
+            "schema": {
+              "title": "Style Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MusicStyle"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Style"
+      },
+      "patch": {
+        "operationId": "rename_style_api_music_styles__style_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "style_id",
+            "required": true,
+            "schema": {
+              "title": "Style Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StyleName"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MusicStyle"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rename Style"
+      }
+    },
+    "/api/music/styles/{style_id}/now": {
+      "post": {
+        "description": "Learn without waiting for the quiet minutes.",
+        "operationId": "learn_now_api_music_styles__style_id__now_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "style_id",
+            "required": true,
+            "schema": {
+              "title": "Style Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MusicStyle"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Learn Now"
       }
     },
     "/api/music/uploads": {

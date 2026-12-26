@@ -6,7 +6,7 @@ import { newFormKey, sizeText } from './musicText';
 import { useRefresh } from './useMusic';
 
 /** Add a recording to the library. Nothing is sent before the owner has confirmed the rights to it. */
-export function UploadForm({ engine, projects, projectId, onDone }: { engine: EngineView; projects: MusicProject[]; projectId: string; onDone: () => void }) {
+export function UploadForm({ engine, projects, projectId, onDone }: { engine: EngineView; projects: MusicProject[]; projectId: string; onDone: (sent: boolean) => void }) {
   const refresh = useRefresh();
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState('');
@@ -14,7 +14,7 @@ export function UploadForm({ engine, projects, projectId, onDone }: { engine: En
   const [confirmed, setConfirmed] = useState(false);
   const upload = useMutation({
     mutationFn: (chosen: File) => musicClient.upload(chosen, { form_key: newFormKey(), title: title.trim(), project_id: project, rights_confirmed: confirmed }),
-    onSuccess: () => { refresh(); onDone(); },
+    onSuccess: () => { refresh(); onDone(true); },
   });
   const known = file && engine.upload_suffixes.some((suffix) => file.name.toLowerCase().endsWith(suffix));
   const problem = !file ? '' : !known ? `Use one of these: ${engine.upload_suffixes.join(', ')}.`
@@ -22,7 +22,8 @@ export function UploadForm({ engine, projects, projectId, onDone }: { engine: En
   // Another recording needs its own confirmation.
   const choose = (chosen: File | null) => { setFile(chosen); setConfirmed(false); upload.reset(); };
   return (
-    <form className="music-tool" aria-label="Upload a recording" onSubmit={(event) => { event.preventDefault(); if (file && !problem && confirmed) upload.mutate(file); }}>
+    // Not a form: it also stands inside the form of a new song.
+    <div className="music-tool" role="group" aria-label="Upload a recording">
       <label>Recording<input type="file" accept={engine.upload_suffixes.join(',')} onChange={(event) => choose(event.currentTarget.files?.[0] ?? null)} /></label>
       <div className="music-row">
         <label>Title<input value={title} maxLength={200} placeholder={file?.name.replace(/\.[^.]+$/, '') || 'The name of the file'} onChange={(event) => setTitle(event.currentTarget.value)} /></label>
@@ -30,11 +31,11 @@ export function UploadForm({ engine, projects, projectId, onDone }: { engine: En
       </div>
       <label className="music-check"><input type="checkbox" checked={confirmed} disabled={!file} onChange={(event) => setConfirmed(event.currentTarget.checked)} />{engine.rights_wording}</label>
       <div className="music-actions">
-        <Button type="submit" size="compact-md" disabled={!file || !confirmed || Boolean(problem)} loading={upload.isPending}>Upload</Button>
-        <Button size="compact-md" variant="subtle" onClick={onDone}>Close</Button>
+        <Button size="compact-md" disabled={!file || !confirmed || Boolean(problem)} loading={upload.isPending} onClick={() => { if (file) upload.mutate(file); }}>Upload</Button>
+        <Button size="compact-md" variant="subtle" onClick={() => onDone(false)}>Close</Button>
         {problem ? <Text size="xs">{problem}</Text> : null}
       </div>
       {upload.error ? <Text size="xs" role="alert">{errorText(upload.error)}</Text> : null}
-    </form>
+    </div>
   );
 }

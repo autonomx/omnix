@@ -1,8 +1,9 @@
 import type { CreateSong, SongDraft } from './api/musicClient';
 import { newFormKey, secondsFrom } from './musicText';
+import { noSound, soundInputs, type SoundChoice } from './sound';
 
 /** The Create form as typed. It is kept in the browser, so that leaving the page doesn't lose a song's words. */
-export interface CreateForm {
+export interface CreateForm extends SoundChoice {
   key: string;
   description: string;
   title: string;
@@ -24,7 +25,7 @@ const STORED_AS = 'omnix.music.create.v1';
 export function emptyForm(): CreateForm {
   return {
     key: newFormKey(), description: '', title: '', projectId: '', style: '', lyrics: '', language: '', instrumental: false,
-    tempo: '', musicalKey: '', timeSignature: '', length: '', draftId: '',
+    tempo: '', musicalKey: '', timeSignature: '', length: '', draftId: '', ...noSound,
   };
 }
 
@@ -74,6 +75,6 @@ export function songFrom(form: CreateForm, language: string): CreateSong {
     operation: 'create', form_key: form.key, title: form.title.trim(), project_id: form.projectId || null, style: form.style.trim(),
     lyrics: form.instrumental ? '' : form.lyrics.trim(), language: form.instrumental ? '' : language, instrumental: form.instrumental,
     tempo: form.tempo.trim() ? Number(form.tempo) : null, musical_key: form.musicalKey.trim(), time_signature: form.timeSignature,
-    length_seconds: form.length.trim() ? secondsFrom(form.length) : null,
+    length_seconds: form.length.trim() ? secondsFrom(form.length) : null, ...soundInputs(form),
   };
 }

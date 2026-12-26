@@ -197,10 +197,12 @@ NODES = [
          "service split a version into vocals, drums, bass and other (layer_jobs.py), which add up to the song exactly; the "
          "mixer (LayersTool.tsx) makes a new version of them (layers.py). Other modules lay songs under speech through its "
          "contract (under_speech.py lowers a song while somebody speaks). The assistant makes songs with music.make_song "
-         "(assistant_tool.py), only from the personal-assistant profile and only after approval. The "
+         "(assistant_tool.py), only from the personal-assistant profile and only after approval. A song or cover can lean "
+         "towards the sound of a library recording, or wear a style learnt from the owner's recordings: music.style "
+         "(GPU_MUSIC, styles.py) has the engine learn it from recordings confirmed one by one for that use. The "
          "defaults are the music section of the settings profile.",
          [A + "platform/music/"], feature="music",
-         key_files=[A + "platform/music/takes.py", A + "platform/music/service.py", A + "platform/music/repository.py", A + "platform/music/splice.py", A + "platform/music/layers.py", A + "platform/music/under_speech.py", A + "platform/music/assistant_tool.py", A + "platform/music/engines.py", A + "platform/music/exports.py", A + "platform/music/backup.py"],
+         key_files=[A + "platform/music/takes.py", A + "platform/music/service.py", A + "platform/music/repository.py", A + "platform/music/splice.py", A + "platform/music/layers.py", A + "platform/music/under_speech.py", A + "platform/music/assistant_tool.py", A + "platform/music/styles.py", A + "platform/music/engines.py", A + "platform/music/exports.py", A + "platform/music/backup.py"],
          invariants=["A take's row says what was submitted; its job never decides what to make", "Only a kept take becomes a version", "An upload is not used before its rights are confirmed"],
          tests=["src/tests/music/"], docs=["docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md"]),
     node("image", "Image", "platform",
@@ -367,7 +369,8 @@ NODES = [
     node("music_svc", "Music service", "gpu",
          "Makes the Music Studio's songs. No model in the service: the engine (ACE-Step 1.5, or a fake one for tests) is a "
          "child process, started for a turn on the graphics card and ended to give the memory back. The turn holds the GPU "
-         "lock file alone (gpu/lock.py); others ask it to leave.",
+         "lock file alone (gpu/lock.py); others ask it to leave. "
+         "The same child process can learn a style (ace_step_training.py); it saves as it goes, so a stopped lesson goes on.",
          ["src/services/music/", A + "gpu/lock.py", A + "gpu/memory.py"], port="5601",
          key_files=["src/services/music/music_server.py", "src/services/music/host.py", "src/services/music/engine_process.py", "src/services/music/ace_step_engine.py", "src/services/music/needs.py", A + "gpu/lock.py"],
          invariants=["An engine whose needs weren't measured on this computer is never loaded.", "Nothing is loaded without the lock held alone.", "The lock goes back only after the engine's process has ended."],

@@ -360,13 +360,15 @@ The Music Studio makes full songs with sung vocals on the owner's own graphics c
 4. Compare the edit in place with the version before it, then keep it. It becomes a new version; the earlier ones stay.
 5. Split a version into vocals, drums, bass and other, mix them, or silence the vocals for karaoke.
 6. Export as WAV, FLAC or MP3 at a chosen loudness, or back up the whole project to one file.
+7. Optionally choose a recording a new song or cover should sound like, or teach Omnix a style from three or more of your recordings on the Styles page and pick it for new songs.
 
 ### Music Studio boundaries
 
 - **One thing at a time on the graphics card.** A song waits until nobody has spoken for three minutes, then the voice engine makes room for it. "Make it now" skips the wait. A live call ends the music's turn at once.
 - **It refuses rather than risks the PC.** The model isn't loaded without enough free GPU memory, RAM and commit.
 - **Everything outside an edit stays as it was,** sample for sample.
-- **Uploads need a confirmation of the rights** for each file.
+- **Uploads need a confirmation of the rights** for each file. Teaching a style asks again for each recording: being allowed to cover one isn't enough.
+- **A learnt style belongs to the engine that learnt it,** and isn't part of a project backup.
 - **Songs elsewhere in Omnix:** the RPG plays a world's music and can have a song made of the hero's deeds; Podcast, Audiobook and Storyteller can lay a song under speech; the assistant can queue one after approval.
 
 ## Voice Cloning — `/voice-cloning`

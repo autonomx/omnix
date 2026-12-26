@@ -5,7 +5,7 @@ import { sampleClock } from './musicText';
 import './SongPicker.css';
 
 /** A song as another workspace keeps it: the version that was heard when it was chosen. */
-export interface PickedSong { versionId: string; title: string; audioUrl: string }
+export interface PickedSong { versionId: string; title: string; audioUrl: string; style: string }
 
 const every: SongFilter = { search: '', project_id: '', favourites: false, binned: false };
 
@@ -17,7 +17,7 @@ export function useMusicLibraryIsHere(): boolean {
   }).data === true;
 }
 
-function SongList({ label, onPick }: { label: string; onPick: (song: PickedSong) => void }) {
+export function SongList({ label, onPick }: { label: string; onPick: (song: PickedSong) => void }) {
   const [typed, setTyped] = useState('');
   const search = useDeferredValue(typed.trim());
   const songs = useQuery({
@@ -33,7 +33,7 @@ function SongList({ label, onPick }: { label: string; onPick: (song: PickedSong)
         {found.map((song) => (
           <li key={song.id}>
             <span>{song.title} <small>{sampleClock(song.length_samples)}</small></span>
-            <button type="button" aria-label={`Use ${song.title}: ${label}`} onClick={() => onPick({ versionId: song.versionId, title: song.title, audioUrl: song.audioUrl })}>Use</button>
+            <button type="button" aria-label={`Use ${song.title}: ${label}`} onClick={() => onPick({ versionId: song.versionId, title: song.title, audioUrl: song.audioUrl, style: song.style })}>Use</button>
             <audio controls preload="none" src={song.audioUrl} aria-label={`Listen to ${song.title}`} />
           </li>
         ))}

@@ -5,6 +5,7 @@ import { errorText, musicClient, musicKeys, type EngineView } from './api/musicC
 import { emptyForm, formProblem, loadForm, songFrom, storeForm, withDraft, type CreateForm } from './createForm';
 import { newFormKey } from './musicText';
 import { KeyField, LanguageField, TempoField, TimeSignatureField } from './songFields';
+import { SoundFields } from './SoundFields';
 import { useRefresh } from './useMusic';
 
 const SECTIONS = ['Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Outro'];
@@ -116,6 +117,7 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
             </select></label>
           ) : null}
         </div>
+        <SoundFields value={form} onChange={change} engine={engine} />
       </fieldset>
 
       <div className="music-actions">

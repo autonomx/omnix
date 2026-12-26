@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { errorText, type EngineView, type MusicVersion } from './api/musicClient';
 import { songText } from './editing';
 import { LanguageField } from './songFields';
+import { noSound, soundInputs } from './sound';
+import { SoundFields } from './SoundFields';
 import { useEdit } from './useEdit';
 
 /** The whole song made anew in another style. */
@@ -13,6 +15,7 @@ export function CoverTool({ version, engine }: { version: MusicVersion; engine: 
   const [chosen, setChosen] = useState<string | null>(null);
   const [instrumental, setInstrumental] = useState(false);
   const [strength, setStrength] = useState(0.6);
+  const [sound, setSound] = useState(noSound);
   const { send, note } = useEdit();
   const words = typed ?? songText(version.lyrics);
   const language = chosen ?? (version.language || engine.settings.language);
@@ -20,7 +23,7 @@ export function CoverTool({ version, engine }: { version: MusicVersion; engine: 
     : !instrumental && !words.trim() ? 'Write the lyrics, or choose Instrumental.'
       : !instrumental && words.length > engine.info.lyrics_limit ? `The lyrics can have at most ${engine.info.lyrics_limit} characters.` : '';
   const submit = () => send.mutate({
-    operation: 'cover', source_version_id: version.id, style: style.trim(), lyrics: instrumental ? '' : words.trim(), language: instrumental ? '' : language, instrumental, strength,
+    operation: 'cover', source_version_id: version.id, style: style.trim(), lyrics: instrumental ? '' : words.trim(), language: instrumental ? '' : language, instrumental, strength, ...soundInputs(sound),
   });
   return (
     <form className="music-tool" aria-label="Cover" onSubmit={(event) => { event.preventDefault(); if (!problem) submit(); }}>
@@ -34,6 +37,7 @@ export function CoverTool({ version, engine }: { version: MusicVersion; engine: 
         </>
       )}
       <label>How close<input type="range" min={0} max={1} step={0.05} value={strength} onChange={(event) => setStrength(Number(event.currentTarget.value))} /><span className="music-ends"><span>New idea</span><span>Close to the original</span></span></label>
+      <SoundFields value={sound} onChange={(values) => setSound((current) => ({ ...current, ...values }))} engine={engine} />
       <div className="music-actions"><Button type="submit" size="compact-md" disabled={Boolean(problem)} loading={send.isPending}>Make two takes</Button>{problem ? <Text size="xs">{problem}</Text> : null}</div>
       {note ? <Text size="xs" role="status">{note}</Text> : null}
       {send.error ? <Text size="xs" role="alert">{errorText(send.error)}</Text> : null}

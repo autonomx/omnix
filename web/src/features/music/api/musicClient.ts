@@ -23,6 +23,8 @@ export type Waveform = Schemas['Waveform'];
 export type DraftInput = Schemas['DraftInput'];
 export type DraftView = Schemas['DraftView'];
 export type SongDraft = Schemas['SongDraft'];
+export type MusicStyle = Schemas['MusicStyle'];
+export type StyleInput = Schemas['StyleInput'];
 
 export const musicKeys = {
   all: ['feature', 'music'] as const,
@@ -36,6 +38,7 @@ export const musicKeys = {
   requests: ['feature', 'music', 'requests'] as const,
   exports: ['feature', 'music', 'exports'] as const,
   draft: (id: string) => ['feature', 'music', 'draft', id] as const,
+  styles: ['feature', 'music', 'styles'] as const,
 };
 
 /** Sends a file as it is: the backend writes it to the disk as it arrives. */
@@ -76,6 +79,11 @@ export const musicClient = {
   makeNow: (id: string) => unwrap(api.POST('/api/music/requests/{request_id}/now', { params: { path: { request_id: id } } })),
   dropTake: (id: string, number: number) => unwrap(api.DELETE('/api/music/requests/{request_id}/takes/{number}', { params: { path: { request_id: id, number } } })),
   keepTake: (id: string, number: number) => unwrap(api.POST('/api/music/requests/{request_id}/takes/{number}/keep', { params: { path: { request_id: id, number } } })),
+  styles: () => unwrap(api.GET('/api/music/styles')),
+  learnStyle: (body: StyleInput) => unwrap(api.POST('/api/music/styles', { body })),
+  renameStyle: (id: string, name: string) => unwrap(api.PATCH('/api/music/styles/{style_id}', { params: { path: { style_id: id } }, body: { name } })),
+  learnNow: (id: string) => unwrap(api.POST('/api/music/styles/{style_id}/now', { params: { path: { style_id: id } } })),
+  deleteStyle: (id: string) => unwrap(api.DELETE('/api/music/styles/{style_id}', { params: { path: { style_id: id } } })),
   startDraft: (body: DraftInput) => unwrap(api.POST('/api/music/lyrics', { body })),
   draft: (id: string) => unwrap(api.GET('/api/music/lyrics/{draft_id}', { params: { path: { draft_id: id } } })),
   cancelDraft: (id: string) => unwrap(api.DELETE('/api/music/lyrics/{draft_id}', { params: { path: { draft_id: id } } })),

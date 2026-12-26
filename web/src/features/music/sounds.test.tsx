@@ -1,0 +1,124 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { engine, renderMusic, request, song, stubGateway, take, version } from './testing';
+
+const open = (value: string) => window.history.replaceState(null, '', `/music${value ? `?open=${value}` : ''}`);
+beforeEach(() => { localStorage.clear(); open(''); });
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); open(''); });
+
+const style = (values: Record<string, unknown> = {}) => ({
+  id: 'style-1', name: 'My band', engine_id: 'fake', engine_label: 'Test tones', state: 'ready', stage: '', progress: 1, error_message: '', waits_for: '',
+  fits: true, byte_size: 336_000_000, created_at: '2026-12-26T10:00:00Z', finished_at: '2026-12-26T10:20:00Z',
+  songs: [{ version_id: 'version:1', title: 'Leaving Home', caption: 'country', confirmed_by: 'owner', confirmed_at: '2026-12-26T10:00:00Z', wording: 'I may.' }], ...values,
+});
+const library = (...titles: string[]) => () => ({
+  items: titles.map((title, at) => song({ id: `song:${at}`, title, current_version_id: `version:${title}`, audio_url: `/a/${at}`, style: at ? '' : 'country' })), next_cursor: null, has_more: false,
+});
+const styles = (list: unknown[]) => () => ({ styles: list, wording: 'I may teach with it.', fewest_songs: 2, most_songs: 40 });
+const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+describe('What a song should sound like', () => {
+  it('sends a new song with a learnt style and a recording to sound like, and warns about voices', async () => {
+    const sent = stubGateway({
+      'GET /api/music/styles': styles([style(), style({ id: 'style-2', name: 'Other', fits: false }), style({ id: 'style-3', name: 'Half', state: 'making' })]),
+      'GET /api/music/songs': library('Mill Road'),
+      'POST /api/music/requests': () => Response.json(request([take(1)]), { status: 202 }),
+    });
+    renderMusic();
+    const choice = await screen.findByLabelText('Your style');
+    expect(within(choice).getAllByRole('option').map((each) => each.textContent)).toEqual(['None', 'My band']);
+    fireEvent.change(choice, { target: { value: 'style-1' } });
+    expect(screen.getByText(/use a voice only if its owner agrees/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Choose the song: Make it sound like' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Use Mill Road: Make it sound like' }));
+    type('Style', 'folk');
+    type('Lyrics', 'One line');
+    fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.body).toMatchObject({ trained_style: 'style-1', sounds_like: 'version:Mill Road' });
+    fireEvent.click(screen.getByRole('button', { name: 'Take the song away: Make it sound like' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]?.body.sounds_like).toBe('');
+  });
+
+  it('asks for the rights to a recording that is uploaded from there', async () => {
+    const sent = stubGateway({ 'POST /api/music/uploads': () => Response.json(request([take(1)], { operation: 'upload' }), { status: 202 }) });
+    renderMusic();
+    fireEvent.click(await screen.findByRole('button', { name: 'Upload a recording' }));
+    const group = screen.getByRole('group', { name: 'Upload a recording' });
+    fireEvent.change(within(group).getByLabelText('Recording'), { target: { files: [new File(['x'], 'mill.mp3')] } });
+    const upload = within(group).getByRole('button', { name: 'Upload' });
+    expect(upload).toBeDisabled();
+    fireEvent.click(within(group).getByLabelText('I have the right to use it.'));
+    fireEvent.click(upload);
+    expect(await screen.findByText(/The recording is being read in/)).toBeInTheDocument();
+    expect(sent[0]?.query.get('rights_confirmed')).toBe('true');
+  });
+
+  it('offers neither with an engine that can’t', async () => {
+    const plain = engine();
+    stubGateway({ 'GET /api/music/engine': () => ({ ...plain, info: { ...plain.info, styles: false, sounds_like: false } }), 'GET /api/music/styles': styles([style()]) });
+    renderMusic();
+    expect(await screen.findByText(/Test tones starts when a song is asked for/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Your style')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Make it sound like/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Styles' })).not.toBeInTheDocument();
+  });
+
+  it('says on a version what it was made to sound like', async () => {
+    open('song:1');
+    stubGateway({ 'GET /api/music/songs/song:1': () => ({ song: song(), versions: [version(1, { engine: { trained_style_name: 'My band', sounds_like_title: 'Mill Road' } })] }) });
+    renderMusic();
+    expect(await screen.findByText('Made in your style “My band”. Made to sound like “Mill Road”.')).toBeInTheDocument();
+  });
+});
+
+describe('Styles', () => {
+  it('learns only from recordings that were confirmed one by one', async () => {
+    open('styles');
+    const sent = stubGateway({
+      'GET /api/music/styles': styles([]), 'GET /api/music/songs': library('Mill Road', 'Old Tape'),
+      'POST /api/music/styles': () => Response.json(style({ state: 'waiting' }), { status: 202 }),
+    });
+    renderMusic();
+    fireEvent.click(await screen.findByRole('button', { name: 'Teach a style' }));
+    type('Name of the style', 'My band');
+    fireEvent.click(await screen.findByRole('button', { name: 'Use Mill Road: Recordings to learn from' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use Mill Road: Recordings to learn from' }));
+    expect(screen.getByText('“Mill Road” is already chosen.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Use Old Tape: Recordings to learn from' }));
+    const learn = screen.getByRole('button', { name: 'Learn this style' });
+    const tape = screen.getAllByRole('listitem').find((row) => row.getAttribute('aria-label') === 'Old Tape') as HTMLElement;
+    expect(screen.getByText('Say how each recording sounds.')).toBeInTheDocument();
+    fireEvent.change(within(tape).getByLabelText('How it sounds'), { target: { value: 'hiss and piano' } });
+    const ticks = screen.getAllByLabelText(/^I confirm this for/);
+    ticks.forEach((tick) => expect(tick).not.toBeChecked());
+    fireEvent.click(ticks[0] as HTMLElement);
+    expect(learn).toBeDisabled();
+    fireEvent.click(ticks[1] as HTMLElement);
+    fireEvent.click(learn);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.body).toMatchObject({ name: 'My band', songs: [
+      { version_id: 'version:Mill Road', caption: 'country', confirmed: true }, { version_id: 'version:Old Tape', caption: 'hiss and piano', confirmed: true },
+    ] });
+  });
+
+  it('shows how far a style is, and stops or deletes one after asking', async () => {
+    open('styles');
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const sent = stubGateway({
+      'GET /api/music/styles': styles([style({ id: 'a', name: 'Waiting one', state: 'waiting', stage: 'Waiting for a quiet moment.', waits_for: 'quiet' }), style({ id: 'b', name: 'Done one' })]),
+      'POST /api/music/styles/a/now': () => style(), 'DELETE /api/music/styles/a': () => new Response(null, { status: 204 }),
+    });
+    renderMusic();
+    const waiting = await screen.findByRole('listitem', { name: 'Waiting one' });
+    expect(within(waiting).getByText('Waiting for a quiet moment.')).toBeInTheDocument();
+    fireEvent.click(within(waiting).getByRole('button', { name: 'Learn it now' }));
+    await waitFor(() => expect(sent.at(-1)?.path).toBe('/api/music/styles/a/now'));
+    fireEvent.click(within(waiting).getByRole('button', { name: 'Stop' }));
+    expect(ask).toHaveBeenCalledWith(expect.stringContaining('Stop learning “Waiting one”?'));
+    await waitFor(() => expect(sent.at(-1)?.method).toBe('DELETE'));
+    expect(within(screen.getByRole('listitem', { name: 'Done one' })).getByText('Ready · 336 MB')).toBeInTheDocument();
+  });
+});

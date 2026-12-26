@@ -9,7 +9,7 @@ import { RequestList } from './RequestList';
 import { SongEditor } from './SongEditor';
 import { sampleClock, sizeText } from './musicText';
 import { isUnfinished, useProjects, useRefresh, useRequests, useSong } from './useMusic';
-import { versionName, versionTree } from './versions';
+import { soundOf, versionName, versionTree } from './versions';
 
 function VersionRow({ version, depth, current, number, engine, editing, onEdit }: { version: MusicVersion; depth: number; current: boolean; number: number | null; engine: EngineView | undefined; editing: boolean; onEdit: () => void }) {
   const refresh = useRefresh();
@@ -38,6 +38,7 @@ function VersionRow({ version, depth, current, number, engine, editing, onEdit }
             {current ? null : <Button size="compact-sm" variant="subtle" color="red" loading={remove.isPending} onClick={() => { if (window.confirm(`Delete version ${version.number} forever? This frees ${sizeText(version.audio_bytes)}. Versions made from it stay.`)) remove.mutate(); }}>Delete</Button>}
           </div>
           {exporting && engine ? <ExportMenu version={version} engine={engine} /> : null}
+          {soundOf(version) ? <Text size="xs" className="music-quiet">{soundOf(version)}</Text> : null}
           {version.rights ? <Text size="xs" className="music-quiet">Uploaded as {version.rights.file_name}. The rights were confirmed on {new Date(version.rights.confirmed_at).toLocaleDateString()}.</Text> : null}
         </>
       )}
