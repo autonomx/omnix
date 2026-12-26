@@ -3,7 +3,7 @@ small file. They import it through ``contracts`` (ADR-0016); nothing here loads 
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -123,5 +123,20 @@ def compact_copy(version_id: str, target: Path, *, longest_seconds: float = 0.0)
                        lyrics="\n".join(line["text"] for line in version["lyrics"] or []))
 
 
+def version_sounds(version_ids: Sequence[str]) -> dict[str, Path]:
+    """The versions' own sound files. One that is gone is a ``MusicConflict`` for the owner to read."""
+    database, context = _where()
+    found: dict[str, Path] = {}
+    with service.transaction(database) as repository:
+        rows = {version_id: repository.version(context, version_id) for version_id in version_ids}
+    for version_id, row in rows.items():
+        try:
+            found[version_id] = files.local_file(row["audio_asset_id"] if row else None)
+        except FileNotFoundError as exc:
+            raise service.MusicConflict("music_song_gone", "A song chosen here is no longer in the music library. "
+                                                           "Choose another.") from exc
+    return found
+
+
 __all__ = ["COMPACT_MIME", "CompactCopy", "ask_for_song", "compact_copy", "is_enabled", "keep_take", "library_songs",
-           "make_request_now", "project_named", "put_request_away", "read_request", "why_no_songs"]
+           "make_request_now", "project_named", "put_request_away", "read_request", "version_sounds", "why_no_songs"]

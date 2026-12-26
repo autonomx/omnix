@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field
 
 if TYPE_CHECKING:
+    from .audio import AudioProblem
     from .draft import DraftInput, DraftView
     from .draft import cancel as cancel_song_draft
     from .draft import get as read_song_draft
@@ -28,10 +29,13 @@ if TYPE_CHECKING:
         project_named,
         put_request_away,
         read_request,
+        version_sounds,
         why_no_songs,
     )
     from .offers import is_enabled as music_is_enabled
     from .service import MusicConflict, MusicNotFound
+    from .under_speech import MixStopped, SpeechMix, SpeechMusic, SpeechMusicLevel
+    from .under_speech import mix_from_library as mix_under_speech
 
 SAMPLE_RATE = 48_000
 CHANNELS = 2
@@ -346,7 +350,10 @@ class MusicEngine(Protocol):
 _OFFERS = {
     **{name: ("offers", name) for name in (
         "COMPACT_MIME", "CompactCopy", "ask_for_song", "compact_copy", "keep_take", "library_songs", "make_request_now",
-        "project_named", "put_request_away", "read_request", "why_no_songs")},
+        "project_named", "put_request_away", "read_request", "version_sounds", "why_no_songs")},
+    **{name: ("under_speech", name) for name in ("MixStopped", "SpeechMix", "SpeechMusic", "SpeechMusicLevel")},
+    "AudioProblem": ("audio", "AudioProblem"),
+    "mix_under_speech": ("under_speech", "mix_from_library"),
     **{name: ("service", name) for name in ("MusicConflict", "MusicNotFound")},
     "DraftInput": ("draft", "DraftInput"),
     "DraftView": ("draft", "DraftView"),
@@ -367,11 +374,13 @@ def __getattr__(name: str) -> Any:
 
 
 __all__ = [
-    "Analysis", "BLOCK_SAMPLES", "CHANNELS", "COMPACT_MIME", "CompactCopy", "DraftInput", "DraftView", "EngineHealth",
-    "EngineInfo", "EngineNotReady", "EngineOperation", "EngineRun", "EngineUnavailable", "LengthLimits", "LineTime",
-    "LyricLine", "MusicConflict", "MusicEngine", "MusicNotFound", "MusicProject", "MusicRequest", "MusicSong",
-    "MusicTake", "MusicVersion", "Operation", "Region", "RegionSource", "RightsRecord", "RunResult", "RunStatus",
-    "SAMPLE_RATE", "TakeState", "TimeSource", "VersionKind", "ask_for_song", "cancel_song_draft", "compact_copy", "keep_take",
-    "library_songs", "make_request_now", "music_is_enabled", "project_named", "put_request_away", "read_request",
-    "read_song_draft", "samples", "seconds", "start_song_draft", "why_no_songs",
+    "Analysis", "AudioProblem", "BLOCK_SAMPLES", "CHANNELS", "COMPACT_MIME", "CompactCopy", "DraftInput",
+    "DraftView", "EngineHealth", "EngineInfo", "EngineNotReady", "EngineOperation", "EngineRun",
+    "EngineUnavailable", "LengthLimits", "LineTime", "LyricLine", "MixStopped", "MusicConflict", "MusicEngine",
+    "MusicNotFound", "MusicProject", "MusicRequest", "MusicSong", "MusicTake", "MusicVersion", "Operation",
+    "Region", "RegionSource", "RightsRecord", "RunResult", "RunStatus", "SAMPLE_RATE", "SpeechMix", "SpeechMusic",
+    "SpeechMusicLevel", "TakeState", "TimeSource", "VersionKind", "ask_for_song", "cancel_song_draft",
+    "compact_copy", "keep_take", "library_songs", "make_request_now", "mix_under_speech", "music_is_enabled",
+    "project_named", "put_request_away", "read_request", "read_song_draft", "samples", "seconds",
+    "start_song_draft", "version_sounds", "why_no_songs",
 ]
