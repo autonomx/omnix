@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { engine, renderMusic, request, stubGateway, take } from './testing';
 
 beforeEach(() => localStorage.clear());
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+/** The form opens on the description; the words themselves are behind the other half of the switch. */
+const turnTo = (half: 'Describe' | 'Write Lyrics') => fireEvent.click(screen.getByRole('button', { name: half }));
 
 describe('Create a song', () => {
   it('sends the form as typed, and shows the two takes with what they wait for', async () => {
@@ -20,7 +22,8 @@ describe('Create a song', () => {
       'POST /api/music/requests/request:1/now': () => asked[0],
     });
     renderMusic();
-    expect(await screen.findByText('The takes of your new songs appear here.')).toBeInTheDocument();
+    turnTo('Write Lyrics');
+    expect(await screen.findByText('Your generated songs and edits will appear here.')).toBeInTheDocument();
     const make = screen.getByRole('button', { name: 'Make two takes' });
     expect(make).toBeDisabled();
     type('Title', 'Leaving Home');
@@ -43,6 +46,7 @@ describe('Create a song', () => {
   it('gives a changed form a new key, and keeps the key of an unchanged one', async () => {
     const sent = stubGateway({ 'POST /api/music/requests': () => Response.json(request([take(1)]), { status: 202 }) });
     renderMusic();
+    turnTo('Write Lyrics');
     type('Style', 'folk');
     type('Lyrics', 'One line');
     const make = screen.getByRole('button', { name: 'Make two takes' });
@@ -77,6 +81,7 @@ describe('Create a song', () => {
       'POST /api/music/requests': () => Response.json(request([take(1)]), { status: 202 }),
     });
     const first = renderMusic();
+    turnTo('Write Lyrics');
     type('Style', 'folk');
     type('Lyrics', 'One line');
     fireEvent.change(await screen.findByLabelText('Project'), { target: { value: 'project:1' } });
@@ -126,6 +131,7 @@ describe('Create a song', () => {
       }),
     });
     renderMusic();
+    turnTo('Write Lyrics');
     const write = screen.getByRole('button', { name: 'Write lyrics' });
     expect(write).toBeDisabled();
     type('Title', 'My title');
@@ -154,10 +160,13 @@ describe('Create a song', () => {
     });
     renderMusic();
     type('Describe the song', 'a slow country song');
+    turnTo('Write Lyrics');
     type('What the lyrics are about', 'leaving home at dawn');
     fireEvent.click(screen.getByRole('button', { name: 'Write lyrics' }));
     expect(await screen.findByText('Writing the lyrics…')).toBeInTheDocument();
+    turnTo('Describe');
     expect(screen.getByRole('button', { name: 'Write style and lyrics' })).toBeDisabled();
+    turnTo('Write Lyrics');
     state = 'failed';
     expect(await screen.findAllByText('No chat model is set up.', {}, { timeout: 3_000 })).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Write lyrics' })).toBeEnabled();
@@ -173,6 +182,7 @@ describe('Create a song', () => {
     type('Describe the song', 'a slow country song');
     fireEvent.click(screen.getByRole('button', { name: 'Write style and lyrics' }));
     expect(await screen.findByText('No chat model is set up.')).toBeInTheDocument();
+    turnTo('Write Lyrics');
     type('Style', 'folk');
     expect(screen.getByText('Write some lyrics, or choose Instrumental.')).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Instrumental'));
@@ -196,13 +206,80 @@ describe('Create a song', () => {
     });
     renderMusic();
     const first = await screen.findByRole('listitem', { name: 'Take 1' });
-    expect(within(first).getByText('3:24')).toBeInTheDocument();
+    expect(within(first).getByText('Ready to listen • 3:24')).toBeInTheDocument();
     expect(within(first).getByLabelText('Listen to take 1')).toHaveAttribute('src', '/api/assets/a/content');
     expect(screen.getByText('Not enough memory is free: 16 GB needed, 11 GB free.')).toBeInTheDocument();
     fireEvent.click(within(first).getByRole('button', { name: 'Keep take 1' }));
     expect(await within(first).findByText('Kept')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Two more takes' }));
-    await waitFor(() => expect(sent.at(-1)?.body).toEqual({ shown: 2 }));
+    await waitFor(() => expect(sent.at(-1)?.body).toEqual({ shown: 2, count: 2 }));
+    const footer = within(screen.getByRole('group', { name: 'How many more takes' }));
+    fireEvent.click(footer.getByRole('button', { name: 'One take more' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Three more takes' }));
+    await waitFor(() => expect(sent.at(-1)?.body).toEqual({ shown: 2, count: 3 }));
+  });
+
+  it('makes as many takes as were asked for, and remembers how many', async () => {
+    const sent = stubGateway({ 'POST /api/music/requests': () => Response.json(request([take(1)]), { status: 202 }) });
+    const page = renderMusic();
+    turnTo('Write Lyrics');
+    type('Style', 'folk');
+    type('Lyrics', 'One line');
+    const fewer = screen.getByRole('button', { name: 'One take fewer' });
+    const more = screen.getByRole('button', { name: 'One take more' });
+    fireEvent.click(fewer);
+    expect(fewer).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Make one take' })).toBeEnabled();
+    for (let press = 0; press < 7; press += 1) fireEvent.click(more);
+    expect(more).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Make eight takes' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.query.get('count')).toBe('8');
+    page.unmount();
+    renderMusic();
+    expect(screen.getByRole('button', { name: 'Make eight takes' })).toBeInTheDocument();
+  });
+
+  it('removes the takes that were not kept, and leaves the kept one', async () => {
+    const heard = { state: 'ready', audio_url: '/a', length_samples: 48_000 };
+    const asked = request([take(1, { ...heard, version_id: 'version:1' }), take(2, heard), take(3, heard)], { song_id: 'song:1' });
+    const gone = () => new Response(null, { status: 204 });
+    const sent = stubGateway({
+      'GET /api/music/requests': () => ({ requests: [asked] }),
+      'DELETE /api/music/requests/request:1/takes/2': gone, 'DELETE /api/music/requests/request:1/takes/3': gone,
+    });
+    renderMusic();
+    expect(within(await screen.findByRole('listitem', { name: 'Take 1' })).queryByRole('button', { name: 'Throw away take 1' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the takes I didn’t keep' }));
+    await waitFor(() => expect(sent.map((call) => `${call.method} ${call.path}`)).toEqual(['DELETE /api/music/requests/request:1/takes/2', 'DELETE /api/music/requests/request:1/takes/3']));
+  });
+
+  it('offers no such removal while nothing was kept, but throws one take away', async () => {
+    const sent = stubGateway({
+      'GET /api/music/requests': () => ({ requests: [request([take(1, { state: 'ready', audio_url: '/a' })])] }),
+      'DELETE /api/music/requests/request:1/takes/1': () => new Response(null, { status: 204 }),
+    });
+    renderMusic();
+    fireEvent.click(await screen.findByRole('button', { name: 'Throw away take 1' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(screen.queryByRole('button', { name: 'Remove the takes I didn’t keep' })).toBeNull();
+  });
+
+  it('clears every request after saying what is thrown away', async () => {
+    let asked = [request([take(1, { state: 'ready', audio_url: '/a' }), take(2, { state: 'failed' })])];
+    const sent = stubGateway({
+      'GET /api/music/requests': () => ({ requests: asked }),
+      'DELETE /api/music/requests/request:1': () => { asked = []; return new Response(null, { status: 204 }); },
+    });
+    const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    renderMusic();
+    const clear = await screen.findByRole('button', { name: 'Clear the takes' });
+    fireEvent.click(clear);
+    expect(ask.mock.calls[0]?.[0]).toContain('One take that you didn’t keep is thrown away');
+    expect(sent).toHaveLength(0);
+    fireEvent.click(clear);
+    await waitFor(() => expect(screen.queryByRole('listitem', { name: 'Take 1' })).toBeNull());
+    expect(sent).toHaveLength(1);
   });
 
   it('names the song a cover was made of', async () => {

@@ -43,7 +43,7 @@ There are two ways in:
 - **Describe it.** One box: "a slow country song about leaving home, female voice". The chat model turns this into a style description and lyrics, which you can read and change before anything is generated.
 - **Write it.** Lyrics in sections (verse, chorus, bridge), a style description, and optional tempo, key, time signature, language and length. An "Instrumental" switch replaces the lyrics.
 
-Each request makes two takes from different seeds, one after the other, so you can listen to the first while the second is made. You keep one or both, or ask for two more. The first take you keep becomes the song's first version; a second one becomes another version of the same song.
+Each request makes two takes (one to eight, as you choose; §15, 2026-12-26) from different seeds, one after the other, so you can listen to the first while the second is made. You keep one or both, or ask for two more. The first take you keep becomes the song's first version; a second one becomes another version of the same song.
 
 The style description is sent to the engine exactly as shown. By default the engine's own planner rewrites it and can drop instruments you asked for ([#1411](https://github.com/ACE-Music/ACE-Step-1.5/issues/1411)), so Omnix turns that rewrite off and records the description the engine really used.
 
@@ -85,7 +85,7 @@ If Omnix doesn't know when each line is sung, you also mark which lyric lines be
 - Songs, grouped into projects, with search and favourites.
 - Each song's versions as a tree: what was changed, from what, and when. Any version can be played, compared, made current or edited further.
 - Export as WAV, FLAC or MP3, with the option to bring it to a standard loudness. Lyrics export as text, or as timed lyrics if phase 0 shows the engine's timing is good enough.
-- Delete moves a song to the bin. "Delete forever" removes its audio from the disk and shows how much space that frees.
+- Delete moves a song to the trash (called the bin in the rest of this plan). "Delete forever" removes its audio from the disk and shows how much space that frees.
 - The space music uses is always shown, with a warning at a size you set.
 - A whole project can be saved as one backup file (audio, lyrics, versions, rights records) and restored from it.
 
@@ -883,5 +883,12 @@ After that round both agents were satisfied. The second left two small points, f
 - *Adding a model* takes a row in `ENGINES`, its measured needs in `needs.py` and its files in the model catalog. The picker then shows it by itself.
 - *The look.* Songs have a player of their own (`Player.tsx`), which the other workspaces use too, and a coloured tile; the page has one head with its pages, the engine's state and the model.
 - *Lyrics from a line.* "Write lyrics" has the chat model write lyrics alone, from a line about them.
+
+**The owner's mockups, covers and the number of takes (2026-12-26).** The owner drew the Create, Library and Styles pages and asked for painted covers and a free number of takes.
+
+- *Pages.* Create opens on "Describe", which drafts style and lyrics, with "Write Lyrics" beside it. The library has shelves with their counts, Recent among them. Omnix's own top bar stays as it is for every workspace, so the GPU state, the model and the settings stand in the page's head.
+- *How many takes.* `POST /api/music/requests?count=` and `{count}` for more takes: 1 to 8 at once, 20 for one request in all. It is part of what the owner asks, not of the song, so it isn't among a request's inputs. "Remove the takes I didn't keep" appears once one is kept; "Clear" puts every request away after asking.
+- *Covers.* `POST` and `DELETE /api/music/songs/{id}/cover` (`covers.py`, migration 0251). Omnix's own image generator paints one for a kept song, from its title and style or from the owner's idea. The song keeps its old cover until the new one is there. Until then, and for takes, the page shows a picture that suits the style. A project backup leaves covers out.
+- *Styles.* Six styles of the studio, each with a picture cut from the owner's mockup and a 30-second sample made with ACE-Step here (`web/src/features/music/styles-art`). "Use Style" writes its words into the form, and asks before it replaces the owner's own. They are plain style texts, so they work with every engine; learnt styles are listed below them.
 
 A music service on another computer isn't supported: it shares the graphics card's lock with the voice service, so both run on one computer.

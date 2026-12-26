@@ -41,7 +41,7 @@ export const request = (takes: Array<Record<string, unknown>>, values: Record<st
 
 export const song = (values: Record<string, unknown> = {}) => ({
   id: 'song:1', title: 'Leaving Home', project_id: null, favourite: false, binned: false, current_version_id: 'version:1', versions: 2,
-  style: 'country', length_samples: 48_000 * 60, audio_url: null, audio_bytes: 40_000_000, created_at: '2026-12-25T10:00:00Z',
+  style: 'country', length_samples: 48_000 * 60, audio_url: null, audio_bytes: 40_000_000, cover_url: null, cover_state: '', cover_message: '', created_at: '2026-12-25T10:00:00Z',
   updated_at: '2026-12-25T10:00:00Z', ...values,
 });
 
@@ -62,7 +62,7 @@ export function stubGateway(answers: Record<string, Answer>): Call[] {
     'GET /api/music/projects': () => ({ projects: [] }),
     'GET /api/music/requests': () => ({ requests: [] }),
     'GET /api/music/songs': () => ({ items: [], next_cursor: null, has_more: false }),
-    'GET /api/music/storage': () => ({ songs: 0, versions: 0, takes: 0, exports: 0, styles: 0, binned: 0, total: 0, warn_at: 50_000_000_000 }),
+    'GET /api/music/storage': () => ({ songs: 0, versions: 0, takes: 0, exports: 0, styles: 0, covers: 0, binned: 0, total: 0, warn_at: 50_000_000_000, shelves: { all: 0, favourites: 0, recent: 0, binned: 0 } }),
     'GET /api/music/exports': () => ({ exports: [] }),
     'GET /api/music/styles': () => ({ styles: [], wording: 'I may teach with it.', fewest_songs: 3, most_songs: 40 }),
     ...answers,

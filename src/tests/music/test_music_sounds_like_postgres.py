@@ -56,7 +56,7 @@ def test_a_song_follows_a_recording_and_says_which(studio: Any, recording: Music
 def test_a_recording_that_is_gone_is_said_at_once_or_by_the_take(studio: Any, recording: MusicVersion) -> None:
     waiting = ask(studio, "song-two", sounds_like=recording.id)
     service.update_song(*studio.where, recording.song_id, {"binned": True})
-    with pytest.raises(service.MusicConflict, match="to sound like is in the bin"):
+    with pytest.raises(service.MusicConflict, match="to sound like is in the trash"):
         ask(studio, "song-three", sounds_like=recording.id)
     service.delete_song(*studio.where, recording.song_id)
     with pytest.raises(service.MusicConflict) as refused:

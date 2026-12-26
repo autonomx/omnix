@@ -64,16 +64,29 @@ class VersionChange(BaseModel):
     time_signature: str | None = Field(default=None, max_length=4)
 
 
+class ShelfCounts(BaseModel):
+    """How many songs stand on each shelf. All but the last leave out what is in the trash."""
+
+    all: int = 0
+    favourites: int = 0
+    # Made or changed in the last two weeks.
+    recent: int = 0
+    binned: int = 0
+
+
 class Storage(BaseModel):
     versions: int
     takes: int
     exports: int
     # What was learnt from songs.
     styles: int = 0
+    # The painted covers of songs.
+    covers: int = 0
     binned: int
     songs: int
     total: int
     warn_at: int
+    shelves: ShelfCounts = Field(default_factory=ShelfCounts)
 
 
 class Freed(BaseModel):
@@ -95,13 +108,19 @@ def audio_url(asset_id: str | None) -> str | None:
     return f"/api/assets/{quote(asset_id, safe='')}/audio" if asset_id else None
 
 
+def picture_url(asset_id: str | None) -> str | None:
+    return f"/api/assets/{quote(asset_id, safe='')}/file" if asset_id else None
+
+
 def song_dto(row: Row) -> MusicSong:
     return MusicSong(
         id=row["id"], project_id=row["project_id"], title=row["title"], current_version_id=row["current_version_id"],
         favourite=row["favourite"], binned=row["binned_at"] is not None, revision=row["revision"],
         versions=row["versions"], length_samples=row["length_samples"], style=row["style"],
         audio_url=audio_url(row["audio_asset_id"]), audio_bytes=row["audio_bytes"], created_at=row["created_at"],
-        updated_at=row["updated_at"],
+        updated_at=row["updated_at"], cover_url=picture_url(row["cover_asset_id"]),
+        cover_state="making" if row["cover_job_id"] else "failed" if row["cover_error"] else "",
+        cover_message=row["cover_error"],
     )
 
 
@@ -180,11 +199,22 @@ def delete_project(database: Database, context: TenantContext, project_id: str) 
 
 
 def list_songs(database: Database, context: TenantContext, **filters: Any) -> list[MusicSong]:
+    from .covers import settle
+
     with transaction(database) as repository:
-        return [song_dto(row) for row in repository.songs(context, **filters)]
+        rows = repository.songs(context, **filters)
+    if settle(database, context, rows):
+        with transaction(database) as repository:
+            rows = repository.songs(context, **filters)
+    return [song_dto(row) for row in rows]
 
 
 def get_song(database: Database, context: TenantContext, song_id: str) -> SongDetail:
+    from .covers import settle
+
+    with transaction(database) as repository:
+        row = repository.song(context, song_id)
+    settle(database, context, [row] if row else [])
     with transaction(database) as repository:
         return read_song(repository, context, song_id)
 
@@ -208,7 +238,7 @@ def update_song(database: Database, context: TenantContext, song_id: str, values
 
 
 def delete_song(database: Database, context: TenantContext, song_id: str) -> Freed:
-    """Delete a binned song forever: its versions, its takes and their audio."""
+    """Delete a binned song forever: its versions, its takes, their audio and its cover."""
     from .takes import cancel_jobs
 
     with transaction(database) as repository:
@@ -216,7 +246,7 @@ def delete_song(database: Database, context: TenantContext, song_id: str) -> Fre
         if song is None:
             raise MusicNotFound(song_id)
         if song["binned_at"] is None:
-            raise MusicConflict("music_song_not_binned", "Move the song to the bin first.")
+            raise MusicConflict("music_song_not_binned", "Move the song to the trash first.")
         versions = repository.versions(context, song_id)
         takes = repository.song_takes(context, song_id)
         exports = repository.song_exports(context, song_id)
@@ -224,10 +254,12 @@ def delete_song(database: Database, context: TenantContext, song_id: str) -> Fre
         sizes = {row["audio_asset_id"]: row["audio_bytes"] for row in (*versions, *takes, *layers)
                  if row["audio_asset_id"]}
         sizes.update({row["asset_id"]: row["byte_size"] for row in exports if row["asset_id"]})
+        if song["cover_asset_id"]:
+            sizes[song["cover_asset_id"]] = song["cover_bytes"]
         repository.discard(context, sizes)
         repository.delete_song(context, song_id)
         repository.delete_unused_rights(context, {row["rights_id"] for row in versions if row["rights_id"]})
-    cancel_jobs(row["job_id"] for row in takes if row["state"] in ("waiting", "making"))
+    cancel_jobs([song["cover_job_id"], *(row["job_id"] for row in takes if row["state"] in ("waiting", "making"))])
     files.remove(database, context, sizes)
     return Freed(freed_bytes=sum(sizes.values()))
 
@@ -348,5 +380,6 @@ def credits_due(database: Database, context: TenantContext, selected: EngineInfo
 def storage(database: Database, context: TenantContext, warn_at_gigabytes: int) -> Storage:
     with style_transaction(database) as repository:
         used, styles = repository.storage(context), repository.style_bytes(context)
-    return Storage(**used, styles=styles, total=used["versions"] + used["takes"] + used["exports"] + styles,
-                   warn_at=warn_at_gigabytes * 1_000_000_000)
+        shelves = ShelfCounts(**repository.shelves(context))
+    return Storage(**used, styles=styles, total=used["versions"] + used["takes"] + used["exports"] + used["covers"] + styles,
+                   warn_at=warn_at_gigabytes * 1_000_000_000, shelves=shelves)

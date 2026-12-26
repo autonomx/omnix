@@ -3,7 +3,7 @@ import { defineModule } from '../../app/moduleManifest';
 export const musicModule = defineModule({
   id: 'music',
   label: 'Music Studio',
-  summary: 'Write a song, make takes of it, and edit it section by section.',
+  summary: 'Create, edit and explore your music.',
   route: '/music',
   icon: '♪',
   modeLabel: 'Music Studio',

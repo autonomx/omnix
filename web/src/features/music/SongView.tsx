@@ -2,12 +2,13 @@ import { Button, Text } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { errorText, musicClient, type EngineView, type MusicVersion, type SongDetail } from './api/musicClient';
+import { CoverMaker } from './CoverMaker';
+import { SongArt } from './SongArt';
 import { ExportMenu } from './ExportMenu';
 import { FileList } from './FileList';
 import { readingOf, RecordingDetails } from './RecordingDetails';
 import { Player } from './Player';
 import { RequestList } from './RequestList';
-import { SongArt } from './SongArt';
 import { SongEditor } from './SongEditor';
 import { sampleClock, sizeText } from './musicText';
 import { isUnfinished, useProjects, useRefresh, useRequests, useSong } from './useMusic';
@@ -56,12 +57,15 @@ function SongHead({ song }: { song: SongDetail['song'] }) {
   const rename = (text: string) => { if (text.trim() && text.trim() !== song.title) change.mutate({ title: text.trim() }); };
   return (
     <div className="music-song-bar">
-      <SongArt id={song.id} large />
-      <label>Title<input key={song.title} defaultValue={song.title} maxLength={200} onBlur={(event) => rename(event.currentTarget.value)} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} /></label>
-      <label>Project<select value={song.project_id ?? ''} onChange={(event) => change.mutate({ project_id: event.currentTarget.value || null })}><option value="">None</option>{(projects.data ?? []).map((each) => <option key={each.id} value={each.id}>{each.name}</option>)}</select></label>
-      <Button size="compact-sm" variant="light" aria-pressed={song.favourite} onClick={() => change.mutate({ favourite: !song.favourite })}>{song.favourite ? '★ Favourite' : '☆ Favourite'}</Button>
-      <Button size="compact-sm" variant="subtle" onClick={() => change.mutate({ binned: !song.binned })}>{song.binned ? 'Take out of the bin' : 'Move to the bin'}</Button>
-      {change.error ? <Text size="xs" role="alert">{errorText(change.error)}</Text> : null}
+      <div className="music-cover"><SongArt id={song.id} style={song.style} cover={song.cover_url} size="large" /></div>
+      <div className="music-song-facts">
+        <label>Title<input key={song.title} defaultValue={song.title} maxLength={200} onBlur={(event) => rename(event.currentTarget.value)} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} /></label>
+        <label>Project<select value={song.project_id ?? ''} onChange={(event) => change.mutate({ project_id: event.currentTarget.value || null })}><option value="">None</option>{(projects.data ?? []).map((each) => <option key={each.id} value={each.id}>{each.name}</option>)}</select></label>
+        <Button size="compact-sm" variant="light" aria-pressed={song.favourite} onClick={() => change.mutate({ favourite: !song.favourite })}>{song.favourite ? '★ Favourite' : '☆ Favourite'}</Button>
+        <Button size="compact-sm" variant="subtle" onClick={() => change.mutate({ binned: !song.binned })}>{song.binned ? 'Take out of the trash' : 'Move to the trash'}</Button>
+        {song.binned ? null : <CoverMaker song={song} />}
+        {change.error ? <Text size="xs" role="alert">{errorText(change.error)}</Text> : null}
+      </div>
     </div>
   );
 }
@@ -86,7 +90,7 @@ export function SongView({ songId, engine, engineError, onClose }: { songId: str
   const others = requests.data?.filter((request) => request !== reading);
   const numbers = new Map(versions.map((version) => [version.id, version.number]));
   return (
-    <article className="music-open-song" aria-label={song.title}>
+    <article className="music-open-song music-card" aria-label={song.title}>
       <div>{back}{problem}</div>
       <SongHead song={song} />
       {!engine && engineError ? <Text size="sm" role="alert">{errorText(engineError)}</Text> : null}
@@ -96,7 +100,7 @@ export function SongView({ songId, engine, engineError, onClose }: { songId: str
         {edited?.kind === 'upload' && engine && !song.binned ? <RecordingDetails key={`about ${edited.id}`} version={edited} engine={engine} reading={reading} /> : null}
         {edited && engine && !song.binned ? <SongEditor key={edited.id} version={edited} engine={engine} /> : null}
       </div>
-      {others?.length || requests.error ? <RequestList requests={others} error={requests.error} empty="" versions={versions} /> : null}
+      {others?.length || requests.error ? <RequestList requests={others} error={requests.error} empty="" song={song} versions={versions} /> : null}
       <section aria-label="Versions">
         <h3>Versions</h3>
         <ul className="music-versions">{versionTree(versions).map(({ version, depth }) => <VersionRow key={version.id} version={version} depth={depth} current={version.id === song.current_version_id} number={version.parent_version_id ? numbers.get(version.parent_version_id) ?? null : null} engine={engine} editing={version.id === edited?.id} onEdit={() => setHeld({ id: version.id, current })} />)}</ul>

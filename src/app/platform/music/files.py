@@ -50,9 +50,9 @@ def work_folder() -> Iterator[Path]:
 
 def store_file(
     database: Any, context: TenantContext, path: Path, *, title: str, mime_type: str = "audio/flac", job_id: str = "",
-    parents: Iterable[str] = (),
+    parents: Iterable[str] = (), picture: bool = False,
 ) -> StoredFile:
-    """Keep a file as an asset. The caller's row, with ``keep_audio``, makes it stay."""
+    """Keep a file as an asset, of sound or a ``picture``. The caller's row, with ``keep_audio``, makes it stay."""
     from app.assets import AssetRecord, AssetType, default_asset_store
 
     asset_id = f"music:{uuid.uuid4().hex}"
@@ -61,7 +61,7 @@ def store_file(
         work.commit()
     size = path.stat().st_size
     default_asset_store().upsert_asset(AssetRecord(
-        id=asset_id, module="music", type=AssetType.MUSIC, mime_type=mime_type, storage_path=str(path),
+        id=asset_id, module="music", type=AssetType.IMAGE if picture else AssetType.MUSIC, mime_type=mime_type, storage_path=str(path),
         metadata={"title": title}, source_job_id=job_id or None, parent_asset_ids=[each for each in parents if each],
         created_at=datetime.now(timezone.utc).isoformat(), compat={"contract": "music_v1"},
     ))

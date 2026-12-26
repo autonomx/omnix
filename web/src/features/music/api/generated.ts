@@ -239,7 +239,8 @@ export interface paths {
         put?: never;
         /**
          * Submit
-         * @description Ask for a new song, or for a change to a version. The same ``form_key`` sent again is the same request.
+         * @description Ask for ``count`` takes of a new song, or of a change to a version. The same ``form_key`` sent again is the same
+         *     request.
          */
         post: operations["submit_api_music_requests_post"];
         delete?: never;
@@ -298,8 +299,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Two More Takes */
-        post: operations["two_more_takes_api_music_requests__request_id__takes_post"];
+        /** More Takes */
+        post: operations["more_takes_api_music_requests__request_id__takes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -397,6 +398,30 @@ export interface paths {
         head?: never;
         /** Update Song */
         patch: operations["update_song_api_music_songs__song_id__patch"];
+        trace?: never;
+    };
+    "/api/music/songs/{song_id}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Paint Cover
+         * @description Have the image model paint the song's cover. It comes with the song once it is ready.
+         */
+        post: operations["paint_cover_api_music_songs__song_id__cover_post"];
+        /**
+         * Remove Cover
+         * @description Go back to the drawn picture; with ``waiting_only`` only the cover on its way is given up.
+         */
+        delete: operations["remove_cover_api_music_songs__song_id__cover_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/music/stop": {
@@ -867,6 +892,14 @@ export interface components {
              * @default
              */
             trained_style?: string;
+        };
+        /** CoverWish */
+        CoverWish: {
+            /**
+             * Idea
+             * @default
+             */
+            idea?: string;
         };
         /**
          * CreateChatSessionRequest
@@ -1500,6 +1533,11 @@ export interface components {
         ModelSummary: core["schemas"]["ModelSummary"];
         /** MoreTakes */
         MoreTakes: {
+            /**
+             * Count
+             * @default 2
+             */
+            count?: number;
             /** Shown */
             shown: number;
         };
@@ -1671,6 +1709,19 @@ export interface components {
              * @default false
              */
             binned: boolean;
+            /**
+             * Cover Message
+             * @default
+             */
+            cover_message: string;
+            /**
+             * Cover State
+             * @default
+             * @enum {string}
+             */
+            cover_state: "" | "making" | "failed";
+            /** Cover Url */
+            cover_url: string | null;
             /**
              * Created At
              * Format: date-time
@@ -2225,6 +2276,32 @@ export interface components {
         /** SettingsSaveResponse */
         SettingsSaveResponse: core["schemas"]["SettingsSaveResponse"];
         /**
+         * ShelfCounts
+         * @description How many songs stand on each shelf. All but the last leave out what is in the trash.
+         */
+        ShelfCounts: {
+            /**
+             * All
+             * @default 0
+             */
+            all: number;
+            /**
+             * Binned
+             * @default 0
+             */
+            binned: number;
+            /**
+             * Favourites
+             * @default 0
+             */
+            favourites: number;
+            /**
+             * Recent
+             * @default 0
+             */
+            recent: number;
+        };
+        /**
          * SongChange
          * @description What to change; ``project_id`` as null takes the song out of its project.
          */
@@ -2323,8 +2400,14 @@ export interface components {
         Storage: {
             /** Binned */
             binned: number;
+            /**
+             * Covers
+             * @default 0
+             */
+            covers: number;
             /** Exports */
             exports: number;
+            shelves: components["schemas"]["ShelfCounts"];
             /** Songs */
             songs: number;
             /**
@@ -3048,7 +3131,9 @@ export interface operations {
     };
     submit_api_music_requests_post: {
         parameters: {
-            query?: never;
+            query?: {
+                count?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3170,7 +3255,7 @@ export interface operations {
             };
         };
     };
-    two_more_takes_api_music_requests__request_id__takes_post: {
+    more_takes_api_music_requests__request_id__takes_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -3308,6 +3393,7 @@ export interface operations {
                 project_id?: string;
                 favourites?: boolean;
                 binned?: boolean;
+                recent?: boolean;
                 limit?: number | null;
                 cursor?: string | null;
             };
@@ -3413,6 +3499,74 @@ export interface operations {
                 "application/json": components["schemas"]["SongChange"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SongDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    paint_cover_api_music_songs__song_id__cover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                song_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoverWish"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SongDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_cover_api_music_songs__song_id__cover_delete: {
+        parameters: {
+            query?: {
+                waiting_only?: boolean;
+            };
+            header?: never;
+            path: {
+                song_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

@@ -8,6 +8,10 @@ export type DraftPart = NonNullable<DraftInput['part']>;
 /** The Create form as typed. It is kept in the browser, so that leaving the page doesn't lose a song's words. */
 export interface CreateForm extends SoundChoice {
   key: string;
+  /** Which half of the page is open: the chat model writes the words, or the owner does. */
+  mode: 'describe' | 'write';
+  /** How many takes to make at once. */
+  takes: number;
   description: string;
   title: string;
   projectId: string;
@@ -30,9 +34,12 @@ export interface CreateForm extends SoundChoice {
 
 const STORED_AS = 'omnix.music.create.v1';
 
-export function emptyForm(): CreateForm {
+/** As many as one request can make at once. */
+export const MOST_TAKES = 8;
+
+export function emptyForm(takes = 2): CreateForm {
   return {
-    key: newFormKey(), description: '', title: '', projectId: '', style: '', lyrics: '', lyricsIdea: '', language: '', instrumental: false,
+    key: newFormKey(), mode: 'describe', takes, description: '', title: '', projectId: '', style: '', lyrics: '', lyricsIdea: '', language: '', instrumental: false,
     tempo: '', musicalKey: '', timeSignature: '', length: '', draftId: '', draftPart: 'song', sent: '', ...noSound,
   };
 }
@@ -40,7 +47,8 @@ export function emptyForm(): CreateForm {
 export function loadForm(): CreateForm {
   try {
     const stored = JSON.parse(localStorage.getItem(STORED_AS) ?? 'null') as Partial<CreateForm> | null;
-    return { ...emptyForm(), ...stored };
+    // A form from before there were two halves opens on the half its words are in.
+    return { ...emptyForm(), ...(stored?.lyrics || stored?.style ? { mode: 'write' as const } : {}), ...stored };
   } catch {
     return emptyForm();
   }
@@ -57,7 +65,7 @@ export function storeForm(form: CreateForm): void {
 export function withDraft(form: CreateForm, draft: SongDraft): CreateForm {
   if (form.draftPart === 'lyrics') return { ...form, draftId: '', key: newFormKey(), lyrics: draft.lyrics };
   return {
-    ...form, draftId: '', key: newFormKey(), title: draft.title, style: draft.style,
+    ...form, mode: 'write', draftId: '', key: newFormKey(), title: draft.title, style: draft.style,
     lyrics: form.instrumental ? form.lyrics : draft.lyrics, tempo: draft.tempo ? String(draft.tempo) : '',
     musicalKey: draft.musical_key, timeSignature: draft.time_signature as CreateForm['timeSignature'],
   };

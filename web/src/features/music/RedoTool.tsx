@@ -2,6 +2,7 @@ import { Button, Text } from '@mantine/core';
 import { useState } from 'react';
 import { errorText, type EngineView, type MusicVersion } from './api/musicClient';
 import { lyricsText, partLimits, partSize, redoFrom, widened, type Span } from './editing';
+import { MakeTakes } from './MakeTakes';
 import { PartStyleField } from './songFields';
 import { useEdit } from './useEdit';
 
@@ -14,7 +15,8 @@ export function RedoTool({ version, engine, span, marked, onSpan }: Props) {
   const [after, setAfter] = useState('');
   const [style, setStyle] = useState('');
   const [difference, setDifference] = useState(0.7);
-  const { send, note } = useEdit();
+  const edit = useEdit();
+  const { send, note } = edit;
   const limits = partLimits(engine);
   const size = partSize(span, limits);
   const words = typed ?? lyricsText(marked);
@@ -43,7 +45,7 @@ export function RedoTool({ version, engine, span, marked, onSpan }: Props) {
           <Button size="compact-sm" variant="light" onClick={() => onSpan(widened(span, limits.shortest, version.length_samples, redoFrom(engine)))}>Widen it to {engine.info.shortest_part_seconds} seconds</Button>
         </div>
       ) : null}
-      <div className="music-actions"><Button type="submit" size="compact-md" disabled={size === 'long' || size === 'too short' || span.start < redoFrom(engine)} loading={send.isPending}>Make two takes</Button></div>
+      <div className="music-actions"><MakeTakes edit={edit} disabled={size === 'long' || size === 'too short' || span.start < redoFrom(engine)} /></div>
       {note ? <Text size="xs" role="status">{note}</Text> : null}
       {send.error ? <Text size="xs" role="alert">{errorText(send.error)}</Text> : null}
     </form>

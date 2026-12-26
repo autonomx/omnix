@@ -1,56 +1,26 @@
 import { Button, Text } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
-import { useDeferredValue, useRef, useState } from 'react';
-import { errorText, musicClient, type EngineView, type MusicProject, type MusicRequest, type MusicSong, type SongFilter } from './api/musicClient';
-import { NoteIcon } from './icons';
+import { useDeferredValue, useRef, useState, type ReactNode } from 'react';
+import { errorText, musicClient, type EngineView, type MusicProject, type MusicRequest, type SongFilter } from './api/musicClient';
 import { FileList } from './FileList';
-import { Player } from './Player';
+import { ChevronIcon, ClockIcon, FolderIcon, LibraryIcon, NoteIcon, SearchIcon, StarIcon, TrashIcon, UploadIcon } from './icons';
+import { Menu } from './Menu';
+import { newFormKey } from './musicText';
+import { PRESETS } from './presets';
 import { RequestList } from './RequestList';
-import { SongArt } from './SongArt';
+import { SongRow } from './SongRow';
 import { StorageLine } from './StorageLine';
+import { PlayingStyleCard } from './StyleCard';
 import { UploadForm } from './UploadForm';
-import { newFormKey, sampleClock, sizeText } from './musicText';
-import { useProjects, useRefresh, useSongs } from './useMusic';
+import { useProjects, useRefresh, useSongs, useStorage } from './useMusic';
 
-type Shelf = { kind: 'all' | 'favourites' | 'bin' } | { kind: 'project'; id: string };
+type Shelf = { kind: 'all' | 'favourites' | 'recent' | 'projects' | 'trash' } | { kind: 'project'; id: string };
 
 const filterOf = (shelf: Shelf, search: string): SongFilter => ({
-  search: search.trim(), favourites: shelf.kind === 'favourites', binned: shelf.kind === 'bin', project_id: shelf.kind === 'project' ? shelf.id : '',
+  search: search.trim(), favourites: shelf.kind === 'favourites', recent: shelf.kind === 'recent', binned: shelf.kind === 'trash', project_id: shelf.kind === 'project' ? shelf.id : '',
 });
 
-function SongRow({ song, onOpen }: { song: MusicSong; onOpen: (id: string) => void }) {
-  const refresh = useRefresh();
-  const change = useMutation({ mutationFn: (values: Parameters<typeof musicClient.changeSong>[1]) => musicClient.changeSong(song.id, values), onSettled: refresh });
-  const remove = useMutation({ mutationFn: () => musicClient.deleteSong(song.id), onSettled: refresh });
-  const forever = () => {
-    if (window.confirm(`Delete “${song.title}” forever? Its ${song.versions === 1 ? 'one version' : `${song.versions} versions`} and its takes are removed from the disk. This frees about ${sizeText(song.audio_bytes)} and can’t be undone.`)) remove.mutate();
-  };
-  const error = change.error ?? remove.error;
-  return (
-    <li className="music-song" aria-label={song.title}>
-      <div className="music-song-head">
-        <SongArt id={song.id} />
-        <button type="button" className="music-song-open" onClick={() => onOpen(song.id)}>
-          <b>{song.title}</b>
-          <small>{[song.audio_url ? '' : sampleClock(song.length_samples), song.versions === 1 ? '1 version' : `${song.versions} versions`, sizeText(song.audio_bytes), song.style].filter(Boolean).join(' · ')}</small>
-        </button>
-        {song.binned ? (
-          <span className="music-take-actions">
-            <Button size="compact-sm" variant="light" loading={change.isPending} onClick={() => change.mutate({ binned: false })}>Put back</Button>
-            <Button size="compact-sm" variant="subtle" color="red" loading={remove.isPending} onClick={forever}>Delete forever</Button>
-          </span>
-        ) : (
-          <span className="music-take-actions">
-            <button type="button" className="music-star" aria-pressed={song.favourite} aria-label={`Favourite: ${song.title}`} onClick={() => change.mutate({ favourite: !song.favourite })}>{song.favourite ? '★' : '☆'}</button>
-            <Button size="compact-sm" variant="subtle" loading={change.isPending} onClick={() => change.mutate({ binned: true })}>Move to the bin</Button>
-          </span>
-        )}
-      </div>
-      {song.audio_url ? <Player what={song.title} src={song.audio_url} samples={song.length_samples} /> : null}
-      {error ? <Text size="xs" role="alert">{errorText(error)}</Text> : null}
-    </li>
-  );
-}
+const NOTHING: Partial<Record<Shelf['kind'], string>> = { trash: 'The trash is empty.', favourites: 'No favourites yet. Press the star of a song.', project: 'No songs in this project yet.' };
 
 function ProjectBar({ project, onGone }: { project: MusicProject; onGone: () => void }) {
   const refresh = useRefresh();
@@ -67,75 +37,101 @@ function ProjectBar({ project, onGone }: { project: MusicProject; onGone: () => 
         <Button size="compact-sm" variant="light" loading={backUp.isPending} onClick={() => backUp.mutate()}>Back up the project</Button>
         <Button size="compact-sm" variant="subtle" loading={remove.isPending} onClick={() => { if (window.confirm(`Remove the project “${project.name}”? Its songs stay in the library.`)) remove.mutate(); }}>Remove the project</Button>
       </form>
-      <Text size="xs" className="music-quiet">A backup is one file with every song, version, lyric and prompt of the project, and the records of who confirmed the rights to uploads. Songs in the bin are left out.</Text>
+      <Text size="xs" className="music-quiet">A backup is one file with every song, version, lyric and prompt of the project, and the records of who confirmed the rights to uploads. Songs in the trash and covers are left out.</Text>
       {error ? <Text size="xs" role="alert">{errorText(error)}</Text> : null}
     </div>
   );
 }
 
-function RestoreButton() {
-  const refresh = useRefresh();
-  const picker = useRef<HTMLInputElement>(null);
-  const restore = useMutation({ mutationFn: (file: File) => musicClient.restore(file, newFormKey()), onSettled: refresh });
-  return (
-    <>
-      <input ref={picker} type="file" accept=".zip" hidden aria-label="Backup file" onChange={(event) => {
-        const file = event.currentTarget.files?.[0];
-        event.currentTarget.value = '';
-        if (file) restore.mutate(file);
-      }} />
-      <Button size="sm" variant="subtle" loading={restore.isPending} onClick={() => picker.current?.click()}>Restore a backup</Button>
-      {restore.error ? <Text size="xs" role="alert">{errorText(restore.error)}</Text> : null}
-    </>
-  );
-}
-
-/** Every kept song, by project, with what they use on the disk and the files made from them. */
-export function Library({ engine, uploads, onOpen }: { engine: EngineView | undefined; uploads: MusicRequest[]; onOpen: (songId: string) => void }) {
+/** Every kept song, by project, with what they use on the disk and the files made from them; beside it the studio's styles. */
+export function Library({ engine, uploads, onOpen, onStyles }: { engine: EngineView | undefined; uploads: MusicRequest[]; onOpen: (songId: string) => void; onStyles: (presetId?: string) => void }) {
   const refresh = useRefresh();
   const [shelf, setShelf] = useState<Shelf>({ kind: 'all' });
   const [search, setSearch] = useState('');
-  const [newProject, setNewProject] = useState('');
+  const [newProject, setNewProject] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const backup = useRef<HTMLInputElement>(null);
   const projects = useProjects();
+  const counts = useStorage().data?.shelves;
   const songs = useSongs(filterOf(shelf, useDeferredValue(search)));
+  const name = newProject?.trim() ?? '';
   const create = useMutation({
-    mutationFn: () => musicClient.createProject(newProject.trim()),
-    onSuccess: (made) => { setNewProject(''); setShelf({ kind: 'project', id: made.id }); refresh(); },
+    mutationFn: () => musicClient.createProject(name),
+    onSuccess: (made) => { setNewProject(null); setShelf({ kind: 'project', id: made.id }); refresh(); },
   });
+  const restore = useMutation({ mutationFn: (file: File) => musicClient.restore(file, newFormKey()), onSettled: refresh });
   const project = shelf.kind === 'project' ? projects.data?.find((each) => each.id === shelf.id) : undefined;
   const found = songs.data?.pages.flatMap((page) => page.items) ?? [];
-  const shelves: Array<{ label: string; shelf: Shelf }> = [
-    { label: 'All songs', shelf: { kind: 'all' } }, { label: 'Favourites', shelf: { kind: 'favourites' } },
-    ...(projects.data ?? []).map((each) => ({ label: `${each.name} (${each.songs})`, shelf: { kind: 'project' as const, id: each.id } })),
-    { label: 'Bin', shelf: { kind: 'bin' } },
+  const shelves: Array<{ kind: Exclude<Shelf['kind'], 'project'>; label: string; icon: ReactNode; count: number | undefined }> = [
+    { kind: 'all', label: 'All Songs', icon: <NoteIcon />, count: counts?.all }, { kind: 'favourites', label: 'Favourites', icon: <StarIcon />, count: counts?.favourites },
+    { kind: 'recent', label: 'Recent', icon: <ClockIcon />, count: counts?.recent }, { kind: 'projects', label: 'My Projects', icon: <FolderIcon />, count: projects.data?.length },
+    { kind: 'trash', label: 'Trash', icon: <TrashIcon />, count: counts?.binned },
   ];
-  const chosen = (each: Shelf) => each.kind === shelf.kind && (each.kind !== 'project' || (shelf.kind === 'project' && each.id === shelf.id));
+  const empty = search.trim() ? 'No song matches.' : NOTHING[shelf.kind] ?? 'No songs here yet. Keep a take and it appears here.';
   return (
     <div className="music-library">
-      <nav className="music-shelves" aria-label="Shelves">
-        {shelves.map((each) => <button key={each.shelf.kind === 'project' ? each.shelf.id : each.shelf.kind} type="button" aria-current={chosen(each.shelf) ? 'true' : undefined} onClick={() => setShelf(each.shelf)}>{each.label}</button>)}
-        <form className="music-new-project" onSubmit={(event) => { event.preventDefault(); if (newProject.trim()) create.mutate(); }}>
-          <input aria-label="New project" placeholder="New project" value={newProject} maxLength={200} onChange={(event) => setNewProject(event.currentTarget.value)} />
-          <Button type="submit" size="compact-sm" variant="light" loading={create.isPending} disabled={!newProject.trim()}>Add</Button>
-        </form>
-        {create.error || projects.error ? <Text size="xs" role="alert">{errorText(create.error ?? projects.error)}</Text> : null}
-      </nav>
-      <section className="music-songs" aria-label="Songs">
+      <section className="music-card music-shelf-card" aria-label="My Library">
+        <header className="music-card-head"><h3><span className="music-head-icon"><LibraryIcon /></span>My Library</h3></header>
         <div className="music-toolbar">
-          <input type="search" aria-label="Search songs" placeholder="Search titles, styles and lyrics" value={search} maxLength={200} onChange={(event) => setSearch(event.currentTarget.value)} />
-          <Button size="sm" variant="light" aria-expanded={uploading} disabled={!engine} onClick={() => setUploading(!uploading)}>Upload a recording</Button>
-          <RestoreButton />
+          <label className="music-search"><SearchIcon /><input type="search" aria-label="Search songs" placeholder="Search songs..." title="Searches titles, styles and lyrics" value={search} maxLength={200} onChange={(event) => { setSearch(event.currentTarget.value); if (shelf.kind === 'projects') setShelf({ kind: 'all' }); }} /></label>
+          <select aria-label="Show a project" value={project?.id ?? ''} onChange={(event) => setShelf(event.currentTarget.value ? { kind: 'project', id: event.currentTarget.value } : { kind: 'all' })}>
+            <option value="">All Projects</option>{(projects.data ?? []).map((each) => <option key={each.id} value={each.id}>{each.name}</option>)}
+          </select>
         </div>
-        {uploading && engine ? <UploadForm key={project?.id} engine={engine} projects={projects.data ?? []} projectId={project?.id ?? ''} onDone={() => setUploading(false)} /> : null}
-        {uploads.length ? <RequestList requests={uploads} empty="" onOpenSong={onOpen} /> : null}
-        {project ? <ProjectBar key={`${project.id} ${project.name}`} project={project} onGone={() => setShelf({ kind: 'all' })} /> : null}
-        {songs.error ? <Text size="sm" role="alert">{errorText(songs.error)}</Text> : null}
-        {songs.data && !found.length ? <div className="music-empty"><NoteIcon /><Text size="sm">{search.trim() ? 'No song matches.' : shelf.kind === 'bin' ? 'The bin is empty.' : 'No songs here yet. Keep a take and it appears here.'}</Text></div> : null}
-        <ul className="music-song-list">{found.map((song) => <SongRow key={song.id} song={song} onOpen={onOpen} />)}</ul>
-        {songs.hasNextPage ? <Button size="compact-sm" variant="light" loading={songs.isFetchingNextPage} onClick={() => void songs.fetchNextPage()}>Show more</Button> : null}
-        <FileList onProject={(id) => setShelf({ kind: 'project', id })} />
-        <StorageLine />
+        <div className="music-shelf-body">
+          <div className="music-shelf-side">
+            <nav className="music-shelves" aria-label="Shelves">
+              {shelves.map(({ kind, label, icon, count }) => (
+                <button key={kind} type="button" aria-label={label} aria-current={kind === shelf.kind || (kind === 'projects' && shelf.kind === 'project') ? 'true' : undefined} onClick={() => setShelf({ kind })}>{icon}<span>{label}</span>{count === undefined ? null : <small>{count}</small>}</button>
+              ))}
+            </nav>
+            <StorageLine />
+          </div>
+          <section className="music-songs" aria-label="Songs">
+            {uploading && engine ? <UploadForm key={project?.id} engine={engine} projects={projects.data ?? []} projectId={project?.id ?? ''} onDone={() => setUploading(false)} /> : null}
+            {uploads.length ? <RequestList requests={uploads} empty="" onOpenSong={onOpen} /> : null}
+            {project ? <ProjectBar key={`${project.id} ${project.name}`} project={project} onGone={() => setShelf({ kind: 'all' })} /> : null}
+            {songs.error || projects.error ? <Text size="sm" role="alert">{errorText(songs.error ?? projects.error)}</Text> : null}
+            {shelf.kind === 'projects' ? (
+              <ul className="music-song-list">
+                {(projects.data ?? []).map((each) => <li key={each.id} className="music-song"><button type="button" className="music-project" onClick={() => setShelf({ kind: 'project', id: each.id })}><FolderIcon /><b>{each.name}</b><small>{each.songs === 1 ? '1 song' : `${each.songs} songs`}</small></button></li>)}
+                {projects.data?.length === 0 ? <li className="music-empty"><FolderIcon /><Text size="sm">No projects yet. A project keeps songs that belong together.</Text></li> : null}
+              </ul>
+            ) : (
+              <>
+                {songs.data && !found.length ? <div className="music-empty"><NoteIcon /><Text size="sm">{empty}</Text></div> : null}
+                <ul className="music-song-list">{found.map((song) => <SongRow key={song.id} song={song} onOpen={onOpen} />)}</ul>
+                {songs.hasNextPage ? <button type="button" className="music-outline" disabled={songs.isFetchingNextPage} onClick={() => void songs.fetchNextPage()}>Show more</button> : null}
+              </>
+            )}
+            <FileList onProject={(id) => setShelf({ kind: 'project', id })} />
+          </section>
+        </div>
+        <footer className="music-shelf-foot">
+          {newProject === null ? <button type="button" className="music-outline" onClick={() => setNewProject('')}><FolderIcon plus />New Project</button> : (
+            <form className="music-new-project" onSubmit={(event) => { event.preventDefault(); if (name) create.mutate(); }}>
+              <input aria-label="New project" placeholder="Name of the project" autoFocus value={newProject} maxLength={200} onChange={(event) => setNewProject(event.currentTarget.value)} onKeyDown={(event) => { if (event.key === 'Escape') setNewProject(null); }} />
+              <Button type="submit" size="compact-sm" variant="light" loading={create.isPending} disabled={!name}>Add</Button>
+            </form>
+          )}
+          <Menu label="Import" face={<><UploadIcon />Import<ChevronIcon /></>} className="end up">
+            <button type="button" disabled={!engine} onClick={() => setUploading(true)}>Upload a recording</button>
+            <button type="button" disabled={restore.isPending} onClick={() => backup.current?.click()}>Restore a backup</button>
+          </Menu>
+          <input ref={backup} type="file" accept=".zip" hidden aria-label="Backup file" onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = '';
+            if (file) restore.mutate(file);
+          }} />
+        </footer>
+        {create.error || restore.error ? <Text size="xs" role="alert">{errorText(create.error ?? restore.error)}</Text> : null}
+      </section>
+      <section className="music-card" aria-label="Music Styles">
+        <header className="music-card-head">
+          <div><h3><span className="music-head-icon"><StarIcon /></span>Music Styles</h3><p>Explore available styles and find the perfect sound.</p></div>
+          <button type="button" className="music-outline" onClick={() => onStyles()}>Manage Styles</button>
+        </header>
+        <ul className="music-style-grid small">{PRESETS.map((preset) => <PlayingStyleCard key={preset.id} preset={preset} onChoose={() => onStyles(preset.id)} />)}</ul>
       </section>
     </div>
   );

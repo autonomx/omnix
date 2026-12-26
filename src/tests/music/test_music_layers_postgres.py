@@ -105,7 +105,7 @@ def test_a_split_song_adds_up_and_is_split_once(studio: Any, separator: Separato
     with pytest.raises(service.MusicConflict):
         _split(studio, song.version_id, "form-split-2")
     with pytest.raises(service.MusicConflict):
-        takes.two_more(*studio.where, request.id, 1)
+        takes.more_takes(*studio.where, request.id, 1)
     with pytest.raises(service.MusicConflict):
         takes.keep(*studio.where, request.id, 1)
 

@@ -164,6 +164,10 @@ class MusicSong(BaseModel):
     style: str = ""
     audio_url: str | None = None
     audio_bytes: int = 0
+    # The painted cover; without one the web draws a picture. ``cover_message`` says why the last one failed.
+    cover_url: str | None = None
+    cover_state: Literal["", "making", "failed"] = ""
+    cover_message: str = ""
     created_at: datetime
     updated_at: datetime
 

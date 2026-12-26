@@ -1,6 +1,7 @@
-import { Button, Text } from '@mantine/core';
+import { Text } from '@mantine/core';
 import { useState } from 'react';
 import { errorText, type EngineView, type MusicVersion } from './api/musicClient';
+import { MakeTakes } from './MakeTakes';
 import { SAMPLE_RATE, sampleClock } from './musicText';
 import { PartStyleField } from './songFields';
 import type { SongEdit, useEdit } from './useEdit';
@@ -43,7 +44,7 @@ export function AddLength({ version, engine, join, kept, usual, name, label, edi
       <label>Lyrics for the new part<textarea rows={4} value={lyrics} placeholder="Leave it empty for music without singing" onChange={(event) => setLyrics(event.currentTarget.value)} /></label>
       <PartStyleField value={style} onChange={setStyle} engine={engine} version={version} />
       <div className="music-actions">
-        <Button type="submit" size="compact-md" disabled={Boolean(problem)} loading={send.isPending}>Make two takes</Button>
+        <MakeTakes edit={edit} disabled={Boolean(problem)} />
         <Text size="xs">{problem || `The new version will be ${sampleClock(kept + add)} long.`}</Text>
       </div>
       {note ? <Text size="xs" role="status">{note}</Text> : null}

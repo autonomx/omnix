@@ -19486,6 +19486,18 @@
         "title": "CoverSong",
         "type": "object"
       },
+      "CoverWish": {
+        "properties": {
+          "idea": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Idea",
+            "type": "string"
+          }
+        },
+        "title": "CoverWish",
+        "type": "object"
+      },
       "CreateAudiobookProject": {
         "properties": {
           "author": {
@@ -50255,6 +50267,13 @@
       },
       "MoreTakes": {
         "properties": {
+          "count": {
+            "default": 2,
+            "maximum": 8,
+            "minimum": 1,
+            "title": "Count",
+            "type": "integer"
+          },
           "shown": {
             "maximum": 100,
             "minimum": 0,
@@ -50668,6 +50687,32 @@
             "title": "Binned",
             "type": "boolean"
           },
+          "cover_message": {
+            "default": "",
+            "title": "Cover Message",
+            "type": "string"
+          },
+          "cover_state": {
+            "default": "",
+            "enum": [
+              "",
+              "making",
+              "failed"
+            ],
+            "title": "Cover State",
+            "type": "string"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -50747,7 +50792,10 @@
           "length_samples",
           "style",
           "audio_url",
-          "audio_bytes"
+          "audio_bytes",
+          "cover_url",
+          "cover_state",
+          "cover_message"
         ],
         "title": "MusicSong",
         "type": "object"
@@ -93100,6 +93148,39 @@
         "title": "ShadowPortfolioPosition",
         "type": "object"
       },
+      "ShelfCounts": {
+        "description": "How many songs stand on each shelf. All but the last leave out what is in the trash.",
+        "properties": {
+          "all": {
+            "default": 0,
+            "title": "All",
+            "type": "integer"
+          },
+          "binned": {
+            "default": 0,
+            "title": "Binned",
+            "type": "integer"
+          },
+          "favourites": {
+            "default": 0,
+            "title": "Favourites",
+            "type": "integer"
+          },
+          "recent": {
+            "default": 0,
+            "title": "Recent",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "all",
+          "favourites",
+          "recent",
+          "binned"
+        ],
+        "title": "ShelfCounts",
+        "type": "object"
+      },
       "ShopOffer": {
         "additionalProperties": false,
         "properties": {
@@ -96421,9 +96502,17 @@
             "title": "Binned",
             "type": "integer"
           },
+          "covers": {
+            "default": 0,
+            "title": "Covers",
+            "type": "integer"
+          },
           "exports": {
             "title": "Exports",
             "type": "integer"
+          },
+          "shelves": {
+            "$ref": "#/components/schemas/ShelfCounts"
           },
           "songs": {
             "title": "Songs",
@@ -96459,7 +96548,9 @@
           "songs",
           "total",
           "warn_at",
-          "styles"
+          "styles",
+          "covers",
+          "shelves"
         ],
         "title": "Storage",
         "type": "object"
@@ -133517,8 +133608,22 @@
         "summary": "List Requests"
       },
       "post": {
-        "description": "Ask for a new song, or for a change to a version. The same ``form_key`` sent again is the same request.",
+        "description": "Ask for ``count`` takes of a new song, or of a change to a version. The same ``form_key`` sent again is the same\nrequest.",
         "operationId": "submit_api_music_requests_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "count",
+            "required": false,
+            "schema": {
+              "default": 2,
+              "maximum": 8,
+              "minimum": 1,
+              "title": "Count",
+              "type": "integer"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -133709,7 +133814,7 @@
     },
     "/api/music/requests/{request_id}/takes": {
       "post": {
-        "operationId": "two_more_takes_api_music_requests__request_id__takes_post",
+        "operationId": "more_takes_api_music_requests__request_id__takes_post",
         "parameters": [
           {
             "in": "path",
@@ -133753,7 +133858,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Two More Takes"
+        "summary": "More Takes"
       }
     },
     "/api/music/requests/{request_id}/takes/{number}": {
@@ -133949,6 +134054,16 @@
           },
           {
             "in": "query",
+            "name": "recent",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Recent",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
@@ -134127,6 +134242,104 @@
           }
         },
         "summary": "Update Song"
+      }
+    },
+    "/api/music/songs/{song_id}/cover": {
+      "delete": {
+        "description": "Go back to the drawn picture; with ``waiting_only`` only the cover on its way is given up.",
+        "operationId": "remove_cover_api_music_songs__song_id__cover_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "song_id",
+            "required": true,
+            "schema": {
+              "title": "Song Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "waiting_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Waiting Only",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SongDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Cover"
+      },
+      "post": {
+        "description": "Have the image model paint the song's cover. It comes with the song once it is ready.",
+        "operationId": "paint_cover_api_music_songs__song_id__cover_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "song_id",
+            "required": true,
+            "schema": {
+              "title": "Song Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoverWish"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SongDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Paint Cover"
       }
     },
     "/api/music/stop": {

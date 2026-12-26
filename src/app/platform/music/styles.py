@@ -125,7 +125,7 @@ def teacher(repository: PostgresStyleRepository, context: TenantContext, song: S
         raise MusicNotFound(song.version_id)
     title = str(row["title"])
     if row["binned_at"] is not None:
-        raise MusicConflict("music_song_binned", f"“{title}” is in the bin. Take it out first.")
+        raise MusicConflict("music_song_binned", f"“{title}” is in the trash. Take it out first.")
     if not song.confirmed:
         raise MusicConflict("music_style_unconfirmed", f"Confirm that “{title}” may be used to teach a style.")
     if engine := teaching.forbidding_behind(repository, context, version.id):

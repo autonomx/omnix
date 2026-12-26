@@ -29,8 +29,10 @@ _TAKE_COLUMNS = (
     "id", "request_id", "number", "seed", "job_id", "state", "stage", "progress", "error_code", "error_message",
     "audio_asset_id", "audio_bytes", "length_samples", "result", "created_at", "finished_at",
 )
+# A song that was made or changed in the last two weeks.
+_RECENT = "song.updated_at > now() - interval '14 days'"
 _SONG_COLUMNS = ("id", "project_id", "title", "current_version_id", "favourite", "binned_at", "revision", "created_at",
-                 "updated_at")
+                 "updated_at", "cover_asset_id", "cover_bytes", "cover_job_id", "cover_error")
 _EXPORT_COLUMNS = ("id", "kind", "form_key", "version_id", "project_id", "settings", "job_id", "state", "error_message",
                    "file_name", "asset_id", "byte_size", "created_at")
 _LAYER_COLUMNS = ("version_id", "kind", "audio_asset_id", "audio_bytes")
@@ -135,7 +137,8 @@ class PostgresMusicRepository:
 
     def songs(
         self, context: TenantContext, *, song_id: str = "", project_id: str = "", search: str = "",
-        favourites: bool = False, binned: bool = False, limit: int = 50, before: tuple[Any, ...] | None = None,
+        favourites: bool = False, binned: bool = False, recent: bool = False, limit: int = 50,
+        before: tuple[Any, ...] | None = None,
     ) -> list[Row]:
         """Songs with what their current version says, newest first."""
         columns = (*_SONG_COLUMNS, "versions", "length_samples", "style", "audio_asset_id", "audio_bytes")
@@ -150,6 +153,8 @@ class PostgresMusicRepository:
             values.append(project_id)
         if favourites:
             where.append("song.favourite")
+        if recent:
+            where.append(_RECENT)
         if search:
             pattern = "%" + search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
             where.append("(song.title ILIKE %s OR version.style ILIKE %s OR version.lyrics::text ILIKE %s)")
@@ -188,6 +193,14 @@ class PostgresMusicRepository:
         if "binned" in values:
             extra += f", binned_at = {'clock_timestamp()' if values.pop('binned') else 'NULL'}"
         return self._update(context, "omnix_music_songs", song_id, values, extra=extra)
+
+    def set_cover(self, context: TenantContext, song_id: str, *, only_job: str = "", **values: Any) -> bool:
+        """Change the song's cover, which is no change to the song. ``only_job``: only while it waits for that job."""
+        return bool(self.connection.execute(
+            f"UPDATE omnix_music_songs SET {', '.join(f'{column} = %s' for column in values)} "
+            "WHERE workspace_id = %s AND id = %s AND (%s = '' OR cover_job_id = %s)",
+            (*values.values(), context.workspace_id, song_id, only_job, only_job),
+        ).rowcount)
 
     def delete_song(self, context: TenantContext, song_id: str) -> bool:
         return bool(self.connection.execute(
@@ -523,6 +536,18 @@ class PostgresMusicRepository:
 
     # -- space ------------------------------------------------------------------------------------
 
+    def shelves(self, context: TenantContext) -> Row:
+        """How many songs stand on each shelf of the library."""
+        row = self.connection.execute(
+            f"""SELECT count(*) FILTER (WHERE song.binned_at IS NULL),
+                       count(*) FILTER (WHERE song.binned_at IS NULL AND song.favourite),
+                       count(*) FILTER (WHERE song.binned_at IS NULL AND {_RECENT}),
+                       count(*) FILTER (WHERE song.binned_at IS NOT NULL)
+                  FROM omnix_music_songs AS song WHERE song.workspace_id = %s""",
+            (context.workspace_id,),
+        ).fetchone()
+        return dict(zip(("all", "favourites", "recent", "binned"), map(int, row), strict=True))
+
     def storage(self, context: TenantContext) -> Row:
         row = self.connection.execute(
             """SELECT (SELECT coalesce(sum(version.audio_bytes), 0)::bigint FROM omnix_music_versions AS version
@@ -541,11 +566,15 @@ class PostgresMusicRepository:
                       (SELECT coalesce(sum(layer.audio_bytes), 0)::bigint FROM omnix_music_layers AS layer
                          JOIN omnix_music_versions AS version ON version.id = layer.version_id
                          JOIN omnix_music_songs AS song ON song.id = version.song_id
-                        WHERE layer.workspace_id = %s AND song.binned_at IS NOT NULL)""",
-            (context.workspace_id,) * 7,
+                        WHERE layer.workspace_id = %s AND song.binned_at IS NOT NULL),
+                      (SELECT coalesce(sum(song.cover_bytes), 0)::bigint FROM omnix_music_songs AS song
+                        WHERE song.workspace_id = %s),
+                      (SELECT coalesce(sum(song.cover_bytes), 0)::bigint FROM omnix_music_songs AS song
+                        WHERE song.workspace_id = %s AND song.binned_at IS NOT NULL)""",
+            (context.workspace_id,) * 9,
         ).fetchone()
         return {"versions": int(row[0]) + int(row[5]), "takes": int(row[1]), "exports": int(row[2]),
-                "songs": int(row[3]), "binned": int(row[4]) + int(row[6])}
+                "songs": int(row[3]), "binned": int(row[4]) + int(row[6]) + int(row[8]), "covers": int(row[7])}
 
 
 def delete_empty_leaves(connection: Any, workspace_id: str, song_ids: Sequence[str]) -> None:
@@ -635,6 +664,7 @@ def discarded_audio(connection: Any, retention_days: int, batch_size: int) -> li
                 OR EXISTS (SELECT 1 FROM omnix_music_takes AS take WHERE take.audio_asset_id = gone.asset_id)
                 OR EXISTS (SELECT 1 FROM omnix_music_layers AS layer WHERE layer.audio_asset_id = gone.asset_id)
                 OR EXISTS (SELECT 1 FROM omnix_music_exports AS export WHERE export.asset_id = gone.asset_id)
+                OR EXISTS (SELECT 1 FROM omnix_music_songs AS song WHERE song.cover_asset_id = gone.asset_id)
                 OR EXISTS (SELECT 1 FROM omnix_music_styles AS style WHERE style.asset_id = gone.asset_id))""",
         (retention_days,),
     )

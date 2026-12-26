@@ -375,6 +375,8 @@
     "DELETE /api/music/songs/{song_id}": "music",
     "GET /api/music/songs/{song_id}": "music",
     "PATCH /api/music/songs/{song_id}": "music",
+    "DELETE /api/music/songs/{song_id}/cover": "music",
+    "POST /api/music/songs/{song_id}/cover": "music",
     "POST /api/music/stop": "music",
     "GET /api/music/storage": "music",
     "GET /api/music/styles": "music",

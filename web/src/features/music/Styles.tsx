@@ -1,11 +1,17 @@
 import { Button, Text } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useDeferredValue, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { errorText, musicClient, type EngineView, type MusicStyle } from './api/musicClient';
-import { StylesIcon } from './icons';
-import { newFormKey, sizeText } from './musicText';
+import { loadForm, storeForm } from './createForm';
+import { NoteIcon, PauseIcon, PlayIcon, PlusIcon, SearchIcon, StarIcon, VolumeIcon } from './icons';
+import { clock, newFormKey, sizeText } from './musicText';
+import { PRESETS, PREVIEW_SAMPLES, type StylePreset } from './presets';
 import { SongList, type PickedSong } from './SongPicker';
+import { StyleCard } from './StyleCard';
 import { useRefresh, useStyles } from './useMusic';
+import { filled, usePlayer } from './usePlayer';
+import { setVolume } from './volume';
 
 /** A recording chosen to teach, how it sounds, and whether the owner has confirmed it may teach. */
 interface Teacher extends PickedSong { confirmed: boolean }
@@ -44,7 +50,7 @@ function LearnForm({ engine, wording, fewest, most, onDone }: { engine: EngineVi
         : teachers.some((each) => !each.confirmed) ? 'Confirm each recording, or leave it out.'
           : !name.trim() ? 'Give the style a name.' : '';
   return (
-    <section className="music-form" aria-label="Teach a style">
+    <section className="music-form music-teach" aria-label="Create a custom style">
       <label>Name of the style<input value={name} maxLength={80} placeholder="My band" onChange={(event) => { key.current = newFormKey(); setName(event.currentTarget.value); }} /></label>
       <Text size="sm">Choose {fewest} to {most} recordings that share the sound you want.</Text>
       <SongList label="Recordings to learn from" onPick={add} />
@@ -79,7 +85,7 @@ function StyleRow({ style }: { style: MusicStyle }) {
   const status = style.state === 'waiting' ? style.stage || 'Waiting' : style.state === 'making' ? style.stage || 'Learning' : style.state === 'failed' ? style.error_message || 'This style couldn’t be learnt.'
     : [style.fits ? 'Ready' : `Made for ${style.engine_label}, which isn’t the engine in use`, sizeText(style.byte_size)].join(' · ');
   return (
-    <li className={`music-take ${style.state}`} aria-label={style.name}>
+    <li className={`music-learnt ${style.state}`} aria-label={style.name}>
       <div className="music-take-head">
         <b>{style.name}</b><small role={running ? 'status' : undefined}>{status}</small>
         <span className="music-take-actions">
@@ -98,20 +104,72 @@ function StyleRow({ style }: { style: MusicStyle }) {
   );
 }
 
-/** The styles Omnix has learnt from the owner's own recordings, and the way to teach another. */
-export function Styles({ engine }: { engine: EngineView | undefined }) {
+/** Writes the style into the Create form; the owner's own words are only replaced after a yes. */
+function putInForm(preset: StylePreset): boolean {
+  const form = loadForm();
+  const own = form.style.trim();
+  if (own && own !== preset.style && !PRESETS.some((each) => each.style === own) && !window.confirm(`Replace the style that you wrote for your next song with “${preset.name}”?`)) return false;
+  storeForm({ ...form, style: preset.style, mode: 'write', key: newFormKey() });
+  return true;
+}
+
+/** The studio's own styles with a song to hear of each, and the styles learnt from the owner's recordings. */
+export function Styles({ engine, shown, onShow, onUse }: { engine: EngineView | undefined; shown: string; onShow: (presetId: string) => void; onUse: () => void }) {
   const list = useStyles();
   const [teaching, setTeaching] = useState(false);
-  const problem = list.error ? <Text size="sm" role="alert">{errorText(list.error)}</Text> : null;
-  if (!list.data || !engine) return problem;
-  const { styles, wording, fewest_songs: fewest, most_songs: most } = list.data;
+  const [search, setSearch] = useState('');
+  const wanted = useDeferredValue(search).trim().toLowerCase();
+  const preset = PRESETS.find((each) => each.id === shown) ?? PRESETS[1]!;
+  const { audio, at, playing, broken, loud, length, toggle, seek, events } = usePlayer({ samples: PREVIEW_SAMPLES });
+  const play = (id: string) => {
+    if (id === preset.id) { toggle(); return; }
+    // The panel's player gets the other sound first, within the press that may start it.
+    flushSync(() => onShow(id));
+    audio.current?.play().catch(() => undefined);
+  };
+  const matches = (words: string) => words.toLowerCase().includes(wanted);
+  const presets = PRESETS.filter((each) => matches(`${each.name} ${each.tags} ${each.line} ${each.style}`));
+  const learnt = (list.data?.styles ?? []).filter((style) => matches(style.name));
+  const canLearn = Boolean(engine?.info.styles);
   return (
-    <section className="music-songs" aria-label="Styles">
-      {problem}
-      <Text size="sm" className="music-lead">A style is learnt from recordings you choose. Pick it for a new song or a cover, and the song leans towards their sound. Learning runs on this computer and takes the graphics card for a while: until it is done, chat replies may appear as text only.</Text>
-      {teaching ? <LearnForm engine={engine} wording={wording} fewest={fewest} most={most} onDone={() => setTeaching(false)} />
-        : <div><Button size="compact-md" onClick={() => setTeaching(true)}>Teach a style</Button></div>}
-      {styles.length ? <ul className="music-takes">{styles.map((style) => <StyleRow key={style.id} style={style} />)}</ul> : teaching ? null : <div className="music-empty"><StylesIcon /><Text size="sm">No styles yet.</Text></div>}
-    </section>
+    <div className="music-styles">
+      <section className="music-card" aria-label="Styles">
+        <header className="music-card-head">
+          <span className="music-badge small" aria-hidden="true"><StarIcon /></span>
+          <div><h3>Music Styles</h3><p>Browse, preview and use built-in styles, or create your own.</p></div>
+          <label className="music-search"><SearchIcon /><input type="search" aria-label="Search styles" placeholder="Search styles..." value={search} maxLength={100} onChange={(event) => setSearch(event.currentTarget.value)} /></label>
+        </header>
+        {list.error ? <Text size="sm" role="alert">{errorText(list.error)}</Text> : null}
+        <ul className="music-style-grid">{presets.map((each) => <StyleCard key={each.id} preset={each} selected={each.id === preset.id} playing={playing && each.id === preset.id} onPlay={() => play(each.id)} onChoose={() => onShow(each.id)} />)}</ul>
+        {wanted && !presets.length && !learnt.length ? <Text size="sm">No style matches.</Text> : null}
+        {learnt.length ? <><h4>Your own styles</h4><ul className="music-learnt-list">{learnt.map((style) => <StyleRow key={style.id} style={style} />)}</ul></> : null}
+        {teaching && engine && list.data ? (
+          <>
+            <Text size="sm">A style of your own is learnt from recordings you choose. Pick it in the song settings, and the song leans towards their sound. Learning runs on this computer and takes the graphics card for a while: until it is done, chat replies may appear as text only.</Text>
+            <LearnForm engine={engine} wording={list.data.wording} fewest={list.data.fewest_songs} most={list.data.most_songs} onDone={() => setTeaching(false)} />
+          </>
+        ) : <button type="button" className="music-outline wide" disabled={!canLearn || !list.data} onClick={() => setTeaching(true)}><PlusIcon />Create a Custom Style</button>}
+        {engine && !canLearn ? <Text size="xs">{engine.info.label} can’t learn a style from recordings. Another music model may.</Text> : null}
+      </section>
+
+      <section className="music-card music-preview" aria-label={`Preview of ${preset.name}`}>
+        <div className="music-preview-picture"><img src={preset.large} alt="" /><span><NoteIcon />Preview</span></div>
+        <h3>{preset.name}</h3>
+        <p>{preset.about}</p>
+        <div className="sound-player">
+          <audio ref={audio} preload="none" src={preset.sound} aria-label={`Listen to the ${preset.name} preview`} {...events} />
+          <button type="button" className="music-play large" aria-label={playing ? 'Pause the preview' : 'Play the preview'} onClick={toggle}>{playing ? <PauseIcon /> : <PlayIcon />}</button>
+          <span className="sound-player-time">{clock(at)} / {clock(length)}</span>
+          <input type="range" aria-label="Place in the preview" aria-valuetext={`${clock(at)} of ${clock(length)}`} min={0} max={length} step={0.1} value={Math.min(at, length)} style={filled(at / length)} onChange={(event) => seek(Number(event.currentTarget.value))} />
+          <label className="sound-player-volume"><VolumeIcon /><input type="range" aria-label="Volume" min={0} max={1} step={0.05} value={loud} style={filled(loud)} onChange={(event) => setVolume(Number(event.currentTarget.value))} /></label>
+          {broken ? <span role="alert" className="sound-player-broken">The sound can’t be played. Press play to try again.</span> : null}
+        </div>
+        <div className="music-preview-use">
+          <h4>Use this style</h4>
+          <p>Puts these words into the Style box of your next song: <q>{preset.style}</q></p>
+          <button type="button" className="music-big-button" onClick={() => { if (putInForm(preset)) onUse(); }}><span><NoteIcon />Use Style</span></button>
+        </div>
+      </section>
+    </div>
   );
 }

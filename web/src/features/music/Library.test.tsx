@@ -24,12 +24,12 @@ describe('The library', () => {
     await screen.findByRole('listitem', { name: 'Second' });
     fireEvent.change(screen.getByLabelText('Search songs'), { target: { value: 'mill' } });
     await waitFor(() => expect(asked.some((query) => query.includes('search=mill'))).toBe(true));
-    fireEvent.click(within(await screen.findByRole('listitem', { name: 'Leaving Home' })).getByRole('button', { name: /Leaving Home.*2 versions/ }));
+    fireEvent.click(within(await screen.findByRole('listitem', { name: 'Leaving Home' })).getByRole('button', { name: /^Leaving Home/ }));
     await screen.findByRole('article', { name: 'Leaving Home' });
     expect(window.location.search).toBe('?open=song%3A1');
   });
 
-  it('deletes forever only from the bin, after saying how much it frees', async () => {
+  it('deletes forever only from the trash, after saying how much it frees', async () => {
     let songs = [song({ binned: true, audio_bytes: 120_000_000 })];
     const sent = stubGateway({
       'GET /api/music/songs': ({ query }) => page(query.get('binned') === 'true' ? songs : []),
@@ -37,13 +37,51 @@ describe('The library', () => {
     });
     const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
     renderMusic();
-    fireEvent.click(await screen.findByRole('button', { name: 'Bin' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Trash' }));
     const forever = await screen.findByRole('button', { name: 'Delete forever' });
     fireEvent.click(forever);
     expect(ask.mock.calls[0]?.[0]).toContain('120 MB');
     expect(sent).toHaveLength(0);
     fireEvent.click(forever);
-    expect(await screen.findByText('The bin is empty.')).toBeInTheDocument();
+    expect(await screen.findByText('The trash is empty.')).toBeInTheDocument();
+  });
+
+  it('has a cover painted from a song’s menu, says how it goes, and stops or removes it', async () => {
+    let one = song();
+    const detail = () => ({ song: one, versions: [] });
+    const sent = stubGateway({
+      'GET /api/music/songs': () => page([one]),
+      'POST /api/music/songs/song:1/cover': () => { one = song({ cover_state: 'making' }); return Response.json(detail(), { status: 202 }); },
+      'DELETE /api/music/songs/song:1/cover': ({ query }) => { one = song(query.get('waiting_only') === 'true' ? { cover_url: '/api/assets/c/content' } : {}); return detail(); },
+    });
+    renderMusic();
+    const row = await screen.findByRole('listitem', { name: 'Leaving Home' });
+    const menu = () => fireEvent.click(within(row).getByRole('button', { name: 'More for Leaving Home' }));
+    menu();
+    fireEvent.click(within(row).getByRole('button', { name: 'Paint a cover' }));
+    expect(await within(row).findByText('Painting the cover…')).toBeInTheDocument();
+    expect(sent[0]?.body).toEqual({ idea: '' });
+    fireEvent.click(within(row).getByRole('button', { name: 'Stop' }));
+    await waitFor(() => expect(row.querySelector('img')).toHaveAttribute('src', '/api/assets/c/content'));
+    menu();
+    expect(within(row).getByRole('button', { name: 'Paint another cover' })).toBeInTheDocument();
+    fireEvent.click(within(row).getByRole('button', { name: 'Remove the cover' }));
+    await waitFor(() => expect(row.querySelector('img')).not.toHaveAttribute('src', '/api/assets/c/content'));
+    expect(sent.map((call) => call.query.get('waiting_only'))).toEqual([null, 'true', sent[2]?.query.get('waiting_only')]);
+  });
+
+  it('shows the recent songs, and how many songs each shelf holds', async () => {
+    const asked: string[] = [];
+    stubGateway({
+      'GET /api/music/songs': ({ query }) => { asked.push(query.toString()); return page(query.get('recent') === 'true' ? [song({ title: 'New one' })] : []); },
+      'GET /api/music/storage': () => ({ songs: 0, versions: 0, takes: 0, exports: 0, styles: 0, covers: 0, binned: 0, total: 0, warn_at: 5, shelves: { all: 7, favourites: 3, recent: 1, binned: 2 } }),
+    });
+    renderMusic();
+    const shelves = within(await screen.findByRole('navigation', { name: 'Shelves' }));
+    await waitFor(() => expect(shelves.getByRole('button', { name: 'All Songs' })).toHaveTextContent('7'));
+    expect(shelves.getByRole('button', { name: 'Trash' })).toHaveTextContent('2');
+    fireEvent.click(shelves.getByRole('button', { name: 'Recent' }));
+    expect(await screen.findByRole('listitem', { name: 'New one' })).toBeInTheDocument();
   });
 
   it('backs a project up and restores one from a file', async () => {
@@ -59,11 +97,12 @@ describe('The library', () => {
       'POST /api/music/backups/restore': () => { files = [file({ id: 'export:2', kind: 'restore', download_url: null })]; return Response.json(files[0], { status: 202 }); },
     });
     renderMusic();
-    fireEvent.click(await screen.findByRole('button', { name: 'Album (1)' }));
+    await screen.findByRole('option', { name: 'Album' });
+    fireEvent.change(screen.getByLabelText('Show a project'), { target: { value: 'project:1' } });
     fireEvent.click(await screen.findByRole('button', { name: 'Back up the project' }));
     expect(await screen.findByRole('button', { name: 'Save' })).toBeInTheDocument();
     expect(sent[0]?.body).toMatchObject({ project_id: 'project:1' });
-    fireEvent.click(screen.getByRole('button', { name: 'All songs' }));
+    fireEvent.click(screen.getByRole('button', { name: 'All Songs' }));
     fireEvent.change(screen.getByLabelText('Backup file'), { target: { files: [new File(['zip'], 'Album.zip')] } });
     fireEvent.click(await screen.findByRole('button', { name: 'Open the project' }));
     expect(sent[1]?.query.get('file_name')).toBe('Album.zip');
@@ -88,6 +127,21 @@ describe('A song', () => {
     fireEvent.click(within(second).getByRole('button', { name: 'Make current' }));
     expect(await within(second).findByText('Current')).toBeInTheDocument();
     expect(sent[0]?.body).toEqual({ current_version_id: 'version:2' });
+  });
+
+  it('has a cover painted from the owner’s idea, and says why one could not be', async () => {
+    let one = song();
+    const sent = stubGateway({
+      'GET /api/music/songs/song:1': () => ({ song: one, versions: [version(1)] }),
+      'POST /api/music/songs/song:1/cover': () => { one = song({ cover_state: 'failed', cover_message: 'The image generator is not running.' }); return Response.json({ song: one, versions: [version(1)] }, { status: 202 }); },
+    });
+    renderMusic();
+    const form = within(await screen.findByRole('form', { name: 'Cover picture' }));
+    fireEvent.change(form.getByLabelText('Cover picture'), { target: { value: 'a lantern on a pier' } });
+    fireEvent.click(form.getByRole('button', { name: 'Paint a cover' }));
+    expect(await form.findByText('The image generator is not running.')).toBeInTheDocument();
+    expect(sent[0]?.body).toEqual({ idea: 'a lantern on a pier' });
+    expect(form.getByRole('button', { name: 'Paint a cover' })).toBeEnabled();
   });
 
   it('exports a version in the chosen format', async () => {

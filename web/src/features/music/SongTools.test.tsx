@@ -62,8 +62,10 @@ describe('New music before and after a song', () => {
     const sent = openSong();
     const tool = await openTool('Add an intro');
     await waitFor(() => expect(tool.getByLabelText('The old song begins at')).toHaveValue('0:01.0'));
-    fireEvent.click(tool.getByRole('button', { name: 'Make two takes' }));
-    await tool.findByText('Two takes are on their way.');
+    fireEvent.click(tool.getByRole('button', { name: 'One take fewer' }));
+    fireEvent.click(tool.getByRole('button', { name: 'Make one take' }));
+    await tool.findByText('One take is on its way.');
+    expect(sent[0]?.query.get('count')).toBe('1');
     expect(sent[0]?.body).toMatchObject({ operation: 'intro', join: S, add: 10 * S, lyrics: '', style: '' });
     expect(sent[0]?.body).not.toHaveProperty('ending');
   });
@@ -89,6 +91,7 @@ describe('A recording of one’s own', () => {
     page('/music?open=library');
     const sent = stubGateway({ 'POST /api/music/uploads': () => request([take(1)], { operation: 'upload' }) });
     renderMusic();
+    fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Upload a recording' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Upload a recording' }));
     const form = within(screen.getByRole('group', { name: 'Upload a recording' }));
@@ -114,6 +117,7 @@ describe('A recording of one’s own', () => {
     page('/music?open=library');
     const sent = stubGateway({ 'POST /api/music/uploads': () => Response.json({ detail: 'x' }, { status: 503 }) });
     renderMusic();
+    fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Upload a recording' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Upload a recording' }));
     const form = within(screen.getByRole('group', { name: 'Upload a recording' }));

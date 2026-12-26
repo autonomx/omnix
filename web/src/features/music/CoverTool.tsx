@@ -1,7 +1,8 @@
-import { Button, Text } from '@mantine/core';
+import { Text } from '@mantine/core';
 import { useState } from 'react';
 import { errorText, type EngineView, type MusicVersion } from './api/musicClient';
 import { songText } from './editing';
+import { MakeTakes } from './MakeTakes';
 import { LanguageField } from './songFields';
 import { noSound, soundInputs } from './sound';
 import { SoundFields } from './SoundFields';
@@ -16,7 +17,8 @@ export function CoverTool({ version, engine }: { version: MusicVersion; engine: 
   const [instrumental, setInstrumental] = useState(false);
   const [strength, setStrength] = useState(0.6);
   const [sound, setSound] = useState(noSound);
-  const { send, note } = useEdit();
+  const edit = useEdit();
+  const { send, note } = edit;
   const words = typed ?? songText(version.lyrics);
   const language = chosen ?? (version.language || engine.settings.language);
   const problem = !style.trim() ? 'Describe the style of the cover.'
@@ -38,7 +40,7 @@ export function CoverTool({ version, engine }: { version: MusicVersion; engine: 
       )}
       <label>How close<input type="range" min={0} max={1} step={0.05} value={strength} onChange={(event) => setStrength(Number(event.currentTarget.value))} /><span className="music-ends"><span>New idea</span><span>Close to the original</span></span></label>
       <SoundFields value={sound} onChange={(values) => setSound((current) => ({ ...current, ...values }))} engine={engine} />
-      <div className="music-actions"><Button type="submit" size="compact-md" disabled={Boolean(problem)} loading={send.isPending}>Make two takes</Button>{problem ? <Text size="xs">{problem}</Text> : null}</div>
+      <div className="music-actions"><MakeTakes edit={edit} disabled={Boolean(problem)} />{problem ? <Text size="xs">{problem}</Text> : null}</div>
       {note ? <Text size="xs" role="status">{note}</Text> : null}
       {send.error ? <Text size="xs" role="alert">{errorText(send.error)}</Text> : null}
     </form>

@@ -1,12 +1,15 @@
-import { Button, Text } from '@mantine/core';
+import { Text } from '@mantine/core';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { errorText, musicClient, type EngineView } from './api/musicClient';
-import { emptyForm, formProblem, loadForm, songFrom, storeForm, type CreateForm } from './createForm';
+import { emptyForm, formProblem, loadForm, MOST_TAKES, songFrom, storeForm, type CreateForm } from './createForm';
 import { DraftActions } from './DraftActions';
+import { ChevronIcon, GearIcon, LinesIcon, NoteIcon, SparkleIcon, SpeechIcon } from './icons';
 import { newFormKey } from './musicText';
+import { NightScene } from './NightScene';
 import { KeyField, LanguageField, TempoField, TimeSignatureField } from './songFields';
 import { SoundFields } from './SoundFields';
+import { TakeCount, takesText } from './TakeCount';
 import { useProjects, useRefresh } from './useMusic';
 import { useSongDraft } from './useSongDraft';
 
@@ -16,7 +19,7 @@ function Count({ text, limit }: { text: string; limit: number }) {
   return <small className={text.length > limit ? 'music-count over' : 'music-count'}>{text.length} / {limit}</small>;
 }
 
-/** A new song: described for the chat model to write, or written here. Nothing is made before "Make two takes". */
+/** A new song: described for the chat model to write, or written here. No take is made before the button that names how many. */
 export function CreateSongForm({ engine, error }: { engine: EngineView | undefined; error: unknown }) {
   const refresh = useRefresh();
   const [form, setForm] = useState<CreateForm>(loadForm);
@@ -33,7 +36,7 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
   const drafts = useSongDraft(form, setForm, language);
 
   const submit = useMutation({
-    mutationFn: () => musicClient.submit(songFrom({ ...form, projectId }, language)),
+    mutationFn: () => musicClient.submit(songFrom({ ...form, projectId }, language), form.takes),
     onSuccess: (request) => {
       // The same form again is the same request. A person who presses on wants the song once more.
       const again = request.id === form.sent;
@@ -56,60 +59,104 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
     requestAnimationFrame(() => { box?.focus(); box?.setSelectionRange(tag.length, tag.length); });
   };
 
-  return (
-    <form className="music-form" aria-label="New song" onSubmit={(event) => { event.preventDefault(); if (!problem) submit.mutate(); }}>
-      {error ? <Text size="sm" role="alert">{errorText(error)}</Text> : null}
-      <fieldset className="music-describe">
-        <legend>Describe it</legend>
-        <Text size="xs" className="music-quiet">Say what you want in a sentence, and the chat model fills in the rest for you to change.</Text>
-        <textarea aria-label="Describe the song" rows={3} maxLength={4_000} value={form.description} placeholder="A slow country song about leaving home, female voice"
-          onChange={(event) => { const description = event.currentTarget.value; setForm((current) => ({ ...current, description })); }} />
-        <DraftActions part="song" label="Write style and lyrics" idea={form.description} drafts={drafts} />
-      </fieldset>
+  const describing = form.mode === 'describe';
+  // Which half is open doesn’t change the song that is asked for.
+  const turnTo = (mode: CreateForm['mode']) => setForm((current) => ({ ...current, mode }));
+  const count = takesText(form.takes);
+  const canDraft = !drafts.busy && form.description.trim().length >= 3;
 
-      <fieldset className="music-write">
-        <legend>Write it</legend>
-        <label>Title<input value={form.title} maxLength={200} placeholder="Untitled" onChange={(event) => change({ title: event.currentTarget.value })} /></label>
-        <label><span className="music-label">Style<Count text={form.style} limit={limits.style} /></span>
-          <textarea aria-label="Style" rows={3} value={form.style} placeholder="Country ballad, warm acoustic guitar, brushed drums, female voice, close and dry" onChange={(event) => change({ style: event.currentTarget.value })} />
+  return (
+    <form className="music-form music-card" aria-label="New song"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (describing) { if (canDraft) drafts.ask('song'); } else if (!problem) submit.mutate();
+      }}>
+      {error ? <Text size="sm" role="alert">{errorText(error)}</Text> : null}
+      <div className="music-switch" role="group" aria-label="How to begin">
+        <button type="button" aria-pressed={describing} onClick={() => turnTo('describe')}><SpeechIcon />Describe</button>
+        <button type="button" aria-pressed={!describing} onClick={() => turnTo('write')}><LinesIcon />Write Lyrics</button>
+      </div>
+
+      <div className="music-half" hidden={!describing}>
+        <label className="music-question">What should the song be about?
+          <span className="music-counted">
+            <textarea aria-label="Describe the song" rows={7} maxLength={4_000} value={form.description} placeholder="A cheerful medieval tavern song about adventure and friendship..."
+              onChange={(event) => { const description = event.currentTarget.value; setForm((current) => ({ ...current, description })); }} />
+            <Count text={form.description} limit={4_000} />
+          </span>
         </label>
-        <label className="music-check chip"><input type="checkbox" checked={form.instrumental} onChange={(event) => change({ instrumental: event.currentTarget.checked })} />Instrumental</label>
-        {form.instrumental ? null : (
+        <p className="music-hint"><SparkleIcon />The chat model drafts the lyrics and style for you to review.</p>
+      </div>
+
+      <div className="music-half" hidden={describing}>
+        <label>Title<input value={form.title} maxLength={200} placeholder="Untitled" onChange={(event) => change({ title: event.currentTarget.value })} /></label>
+        <label>Style
+          <span className="music-counted">
+            <textarea aria-label="Style" rows={3} value={form.style} placeholder="Country ballad, warm acoustic guitar, brushed drums, female voice, close and dry" onChange={(event) => change({ style: event.currentTarget.value })} />
+            <Count text={form.style} limit={limits.style} />
+          </span>
+        </label>
+        {form.instrumental ? <p className="music-hint">Instrumental: the song has no lyrics. You can change that in the song settings.</p> : (
           <div className="music-lyrics">
-            <span className="music-label"><label htmlFor="music-lyrics">Lyrics</label><Count text={form.lyrics} limit={limits.lyrics} /></span>
-            <textarea aria-label="What the lyrics are about" rows={2} maxLength={4_000} value={form.lyricsIdea} placeholder="Say what they are about, and the chat model writes them: leaving home at dawn, a hopeful chorus"
-              onChange={(event) => { const lyricsIdea = event.currentTarget.value; setForm((current) => ({ ...current, lyricsIdea })); }} />
-            <DraftActions part="lyrics" label="Write lyrics" idea={form.lyricsIdea} drafts={drafts} />
+            <label htmlFor="music-lyrics">Lyrics</label>
+            <div className="music-idea">
+              <input aria-label="What the lyrics are about" maxLength={4_000} value={form.lyricsIdea} placeholder="What are they about? The chat model can write them"
+                onChange={(event) => { const lyricsIdea = event.currentTarget.value; setForm((current) => ({ ...current, lyricsIdea })); }}
+                onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); if (!drafts.busy && form.lyricsIdea.trim().length >= 3) drafts.ask('lyrics'); } }} />
+              <DraftActions part="lyrics" label="Write lyrics" idea={form.lyricsIdea} drafts={drafts} />
+            </div>
             <div className="music-sections" role="group" aria-label="Add a section">
               {SECTIONS.map((name) => <button key={name} type="button" onClick={() => addSection(name)}>+ {name}</button>)}
             </div>
-            <textarea id="music-lyrics" ref={lyricsBox} rows={10} value={form.lyrics} placeholder={'[Verse 1]\nThe mill road is quiet tonight'} onChange={(event) => change({ lyrics: event.currentTarget.value })} />
+            <span className="music-counted">
+              <textarea id="music-lyrics" ref={lyricsBox} rows={10} value={form.lyrics} placeholder={'[Verse 1]\nThe mill road is quiet tonight'} onChange={(event) => change({ lyrics: event.currentTarget.value })} />
+              <Count text={form.lyrics} limit={limits.lyrics} />
+            </span>
           </div>
         )}
-        <b className="music-part-name">Details</b>
-        <div className="music-row">
-          {form.instrumental ? null : <LanguageField value={language} onChange={(value) => change({ language: value })} engine={engine} />}
-          <label>Length<input value={form.length} inputMode="numeric" placeholder={form.instrumental ? '2:00' : 'From the lyrics'} onChange={(event) => change({ length: event.currentTarget.value })} /></label>
-          <TempoField value={form.tempo} onChange={(tempo) => change({ tempo })} />
-          <KeyField value={form.musicalKey} onChange={(musicalKey) => change({ musicalKey })} />
-          <TimeSignatureField value={form.timeSignature} onChange={(value) => change({ timeSignature: value as CreateForm['timeSignature'] })} />
-          {projects.data?.length ? (
-            <label>Project<select value={projectId} onChange={(event) => change({ projectId: event.currentTarget.value })}>
-              <option value="">None</option>{projects.data.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
-            </select></label>
-          ) : null}
-        </div>
-        {engine?.info.may_end_early && form.length.trim() ? <Text size="xs">{engine.info.label} ends a song where its music ends, so it can be shorter than you ask.</Text> : null}
-        <SoundFields value={form} onChange={change} engine={engine} />
-      </fieldset>
-
-      <div className="music-actions music-submit">
-        <Button type="submit" size="md" disabled={Boolean(problem)} loading={submit.isPending}>Make two takes</Button>
-        <Button variant="subtle" onClick={() => { drafts.keep('song'); setForm(emptyForm()); }}>Clear</Button>
-        {problem && !blank ? <Text size="xs">{problem}</Text> : null}
       </div>
+
+      <details className="music-settings">
+        <summary><GearIcon /><span><b>Song settings (optional)</b><small>Language, length, tempo and more</small></span><ChevronIcon /></summary>
+        <div className="music-settings-body">
+          <label className="music-check"><input type="checkbox" checked={form.instrumental} onChange={(event) => change({ instrumental: event.currentTarget.checked })} />Instrumental</label>
+          <div className="music-row">
+            {form.instrumental ? null : <LanguageField value={language} onChange={(value) => change({ language: value })} engine={engine} />}
+            <label>Length<input value={form.length} inputMode="numeric" placeholder={form.instrumental ? '2:00' : 'From the lyrics'} onChange={(event) => change({ length: event.currentTarget.value })} /></label>
+            <TempoField value={form.tempo} onChange={(tempo) => change({ tempo })} />
+            <KeyField value={form.musicalKey} onChange={(musicalKey) => change({ musicalKey })} />
+            <TimeSignatureField value={form.timeSignature} onChange={(value) => change({ timeSignature: value as CreateForm['timeSignature'] })} />
+            {projects.data?.length ? (
+              <label>Project<select value={projectId} onChange={(event) => change({ projectId: event.currentTarget.value })}>
+                <option value="">None</option>{projects.data.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+              </select></label>
+            ) : null}
+          </div>
+          {engine?.info.may_end_early && form.length.trim() ? <Text size="xs">{engine.info.label} ends a song where its music ends, so it can be shorter than you ask.</Text> : null}
+          <SoundFields value={form} onChange={change} engine={engine} />
+        </div>
+      </details>
+
+      <div className="music-how-many">
+        <span>How many takes</span>
+        <TakeCount value={form.takes} most={MOST_TAKES} onChange={(takes) => change({ takes })} />
+        <button type="button" className="music-quiet-button" onClick={() => { drafts.keep('song'); setForm({ ...emptyForm(form.takes), mode: form.mode }); }}>Clear the form</button>
+      </div>
+
+      {describing ? (
+        <button type="submit" className="music-big-button" disabled={!canDraft} aria-label="Write style and lyrics">
+          <span><SparkleIcon />Write style and lyrics</span><small>You read them before {count === 'one take' ? 'the take is' : `the ${count} are`} made</small>
+        </button>
+      ) : (
+        <button type="submit" className="music-big-button" disabled={Boolean(problem) || submit.isPending} aria-label={`Make ${count}`}>
+          <span><NoteIcon />Make {count}</span><small>{form.takes === 1 ? 'One version of your song' : `${count.split(' ')[0]!.replace(/^./, (letter) => letter.toUpperCase())} different versions of your song`}</small>
+        </button>
+      )}
+      <DraftActions part="song" idea={form.description} drafts={drafts} />
+      {!describing && problem && !blank ? <Text size="xs">{problem}</Text> : null}
       {note ? <Text size="xs" role="status">{note}</Text> : null}
       {submit.isError ? <Text size="xs" role="alert">{errorText(submit.error)}</Text> : null}
+      <NightScene />
     </form>
   );
 }

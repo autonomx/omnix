@@ -28,7 +28,7 @@ from app.runtime.pagination import (
 from app.runtime.tenant_context import LOCAL_USER_ID, current_tenant
 from app.settings.effective_defaults import module_settings
 
-from . import draft, exports, files, service, takes
+from . import covers, draft, exports, files, service, takes
 from .audio import (
     EXPORT_FORMATS,
     LOUDNESS_LEVELS,
@@ -86,13 +86,19 @@ class SongChange(BaseModel):
     current_version_id: str | None = Field(default=None, max_length=120)
 
 
+class CoverWish(BaseModel):
+    # What the picture should show; empty is a picture of the song's title and style.
+    idea: str = Field(default="", max_length=300)
+
+
 class RequestList(BaseModel):
     requests: list[MusicRequest]
 
 
 class MoreTakes(BaseModel):
-    # The highest take number on the screen, so that a double click adds two and not four.
+    # The highest take number on the screen, so that a double click adds them once.
     shown: int = Field(ge=0, le=100)
+    count: int = Field(default=takes.TAKES_AT_FIRST, ge=1, le=takes.MOST_AT_ONCE)
 
 
 class ExportList(BaseModel):
@@ -256,7 +262,7 @@ def delete_project(project_id: str) -> Response:
 @router.get("/songs", response_model=SongPage)
 def list_songs(
     search: str = Query(default="", max_length=200), project_id: str = Query(default="", max_length=120),
-    favourites: bool = False, binned: bool = False, limit: int | None = None, cursor: str | None = None,
+    favourites: bool = False, binned: bool = False, recent: bool = False, limit: int | None = None, cursor: str | None = None,
 ) -> SongPage:
     size = page_limit(limit)
     try:
@@ -264,7 +270,7 @@ def list_songs(
     except InvalidCursor as exc:
         raise HTTPException(status_code=422, detail="invalid_cursor") from exc
     songs = service.list_songs(*where(), search=search.strip(), project_id=project_id, favourites=favourites,
-                               binned=binned, limit=size + 1, before=before)
+                               binned=binned, recent=recent, limit=size + 1, before=before)
     more = len(songs) > size
     songs = songs[:size]
     return SongPage(items=songs, has_more=more,
@@ -290,6 +296,20 @@ def delete_song(song_id: str) -> service.Freed:
     """Delete a song that is in the bin, with its versions and their sound."""
     with refusals():
         return service.delete_song(*where(), song_id)
+
+
+@router.post("/songs/{song_id}/cover", response_model=service.SongDetail, status_code=202)
+def paint_cover(song_id: str, body: CoverWish) -> service.SongDetail:
+    """Have the image model paint the song's cover. It comes with the song once it is ready."""
+    with refusals():
+        return covers.paint(*where(), song_id, body.idea.strip())
+
+
+@router.delete("/songs/{song_id}/cover", response_model=service.SongDetail)
+def remove_cover(song_id: str, waiting_only: bool = False) -> service.SongDetail:
+    """Go back to the drawn picture; with ``waiting_only`` only the cover on its way is given up."""
+    with refusals():
+        return covers.remove(*where(), song_id, waiting_only=waiting_only)
 
 
 @router.patch("/versions/{version_id}", response_model=MusicVersion)
@@ -328,10 +348,12 @@ def list_requests(song_id: str = Query(default="", max_length=120), limit: int =
 
 
 @router.post("/requests", response_model=MusicRequest, status_code=202)
-def submit(body: Annotated[MusicRequestInput, Body(discriminator="operation")]) -> MusicRequest:
-    """Ask for a new song, or for a change to a version. The same ``form_key`` sent again is the same request."""
+def submit(body: Annotated[MusicRequestInput, Body(discriminator="operation")],
+           count: int = Query(default=takes.TAKES_AT_FIRST, ge=1, le=takes.MOST_AT_ONCE)) -> MusicRequest:
+    """Ask for ``count`` takes of a new song, or of a change to a version. The same ``form_key`` sent again is the same
+    request."""
     with refusals():
-        return takes.submit(*where(), body)
+        return takes.submit(*where(), body, count=count)
 
 
 @router.get("/requests/{request_id}", response_model=MusicRequest)
@@ -349,9 +371,9 @@ def dismiss_request(request_id: str) -> Response:
 
 
 @router.post("/requests/{request_id}/takes", response_model=MusicRequest, status_code=202)
-def two_more_takes(request_id: str, body: MoreTakes) -> MusicRequest:
+def more_takes(request_id: str, body: MoreTakes) -> MusicRequest:
     with refusals():
-        return takes.two_more(*where(), request_id, body.shown)
+        return takes.more_takes(*where(), request_id, body.shown, body.count)
 
 
 @router.post("/requests/{request_id}/now", response_model=MusicRequest)

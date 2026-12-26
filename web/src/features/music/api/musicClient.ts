@@ -16,7 +16,7 @@ export type SongChange = Schemas['SongChange'];
 export type VersionChange = Schemas['VersionChange'];
 export type MusicExport = Schemas['MusicExport'];
 export type ExportInput = Required<Schemas['ExportInput']>;
-export interface SongFilter { search: string; project_id: string; favourites: boolean; binned: boolean }
+export interface SongFilter { search: string; project_id: string; favourites: boolean; binned: boolean; recent: boolean }
 export type CreateSong = Schemas['CreateSong'];
 export type SongRequest = NonNullable<paths['/api/music/requests']['post']['requestBody']>['content']['application/json'];
 export type Region = Schemas['Region'];
@@ -37,6 +37,7 @@ export const musicKeys = {
   song: (id: string) => ['feature', 'music', 'song', id] as const,
   // Not under `all`: a version's sound never changes.
   waveform: (id: string) => ['feature', 'music-waveform', id] as const,
+  takeWaveform: (requestId: string, number: number) => ['feature', 'music-waveform', 'take', requestId, number] as const,
   requests: ['feature', 'music', 'requests'] as const,
   exports: ['feature', 'music', 'exports'] as const,
   draft: (id: string) => ['feature', 'music', 'draft', id] as const,
@@ -60,6 +61,9 @@ export const musicClient = {
   songs: (filter: SongFilter, cursor: string) => unwrap(api.GET('/api/music/songs', { params: { query: { ...filter, cursor: cursor || undefined } } })),
   song: (id: string) => unwrap(api.GET('/api/music/songs/{song_id}', { params: { path: { song_id: id } } })),
   changeSong: (id: string, body: SongChange) => unwrap(api.PATCH('/api/music/songs/{song_id}', { params: { path: { song_id: id } }, body })),
+  /** The image generator paints a cover from the song's style, and from an idea if there is one. */
+  makeCover: (id: string, idea: string) => unwrap(api.POST('/api/music/songs/{song_id}/cover', { params: { path: { song_id: id } }, body: { idea } })),
+  removeCover: (id: string, waitingOnly = false) => unwrap(api.DELETE('/api/music/songs/{song_id}/cover', { params: { path: { song_id: id }, query: { waiting_only: waitingOnly } } })),
   deleteSong: (id: string) => unwrap(api.DELETE('/api/music/songs/{song_id}', { params: { path: { song_id: id } } })),
   changeVersion: (id: string, body: VersionChange) => unwrap(api.PATCH('/api/music/versions/{version_id}', { params: { path: { version_id: id } }, body })),
   deleteVersion: (id: string) => unwrap(api.DELETE('/api/music/versions/{version_id}', { params: { path: { version_id: id } } })),
@@ -77,9 +81,10 @@ export const musicClient = {
   })),
   requests: async (songId = '') => (await unwrap(api.GET('/api/music/requests', { params: { query: { song_id: songId } } }))).requests,
   waveform: (id: string) => unwrap(api.GET('/api/music/versions/{version_id}/waveform', { params: { path: { version_id: id } } })),
-  submit: (body: SongRequest) => unwrap(api.POST('/api/music/requests', { body })),
+  takeWaveform: (id: string, number: number) => unwrap(api.GET('/api/music/requests/{request_id}/takes/{number}/waveform', { params: { path: { request_id: id, number } } })),
+  submit: (body: SongRequest, count = 2) => unwrap(api.POST('/api/music/requests', { params: { query: { count } }, body })),
   dismiss: (id: string) => unwrap(api.DELETE('/api/music/requests/{request_id}', { params: { path: { request_id: id } } })),
-  twoMore: (id: string, shown: number) => unwrap(api.POST('/api/music/requests/{request_id}/takes', { params: { path: { request_id: id } }, body: { shown } })),
+  moreTakes: (id: string, shown: number, count: number) => unwrap(api.POST('/api/music/requests/{request_id}/takes', { params: { path: { request_id: id } }, body: { shown, count } })),
   makeNow: (id: string) => unwrap(api.POST('/api/music/requests/{request_id}/now', { params: { path: { request_id: id } } })),
   dropTake: (id: string, number: number) => unwrap(api.DELETE('/api/music/requests/{request_id}/takes/{number}', { params: { path: { request_id: id, number } } })),
   keepTake: (id: string, number: number) => unwrap(api.POST('/api/music/requests/{request_id}/takes/{number}/keep', { params: { path: { request_id: id, number } } })),

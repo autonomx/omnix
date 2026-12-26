@@ -8,7 +8,7 @@ import './SongPicker.css';
 /** A song as another workspace keeps it: the version that was heard when it was chosen. */
 export interface PickedSong { versionId: string; title: string; audioUrl: string; style: string }
 
-const every: SongFilter = { search: '', project_id: '', favourites: false, binned: false };
+const every: SongFilter = { search: '', project_id: '', favourites: false, recent: false, binned: false };
 
 /** Whether this Omnix has a music library: without the Music Studio nothing offers a song. */
 export function useMusicLibraryIsHere(): boolean {

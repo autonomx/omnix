@@ -185,7 +185,7 @@ NODES = [
     node("music", "Music", "platform",
          "Music Studio: songs with vocals on the owner's own graphics card, and their edits. It never runs on the cloud "
          "(config/cloud.py CLOSED_FEATURES). A request (/api/music/requests: write, redo, continue, intro, "
-         "cover, trim) makes takes, one durable job each (music.generate, GPU_MUSIC), keyed by request and take number; "
+         "cover, trim) makes one to eight takes at a time, one durable job each (music.generate, GPU_MUSIC), keyed by request and take number; "
          "a kept take becomes a version of its song, and versions form a tree. The engine is a port (engines.py) with a "
          "fake one for tests; the owner chooses it for the whole computer (PUT /api/music/engine), and OMNIX_MUSIC_ENGINE counts while there is no choice; Omnix joins an edit into its original itself (splice.py), so everything outside the "
          "chosen part stays bit-identical. Positions are samples at 48 kHz. Uploads are imported by music.import and "
@@ -200,10 +200,10 @@ NODES = [
          "(assistant_tool.py), only from the personal-assistant profile and only after approval. A song or cover can lean "
          "towards the sound of a library recording, or wear a style learnt from the owner's recordings: music.style "
          "(GPU_MUSIC, styles.py) has the engine learn it from recordings confirmed one by one for that use; teaching.py "
-         "knows the songs whose maker's licence forbids it. The "
+         "knows the songs whose maker's licence forbids it. A kept song can have a cover, painted by an image job (covers.py). The "
          "defaults are the music section of the settings profile.",
          [A + "platform/music/"], feature="music",
-         key_files=[A + "platform/music/takes.py", A + "platform/music/service.py", A + "platform/music/repository.py", A + "platform/music/splice.py", A + "platform/music/layers.py", A + "platform/music/under_speech.py", A + "platform/music/assistant_tool.py", A + "platform/music/styles.py", A + "platform/music/teaching.py", A + "platform/music/engines.py", A + "platform/music/exports.py", A + "platform/music/backup.py"],
+         key_files=[A + "platform/music/takes.py", A + "platform/music/service.py", A + "platform/music/repository.py", A + "platform/music/splice.py", A + "platform/music/layers.py", A + "platform/music/under_speech.py", A + "platform/music/assistant_tool.py", A + "platform/music/styles.py", A + "platform/music/teaching.py", A + "platform/music/covers.py", A + "platform/music/engines.py", A + "platform/music/exports.py", A + "platform/music/backup.py"],
          invariants=["A take's row says what was submitted; its job never decides what to make", "Only a kept take becomes a version", "An upload is not used before its rights are confirmed"],
          tests=["src/tests/music/"], docs=["docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md"]),
     node("image", "Image", "platform",
@@ -469,6 +469,7 @@ EDGE_ROWS += [
     ("music", "jobs", "calls", "take, import and check jobs"),
     ("music", "assets", "calls", "store songs and takes"),
     ("music", "voice", "calls", "loudness normalising; splitting a song into layers on the audio service"),
+    ("music", "image", "calls", "a song's cover, an image job that loads the model and frees it"),
     ("music", "music_svc", "calls", "starts runs and fetches their sound"),
     ("voice", "music_svc", "http", "the swap controller gives and ends music's turn on the graphics card"),
     ("live_voice", "music_svc", "http", "a call that starts sends music away"),

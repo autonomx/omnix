@@ -98,7 +98,7 @@ def test_only_the_owner_makes_songs_with_an_engine_licensed_to_them(studio: Any,
     guest = replace(studio.context, user_id="user:guest")
     asked = CreateSong(form_key="form-own-9", style="folk", lyrics="A line", length_seconds=40)
     for refused in (lambda: takes.submit(studio.database, guest, asked),
-                    lambda: takes.two_more(studio.database, guest, request.id, 1)):
+                    lambda: takes.more_takes(studio.database, guest, request.id, 1)):
         with pytest.raises(service.MusicConflict, match="Only the owner") as answer:
             refused()
         assert answer.value.code == "music_engine_owner_only"
@@ -147,7 +147,7 @@ def test_a_take_is_made_for_the_one_who_asked(studio: Any, monkeypatch: pytest.M
     assert studio.engine.started == []
     # The owner can't have more takes made for a guest either.
     with pytest.raises(service.MusicConflict, match="Somebody else asked for this song. Only the owner"):
-        takes.two_more(*studio.where, request.id, 1)
+        takes.more_takes(*studio.where, request.id, 1)
     # An agent's run asks for the person who approved it.
     run = replace(studio.context, user_id="agent-run:1")
     for approver, allowed in (("", False), ("user:guest", False), (LOCAL_USER_ID, True)):
@@ -212,11 +212,11 @@ def test_more_takes_are_refused_when_they_cant_be_made_any_more(studio: Any, mon
         # Another engine was chosen since, which can't redo.
         other.setitem(engines.ENGINES, "fake", engines.ENGINES["fake"].model_copy(update={"operations": ("create",)}))
         with pytest.raises(ValueError):
-            takes.two_more(*studio.where, redo.id, 1)
+            takes.more_takes(*studio.where, redo.id, 1)
     service.update_song(*studio.where, song.detail.song.id, {"binned": True})
     service.delete_song(*studio.where, song.detail.song.id)
     with pytest.raises((service.MusicConflict, service.MusicNotFound)):
-        takes.two_more(*studio.where, redo.id, 1)
+        takes.more_takes(*studio.where, redo.id, 1)
     assert len(studio.engine.started) == 2
 
 

@@ -10,7 +10,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.platform.music import audio, files
+from app.platform.music import audio, covers, files
 from app.platform.music import routes as music_routes
 from app.platform.music.contracts import SAMPLE_RATE, EngineStanding, samples
 from app.platform.music.engine_client import MusicServiceEngine
@@ -66,6 +66,31 @@ def test_a_song_from_the_form_to_the_library(client: TestClient, studio: Any) ->
     song = client.get(f"/api/music/songs/{kept['detail']['song']['id']}").json()
     assert song["versions"][0]["kind"] == "create" and song["versions"][0]["audio_url"]
     assert client.get("/api/music/storage").json()["versions"] > 0
+
+
+def test_the_library_counts_its_shelves(client: TestClient, studio: Any) -> None:
+    songs = [_kept(client, studio, f"form-000{number}")["detail"]["song"]["id"] for number in range(3)]
+    client.patch(f"/api/music/songs/{songs[0]}", json={"favourite": True})
+    client.patch(f"/api/music/songs/{songs[1]}", json={"favourite": True, "binned": True})
+    with studio.database.transaction() as connection:
+        connection.execute("UPDATE omnix_music_songs SET updated_at = now() - interval '15 days' WHERE id = %s", (songs[2],))
+    assert client.get("/api/music/storage").json()["shelves"] == {"all": 2, "favourites": 1, "recent": 1, "binned": 1}
+    recent = client.get("/api/music/songs", params={"recent": True}).json()["items"]
+    assert [song["id"] for song in recent] == [songs[0]]
+
+
+def test_takes_and_covers_by_the_form(client: TestClient, studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    three = client.post("/api/music/requests", params={"count": 3}, json={**CREATE, "form_key": "form-three"}).json()
+    assert len(three["takes"]) == 3
+    assert len(client.post(f"/api/music/requests/{three['id']}/takes", json={"shown": 3, "count": 1}).json()["takes"]) == 4
+    assert client.post("/api/music/requests", params={"count": 9}, json=CREATE).status_code == 422
+    client.delete(f"/api/music/requests/{three['id']}")
+    monkeypatch.setattr(covers, "is_cloud_profile", lambda: False)
+    song = _kept(client, studio)["detail"]["song"]["id"]
+    asked = client.post(f"/api/music/songs/{song}/cover", json={"idea": "a ship"})
+    assert asked.status_code == 202 and asked.json()["song"]["cover_state"] == "making"
+    gone = client.delete(f"/api/music/songs/{song}/cover", params={"waiting_only": True})
+    assert gone.json()["song"]["cover_state"] == "" and client.delete("/api/music/songs/none/cover").status_code == 404
 
 
 def test_songs_come_in_pages(client: TestClient, studio: Any) -> None:

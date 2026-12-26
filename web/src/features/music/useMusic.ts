@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { musicClient, musicKeys, type MusicRequest, type MusicTake, type SongFilter } from './api/musicClient';
+import { watchProgress } from './progress';
 
 const UNFINISHED_MS = 2_000;
 const ENGINE_MS = 5_000;
@@ -18,6 +19,7 @@ export function useRequests(songId = '') {
     queryFn: async () => {
       const before = unfinished(queryClient.getQueryData(queryKey));
       const requests = await musicClient.requests(songId);
+      watchProgress(requests.flatMap((request) => request.takes));
       // A take that ended may be a version already: a trim and an upload are kept at once.
       if (unfinished(requests) < before) void queryClient.invalidateQueries({ predicate: ({ queryKey: key }) => key[1] === 'music' && ['song', 'songs', 'storage'].includes(String(key[2])) });
       return requests;
@@ -58,11 +60,14 @@ export function useSongs(filter: SongFilter) {
     queryFn: ({ pageParam }) => musicClient.songs(filter, pageParam),
     initialPageParam: '',
     getNextPageParam: (page) => page.next_cursor || undefined,
+    // A cover is being painted.
+    refetchInterval: (query) => (query.state.data?.pages.some((page) => page.items.some((song) => song.cover_state === 'making')) ? ENGINE_MS : false),
   });
 }
 
 export function useSong(songId: string, busy = false) {
-  return useQuery({ queryKey: musicKeys.song(songId), queryFn: () => musicClient.song(songId), refetchInterval: busy ? ENGINE_MS : false });
+  return useQuery({ queryKey: musicKeys.song(songId), queryFn: () => musicClient.song(songId),
+    refetchInterval: (query) => (busy || query.state.data?.song.cover_state === 'making' ? ENGINE_MS : false) });
 }
 
 /** Exports, backups and restores. One that ends changes the space used and, for a restore, the library. */

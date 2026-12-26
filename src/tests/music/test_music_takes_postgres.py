@@ -53,8 +53,20 @@ def test_a_form_sent_twice_makes_two_takes_once(studio: Any) -> None:
 
 def test_two_more_is_not_four_on_a_double_click(studio: Any) -> None:
     request = ask(studio)
-    takes.two_more(*studio.where, request.id, 2)
-    assert len(takes.two_more(*studio.where, request.id, 2).takes) == 4
+    takes.more_takes(*studio.where, request.id, 2)
+    assert len(takes.more_takes(*studio.where, request.id, 2).takes) == 4
+
+
+def test_the_owner_says_how_many_takes(studio: Any) -> None:
+    request = takes.submit(*studio.where, CreateSong(form_key="form-0001", style="folk", lyrics="A line"), count=5)
+    assert len(request.takes) == 5
+    assert len(takes.more_takes(*studio.where, request.id, 5, 1).takes) == 6
+    # Up to the most a request may have, and then no more.
+    for shown in (6, 14):
+        request = takes.more_takes(*studio.where, request.id, shown, 8)
+    assert len(request.takes) == takes.MOST_TAKES
+    with pytest.raises(service.MusicConflict):
+        takes.more_takes(*studio.where, request.id, takes.MOST_TAKES, 1)
 
 
 def test_a_take_waits_for_the_engine_without_losing_an_attempt(studio: Any) -> None:

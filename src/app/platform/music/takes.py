@@ -58,6 +58,7 @@ ANALYZE_JOB = "music.analyze"
 IMPORT_JOB = "music.import"
 SEPARATE_JOB = "music.separate"
 TAKES_AT_FIRST = 2
+MOST_AT_ONCE = 8
 MOST_TAKES = 20
 SEED_LIMIT = 2 ** 31
 # A take whose job isn't there after this long lost it to a crash between the two.
@@ -250,7 +251,7 @@ def _source(repository: PostgresMusicRepository, context: TenantContext, version
     if song is None or version.deleted or version.audio_asset_id is None:
         raise MusicNotFound(version_id)
     if song["binned_at"] is not None:
-        raise MusicConflict("music_song_binned", "This song is in the bin. Take it out first.")
+        raise MusicConflict("music_song_binned", "This song is in the trash. Take it out first.")
     return song, version
 
 
@@ -280,7 +281,7 @@ def liked_by(repository: PostgresStyleRepository, context: TenantContext,
     except MusicNotFound as exc:
         raise MusicConflict("music_reference_gone", "The recording to sound like isn't there any more.") from exc
     except MusicConflict as exc:
-        raise MusicConflict(exc.code, "The recording to sound like is in the bin. Take it out first.") from exc
+        raise MusicConflict(exc.code, "The recording to sound like is in the trash. Take it out first.") from exc
     return recipes.LikedSound(version.id, song["title"], version.audio_asset_id or "",
                               teaching.forbidding_behind(repository, context, version.id))
 
@@ -330,8 +331,10 @@ def submit(database: Database, context: TenantContext, request: CreateSong | Edi
     return get_request(database, context, known["id"])
 
 
-def two_more(database: Database, context: TenantContext, request_id: str, shown: int) -> MusicRequest:
-    """Two more takes, if ``shown`` is still the highest number, so that a double click adds two and not four."""
+def more_takes(database: Database, context: TenantContext, request_id: str, shown: int,
+               count: int = TAKES_AT_FIRST) -> MusicRequest:
+    """``count`` more takes, or as many as a request may still have, if ``shown`` is still the highest number: a double
+    click adds them once."""
     with style_transaction(database) as repository:
         row = repository.request(context, request_id, lock=True)
         if row is None:
@@ -356,9 +359,9 @@ def two_more(database: Database, context: TenantContext, request_id: str, shown:
         takes = repository.takes(context, [request_id])
         last = max((take["number"] for take in takes), default=0)
         if last == shown:
-            if last + 2 > MOST_TAKES:
+            if last >= MOST_TAKES:
                 raise MusicConflict("music_takes_enough", f"A request can have at most {MOST_TAKES} takes.")
-            _add_takes(repository, context, request_id, last + 1, 2)
+            _add_takes(repository, context, request_id, last + 1, max(1, min(count, MOST_TAKES - last)))
             takes = repository.takes(context, [request_id])
     _start_jobs(database, context, row, takes)
     return get_request(database, context, request_id)
@@ -449,7 +452,7 @@ def keep(database: Database, context: TenantContext, request_id: str, number: in
         if song is None:
             raise MusicNotFound(song_id)
         if song["binned_at"] is not None:
-            raise MusicConflict("music_song_binned", "This song is in the bin. Take it out first.")
+            raise MusicConflict("music_song_binned", "This song is in the trash. Take it out first.")
         source = repository.version(context, request["source_version_id"]) if request["source_version_id"] else None
         rights_id = source["rights_id"] if source else request["inputs"].get("rights_id")
         row = _version_row(context, request, take, draft, song_id, rights_id, repository.take_peaks(context, take["id"]))
@@ -520,6 +523,6 @@ def dismiss(database: Database, context: TenantContext, request_id: str) -> None
 
 __all__ = [
     "ANALYZE_JOB", "GENERATE_JOB", "IMPORT_JOB", "SEPARATE_JOB", "KeptTake", "TakeInput", "cancel_jobs", "dismiss", "drop_take",
-    "get_request", "keep", "list_requests", "make_now", "stored_input", "submit", "take_waveform", "two_more", "upload",
+    "get_request", "keep", "list_requests", "make_now", "more_takes", "stored_input", "submit", "take_waveform", "upload",
     "usable",
 ]

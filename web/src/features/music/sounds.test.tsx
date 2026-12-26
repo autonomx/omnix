@@ -31,6 +31,7 @@ describe('What a song should sound like', () => {
     expect(screen.getByText(/use a voice only if its owner agrees/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Choose the song: Make it sound like' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Use Mill Road: Make it sound like' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Write Lyrics' }));
     type('Style', 'folk');
     type('Lyrics', 'One line');
     fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
@@ -63,7 +64,9 @@ describe('What a song should sound like', () => {
     expect(await screen.findByText(/Test tones starts when a song is asked for/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Your style')).not.toBeInTheDocument();
     expect(screen.queryByText(/Make it sound like/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Styles' })).not.toBeInTheDocument();
+    // The studio's own styles work with every engine; only teaching one needs an engine that can.
+    fireEvent.click(screen.getByRole('button', { name: 'Styles' }));
+    expect(await screen.findByRole('button', { name: 'Create a Custom Style' })).toBeDisabled();
   });
 
   it('says on a version what it was made to sound like', async () => {
@@ -75,6 +78,34 @@ describe('What a song should sound like', () => {
 });
 
 describe('Styles', () => {
+  it('plays a style of the studio, and puts it into the next song', async () => {
+    open('styles');
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    stubGateway({});
+    renderMusic();
+    fireEvent.click(await screen.findByRole('button', { name: /^Play .*March/ }));
+    expect(play).toHaveBeenCalled();
+    const preview = within(screen.getByRole('region', { name: 'Preview of March' }));
+    const words = preview.getByText((_, element) => element?.tagName === 'Q').textContent;
+    fireEvent.click(preview.getByRole('button', { name: 'Use Style' }));
+    expect(await screen.findByLabelText('Style')).toHaveValue(words);
+    expect(screen.getByRole('button', { name: 'Write Lyrics' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('replaces a style the owner wrote only after a yes', async () => {
+    const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    stubGateway({});
+    renderMusic();
+    type('Style', 'my own words');
+    fireEvent.click(screen.getByRole('button', { name: 'Styles' }));
+    const use = await screen.findByRole('button', { name: 'Use Style' });
+    fireEvent.click(use);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(use).toBeInTheDocument();
+    fireEvent.click(use);
+    expect(await screen.findByLabelText('Style')).not.toHaveValue('my own words');
+  });
+
   it('learns only from recordings that were confirmed one by one', async () => {
     open('styles');
     const sent = stubGateway({
@@ -82,7 +113,9 @@ describe('Styles', () => {
       'POST /api/music/styles': () => Response.json(style({ state: 'waiting' }), { status: 202 }),
     });
     renderMusic();
-    fireEvent.click(await screen.findByRole('button', { name: 'Teach a style' }));
+    const teach = await screen.findByRole('button', { name: 'Create a Custom Style' });
+    await waitFor(() => expect(teach).toBeEnabled());
+    fireEvent.click(teach);
     type('Name of the style', 'My band');
     fireEvent.click(await screen.findByRole('button', { name: 'Use Mill Road: Recordings to learn from' }));
     fireEvent.click(screen.getByRole('button', { name: 'Use Mill Road: Recordings to learn from' }));
