@@ -27,6 +27,7 @@ from app.platform.music.contracts import (
     EngineRun,
     LineTime,
     RunResult,
+    TeachingRun,
 )
 
 from .engine_child import Progress, RunFailed
@@ -47,16 +48,24 @@ LOAD_RAM_GB = 1.5
 READ_SAMPLES = SAMPLE_RATE * 15
 # The planner reports up to a half; the music itself starts just after it.
 _PLANNING_SHARE = 0.5
+_TEACHING = {
+    "songs_unreadable": "ACE-Step couldn't read all of the recordings.",
+    "training_failed": "ACE-Step couldn't learn this style. The music service's log says why.",
+}
 
 
 def failed(message: str, code: str = "engine_failed") -> RunFailed:
     """The reason in ACE-Step's words stays in the log; the owner reads ours."""
     logger.error("ACE-Step: %s", message)
     if _NO_MEMORY.search(message):
+        if code in _TEACHING:
+            return RunFailed("out_of_memory", "There wasn't enough memory to learn the style.")
         return RunFailed("out_of_memory", "There wasn't enough memory for this song. Try a shorter one.")
     return RunFailed(code, {
         "load_failed": "ACE-Step couldn't be loaded. The music service's log says why.",
         "analyze_failed": "ACE-Step couldn't make out this recording.",
+        "style_unreadable": "ACE-Step couldn't put on this style.",
+        **_TEACHING,
     }.get(code, "ACE-Step couldn't make this take."))
 
 
@@ -163,6 +172,7 @@ class AceStepEngine:
     def __init__(self, name: str) -> None:
         self.name = name
         self.timing = False
+        self.worn: Path | None = None
 
     def load(self, options: dict[str, Any]) -> dict[str, Any]:
         os.environ.update({
@@ -249,8 +259,38 @@ class AceStepEngine:
             gc.collect()
             self.torch.cuda.empty_cache()
 
-    def make(self, run: EngineRun, source: Path | None, target: Path, progress: Progress) -> RunResult:
+    def _wear(self, style: Path | None) -> None:
+        """Put the trained style on the model, or take it off again. ACE-Step's own way keeps a second copy of the
+        model in RAM for that; taking the added layers out leaves the model as it was."""
+        if style == self.worn:
+            return
+        from peft import PeftModel
+
+        model = self.dit.model
+        if self.worn is not None:
+            model.decoder, self.worn = model.decoder.unload(), None
+        if style is None:
+            return
+        plain = model.decoder
+        kind = next(plain.parameters()).dtype
         try:
+            worn = PeftModel.from_pretrained(plain, str(style), torch_device="cuda")
+        except Exception as exc:
+            # The model may be half dressed: only a new process is sure to be plain again, and a failure brings one.
+            raise failed(f"{type(exc).__name__}: {exc}", "style_unreadable") from exc
+        model.decoder, self.worn = worn.to(kind).eval(), style
+
+    def teach(self, options: dict[str, Any], run: TeachingRun, songs: list[Path], work: Path, target: Path,
+              progress: Progress) -> dict[str, Any]:
+        from .ace_step_training import learn
+
+        return learn(self.name, options, run, songs, work, target, progress)
+
+    def make(self, run: EngineRun, source: Path | None, target: Path, progress: Progress,
+             style: Path | None = None) -> RunResult:
+        try:
+            if run.operation != "analyze":
+                self._wear(style)
             return self._understand(source, progress) if run.operation == "analyze" else self._make(
                 run, source, target, progress)
         except RunFailed:

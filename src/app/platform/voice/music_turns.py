@@ -93,8 +93,9 @@ class MusicService:
     def take(self, turn: int, *, voice_parked: bool | None = None) -> dict[str, Any] | None:
         return self._call("POST", "/turn", {"turn": turn, "take": True, "voice_parked": voice_parked})
 
-    def load(self, turn: int, seconds: float) -> dict[str, Any] | None:
-        return self._call("POST", "/load", {"turn": turn, "seconds": seconds}, timeout=30.0)
+    def load(self, turn: int, seconds: float, *, teaching: bool = False) -> dict[str, Any] | None:
+        return self._call("POST", "/load", {"turn": turn, "seconds": seconds, "teaching": teaching},
+                          timeout=30.0)
 
     def leave(self, when: str, by: str) -> dict[str, Any] | None:
         return self._call("POST", "/leave", {"when": when, "by": by}, timeout=45.0)
@@ -147,7 +148,8 @@ class MusicTurns:
                  timing: Timing | None = None, clock: Callable[[], float] = time.monotonic) -> None:
         self.swap, self.music, self.neighbours, self.store = swap, music, neighbours, store
         self.timing, self._clock = timing or Timing(), clock
-        self._seconds = 0.0
+        # What the turn was opened for; empty once its engine was loaded, and then the first in the row counts.
+        self._chosen = ""
         self._memory_from = float("-inf")
         self._short_since: float | None = None
         self._job_seen = False
@@ -211,7 +213,7 @@ class MusicTurns:
         if fence is None:
             return "held-elsewhere"
         self.swap.hold(fence)
-        self._seconds, self._short_since, self._job_seen = song.seconds, None, False
+        self._chosen, self._short_since, self._job_seen = song.job_id, None, False
         self._wait_after, self._was_parked = 0.0, False
         if parks:
             return self._draining(fence)
@@ -261,28 +263,33 @@ class MusicTurns:
         """The first song that would fit, and whether it does so beside the voice engine."""
         self._memory_from = self._clock()
         why = ""
+        passed_over: list[str] = []
         for song in songs:
-            room = self._room(song.seconds, voice, idle_gpu)
+            room = self._room(song, voice, idle_gpu)
             if room is None:
                 why = why or "The music service isn't answering."
             elif room["never"]:
                 self.store.fail_music_request(song.job_id, room["message"])
             elif room["beside"] or room["parked"]:
                 self._memory_from = float("-inf")
+                self.store.pass_songs_over(passed_over if song.teaching else [])
                 return song, bool(room["beside"])
             else:
+                passed_over.append(song.job_id)
                 why = why or str(room["message"])
         if why:
             self.store.say_music_waits("memory", why)
         return None
 
-    def _room(self, seconds: float, voice: ServiceHealth | None, idle_gpu: float) -> dict[str, Any] | None:
+    def _room(self, song: tts_music_turns.MusicRequest, voice: ServiceHealth | None,
+              idle_gpu: float) -> dict[str, Any] | None:
         from .swap_controller import UNLOAD_FREES_GB
 
         if voice is None or voice.parked:
-            answer = self.music.room(seconds, idle_gpu=idle_gpu)
+            answer = self.music.room(song.seconds, teaching=song.teaching, idle_gpu=idle_gpu)
         else:
-            answer = self.music.room(seconds, idle_gpu=idle_gpu, voice=voice.loaded_engine, voice_gpu=voice.gpu_gb,
+            answer = self.music.room(song.seconds, teaching=song.teaching, idle_gpu=idle_gpu,
+                                     voice=voice.loaded_engine, voice_gpu=voice.gpu_gb,
                                      voice_commit=UNLOAD_FREES_GB.get(voice.loaded_engine, 0.0))
         return dict(answer) if answer is not None else None
 
@@ -320,6 +327,11 @@ class MusicTurns:
     def _song(self) -> tts_music_turns.MusicRequest | None:
         songs = self.store.pending_music_requests()
         return songs[0] if songs else None
+
+    def _next(self) -> tts_music_turns.MusicRequest | None:
+        """What an engine is loaded for: the one the turn was opened for, which fits, and later the first in the row."""
+        songs = self.store.pending_music_requests()
+        return next((song for song in songs if song.job_id == self._chosen), songs[0] if songs else None)
 
     def _over(self, voice: ServiceHealth | None, *, parks: bool) -> str:
         """Why a turn that hasn't touched anything yet is closed; empty when it goes on."""
@@ -387,12 +399,16 @@ class MusicTurns:
         """Step 5: add up the memory with the lock held, free what is needed and wait until it is really free."""
         if self._call_on(self._voice()):
             return self._go(fence)
-        room = self.music.room(self._seconds)
+        song = self._next()
+        if song is None:
+            return self._go(fence)
+        room = self.music.room(song.seconds, teaching=song.teaching)
         now = self._clock()
         if room is not None and room["now"]:
             self._short_since = None
-            answer = self.music.load(fence, self._seconds)
+            answer = self.music.load(fence, song.seconds, teaching=song.teaching)
             if answer is not None and answer.get("ok"):
+                self._chosen = ""
                 self.store.say_music_waits("loading", "Loading the music engine.")
                 return "music-loading"
             logger.warning("The music engine wasn't loaded: %s", (answer or {}).get("message", "no answer"))
@@ -446,7 +462,8 @@ class MusicTurns:
         if state == "making":
             if wanted and not music.get("leave_asked"):
                 self.music.leave("after_take", "voice")
-            self.store.say_music_waits("making", "Waiting for the take before it")
+            self.store.say_music_waits("making", "Waiting for a style that is being learnt" if music.get("teaching")
+                                       else "Waiting for the take before it")
             return "music-making"
         if state == "ready":
             idle = float(music.get("state_seconds") or 0.0)

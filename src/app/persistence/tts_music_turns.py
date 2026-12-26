@@ -1,4 +1,4 @@
-"""Songs that wait for the graphics card, and the turn that is lent to them (migration 0243).
+"""Songs that wait for the graphics card, and the turn that is lent to them (migrations 0243 and 0246).
 
 The swap controller (``app.platform.voice.music_turns``) runs the turn under the swap lease of ``tts_swap``. Like that
 lease, these rows belong to the device and not to a workspace.
@@ -26,6 +26,8 @@ class MusicRequest:
     message: str
     # Seconds since "Make it now" was pressed.
     make_now_seconds: float | None
+    # Learning a style: it needs other memory, and every song goes first.
+    teaching: bool = False
 
 
 @dataclass(frozen=True)
@@ -40,24 +42,25 @@ class BetweenTurns:
 
 # --- Requests --------------------------------------------------------------------------------
 
-_COLUMNS = "job_id, seconds, status, reason, message, EXTRACT(EPOCH FROM clock_timestamp() - make_now_at)"
+_COLUMNS = "job_id, seconds, status, reason, message, EXTRACT(EPOCH FROM clock_timestamp() - make_now_at), teaching"
 
 
 def _request(row: Any) -> MusicRequest:
-    return MusicRequest(row[0], float(row[1]), row[2], row[3], row[4], None if row[5] is None else float(row[5]))
+    return MusicRequest(row[0], float(row[1]), row[2], row[3], row[4], None if row[5] is None else float(row[5]),
+                        bool(row[6]))
 
 
-def request_music(job_id: str, seconds: float) -> MusicRequest:
+def request_music(job_id: str, seconds: float, *, teaching: bool = False) -> MusicRequest:
     """Ask for a turn for this job (or ask again); says what it waits for, or why it can't be made."""
     with unit_of_work() as work:
         row = work.connection.execute(
-            f"""INSERT INTO omnix_tts_music_requests (job_id, seconds) VALUES (%s, %s)
+            f"""INSERT INTO omnix_tts_music_requests (job_id, seconds, teaching) VALUES (%s, %s, %s)
                 ON CONFLICT (job_id) DO UPDATE
-                   SET seconds = EXCLUDED.seconds, updated_at = clock_timestamp(),
+                   SET seconds = EXCLUDED.seconds, teaching = EXCLUDED.teaching, updated_at = clock_timestamp(),
                        status = CASE WHEN omnix_tts_music_requests.status = 'done' THEN 'pending'
                                      ELSE omnix_tts_music_requests.status END
                 RETURNING {_COLUMNS}""",
-            (job_id, max(1.0, float(seconds))),
+            (job_id, max(1.0, float(seconds)), teaching),
         ).fetchone()
         work.commit()
     return _request(row)
@@ -73,13 +76,34 @@ def music_requests(job_ids: list[str]) -> dict[str, MusicRequest]:
 
 
 def pending_music_requests() -> list[MusicRequest]:
-    """In the order they are made: those somebody pressed "Make it now" for, then by arrival."""
+    """In the order they are made: those somebody pressed "Make it now" for, then songs by arrival, then styles."""
     with unit_of_work() as work:
         rows = work.connection.execute(
             f"""SELECT {_COLUMNS} FROM omnix_tts_music_requests WHERE status = 'pending'
-                ORDER BY make_now_at NULLS LAST, requested_at, job_id LIMIT 1000"""
+                ORDER BY make_now_at NULLS LAST, teaching, requested_at, job_id LIMIT 1000"""
         ).fetchall()
     return [_request(row) for row in rows]
+
+
+def pass_songs_over(job_ids: list[str]) -> None:
+    """These songs don't fit now, so a style is learnt meanwhile: it doesn't step aside for them."""
+    with unit_of_work() as work:
+        work.connection.execute(
+            """UPDATE omnix_tts_music_requests SET passed_over = (job_id = ANY(%s))
+                WHERE passed_over <> (job_id = ANY(%s))""", (job_ids, job_ids))
+        work.commit()
+
+
+def song_waits_behind(job_id: str) -> bool:
+    """Whether a song could be made now if this job, which is learning a style, stepped aside."""
+    with system_scope("voice.swap"), unit_of_work() as work:
+        waiting = work.jobs.ready_beside(job_id)
+        if not waiting:
+            return False
+        passed = work.connection.execute(
+            "SELECT count(*) FROM omnix_tts_music_requests WHERE passed_over AND job_id = ANY(%s)", (waiting,)
+        ).fetchone()
+    return len(waiting) > int(passed[0])
 
 
 def say_music_waits(reason: str, message: str) -> None:
@@ -230,7 +254,7 @@ def voice_jobs_had_their_go(since_seconds: float, *, within_seconds: float) -> b
 __all__ = [
     "BetweenTurns", "MUSIC_PHASES", "MusicRequest", "between_turns", "card_job_running",
     "chapters_held_for_music", "close_ended_music_requests", "fail_music_request", "live_call_active",
-    "make_music_now", "music_requests",
-    "pending_music_requests", "remember_turn", "request_music", "say_music_waits", "song_was_stopped",
+    "make_music_now", "music_requests", "pass_songs_over",
+    "pending_music_requests", "remember_turn", "request_music", "say_music_waits", "song_waits_behind", "song_was_stopped",
     "voice_held_for_music", "voice_job_ready", "voice_jobs_had_their_go",
 ]

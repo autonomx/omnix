@@ -5,7 +5,7 @@ Positions and lengths are whole samples at 48 kHz, so that an edit can promise t
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, Protocol
@@ -235,6 +235,9 @@ class EngineInfo(BaseModel):
     licence: str = ""
     licence_notes: tuple[str, ...] = ()
     credit: str = ""
+    # Whether the engine can be taught a style, and whether its licence lets others learn from what it made.
+    styles: bool = False
+    outputs_may_teach: bool = True
 
 
 class EngineRun(BaseModel):
@@ -260,6 +263,33 @@ class EngineRun(BaseModel):
     difference: float = Field(default=1.0, ge=0.0, le=1.0)
     cover_strength: float = Field(default=0.6, ge=0.0, le=1.0)
     track: str = ""
+    # The owner's trained style the engine wears for this take, by its id.
+    trained_style: str = Field(default="", pattern=r"^[A-Za-z0-9_-]{0,80}$")
+
+
+class LearnedSong(BaseModel):
+    """One recording a style is learnt from. Its sound travels by itself."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    caption: str
+    lyrics: str = ""
+    language: str = ""
+    tempo: float | None = None
+    musical_key: str = ""
+    time_signature: str = ""
+    length_samples: int = Field(gt=0)
+
+
+class TeachingRun(BaseModel):
+    """Learning a style from recordings. A run that was ended goes on from its last saved round."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    key: str
+    songs: list[LearnedSong] = Field(min_length=1, max_length=100)
+    rounds: int = Field(ge=1, le=5_000)
+    seed: int = 0
 
 
 class LineTime(BaseModel):
@@ -319,6 +349,8 @@ class EngineHealth(BaseModel):
     reason: str = ""
     message: str = ""
     memory: Mapping[str, float] = Field(default_factory=dict)
+    # Whether the turn is for learning a style: the card is free then, and no engine is loaded for takes.
+    teaching: bool = False
 
 
 class EngineNotReady(RuntimeError):
@@ -349,6 +381,20 @@ class MusicEngine(Protocol):
         ...
 
     def cancel(self, key: str) -> None: ...
+
+    def teach(self, run: TeachingRun, sounds: Sequence[Path], *, turn: int) -> RunStatus:
+        """Learn a style from recordings, in a turn that was opened for it."""
+        ...
+
+    def fetch_style(self, key: str, to: Path) -> None:
+        """Write the style a finished ``teach`` made to ``to``, as one file."""
+        ...
+
+    def has_style(self, style_id: str) -> bool: ...
+
+    def send_style(self, style_id: str, style: Path) -> None: ...
+
+    def forget_style(self, style_id: str) -> None: ...
 
 
 # What Music does for other modules. These modules import this one, so they are loaded on first use.
@@ -381,10 +427,10 @@ def __getattr__(name: str) -> Any:
 __all__ = [
     "Analysis", "AudioProblem", "BLOCK_SAMPLES", "CHANNELS", "COMPACT_MIME", "CompactCopy", "DraftInput",
     "DraftView", "EngineHealth", "EngineInfo", "EngineNotReady", "EngineOperation", "EngineRun",
-    "EngineUnavailable", "LengthLimits", "LineTime", "LyricLine", "MixStopped", "MusicConflict", "MusicEngine",
+    "EngineUnavailable", "LearnedSong", "LengthLimits", "LineTime", "LyricLine", "MixStopped", "MusicConflict", "MusicEngine",
     "MusicNotFound", "MusicProject", "MusicRequest", "MusicSong", "MusicTake", "MusicVersion", "Operation",
     "Region", "RegionSource", "RightsRecord", "RunResult", "RunStatus", "SAMPLE_RATE", "SpeechMix", "SpeechMusic",
-    "SpeechMusicLevel", "TakeState", "TimeSource", "VersionKind", "ask_for_song", "cancel_song_draft",
+    "SpeechMusicLevel", "TakeState", "TeachingRun", "TimeSource", "VersionKind", "ask_for_song", "cancel_song_draft",
     "compact_copy", "keep_take", "library_songs", "make_request_now", "mix_under_speech", "music_is_enabled",
     "project_named", "put_request_away", "read_request", "read_song_draft", "samples", "seconds",
     "start_song_draft", "version_sounds", "why_no_songs",

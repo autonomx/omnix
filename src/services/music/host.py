@@ -16,11 +16,12 @@ from typing import Any
 
 from app.gpu.lock import FileLock, LeaveWhen, lock_path, lock_report, sign_path
 from app.gpu.memory import gpu_memory
-from app.platform.music.contracts import SAMPLE_RATE, EngineRun, RunResult, RunStatus
+from app.platform.music.contracts import SAMPLE_RATE, EngineRun, RunResult, RunStatus, TeachingRun
 
 from .engine_process import EngineProcess, Event
 from .needs import Free, Needs, free_now, missing_to_load, missing_to_make, room
 from .runs import RunStore
+from .styles import StyleShelf
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +30,7 @@ ENDED_FOR = {
     "voice": "Stopped because the voice engine was needed. The take is made again.",
     "stop button": "The song was stopped. Its take is made again later.",
 }
-TOO_LONG = "The music engine took far longer than this song should need, so it was stopped."
+TOO_LONG = "The music engine took far longer than this should need, so it was stopped."
 UNMEASURED = "What this engine needs hasn't been measured on this computer."
 CRASHED = "The music engine stopped by itself. This computer may not have enough memory for the song."
 
@@ -47,6 +48,8 @@ class Timing:
     # How long a take may run: a start, and a share of the song's own length.
     make_base: float = 600.0
     make_per_second: float = 5.0
+    # Learning a style may take as long as ten times what was measured for one song in one round.
+    teach_per_song: float = 10.0
     # An asked-for leave gives a turn that is still getting ready this long to begin its one take.
     begin: float = 60.0
     memory_back: float = 5.0
@@ -66,6 +69,8 @@ class Engine:
     options: dict[str, Any] = field(default_factory=dict)
     # Empty when everything it needs is on disk.
     missing: str = ""
+    # What learning a style needs; ``None`` where that wasn't measured.
+    teaching: Needs | None = None
 
 
 class MusicHost:
@@ -73,11 +78,14 @@ class MusicHost:
                  free: Callable[[], Free] = free_now,
                  process: Callable[..., EngineProcess] = EngineProcess) -> None:
         self.engine, self.runs, self.timing = engine, runs, timing or Timing()
+        self.styles = StyleShelf(runs.folder.parent / "styles")
         self._free, self._process = free, process
         self._changed = threading.Condition(threading.RLock())
         self._gpu: FileLock | None = None
         self._child: EngineProcess | None = None
-        self._run: EngineRun | None = None
+        self._run: EngineRun | TeachingRun | None = None
+        # This turn is for learning a style: no engine is loaded, the learning starts its own process.
+        self.teaching = False
         self._status: RunStatus | None = None
         self._closed = False
         self.state = "empty"
@@ -101,6 +109,8 @@ class MusicHost:
 
     def _to(self, state: str, reason: str = "", message: str = "") -> None:
         self.state, self.reason, self.message = state, reason, message
+        if state not in ("ready", "making"):
+            self.teaching = False
         self._since = time.monotonic()
         self._changed.notify_all()
 
@@ -177,7 +187,8 @@ class MusicHost:
 
     def leave(self, when: LeaveWhen, by: str) -> dict[str, Any]:
         with self._changed:
-            if when == "after_take" and self.state in ("holding", "loading", "making"):
+            # Learning goes on another time from its last saved round, so nobody waits for its end.
+            if when == "after_take" and self.state in ("holding", "loading", "making") and not self.teaching:
                 if not self.leave_after:
                     self.leave_after, self._leave_since = by, time.monotonic()
                 return {"gone": False, "after_take": True, **self.report()}
@@ -238,35 +249,75 @@ class MusicHost:
 
     # The engine -------------------------------------------------------------------------------------------------
 
-    def room(self, seconds: float, **others: Any) -> dict[str, Any]:
+    def room(self, seconds: float, *, teaching: bool = False, **others: Any) -> dict[str, Any]:
         """Whether a song of this length would fit, and what would have to go for it (``needs.room``)."""
-        if self.engine.needs is None:
+        needs = self.engine.teaching if teaching else self.engine.needs
+        if needs is None:
             return {"now": False, "beside": False, "parked": False, "never": False, "message": UNMEASURED}
         card = gpu_memory()
-        return room(self.engine.needs, seconds, self._free(), total_gpu=None if card is None else card.total_gb,
-                    **others)
+        if teaching:
+            others["what"] = "Learning a style"
+        return room(needs, seconds, self._free(), total_gpu=None if card is None else card.total_gb, **others)
 
-    def load(self, turn: int, seconds: float) -> dict[str, Any]:
+    def load(self, turn: int, seconds: float, *, teaching: bool = False) -> dict[str, Any]:
+        """Load the engine for a take; for learning a style, only look whether the memory is there."""
         with self._changed:
             if turn != self.turn or self.state not in ("holding", "loading", "ready", "making"):
                 return self._refused("no_turn", "Music doesn't have the graphics card.")
             if self.state != "holding":
                 return {"ok": True, **self.report()}
-            if self.engine.needs is None:
+            needs = self.engine.teaching if teaching else self.engine.needs
+            if needs is None:
                 return self._refused("unmeasured", UNMEASURED)
             free = self._free()
-            missing = missing_to_load(self.engine.needs, seconds, free)
+            missing = missing_to_load(needs, seconds, free)
             if missing:
                 self.reason, self.message = "memory", missing
                 return self._refused("memory", missing)
             self._before = free
-            options = dict(self.engine.options)
-            if self.engine.needs.gpu_limit:
-                options["gpu_limit_gb"] = self.engine.needs.gpu_limit
+            if teaching:
+                self.teaching = True
+                self._to("ready")
+                return {"ok": True, **self.report()}
             self._child = self._process(self.engine.name, self._on_event)
-            self._child.send({"do": "load", "options": options})
+            self._child.send({"do": "load", "options": self._options(needs)})
             self._to("loading")
             return {"ok": True, **self.report()}
+
+    def _options(self, needs: Needs) -> dict[str, Any]:
+        return {**self.engine.options, **({"gpu_limit_gb": needs.gpu_limit} if needs.gpu_limit else {})}
+
+    def _other_kind(self) -> NotReady:
+        """The turn was opened for the other kind of work: the card stays, and the controller loads what is next."""
+        child, self._child = self._child, None
+        if child is None:
+            self._to("holding")
+            return NotReady("this turn is for other work")
+        self._to("leaving")
+        threading.Thread(target=self._drop_engine, args=(child,), name="music-other-kind", daemon=True).start()
+        return NotReady("this turn is for other work")
+
+    def teach(self, turn: int, run: TeachingRun) -> RunStatus:
+        """Learn a style, or say how far the run with this key is."""
+        with self._changed:
+            known = self.status(run.key)
+            if known.state not in ("missing", "ended"):
+                return known
+            if self.state != "ready" or turn != self.turn or self.engine.teaching is None:
+                raise NotReady("no turn is open")
+            if not self.teaching:
+                raise self._other_kind()
+            songs = [self.runs.songs(run.key) / f"{number:04d}.flac" for number in range(1, len(run.songs) + 1)]
+            if not all(song.is_file() for song in songs):
+                raise NotReady("the recordings haven't arrived")
+            self._status, self._run = self.runs.begin(run), run
+            self._child = self._process(self.engine.name, self._on_event)
+            self._child.send({
+                "do": "teach", "options": self._options(self.engine.teaching), "run": run.model_dump(mode="json"),
+                "songs": [str(song) for song in songs], "work": str(self.runs.learning(run.key)),
+                "target": str(self.runs.style(run.key))})
+            self._to("making")
+            return self._status
 
     def start(self, turn: int, run: EngineRun) -> RunStatus:
         """Start a run, or return the one that has this key already."""
@@ -274,8 +325,14 @@ class MusicHost:
             known = self.status(run.key)
             if known.state not in ("missing", "ended"):
                 return known
-            if self.state != "ready" or turn != self.turn or self._child is None or self.engine.needs is None:
+            if self.state != "ready" or turn != self.turn or self.engine.needs is None:
                 raise NotReady("no engine is loaded in this turn")
+            if self.teaching:
+                raise self._other_kind()
+            if self._child is None:
+                raise NotReady("no engine is loaded in this turn")
+            if run.trained_style and not self.styles.has(run.trained_style):
+                raise NotReady("the style hasn't arrived")
             seconds = run.length_samples / SAMPLE_RATE
             missing = missing_to_make(self.engine.needs, seconds, self._free(), self._held_gb)
             if missing:
@@ -287,7 +344,8 @@ class MusicHost:
             self._run = run
             self._child.send({
                 "do": "make", "run": run.model_dump(mode="json"), "target": str(self.runs.sound(run.key)),
-                "source": str(source) if source.exists() else None})
+                "source": str(source) if source.exists() else None,
+                "style": str(self.styles.worn(run.trained_style)) if run.trained_style else None})
             self._to("making")
             return self._status
 
@@ -335,13 +393,18 @@ class MusicHost:
                 self._run = self._status = None
                 self._made = time.monotonic()
                 self.takes += 1
-                self._to("ready")
+                if not self.teaching:
+                    self._to("ready")
+                    return
+                # What learnt a style can't make takes: the next one gets an engine.
+                ended, self._child = self._child, None
+                code = message = ""
+            elif kind in ("failed", "exit"):
+                code = str(event.get("code", "")) if kind == "failed" else "engine_stopped"
+                message = str(event.get("message", "")) if kind == "failed" else CRASHED
+                ended = self._stop_run("failed", code, message)
+            else:
                 return
-            if kind not in ("failed", "exit"):
-                return
-            code = str(event.get("code", "")) if kind == "failed" else "engine_stopped"
-            message = str(event.get("message", "")) if kind == "failed" else CRASHED
-            ended = self._stop_run("failed", code, message)
             self._to("leaving")
         # Whatever went wrong, the next take gets a fresh engine.
         self._drop_engine(ended, code, message)
@@ -356,6 +419,11 @@ class MusicHost:
             except Exception:
                 logger.exception("Music's watch failed")
 
+    def _longest(self, run: EngineRun | TeachingRun) -> float:
+        if isinstance(run, TeachingRun):
+            return self.timing.make_base + self.timing.teach_per_song * run.rounds * len(run.songs)
+        return self.timing.make_base + self.timing.make_per_second * run.length_samples / SAMPLE_RATE
+
     def _look(self) -> None:
         now = time.monotonic()
         leave = ""
@@ -367,12 +435,11 @@ class MusicHost:
             if self.state == "restoring" and now > self._kept_until:
                 logger.warning("The voice engine didn't come back in time; the GPU lock is released")
                 self._release("voice_missing")
-            elif self.state == "making" and self._run is not None and waited > (
-                    self.timing.make_base + self.timing.make_per_second * self._run.length_samples / SAMPLE_RATE):
+            elif self.state == "making" and self._run is not None and waited > self._longest(self._run):
                 overdue = ("took_too_long", TOO_LONG)
             elif self.state == "loading" and waited > self.timing.load:
                 overdue = ("load_failed", "The music engine didn't finish loading.")
-            elif self.state in ("waiting", "holding", "ready") and alone:
+            elif (self.state in ("waiting", "holding", "ready") or self.teaching) and alone:
                 leave = "controller"
             elif self.state == "making" and alone and not self.leave_after:
                 self.leave_after, self._leave_since = "controller", now
@@ -391,6 +458,7 @@ class MusicHost:
         if now - self._swept > 3600:
             self._swept = now
             self.runs.sweep()
+            self.styles.sweep()
 
     # What is going on -------------------------------------------------------------------------------------------
 
@@ -406,7 +474,7 @@ class MusicHost:
                     "gpu": needs.gpu_limit, "ram": needs.ram, "commit": needs.commit,
                     "songs": [list(song) for song in needs.songs], "gpu_load": needs.gpu_load},
                 "voice_parked": self.voice_parked, "leave_asked": self.leave_after,
-                "takes": self.takes,
+                "takes": self.takes, "teaching": self.teaching,
                 "next_try_seconds": round(max(0.0, self._not_before - now), 1),
                 "state_seconds": round(now - self._since, 1), "lock": lock_report(),
             }

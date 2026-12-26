@@ -72,14 +72,16 @@ class Music:
         self.idle = self.next_try = 0.0
         self.installed = True
         self.calls: list[str] = []
+        self.teaching = False
+        self.style_fits: dict[str, Any] = {}
 
     def health(self) -> dict[str, Any] | None:
         return None if self.away else {
-            "state": self.state, "installed": self.installed, "next_try_seconds": self.next_try,
+            "state": self.state, "teaching": self.teaching, "installed": self.installed, "next_try_seconds": self.next_try,
             "leave_asked": self.leave_asked, "takes": self.takes, "state_seconds": self.idle, "lock": {"path": LOCK}}
 
-    def room(self, seconds: float, **_others: Any) -> dict[str, Any] | None:
-        return None if self.away else dict(self.fits)
+    def room(self, seconds: float, *, teaching: bool = False, **_others: Any) -> dict[str, Any] | None:
+        return None if self.away else {**self.fits, **(self.style_fits if teaching else {})}
 
     def take(self, turn: int, *, voice_parked: bool | None = None) -> dict[str, Any] | None:
         if self.away:
@@ -92,10 +94,10 @@ class Music:
         self.parked = self.parked if voice_parked is None else voice_parked
         return {"ok": True, **(self.health() or {})}
 
-    def load(self, turn: int, seconds: float) -> dict[str, Any] | None:
+    def load(self, turn: int, seconds: float, *, teaching: bool = False) -> dict[str, Any] | None:
         assert self.state == "holding" and turn == self.turn
-        self.calls.append("load")
-        self.state = "loading"
+        self.calls.append("load to teach" if teaching else "load")
+        self.state, self.teaching = "loading", teaching
         return {"ok": True}
 
     def leave(self, when: str, by: str) -> dict[str, Any] | None:
@@ -172,6 +174,13 @@ class Desk:
 
         job = self.job("music", "music.generate", "gpu:music")
         tts_music_turns.request_music(job.id, seconds)
+        return str(job.id)
+
+    def style(self) -> str:
+        from app.persistence import tts_music_turns
+
+        job = self.job("music", "music.style", "gpu:music")
+        tts_music_turns.request_music(job.id, 60, teaching=True)
         return str(job.id)
 
     def claim(self, resource: str = "gpu:tts") -> Any:
@@ -278,6 +287,44 @@ def test_beside_the_voice_nothing_is_parked_and_voice_jobs_go_on(desk: Desk) -> 
     assert desk.tick() == "music-ended"
     desk.over()
     assert desk.voice.calls == []
+
+
+# --- Learning a style ---------------------------------------------------------------------------------------------
+
+
+def test_a_style_is_learnt_when_no_song_waits_and_a_song_goes_first(desk: Desk) -> None:
+    from app.persistence import tts_music_turns
+
+    style = desk.style()
+    assert [one.teaching for one in tts_music_turns.pending_music_requests()] == [True]
+    desk.to("making")
+    assert "load to teach" in desk.music.calls and not tts_music_turns.song_waits_behind(style)
+    # A song that nobody has begun yet is enough: the style's job sees it and steps aside, and the card is kept.
+    song = desk.job("music", "music.generate", "gpu:music").id
+    assert tts_music_turns.song_waits_behind(style)
+    tts_music_turns.request_music(song, 180)
+    assert [one.job_id for one in tts_music_turns.pending_music_requests()] == [song, style]
+    desk.music.state, desk.music.calls = "holding", []
+    assert desk.tick() == "music-loading" and desk.music.calls == ["load"]
+    # After the song the style is next.
+    desk.cancel(song)
+    desk.music.state, desk.music.calls = "holding", []
+    assert desk.says(song).status == "pending"
+    assert desk.tick() == "music-loading" and desk.music.calls == ["load to teach"]
+    assert desk.says(song).status == "done" and not desk.voice.calls.count("restore")
+
+
+def test_a_style_doesnt_step_aside_for_a_song_that_doesnt_fit(desk: Desk) -> None:
+    from app.persistence import tts_music_turns
+
+    song, style = desk.song(), desk.style()
+    desk.music.fits = {"now": False, "beside": False, "parked": False, "never": False, "message": "Too little."}
+    desk.music.style_fits = {"now": True, "parked": True}
+    assert desk.tick() == "music-waits-for-card"
+    assert desk.tick() == "music-loading" and desk.music.calls == ["load to teach"]
+    assert not tts_music_turns.song_waits_behind(style) and desk.says(song).status == "pending"
+    desk.job("music", "music.generate", "gpu:music")
+    assert tts_music_turns.song_waits_behind(style)
 
 
 # --- What each side sees, state by state --------------------------------------------------------------------------

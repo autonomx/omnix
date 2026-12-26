@@ -1,6 +1,7 @@
 """The process that holds the engine: ``python -m services.music.engine_child <engine>``.
 
-It reads one JSON command a line from its input and answers with JSON lines: ``load``, then ``make`` for each run. The
+It reads one JSON command a line from its input and answers with JSON lines: ``load``, then ``make`` for each run; or
+``teach`` alone, to learn a style. The
 service ends it to stop a run or to give the memory back, so nothing here has to be able to stop.
 """
 from __future__ import annotations
@@ -13,7 +14,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Protocol, TextIO
 
-from app.platform.music.contracts import EngineRun, RunResult
+from app.platform.music.contracts import EngineRun, RunResult, TeachingRun
+
+from .styles import pack
 
 Progress = Callable[[str, float], None]
 
@@ -23,7 +26,15 @@ class ChildEngine(Protocol):
 
     def load(self, options: dict[str, Any]) -> dict[str, Any]: ...
 
-    def make(self, run: EngineRun, source: Path | None, target: Path, progress: Progress) -> RunResult: ...
+    def make(self, run: EngineRun, source: Path | None, target: Path, progress: Progress,
+             style: Path | None = None) -> RunResult:
+        """Make one take. ``style`` is the folder of the trained style it wears."""
+        ...
+
+    def teach(self, options: dict[str, Any], run: TeachingRun, songs: list[Path], work: Path, target: Path,
+              progress: Progress) -> dict[str, Any]:
+        """Learn a style from recordings and write its two files to ``target``. ``work`` is kept between starts."""
+        ...
 
 
 class RunFailed(RuntimeError):
@@ -46,14 +57,36 @@ class FakeChildEngine:
         self.seconds = float(options.get("make_seconds", 0))
         return {"id": "fake"}
 
-    def make(self, run: EngineRun, source: Path | None, target: Path, progress: Progress) -> RunResult:
+    def make(self, run: EngineRun, source: Path | None, target: Path, progress: Progress,
+             style: Path | None = None) -> RunResult:
         from app.platform.music.fake_engine import slow_make
 
         if "[test:memory]" in run.style:
             raise RunFailed("out_of_memory", "The song needs more memory than this computer has.")
         if "[test:crash]" in run.style:
             os._exit(3)
-        return slow_make(run, source, target, progress, self.seconds)
+        result = slow_make(run, source, target, progress, self.seconds)
+        if style is not None:
+            result.engine["wore"] = json.loads((style / "adapter_config.json").read_text(encoding="utf-8"))["rounds"]
+        return result
+
+    def teach(self, options: dict[str, Any], run: TeachingRun, songs: list[Path], work: Path, target: Path,
+              progress: Progress) -> dict[str, Any]:
+        import time
+
+        if any("[test:memory]" in song.caption for song in run.songs):
+            raise RunFailed("out_of_memory", "Learning the style needs more memory than this computer has.")
+        reached = work / "round"
+        done = int(reached.read_text(encoding="utf-8")) if reached.is_file() else 0
+        for number in range(done + 1, run.rounds + 1):
+            time.sleep(float(options.get("make_seconds", 0)) / run.rounds)
+            work.mkdir(parents=True, exist_ok=True)
+            reached.write_text(str(number), encoding="utf-8")
+            progress("training", number / run.rounds)
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "adapter_config.json").write_text(json.dumps({"rounds": run.rounds}), encoding="utf-8")
+        (target / "adapter_model.safetensors").write_bytes(bytes(sum(path.stat().st_size > 0 for path in songs)))
+        return {"id": "fake", "went_on_after": done}
 
 
 def engine_named(name: str) -> ChildEngine:
@@ -69,6 +102,9 @@ def serve(engine: ChildEngine, commands: TextIO, answers: TextIO) -> None:
         answers.write(json.dumps({"event": event, **values}) + "\n")
         answers.flush()
 
+    def tell(stage: str, share: float) -> None:
+        say("progress", stage=stage, progress=share)
+
     for line in commands:
         command = json.loads(line)
         try:
@@ -77,9 +113,15 @@ def serve(engine: ChildEngine, commands: TextIO, answers: TextIO) -> None:
             elif command["do"] == "make":
                 run = EngineRun.model_validate(command["run"])
                 source = Path(command["source"]) if command.get("source") else None
-                result = engine.make(run, source, Path(command["target"]),
-                                     lambda stage, share: say("progress", stage=stage, progress=share))
+                style = Path(command["style"]) if command.get("style") else None
+                result = engine.make(run, source, Path(command["target"]), tell, style)
                 say("done", result=result.model_dump(mode="json"))
+            elif command["do"] == "teach":
+                work = Path(command["work"])
+                made = engine.teach(command.get("options") or {}, TeachingRun.model_validate(command["run"]),
+                                    [Path(song) for song in command["songs"]], work, work / "style", tell)
+                pack(work / "style", Path(command["target"]))
+                say("done", result=RunResult(engine=made).model_dump(mode="json"))
         except RunFailed as exc:
             say("failed", code=exc.code, message=str(exc))
         except Exception as exc:  # noqa: BLE001 - the service decides what a failure means

@@ -1,6 +1,7 @@
-"""The runs of the music service on disk: each key once, its state, its source and its finished sound.
+"""The runs of the music service on disk: each key once, its state, what it needs and what came out of it.
 
-A worker that crashed asks again with the same key and finds its run. What nobody collected is dropped after a day.
+A worker that crashed asks again with the same key and finds its run. What nobody collected is dropped after a day; what
+was learnt of a style, which takes long and goes on after a stop, after a week.
 """
 from __future__ import annotations
 
@@ -13,11 +14,12 @@ import threading
 import time
 from pathlib import Path
 
-from app.platform.music.contracts import EngineRun, RunStatus
+from app.platform.music.contracts import EngineRun, RunStatus, TeachingRun
 
 logger = logging.getLogger(__name__)
 
 KEEP_SECONDS = 24 * 3600
+KEEP_LEARNING_SECONDS = 7 * KEEP_SECONDS
 RESTARTED = "The music service was restarted."
 
 
@@ -36,6 +38,17 @@ class RunStore:
 
     def sound(self, key: str) -> Path:
         return self._of(key) / "sound.flac"
+
+    def songs(self, key: str) -> Path:
+        """The recordings a style is learnt from, by number."""
+        return self._of(key) / "songs"
+
+    def learning(self, key: str) -> Path:
+        """What was learnt so far."""
+        return self._of(key) / "learning"
+
+    def style(self, key: str) -> Path:
+        return self._of(key) / "style.zip"
 
     def _end_unfinished(self) -> None:
         for folder in self.folder.iterdir():
@@ -62,9 +75,10 @@ class RunStore:
             except (OSError, ValueError):
                 return RunStatus(key=key, state="missing")
 
-    def begin(self, run: EngineRun) -> RunStatus:
+    def begin(self, run: EngineRun | TeachingRun) -> RunStatus:
         with self._mutex:
             self.sound(run.key).unlink(missing_ok=True)
+            self.style(run.key).unlink(missing_ok=True)
             status = self.save(RunStatus(key=run.key, state="running", stage="planning"))
             (self._of(run.key) / "run.json").write_text(json.dumps(run.model_dump(mode="json")), encoding="utf-8")
             return status
@@ -76,20 +90,31 @@ class RunStore:
             self._of(key).mkdir(parents=True, exist_ok=True)
             self.source(key).write_bytes(content)
 
+    def put_song(self, key: str, number: int, content: bytes) -> None:
+        with self._mutex:
+            if self.status(key).state == "running":
+                return
+            self.songs(key).mkdir(parents=True, exist_ok=True)
+            (self.songs(key) / f"{number:04d}.flac").write_bytes(content)
+
     def collected(self, key: str) -> None:
-        """The take is stored: drop the sound and the source, keep the record for the day."""
+        """What came out is stored, or isn't wanted: drop it and what it was made from, keep the record."""
         with self._mutex:
             if self.status(key).state != "running":
                 self.sound(key).unlink(missing_ok=True)
                 self.source(key).unlink(missing_ok=True)
+                self.style(key).unlink(missing_ok=True)
+                shutil.rmtree(self.songs(key), ignore_errors=True)
+                shutil.rmtree(self.learning(key), ignore_errors=True)
 
     def sweep(self, now: float | None = None) -> int:
-        """Drop what is older than a day and isn't being made."""
-        limit, dropped = (now or time.time()) - KEEP_SECONDS, 0
+        """Drop what is older than a day, or a week for a style, and isn't being made."""
+        now, dropped = now or time.time(), 0
         with self._mutex:
             for folder in list(self.folder.iterdir()):
                 try:
-                    if folder.stat().st_mtime > limit:
+                    keep = KEEP_LEARNING_SECONDS if (folder / "songs").is_dir() else KEEP_SECONDS
+                    if folder.stat().st_mtime > now - keep:
                         continue
                     record = folder / "status.json"
                     if record.exists() and json.loads(record.read_text(encoding="utf-8")).get("state") == "running":

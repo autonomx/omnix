@@ -324,6 +324,9 @@ class Wire:
     def request(self, method: str, url: str, *, retry: bool, timeout: float, **options: Any) -> Any:
         return self.client.request(method, url, **options)
 
+    def stream(self, method: str, url: str, *, retry: bool, timeout: float, **options: Any) -> Any:
+        return self.client.stream(method, url, **options)
+
 
 def test_the_workers_engine_speaks_to_the_service(
         new_host: Callable[..., MusicHost], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

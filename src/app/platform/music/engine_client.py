@@ -4,7 +4,7 @@ Audio travels as bytes, so the service may run on another machine. ``OMNIX_MUSIC
 """
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -16,6 +16,7 @@ from .contracts import (
     EngineUnavailable,
     MusicEngine,
     RunStatus,
+    TeachingRun,
 )
 
 NOT_SET_UP = "The music service isn't set up on this computer."
@@ -38,22 +39,50 @@ class MusicServiceEngine:
         self.base_url = (base_url if base_url is not None else music_service_url()).rstrip("/")
         self.http = http or shared_http_client("music-service")
 
-    def _call(self, method: str, path: str, *, timeout: float = _ANSWER_SECONDS, **options: Any) -> Any:
+    def _headers(self, more: Mapping[str, str]) -> dict[str, str]:
         from app.security.service_token import service_headers
 
         if not self.base_url:
             raise EngineUnavailable(NOT_SET_UP)
-        headers = {**service_headers(), **options.pop("headers", {})}
+        return {**service_headers(), **more}
+
+    def _call(self, method: str, path: str, *, timeout: float = _ANSWER_SECONDS, **options: Any) -> Any:
+        headers = self._headers(options.pop("headers", {}))
         try:
             response = self.http.request(method, self.base_url + path, headers=headers, timeout=timeout, retry=False,
                                          **options)
         except Exception as exc:
             raise EngineUnavailable(NOT_ANSWERING) from exc
-        if response.status_code == 409:
-            raise EngineNotReady("The music engine isn't loaded.")
-        if response.status_code >= 400:
-            raise EngineUnavailable(f"The music service refused the request ({response.status_code}).")
+        self._look_at(response.status_code)
         return response
+
+    @staticmethod
+    def _look_at(status: int) -> None:
+        if status == 409:
+            raise EngineNotReady("The music engine isn't loaded.")
+        if status >= 400:
+            raise EngineUnavailable(f"The music service refused the request ({status}).")
+
+    def _send(self, path: str, file: Path) -> None:
+        """A file as it is read from disk: a style is too large to hold in memory."""
+        with file.open("rb") as content:
+            self._call("PUT", path, content=content, timeout=_AUDIO_SECONDS,
+                       headers={"Content-Type": "application/octet-stream"})
+
+    def _receive(self, path: str, to: Path) -> None:
+        to.parent.mkdir(parents=True, exist_ok=True)
+        headers = self._headers({})
+        try:
+            with self.http.stream("GET", self.base_url + path, headers=headers, timeout=_AUDIO_SECONDS,
+                                  retry=False) as response:
+                self._look_at(response.status_code)
+                with to.open("wb") as out:
+                    for piece in response.iter_bytes(1024 * 1024):
+                        out.write(piece)
+        except (EngineNotReady, EngineUnavailable):
+            raise
+        except Exception as exc:
+            raise EngineUnavailable(NOT_ANSWERING) from exc
 
     def _run_path(self, key: str, part: str = "") -> str:
         return f"/runs/{quote(key, safe='')}{part}"
@@ -63,8 +92,7 @@ class MusicServiceEngine:
 
     def start(self, run: EngineRun, source: Path | None, *, turn: int) -> RunStatus:
         if source is not None:
-            self._call("PUT", self._run_path(run.key, "/source"), content=source.read_bytes(), timeout=_AUDIO_SECONDS,
-                       headers={"Content-Type": "application/octet-stream"})
+            self._send(self._run_path(run.key, "/source"), source)
         route = "/analyze" if run.operation == "analyze" else "/generate"
         return RunStatus.model_validate(
             self._call("POST", route, json={"turn": turn, "run": run.model_dump(mode="json")}).json())
@@ -73,9 +101,25 @@ class MusicServiceEngine:
         return RunStatus.model_validate(self._call("GET", self._run_path(key)).json())
 
     def fetch(self, key: str, to: Path) -> None:
-        response = self._call("GET", self._run_path(key, "/audio"), timeout=_AUDIO_SECONDS)
-        to.parent.mkdir(parents=True, exist_ok=True)
-        to.write_bytes(response.content)
+        self._receive(self._run_path(key, "/audio"), to)
+
+    def teach(self, run: TeachingRun, sounds: Sequence[Path], *, turn: int) -> RunStatus:
+        for number, sound in enumerate(sounds, start=1):
+            self._send(self._run_path(run.key, f"/songs/{number}"), sound)
+        return RunStatus.model_validate(
+            self._call("POST", "/teach", json={"turn": turn, "run": run.model_dump(mode="json")}).json())
+
+    def fetch_style(self, key: str, to: Path) -> None:
+        self._receive(self._run_path(key, "/style"), to)
+
+    def has_style(self, style_id: str) -> bool:
+        return bool(self._call("GET", f"/styles/{quote(style_id, safe='')}").json().get("here"))
+
+    def send_style(self, style_id: str, style: Path) -> None:
+        self._send(f"/styles/{quote(style_id, safe='')}", style)
+
+    def forget_style(self, style_id: str) -> None:
+        self._call("DELETE", f"/styles/{quote(style_id, safe='')}")
 
     def collected(self, key: str) -> None:
         self._call("DELETE", self._run_path(key, "/audio"))

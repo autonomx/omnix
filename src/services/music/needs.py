@@ -74,20 +74,28 @@ MEASURED: dict[str, Needs] = {
         gpu_load=9.8, songs=((480, 12.7),), limit=14.0, ram=2.6, commit=18.0, ram_take=1.9, commit_take=7.0),
 }
 
+# Learning a style, in a process of its own: 4 songs of up to 4 minutes, 2026-12-26 (plan, section 15).
+MEASURED_TEACHING: dict[str, Needs] = {
+    "fake": NOTHING,
+    "ace-step-1.5-xl-turbo": Needs(gpu_load=12.1, limit=14.0, ram=6.0, commit=28.4),
+    "ace-step-1.5-turbo": Needs(gpu_load=6.1, limit=8.0, ram=4.0, commit=18.3),
+}
 
-def needs_of(engine: str) -> Needs | None:
-    """The measured needs; ``OMNIX_MUSIC_NEEDS`` (JSON) holds those of another machine."""
+
+def needs_of(engine: str, *, teaching: bool = False) -> Needs | None:
+    """The measured needs; ``OMNIX_MUSIC_NEEDS`` (JSON) holds those of another machine, for teaching under
+    ``<engine>/teaching``."""
     raw = env_str("OMNIX_MUSIC_NEEDS", "").strip()
     if raw:
         try:
-            values = json.loads(raw).get(engine)
+            values = json.loads(raw).get(f"{engine}/teaching" if teaching else engine)
             if values is not None:
                 songs = tuple((int(length), float(peak)) for length, peak in values.pop("songs", ()))
                 beside = tuple(str(voice) for voice in values.pop("beside", ()))
                 return Needs(songs=songs, beside=beside, **{name: float(value) for name, value in values.items()})
         except (ValueError, TypeError, AttributeError):
             logger.warning("OMNIX_MUSIC_NEEDS can't be read and is ignored")
-    return MEASURED.get(engine)
+    return (MEASURED_TEACHING if teaching else MEASURED).get(engine)
 
 
 def free_now() -> Free:
@@ -117,7 +125,8 @@ def missing_to_load(needs: Needs, seconds: float, free: Free) -> str:
 
 
 def room(needs: Needs, seconds: float, free: Free, *, voice: str = "", voice_gpu: float = 0.0,
-         voice_commit: float = 0.0, idle_gpu: float = 0.0, total_gpu: float | None = None) -> dict[str, Any]:
+         voice_commit: float = 0.0, idle_gpu: float = 0.0, total_gpu: float | None = None,
+         what: str = "A song of this length") -> dict[str, Any]:
     """What would have to go for a song of this length: for the swap controller, which moves nothing in vain.
 
     ``now``: it fits. ``beside``: it fits beside the voice engine, a pair that was measured, once the idle image and
@@ -131,7 +140,7 @@ def room(needs: Needs, seconds: float, free: Free, *, voice: str = "", voice_gpu
     need = needs.gpu_for(seconds) + GPU_MARGIN_GB
     never = bool(needs.gpu_for(seconds)) and total_gpu is not None and need > total_gpu
     return {"now": not after(0.0), "beside": voice in needs.beside and not after(idle_gpu), "parked": not short,
-            "never": never, "message": f"A song of this length needs {need:.1f} GB of graphics memory and this card "
+            "never": never, "message": f"{what} needs {need:.1f} GB of graphics memory and this card "
                                        f"has {total_gpu:.1f} GB." if never else short}
 
 

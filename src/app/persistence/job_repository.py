@@ -273,6 +273,17 @@ class PostgresJobRepository(_BaseJobRepository):
             (resource_class,),
         ).fetchone() is not None
 
+    def ready_beside(self, job_id: str) -> list[str]:
+        """The jobs of any workspace that could start now and are of this job's class, but of another type."""
+        return [row[0] for row in self.connection.execute(
+            """SELECT other.id FROM omnix_jobs AS mine JOIN omnix_jobs AS other
+                      ON other.resource_class = mine.resource_class AND other.job_type <> mine.job_type
+                WHERE mine.id = %s AND other.status IN ('queued', 'waiting', 'retrying')
+                  AND other.available_at <= clock_timestamp() AND other.attempt_count < other.max_attempts
+                LIMIT 100""",
+            (job_id,),
+        ).fetchall()]
+
     def tts_job_ready(self, *, within_seconds: float = 0.0, chapters: bool = False,
                       older_than_seconds: float | None = None) -> bool:
         """Whether a TTS job of any workspace waits that could start within this time: any, or those made at least so

@@ -9,6 +9,9 @@ to give the memory back. Every route but ``/leave`` answers at once; slow steps 
 - ``POST /load``: check memory, then load. Only inside a turn.
 - ``POST /leave``: anybody who needs the card, ``now`` (answers when the memory is back) or ``after_take``.
 - ``POST /generate``, ``POST /analyze``: one run, named by its key; 409 when no engine is loaded in that turn.
+- ``POST /teach``: learn a style from the recordings that were sent as ``PUT /runs/{key}/songs/{number}``, in a turn that
+  was loaded for it; ``GET /runs/{key}/style`` is what came out.
+- ``PUT``, ``GET`` and ``DELETE /styles/{id}``: the styles a take can wear.
 - ``PUT /runs/{key}/source``, ``GET /runs/{key}``, ``GET /runs/{key}/audio``, ``DELETE /runs/{key}/audio`` (collected),
   ``DELETE /runs/{key}`` (cancel).
 
@@ -29,7 +32,7 @@ from pydantic import BaseModel, Field
 
 from app.config.env import env_int
 from app.gpu.lock import LeaveWhen
-from app.platform.music.contracts import EngineRun, RunStatus
+from app.platform.music.contracts import EngineRun, RunStatus, TeachingRun
 from app.platform.music.engines import selected_engine
 from app.runtime.net import bind_host
 from app.runtime.paths import resources_data_root
@@ -39,11 +42,14 @@ from .engine_files import load_options, what_is_missing
 from .host import Engine, MusicHost, NotReady, runs_folder
 from .needs import free_now, needs_of
 from .runs import RunStore
+from .styles import MOST_BYTES, NotAStyle
 
 logger = logging.getLogger(__name__)
 
 # Eight minutes of 48 kHz stereo 24-bit sound is 138 MB before compression.
 MOST_SOURCE_BYTES = 300 * 1024 * 1024
+# A style may be larger than a song, and is written to disk as it arrives.
+MOST_BODY_BYTES = max(MOST_SOURCE_BYTES, MOST_BYTES)
 
 
 class TurnInput(BaseModel):
@@ -56,12 +62,14 @@ class TurnInput(BaseModel):
 class LoadInput(BaseModel):
     turn: int
     seconds: float = Field(gt=0, le=3600)
+    teaching: bool = False
 
 
 class RoomInput(BaseModel):
     """What the others hold in GB: the voice engine that is loaded, and image and portrait models that are idle."""
 
     seconds: float = Field(gt=0, le=3600)
+    teaching: bool = False
     voice: str = Field(default="", max_length=100)
     voice_gpu: float = Field(default=0.0, ge=0)
     voice_commit: float = Field(default=0.0, ge=0)
@@ -78,9 +86,25 @@ class RunInput(BaseModel):
     run: EngineRun
 
 
+class TeachInput(BaseModel):
+    turn: int
+    run: TeachingRun
+
+
+async def _sound(request: Request) -> bytes:
+    """A recording's bytes, held in memory, so not more than a song's."""
+    content = bytearray()
+    async for piece in request.stream():
+        content += piece
+        if len(content) > MOST_SOURCE_BYTES:
+            raise HTTPException(status_code=413)
+    return bytes(content)
+
+
 def default_host() -> MusicHost:
     name = selected_engine().id
-    engine = Engine(name, needs_of(name), load_options(name), what_is_missing(name))
+    engine = Engine(name, needs_of(name), load_options(name), what_is_missing(name),
+                    needs_of(name, teaching=True))
     return MusicHost(engine, RunStore(runs_folder(resources_data_root())))
 
 
@@ -93,7 +117,7 @@ def create_app(host: MusicHost | None = None) -> FastAPI:
         await run_in_threadpool(music.close)
 
     app = FastAPI(title="Omnix music", version="1.0.0", lifespan=lifespan)
-    app.add_middleware(ModelServiceMiddleware, limit=MOST_SOURCE_BYTES)
+    app.add_middleware(ModelServiceMiddleware, limit=MOST_BODY_BYTES)
     app.state.host = music
 
     @app.get("/health")
@@ -110,7 +134,7 @@ def create_app(host: MusicHost | None = None) -> FastAPI:
 
     @app.post("/load")
     def load(body: LoadInput) -> dict[str, Any]:
-        return music.load(body.turn, body.seconds)
+        return music.load(body.turn, body.seconds, teaching=body.teaching)
 
     @app.post("/leave")
     def leave(body: LeaveInput) -> dict[str, Any]:
@@ -132,10 +156,54 @@ def create_app(host: MusicHost | None = None) -> FastAPI:
     def analyze(body: RunInput) -> RunStatus:
         return start(body, analyze=True)
 
+    @app.post("/teach")
+    def teach(body: TeachInput) -> RunStatus:
+        try:
+            return music.teach(body.turn, body.run)
+        except NotReady as exc:
+            raise HTTPException(status_code=409) from exc
+
+    @app.put("/styles/{style_id}")
+    async def put_style(style_id: str, request: Request) -> dict[str, Any]:
+        spool = None
+        try:
+            spool = music.styles.spool(style_id)
+            with spool.open("wb") as out:
+                async for piece in request.stream():
+                    out.write(piece)
+            await run_in_threadpool(music.styles.put, style_id, spool)
+        except NotAStyle as exc:
+            raise HTTPException(status_code=400) from exc
+        finally:
+            if spool is not None:
+                spool.unlink(missing_ok=True)
+        return {"ok": True}
+
+    @app.get("/styles/{style_id}")
+    def has_style(style_id: str) -> dict[str, Any]:
+        return {"ok": True, "here": music.styles.has(style_id)}
+
+    @app.delete("/styles/{style_id}")
+    def forget_style(style_id: str) -> dict[str, Any]:
+        music.styles.forget(style_id)
+        return {"ok": True}
+
+    @app.put("/runs/{key:path}/songs/{number}")
+    async def put_song(key: str, number: int, request: Request) -> dict[str, Any]:
+        if not 1 <= number <= 100:
+            raise HTTPException(status_code=400)
+        await run_in_threadpool(music.runs.put_song, key, number, await _sound(request))
+        return {"ok": True}
+
+    @app.get("/runs/{key:path}/style")
+    def learnt_style(key: str) -> FileResponse:
+        if music.status(key).state != "done" or not music.runs.style(key).is_file():
+            raise HTTPException(status_code=404)
+        return FileResponse(music.runs.style(key), media_type="application/zip")
+
     @app.put("/runs/{key:path}/source")
     async def put_source(key: str, request: Request) -> dict[str, Any]:
-        content = await request.body()
-        await run_in_threadpool(music.runs.put_source, key, content)
+        await run_in_threadpool(music.runs.put_source, key, await _sound(request))
         return {"ok": True}
 
     @app.get("/runs/{key:path}/audio")
