@@ -45,7 +45,7 @@ NODES = [
          ["desktop/", A + "desktop/"], key_files=[A + "desktop/service_boot.py", A + "desktop/supervise.py"],
          docs=["docs/DESKTOP_APP_ROADMAP_2026-10-21.md"]),
     node("web_shell", "Web app shell", "client",
-         "React 19 + Vite 7 SPA. modulesManifest.ts registers 19 workspace modules; routes, nav, view-API scope and runtimes derive from it. ModuleWorkspace lazy-loads; viewRuntime starts only the active module's controllers. design/ holds the tokens, the motion tokens and their reduced-motion gate (motion.css, motion/), and the press response and travelling pill that only a data-motion-scope root gets.",
+         "React 19 + Vite 7 SPA. modulesManifest.ts registers 20 workspace modules; routes, nav, view-API scope and runtimes derive from it. ModuleWorkspace lazy-loads; viewRuntime starts only the active module's controllers. design/ holds the tokens, the motion tokens and their reduced-motion gate (motion.css, motion/), and the press response and travelling pill that only a data-motion-scope root gets.",
          ["web/src/app/", "web/src/main.tsx", "web/src/design/"], port="5173 (dev)",
          key_files=["web/src/app/modulesManifest.ts", "web/src/features/ModuleWorkspace.tsx", "web/src/app/viewRuntime.ts", "web/src/app/router.tsx", "web/src/design/motion.css"],
          invariants=["One browser app; never add a second frontend framework.", "Browser state is presentation only; backend owns domain truth."]),

@@ -26,6 +26,7 @@ export const moduleManifests = [
   audiobookModule,
   podcastModule,
   voiceModule,
+  musicModule,
   voiceCloningModule,
   sttModule,
   imageGenerationModule,
@@ -39,5 +40,4 @@ export const moduleManifests = [
   setupModule,
   diagnosticsModule,
   dubbingModule,
-  musicModule,
 ] as const;

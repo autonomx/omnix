@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { MantineProvider } from '@mantine/core';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { omnixTheme } from '../design/theme';
 import { OmnixApp } from './OmnixApp';
@@ -49,6 +49,18 @@ describe('OmnixApp', () => {
     expect(screen.getByRole('link', { name: 'Reports' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Settings' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Diagnostics' })).toBeInTheDocument();
+  });
+
+  it('shows every studio in the top bar, where the sidebar is hidden', async () => {
+    renderApp();
+
+    const modes = within(await screen.findByRole('group', { name: 'Workspace modes' }));
+    const labels = modes.getAllByRole('button').map((button) => button.textContent);
+    expect(labels.slice(0, 9)).toEqual([
+      'Chat', 'RPG', 'Storyteller', 'Audiobook', 'Podcast', 'Voice Studio', 'Music Studio', 'Image Generation', 'Trading',
+    ]);
+    fireEvent.click(modes.getByRole('button', { name: 'Open Music Studio mode' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/music'));
   });
 
   it('uses the Omnix mark as a complete sidebar visibility toggle', async () => {
