@@ -25302,6 +25302,79 @@
         "title": "DoubtRaised",
         "type": "object"
       },
+      "DraftInput": {
+        "additionalProperties": false,
+        "description": "What the owner described. Also the payload of the drafting job.",
+        "properties": {
+          "description": {
+            "maxLength": 4000,
+            "minLength": 3,
+            "title": "Description",
+            "type": "string"
+          },
+          "form_key": {
+            "maxLength": 80,
+            "minLength": 8,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Form Key",
+            "type": "string"
+          },
+          "instrumental": {
+            "default": false,
+            "title": "Instrumental",
+            "type": "boolean"
+          },
+          "language": {
+            "default": "",
+            "maxLength": 8,
+            "pattern": "^([a-z]{2,3})?$",
+            "title": "Language",
+            "type": "string"
+          }
+        },
+        "required": [
+          "form_key",
+          "description"
+        ],
+        "title": "DraftInput",
+        "type": "object"
+      },
+      "DraftView": {
+        "description": "A draft being written: ``draft`` once it is done, ``message`` when it couldn't be.",
+        "properties": {
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SongDraft"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "message": {
+            "default": "",
+            "title": "Message",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "message",
+          "draft"
+        ],
+        "title": "DraftView",
+        "type": "object"
+      },
       "DubApproval": {
         "properties": {
           "approve": {
@@ -92112,6 +92185,56 @@
         "title": "SongDetail",
         "type": "object"
       },
+      "SongDraft": {
+        "description": "A song to read and change before it is made.",
+        "properties": {
+          "lyrics": {
+            "default": "",
+            "title": "Lyrics",
+            "type": "string"
+          },
+          "musical_key": {
+            "default": "",
+            "title": "Musical Key",
+            "type": "string"
+          },
+          "style": {
+            "title": "Style",
+            "type": "string"
+          },
+          "tempo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tempo"
+          },
+          "time_signature": {
+            "default": "",
+            "title": "Time Signature",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "style",
+          "title",
+          "lyrics",
+          "tempo",
+          "musical_key",
+          "time_signature"
+        ],
+        "title": "SongDraft",
+        "type": "object"
+      },
       "SongPage": {
         "properties": {
           "has_more": {
@@ -131168,6 +131291,114 @@
           }
         },
         "summary": "Engine"
+      }
+    },
+    "/api/music/lyrics": {
+      "post": {
+        "description": "Have the chat model write a style and lyrics from a description. Nothing is made from them until they are sent.",
+        "operationId": "draft_a_song_api_music_lyrics_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Draft A Song"
+      }
+    },
+    "/api/music/lyrics/{draft_id}": {
+      "delete": {
+        "operationId": "cancel_draft_api_music_lyrics__draft_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Draft"
+      },
+      "get": {
+        "operationId": "get_draft_api_music_lyrics__draft_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Draft"
       }
     },
     "/api/music/projects": {

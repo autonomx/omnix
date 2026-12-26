@@ -40,7 +40,8 @@ class Studio:
                                "WHERE workspace_id = %s AND status IN ('queued', 'retrying')", (self.context.workspace_id,))
         store = default_job_store()
         job = store.claim_next(ClaimJobRequest(
-            worker_id="worker:music-test", lease_seconds=60, resource_classes=[ResourceClass.GPU_MUSIC, ResourceClass.CPU],
+            worker_id="worker:music-test", lease_seconds=60,
+            resource_classes=[ResourceClass.GPU_MUSIC, ResourceClass.GPU_LLM, ResourceClass.CPU],
         )).job
         if job is None:
             return None

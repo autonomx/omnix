@@ -189,7 +189,8 @@ NODES = [
          "a kept take becomes a version of its song, and versions form a tree. The engine is a port (engines.py) with a "
          "fake one for tests; Omnix joins an edit into its original itself (splice.py), so everything outside the "
          "chosen part stays bit-identical. Positions are samples at 48 kHz. Uploads are imported by music.import and "
-         "need the person's confirmation of their rights, which is kept.",
+         "need the person's confirmation of their rights, which is kept. music.lyrics has the chat model draft a style and "
+         "lyrics (draft.py), which go into the form and never straight into a song.",
          [A + "platform/music/"], feature="music",
          key_files=[A + "platform/music/takes.py", A + "platform/music/service.py", A + "platform/music/repository.py", A + "platform/music/splice.py", A + "platform/music/engines.py"],
          invariants=["A take's row says what was submitted; its job never decides what to make", "Only a kept take becomes a version", "An upload is not used before its rights are confirmed"],
@@ -690,7 +691,7 @@ FLOWS = [
     {"id": "music_song", "name": "Make a song", "trigger": "User asks for a song in the Music Studio",
      "summary": "Every take is a durable gpu:music job. The voice module's swap controller gives music its turn on the graphics card: beside the voice engine where that was measured, otherwise with the voice engine unloaded, and only when nobody is speaking. Until then the job goes back to its queue. A call that starts ends the turn at once; other work asks music to leave after its take.",
      "steps": [
-         S("web_media", "Music Studio: the form", files=["web/src/features/music/MusicWorkspace.tsx"]),
+         S("web_media", "Music Studio: the form", files=["web/src/features/music/CreateSongForm.tsx", "web/src/features/music/RequestList.tsx"]),
          S("web_api", "POST /api/music/requests"),
          S("music", "The request, its takes and a job for each", frm="gateway", files=[A + "platform/music/takes.py"]),
          S("jobs", "music.generate job rows, once per take"),

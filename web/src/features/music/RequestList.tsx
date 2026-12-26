@@ -1,0 +1,86 @@
+import { Button, Text } from '@mantine/core';
+import { useMutation, type UseQueryResult } from '@tanstack/react-query';
+import { errorText, musicClient, type MusicRequest, type MusicTake } from './api/musicClient';
+import { sampleClock } from './musicText';
+import { isUnfinished, useRefresh } from './useMusic';
+
+export const OPERATION_LABELS: Record<MusicRequest['operation'], string> = {
+  create: 'New song', redo: 'Redo', continue: 'Continue', intro: 'Intro', cover: 'Cover', trim: 'Trim and fade', upload: 'Uploaded recording',
+  analyze: 'Reading the recording', layer: 'New instrument',
+};
+
+function takeStatus(take: MusicTake): string {
+  if (take.state === 'waiting') {
+    const place = take.queue_place && take.queue_place > 1 ? ` Place ${take.queue_place} in the queue.` : '';
+    return `${take.waits_for || take.stage || 'Waiting'}${place}`;
+  }
+  if (take.state === 'making') return take.stage || 'Being made';
+  if (take.state === 'failed') return take.error_message || 'This take couldn’t be made.';
+  if (take.state === 'cancelled') return 'Cancelled';
+  if (take.state === 'expired') return 'Removed: nobody kept it.';
+  return '';
+}
+
+function TakeCard({ request, take, onOpenSong }: { request: MusicRequest; take: MusicTake; onOpenSong?: (songId: string) => void }) {
+  const refresh = useRefresh();
+  const keep = useMutation({ mutationFn: () => musicClient.keepTake(request.id, take.number), onSuccess: (kept) => { refresh(); onOpenSong?.(kept.detail.song.id); } });
+  const drop = useMutation({ mutationFn: () => musicClient.dropTake(request.id, take.number), onSettled: refresh });
+  const name = `Take ${take.number}`;
+  const error = keep.error ?? drop.error;
+  return (
+    <li className={`music-take ${take.state}`} aria-label={name}>
+      <div className="music-take-head">
+        <b>{name}</b>
+        {take.state === 'ready' ? <small>{sampleClock(take.length_samples)}</small> : <small role="status">{takeStatus(take)}</small>}
+        <span className="music-take-actions">
+          {take.version_id ? <small>Kept</small> : null}
+          {take.state === 'ready' && !take.version_id ? <Button size="compact-sm" loading={keep.isPending} onClick={() => keep.mutate()} aria-label={`Keep take ${take.number}`}>Keep</Button> : null}
+          {isUnfinished(take) || (take.state === 'ready' && !take.version_id)
+            ? <Button size="compact-sm" variant="subtle" loading={drop.isPending} onClick={() => drop.mutate()} aria-label={`${isUnfinished(take) ? 'Cancel' : 'Throw away'} take ${take.number}`}>{isUnfinished(take) ? 'Cancel' : 'Throw away'}</Button>
+            : null}
+        </span>
+      </div>
+      {take.state === 'making' ? <progress aria-label={`${name} progress`} max={1} value={take.progress} /> : null}
+      {take.audio_url ? <audio controls preload="none" src={take.audio_url} aria-label={`Listen to take ${take.number}`} /> : null}
+      {error ? <Text size="xs" role="alert">{errorText(error)}</Text> : null}
+    </li>
+  );
+}
+
+function RequestCard({ request, onOpenSong }: { request: MusicRequest; onOpenSong?: (songId: string) => void }) {
+  const refresh = useRefresh();
+  const shown = Math.max(0, ...request.takes.map((take) => take.number));
+  const more = useMutation({ mutationFn: () => musicClient.twoMore(request.id, shown), onSettled: refresh });
+  const now = useMutation({ mutationFn: () => musicClient.makeNow(request.id), onSettled: refresh });
+  const dismiss = useMutation({ mutationFn: () => musicClient.dismiss(request.id), onSettled: refresh });
+  const waits = request.takes.some((take) => take.state === 'waiting' && take.waits_for);
+  const title = request.title || OPERATION_LABELS[request.operation];
+  const style = typeof request.inputs.style === 'string' ? request.inputs.style : '';
+  const error = more.error ?? now.error ?? dismiss.error;
+  return (
+    <article className="music-request" aria-label={title}>
+      <header className="music-request-head">
+        <div><h4>{title}</h4>{style ? <small title={style}>{style}</small> : null}</div>
+        <Button size="compact-sm" variant="subtle" loading={dismiss.isPending} onClick={() => dismiss.mutate()} title="Cancels what isn’t finished and throws away the takes you didn’t keep">Put away</Button>
+      </header>
+      <ul className="music-takes">{request.takes.map((take) => <TakeCard key={take.id} request={request} take={take} onOpenSong={onOpenSong} />)}</ul>
+      <footer className="music-request-foot">
+        {waits ? <Button size="compact-sm" variant="light" loading={now.isPending} disabled={now.isSuccess} onClick={() => now.mutate()} title="Doesn’t wait for the quiet minutes: chat replies come without a voice while the song is made">{now.isSuccess ? 'It’s next' : 'Make it now'}</Button> : null}
+        {request.operation === 'analyze' || request.operation === 'upload' || request.operation === 'trim' ? null
+          : <Button size="compact-sm" variant="light" loading={more.isPending} disabled={request.takes.some(isUnfinished)} onClick={() => more.mutate()}>Two more takes</Button>}
+      </footer>
+      {error ? <Text size="xs" role="alert">{errorText(error)}</Text> : null}
+    </article>
+  );
+}
+
+/** What was asked for and isn't settled: takes on their way, and takes to listen to. */
+export function RequestList({ requests, empty, onOpenSong }: { requests: UseQueryResult<MusicRequest[]>; empty: string; onOpenSong?: (songId: string) => void }) {
+  return (
+    <section className="music-requests" aria-label="Takes">
+      {requests.isError ? <Text size="sm" role="alert">{errorText(requests.error)}</Text> : null}
+      {requests.data && !requests.data.length ? <Text size="sm" className="music-quiet">{empty}</Text> : null}
+      {(requests.data ?? []).map((request) => <RequestCard key={request.id} request={request} onOpenSong={onOpenSong} />)}
+    </section>
+  );
+}

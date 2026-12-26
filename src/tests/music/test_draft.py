@@ -1,0 +1,92 @@
+"""Drafting a song with the chat model: what is asked for, and what of the answer is used."""
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import pytest
+
+from app.platform.music import draft
+from app.platform.music.engines import ENGINES, FAKE_ENGINE
+
+INFO = ENGINES[FAKE_ENGINE]
+ASKED = draft.DraftInput(form_key="form-0001", description="a slow country song about leaving home, female voice",
+                         language="en")
+ANSWER = {"title": "Mill Road", "style": "country, slow", "lyrics": "[Verse 1]\nThe mill road", "tempo": 72,
+          "key": "G major", "time_signature": "3/4"}
+
+
+class Model:
+    def __init__(self, *answers: str) -> None:
+        self.answers, self.asked = list(answers), []
+
+    def __call__(self, messages: list[dict[str, str]]) -> str:
+        self.asked.append(messages)
+        return self.answers.pop(0)
+
+
+def test_a_draft_is_read_from_the_answer() -> None:
+    model = Model(f"Here you are:\n```json\n{json.dumps(ANSWER)}\n```")
+    made = draft.write(ASKED, INFO, model)
+    assert made.model_dump() == {"title": "Mill Road", "style": "country, slow", "lyrics": "[Verse 1]\nThe mill road",
+                                 "tempo": 72.0, "musical_key": "G major", "time_signature": "3"}
+    system, user = model.asked[0]
+    assert "English" in system["content"] and "Never name a real artist" in system["content"]
+    assert json.loads(user["content"]) == {"description": ASKED.description}
+
+
+def test_line_breaks_inside_the_lyrics_and_odd_values_are_taken() -> None:
+    made = draft.parse('{"title": null, "style": "folk", "lyrics": "[Verse]\nOne\nTwo", "tempo": "fast", "key": null, '
+                       '"time_signature": "7/8"}', ASKED, INFO)
+    assert made.lyrics == "[Verse]\nOne\nTwo"
+    assert (made.title, made.tempo, made.musical_key, made.time_signature) == ("", None, "", "")
+
+
+def test_an_unusable_answer_is_asked_for_again_with_the_reason() -> None:
+    model = Model("I can't", json.dumps(ANSWER))
+    assert draft.write(ASKED, INFO, model).title == "Mill Road"
+    assert "wasn't one JSON object" in model.asked[1][-1]["content"]
+    with pytest.raises(draft.DraftError, match="lyrics"):
+        draft.write(ASKED, INFO, Model("{}", json.dumps({**ANSWER, "lyrics": ""})))
+
+
+def test_a_text_that_stays_too_long_is_cut_at_a_whole_part() -> None:
+    long = json.dumps({**ANSWER, "style": ", ".join(["warm guitar"] * 100), "lyrics": "\n".join(["a line to sing"] * 600)})
+    model = Model(long, long)
+    made = draft.write(ASKED, INFO, model)
+    assert "characters long" in model.asked[1][-1]["content"]
+    assert len(made.style) <= INFO.style_limit and made.style.endswith("warm guitar")
+    assert len(made.lyrics) <= INFO.lyrics_limit and made.lyrics.endswith("a line to sing")
+
+
+def test_an_instrumental_has_no_lyrics() -> None:
+    asked = ASKED.model_copy(update={"instrumental": True})
+    model = Model(json.dumps(ANSWER))
+    assert draft.write(asked, INFO, model).lyrics == ""
+    assert "empty string" in model.asked[0][0]["content"]
+
+
+def test_every_language_of_the_engines_has_a_name() -> None:
+    assert {code for info in ENGINES.values() for code in info.languages} <= set(draft.LANGUAGE_NAMES)
+
+
+@pytest.mark.postgres
+def test_a_draft_is_one_job_and_its_answer_is_the_song(studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(draft, "ask_the_writer", Model(json.dumps(ANSWER)))
+    asked = draft.start(ASKED)
+    assert draft.start(ASKED).id == asked.id and draft.get(asked.id).state == "waiting"
+    assert studio.work_all() == 1
+    done = draft.get(asked.id)
+    assert done.state == "ready" and done.draft is not None and done.draft.title == "Mill Road"
+
+
+@pytest.mark.postgres
+def test_a_draft_that_cannot_be_written_says_so(studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(draft, "ask_the_writer", Model("no", "no"))
+    asked = draft.start(ASKED)
+    studio.work_all()
+    failed = draft.get(asked.id)
+    assert failed.state == "failed" and "didn't write a usable song" in failed.message
+    cancelled = draft.start(ASKED.model_copy(update={"form_key": "form-0002"}))
+    draft.cancel(cancelled.id)
+    assert draft.get(cancelled.id).state == "cancelled" and studio.work_all() == 0

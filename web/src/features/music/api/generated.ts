@@ -21,6 +21,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/music/lyrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft A Song
+         * @description Have the chat model write a style and lyrics from a description. Nothing is made from them until they are sent.
+         */
+        post: operations["draft_a_song_api_music_lyrics_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/music/lyrics/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Draft */
+        get: operations["get_draft_api_music_lyrics__draft_id__get"];
+        put?: never;
+        post?: never;
+        /** Cancel Draft */
+        delete: operations["cancel_draft_api_music_lyrics__draft_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/music/projects": {
         parameters: {
             query?: never;
@@ -660,6 +698,42 @@ export interface components {
         DesktopGoogleStartResponse: core["schemas"]["DesktopGoogleStartResponse"];
         /** DiagnosticsPayload */
         DiagnosticsPayload: core["schemas"]["DiagnosticsPayload"];
+        /**
+         * DraftInput
+         * @description What the owner described. Also the payload of the drafting job.
+         */
+        DraftInput: {
+            /** Description */
+            description: string;
+            /** Form Key */
+            form_key: string;
+            /**
+             * Instrumental
+             * @default false
+             */
+            instrumental?: boolean;
+            /**
+             * Language
+             * @default
+             */
+            language?: string;
+        };
+        /**
+         * DraftView
+         * @description A draft being written: ``draft`` once it is done, ``message`` when it couldn't be.
+         */
+        DraftView: {
+            draft: components["schemas"]["SongDraft"] | null;
+            /** Id */
+            id: string;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** State */
+            state: string;
+        };
         /** EmailChangeRequest */
         EmailChangeRequest: core["schemas"]["EmailChangeRequest"];
         /**
@@ -1601,6 +1675,36 @@ export interface components {
             /** Versions */
             versions: components["schemas"]["MusicVersion"][];
         };
+        /**
+         * SongDraft
+         * @description A song to read and change before it is made.
+         */
+        SongDraft: {
+            /**
+             * Lyrics
+             * @default
+             */
+            lyrics: string;
+            /**
+             * Musical Key
+             * @default
+             */
+            musical_key: string;
+            /** Style */
+            style: string;
+            /** Tempo */
+            tempo: number | null;
+            /**
+             * Time Signature
+             * @default
+             */
+            time_signature: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
         /** SongPage */
         SongPage: {
             /**
@@ -1757,6 +1861,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EngineView"];
+                };
+            };
+        };
+    };
+    draft_a_song_api_music_lyrics_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_draft_api_music_lyrics__draft_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_draft_api_music_lyrics__draft_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

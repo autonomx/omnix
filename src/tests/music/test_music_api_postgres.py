@@ -166,3 +166,16 @@ def test_stop_the_song_and_make_it_now(client: TestClient, studio: Any, monkeypa
     assert client.post("/api/music/requests/nowhere/now").status_code == 404
     asked = tts_music_turns.music_requests([take["job_id"] for take in waiting])
     assert asked and all(row.make_now_seconds is not None for row in asked.values())
+
+
+def test_a_draft_through_the_api(client: TestClient, studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.platform.music import draft
+
+    monkeypatch.setattr(draft, "ask_the_writer", lambda _messages: '{"title": "T", "style": "folk", "lyrics": "A line"}')
+    asked = client.post("/api/music/lyrics", json={"form_key": "form-0001", "description": "a folk song"})
+    assert asked.status_code == 202
+    studio.work_all()
+    done = client.get(f"/api/music/lyrics/{asked.json()['id']}").json()
+    assert done["state"] == "ready" and done["draft"]["style"] == "folk"
+    taken = client.post("/api/music/requests", json=CREATE).json()["takes"][0]["job_id"]
+    assert client.get(f"/api/music/lyrics/{taken}").status_code == 404

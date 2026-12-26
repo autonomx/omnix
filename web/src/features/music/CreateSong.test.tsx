@@ -1,0 +1,140 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { engine, renderMusic, request, stubGateway, take } from './testing';
+
+beforeEach(() => localStorage.clear());
+afterEach(() => vi.unstubAllGlobals());
+
+const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+describe('Create a song', () => {
+  it('sends the form as typed, and shows the two takes with what they wait for', async () => {
+    let asked: unknown[] = [];
+    const sent = stubGateway({
+      'GET /api/music/requests': () => ({ requests: asked }),
+      'POST /api/music/requests': () => {
+        const made = request([take(1, { waits_for: 'Waiting until nothing has been spoken for three minutes.' }), take(2)]);
+        asked = [made];
+        return Response.json(made, { status: 202 });
+      },
+      'POST /api/music/requests/request:1/now': () => asked[0],
+    });
+    renderMusic();
+    expect(await screen.findByText('The takes of your new songs appear here.')).toBeInTheDocument();
+    const make = screen.getByRole('button', { name: 'Make two takes' });
+    expect(make).toBeDisabled();
+    type('Title', 'Leaving Home');
+    type('Style', 'country, slow');
+    type('Lyrics', '[Verse 1]\nThe mill road');
+    type('Length', '3:20');
+    type('Tempo', '72');
+    fireEvent.click(make);
+    const card = await screen.findByRole('article', { name: 'Leaving Home' });
+    expect(sent[0]?.body).toMatchObject({
+      operation: 'create', title: 'Leaving Home', style: 'country, slow', lyrics: '[Verse 1]\nThe mill road', language: 'en',
+      length_seconds: 200, tempo: 72, instrumental: false,
+    });
+    expect(within(card).getByText('Waiting until nothing has been spoken for three minutes.')).toBeInTheDocument();
+    expect(within(card).getByText(/Place 2 in the queue/)).toBeInTheDocument();
+    fireEvent.click(within(card).getByRole('button', { name: 'Make it now' }));
+    await waitFor(() => expect(sent.at(-1)?.path).toBe('/api/music/requests/request:1/now'));
+  });
+
+  it('gives a changed form a new key, and keeps the key of an unchanged one', async () => {
+    const sent = stubGateway({ 'POST /api/music/requests': () => Response.json(request([take(1)]), { status: 202 }) });
+    renderMusic();
+    type('Style', 'folk');
+    type('Lyrics', 'One line');
+    const make = screen.getByRole('button', { name: 'Make two takes' });
+    fireEvent.click(make);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await waitFor(() => expect(make).not.toHaveAttribute('data-loading'));
+    fireEvent.click(make);
+    expect(await screen.findByText(/You already asked for this song/)).toBeInTheDocument();
+    expect(sent[1]?.body.form_key).toBe(sent[0]?.body.form_key);
+    type('Style', 'folk, fast');
+    fireEvent.click(make);
+    await waitFor(() => expect(sent).toHaveLength(3));
+    expect(sent[2]?.body.form_key).not.toBe(sent[1]?.body.form_key);
+  });
+
+  it('puts a draft into the form, and what was there back', async () => {
+    const sent = stubGateway({
+      'POST /api/music/lyrics': () => Response.json({ id: 'job:draft', state: 'waiting', message: '', draft: null }, { status: 202 }),
+      'GET /api/music/lyrics/job:draft': () => ({
+        id: 'job:draft', state: 'ready', message: '',
+        draft: { title: 'Mill Road', style: 'country', lyrics: '[Verse 1]\nThe road', tempo: 72, musical_key: 'G major', time_signature: '3' },
+      }),
+    });
+    renderMusic();
+    type('Style', 'my own style');
+    type('Describe the song', 'a slow country song');
+    fireEvent.click(screen.getByRole('button', { name: 'Write style and lyrics' }));
+    await waitFor(() => expect(screen.getByLabelText('Style')).toHaveValue('country'));
+    expect(sent[0]?.body).toMatchObject({ description: 'a slow country song', language: 'en', instrumental: false });
+    expect(screen.getByLabelText('Lyrics')).toHaveValue('[Verse 1]\nThe road');
+    expect(screen.getByLabelText('Time signature')).toHaveValue('3');
+    fireEvent.click(screen.getByRole('button', { name: 'Put back what I had' }));
+    expect(screen.getByLabelText('Style')).toHaveValue('my own style');
+    expect(sent.filter((call) => call.path === '/api/music/requests')).toHaveLength(0);
+  });
+
+  it('says why a draft or a song was refused, and what the form still needs', async () => {
+    stubGateway({
+      'POST /api/music/lyrics': () => Response.json({ id: 'job:draft', state: 'waiting', message: '', draft: null }, { status: 202 }),
+      'GET /api/music/lyrics/job:draft': () => ({ id: 'job:draft', state: 'failed', message: 'No chat model is set up.', draft: null }),
+      'POST /api/music/requests': () => Response.json({ detail: { code: 'music_not_possible', message: 'Test tones doesn’t sing in this language.' } }, { status: 422 }),
+    });
+    renderMusic();
+    type('Describe the song', 'a slow country song');
+    fireEvent.click(screen.getByRole('button', { name: 'Write style and lyrics' }));
+    expect(await screen.findByText('No chat model is set up.')).toBeInTheDocument();
+    type('Style', 'folk');
+    expect(screen.getByText('Write some lyrics, or choose Instrumental.')).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Instrumental'));
+    expect(screen.queryByLabelText('Lyrics')).not.toBeInTheDocument();
+    type('Length', '9:00');
+    expect(screen.getByText('A song can be at most 4:00 long.')).toBeInTheDocument();
+    type('Length', '');
+    fireEvent.click(screen.getByRole('button', { name: 'Make two takes' }));
+    expect(await screen.findByText('Test tones doesn’t sing in this language.')).toBeInTheDocument();
+  });
+
+  it('plays a finished take, keeps it, and asks for two more', async () => {
+    let takes: Array<Record<string, unknown>> = [take(1, { state: 'ready', audio_url: '/api/assets/a/content', length_samples: 48_000 * 204 }), take(2, { state: 'failed', error_message: 'Not enough memory is free: 16 GB needed, 11 GB free.' })];
+    const sent = stubGateway({
+      'GET /api/music/requests': () => ({ requests: [request(takes)] }),
+      'POST /api/music/requests/request:1/takes/1/keep': () => {
+        takes = [{ ...takes[0]!, version_id: 'version:1' }, takes[1]!];
+        return { version_id: 'version:1', created: true, became_current: true, detail: { song: { id: 'song:1' }, versions: [] } };
+      },
+      'POST /api/music/requests/request:1/takes': () => request(takes),
+    });
+    renderMusic();
+    const first = await screen.findByRole('listitem', { name: 'Take 1' });
+    expect(within(first).getByText('3:24')).toBeInTheDocument();
+    expect(within(first).getByLabelText('Listen to take 1')).toHaveAttribute('src', '/api/assets/a/content');
+    expect(screen.getByText('Not enough memory is free: 16 GB needed, 11 GB free.')).toBeInTheDocument();
+    fireEvent.click(within(first).getByRole('button', { name: 'Keep take 1' }));
+    expect(await within(first).findByText('Kept')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Two more takes' }));
+    await waitFor(() => expect(sent.at(-1)?.body).toEqual({ shown: 2 }));
+  });
+
+  it('offers to stop the song while music has the graphics card', async () => {
+    const sent = stubGateway({ 'GET /api/music/engine': () => engine('making'), 'POST /api/music/stop': () => ({ answered: true }) });
+    renderMusic();
+    expect(await screen.findByText(/a chat reply may appear as text only/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Stop the song' }));
+    await waitFor(() => expect(sent[0]?.path).toBe('/api/music/stop'));
+  });
+
+  it('keeps the words when the page is left', async () => {
+    stubGateway({});
+    const page = renderMusic();
+    type('Lyrics', 'Words I wrote');
+    page.unmount();
+    renderMusic();
+    expect(screen.getByLabelText('Lyrics')).toHaveValue('Words I wrote');
+  });
+});

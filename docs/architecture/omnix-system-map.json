@@ -574,7 +574,7 @@
       "id": "music",
       "label": "Music",
       "layer": "platform",
-      "summary": "Music Studio, still being built: it runs only where OMNIX_FEATURES names it (runtime/feature_catalog.py UNRELEASED_FEATURES), and never on the cloud. A request (/api/music/requests: write, redo, continue, intro, cover, trim) makes takes, one durable job each (music.generate, GPU_MUSIC), keyed by request and take number; a kept take becomes a version of its song, and versions form a tree. The engine is a port (engines.py) with a fake one for tests; Omnix joins an edit into its original itself (splice.py), so everything outside the chosen part stays bit-identical. Positions are samples at 48 kHz. Uploads are imported by music.import and need the person's confirmation of their rights, which is kept.",
+      "summary": "Music Studio, still being built: it runs only where OMNIX_FEATURES names it (runtime/feature_catalog.py UNRELEASED_FEATURES), and never on the cloud. A request (/api/music/requests: write, redo, continue, intro, cover, trim) makes takes, one durable job each (music.generate, GPU_MUSIC), keyed by request and take number; a kept take becomes a version of its song, and versions form a tree. The engine is a port (engines.py) with a fake one for tests; Omnix joins an edit into its original itself (splice.py), so everything outside the chosen part stays bit-identical. Positions are samples at 48 kHz. Uploads are imported by music.import and need the person's confirmation of their rights, which is kept. music.lyrics has the chat model draft a style and lyrics (draft.py), which go into the form and never straight into a song.",
       "paths": [
         "src/app/platform/music/"
       ],
@@ -3390,7 +3390,8 @@
           "node": "web_media",
           "action": "Music Studio: the form",
           "files": [
-            "web/src/features/music/MusicWorkspace.tsx"
+            "web/src/features/music/CreateSongForm.tsx",
+            "web/src/features/music/RequestList.tsx"
           ],
           "n": 1
         },

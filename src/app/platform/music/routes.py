@@ -19,7 +19,7 @@ from app.runtime.pagination import InvalidCursor, decode_cursor, encode_cursor, 
 from app.runtime.tenant_context import current_tenant
 from app.settings.effective_defaults import module_settings
 
-from . import files, service, takes
+from . import draft, files, service, takes
 from .audio import EXPORT_FORMATS, LOUDNESS_LEVELS, UPLOAD_SUFFIXES, AudioProblem, Waveform
 from .contracts import (
     EngineHealth,
@@ -288,6 +288,28 @@ def take_waveform(request_id: str, number: int) -> Waveform:
 def keep_take(request_id: str, number: int) -> takes.KeptTake:
     with _refusals():
         return takes.keep(*_where(), request_id, number)
+
+
+# -- lyrics ---------------------------------------------------------------------------------------
+
+
+@router.post("/lyrics", response_model=draft.DraftView, status_code=202)
+def draft_a_song(body: draft.DraftInput) -> draft.DraftView:
+    """Have the chat model write a style and lyrics from a description. Nothing is made from them until they are sent."""
+    return draft.start(body)
+
+
+@router.get("/lyrics/{draft_id}", response_model=draft.DraftView)
+def get_draft(draft_id: str) -> draft.DraftView:
+    with _refusals():
+        return draft.get(draft_id)
+
+
+@router.delete("/lyrics/{draft_id}", status_code=204)
+def cancel_draft(draft_id: str) -> Response:
+    with _refusals():
+        draft.cancel(draft_id)
+    return Response(status_code=204)
 
 
 # -- uploads --------------------------------------------------------------------------------------

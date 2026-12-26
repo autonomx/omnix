@@ -671,3 +671,9 @@ What was built, measured and left open, newest last.
 - Speech says what it is for (`src/app/providers/speech_purpose.py`): `call`, `reply` or `job`. What says nothing counts as a call, so that a mistake costs a song and never a call.
 - Routes beyond §5. Music service: `POST /room` (would a song fit, and what would have to go). Voice service: `POST /api/tts/engine/park`; it answers 423 `music_has_gpu` while music has the card. Image service: `POST /provider/make-room` ends idle models (the portrait service had `/portrait/unload`). Gateway: `GET /api/tts/song`, `POST /api/tts/song/stop`, `POST /api/music/stop` and `POST /api/music/requests/{id}/now` ("Make it now").
 - A voice job is claimed and put back instead of being left in the queue. A running chapter gives way to waiting voice jobs, and would otherwise wait for one while the song waits for the chapter.
+
+**Step 1.4, Create (2026-12-25).** The page `web/src/features/music` with the form, the drafts and the takes, and the job `music.lyrics` with `POST`, `GET` and `DELETE /api/music/lyrics`. A draft is written into the form, never sent on by itself, and what stood there can be put back. Checked with a stand-in for the chat model: 8 backend and 8 web tests.
+
+- An unusable or too long draft is asked for once more with the reason; the second answer is cut at a whole line if it is still too long.
+- The form stays in the browser when the page is left.
+- Sending an unchanged form again gives the same request, as planned; the page then says so and lets a further press make the song once more.
