@@ -60,7 +60,7 @@ NODES = [
          "/trading: charting terminal (Lightweight Charts, TradingView-parity), scanners, alerts, catalysts, research.",
          ["web/src/features/trading/"], key_files=["web/src/features/trading/module.ts"]),
     node("web_media", "Media studios", "client",
-         "Storyteller, Audiobook, Podcast, Voice, Voice Cloning, STT, Image Generation, Dubbing workspaces, and the Music Studio (hidden until released). "
+         "Storyteller, Audiobook, Podcast, Voice, Voice Cloning, STT, Image Generation, Dubbing workspaces, and the Music Studio. "
          "Job progress is polled (Audiobook: react-query refetchInterval 3-5 s; Image Generation: 1.5 s while a job is active). "
          "Image Generation also listens to /events, through its own EventSource, to invalidate its job and asset queries. "
          "Storyteller follows its story job on the shared /events stream (useJobEventRefresh: job.running shows writing..., "
@@ -183,8 +183,8 @@ NODES = [
          key_files=[A + "platform/research/planner.py", A + "platform/research/synthesis.py", A + "platform/research/outbound_web.py"],
          tests=["src/tests/research/"]),
     node("music", "Music", "platform",
-         "Music Studio, still being built: it runs only where OMNIX_FEATURES names it (runtime/feature_catalog.py "
-         "UNRELEASED_FEATURES), and never on the cloud. A request (/api/music/requests: write, redo, continue, intro, "
+         "Music Studio: songs with vocals on the owner's own graphics card, and their edits. It never runs on the cloud "
+         "(config/cloud.py CLOSED_FEATURES). A request (/api/music/requests: write, redo, continue, intro, "
          "cover, trim) makes takes, one durable job each (music.generate, GPU_MUSIC), keyed by request and take number; "
          "a kept take becomes a version of its song, and versions form a tree. The engine is a port (engines.py) with a "
          "fake one for tests; Omnix joins an edit into its original itself (splice.py), so everything outside the "

@@ -124,6 +124,10 @@ Use Voice Studio to:
 
 TTS readiness requires a usable voice profile, a provider advertising TTS capability, valid speaker segments, a reachable worker, and compatible output settings.
 
+### Music Studio
+
+The Music Studio at `/music` makes full songs with sung vocals on your own NVIDIA graphics card, with ACE-Step 1.5. Describe a song or write its lyrics, get two takes, keep one, then redo a part, make it longer, cover it in another style or mix its layers. Every edit is a new version, so the earlier ones stay. It is an optional installation: see [SETUP.md](docs/SETUP.md).
+
 ### Image Generation
 
 Image Generation at `/image-generation` makes model residency explicit. A healthy service process may still have no model loaded, so download completeness, load state, worker readiness, and GPU/resource availability are checked before generation.

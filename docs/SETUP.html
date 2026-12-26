@@ -360,6 +360,21 @@ HERMES_BASE_URL</code></pre></div>
   </div>
 </div></figure>
 <p>The exact worker startup command depends on the local environment and model installation. The important contract is that the configured service URL is reachable and reports the capability/readiness expected by the provider registry.</p>
+<h3 id="music-studio-optional">Music Studio (optional)</h3>
+<p>The Music Studio has been measured on an NVIDIA card with 24 GB of memory. The default model needs about 17.5 GB of it free, the small one about 15 GB. It has its own environment:</p>
+<ol>
+<li>Run the setup with <code>OMNIX_SETUP_MUSIC=1</code>. It builds the <code>omnix-music</code> environment from hashed packages.</li>
+<li>Start Omnix. The launcher starts the music service on port 5601 when that environment exists.</li>
+<li>Install the ACE-Step 1.5 models under Settings, Models.</li>
+</ol>
+<p>The service itself holds no model. It loads one only for a song, after the voice engine has made room, and gives the card back when no song waits. The settings:</p>
+<ul>
+<li><code>OMNIX_MUSIC_ENGINE=ace-step-1.5-turbo</code> takes the small model. Choose it when</li>
+<p>music is often refused for lack of GPU memory, for example beside speech recognition.</p>
+<li><code>OMNIX_MUSIC_ENABLED=0</code> leaves the service off.</li>
+<li>On Windows with Docker, loading needs about 5 GB of free RAM. If Docker takes too much of it, set <code>memory</code> in</li>
+<p><code>.wslconfig</code>.</p>
+</ul>
 <h3 id="fish-audio-s2-pro-tts-engine-optional">Fish Audio S2 Pro TTS engine (optional)</h3>
 <p>Omnix has two local TTS engines: Qwen3-TTS (default) and Fish Audio S2 Pro. One is loaded at a time. Choose the engine with <strong>TTS engine</strong> at the top of Voice Studio: Omnix unloads the current engine, then loads the chosen one, and the choice becomes the default for every TTS caller (Voice Studio, chat voice, live calls and new audiobook renders). Loading S2 Pro takes about 45 seconds and 16-18 GB of GPU memory, so it does not fit next to a local LLM on a 24 GB card. Omnix starts the Fish server through <code>src/services/tts/fish_api_server.py</code>, which loads the checkpoint without fish-speech&#x27;s 20 GB float32 staging copy (that copy exhausted the Windows commit limit next to the other services) and sizes the context with the <code>fish-s2-pro</code> setting <code>max_seq_len</code> (default 12288 tokens, about 5,000 characters per request; 32768 needs about 4 GB more GPU memory).</p>
 <p>S2 Pro needs its own Python 3.12 environment (torch 2.8, transformers 5). The engine runs the Fish API server from that environment on <code>127.0.0.1:5102</code>:</p>

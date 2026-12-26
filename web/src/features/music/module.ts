@@ -1,6 +1,5 @@
 import { defineModule } from '../../app/moduleManifest';
 
-/** Hidden from the sidebar until the studio is released (the plan's step 1.8); `/music` still opens it. */
 export const musicModule = defineModule({
   id: 'music',
   label: 'Music Studio',
@@ -9,6 +8,5 @@ export const musicModule = defineModule({
   icon: '♪',
   backendModules: ['music'],
   apiPrefixes: ['/api/music'],
-  sidebar: false,
   loadWorkspace: () => import('./MusicWorkspace').then((module) => module.MusicWorkspace),
 });

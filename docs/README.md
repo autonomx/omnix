@@ -29,6 +29,7 @@ The supported browser UI lives under `web`. `/` redirects to `/chatbot`.
 | `/audiobook` | Audiobook | Manuscript quote review, speaker classification, voice casting, chapter previews/rendering, and audiobook exports |
 | `/podcast` | Podcast | Podcast planning, speaker profiles, generated scripts, voice assignment, TTS previews, mixing/stitching, and audio output |
 | `/voice` | Voice Studio | Single- and multi-speaker TTS, voice assignments, playback, output tuning, audio effects, profile previews, and voice-profile creation workflows |
+| `/music` | Music Studio | Songs with sung vocals from a description or lyrics, two takes each, versions, edits (redo, continue, intro, cover, trim), layers with a mixer, uploads, and exports |
 | `/voice-cloning` | Voice Cloning | Sample-based voice-profile jobs, reference text, language/quality controls, previews, and profile assets |
 | `/stt` | Speech to Text | Audio/voice-sample transcription jobs, provider/language controls, progress, and transcript assets |
 | `/image-generation` | Image Generation | Local image-model discovery/status, explicit download/load/unload, generation jobs, retry/cancel, latest result, and asset gallery |
@@ -41,7 +42,7 @@ The supported browser UI lives under `web`. `/` redirects to `/chatbot`.
 | `/settings` | Settings | Appearance/accessibility, providers, trading data, models/runtime, assistant, voice, narrative, RPG, image/STT, integrations, operations, and developer settings |
 | `/diagnostics` | Diagnostics | Runtime/service health, event-stream state, logs, and troubleshooting information |
 
-The primary mode switcher exposes Chat, RPG, Storyteller, Audiobook, Podcast, Voice, Image Generation, and Trading. Some lower-level platform workspaces remain directly routable without being shown in the primary sidebar.
+The primary mode switcher exposes Chat, RPG, Storyteller, Audiobook, Podcast, Voice, Music Studio, Image Generation, and Trading. Some lower-level platform workspaces remain directly routable without being shown in the primary sidebar.
 
 ## Platform at a glance
 

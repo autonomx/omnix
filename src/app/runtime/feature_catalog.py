@@ -32,7 +32,7 @@ FEATURE_CATALOG: Mapping[str, str] = MappingProxyType({
     "music": "app.platform.music.feature:FEATURE",
 })
 # Still being built: these run only where OMNIX_FEATURES names them, not under "all".
-UNRELEASED_FEATURES = frozenset({"music"})
+UNRELEASED_FEATURES: frozenset[str] = frozenset()
 
 
 _TOMBSTONE_ID = re.compile(r'^MODULE_ID\s*=\s*"([^"]+)"', re.M)

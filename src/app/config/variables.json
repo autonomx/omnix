@@ -113,8 +113,8 @@
   },
   {
     "default": "",
-    "description": "Controls localappdata for assistant-tools, kernel, launcher, security.",
-    "feature": "assistant-tools, kernel, launcher, security",
+    "description": "Controls localappdata for assistant-tools, gpu, launcher, security.",
+    "feature": "assistant-tools, gpu, launcher, security",
     "name": "LOCALAPPDATA",
     "type": "string"
   },
@@ -1289,8 +1289,8 @@
   },
   {
     "default": "",
-    "description": "Controls gpu lock dir for kernel.",
-    "feature": "kernel",
+    "description": "Controls gpu lock dir for gpu.",
+    "feature": "gpu",
     "name": "OMNIX_GPU_LOCK_DIR",
     "type": "string"
   },
@@ -1863,8 +1863,8 @@
   },
   {
     "default": "1",
-    "description": "Controls music enabled for kernel, launcher.",
-    "feature": "kernel, launcher",
+    "description": "Controls music enabled for gpu, launcher.",
+    "feature": "gpu, launcher",
     "name": "OMNIX_MUSIC_ENABLED",
     "type": "string"
   },
@@ -1912,8 +1912,8 @@
   },
   {
     "default": null,
-    "description": "Controls music url for kernel, launcher.",
-    "feature": "kernel, launcher",
+    "description": "Controls music url for gpu, launcher.",
+    "feature": "gpu, launcher",
     "name": "OMNIX_MUSIC_URL",
     "type": "string"
   },

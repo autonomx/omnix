@@ -38,6 +38,10 @@ HTTP routes below transfer file bytes or redirect the browser. Their OpenAPI res
 | `src/app/apps/audiobook/routes.py` | DELETE | `/api/audiobook/projects/{project_id}` | 204 No Content |
 | `src/app/platform/music/routes.py` | DELETE | `/api/music/projects/{project_id}` | 204 No Content |
 | `src/app/platform/music/routes.py` | DELETE | `/api/music/requests/{request_id}` | 204 No Content |
+| `src/app/platform/music/routes.py` | DELETE | `/api/music/lyrics/{draft_id}` | 204 No Content |
+| `src/app/platform/music/routes.py` | DELETE | `/api/music/exports/{export_id}` | 204 No Content |
+| `src/app/platform/music/routes.py` | GET | `/api/music/exports/{export_id}/file` | Finished song, layers or backup as a named file; format-specific media type |
+| `src/app/platform/music/routes.py` | GET | `/api/music/versions/{version_id}/lyrics` | The words as LRC or plain text; `text/plain` |
 | `src/app/apps/character_interactions/routes.py` | DELETE | `/api/memory-owners/{owner_id}/records/{memory_id}` | 204 No Content |
 | `src/app/apps/character_interactions/routes.py` | POST | `/api/memory-owners/{owner_id}/suggestions/{candidate_id}/reject` | 204 No Content |
 | `src/app/apps/audiobook/routes.py` | GET | `/api/audiobook/projects/{project_id}/source/download` | Source file bytes; format-specific media type |

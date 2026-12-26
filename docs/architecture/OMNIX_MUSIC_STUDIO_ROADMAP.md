@@ -1,6 +1,6 @@
 # Omnix Music Studio — Plan & Roadmap
 
-**Status:** Plan, revision 10, being built on the branch `music-studio`. Two outside reviews are worked in (§14). A Claude agent reviewed it against the code in six rounds and is satisfied; Codex wasn't used ([review record](OMNIX_MUSIC_STUDIO_ROADMAP-reviews.md)). Every owner question is answered (§13). The owner restarted the PC on 2026-12-25, so phase 0 may run; what is built and measured is in §15.
+**Status:** Plan, revision 10. Phases 1 to 4 are built and switched on, on the branch `music-studio`, which isn't merged yet: the owner's listening marks of phase 0 come first. Two outside reviews are worked in (§14). A Claude agent reviewed it against the code in six rounds and is satisfied; Codex wasn't used ([review record](OMNIX_MUSIC_STUDIO_ROADMAP-reviews.md)). Every owner question is answered (§13). What is built and measured is in §15.
 **Date:** 2026-12-25
 **Route:** `/music` (web), module `music` (`src/app/platform/music`)
 **First model:** ACE-Step 1.5: [paper](https://arxiv.org/abs/2602.00744), [code](https://github.com/ACE-Music/ACE-Step-1.5), [weights](https://huggingface.co/ACE-Step/Ace-Step1.5)
@@ -801,3 +801,5 @@ Not checked with real content: a podcast episode with music, an exported audiobo
 - For 3 minutes after Omnix starts, a song waits for quiet, because starting warms the voice up. That is as designed.
 - A short extension after a long part without singing often isn't sung. A Continue with a verse and a chorus is.
 - *RAM.* Loading needs 3.1 GB and 2 GB to spare. Docker's Linux machine takes up to half of the PC's RAM when `.wslconfig` sets no limit, and then little more than 3 GB is free. The studio refuses to load rather than risk the PC.
+
+**Step 1.8, switched on (2026-12-26).** The list of unreleased modules is empty: a local installation runs Music unless `OMNIX_FEATURES` or the settings switch it off, the sidebar shows it, and the cloud keeps it closed. The launcher starts the music service only where its environment is installed. The feature list, the setup guide and the system map describe it. The desktop app shows Music as not installed until its runtime pack exists.

@@ -1,8 +1,9 @@
-"""What Music declares, and that it stays off until it is released."""
+"""What Music declares, and that a local installation runs it."""
 from __future__ import annotations
 
+from app.config.runtime import RuntimeConfig
 from app.jobs.models import ResourceClass
-from app.runtime.feature_catalog import UNRELEASED_FEATURES, load_feature
+from app.runtime.feature_catalog import enabled_feature_ids, load_feature
 
 
 def test_the_module_declares_its_jobs_and_where_they_run() -> None:
@@ -15,5 +16,6 @@ def test_the_module_declares_its_jobs_and_where_they_run() -> None:
     }
 
 
-def test_the_module_is_unreleased() -> None:
-    assert "music" in UNRELEASED_FEATURES
+def test_a_local_installation_runs_the_module_unless_it_is_switched_off() -> None:
+    assert "music" in enabled_feature_ids(RuntimeConfig.from_environment({}))
+    assert "music" not in enabled_feature_ids(RuntimeConfig.from_environment({"OMNIX_FEATURES_DISABLED": "music"}))

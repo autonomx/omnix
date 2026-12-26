@@ -20,7 +20,7 @@ This file is generated from `app.config.registry`. Values are intentionally neve
 | `HF_HUB_OFFLINE` | string | — | providers | Controls hf hub offline for providers. |
 | `HF_TOKEN` | string | — | image | Controls hf token for image. |
 | `LM_API_TOKEN` | string | — | providers | Controls lm api token for providers. |
-| `LOCALAPPDATA` | string | — | assistant-tools, kernel, launcher, security | Controls localappdata for assistant-tools, kernel, launcher, security. |
+| `LOCALAPPDATA` | string | — | assistant-tools, gpu, launcher, security | Controls localappdata for assistant-tools, gpu, launcher, security. |
 | `OMNIXDESKTOP_DB_APP_PASSWORD` | string | — | desktop | Controls omnixdesktop db app password for desktop. |
 | `OMNIXDESKTOP_DB_OWNER_PASSWORD` | string | — | desktop | Controls omnixdesktop db owner password for desktop. |
 | `OMNIX_AGENT_ACCEPTANCE_RETRY_LIMIT` | string | `2` | agent-runtime | Controls agent acceptance retry limit for agent-runtime. |
@@ -188,7 +188,7 @@ This file is generated from `app.config.registry`. Values are intentionally neve
 | `OMNIX_GOOGLE_CLIENT_ID` | string | — | security | Controls google client id for security. |
 | `OMNIX_GOOGLE_CLIENT_SECRET` | string | — | security | Controls google client secret for security. |
 | `OMNIX_GOOGLE_REDIRECT_URI` | string | — | security | Controls google redirect uri for security. |
-| `OMNIX_GPU_LOCK_DIR` | string | — | kernel | Controls gpu lock dir for kernel. |
+| `OMNIX_GPU_LOCK_DIR` | string | — | gpu | Controls gpu lock dir for gpu. |
 | `OMNIX_HERMES_API_KEY` | string | — | agent-runtime | Controls hermes api key for agent-runtime. |
 | `OMNIX_HERMES_MEMORY_DIR` | string | — | assistant-memory | Controls hermes memory dir for assistant-memory. |
 | `OMNIX_HERMES_URL` | string | `http://127.0.0.1:8642` | agent-runtime | Controls hermes url for agent-runtime. |
@@ -270,14 +270,14 @@ This file is generated from `app.config.registry`. Values are intentionally neve
 | `OMNIX_MIGRATION_DATABASE_URL` | string | — | kernel | Controls migration database url for kernel. |
 | `OMNIX_MODELS_DIR` | string | — | kernel | Controls models dir for kernel. |
 | `OMNIX_MODEL_LOAD_COMMIT_MB` | string | — | image | Controls model load commit mb for image. |
-| `OMNIX_MUSIC_ENABLED` | string | `1` | kernel, launcher | Controls music enabled for kernel, launcher. |
+| `OMNIX_MUSIC_ENABLED` | string | `1` | gpu, launcher | Controls music enabled for gpu, launcher. |
 | `OMNIX_MUSIC_ENGINE` | string | — | music | Controls music engine for music. |
 | `OMNIX_MUSIC_FAKE_LOAD_SECONDS` | integer | `0` | tooling | Controls music fake load seconds for tooling. |
 | `OMNIX_MUSIC_FAKE_SECONDS` | integer | `0` | tooling | Controls music fake seconds for tooling. |
 | `OMNIX_MUSIC_LONGEST_SECONDS` | string | — | music | Controls music longest seconds for music. |
 | `OMNIX_MUSIC_NEEDS` | string | — | tooling | Controls music needs for tooling. |
 | `OMNIX_MUSIC_PORT` | integer | `5601` | tooling | Controls music port for tooling. |
-| `OMNIX_MUSIC_URL` | string | — | kernel, launcher | Controls music url for kernel, launcher. |
+| `OMNIX_MUSIC_URL` | string | — | gpu, launcher | Controls music url for gpu, launcher. |
 | `OMNIX_NEMOTRON_FINAL_RIGHT_CONTEXT` | integer | `13` | providers | Controls nemotron final right context for providers. |
 | `OMNIX_NEMOTRON_MODEL` | string | `nvidia/nemotron-speech-streaming-en-0.6b` | providers | Controls nemotron model for providers. |
 | `OMNIX_NEMOTRON_RIGHT_CONTEXT` | integer | `1` | providers | Controls nemotron right context for providers. |

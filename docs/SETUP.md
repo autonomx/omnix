@@ -345,6 +345,24 @@ HERMES_BASE_URL
 
 The exact worker startup command depends on the local environment and model installation. The important contract is that the configured service URL is reachable and reports the capability/readiness expected by the provider registry.
 
+### Music Studio (optional)
+
+The Music Studio has been measured on an NVIDIA card with 24 GB of memory. The default model needs about 17.5 GB of it
+free, the small one about 15 GB. It has its own environment:
+
+1. Run the setup with `OMNIX_SETUP_MUSIC=1`. It builds the `omnix-music` environment from hashed packages.
+2. Start Omnix. The launcher starts the music service on port 5601 when that environment exists.
+3. Install the ACE-Step 1.5 models under Settings, Models.
+
+The service itself holds no model. It loads one only for a song, after the voice engine has made room, and gives the card
+back when no song waits. The settings:
+
+- `OMNIX_MUSIC_ENGINE=ace-step-1.5-turbo` takes the small model. Choose it when
+  music is often refused for lack of GPU memory, for example beside speech recognition.
+- `OMNIX_MUSIC_ENABLED=0` leaves the service off.
+- On Windows with Docker, loading needs about 5 GB of free RAM. If Docker takes too much of it, set `memory` in
+  `.wslconfig`.
+
 ### Fish Audio S2 Pro TTS engine (optional)
 
 Omnix has two local TTS engines: Qwen3-TTS (default) and Fish Audio S2 Pro. One

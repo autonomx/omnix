@@ -38,6 +38,7 @@ describe('OmnixApp', () => {
     expect(screen.getByRole('link', { name: 'Podcast' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Voice Studio' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Voice Cloning' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Music Studio' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'STT' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Image Generation' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Trading' })).toBeInTheDocument();

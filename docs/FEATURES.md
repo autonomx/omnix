@@ -6,7 +6,7 @@ A feature can be implemented even when it is not a top-level route. Conversely, 
 
 ## App overview
 
-The primary mode switcher exposes Chat, RPG, Storyteller, Audiobook, Podcast, Voice Studio, Image Generation, and Trading. The live conversation surface is part of the Chat experience and can open as an immersive/fullscreen room. Platform workspaces such as Jobs, Assets, Providers, Models, Settings, Reports, and Diagnostics support every mode.
+The primary mode switcher exposes Chat, RPG, Storyteller, Audiobook, Podcast, Voice Studio, Music Studio, Image Generation, and Trading. The live conversation surface is part of the Chat experience and can open as an immersive/fullscreen room. Platform workspaces such as Jobs, Assets, Providers, Models, Settings, Reports, and Diagnostics support every mode.
 
 | App or surface | Route | Status | Primary purpose | Screenshot |
 | --- | --- | --- | --- | --- |
@@ -17,6 +17,7 @@ The primary mode switcher exposes Chat, RPG, Storyteller, Audiobook, Podcast, Vo
 | Audiobook | `/audiobook` | Implemented | Manuscript review, voice casting, chapter rendering, and audiobook exports | [Library](images/audiobook1.png) · [Production](images/audiobook2.png) |
 | Podcast | `/podcast` | Implemented | Multi-speaker script production, TTS preview, mixing, and final render | [Podcast](images/podcast.png) |
 | Voice Studio | `/voice` | Implemented | Voice profiles, TTS scripts, tuning, effects, jobs, and playback | [Voice Studio](images/voice_studio.png) |
+| Music Studio | `/music` | Implemented; optional installation | Songs with vocals, takes, versions, edits, layers, and exports | Not yet available |
 | Image Generation | `/image-generation` | Implemented | Model residency, generation jobs, galleries, and asset management | [Image Generation](images/image_generation.png) |
 | Trading | `/trading` | Research and paper trading | Charts, indicators, alerts, replay, strategies, and paper execution | [Trading](images/trading.png) |
 
@@ -346,6 +347,27 @@ Voice Studio is the main TTS production surface. It separates reusable voice ide
 - Generated audio assets, result selection, and playback controls.
 - Active/recent/failed voice job views.
 - Voice-sample upload/record workflows and voice-profile creation controls are also integrated into Voice Studio.
+
+## Music Studio — `/music`
+
+The Music Studio makes full songs with sung vocals on the owner's own graphics card, with ACE-Step 1.5. It needs a separate installation ([SETUP.md](SETUP.md)) and never runs on a shared server.
+
+### Music Studio workflow
+
+1. Describe the style and write the lyrics, or have the chat model draft both from an idea. Nothing is sung before you have seen it.
+2. Make the song: two takes, each its own job. Listen to both and keep one, or ask for two more.
+3. Open the song in the editor, select a part in the waveform, and redo it, trim it, continue the song, add an intro, or cover it in another style.
+4. Compare the edit in place with the version before it, then keep it. It becomes a new version; the earlier ones stay.
+5. Split a version into vocals, drums, bass and other, mix them, or silence the vocals for karaoke.
+6. Export as WAV, FLAC or MP3 at a chosen loudness, or back up the whole project to one file.
+
+### Music Studio boundaries
+
+- **One thing at a time on the graphics card.** A song waits until nobody has spoken for three minutes, then the voice engine makes room for it. "Make it now" skips the wait. A live call ends the music's turn at once.
+- **It refuses rather than risks the PC.** The model isn't loaded without enough free GPU memory, RAM and commit.
+- **Everything outside an edit stays as it was,** sample for sample.
+- **Uploads need a confirmation of the rights** for each file.
+- **Songs elsewhere in Omnix:** the RPG plays a world's music and can have a song made of the hero's deeds; Podcast, Audiobook and Storyteller can lay a song under speech; the assistant can queue one after approval.
 
 ## Voice Cloning — `/voice-cloning`
 

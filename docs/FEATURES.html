@@ -33,7 +33,7 @@
 <p>This document catalogs the implemented Omnix application surface. It covers routed workspaces as well as important capabilities embedded inside Chat, Settings, the shared platform layer, and the generalized agent runtime.</p>
 <p>A feature can be implemented even when it is not a top-level route. Conversely, configuration or backend compatibility code is not described here as a user-facing feature unless the current application exposes or consumes it.</p>
 <h2 id="app-overview">App overview</h2>
-<p>The primary mode switcher exposes Chat, RPG, Storyteller, Audiobook, Podcast, Voice Studio, Image Generation, and Trading. The live conversation surface is part of the Chat experience and can open as an immersive/fullscreen room. Platform workspaces such as Jobs, Assets, Providers, Models, Settings, Reports, and Diagnostics support every mode.</p>
+<p>The primary mode switcher exposes Chat, RPG, Storyteller, Audiobook, Podcast, Voice Studio, Music Studio, Image Generation, and Trading. The live conversation surface is part of the Chat experience and can open as an immersive/fullscreen room. Platform workspaces such as Jobs, Assets, Providers, Models, Settings, Reports, and Diagnostics support every mode.</p>
 <div class="table-wrap"><table><thead><tr>
 <th>App or surface</th>
 <th>Route</th>
@@ -89,6 +89,13 @@
 <td>Implemented</td>
 <td>Voice profiles, TTS scripts, tuning, effects, jobs, and playback</td>
 <td><a href="images/voice_studio.png">Voice Studio</a></td>
+</tr>
+<tr>
+<td>Music Studio</td>
+<td><code>/music</code></td>
+<td>Implemented; optional installation</td>
+<td>Songs with vocals, takes, versions, edits, layers, and exports</td>
+<td>Not yet available</td>
 </tr>
 <tr>
 <td>Image Generation</td>
@@ -396,6 +403,25 @@
 <li>Generated audio assets, result selection, and playback controls.</li>
 <li>Active/recent/failed voice job views.</li>
 <li>Voice-sample upload/record workflows and voice-profile creation controls are also integrated into Voice Studio.</li>
+</ul>
+<h2 id="music-studio-music">Music Studio — <code>/music</code></h2>
+<p>The Music Studio makes full songs with sung vocals on the owner&#x27;s own graphics card, with ACE-Step 1.5. It needs a separate installation (<a href="SETUP.html">SETUP.html</a>) and never runs on a shared server.</p>
+<h3 id="music-studio-workflow">Music Studio workflow</h3>
+<ol>
+<li>Describe the style and write the lyrics, or have the chat model draft both from an idea. Nothing is sung before you have seen it.</li>
+<li>Make the song: two takes, each its own job. Listen to both and keep one, or ask for two more.</li>
+<li>Open the song in the editor, select a part in the waveform, and redo it, trim it, continue the song, add an intro, or cover it in another style.</li>
+<li>Compare the edit in place with the version before it, then keep it. It becomes a new version; the earlier ones stay.</li>
+<li>Split a version into vocals, drums, bass and other, mix them, or silence the vocals for karaoke.</li>
+<li>Export as WAV, FLAC or MP3 at a chosen loudness, or back up the whole project to one file.</li>
+</ol>
+<h3 id="music-studio-boundaries">Music Studio boundaries</h3>
+<ul>
+<li><strong>One thing at a time on the graphics card.</strong> A song waits until nobody has spoken for three minutes, then the voice engine makes room for it. &quot;Make it now&quot; skips the wait. A live call ends the music&#x27;s turn at once.</li>
+<li><strong>It refuses rather than risks the PC.</strong> The model isn&#x27;t loaded without enough free GPU memory, RAM and commit.</li>
+<li><strong>Everything outside an edit stays as it was,</strong> sample for sample.</li>
+<li><strong>Uploads need a confirmation of the rights</strong> for each file.</li>
+<li><strong>Songs elsewhere in Omnix:</strong> the RPG plays a world&#x27;s music and can have a song made of the hero&#x27;s deeds; Podcast, Audiobook and Storyteller can lay a song under speech; the assistant can queue one after approval.</li>
 </ul>
 <h2 id="voice-cloning-voice-cloning">Voice Cloning — <code>/voice-cloning</code></h2>
 <ul>
