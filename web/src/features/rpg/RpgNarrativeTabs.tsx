@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { VirtualList } from '../../design/VirtualList';
 import { RpgBrokerCards, type RpgBrokerCard } from './RpgBrokerCards';
 import { RpgQuestLog, type RpgQuestActionHandler } from './RpgQuestLog';
@@ -9,11 +9,13 @@ import { RpgPapers, type RpgPaper } from './RpgReading';
 import { RpgUndertakingCards, type RpgUndertakingCard } from './RpgUndertakingCards';
 import type { RpgBestiaryEntry } from './rpgBestiary';
 import { RpgOverheard } from './RpgAroundYou';
-import { RpgChronicle } from './RpgChronicle';
 import { CreaturePortrait, useBestiaryPortraits } from './rpgBestiaryPortraits';
 import { RpgLinkedText } from './rpgLoreLinks';
 import type { RpgJournalDetailPreview, RpgJournalEntryPreview, RpgQuestPreview } from './rpgUiTypes';
 import { emptyWorldChanges, type RpgWorldChangesPreview } from './rpgWorldChanges';
+
+// The Chronicle and the songs made of its deeds are downloaded when its tab is opened.
+const RpgChronicle = lazy(async () => ({ default: (await import('./RpgChronicle')).RpgChronicle }));
 
 export type RpgNarrativeTab = 'journal' | 'quests' | 'changes' | 'history' | 'overheard' | 'chronicle' | 'bestiary' | 'old-stories' | 'papers';
 type RpgHistoryFilter = 'all' | 'said' | 'did';
@@ -131,7 +133,7 @@ export function RpgNarrativeTabs({
       {activeTab === 'changes' ? <WorldChangesPanel worldChanges={worldChanges} /> : null}
       {activeTab === 'history' ? <HistoryPanel logEntries={logEntries} recentEvents={recentEvents} /> : null}
       {activeTab === 'overheard' ? <RpgOverheard sessionId={sessionId} /> : null}
-      {activeTab === 'chronicle' ? <RpgChronicle sessionId={sessionId} /> : null}
+      {activeTab === 'chronicle' ? <Suspense fallback={null}><RpgChronicle sessionId={sessionId} /></Suspense> : null}
       {activeTab === 'bestiary' ? <BestiaryPanel entries={bestiary} sessionId={sessionId} /> : null}
       {activeTab === 'old-stories' ? (
         <div aria-labelledby="rpg-old-stories-tab" id="rpg-old-stories-panel" role="tabpanel"><RpgOldStories stories={oldStories} /></div>

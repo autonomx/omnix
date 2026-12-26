@@ -8,7 +8,7 @@
  * the text stands, silent.
  */
 import { openPcmSink, type PcmSink } from '../assistant';
-import { SONG_IN_THE_WAY_STATUS } from '../voice';
+import { SONG_IN_THE_WAY_STATUS } from '../../shared/speechWaitsForSong';
 import { api } from './api/gateway';
 
 const AUTOPLAY_KEY = 'omnix:story:voice-autoplay';

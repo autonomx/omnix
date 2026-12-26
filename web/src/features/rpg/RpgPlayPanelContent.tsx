@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { lazy, Suspense, type ComponentProps, type ReactNode } from 'react';
 import { FeatureSubmitFeedback } from '../../shared/FeatureSubmitFeedback';
 import { RpgCharacterStatsCard } from './RpgCharacterStatsCard';
 import { RpgGameMasterPanel, type GameMasterTab } from './RpgGameMasterPanel';
@@ -6,7 +6,6 @@ import { RpgLoadoutTabs, type RpgCharacterTab } from './RpgLoadoutTabs';
 import { RpgNarrativeTabs, type RpgNarrativeTab } from './RpgNarrativeTabs';
 import type { RpgPlayPanelId } from './RpgPlayPanels';
 import { RpgPromptsPanel } from './RpgPromptsPanel';
-import { RpgSettingsPanel } from './RpgSettingsPanel';
 import { RpgSurvivalCard } from './RpgSurvivalCard';
 import { RpgTableThemePicker } from './RpgTableThemePicker';
 import type { RpgTableThemeId } from './rpgTableThemes';
@@ -16,6 +15,9 @@ import { RpgWorldPanel } from './RpgWorldPanel';
 import { RpgGuiseCard, RpgHearingCard } from './RpgIntrigueCards';
 import { RpgOwnedCard } from './RpgOwned';
 import { RpgYourCharacterCard } from './RpgYourCharacter';
+
+// Downloaded when the settings are opened.
+const RpgSettingsPanel = lazy(async () => ({ default: (await import('./RpgSettingsPanel')).RpgSettingsPanel }));
 
 interface RpgPlayPanelContentProps {
   /** The tab the Character panel opens on. */
@@ -89,7 +91,7 @@ export function RpgPlayPanelContent({
       {panel === 'settings' ? (
         <>
           <RpgTableThemePicker follows={tableThemeFollows} />
-          <RpgSettingsPanel sessionId={sessionId} onApplied={onTurnApplied} />
+          <Suspense fallback={null}><RpgSettingsPanel sessionId={sessionId} onApplied={onTurnApplied} /></Suspense>
         </>
       ) : null}
       {panel === 'prompts' ? <RpgPromptsPanel sessionId={sessionId} /> : null}

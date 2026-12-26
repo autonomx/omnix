@@ -12,7 +12,7 @@ const sink = vi.hoisted(() => ({
 }));
 
 const song = vi.hoisted(() => ({ speakAgain: null as (() => void) | null }));
-vi.mock('../voice', () => ({
+vi.mock('../../shared/speechWaitsForSong', () => ({
   SONG_IN_THE_WAY_STATUS: 423,
   speechWaitsForSong: (speakAgain: () => void) => { song.speakAgain = speakAgain; },
   forgetSpeechWaitingForSong: () => { song.speakAgain = null; },

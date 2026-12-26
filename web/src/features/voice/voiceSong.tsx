@@ -3,51 +3,26 @@
  * this notice says that the voice is back after the song and can stop it. The page that asked for the speech reports
  * the refusal with a way to ask again; the notice goes away once the voice is back.
  */
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
+import { forgetSpeechWaitingForSong, useRefusedSpeech } from '../../shared/speechWaitsForSong';
 import { voiceApiClient } from './api/voiceClient';
 
-/** What the gateway answers, or sends on the socket, while a song has the graphics card. */
-export const MUSIC_HAS_GPU = 'music_has_gpu';
-/** The same answer's HTTP status. */
-export const SONG_IN_THE_WAY_STATUS = 423;
 const POLL_MS = 3000;
-
-type Refused = { speakAgain: () => void };
-
-let refused: Refused | null = null;
-const listeners = new Set<() => void>();
-
-function set(next: Refused | null): void {
-  refused = next;
-  listeners.forEach((listener) => listener());
-}
-
-/** Speech was refused for a song. `speakAgain` runs if the listener stops the song. */
-export function speechWaitsForSong(speakAgain: () => void): void {
-  set({ speakAgain });
-}
-
-/** Whoever asked for the speech asked for something else. */
-export function forgetSpeechWaitingForSong(): void {
-  if (refused) set(null);
-}
-
-function useRefused(): Refused | null {
-  return useSyncExternalStore((listener) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  }, () => refused, () => null);
-}
-
-export function useSpeechWaitsForSong(): boolean {
-  return useRefused() !== null;
-}
+/** How many notices are on the page. React's development mode takes a new one off and puts it back at once. */
+let shown = 0;
 
 export function VoiceSongNotice({ className }: { className?: string }) {
-  const waiting = useRefused();
+  const waiting = useRefusedSpeech();
   const [stopping, setStopping] = useState(false);
 
-  useEffect(() => forgetSpeechWaitingForSong, []);  // the page was left: nothing is spoken on another one
+  useEffect(() => {
+    shown += 1;
+    return () => {
+      shown -= 1;
+      // The page was left: nothing is spoken on another one.
+      queueMicrotask(() => { if (!shown) forgetSpeechWaitingForSong(); });
+    };
+  }, []);
 
   useEffect(() => {
     if (!waiting) {
@@ -58,7 +33,7 @@ export function VoiceSongNotice({ className }: { className?: string }) {
     const look = async () => {
       const song = await voiceApiClient.voiceSong().catch(() => null);
       if (over || !song || song.away) return;
-      set(null);
+      forgetSpeechWaitingForSong();
       // Without the button the reader has moved on by now: only a song they stopped is followed by the speech.
       if (stopping) waiting.speakAgain();
     };

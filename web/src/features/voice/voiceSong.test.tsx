@@ -1,7 +1,8 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/renderWithProviders';
-import { forgetSpeechWaitingForSong, speechWaitsForSong, VoiceSongNotice } from './voiceSong';
+import { forgetSpeechWaitingForSong, speechWaitsForSong } from '../../shared/speechWaitsForSong';
+import { VoiceSongNotice } from './voiceSong';
 
 let away = true;
 const asked: string[] = [];
@@ -57,10 +58,11 @@ describe('VoiceSongNotice', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('is forgotten when the page is left', () => {
+  it('is forgotten when the page is left', async () => {
     const { unmount } = renderWithProviders(<VoiceSongNotice />);
     act(() => speechWaitsForSong(vi.fn()));
     unmount();
+    await act(async () => undefined);
     renderWithProviders(<VoiceSongNotice />);
     expect(screen.queryByRole('status')).toBeNull();
   });

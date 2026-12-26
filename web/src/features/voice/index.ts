@@ -13,6 +13,4 @@ export { TRANSCRIPT_LANGUAGES, transcriptLanguage } from './transcriptLanguages'
 // Push-to-talk dictation with the batch engine, shared with the chat composer (Phase 7).
 export { PushToTalkButton } from './PushToTalkButton';
 // A reply that can't be spoken while a song is being made: chat, the RPG and Storyteller say so alike.
-export {
-  forgetSpeechWaitingForSong, MUSIC_HAS_GPU, SONG_IN_THE_WAY_STATUS, speechWaitsForSong, useSpeechWaitsForSong, VoiceSongNotice,
-} from './voiceSong';
+export { VoiceSongNotice } from './voiceSong';

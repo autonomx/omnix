@@ -3,7 +3,7 @@ import { createAssistantWorkspaceRuntimeConfig } from './runtime-config';
 import ASSISTANT_PCM_STREAM_WORKLET_URL from './worklets/assistant-pcm-stream.worklet?worker&url';
 import { ASSISTANT_PCM_STREAM_WORKLET_NAME } from './worklets/names';
 import { parseJson, ttsControlEventSchema } from '../../../api/schemas/streams';
-import { forgetSpeechWaitingForSong, MUSIC_HAS_GPU, speechWaitsForSong } from '../../voice';
+import { forgetSpeechWaitingForSong, MUSIC_HAS_GPU, speechWaitsForSong } from '../../../shared/speechWaitsForSong';
 import { CHARACTER_AVATAR_PCM_EVENT, emitOmnixEvent } from '../../../events/bus';
 
 const STREAMING_TTS_SAMPLE_RATE = 24_000;

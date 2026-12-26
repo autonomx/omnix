@@ -8,7 +8,7 @@
 import { useSyncExternalStore } from 'react';
 import { api } from './api/gateway';
 import { liveCallOpen, onLiveCallChange, openPcmSink, type PcmSink } from '../assistant';
-import { forgetSpeechWaitingForSong, SONG_IN_THE_WAY_STATUS, speechWaitsForSong } from '../voice';
+import { forgetSpeechWaitingForSong, SONG_IN_THE_WAY_STATUS, speechWaitsForSong } from '../../shared/speechWaitsForSong';
 import { tellRpgTabs } from './rpgTabs';
 
 const AUTOPLAY_KEY = 'omnix:rpg:voice-autoplay';

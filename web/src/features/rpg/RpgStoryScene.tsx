@@ -17,7 +17,7 @@ import { useRpgLoreLinks } from './rpgLoreLinks';
 import { RpgSceneText } from './RpgSceneText';
 import { speakerLabel } from './rpgUiRecords';
 import { narrationBlocks, speakResponse, stopSpeaking, useRpgSpeaking, voiceAutoplay, type RpgSpeechOutcome } from './rpgVoices';
-import { useSpeechWaitsForSong, VoiceSongNotice } from '../voice';
+import { useRefusedSpeech } from '../../shared/speechWaitsForSong';
 import { RpgAutoplaySwitch, RpgSpeakButton } from './RpgSpeakButton';
 import { RpgReading } from './RpgReading';
 import { RpgTakes } from './RpgTakes';
@@ -29,6 +29,7 @@ import './RpgVisualAssets.css';
 import './RpgOutcomeFacts.css';
 import './RpgStoryScene.css';
 
+const VoiceSongNotice = lazy(async () => ({ default: (await import('../voice')).VoiceSongNotice }));
 const PlayedScene = lazy(async () => ({ default: (await import('./sceneArt/PlayedScene')).PlayedScene }));
 
 interface RpgStorySceneProps {
@@ -93,7 +94,7 @@ export function RpgStoryScene({ children, developerTools = false, onRoll, placeS
   // What moves the end of the story: a new message, or the one being written growing as its words arrive.
   const storyEnd = `${visibleStoryMessages.length}:${newest?.text.length ?? 0}`;
   const [speech, setSpeech] = useState<RpgSpeechOutcome | ''>('');
-  const songInTheWay = useSpeechWaitsForSong();
+  const songInTheWay = useRefusedSpeech() !== null;
   const speaking = useRpgSpeaking();
   useAutoplayNewLines(selectedSessionSummary.id, visibleStoryMessages, setSpeech);
 
@@ -201,7 +202,7 @@ export function RpgStoryScene({ children, developerTools = false, onRoll, placeS
         )}
       </div>
       <RpgAnnouncer key={selectedSessionSummary.id} loaded={storyLoaded} messages={allStoryMessages} />
-      <VoiceSongNotice className="rpg-speech-status" />
+      {songInTheWay ? <Suspense fallback={null}><VoiceSongNotice className="rpg-speech-status" /></Suspense> : null}
       {speech === 'silent' && !songInTheWay ? <p className="rpg-speech-status" role="status">The voices are unavailable just now; the text stands.</p> : null}
       {showDiagnostics && diagnostics ? <TurnDiagnostics diagnostics={diagnostics} /> : null}
       {children}

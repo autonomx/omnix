@@ -7,7 +7,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadSettingsProfile, storytellerDefaults } from '../settings';
-import { forgetSpeechWaitingForSong, speechWaitsForSong } from '../voice';
+import { forgetSpeechWaitingForSong, speechWaitsForSong } from '../../shared/speechWaitsForSong';
 import type { StoryProject } from './api/storyClient';
 import { readStoryPage, setStoryAutoplay, storyAutoplay, type StoryReader } from './storySpeech';
 import { storyReadSettings } from './storyReadSettings';
