@@ -145,7 +145,7 @@ export function Styles({ engine, shown, onShow, onUse }: { engine: EngineView | 
         {learnt.length ? <><h4>Your own styles</h4><ul className="music-learnt-list">{learnt.map((style) => <StyleRow key={style.id} style={style} />)}</ul></> : null}
         {teaching && engine && list.data ? (
           <>
-            <Text size="sm">A style of your own is learnt from recordings you choose. Pick it in the song settings, and the song leans towards their sound. Learning runs on this computer and takes the graphics card for a while: until it is done, chat replies may appear as text only.</Text>
+            <Text size="sm">A style of your own is learnt from recordings you choose. Pick it under Style when you create a song, and the song leans towards their sound. Learning runs on this computer and takes the graphics card for a while: until it is done, chat replies may appear as text only.</Text>
             <LearnForm engine={engine} wording={list.data.wording} fewest={list.data.fewest_songs} most={list.data.most_songs} onDone={() => setTeaching(false)} />
           </>
         ) : <button type="button" className="music-outline wide" disabled={!canLearn || !list.data} onClick={() => setTeaching(true)}><PlusIcon />Create a Custom Style</button>}
