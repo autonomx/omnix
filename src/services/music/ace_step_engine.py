@@ -24,6 +24,7 @@ from app.platform.music.audio import write
 from app.platform.music.contracts import BLOCK_SAMPLES, SAMPLE_RATE, EngineRun, LineTime, RunResult
 
 from .engine_child import Progress, RunFailed
+from .working_set import held_to
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +35,8 @@ _NO_MEMORY = re.compile(r"out of memory|insufficient free vram|outofmemory|pagin
 _TASKS = {"create": "text2music", "cover": "cover", "redo": "repaint", "continue": "repaint", "intro": "repaint"}
 # What a song or an edit takes beside the weights, in GB (measured); with less left the planner goes first.
 WORK_GB = 3.0
+# RAM while weights are read: without a limit the pages already copied to the card took 5.4 GB (measured).
+LOAD_RAM_GB = 2.5
 # A recording is read in pieces of 15 seconds, as ACE-Step does on small cards; its 30 seconds take 2 GB more.
 READ_SAMPLES = SAMPLE_RATE * 15
 # The planner reports up to a half; the music itself starts just after it.
@@ -186,7 +189,7 @@ class AceStepEngine:
             total = torch.cuda.get_device_properties(0).total_memory / 1024 ** 3
             torch.cuda.set_per_process_memory_fraction(min(1.0, limit / total))
         self.dit, self.planner = AceStepHandler(), LLMHandler()
-        with straight_to_the_card(torch):
+        with straight_to_the_card(torch), held_to(LOAD_RAM_GB):
             status, ok = self.dit.initialize_service(
                 os.environ["ACESTEP_PROJECT_ROOT"], options["dit"], device="cuda", use_flash_attention=False,
                 compile_model=False, offload_to_cpu=False, offload_dit_to_cpu=False)
@@ -215,7 +218,7 @@ class AceStepEngine:
     def _load_planner(self) -> None:
         if self.planner.llm_initialized:
             return
-        with straight_to_the_card(self.torch):
+        with straight_to_the_card(self.torch), held_to(LOAD_RAM_GB):
             status, ok = self.planner.initialize(self.core, PLANNER, backend="pt", device="cuda")
         if not ok or not self.planner.llm_initialized:
             raise failed(str(status), "load_failed")
