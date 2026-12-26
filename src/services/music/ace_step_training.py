@@ -26,8 +26,9 @@ logger = logging.getLogger(__name__)
 
 RANK = 64
 ALPHA = 128
-LEARNING_RATE = 1e-4
-SONGS_A_STEP = 4
+# With ACE-Step's own 1e-4 and four songs a step, a style learned from a few songs was hardly heard.
+LEARNING_RATE = 3e-4
+SONGS_A_STEP = 1
 LONGEST_SECONDS = 240.0
 # The share of the work that reading the songs is, for the progress bar.
 READING_SHARE = 0.1

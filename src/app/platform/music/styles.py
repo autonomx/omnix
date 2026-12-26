@@ -38,8 +38,8 @@ FEWEST_SONGS = 3
 MOST_SONGS = 40
 SHORTEST_SONG_SECONDS = 10
 # How often the songs are gone through in all, shared out over them (plan, section 15).
-_SONG_ROUNDS = 1_600
-_FEWEST_ROUNDS, _MOST_ROUNDS = 60, 250
+_SONG_ROUNDS = 600
+_FEWEST_ROUNDS, _MOST_ROUNDS = 25, 150
 _JOB_MISSING_SECONDS = 30
 
 TEACHING_WORDING = (

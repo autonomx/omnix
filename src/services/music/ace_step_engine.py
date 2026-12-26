@@ -80,7 +80,9 @@ def settings(run: EngineRun, source: Path | None, reference: Path | None = None)
         "vocal_language": run.language or "unknown", "bpm": round(run.tempo) if run.tempo else None,
         "keyscale": run.musical_key, "timesignature": run.time_signature,
         "duration": run.length_samples / SAMPLE_RATE, "inference_steps": STEPS, "shift": SHIFT, "seed": run.seed,
-        "thinking": run.operation == "create", "use_cot_metas": True, "use_cot_caption": False,
+        # The planner writes out the song's sound first, and knows nothing of a learned style: with it the style is
+        # hardly heard. A song like a recording keeps it, because without it such a song may lose its words.
+        "thinking": run.operation == "create" and not run.trained_style, "use_cot_metas": True, "use_cot_caption": False,
         "use_cot_language": False,
     }
     if run.sounds_like:

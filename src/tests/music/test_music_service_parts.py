@@ -144,6 +144,7 @@ def test_a_new_song_is_planned_but_its_style_is_not_rewritten() -> None:
     assert (values["task_type"], values["thinking"], values["use_cot_caption"]) == ("text2music", True, False)
     assert (values["caption"], values["bpm"], values["duration"], values["shift"]) == ("slow folk", 92, 10.0, 3.0)
     assert ace_step_engine.settings(_run(instrumental=True, lyrics=""), None)["lyrics"] == "[Instrumental]"
+    assert ace_step_engine.settings(_run(trained_style="style-1"), None)["thinking"] is False
 
 
 def test_an_edit_names_its_working_part_and_keeps_its_loudness(tmp_path: Path) -> None:
