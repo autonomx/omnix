@@ -18,6 +18,7 @@ from app.apps.rpg.foundation.persistence.rpg_narration_take_repository import Po
 from app.apps.rpg.foundation.persistence.rpg_lives_names_repository import PostgresRpgLivesNamesRepository
 from app.apps.rpg.foundation.persistence.rpg_campaign_card_repository import PostgresRpgCampaignCardRepository
 from app.apps.rpg.foundation.persistence.rpg_scene_picture_repository import PostgresRpgScenePictureRepository
+from app.apps.rpg.foundation.persistence.rpg_campaign_song_repository import PostgresRpgCampaignSongRepository
 from app.apps.rpg.foundation.persistence.rpg_world_music_repository import PostgresRpgWorldMusicRepository
 from app.apps.rpg.foundation.persistence.rpg_world_scenery_repository import PostgresRpgWorldSceneryRepository
 from app.apps.rpg.foundation.persistence.rpg_chatter_repository import PostgresRpgChatterRepository
@@ -72,6 +73,7 @@ RPG_REPOSITORY_SPECS = (
     RepositorySpec(PostgresRpgItemDescriptionRepository, PostgresRpgItemDescriptionRepository, "rpg_item_descriptions"),
     RepositorySpec(PostgresRpgCampaignCardRepository, PostgresRpgCampaignCardRepository, "rpg_campaign_cards"),
     RepositorySpec(PostgresRpgScenePictureRepository, PostgresRpgScenePictureRepository, "rpg_scene_pictures"),
+    RepositorySpec(PostgresRpgCampaignSongRepository, PostgresRpgCampaignSongRepository, "rpg_campaign_songs"),
     RepositorySpec(PostgresRpgWorldMusicRepository, PostgresRpgWorldMusicRepository, "rpg_world_music"),
     RepositorySpec(PostgresRpgWorldSceneryRepository, PostgresRpgWorldSceneryRepository, "rpg_world_scenery"),
     RepositorySpec(PostgresRpgChatterRepository, PostgresRpgChatterRepository, "rpg_chatter"),

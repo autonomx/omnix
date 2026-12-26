@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLiveCallOpen } from '../../assistant';
-import { rpgMusicClient, type RpgMusicPiece } from '../api/rpgMusicClient';
+import { campaignMusicKey, rpgMusicClient, type RpgMusicPiece } from '../api/rpgMusicClient';
 import { useRpgSpeaking } from '../rpgVoices';
 import { createRpgMusicPlayer, type RpgMusicPlayer } from './rpgMusicPlayer';
+import { useListening } from './listening';
 import { LOUDNESS, useRpgMusicSettings } from './rpgMusicSettings';
 
 /** Out of sight this long, the music fades out. */
@@ -11,8 +12,6 @@ const AWAY_MS = 60_000;
 /** A page that leaves gives the next one this long to go on with the music (the title gives way to the story). */
 const HAND_OVER_MS = 1500;
 const NONE: RpgMusicPiece[] = [];
-
-export const campaignMusicKey = (campaignId: string) => ['feature', 'rpg', 'campaign-music', campaignId];
 
 // One player for the RPG's pages, so the title's theme fades into the story's music.
 let player: RpgMusicPlayer | null = null;
@@ -59,12 +58,14 @@ function useAway(): boolean {
 export function useRpgMusic(campaignId: string, cues: string[]): boolean {
   const settings = useRpgMusicSettings();
   // No retry and no word of a failure: a campaign without its music is only silent.
-  const pieces = useQuery({
+  const campaign = useQuery({
     queryKey: campaignMusicKey(campaignId), queryFn: () => rpgMusicClient.campaign(campaignId), retry: false, staleTime: 60_000,
-  }).data ?? NONE;
+  });
+  const pieces = campaign.data ?? NONE;
   const speaking = useRpgSpeaking() !== null;
   const calling = useLiveCallOpen();
-  const away = useAway();
+  const listening = useListening();
+  const away = useAway() || listening;
   const played = useRef<RpgMusicPlayer | null>(null);
   const cueWords = cues.join(' ');
   const loudness = settings.on ? LOUDNESS[settings.loudness] : 0;
@@ -86,6 +87,13 @@ export function useRpgMusic(campaignId: string, cues: string[]): boolean {
   useEffect(() => {
     played.current?.update({ pieces, cues: cueWords.split(' '), loudness, voice: speaking || calling, away });
   }, [away, calling, cueWords, loudness, pieces, speaking]);
+
+  // An evening at an inn: a song of the hero's deed may be due since the last one.
+  const isEvening = cues[0] === 'song';
+  const { refetch } = campaign;
+  useEffect(() => {
+    if (isEvening) void refetch();
+  }, [isEvening, refetch]);
 
   return hasMusic;
 }

@@ -73948,6 +73948,10 @@
             "title": "Day",
             "type": "integer"
           },
+          "deed": {
+            "title": "Deed",
+            "type": "string"
+          },
           "kind": {
             "title": "Kind",
             "type": "string"
@@ -73962,7 +73966,8 @@
           "kind",
           "act",
           "text",
-          "cause"
+          "cause",
+          "deed"
         ],
         "title": "RpgChronicleRow",
         "type": "object"
@@ -82195,6 +82200,141 @@
           "adoption"
         ],
         "title": "RpgSharedWorldStateResponse",
+        "type": "object"
+      },
+      "RpgSong": {
+        "description": "A song made of a deed. ``state`` is ``writing`` (its words), ``making`` (its sound), ``ready`` or ``failed``.",
+        "properties": {
+          "deed": {
+            "title": "Deed",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "line": {
+            "title": "Line",
+            "type": "string"
+          },
+          "made_with": {
+            "title": "Made With",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "queue_place": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Queue Place"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "waits_for": {
+            "title": "Waits For",
+            "type": "string"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "deed",
+          "line",
+          "state",
+          "message",
+          "title",
+          "words",
+          "made_with",
+          "seconds",
+          "url",
+          "waits_for",
+          "queue_place"
+        ],
+        "title": "RpgSong",
+        "type": "object"
+      },
+      "RpgSongOrder": {
+        "additionalProperties": false,
+        "properties": {
+          "deed": {
+            "maxLength": 60,
+            "minLength": 3,
+            "title": "Deed",
+            "type": "string"
+          },
+          "form_key": {
+            "pattern": "^[A-Za-z0-9_-]{8,80}$",
+            "title": "Form Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deed",
+          "form_key"
+        ],
+        "title": "RpgSongOrder",
+        "type": "object"
+      },
+      "RpgSongs": {
+        "properties": {
+          "can_make": {
+            "title": "Can Make",
+            "type": "boolean"
+          },
+          "most": {
+            "title": "Most",
+            "type": "integer"
+          },
+          "ok": {
+            "default": true,
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "songs": {
+            "items": {
+              "$ref": "#/components/schemas/RpgSong"
+            },
+            "title": "Songs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "can_make",
+          "reason",
+          "most",
+          "songs",
+          "ok"
+        ],
+        "title": "RpgSongs",
         "type": "object"
       },
       "RpgSpatialStateResponse": {
@@ -136192,6 +136332,252 @@
           }
         },
         "summary": "Rpg Import Session",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{campaign_id}/songs": {
+      "get": {
+        "description": "The songs made of the hero's deeds. The one being made goes on when this is asked.",
+        "operationId": "rpg_campaign_songs_api_rpg_sessions__campaign_id__songs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgSongs"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Campaign Songs",
+        "tags": [
+          "rpg-session"
+        ]
+      },
+      "post": {
+        "operationId": "rpg_ask_for_a_song_api_rpg_sessions__campaign_id__songs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RpgSongOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgSongs"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Ask For A Song",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{campaign_id}/songs/{song_id}": {
+      "delete": {
+        "operationId": "rpg_remove_a_song_api_rpg_sessions__campaign_id__songs__song_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "song_id",
+            "required": true,
+            "schema": {
+              "title": "Song Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgSongs"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Remove A Song",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{campaign_id}/songs/{song_id}/again": {
+      "post": {
+        "operationId": "rpg_try_a_song_again_api_rpg_sessions__campaign_id__songs__song_id__again_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "song_id",
+            "required": true,
+            "schema": {
+              "title": "Song Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgSongs"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Try A Song Again",
+        "tags": [
+          "rpg-session"
+        ]
+      }
+    },
+    "/api/rpg/sessions/{campaign_id}/songs/{song_id}/now": {
+      "post": {
+        "operationId": "rpg_make_a_song_now_api_rpg_sessions__campaign_id__songs__song_id__now_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "song_id",
+            "required": true,
+            "schema": {
+              "title": "Song Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RpgSongs"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rpg Make A Song Now",
         "tags": [
           "rpg-session"
         ]

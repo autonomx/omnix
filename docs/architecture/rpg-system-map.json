@@ -1072,13 +1072,15 @@
       "id": "music",
       "label": "Music",
       "layer": "genesis",
-      "summary": "What the game sounds like (docs/rpg/design/music.md). Which cues fit the moment is a pure rule read into the player's view beside the scene, best first (rules/places/music.py). A world's pieces are compact MP3 copies of songs in the Music Studio's library, named in the world's metadata: its author chooses or has them made in World Forge (genesis/worlds/world_music.py), and a bundle carries them as version 9 (music_checks.py).",
+      "summary": "What the game sounds like (docs/rpg/design/music.md). Which cues fit the moment is a pure rule read into the player's view beside the scene, best first (rules/places/music.py). A world's pieces are compact MP3 copies of songs in the Music Studio's library, named in the world's metadata: its author chooses or has them made in World Forge (genesis/worlds/world_music.py), and a bundle carries them as version 9 (music_checks.py). From a row of the chronicle that tells of the hero's own deed the player can have a song made (session/campaign_songs.py): the chat model writes the words from that row, the Music Studio sings them, and an inn sings it on a later evening.",
       "paths": [
         "src/app/apps/rpg/rules/places/music.py",
         "src/app/apps/rpg/genesis/worlds/world_music.py",
         "src/app/apps/rpg/genesis/worlds/music_checks.py",
         "src/app/apps/rpg/foundation/persistence/rpg_world_music_repository.py",
-        "src/app/apps/rpg/edge/api/feature_routes/rpg_music_routes.py"
+        "src/app/apps/rpg/edge/api/feature_routes/rpg_music_routes.py",
+        "src/app/apps/rpg/session/campaign_songs.py",
+        "src/app/apps/rpg/foundation/persistence/rpg_campaign_song_repository.py"
       ],
       "key_files": [
         "src/app/apps/rpg/rules/places/music.py",
@@ -1086,7 +1088,9 @@
         "src/app/apps/rpg/genesis/worlds/music_checks.py"
       ],
       "invariants": [
-        "No turn asks the Music Studio for anything: only its author's press has a piece made.",
+        "No turn asks the Music Studio for anything: only an author's or a player's press has something made.",
+        "A song changes nothing in the campaign: it is kept in a table of its own that no rule reads.",
+        "An offence nobody has named the hero for has no song.",
         "A fight never falls back to calm music.",
         "Pieces are the world's and never in a campaign's document, a revision or a prompt.",
         "The RPG reaches Music only through app.platform.music.contracts, and its pages only through the RPG's routes.",
@@ -1095,7 +1099,8 @@
       "tests": [
         "src/tests/unit/rpg/test_music_cues.py",
         "src/tests/unit/rpg/test_world_music_checks.py",
-        "src/tests/music/test_music_in_rpg_worlds_postgres.py"
+        "src/tests/music/test_music_in_rpg_worlds_postgres.py",
+        "src/tests/music/test_campaign_songs_postgres.py"
       ],
       "docs": [
         "docs/rpg/design/music.md"
@@ -6427,6 +6432,7 @@
     "src/app/apps/rpg/foundation/performance_trace.py": "tracing",
     "src/app/apps/rpg/foundation/persistence/": "repositories",
     "src/app/apps/rpg/foundation/persistence/rpg_campaign_card_repository.py": "title_screen",
+    "src/app/apps/rpg/foundation/persistence/rpg_campaign_song_repository.py": "music",
     "src/app/apps/rpg/foundation/persistence/rpg_chatter_repository.py": "chatter",
     "src/app/apps/rpg/foundation/persistence/rpg_model_call_repository.py": "model_access",
     "src/app/apps/rpg/foundation/persistence/rpg_scene_picture_repository.py": "title_screen",
@@ -6642,6 +6648,7 @@
     "src/app/apps/rpg/rules/word/": "word",
     "src/app/apps/rpg/session/": "session_support",
     "src/app/apps/rpg/session/around_you.py": "off_turn_jobs",
+    "src/app/apps/rpg/session/campaign_songs.py": "music",
     "src/app/apps/rpg/session/campaign_state.py": "campaign_store",
     "src/app/apps/rpg/session/causal_turn_runtime.py": "turn_pipeline",
     "src/app/apps/rpg/session/chatter.py": "chatter",

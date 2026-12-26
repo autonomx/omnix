@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 if TYPE_CHECKING:
     from .draft import DraftInput, DraftView
+    from .draft import cancel as cancel_song_draft
     from .draft import get as read_song_draft
     from .draft import start as start_song_draft
     from .offers import is_enabled as music_is_enabled
@@ -328,6 +329,7 @@ _OFFERS = {
     **{name: ("service", name) for name in ("MusicConflict", "MusicNotFound")},
     "DraftInput": ("draft", "DraftInput"),
     "DraftView": ("draft", "DraftView"),
+    "cancel_song_draft": ("draft", "cancel"),
     "music_is_enabled": ("offers", "is_enabled"),
     "read_song_draft": ("draft", "get"),
     "start_song_draft": ("draft", "start"),
@@ -348,7 +350,7 @@ __all__ = [
     "EngineInfo", "EngineNotReady", "EngineOperation", "EngineRun", "EngineUnavailable", "LengthLimits", "LineTime",
     "LyricLine", "MusicConflict", "MusicEngine", "MusicNotFound", "MusicProject", "MusicRequest", "MusicSong",
     "MusicTake", "MusicVersion", "Operation", "Region", "RegionSource", "RightsRecord", "RunResult", "RunStatus",
-    "SAMPLE_RATE", "TakeState", "TimeSource", "VersionKind", "ask_for_song", "compact_copy", "keep_take",
+    "SAMPLE_RATE", "TakeState", "TimeSource", "VersionKind", "ask_for_song", "cancel_song_draft", "compact_copy", "keep_take",
     "library_songs", "make_request_now", "music_is_enabled", "project_named", "put_request_away", "read_request",
     "read_song_draft", "samples", "seconds", "start_song_draft", "why_no_songs",
 ]

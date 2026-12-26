@@ -1,4 +1,4 @@
-/** The game's music (docs/rpg/design/music.md): a campaign's pieces, and World Forge's *Music*. The Music Studio's library
+/** The game's music (docs/rpg/design/music.md): a campaign's pieces, the songs made of its hero's deeds, and World Forge's *Music*. The Music Studio's library
  *  is read through the RPG's own route. None of these plays a turn. */
 import { unwrap, unwrapAs } from '../../../api/http';
 import type { ApiError } from '../../../api/errors';
@@ -10,6 +10,8 @@ export type RpgMusicTake = components['schemas']['RpgMusicTake'];
 export type RpgMusicCue = components['schemas']['RpgMusicCue'];
 export type RpgWorldMusic = components['schemas']['RpgWorldMusic'];
 export type RpgLibrarySong = components['schemas']['RpgLibrarySong'];
+export type RpgSong = components['schemas']['RpgSong'];
+export type RpgSongs = components['schemas']['RpgSongs'];
 export type RpgCueName = components['schemas']['RpgMusicChoice']['cue'];
 
 /** The server says why in words of its own, beside a code. */
@@ -23,7 +25,13 @@ function musicMessage(error: ApiError): string {
   return `The music could not be changed (${error.status}).`;
 }
 
+/** Where a campaign's pieces are kept in the page's cache. */
+export const campaignMusicKey = (campaignId: string) => ['feature', 'rpg', 'campaign-music', campaignId];
+
 const path = (worldId: string) => ({ params: { path: { world_id: worldId } } });
+
+const ofCampaign = (campaignId: string) => ({ params: { path: { campaign_id: campaignId } } });
+const ofSong = (campaignId: string, songId: string) => ({ params: { path: { campaign_id: campaignId, song_id: songId } } });
 
 export const rpgMusicClient = {
   /** What a campaign plays; none for a world without music. */
@@ -48,4 +56,14 @@ export const rpgMusicClient = {
     await unwrapAs(api.POST('/api/rpg/worlds/{world_id}/music/make/{cue}/now', { params: { path: { world_id: worldId, cue } } }), musicMessage),
   putAway: async (worldId: string, cue: RpgCueName): Promise<RpgWorldMusic> =>
     await unwrapAs(api.DELETE('/api/rpg/worlds/{world_id}/music/make/{cue}', { params: { path: { world_id: worldId, cue } } }), musicMessage),
+  songs: async (campaignId: string): Promise<RpgSongs> =>
+    await unwrapAs(api.GET('/api/rpg/sessions/{campaign_id}/songs', ofCampaign(campaignId)), musicMessage),
+  makeSong: async (campaignId: string, deed: string, formKey: string): Promise<RpgSongs> =>
+    await unwrapAs(api.POST('/api/rpg/sessions/{campaign_id}/songs', { ...ofCampaign(campaignId), body: { deed, form_key: formKey } }), musicMessage),
+  songAgain: async (campaignId: string, songId: string): Promise<RpgSongs> =>
+    await unwrapAs(api.POST('/api/rpg/sessions/{campaign_id}/songs/{song_id}/again', ofSong(campaignId, songId)), musicMessage),
+  songNow: async (campaignId: string, songId: string): Promise<RpgSongs> =>
+    await unwrapAs(api.POST('/api/rpg/sessions/{campaign_id}/songs/{song_id}/now', ofSong(campaignId, songId)), musicMessage),
+  removeSong: async (campaignId: string, songId: string): Promise<RpgSongs> =>
+    await unwrapAs(api.DELETE('/api/rpg/sessions/{campaign_id}/songs/{song_id}', ofSong(campaignId, songId)), musicMessage),
 };

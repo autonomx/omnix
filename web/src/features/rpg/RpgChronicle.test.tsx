@@ -1,6 +1,6 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderWithProviders } from '../../test/renderWithProviders';
+import { renderWithProviders, stubGateway } from '../../test/renderWithProviders';
 import { RpgChronicle } from './RpgChronicle';
 
 const chronicle = vi.fn();
@@ -9,9 +9,20 @@ vi.mock('./api/rpgChronicleClient', () => ({
   rpgChronicleClient: { chronicle: (...args: unknown[]) => chronicle(...args) },
 }));
 
+const NO_SONGS = { ok: true, can_make: false, reason: 'off', most: 10, songs: [] };
+const SONG = {
+  id: 's1', deed: '4:0', line: 'The hero pulled Bram out of the river.', state: 'writing', message: '', title: '', words: '',
+  made_with: '', seconds: 0, url: '', waits_for: '', queue_place: null,
+};
+const page = (...rows: Array<Record<string, unknown>>) => ({
+  ok: true, ended: false, your_character: [],
+  seasons: [{ label: 'Spring, year 1', rows: rows.map((row) => ({ day: 1, kind: 'word', act: 'saved', cause: '', deed: '', ...row })) }],
+});
+
 describe('RpgChronicle', () => {
   beforeEach(() => {
     chronicle.mockReset();
+    stubGateway({ '/api/rpg/sessions/c1/songs': () => NO_SONGS });
   });
 
   it('shows what the hero knows, by season, newest first', async () => {
@@ -48,5 +59,51 @@ describe('RpgChronicle', () => {
     });
     renderWithProviders(<RpgChronicle sessionId="c1" />);
     expect(await screen.findByRole('region', { name: 'Your character' })).toHaveTextContent('MercifulYou let Dace go. The Lantern, day 3');
+  });
+
+  it('has a song made of the hero\'s own deed, one at a time', async () => {
+    chronicle.mockResolvedValue(page({ text: SONG.line, deed: '4:0' }, { text: 'Old Tam died.' }, { text: 'The hero mended the bridge.', deed: '3:1' }));
+    let songs: unknown[] = [];
+    const asked: unknown[] = [];
+    stubGateway({
+      '/api/rpg/sessions/c1/songs': () => ({ ...NO_SONGS, can_make: true, songs }),
+      'POST /api/rpg/sessions/c1/songs': ({ body }) => { asked.push(body); songs = [SONG]; return { ...NO_SONGS, can_make: true, songs }; },
+      'DELETE /api/rpg/sessions/c1/songs/s1': () => { songs = []; return { ...NO_SONGS, can_make: true, songs }; },
+    });
+    renderWithProviders(<RpgChronicle sessionId="c1" />);
+    const buttons = await screen.findAllByRole('button', { name: 'Have a song made of it' });
+    expect(buttons).toHaveLength(2);
+    fireEvent.click(buttons[0]);
+    expect(await screen.findByRole('status')).toHaveTextContent('The words are being written.');
+    expect(asked).toEqual([{ deed: '4:0', form_key: expect.any(String) }]);
+    expect(screen.getByRole('button', { name: 'Have a song made of it' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove A song' }));
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Have a song made of it' })).toHaveLength(2));
+  });
+
+  it('plays a finished song and shows its words, and tries a failed one again', async () => {
+    chronicle.mockResolvedValue(page());
+    const ready = { ...SONG, state: 'ready', title: 'Bram at the Ford', words: 'The water ran high', url: '/api/assets/a/audio', seconds: 120 };
+    const failed = { ...SONG, id: 's2', deed: '3:1', state: 'failed', message: 'The song was removed in the Music Studio.' };
+    const again = vi.fn(() => ({ ...NO_SONGS, can_make: true, songs: [ready, { ...failed, state: 'making', waits_for: 'quiet' }] }));
+    stubGateway({
+      '/api/rpg/sessions/c1/songs': () => ({ ...NO_SONGS, can_make: true, songs: [ready, failed] }),
+      'POST /api/rpg/sessions/c1/songs/s2/again': again,
+    });
+    renderWithProviders(<RpgChronicle sessionId="c1" />);
+    expect(await screen.findByLabelText('Listen to Bram at the Ford')).toHaveAttribute('src', '/api/assets/a/audio');
+    expect(screen.getByText('The water ran high')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('removed in the Music Studio');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: 'Make it now' })).toBeEnabled();
+    expect(again).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no song where none can be made', async () => {
+    chronicle.mockResolvedValue(page({ text: SONG.line, deed: '4:0' }));
+    renderWithProviders(<RpgChronicle sessionId="c1" />);
+    expect(await screen.findByText(SONG.line)).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Songs of your deeds' })).not.toBeInTheDocument();
   });
 });

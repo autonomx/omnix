@@ -1328,6 +1328,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpg/sessions/{campaign_id}/songs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rpg Campaign Songs
+         * @description The songs made of the hero's deeds. The one being made goes on when this is asked.
+         */
+        get: operations["rpg_campaign_songs_api_rpg_sessions__campaign_id__songs_get"];
+        put?: never;
+        /** Rpg Ask For A Song */
+        post: operations["rpg_ask_for_a_song_api_rpg_sessions__campaign_id__songs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{campaign_id}/songs/{song_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Rpg Remove A Song */
+        delete: operations["rpg_remove_a_song_api_rpg_sessions__campaign_id__songs__song_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{campaign_id}/songs/{song_id}/again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Try A Song Again */
+        post: operations["rpg_try_a_song_again_api_rpg_sessions__campaign_id__songs__song_id__again_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rpg/sessions/{campaign_id}/songs/{song_id}/now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rpg Make A Song Now */
+        post: operations["rpg_make_a_song_now_api_rpg_sessions__campaign_id__songs__song_id__now_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rpg/sessions/{session_id}": {
         parameters: {
             query?: never;
@@ -19131,6 +19203,8 @@ export interface components {
             cause: string;
             /** Day */
             day: number;
+            /** Deed */
+            deed: string;
             /** Kind */
             kind: string;
             /** Text */
@@ -22746,6 +22820,59 @@ export interface components {
             source_world_id: string;
             /** World Id */
             world_id: string;
+        };
+        /**
+         * RpgSong
+         * @description A song made of a deed. ``state`` is ``writing`` (its words), ``making`` (its sound), ``ready`` or ``failed``.
+         */
+        RpgSong: {
+            /** Deed */
+            deed: string;
+            /** Id */
+            id: string;
+            /** Line */
+            line: string;
+            /** Made With */
+            made_with: string;
+            /** Message */
+            message: string;
+            /** Queue Place */
+            queue_place: number | null;
+            /** Seconds */
+            seconds: number;
+            /** State */
+            state: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Waits For */
+            waits_for: string;
+            /** Words */
+            words: string;
+        };
+        /** RpgSongOrder */
+        RpgSongOrder: {
+            /** Deed */
+            deed: string;
+            /** Form Key */
+            form_key: string;
+        };
+        /** RpgSongs */
+        RpgSongs: {
+            /** Can Make */
+            can_make: boolean;
+            /** Most */
+            most: number;
+            /**
+             * Ok
+             * @default true
+             */
+            ok: boolean;
+            /** Reason */
+            reason: string;
+            /** Songs */
+            songs: components["schemas"]["RpgSong"][];
         };
         /**
          * RpgSpatialStateResponse
@@ -30955,6 +31082,168 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RpgCampaignImportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_campaign_songs_api_rpg_sessions__campaign_id__songs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgSongs"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_ask_for_a_song_api_rpg_sessions__campaign_id__songs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RpgSongOrder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgSongs"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_remove_a_song_api_rpg_sessions__campaign_id__songs__song_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+                song_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgSongs"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_try_a_song_again_api_rpg_sessions__campaign_id__songs__song_id__again_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+                song_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgSongs"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rpg_make_a_song_now_api_rpg_sessions__campaign_id__songs__song_id__now_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+                song_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RpgSongs"];
                 };
             };
             /** @description Validation Error */

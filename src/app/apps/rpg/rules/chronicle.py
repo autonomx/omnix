@@ -325,4 +325,14 @@ def known(rows: Sequence[Mapping[str, Any]], heard: set[str], *, ended: bool) ->
             or _s(row.get("kind")) in ("quest", "story")]
 
 
-__all__ = ["HERO_IDS", "WORD_WEIGHT", "as_read", "as_the_world_knows", "known", "select"]
+def heros_deed(simulation: Mapping[str, Any], known_row: Mapping[str, Any]) -> bool:
+    """Whether a song can be made of a row (music.md, 5): the hero's own quest or story come to an end, or a line whose
+    doer they are. An offence nobody has named them for is sung by no one."""
+    [row] = as_the_world_knows(simulation, [known_row])
+    kind, act, text = _s(row.get("kind")), _s(row.get("act")), _s(row.get("text"))
+    if kind in ("quest", "story"):
+        return act in ("completed", "settled", "resolved")
+    return text.startswith("The hero ") or text.endswith(" by the hero.")
+
+
+__all__ = ["HERO_IDS", "WORD_WEIGHT", "as_read", "as_the_world_knows", "heros_deed", "known", "select"]

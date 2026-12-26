@@ -445,17 +445,22 @@ NODES = [
          "What the game sounds like (docs/rpg/design/music.md). Which cues fit the moment is a pure rule read into the "
          "player's view beside the scene, best first (rules/places/music.py). A world's pieces are compact MP3 copies of "
          "songs in the Music Studio's library, named in the world's metadata: its author chooses or has them made in World "
-         "Forge (genesis/worlds/world_music.py), and a bundle carries them as version 9 (music_checks.py).",
+         "Forge (genesis/worlds/world_music.py), and a bundle carries them as version 9 (music_checks.py). From a row of the "
+         "chronicle that tells of the hero's own deed the player can have a song made (session/campaign_songs.py): the chat "
+         "model writes the words from that row, the Music Studio sings them, and an inn sings it on a later evening.",
          [A + "rules/places/music.py", A + "genesis/worlds/world_music.py", A + "genesis/worlds/music_checks.py",
-          A + "foundation/persistence/rpg_world_music_repository.py", A + "edge/api/feature_routes/rpg_music_routes.py"],
+          A + "foundation/persistence/rpg_world_music_repository.py", A + "edge/api/feature_routes/rpg_music_routes.py",
+          A + "session/campaign_songs.py", A + "foundation/persistence/rpg_campaign_song_repository.py"],
          key_files=[A + "rules/places/music.py", A + "genesis/worlds/world_music.py", A + "genesis/worlds/music_checks.py"],
-         invariants=["No turn asks the Music Studio for anything: only its author's press has a piece made.",
+         invariants=["No turn asks the Music Studio for anything: only an author's or a player's press has something made.",
+                     "A song changes nothing in the campaign: it is kept in a table of its own that no rule reads.",
+                     "An offence nobody has named the hero for has no song.",
                      "A fight never falls back to calm music.",
                      "Pieces are the world's and never in a campaign's document, a revision or a prompt.",
                      "The RPG reaches Music only through app.platform.music.contracts, and its pages only through the RPG's routes.",
                      "A bundle's sound is an MP3 that a piece names, within the limits, or the bundle is refused."],
          tests=["src/tests/unit/rpg/test_music_cues.py", "src/tests/unit/rpg/test_world_music_checks.py",
-                "src/tests/music/test_music_in_rpg_worlds_postgres.py"],
+                "src/tests/music/test_music_in_rpg_worlds_postgres.py", "src/tests/music/test_campaign_songs_postgres.py"],
          docs=["docs/rpg/design/music.md"]),
     node("world_people", "People, stories & play", "genesis",
          "A world's people and what they play: towns peopled on first arrival, people's profiles, the author's main "

@@ -699,3 +699,14 @@ What was built, measured and left open, newest last.
 - A reading of a recording is not a take: it can't be kept as a version.
 - A cover is as long as its original, so an original longer than the engine's longest song is refused.
 - Section times are suggested by the engine only after phase 0 has shown that its timing can be trusted (`EngineInfo.timing`).
+
+**Step 2.1, which music fits the moment (2026-12-25).** The design note is `docs/rpg/design/music.md`. A pure rule reads the campaign and names the cues that fit, best first, beside the scene in the player's view (`rules/places/music.py`). It takes no turn and asks no model.
+
+**Step 2.2, a world's music (2026-12-25).** World Forge has a page *Music*: for each moment the author picks songs from their Music Studio library or has two takes made. A world's pieces are compact MP3 copies of its own, and a shared world carries them (bundle version 9). Checked: choosing, making, limits, copying and sharing against PostgreSQL with the fake engine, and the page's tests.
+
+**Step 2.3, the game plays it (2026-12-25).** One player for the RPG's pages: it fades between places, lowers itself under voices, stops when the page is out of sight, and has its own switch and loudness. Checked: the player's rules with a fake clock and fake sound. Not checked by ear.
+
+**Step 2.4, a ballad about a deed (2026-12-25).** The journal's Chronicle offers "Have a song made of it" on a row that tells of the hero's own deed (migration 0244). The chat model writes the words from that row alone, the Music Studio sings them, and an inn sings the song on a later evening. Checked against PostgreSQL with the fake engine: which deeds are offered, each failure with "Try again", two tabs, ten songs, a rewind, removal; and the journal's page. Not checked: words by a real chat model.
+
+- An offence nobody has named the hero for gets no button. This was decided while building: people in an inn can't sing of what nobody knows.
+- While a song plays in the journal, the scene's music is silent.

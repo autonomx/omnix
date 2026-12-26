@@ -1,7 +1,8 @@
-"""The game's music (docs/rpg/design/music.md, 3 and 4): what a campaign's page plays, and World Forge's *Music*.
+"""The game's music (docs/rpg/design/music.md, 3 to 5): what a campaign's page plays, World Forge's *Music*, and the
+songs made of the hero's deeds.
 
 The RPG's page never calls the Music Studio's own routes: its library is listed here for the author who picks from it.
-Nothing here plays a turn, and only *Make one* asks the Music Studio for anything.
+Nothing here plays a turn, and only *Make one* and *Have a song made of it* ask the Music Studio for anything.
 """
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.apps.rpg.genesis.worlds import world_music as music
+from app.apps.rpg.session import campaign_songs as ballads
 from app.platform.music import contracts as studio
 
 _ROUTE_SENTINEL = "_omnix_rpg_music_routes_registered"
@@ -22,6 +24,10 @@ _REFUSED = {
     "world_full": "This world has as many pieces as it can hold. Remove one first.",
     "too_large": "This world's music would be too large to share. Remove a piece first.",
     "nothing_made": "Nothing is being made for this moment.",
+    "no_such_deed": "No song can be made of this.",
+    "one_at_a_time": "Another song is being made. Wait for it, or remove it.",
+    "songs_full": "This campaign has as many songs as it can hold. Remove one first.",
+    "song_gone": "That song was removed.",
 }
 
 
@@ -110,6 +116,38 @@ class RpgLibrarySongs(BaseModel):
     songs: list[RpgLibrarySong]
 
 
+class RpgSong(BaseModel):
+    """A song made of a deed. ``state`` is ``writing`` (its words), ``making`` (its sound), ``ready`` or ``failed``."""
+
+    id: str
+    deed: str
+    line: str
+    state: str
+    message: str
+    title: str
+    words: str
+    made_with: str
+    seconds: float
+    url: str
+    waits_for: str
+    queue_place: int | None
+
+
+class RpgSongs(BaseModel):
+    ok: bool = True
+    can_make: bool
+    reason: str
+    most: int
+    songs: list[RpgSong]
+
+
+class RpgSongOrder(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    deed: str = Field(min_length=3, max_length=60)
+    form_key: str = Field(pattern=_FORM_KEY)
+
+
 def _refusal(code: str) -> HTTPException:
     code, _, reason = code.partition(":")
     if code == "world_archived":
@@ -144,7 +182,8 @@ def register_rpg_music_routes(router: APIRouter, state: Any) -> None:
     @router.get("/api/rpg/title/{campaign_id}/music", response_model=RpgCampaignMusic, tags=["rpg"])
     def rpg_campaign_music(campaign_id: str) -> dict[str, Any]:
         try:
-            return {"ok": True, "pieces": music.campaign_music(campaign_id)}
+            pieces = music.campaign_music(campaign_id)
+            return {"ok": True, "pieces": [*ballads.sung(campaign_id), *pieces]}
         except KeyError as error:
             raise HTTPException(404, {"code": "session_not_found", "message": "There is no such campaign."}) from error
 
@@ -181,6 +220,35 @@ def register_rpg_music_routes(router: APIRouter, state: Any) -> None:
     def rpg_put_world_music_away(world_id: str, cue: Cue) -> dict[str, Any]:
         _call(lambda: music.put_away(world_id, cue))
         return shown(world_id)
+
+    def songs(campaign_id: str, act: Callable[[], None] | None = None) -> dict[str, Any]:
+        try:
+            if act is not None:
+                _call(act)
+            return {"ok": True, **_call(lambda: ballads.songs_shown(campaign_id))}
+        except KeyError as error:
+            raise HTTPException(404, {"code": "session_not_found", "message": "There is no such campaign."}) from error
+
+    @router.get("/api/rpg/sessions/{campaign_id}/songs", response_model=RpgSongs, tags=["rpg-session"])
+    def rpg_campaign_songs(campaign_id: str) -> dict[str, Any]:
+        """The songs made of the hero's deeds. The one being made goes on when this is asked."""
+        return songs(campaign_id)
+
+    @router.post("/api/rpg/sessions/{campaign_id}/songs", response_model=RpgSongs, tags=["rpg-session"])
+    def rpg_ask_for_a_song(campaign_id: str, order: RpgSongOrder) -> dict[str, Any]:
+        return songs(campaign_id, lambda: ballads.ask(campaign_id, order.deed, order.form_key))
+
+    @router.post("/api/rpg/sessions/{campaign_id}/songs/{song_id}/again", response_model=RpgSongs, tags=["rpg-session"])
+    def rpg_try_a_song_again(campaign_id: str, song_id: str) -> dict[str, Any]:
+        return songs(campaign_id, lambda: ballads.try_again(campaign_id, song_id))
+
+    @router.post("/api/rpg/sessions/{campaign_id}/songs/{song_id}/now", response_model=RpgSongs, tags=["rpg-session"])
+    def rpg_make_a_song_now(campaign_id: str, song_id: str) -> dict[str, Any]:
+        return songs(campaign_id, lambda: ballads.make_now(campaign_id, song_id))
+
+    @router.delete("/api/rpg/sessions/{campaign_id}/songs/{song_id}", response_model=RpgSongs, tags=["rpg-session"])
+    def rpg_remove_a_song(campaign_id: str, song_id: str) -> dict[str, Any]:
+        return songs(campaign_id, lambda: ballads.remove(campaign_id, song_id))
 
     @router.get("/api/rpg/music/library", response_model=RpgLibrarySongs, tags=["rpg-world"])
     def rpg_music_library(search: str = Query(default="", max_length=200)) -> dict[str, Any]:

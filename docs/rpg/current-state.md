@@ -380,6 +380,12 @@ The playthrough suite has no expected failures left.
 
 ## Open engineering work
 
+- **Music and songs** (`design/music.md`, Q-1107 to Q-1115; branch `music-studio`, no change to a campaign's document). A
+  world's author gives each moment its pieces in World Forge's *Music*; the page plays the one that fits, chosen by
+  `rules/places/music.py`. The journal's Chronicle can have a song made of the hero's own deed
+  (`session/campaign_songs.py`, migration 0244), which an inn sings on a later evening. Music runs only where
+  `OMNIX_FEATURES` names it, so nothing can be made elsewhere, while pieces a world brings play anywhere. Owed: the owner's
+  listening, a ballad by the real models, and pieces for the shipped worlds, which have none.
 - **The opening screen** (`design/opening-screen.md`; every recommendation taken, owner 2026-12-24; all seven steps built on
   branch `rpg-opening-screen`, its agent review satisfied in round 2 on 2026-12-25; no change to a campaign's document). `/rpg` opens with a title screen: the campaign last played, its
   scene drawn by code, what was told last, and one large button. Nothing is sent until the player enters. Step 1 is built:

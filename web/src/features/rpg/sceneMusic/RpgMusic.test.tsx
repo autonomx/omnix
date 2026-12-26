@@ -2,23 +2,25 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders, stubGateway } from '../../../test/renderWithProviders';
 import { RpgMusic } from './RpgMusic';
+import { setListening } from './listening';
 import { MusicChoice } from './MusicChoice';
 import { resetRpgMusicSettingsForTests, rpgMusicSettings } from './rpgMusicSettings';
 
 const played: string[] = [];
+const paused: string[] = [];
 const audios: Array<{ src: string; volume: number }> = [];
 
 class QuietAudio {
   src = ''; volume = 0; currentTime = 0; onended = null; onerror = null;
   constructor() { audios.push(this); }
   play() { played.push(this.src); return Promise.resolve(); }
-  pause() { /* nothing is heard here */ }
+  pause() { paused.push(this.src); }
 }
 
 const TITLE = { id: 'p1', cue: 'title', title: 'The Long Road', seconds: 90, made_with: '', url: '/api/assets/a/audio' };
 
 describe('RpgMusic', () => {
-  beforeEach(() => { vi.stubGlobal('Audio', QuietAudio); played.length = 0; audios.length = 0; });
+  beforeEach(() => { vi.stubGlobal('Audio', QuietAudio); played.length = 0; paused.length = 0; audios.length = 0; });
   afterEach(() => { vi.unstubAllGlobals(); window.localStorage.clear(); resetRpgMusicSettingsForTests(); });
 
   it('plays the title’s theme, with a switch where there are no settings', async () => {
@@ -49,5 +51,18 @@ describe('RpgMusic', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Quiet' }));
     expect(rpgMusicSettings()).toEqual({ on: true, loudness: 'quiet' });
     expect(window.localStorage.getItem('omnix:rpg:music-loudness')).toBe('quiet');
+  });
+
+  it('asks again for what an inn sings as the evening comes, and is quiet while a song of the journal’s plays', async () => {
+    const town = { ...TITLE, cue: 'town' };
+    const fetched = stubGateway({ '/api/rpg/title/one/music': () => ({ ok: true, pieces: [town] }) });
+    const page = renderWithProviders(<RpgMusic campaignId="one" cues={['town']} withSwitch />);
+    await waitFor(() => expect(played).toHaveLength(1));
+    act(() => setListening(true));
+    await waitFor(() => expect(paused).toContain('/api/assets/a/audio'), { timeout: 4000 });
+    act(() => setListening(false));
+    page.rerender(<RpgMusic campaignId="one" cues={['song', 'inn', 'town']} withSwitch />);
+    await waitFor(() => expect(fetched).toHaveBeenCalledTimes(2));
+    act(() => page.unmount());
   });
 });

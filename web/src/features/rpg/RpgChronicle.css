@@ -25,4 +25,34 @@
   .rpg-chronicle-ended {
     font-style: italic;
   }
+
+  .rpg-chronicle-make-song {
+    display: block;
+    margin-block-start: 0.25rem;
+  }
+
+  .rpg-deed-song {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.35rem 0;
+  }
+
+  .rpg-deed-song > p {
+    margin: 0;
+  }
+
+  .rpg-deed-song > audio {
+    block-size: 2.25rem;
+    inline-size: min(100%, 24rem);
+  }
+
+  .rpg-deed-song-words {
+    white-space: pre-line;
+  }
+
+  .rpg-deed-song-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
 }

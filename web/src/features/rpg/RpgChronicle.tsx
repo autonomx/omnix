@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { rpgChronicleClient } from './api/rpgChronicleClient';
+import { DeedSongList, MakeSongOfDeed, useDeedSongs } from './RpgDeedSongs';
 import { RpgCharacterWords } from './RpgYourCharacter';
 import './RpgChronicle.css';
 
 /**
  * The journal's *Chronicle* (docs/rpg/design/living-world.md, section 5, Q-460): the events the hero knows of, by the
- * world's seasons, newest first; the whole chronicle once the campaign has ended. Read only.
+ * world's seasons, newest first; the whole chronicle once the campaign has ended. A row of the hero's own deed can have a
+ * song made of it.
  */
 export function RpgChronicle({ sessionId }: { sessionId?: string }) {
   const state = useQuery({
@@ -13,6 +15,7 @@ export function RpgChronicle({ sessionId }: { sessionId?: string }) {
     queryFn: () => rpgChronicleClient.chronicle(sessionId as string),
     enabled: Boolean(sessionId),
   });
+  const songs = useDeedSongs(sessionId);
   const seasons = state.data?.seasons ?? [];
   const lastPage = state.data?.ended ? state.data.your_character : [];
   return (
@@ -24,6 +27,7 @@ export function RpgChronicle({ sessionId }: { sessionId?: string }) {
           <RpgCharacterWords words={lastPage} />
         </section>
       ) : null}
+      {sessionId ? <DeedSongList sessionId={sessionId} songs={songs} /> : null}
       {!seasons.length ? (
         <p className="rpg-overheard-empty">Nothing recorded yet. What you see and hear of the world is kept here.</p>
       ) : (
@@ -35,6 +39,7 @@ export function RpgChronicle({ sessionId }: { sessionId?: string }) {
                 <li className={`rpg-chronicle-row rpg-chronicle-${row.kind}`} key={`${row.day}:${index}`}>
                   {row.text}
                   {row.cause ? <span className="rpg-chronicle-cause">{row.cause}</span> : null}
+                  {row.deed && sessionId ? <MakeSongOfDeed deed={row.deed} sessionId={sessionId} songs={songs} /> : null}
                 </li>
               ))}
             </ul>

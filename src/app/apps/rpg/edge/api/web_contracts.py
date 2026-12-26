@@ -726,6 +726,7 @@ class RpgChronicleRow(TypedDict, total=True):
     act: str
     text: str
     cause: str  # why a fact came about, as the hero knows it (delayed-consequences.md, section 3); "" for others
+    deed: str  # names a row that tells of the hero, of which a song can be made (music.md, section 5); "" for others
 
 
 class RpgChronicleSeason(TypedDict, total=True):

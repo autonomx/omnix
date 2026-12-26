@@ -102,7 +102,7 @@ songs, and a song's draft.
 ## 5. A ballad about what you did
 
 In the journal's *Chronicle*, a row that tells of the hero's own deed has **Have a song made of it**, when songs can be
-made. Then, in the background:
+made. An offence nobody has named the hero for has no button: no one could sing of it. Then, in the background:
 
 1. The chat model writes the words, through the Music Studio's own song draft, from **what the chronicle's row says**, the
    hero's name, the place and the season. Nothing the hero doesn't know is in a row they can see, so nothing secret goes
@@ -118,10 +118,13 @@ ten. One is made at a time. If the words or the sound can't be made, the journal
 
 It is kept in a table of its own, `omnix_rpg_campaign_songs` (migration 0244): the deed's line and day, the words, the
 state (`writing`, `making`, `ready`, `failed`), the draft's and the request's ids, and the copy's asset. What a step
-answered is read when the page asks, and moves the row on. A row is moved by one caller at a time (`FOR UPDATE`), so two
-tabs make one song.
+answered is read when the page asks, and moves the row on. Each step is asked for under the song's own key, and a row
+moves only from the state and attempt it was read with, so two tabs make one song.
 
-A campaign's rows go with it when it is deleted for good. An exported campaign doesn't carry its songs; they can be
+A rewind doesn't take a song away: it stays in the journal, and an inn sings it only while its deed is on the campaign's
+present line of events.
+
+A campaign's rows go with it when it is deleted for good (the sound's file is left to the asset store). An exported campaign doesn't carry its songs; they can be
 exported from the Music Studio.
 
 ## 6. Playing it
