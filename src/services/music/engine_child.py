@@ -27,8 +27,8 @@ class ChildEngine(Protocol):
     def load(self, options: dict[str, Any]) -> dict[str, Any]: ...
 
     def make(self, run: EngineRun, source: Path | None, target: Path, progress: Progress,
-             style: Path | None = None) -> RunResult:
-        """Make one take. ``style`` is the folder of the trained style it wears."""
+             style: Path | None = None, reference: Path | None = None) -> RunResult:
+        """Make one take. ``style`` is the folder of the trained style it wears, ``reference`` what it sounds like."""
         ...
 
     def teach(self, options: dict[str, Any], run: TeachingRun, songs: list[Path], work: Path, target: Path,
@@ -58,7 +58,7 @@ class FakeChildEngine:
         return {"id": "fake"}
 
     def make(self, run: EngineRun, source: Path | None, target: Path, progress: Progress,
-             style: Path | None = None) -> RunResult:
+             style: Path | None = None, reference: Path | None = None) -> RunResult:
         from app.platform.music.fake_engine import slow_make
 
         if "[test:memory]" in run.style:
@@ -68,6 +68,8 @@ class FakeChildEngine:
         result = slow_make(run, source, target, progress, self.seconds)
         if style is not None:
             result.engine["wore"] = json.loads((style / "adapter_config.json").read_text(encoding="utf-8"))["rounds"]
+        if reference is not None:
+            result.engine["heard"] = reference.stat().st_size
         return result
 
     def teach(self, options: dict[str, Any], run: TeachingRun, songs: list[Path], work: Path, target: Path,
@@ -114,7 +116,8 @@ def serve(engine: ChildEngine, commands: TextIO, answers: TextIO) -> None:
                 run = EngineRun.model_validate(command["run"])
                 source = Path(command["source"]) if command.get("source") else None
                 style = Path(command["style"]) if command.get("style") else None
-                result = engine.make(run, source, Path(command["target"]), tell, style)
+                reference = Path(command["reference"]) if command.get("reference") else None
+                result = engine.make(run, source, Path(command["target"]), tell, style, reference)
                 say("done", result=result.model_dump(mode="json"))
             elif command["do"] == "teach":
                 work = Path(command["work"])

@@ -86,6 +86,8 @@ class FakeEngine:
         self.taught: list[TeachingRun] = []
         self.styles: dict[str, bytes] = {}
         self.started: list[EngineRun] = []
+        # What each run was to sound like, by its key.
+        self.references: dict[str, bytes] = {}
         self.runs: dict[str, RunStatus] = {}
         self.fail_with: tuple[str, str] | None = None
         self.hold = threading.Event()
@@ -99,7 +101,7 @@ class FakeEngine:
     def _path(self, key: str) -> Path:
         return self.folder / f"{key.replace(':', '-').replace('/', '-')}.flac"
 
-    def start(self, run: EngineRun, source: Path | None, *, turn: int) -> RunStatus:
+    def start(self, run: EngineRun, source: Path | None, reference: Path | None = None, *, turn: int) -> RunStatus:
         with self._lock:
             known = self.runs.get(run.key)
             if known is not None and known.state != "ended":
@@ -108,6 +110,10 @@ class FakeEngine:
                 raise EngineNotReady("no music turn is open")
             if run.trained_style and run.trained_style not in self.styles:
                 raise EngineNotReady("the style hasn't arrived")
+            if run.sounds_like is not (reference is not None):
+                raise ValueError("a run that sounds like a recording comes with it")
+            if reference is not None:
+                self.references[run.key] = reference.read_bytes()
             self.started.append(run)
             status = RunStatus(key=run.key, state="running", stage="generating")
             if self.fail_with is not None:

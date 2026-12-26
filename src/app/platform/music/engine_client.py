@@ -90,9 +90,11 @@ class MusicServiceEngine:
     def health(self) -> EngineHealth:
         return EngineHealth.model_validate(self._call("GET", "/health").json())
 
-    def start(self, run: EngineRun, source: Path | None, *, turn: int) -> RunStatus:
+    def start(self, run: EngineRun, source: Path | None, reference: Path | None = None, *, turn: int) -> RunStatus:
         if source is not None:
             self._send(self._run_path(run.key, "/source"), source)
+        if reference is not None:
+            self._send(self._run_path(run.key, "/reference"), reference)
         route = "/analyze" if run.operation == "analyze" else "/generate"
         return RunStatus.model_validate(
             self._call("POST", route, json={"turn": turn, "run": run.model_dump(mode="json")}).json())

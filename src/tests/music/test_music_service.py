@@ -359,6 +359,15 @@ def test_the_workers_engine_speaks_to_the_service(
     until(lambda: engine.run("0195:1").state == "done")
     heard = engine.run("0195:1").result
     assert heard is not None and heard.tempo == 120.0
+    like = song("0196:1", sounds_like=True)
+    with pytest.raises(EngineNotReady):
+        engine.start(like, None, turn=1)
+    engine.start(like, None, made, turn=1)
+    until(lambda: engine.run("0196:1").state == "done")
+    followed = engine.run("0196:1").result
+    assert followed is not None and followed.engine["heard"] == made.stat().st_size
+    engine.collected("0196:1")
+    assert not host.runs.reference("0196:1").exists()
     engine.collected("0193:1")
     with pytest.raises(EngineUnavailable):
         engine.fetch("0193:1", made)

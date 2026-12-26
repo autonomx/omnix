@@ -333,6 +333,8 @@ class MusicHost:
                 raise NotReady("no engine is loaded in this turn")
             if run.trained_style and not self.styles.has(run.trained_style):
                 raise NotReady("the style hasn't arrived")
+            if run.sounds_like and not self.runs.reference(run.key).is_file():
+                raise NotReady("the recording to sound like hasn't arrived")
             seconds = run.length_samples / SAMPLE_RATE
             missing = missing_to_make(self.engine.needs, seconds, self._free(), self._held_gb)
             if missing:
@@ -345,6 +347,7 @@ class MusicHost:
             self._child.send({
                 "do": "make", "run": run.model_dump(mode="json"), "target": str(self.runs.sound(run.key)),
                 "source": str(source) if source.exists() else None,
+                "reference": str(self.runs.reference(run.key)) if run.sounds_like else None,
                 "style": str(self.styles.worn(run.trained_style)) if run.trained_style else None})
             self._to("making")
             return self._status

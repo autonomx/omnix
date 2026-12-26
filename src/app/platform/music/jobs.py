@@ -120,14 +120,15 @@ def open_work(run: JobRun[TakeInput]) -> Work | None:
     return Work(run, database, context, request, take, parent)
 
 
-def _finish(work: Work, sound: splice.Audio, folder: Path, draft: recipes.VersionDraft, title: str) -> bool:
+def _finish(work: Work, sound: splice.Audio, folder: Path, draft: recipes.VersionDraft, title: str,
+            liked: recipes.LikedSound | None = None) -> bool:
     """Store a take's sound and mark it ready; ``False`` when the take was cancelled meanwhile."""
     path = folder / "take.flac"
     audio.write(path, sound)
     peaks = audio.waveform(sound).model_dump(mode="json")
     parent_asset = work.parent.audio_asset_id if work.parent else None
     stored = files.store_file(work.database, work.context, path, title=title, job_id=work.run.job.id,
-                              parents=[parent_asset or ""])
+                              parents=[parent_asset or "", liked.asset_id if liked else ""])
     with transaction(work.database) as repository:
         # The request's lock, so that nobody throws the take away between its two halves.
         repository.request(work.context, work.request["id"], lock=True)
@@ -182,8 +183,12 @@ def _begin(work: Work, engine: MusicEngine, recipe: recipes.Recipe) -> RunStatus
             engine.send_style(recipe.worn.id, files.local_file(recipe.worn.asset_id))
         except FileNotFoundError as exc:
             raise work.fail("music_style_gone", "The file of the song's own style is missing.") from exc
+    try:
+        reference = files.local_file(recipe.liked.asset_id) if recipe.liked is not None else None
+    except FileNotFoundError as exc:
+        raise work.fail("music_reference_gone", "The sound file of the recording to sound like is missing.") from exc
     with files.work_folder() as folder:
-        return engine.start(recipe.run, _source_file(work, recipe, folder), turn=health.turn)
+        return engine.start(recipe.run, _source_file(work, recipe, folder), reference, turn=health.turn)
 
 
 def _store_made(work: Work, engine: MusicEngine, request: CreateSong | EditRequest, recipe: recipes.Recipe,
@@ -210,7 +215,7 @@ def _store_made(work: Work, engine: MusicEngine, request: CreateSong | EditReque
         draft = recipes.draft(request, work.parent, recipe, status.result, length=len(sound),
                               request_id=work.request["id"])
         work.progress(STAGES["storing"], 0.98)
-        _finish(work, sound, folder, draft, takes.song_title(work.request, draft))
+        _finish(work, sound, folder, draft, takes.song_title(work.request, draft), recipe.liked)
     return JobResult(output_refs=refs(work))
 
 
@@ -218,11 +223,11 @@ def _recipe(work: Work, request: CreateSong | EditRequest) -> recipes.Recipe:
     info = selected_engine()
     with style_transaction(work.database) as repository:
         worn = worn_for(repository, work.context, request, info)
+        liked = takes.liked_by(repository, work.context, request)
     made = recipes.recipe(request, work.parent, info, request_id=work.request["id"], number=work.take["number"],
                           seed=work.take["seed"])
-    if worn is None:
-        return made
-    return replace(made, worn=worn, run=made.run.model_copy(update={"trained_style": worn.id}))
+    more = {"trained_style": worn.id if worn else "", "sounds_like": liked is not None}
+    return replace(made, worn=worn, liked=liked, run=made.run.model_copy(update=more))
 
 
 def make_take(run: JobRun[TakeInput]) -> JobResult | JobRecord:

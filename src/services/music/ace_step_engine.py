@@ -10,6 +10,7 @@ import functools
 import gc
 import logging
 import os
+import random
 import re
 import sys
 import tempfile
@@ -69,7 +70,7 @@ def failed(message: str, code: str = "engine_failed") -> RunFailed:
     }.get(code, "ACE-Step couldn't make this take."))
 
 
-def settings(run: EngineRun, source: Path | None) -> dict[str, Any]:
+def settings(run: EngineRun, source: Path | None, reference: Path | None = None) -> dict[str, Any]:
     """A run as ACE-Step's ``GenerationParams``."""
     if run.operation not in _TASKS:
         raise RunFailed("not_supported", "ACE-Step can't do this.")
@@ -82,6 +83,10 @@ def settings(run: EngineRun, source: Path | None) -> dict[str, Any]:
         "thinking": run.operation == "create", "use_cot_metas": True, "use_cot_caption": False,
         "use_cot_language": False,
     }
+    if run.sounds_like:
+        if reference is None:
+            raise RunFailed("no_reference", "The recording to sound like is missing.")
+        values["reference_audio"] = str(reference)
     if run.operation == "create":
         return values
     if source is None:
@@ -292,12 +297,12 @@ class AceStepEngine:
         return learn(self.name, options, run, songs, work, target, progress)
 
     def make(self, run: EngineRun, source: Path | None, target: Path, progress: Progress,
-             style: Path | None = None) -> RunResult:
+             style: Path | None = None, reference: Path | None = None) -> RunResult:
         try:
             if run.operation != "analyze":
                 self._wear(style)
             return self._understand(source, progress) if run.operation == "analyze" else self._make(
-                run, source, target, progress)
+                run, source, target, progress, reference)
         except RunFailed:
             raise
         except Exception as exc:
@@ -306,8 +311,9 @@ class AceStepEngine:
             gc.collect()
             self.torch.cuda.empty_cache()
 
-    def _make(self, run: EngineRun, source: Path | None, target: Path, progress: Progress) -> RunResult:
-        values = settings(run, source)
+    def _make(self, run: EngineRun, source: Path | None, target: Path, progress: Progress,
+              reference: Path | None = None) -> RunResult:
+        values = settings(run, source, reference)
         planned = values["thinking"]
         progress("planning" if planned else "generating", 0.0)
         if planned:
@@ -317,11 +323,15 @@ class AceStepEngine:
             stage = "planning" if planned and share <= _PLANNING_SHARE else "decoding" if share >= 0.8 else "generating"
             progress(stage, max(0.0, min(1.0, float(share))))
 
+        # ACE-Step listens to three pieces of the reference, which it picks with Python's own dice.
+        random.seed(run.seed)
         params = self.inference.GenerationParams(**values)
         made = self.inference.generate_music(
             self.dit, self.planner, params,
             self.inference.GenerationConfig(batch_size=1, use_random_seed=False, seeds=[run.seed]),
             save_dir=None, progress=tell)
+        if made.error == "Invalid reference audio":
+            raise RunFailed("reference_unusable", "The recording to sound like is silent or can't be read.")
         if not made.success or not made.audios:
             raise failed(str(made.error or made.status_message))
         sound = made.audios[0]

@@ -28,6 +28,7 @@ from .inputs import (
     ONE_TAKE_ONLY,
     RIGHTS_COVER,
     RIGHTS_WORDING,
+    CoverSong,
     CreateSong,
     EditRequest,
     SplitLayers,
@@ -249,6 +250,20 @@ def _source(repository: PostgresMusicRepository, context: TenantContext, version
     return song, version
 
 
+def liked_by(repository: PostgresMusicRepository, context: TenantContext,
+             request: CreateSong | EditRequest) -> recipes.LikedSound | None:
+    """The recording a new song or a cover should sound like. A change to a song sounds like the song."""
+    if not isinstance(request, (CreateSong, CoverSong)) or not request.sounds_like:
+        return None
+    try:
+        song, version = _source(repository, context, request.sounds_like)
+    except MusicNotFound as exc:
+        raise MusicConflict("music_reference_gone", "The recording to sound like isn't there any more.") from exc
+    except MusicConflict as exc:
+        raise MusicConflict(exc.code, "The recording to sound like is in the bin. Take it out first.") from exc
+    return recipes.LikedSound(version.id, song["title"], version.audio_asset_id or "")
+
+
 def submit(database: Database, context: TenantContext, request: CreateSong | EditRequest, *,
            count: int = TAKES_AT_FIRST) -> MusicRequest:
     """Queue what was asked for, with ``count`` takes at first. The same form sent twice is one request."""
@@ -264,6 +279,7 @@ def submit(database: Database, context: TenantContext, request: CreateSong | Edi
                 raise MusicConflict("music_layers_made", "This version is split into layers already.")
             recipes.check(request, parent, selected_engine())
             worn_for(repository, context, request, selected_engine())
+            liked_by(repository, context, request)
             request_id = new_id("request")
             made = repository.create_request(context, {
                 "id": request_id, "form_key": request.form_key, "operation": request.operation,

@@ -13,6 +13,7 @@ _LANGUAGE = Field(default="", max_length=8, pattern=r"^([a-z]{2,3})?$")
 _STYLE = Field(default="", max_length=2_000)
 _LYRICS = Field(default="", max_length=8_000)
 _TRAINED_STYLE = Field(default="", max_length=80, pattern=r"^[A-Za-z0-9_-]*$")
+_SOUNDS_LIKE = Field(default="", max_length=120)
 
 RIGHTS_WORDING = (
     "I made this recording, or I have the right to use it. That includes the song and its lyrics, "
@@ -46,6 +47,8 @@ class CreateSong(_Request):
     length_seconds: float | None = Field(default=None, ge=10, le=600)
     # A style learnt from the owner's own songs, by its id; empty is the engine as it is.
     trained_style: str = _TRAINED_STYLE
+    # A version in the library whose voice, instruments and mix the song should be like; empty is none.
+    sounds_like: str = _SOUNDS_LIKE
 
     @model_validator(mode="after")
     def _says_something(self) -> CreateSong:
@@ -99,6 +102,8 @@ class CoverSong(_Edit):
     strength: float = Field(default=0.6, ge=0.0, le=1.0)
     # A style learnt from the owner's own songs, by its id; empty is the engine as it is.
     trained_style: str = _TRAINED_STYLE
+    # A version in the library whose voice, instruments and mix the song should be like; empty is none.
+    sounds_like: str = _SOUNDS_LIKE
 
     @model_validator(mode="after")
     def _has_words(self) -> CoverSong:

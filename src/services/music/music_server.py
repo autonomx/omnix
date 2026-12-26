@@ -12,7 +12,8 @@ to give the memory back. Every route but ``/leave`` answers at once; slow steps 
 - ``POST /teach``: learn a style from the recordings that were sent as ``PUT /runs/{key}/songs/{number}``, in a turn that
   was loaded for it; ``GET /runs/{key}/style`` is what came out.
 - ``PUT``, ``GET`` and ``DELETE /styles/{id}``: the styles a take can wear.
-- ``PUT /runs/{key}/source``, ``GET /runs/{key}``, ``GET /runs/{key}/audio``, ``DELETE /runs/{key}/audio`` (collected),
+- ``PUT /runs/{key}/source`` (the song that is changed) and ``/reference`` (what it should sound like).
+- ``GET /runs/{key}``, ``GET /runs/{key}/audio``, ``DELETE /runs/{key}/audio`` (collected),
   ``DELETE /runs/{key}`` (cancel).
 
 Answers that a caller acts on travel as ``{"ok": false, "code", "message"}``: the middleware replaces error bodies.
@@ -204,6 +205,11 @@ def create_app(host: MusicHost | None = None) -> FastAPI:
     @app.put("/runs/{key:path}/source")
     async def put_source(key: str, request: Request) -> dict[str, Any]:
         await run_in_threadpool(music.runs.put_source, key, await _sound(request))
+        return {"ok": True}
+
+    @app.put("/runs/{key:path}/reference")
+    async def put_reference(key: str, request: Request) -> dict[str, Any]:
+        await run_in_threadpool(music.runs.put_reference, key, await _sound(request))
         return {"ok": True}
 
     @app.get("/runs/{key:path}/audio")

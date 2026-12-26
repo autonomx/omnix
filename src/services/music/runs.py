@@ -36,6 +36,10 @@ class RunStore:
     def source(self, key: str) -> Path:
         return self._of(key) / "source.flac"
 
+    def reference(self, key: str) -> Path:
+        """The recording a take should sound like."""
+        return self._of(key) / "reference.flac"
+
     def sound(self, key: str) -> Path:
         return self._of(key) / "sound.flac"
 
@@ -84,18 +88,20 @@ class RunStore:
             return status
 
     def put_source(self, key: str, content: bytes) -> None:
+        self._put(key, self.source(key), content)
+
+    def put_reference(self, key: str, content: bytes) -> None:
+        self._put(key, self.reference(key), content)
+
+    def _put(self, key: str, to: Path, content: bytes) -> None:
         with self._mutex:
             if self.status(key).state == "running":
                 return
-            self._of(key).mkdir(parents=True, exist_ok=True)
-            self.source(key).write_bytes(content)
+            to.parent.mkdir(parents=True, exist_ok=True)
+            to.write_bytes(content)
 
     def put_song(self, key: str, number: int, content: bytes) -> None:
-        with self._mutex:
-            if self.status(key).state == "running":
-                return
-            self.songs(key).mkdir(parents=True, exist_ok=True)
-            (self.songs(key) / f"{number:04d}.flac").write_bytes(content)
+        self._put(key, self.songs(key) / f"{number:04d}.flac", content)
 
     def collected(self, key: str) -> None:
         """What came out is stored, or isn't wanted: drop it and what it was made from, keep the record."""
@@ -103,6 +109,7 @@ class RunStore:
             if self.status(key).state != "running":
                 self.sound(key).unlink(missing_ok=True)
                 self.source(key).unlink(missing_ok=True)
+                self.reference(key).unlink(missing_ok=True)
                 self.style(key).unlink(missing_ok=True)
                 shutil.rmtree(self.songs(key), ignore_errors=True)
                 shutil.rmtree(self.learning(key), ignore_errors=True)

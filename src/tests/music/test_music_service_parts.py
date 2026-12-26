@@ -154,6 +154,11 @@ def test_an_edit_names_its_working_part_and_keeps_its_loudness(tmp_path: Path) -
     with pytest.raises(RunFailed, match="missing"):
         ace_step_engine.settings(redo, None)
     cover = ace_step_engine.settings(_run(operation="cover", cover_strength=0.4), tmp_path / "song.flac")
+    assert "reference_audio" not in cover
+    like = ace_step_engine.settings(_run(sounds_like=True), None, tmp_path / "like.flac")
+    assert like["reference_audio"] == str(tmp_path / "like.flac") and like["task_type"] == "text2music"
+    with pytest.raises(RunFailed):
+        ace_step_engine.settings(_run(sounds_like=True), None)
     assert (cover["task_type"], cover["audio_cover_strength"]) == ("cover", 0.4)
 
 

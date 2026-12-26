@@ -71,12 +71,22 @@ class WornStyle:
 
 
 @dataclass(frozen=True)
+class LikedSound:
+    """The recording a take should sound like."""
+
+    version_id: str
+    title: str
+    asset_id: str
+
+
+@dataclass(frozen=True)
 class Recipe:
     run: EngineRun
     plan: EditPlan | None
     lyrics: list[LyricLine]
     regions: list[Region]
     worn: WornStyle | None = None
+    liked: LikedSound | None = None
 
 
 def estimated_length(request: CreateSong, info: EngineInfo) -> int:
@@ -144,6 +154,8 @@ def check(request: CreateSong | EditRequest, parent: MusicVersion | None, info: 
             raise EditError(f"{info.label} doesn't sing in this language.")
         if isinstance(request, CreateSong) and request.length_seconds is not None:
             _too_long(samples(request.length_seconds), info)
+        if request.sounds_like and not info.sounds_like:
+            raise EditError(f"{info.label} can't follow a recording's sound.")
         if not request.instrumental and len(request.lyrics) > info.lyrics_limit:
             raise EditError(f"The lyrics can have at most {info.lyrics_limit} characters.")
         return
@@ -261,6 +273,8 @@ def draft(
     engine = dict(result.engine)
     if made.worn is not None:
         engine |= {"trained_style": made.worn.id, "trained_style_name": made.worn.name}
+    if made.liked is not None:
+        engine |= {"sounds_like": made.liked.version_id, "sounds_like_title": made.liked.title}
     if isinstance(request, (CreateSong, CoverSong)):
         regions = words.suggested_regions(lines, length, line_prefix(request_id)) if result.line_times else []
         return VersionDraft(

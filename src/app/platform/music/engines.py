@@ -24,17 +24,17 @@ DEFAULT_ENGINE = "ace-step-1.5-xl-turbo"
 ENGINES: dict[str, EngineInfo] = {
     info.id: info for info in (
         EngineInfo(
-            id=DEFAULT_ENGINE, label="ACE-Step 1.5 XL", operations=_ACE_OPERATIONS, styles=True,
+            id=DEFAULT_ENGINE, label="ACE-Step 1.5 XL", operations=_ACE_OPERATIONS, styles=True, sounds_like=True,
             longest_seconds=ACE_LONGEST_SECONDS, languages=ACE_LANGUAGES,
             licence="MIT", licence_notes=_ACE_NOTES, credit="Music engine: ACE-Step 1.5",
         ),
         EngineInfo(
-            id="ace-step-1.5-turbo", label="ACE-Step 1.5 (small)", operations=_ACE_OPERATIONS, styles=True,
+            id="ace-step-1.5-turbo", label="ACE-Step 1.5 (small)", operations=_ACE_OPERATIONS, styles=True, sounds_like=True,
             longest_seconds=ACE_LONGEST_SECONDS, languages=ACE_LANGUAGES,
             licence="MIT", licence_notes=_ACE_NOTES, credit="Music engine: ACE-Step 1.5",
         ),
         EngineInfo(
-            id=FAKE_ENGINE, label="Test tones", operations=(*_ACE_OPERATIONS, "add_track"), styles=True,
+            id=FAKE_ENGINE, label="Test tones", operations=(*_ACE_OPERATIONS, "add_track"), styles=True, sounds_like=True,
             longest_seconds=600, timing=True, languages=("en", "de", "fr"),
         ),
     )

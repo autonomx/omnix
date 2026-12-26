@@ -238,6 +238,8 @@ class EngineInfo(BaseModel):
     # Whether the engine can be taught a style, and whether its licence lets others learn from what it made.
     styles: bool = False
     outputs_may_teach: bool = True
+    # Whether a song can be made to sound like a recording: its voice, instruments and mix, not its tune.
+    sounds_like: bool = False
 
 
 class EngineRun(BaseModel):
@@ -265,6 +267,8 @@ class EngineRun(BaseModel):
     track: str = ""
     # The owner's trained style the engine wears for this take, by its id.
     trained_style: str = Field(default="", pattern=r"^[A-Za-z0-9_-]{0,80}$")
+    # Whether a recording comes with the run for the take to sound like. Without its file the run isn't made.
+    sounds_like: bool = False
 
 
 class LearnedSong(BaseModel):
@@ -366,8 +370,10 @@ class MusicEngine(Protocol):
 
     def health(self) -> EngineHealth: ...
 
-    def start(self, run: EngineRun, source: Path | None, *, turn: int) -> RunStatus:
-        """Start a run, or return the one that already has this key. Raises ``EngineNotReady``."""
+    def start(self, run: EngineRun, source: Path | None, reference: Path | None = None, *, turn: int) -> RunStatus:
+        """Start a run, or return the one that already has this key. Raises ``EngineNotReady``.
+
+        ``source`` is the song that is changed, ``reference`` the recording that a ``sounds_like`` run follows."""
         ...
 
     def run(self, key: str) -> RunStatus: ...
