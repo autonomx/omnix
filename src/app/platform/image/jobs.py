@@ -10,9 +10,11 @@ from typing import Any
 
 from app.assets import AssetRecord, AssetType, default_asset_store
 from app.jobs.models import JobStatus
+from app.runtime.gpu_lock import MUSIC_HAS_GPU, gpu_job
 from app.runtime.ports import optional
 
 from app.jobs.errors import JobClaimConflict
+from app.jobs.gpu_turns import step_back, step_back_for
 from app.jobs.handlers import JobRun, PermanentJobError, RetryableJobError
 from app.jobs.inline_execution import require_execution_authority
 from app.jobs.models import (
@@ -78,6 +80,7 @@ def run_image_job(
 ) -> JobRecord:
     """Generate one image, index its file and complete the job; a failure raises under its own code.
 
+    While a song is being made the job goes back to its queue instead (``app.jobs.gpu_turns``).
     The run completes the job itself, because the avatar finisher reconciles a character's avatars only once
     its job reads as completed.
     """
@@ -123,13 +126,20 @@ def run_image_job(
     )
     provider_payload["_progress_callback"] = _generation_progress(job_store, job.id)
     try:
-        result = generate_fn(provider_payload)
+        with gpu_job("image"):
+            result = generate_fn(provider_payload)
     except Exception as exc:
+        waiting = step_back_for(job_store, job, exc)
+        if waiting is not None:
+            return waiting
         if request.load_if_needed:
             raise _final_failure(str(exc)) from exc
         raise RetryableJobError("image_generation_failed", str(exc) or "Image generation failed") from exc
 
     if not bool(getattr(result, "ok", False)):
+        waiting = step_back(job_store, job) if getattr(result, "error", "") == MUSIC_HAS_GPU else None
+        if waiting is not None:
+            return waiting
         if request.load_if_needed:
             raise _final_failure(str(getattr(result, "error", "") or ""), getattr(result, "metadata", None))
         raise RetryableJobError(

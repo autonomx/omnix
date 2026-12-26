@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { VoiceSongNotice } from '../../voice';
 import { VirtualList } from '../../../design/VirtualList';
 import { ChatIdentityModeControl } from './ChatIdentityModeControl';
 import { ResearchProgressCard } from './ResearchProgressCard';
@@ -168,6 +169,7 @@ export function ChatInlineStatus({ ws }: { ws: ChatWorkspaceModel }) {
         {chatJobError ? <span role="alert">{chatJobError}</span> : null}
         {audioStatus ? <span role="status">{audioStatus}</span> : null}
         {pcmStream.status ? <span role="status">{pcmStream.status}</span> : null}
+        <VoiceSongNotice />
         {livePresentation.streamStatus ? <span role="status" data-omnix-live-voice-stream-status="true">{livePresentation.streamStatus}</span> : null}
         {livePresentation.callHealth ? <span role="status" data-omnix-live-call-health="true">{livePresentation.callHealth}</span> : null}
         {settingsStatus && activeView === 'characters' ? <span role="status">{settingsStatus}</span> : null}

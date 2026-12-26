@@ -5,6 +5,7 @@ to give the memory back. Every route but ``/leave`` answers at once; slow steps 
 
 - ``GET /health``: the state, the turn's number, memory, the run being made, which lock file it uses.
 - ``POST /turn``: the voice module's swap controller takes the card for music, says it is still there, or gives it back.
+- ``POST /room``: whether a song would fit, and what would have to go for it. Changes nothing.
 - ``POST /load``: check memory, then load. Only inside a turn.
 - ``POST /leave``: anybody who needs the card, ``now`` (answers when the memory is back) or ``after_take``.
 - ``POST /generate``, ``POST /analyze``: one run, named by its key; 409 when no engine is loaded in that turn.
@@ -57,6 +58,16 @@ class LoadInput(BaseModel):
     seconds: float = Field(gt=0, le=3600)
 
 
+class RoomInput(BaseModel):
+    """What the others hold in GB: the voice engine that is loaded, and image and portrait models that are idle."""
+
+    seconds: float = Field(gt=0, le=3600)
+    voice: str = Field(default="", max_length=100)
+    voice_gpu: float = Field(default=0.0, ge=0)
+    voice_commit: float = Field(default=0.0, ge=0)
+    idle_gpu: float = Field(default=0.0, ge=0)
+
+
 class LeaveInput(BaseModel):
     when: LeaveWhen = "now"
     by: str = Field(default="", max_length=60)
@@ -92,6 +103,10 @@ def create_app(host: MusicHost | None = None) -> FastAPI:
     @app.post("/turn")
     def turn(body: TurnInput) -> dict[str, Any]:
         return music.take(body.turn, body.voice_parked) if body.take else music.give_back(body.turn)
+
+    @app.post("/room")
+    def room(body: RoomInput) -> dict[str, Any]:
+        return {"ok": True, **music.room(**body.model_dump())}
 
     @app.post("/load")
     def load(body: LoadInput) -> dict[str, Any]:

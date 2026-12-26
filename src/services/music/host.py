@@ -16,9 +16,10 @@ from typing import Any
 
 from app.platform.music.contracts import SAMPLE_RATE, EngineRun, RunResult, RunStatus
 from app.runtime.gpu_lock import FileLock, LeaveWhen, lock_path, lock_report, sign_path
+from app.runtime.gpu_memory import gpu_memory
 
 from .engine_process import EngineProcess, Event
-from .needs import Free, Needs, free_now, missing_to_load, missing_to_make
+from .needs import Free, Needs, free_now, missing_to_load, missing_to_make, room
 from .runs import RunStore
 
 logger = logging.getLogger(__name__)
@@ -29,6 +30,7 @@ ENDED_FOR = {
     "owner": "The song was stopped.",
 }
 TOO_LONG = "The music engine took far longer than this song should need, so it was stopped."
+UNMEASURED = "What this engine needs hasn't been measured on this computer."
 CRASHED = "The music engine stopped by itself. This computer may not have enough memory for the song."
 
 
@@ -83,6 +85,8 @@ class MusicHost:
         self.voice_parked = False
         self.reason = self.message = ""
         self.leave_after = ""
+        # Takes that were made, or begun and stopped, in this turn.
+        self.takes = 0
         self._generation = 0
         self._tries = 0
         self._not_before = 0.0
@@ -113,7 +117,7 @@ class MusicHost:
                     return self._refused("not_installed", self.engine.missing)
                 if now < self._not_before:
                     return self._refused("away", self.message or "Music lets the others go first.")
-                self.leave_after, self.voice_parked = "", False
+                self.leave_after, self.voice_parked, self.takes = "", False, 0
                 self._generation += 1
                 self._to("waiting")
                 threading.Thread(target=self._wait_for_gpu, args=(self._generation,), name="music-lock",
@@ -212,6 +216,7 @@ class MusicHost:
             self.runs.save(self._status.model_copy(update={"state": state, "code": code, "message": message}))
             self._run = self._status = None
             self._made = time.monotonic()
+            self.takes += 1
         return child
 
     def _end(self, child: EngineProcess | None) -> bool:
@@ -231,6 +236,14 @@ class MusicHost:
 
     # The engine -------------------------------------------------------------------------------------------------
 
+    def room(self, seconds: float, **others: Any) -> dict[str, Any]:
+        """Whether a song of this length would fit, and what would have to go for it (``needs.room``)."""
+        if self.engine.needs is None:
+            return {"now": False, "beside": False, "parked": False, "never": False, "message": UNMEASURED}
+        card = gpu_memory()
+        return room(self.engine.needs, seconds, self._free(), total_gpu=None if card is None else card.total_gb,
+                    **others)
+
     def load(self, turn: int, seconds: float) -> dict[str, Any]:
         with self._changed:
             if turn != self.turn or self.state not in ("holding", "loading", "ready", "making"):
@@ -238,7 +251,7 @@ class MusicHost:
             if self.state != "holding":
                 return {"ok": True, **self.report()}
             if self.engine.needs is None:
-                return self._refused("unmeasured", "What this engine needs hasn't been measured on this computer.")
+                return self._refused("unmeasured", UNMEASURED)
             free = self._free()
             missing = missing_to_load(self.engine.needs, seconds, free)
             if missing:
@@ -319,6 +332,7 @@ class MusicHost:
                     "result": RunResult.model_validate(event.get("result") or {})}))
                 self._run = self._status = None
                 self._made = time.monotonic()
+                self.takes += 1
                 self._to("ready")
                 return
             if kind not in ("failed", "exit"):
@@ -390,6 +404,7 @@ class MusicHost:
                     "gpu": needs.gpu_limit, "ram": needs.ram, "commit": needs.commit,
                     "songs": [list(song) for song in needs.songs], "gpu_load": needs.gpu_load},
                 "voice_parked": self.voice_parked, "leave_asked": self.leave_after,
+                "takes": self.takes,
                 "next_try_seconds": round(max(0.0, self._not_before - now), 1),
                 "state_seconds": round(now - self._since, 1), "lock": lock_report(),
             }

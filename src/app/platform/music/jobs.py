@@ -16,10 +16,11 @@ from app.jobs.handlers import JobResult, JobRun, PermanentJobError
 from app.jobs.models import JobProgress, JobRecord, JobStatus
 from app.persistence.database import default_database
 from app.persistence.tenant import TenantContext
+from app.persistence.tts_music_turns import request_music
 from app.runtime.tenant_context import current_tenant
 
 from . import audio, files, recipes, splice, takes
-from .contracts import EngineNotReady, EngineUnavailable, MusicEngine, MusicVersion, RunStatus, samples
+from .contracts import SAMPLE_RATE, EngineNotReady, EngineUnavailable, MusicEngine, MusicVersion, RunStatus, samples
 from .engine_client import default_engine
 from .engines import selected_engine
 from .inputs import AnalyzeSong, CreateSong, EditRequest, TrimSong, UploadInput
@@ -51,8 +52,8 @@ _WAITING_FOR = {
     "restoring": "Waiting for the graphics card",
 }
 
-# Makes sure that somebody gives the engine its turn on the GPU; set where the turns are run.
-ask_for_turn: Callable[[JobRecord], None] = lambda _job: None
+# Reasons that say no more than that there is no turn yet; the swap controller knows why there is none.
+_NO_TURN = (_WAITING_FOR["off"], _WAITING_FOR["empty"])
 
 
 @dataclass(frozen=True)
@@ -91,12 +92,16 @@ class _Work:
         self.move(state="cancelled", stage="")
         return self.run.store.finalize_cancel(self.run.job.id, "cancelled by the owner") or self.run.job
 
-    def step_back(self, reason: str) -> JobRecord:
-        """Wait without using up an attempt."""
+    def step_back(self, reason: str, recipe: recipes.Recipe) -> JobRecord:
+        """Ask for a turn on the graphics card and wait for it, without using up an attempt."""
+        asked = request_music(self.run.job.id, recipe.run.length_samples / SAMPLE_RATE)
+        if asked.status == "failed":
+            raise self.fail("music_too_big", asked.message)
+        if asked.message and reason in _NO_TURN:
+            reason = asked.message
         self.move(state="waiting", stage=reason, progress=0.0)
         waited = (time.time() - self.take["created_at"].timestamp())
         delay = LONG_WAIT_SECONDS if waited > _LONG_AFTER_SECONDS else WAIT_SECONDS
-        ask_for_turn(self.run.job)
         return self.run.store.defer_job(self.run.job.id, delay_seconds=delay, reason=reason) or self.run.job
 
 
@@ -240,9 +245,12 @@ def make_take(run: JobRun[TakeInput]) -> JobResult | JobRecord:
     try:
         recipe = recipes.recipe(request, work.parent, selected_engine(), request_id=work.request["id"],
                                 number=work.take["number"], seed=work.take["seed"])
+    except splice.EditError as exc:
+        raise work.fail("music_take_unusable", str(exc)) from exc
+    try:
         started = _begin(work, engine, recipe)
         if isinstance(started, str):
-            return work.step_back(started)
+            return work.step_back(started, recipe)
         status = _follow(work, engine, started)
         if status is None:
             _quietly(lambda: engine.cancel(key))
@@ -252,12 +260,12 @@ def make_take(run: JobRun[TakeInput]) -> JobResult | JobRecord:
             raise work.fail(status.code or "music_engine_failed",
                             status.message or "The music engine couldn't make this take.")
         if status.state != "done":
-            return work.step_back(status.message or _WAITING_FOR["empty"])
+            return work.step_back(status.message or _WAITING_FOR["empty"], recipe)
         result = _store_made(work, engine, request, recipe, status)
     except EngineNotReady:
-        return work.step_back(_WAITING_FOR["empty"])
+        return work.step_back(_WAITING_FOR["empty"], recipe)
     except EngineUnavailable as exc:
-        return work.step_back(str(exc) or _WAITING_FOR["off"])
+        return work.step_back(str(exc) or _WAITING_FOR["off"], recipe)
     except (splice.EditError, splice.EngineCameUpShort, audio.AudioProblem) as exc:
         raise work.fail("music_take_unusable", str(exc)) from exc
     except FileNotFoundError as exc:

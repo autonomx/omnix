@@ -18,6 +18,7 @@ from app.assets.canonical_voice_clones import discover_canonical_voice_clone_ass
 from app.persistence.contracts import BlobStore
 from app.assets.voice_clone_identity import voice_reference_revision
 
+from app.jobs.gpu_turns import WAITING_FOR_SONG
 from app.persistence.database import PostgresDatabase
 from app.persistence.job_repository import PostgresJobRepository
 from app.persistence.tenant import TenantContext
@@ -26,6 +27,7 @@ from app.persistence.unit_of_work import unit_of_work
 from app.providers.catalog import LOCAL_DEVICE, provider_supports
 from app.providers.service import get_tts_provider
 from app.providers.tts_priority import generation_class, other_process_priority_pending
+from app.runtime.gpu_lock import GpuTaken, music_url
 
 from .hashing import canonical_json, text_hash
 from .leases import JOB_LEASE_SECONDS, claimed_job
@@ -37,6 +39,8 @@ from .take_check import RUN_ON_RETRIES, TakeCheck, run_on, speech_tail_seconds
 
 
 _LOG = logging.getLogger(__name__)
+# How long a chapter or a preview that found a song being made waits before it looks again.
+_SONG_WAIT_SECONDS = 15
 _HIGHER_PRIORITY = ("gpu:tts:realtime", "gpu:tts:preview", "gpu:tts")
 # Offline renders use the CUDA-graph decode path; the provider's parity default
 # (dynamic decode) measured slower than real time on a 4090. A job's explicit
@@ -474,14 +478,37 @@ def _tts_swap_pending() -> bool:
     """A job waits for another engine to be swapped in, or one holds the GPU: let the GPU go first.
 
     During a swap (or an engine selection) the selected engine is not loaded,
-    and a chapter claimed then would fail instead of waiting.
+    and a chapter claimed then would fail instead of waiting. A song only holds chapters back when
+    the voice engine has to make room for it.
     """
     try:
+        from app.persistence.tts_music_turns import chapters_held_for_music
         from app.persistence.tts_swap import swap_requests_pending, swap_state
 
-        return swap_requests_pending() or not swap_state().idle
+        if swap_requests_pending():
+            return True
+        state = swap_state()
+        return chapters_held_for_music() if state.for_music else not state.idle
     except Exception:
         return False  # coordination unavailable: render as before
+
+
+def _put_back_for_song(
+    database: PostgresDatabase, context: TenantContext, job_id: str, *, worker_id: str, lease_token: str,
+) -> None:
+    """The voice engine is lent to a song: wait for it without spending an attempt. What was read so far is kept."""
+    with unit_of_work(database) as work:
+        work.jobs.defer(context, job_id=job_id, worker_id=worker_id, lease_token=lease_token,
+                        delay_seconds=_SONG_WAIT_SECONDS, reason=WAITING_FOR_SONG)
+        work.commit()
+
+
+def _voice_lent_to_song() -> bool:
+    if not music_url():
+        return False
+    from app.persistence.tts_music_turns import voice_held_for_music
+
+    return voice_held_for_music()
 
 
 def run_render_once(
@@ -707,6 +734,8 @@ def _render_claimed(
                     """, (context.workspace_id, payload["project_id"], payload["render_run_id"]),
                 )
             work.commit()
+    except GpuTaken:
+        _put_back_for_song(database, context, job_id, worker_id=worker_id, lease_token=token)
     except Exception as exc:
         _LOG.exception("Audiobook chapter rendering failed for job %s", job_id)
         with unit_of_work(database) as work:
@@ -813,6 +842,8 @@ def _preview_claimed(
     job_id, token = job["id"], job["lease_token"]
     payload = job["input_payload"]
     try:
+        if _voice_lent_to_song():
+            raise GpuTaken()
         assert_model_revision(payload["provider_id"], payload["model_id"],
                               payload["model_revision"])
         with unit_of_work(database) as work:
@@ -891,6 +922,8 @@ def _preview_claimed(
             database, blobs, context, job_id=job_id, worker_id=worker_id,
             lease_token=token, refs=refs,
         )
+    except GpuTaken:
+        _put_back_for_song(database, context, job_id, worker_id=worker_id, lease_token=token)
     except Exception as exc:
         _LOG.exception("Audiobook span preview failed for job %s", job_id)
         with unit_of_work(database) as work:

@@ -13,6 +13,8 @@ export const rpgModule = defineModule({
     '/api/prompts',
     // Its paintings: whether the painter is there, and the drawing it follows (scenes and maps).
     '/api/image-generation/model/status', '/api/image-generation/references',
+    // A song in the way of the voices: whether it is still being made, and stopping it.
+    '/api/tts/song',
   ],
   usesOperations: ['GET /api/image-generation/model/status'],
   modeLabel: 'RPG',

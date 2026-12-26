@@ -19,6 +19,7 @@ _ERROR_CODES = {
     400: "invalid_request", 401: "invalid_service_token", 403: "forbidden",
     404: "not_found", 405: "method_not_allowed", 409: "conflict",
     413: "upload_too_large", 421: "disallowed_host", 422: "invalid_request",
+    423: "music_has_gpu",
     429: "rate_limited", 503: "model_unavailable",
 }
 

@@ -19,6 +19,7 @@ from pydantic import ValidationError
 from app.conversation.performance_contract import apply_performance_plan_to_provider
 from app.platform.live_voice.capacity import live_call_capacity
 from app.conversation.text import remove_emojis
+from app.runtime.gpu_lock import call_music_away
 from app.platform.voice.contracts import (
     PORTRAIT_RENDER_LEAD_SECONDS,
     PlaybackRunway,
@@ -1005,6 +1006,7 @@ def register_tts_live_call_websocket(
                 capacity.release()
 
         live_lease = await asyncio.to_thread(LiveSpeechLease("live_call", f"live-call:{call_key}").start)
+        call_music_away("a live call")
         try:
             await websocket.accept()
             state = ConnectionState(

@@ -4,11 +4,13 @@ A helper (batch transcription, diarization, vocal separation, enhancement,
 watermarking) loads beside the resident models when free VRAM allows, fails
 fast with a message naming what to free when it does not, and unloads after a
 while without work. It is never swapped: the swap controller only moves TTS
-engines.
+engines. A helper on the card loads and works under the GPU lock (``app.runtime.gpu_lock.gpu_work``), which its caller
+takes: it can't run while music has the card.
 """
 from __future__ import annotations
 
 import logging
+import sys
 import threading
 import time
 from collections.abc import Callable
@@ -33,6 +35,18 @@ def free_vram_gb() -> float | None:
     except Exception:
         logger.debug("CUDA memory query failed", exc_info=True)
         return None
+
+
+def held_vram_gb() -> float:
+    """What this program's models hold on the card, in GB; never the reason that torch is loaded."""
+    torch = sys.modules.get("torch")
+    try:
+        if torch is None or not torch.cuda.is_available() or not torch.cuda.is_initialized():
+            return 0.0
+        return round(torch.cuda.memory_reserved() / 1024 ** 3, 2)
+    except Exception:
+        logger.debug("CUDA memory query failed", exc_info=True)
+        return 0.0
 
 
 class HelperModel:
@@ -97,4 +111,4 @@ class HelperModel:
         return self.model is not None
 
 
-__all__ = ["HelperModel", "HelperUnavailable", "free_vram_gb"]
+__all__ = ["HelperModel", "HelperUnavailable", "free_vram_gb", "held_vram_gb"]

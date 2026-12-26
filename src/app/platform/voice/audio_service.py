@@ -7,13 +7,15 @@ audio tools are unavailable and say so.
 Errors come in two kinds: ``AudioToolRequestError`` when retrying cannot help
 (a model that is not set up, audio that cannot be read) and
 ``AudioServiceUnavailable`` when it might (the service is down, or a model
-does not fit in VRAM right now).
+does not fit in VRAM right now). ``GpuTaken`` says that a song is being made.
 """
 from __future__ import annotations
 
 import base64
 from dataclasses import dataclass
 from typing import Any
+
+from app.runtime.gpu_lock import MUSIC_HAS_GPU, GpuTaken
 
 _REQUEST_CODES = {"model_missing", "invalid_request", "decode_failed", "empty_audio"}
 
@@ -87,6 +89,8 @@ class AudioServiceClient:
             if data.get("ok") is not False:
                 return data
             code, message = str(data.get("code") or ""), str(data.get("message") or "The audio tool failed")
+            if code == MUSIC_HAS_GPU:
+                raise GpuTaken(message)
             if code in _REQUEST_CODES:
                 raise AudioToolRequestError(message)
             raise AudioServiceUnavailable(message)

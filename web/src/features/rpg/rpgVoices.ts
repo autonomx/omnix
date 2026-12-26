@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from 'react';
 import { api } from './api/gateway';
 import { liveCallOpen, onLiveCallChange, openPcmSink, type PcmSink } from '../assistant';
+import { forgetSpeechWaitingForSong, SONG_IN_THE_WAY_STATUS, speechWaitsForSong } from '../voice';
 import { tellRpgTabs } from './rpgTabs';
 
 const AUTOPLAY_KEY = 'omnix:rpg:voice-autoplay';
@@ -118,9 +119,10 @@ export function narrationBlocks(text: string, voices: RpgVoiceSpan[] = [], speak
 let playing = 0;
 let stopCurrent: (() => void) | null = null;  // the response being heard, let go when another starts or it stops
 
-/** One sentence's audio, pushed into ``sink`` as it arrives; false when the service could not speak it. */
+/** One sentence's audio, pushed into ``sink`` as it arrives; false when the service could not speak it. ``onSong``
+ * when that is because a song is being made. */
 async function streamSentence(sessionId: string, sentence: { speakerId: string; text: string }, sink: PcmSink,
-  signal: AbortSignal, volume: number): Promise<boolean> {
+  signal: AbortSignal, volume: number, onSong: () => void): Promise<boolean> {
   const { data, response } = await api.POST('/api/rpg/sessions/{session_id}/speech-audio', {
     params: { path: { session_id: sessionId } },
     body: { speaker_id: sentence.speakerId, text: sentence.text },
@@ -128,6 +130,7 @@ async function streamSentence(sessionId: string, sentence: { speakerId: string; 
     signal,
   });
   const body = data as ReadableStream<Uint8Array> | null | undefined;
+  if (response.status === SONG_IN_THE_WAY_STATUS) onSong();
   if (!response.ok || !body) return false;
   const rate = Number(response.headers.get('X-Omnix-Sample-Rate')) || 24_000;
   const reader = body.getReader();
@@ -151,7 +154,9 @@ async function streamSentence(sessionId: string, sentence: { speakerId: string; 
  * ``keys`` name the story lines being read, so their play buttons show it (``useRpgSpeaking``). */
 export async function speakResponse(sessionId: string, blocks: RpgSpokenBlock[],
   keys: readonly string[] = [], { auto = false }: { auto?: boolean } = {}): Promise<RpgSpeechOutcome> {
-  return speak(sessionId, blocks, keys, { owner: auto ? 'story' : 'player' });
+  // Started again by hand from the notice, so it is the player's then.
+  const onSong = () => speechWaitsForSong(() => void speakResponse(sessionId, blocks, keys));
+  return speak(sessionId, blocks, keys, { owner: auto ? 'story' : 'player', onSong });
 }
 
 interface RunOptions {
@@ -159,6 +164,8 @@ interface RunOptions {
   volume?: number;
   /** Speak only if no engine would have to be loaded for it. */
   onlyIfReady?: boolean;
+  /** A song has the voice (chatter just stays quiet). */
+  onSong: () => void;
   /** Its first sound is on its way to the speakers. */
   begun?: () => void;
 }
@@ -169,6 +176,7 @@ async function speak(sessionId: string, blocks: RpgSpokenBlock[], keys: readonly
   if (!sessionId || !spoken.length) return 'silent';
   const run = ++playing;
   stopCurrent?.();
+  if (options.owner !== 'chatter') forgetSpeechWaitingForSong();
   setSpeaking({ owner: options.owner, keys, phase: 'loading' });
   try {
     return await speakRun(sessionId, spoken, run, options);
@@ -178,7 +186,7 @@ async function speak(sessionId: string, blocks: RpgSpokenBlock[], keys: readonly
 }
 
 async function speakRun(sessionId: string, spoken: RpgSpokenBlock[], run: number,
-  { volume = 1, onlyIfReady, begun }: RunOptions): Promise<RpgSpeechOutcome> {
+  { volume = 1, onlyIfReady, onSong, begun }: RunOptions): Promise<RpgSpeechOutcome> {
   const requests = new AbortController();
   let sink: PcmSink | null = null;
   stopCurrent = () => {
@@ -219,7 +227,7 @@ async function speakRun(sessionId: string, spoken: RpgSpokenBlock[], run: number
     for (const segment of segments) {
       for (const text of segment.sentences) {
         if (!await streamSentence(sessionId, { speakerId: segment.speaker_id, text }, sounding,
-          requests.signal, volume)) {
+          requests.signal, volume, onSong)) {
           opened.stop();
           return run === playing ? 'silent' : 'stopped';
         }
@@ -236,6 +244,7 @@ async function speakRun(sessionId: string, spoken: RpgSpokenBlock[], run: number
 /** Stop what is being spoken; with an ``owner``, only a run of theirs. */
 export function stopSpeaking(owner?: RpgSpeechOwner): void {
   if (owner && speaking?.owner !== owner) return;
+  if (!owner) forgetSpeechWaitingForSong();
   playing += 1;
   stopCurrent?.();
   stopCurrent = null;
@@ -265,5 +274,5 @@ export function speakChatter(sessionId: string, line: { speaker: string; text: s
   Promise<RpgSpeechOutcome> {
   if (speaking || liveCallOpen()) return Promise.resolve('silent');
   return speak(sessionId, [{ speakerId: line.speaker, text: line.text }], [],
-    { owner: 'chatter', volume: CHATTER_VOLUME, onlyIfReady: true, begun });
+    { owner: 'chatter', volume: CHATTER_VOLUME, onlyIfReady: true, onSong: () => undefined, begun });
 }

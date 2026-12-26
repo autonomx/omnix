@@ -105,6 +105,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/music/requests/{request_id}/now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Now
+         * @description The Make it now button: the song doesn't wait until nothing has been spoken for three minutes.
+         */
+        post: operations["make_now_api_music_requests__request_id__now_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/music/requests/{request_id}/takes": {
         parameters: {
             query?: never;
@@ -213,6 +233,26 @@ export interface paths {
         head?: never;
         /** Update Song */
         patch: operations["update_song_api_music_songs__song_id__patch"];
+        trace?: never;
+    };
+    "/api/music/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop The Song
+         * @description The Stop the song button: music gives the graphics card back at once. The take that was being made waits for a new turn.
+         */
+        post: operations["stop_the_song_api_music_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/music/storage": {
@@ -1145,6 +1185,11 @@ export interface components {
             state: "waiting" | "making" | "ready" | "failed" | "cancelled" | "expired";
             /** Version Id */
             version_id: string | null;
+            /**
+             * Waits For
+             * @default
+             */
+            waits_for: string;
         };
         /**
          * MusicVersion
@@ -1576,6 +1621,14 @@ export interface components {
         StateHashRequest: core["schemas"]["StateHashRequest"];
         /** StateHashResponse */
         StateHashResponse: core["schemas"]["StateHashResponse"];
+        /**
+         * StoppedSong
+         * @description ``answered`` is false when there is no music service, or it is still giving the card back.
+         */
+        StoppedSong: {
+            /** Answered */
+            answered: boolean;
+        };
         /** Storage */
         Storage: {
             /** Binned */
@@ -1950,6 +2003,37 @@ export interface operations {
             };
         };
     };
+    make_now_api_music_requests__request_id__now_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicRequest"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     two_more_takes_api_music_requests__request_id__takes_post: {
         parameters: {
             query?: never;
@@ -2210,6 +2294,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_the_song_api_music_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoppedSong"];
                 };
             };
         };

@@ -124,6 +124,45 @@ def test_it_steps_in_as_soon_as_the_others_are_done(new_host: Callable[..., Musi
     assert not music_is_next()
 
 
+def test_the_takes_of_a_turn_are_counted_so_that_it_ends_after_eight(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(process=Child)
+    child = ready(host)
+    for number in (1, 2):
+        host.start(1, song(f"request:{number}"))
+        child.say("done", result={"length_samples": SAMPLE_RATE})
+    host.start(1, song("request:1"))
+    assert host.report()["takes"] == 2, "asking for a made take again makes none"
+    host.give_back(1)
+    ready(host, 2)
+    assert host.report()["takes"] == 0
+
+
+def test_room_says_what_would_have_to_go_and_moves_nothing(
+        new_host: Callable[..., MusicHost], monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+
+    from services.music import host as host_module
+
+    monkeypatch.setattr(host_module, "gpu_memory", lambda: SimpleNamespace(total_gb=24.0, free_gb=8.0))
+    needs = Needs(gpu_load=6.0, songs=((60, 10.0), (240, 16.0), (480, 30.0)), ram=1.0, commit=1.0, beside=("qwen",))
+    free = {"gpu": 8.0}
+    host = new_host(engine=Engine("fake", needs), process=Child, free=lambda: Free(free["gpu"], 20.0, 40.0))
+
+    def fits(seconds: float, **others: Any) -> tuple[bool, bool, bool, bool]:
+        answer = host.room(seconds, **others)
+        return answer["now"], answer["beside"], answer["parked"], answer["never"]
+
+    assert fits(60, voice="qwen", voice_gpu=5.0) == (False, False, True, False)
+    assert fits(60, voice="qwen", voice_gpu=5.0, idle_gpu=4.0) == (False, True, True, False)
+    assert fits(60, voice="other", voice_gpu=5.0, idle_gpu=4.0) == (False, False, True, False), "not a measured pair"
+    assert fits(240, voice="qwen", voice_gpu=5.0) == (False, False, False, False)
+    assert fits(480, voice="qwen", voice_gpu=5.0)[3] and "this card" in host.room(480)["message"]
+    free["gpu"] = 20.0
+    assert fits(60, voice="qwen") == (True, True, True, False)
+    assert host.state == "empty" and not Child.made
+    assert new_host(engine=Engine("fake", None), process=Child).room(60)["message"]
+
+
 def test_a_newer_turn_wins_and_an_older_controller_is_refused(new_host: Callable[..., MusicHost]) -> None:
     host = new_host(process=Child)
     ready(host, 4)

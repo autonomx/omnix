@@ -1,13 +1,17 @@
 """What the TTS service's routes accept."""
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
 # One request synthesizes at most this much text (about 25 minutes of speech);
 # longer work is split by the caller (audiobook render units, live phrases).
 MAX_TTS_TEXT_CHARS = 20_000
+
+
+# What the speech is for (app.providers.speech_purpose): a request that doesn't say counts as a call.
+Purpose = Literal["call", "reply", "job"]
 
 
 class TtsBlendPart(BaseModel):
@@ -31,15 +35,24 @@ class TtsGenerateRequest(BaseModel):
     parameters: dict[str, Any] = Field(default_factory=dict)
     # A voice between library voices (Voice Studio §5): engines with the voice_blend capability only.
     speaker_blend: list[TtsBlendPart] = Field(default_factory=list, max_length=4)
+    purpose: Purpose = "call"
 
 
 class TtsGenerationParametersRequest(BaseModel):
     parameters: dict[str, Any] = Field(default_factory=dict)
     provider: str = ""
+    purpose: Purpose = "call"
 
 
 class TtsProviderSelectRequest(BaseModel):
     provider: str = Field(min_length=1, max_length=64)
+
+
+class TtsParkRequest(BaseModel):
+    """A song needs the engine's memory: unload it under this turn, unless somebody spoke in the last seconds."""
+
+    fence_token: int = Field(ge=1)
+    quiet_seconds: float = Field(default=0.0, ge=0, le=3600)
 
 
 class TtsGenerateStreamRequest(BaseModel):
@@ -57,6 +70,7 @@ class TtsGenerateStreamRequest(BaseModel):
     trace_id: str = ""
     # The decode: live speech asks for the CUDA-graph one (parity off); unset keeps the provider's setting.
     parity_mode: bool | None = None
+    purpose: Purpose = "call"
 
 
 class TtsWarmVoiceRequest(BaseModel):
@@ -64,6 +78,7 @@ class TtsWarmVoiceRequest(BaseModel):
     language: str = "en"
     # The engine the caller expects; a different one is left alone (warming never switches engines).
     provider: str = ""
+    purpose: Purpose = "call"
 
 
 class TtsVoiceCloneRequest(BaseModel):

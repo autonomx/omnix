@@ -32,7 +32,8 @@ demand, when a call to a character with a portrait (or the avatar setup's previe
 then the service holds no model and no CUDA context (``OMNIX_PORTRAIT_PRELOAD=1`` loads it at start instead).
 After ten minutes without a call it unloads and the process exits with ``IDLE_EXIT_CODE``, which its launcher
 answers by starting it again, light: only the process's end releases its CUDA context. ``POST /portrait/unload``
-does the same at once, outside a call (the call panel's live-video button). One
+does the same at once, outside a call (the call panel's live-video button). While a song is being made the card is
+music's (``app.runtime.gpu_lock``): a load, a render or a new stream is refused with ``music_has_gpu``. One
 stream per GPU by default: a stream is a lease kept by heartbeats; the same principal and session reopening
 (a browser reload) replaces its old stream, and any other call is refused with ``portrait_busy``. Outcomes the
 gateway acts on travel as ``{"ok": false, "code", "message"}`` (the middleware replaces error bodies).
@@ -68,9 +69,11 @@ from app.conversation.portrait_stream_contract import (
     pack,
     unpack,
 )
+from app.runtime.gpu_lock import MUSIC_HAS_GPU, FileLock, GpuTaken, gpu_together, lock_path, lock_report, music_has_gpu
 from app.runtime.net import bind_host
 from app.runtime.process_control import IDLE_EXIT_CODE
 from app.security.model_service import ModelServiceMiddleware
+from services.helper_models import held_vram_gb
 
 logger = logging.getLogger(__name__)
 
@@ -102,6 +105,9 @@ COUNT_FIELDS = frozenset({"epoch", "offset", "samples", "trim"})
 MIN_SAMPLE_RATE, MAX_SAMPLE_RATE = 8_000, 192_000
 # How often a stream's handler looks at its worker when no message comes (a failed stream is closed at once).
 WORKER_CHECK_SECONDS = 0.5
+
+
+SONG_MESSAGE = "A song is being made. Try again when this take is done"
 
 
 class Unavailable(RuntimeError):
@@ -200,6 +206,15 @@ def _default_installed(engine: str) -> tuple[bool, str]:
     return True, ""
 
 
+def _on_card(function: Callable[..., Any], *args: Any) -> Any:
+    with gpu_together():
+        return function(*args)
+
+
+def _song_refusal() -> dict[str, Any]:
+    return {"ok": False, "code": MUSIC_HAS_GPU, "message": SONG_MESSAGE}
+
+
 class RuntimeHost:
     """The loaded model and its state, and the one thread that does all of its GPU work.
 
@@ -229,7 +244,10 @@ class RuntimeHost:
         self._thread: threading.Thread | None = None
 
     def submit(self, function: Callable[..., Any], *args: Any) -> Future[Any]:
-        """Run ``function`` on the GPU thread."""
+        """Run ``function`` on the GPU thread; its future raises ``GpuTaken`` while a song has the card."""
+        return self._queue(_on_card, function, *args)
+
+    def _queue(self, function: Callable[..., Any], *args: Any) -> Future[Any]:
         future: Future[Any] = Future()
         self._tasks.put((function, args, future))
         self._start_thread()
@@ -275,6 +293,9 @@ class RuntimeHost:
             if self.status in {"warming", "ready", "exiting"}:
                 return
             engine = self.engine
+            if music_has_gpu():
+                self.status, self.message = "song", SONG_MESSAGE
+                return
             try:
                 installed, why = self._installed(engine)
                 fits, short = self._resources(engine) if installed else (True, "")
@@ -289,12 +310,17 @@ class RuntimeHost:
                 self.status, self.message = "short", short
                 return
             self.status, self.message = "warming", "The portrait model is loading"
-        self.submit(self._load_now, engine)
+        self._queue(self._load_now, engine)
 
     def _load_now(self, engine: str) -> None:
         started = time.monotonic()
         try:
-            runtime = self._load(engine)
+            with gpu_together():
+                runtime = self._load(engine)
+        except GpuTaken:  # a song took the card since this was asked for; the next request asks again
+            with self._lock:
+                self.status, self.message = "song", SONG_MESSAGE
+            return
         except Exception as exc:  # noqa: BLE001 - reported in /health; the next request retries
             logger.exception("Portrait model failed to load")
             with self._lock:
@@ -319,7 +345,7 @@ class RuntimeHost:
         with self._lock:
             if self.status == "ready":
                 return self.runtime
-            code = {"missing": "model_missing", "short": "model_busy", "warming": "warming",
+            code = {"missing": "model_missing", "short": "model_busy", "warming": "warming", "song": MUSIC_HAS_GPU,
                     "exiting": "service_unreachable"}.get(self.status, "model_failed")
             raise Unavailable(code, self.message or "The portrait model is not ready")
 
@@ -593,6 +619,7 @@ def create_app(*, load: Callable[[str], Any] = _default_load,
         return {"ok": True, "engine": host.engine, "status": host.status, "message": host.message,
                 "streams": {"active": admission.active, "max": admission.max_streams},
                 "gpu": {"vram_free_bytes": int(free * 1024**3)} if free is not None else {},
+                "gpu_gb": held_vram_gb(), "lock": lock_report(),
                 "host": {"commit_free_bytes": commit} if commit is not None else {}}
 
     @app.post("/portrait/unload")
@@ -634,6 +661,8 @@ def create_app(*, load: Callable[[str], Any] = _default_load,
             portrait = await asyncio.wrap_future(host.submit(runtime.prepare, key, payload))
         except PortraitImageError as exc:
             return {"ok": False, "code": exc.code, "message": str(exc)}
+        except GpuTaken:
+            return _song_refusal()
         # A prepared portrait is ready for a call. Rendered at the call's start instead, its idle loop would hold the
         # GPU thread, and with it the first reply's frames, for seconds. Never in the way of a call in progress.
         if render_idle and not admission.active:
@@ -678,6 +707,8 @@ def create_app(*, load: Callable[[str], Any] = _default_load,
                                                            lambda: admission.active > 0))
         except PreviewAborted:  # a call started meanwhile: it gets the GPU, the preview gives way
             return busy
+        except GpuTaken:
+            return _song_refusal()
         return {"ok": True, "fps": 25, "frames": [base64.b64encode(frame).decode("ascii") for frame in frames]}
 
     @app.post("/portrait/idle")
@@ -706,8 +737,11 @@ def create_app(*, load: Callable[[str], Any] = _default_load,
             return {"ok": False, "code": "portrait_busy", "message": "A call is using the portrait"}
         else:
             level = 0
-            frames = await asyncio.wrap_future(host.submit(runtime.idle_frames, portrait, level))
-            blink = await asyncio.wrap_future(host.submit(runtime.blink_frames, portrait, level))
+            try:
+                frames = await asyncio.wrap_future(host.submit(runtime.idle_frames, portrait, level))
+                blink = await asyncio.wrap_future(host.submit(runtime.blink_frames, portrait, level))
+            except GpuTaken:
+                return _song_refusal()
         return {"ok": True, "frame_ms": 40 * idle_frame_step(level),
                 "idle": [base64.b64encode(jpeg).decode("ascii") for jpeg in frames],
                 "blink": [base64.b64encode(jpeg).decode("ascii") for jpeg in blink]}
@@ -740,12 +774,18 @@ def create_app(*, load: Callable[[str], Any] = _default_load,
         if portrait is None:
             await _refuse(websocket, "portrait_not_prepared", "Prepare the portrait before streaming")
             return
+        # Held for the whole stream, so no song starts under a call's portrait.
+        on_card = FileLock(lock_path())
+        if not on_card.acquire(alone=False):
+            await _refuse(websocket, MUSIC_HAS_GPU, SONG_MESSAGE)
+            return
         lease = Lease(call_key, principal, session_id, websocket)
         admitted, evicted = admission.admit(lease)
         for old in evicted:
             with contextlib.suppress(Exception):
                 await old.websocket.close(code=4000, reason="replaced")
         if not admitted:
+            on_card.release()
             await _refuse(websocket, "portrait_busy", "Another call is using the portrait")
             return
 
@@ -882,6 +922,7 @@ def create_app(*, load: Callable[[str], Any] = _default_load,
             for task in tasks:
                 task.cancel()
             admission.release(lease)
+            on_card.release()
             if dropped:
                 logger.info("Portrait stream %s dropped %d late frames", call_key, dropped)
 

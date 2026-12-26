@@ -50099,6 +50099,11 @@
               }
             ],
             "title": "Version Id"
+          },
+          "waits_for": {
+            "default": "",
+            "title": "Waits For",
+            "type": "string"
           }
         },
         "required": [
@@ -50118,6 +50123,7 @@
           "replaced_start",
           "replaced_end",
           "version_id",
+          "waits_for",
           "queue_place",
           "analysis"
         ],
@@ -94901,6 +94907,20 @@
         "title": "StopMade",
         "type": "object"
       },
+      "StoppedSong": {
+        "description": "``answered`` is false when there is no music service, or it is still giving the card back.",
+        "properties": {
+          "answered": {
+            "title": "Answered",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "answered"
+        ],
+        "title": "StoppedSong",
+        "type": "object"
+      },
       "Storage": {
         "properties": {
           "binned": {
@@ -111980,6 +112000,20 @@
           "pressure_score"
         ],
         "title": "VoiceSessionEvaluationRecord",
+        "type": "object"
+      },
+      "VoiceSong": {
+        "description": "``away``: a song is being made, so a reply can't be spoken.",
+        "properties": {
+          "away": {
+            "title": "Away",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "away"
+        ],
+        "title": "VoiceSong",
         "type": "object"
       },
       "VoiceTake": {
@@ -131454,6 +131488,46 @@
         "summary": "Get Request"
       }
     },
+    "/api/music/requests/{request_id}/now": {
+      "post": {
+        "description": "The Make it now button: the song doesn't wait until nothing has been spoken for three minutes.",
+        "operationId": "make_now_api_music_requests__request_id__now_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MusicRequest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Make Now"
+      }
+    },
     "/api/music/requests/{request_id}/takes": {
       "post": {
         "operationId": "two_more_takes_api_music_requests__request_id__takes_post",
@@ -131874,6 +131948,25 @@
           }
         },
         "summary": "Update Song"
+      }
+    },
+    "/api/music/stop": {
+      "post": {
+        "description": "The Stop the song button: music gives the graphics card back at once. The take that was being made waits for a new turn.",
+        "operationId": "stop_the_song_api_music_stop_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoppedSong"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Stop The Song"
       }
     },
     "/api/music/storage": {
@@ -156779,6 +156872,44 @@
           }
         },
         "summary": "Warmup"
+      }
+    },
+    "/api/tts/song": {
+      "get": {
+        "description": "Whether speech waits for a song: read by a page whose reply was refused (``music_has_gpu``).",
+        "operationId": "song_api_tts_song_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceSong"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Song"
+      }
+    },
+    "/api/tts/song/stop": {
+      "post": {
+        "description": "The Stop the song button beside a reply: music leaves the graphics card at once, and its take waits for\nanother turn.",
+        "operationId": "stop_song_api_tts_song_stop_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceSong"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Stop Song"
       }
     },
     "/api/voice-cloning/assets/{asset_id}": {

@@ -254,6 +254,43 @@ class PostgresJobRepository(_BaseJobRepository):
                 LIMIT 1"""
         ).fetchone() is not None
 
+    def resource_class_running(self, resource_class: str) -> bool:
+        """Whether a job of this class, in any workspace, is running under a live lease."""
+        return self.connection.execute(
+            """SELECT 1 FROM omnix_jobs
+                WHERE status IN ('leased', 'running', 'cancel_requested') AND resource_class = %s
+                  AND lease_expires_at > clock_timestamp()
+                LIMIT 1""",
+            (resource_class,),
+        ).fetchone() is not None
+
+    def tts_job_ready(self, *, within_seconds: float = 0.0, chapters: bool = False,
+                      older_than_seconds: float | None = None) -> bool:
+        """Whether a TTS job of any workspace waits that could start within this time: any, or those made at least so
+        long ago. Audiobook chapters (the offline class) count only when asked for."""
+        return self.connection.execute(
+            """SELECT 1 FROM omnix_jobs
+                WHERE status IN ('queued', 'waiting', 'retrying')
+                  AND (resource_class = 'gpu:tts' OR resource_class LIKE 'gpu:tts:%%')
+                  AND (%s OR resource_class <> 'gpu:tts:offline')
+                  AND available_at <= clock_timestamp() + (%s * INTERVAL '1 second')
+                  AND attempt_count < max_attempts
+                  AND (%s::float8 IS NULL OR created_at <= clock_timestamp() - (%s::float8 * INTERVAL '1 second'))
+                LIMIT 1""",
+            (chapters, within_seconds, older_than_seconds, older_than_seconds),
+        ).fetchone() is not None
+
+    def tts_job_started_since(self, seconds: float) -> bool:
+        """Whether a TTS job of any workspace was begun within this time, and not only claimed and put back."""
+        return self.connection.execute(
+            """SELECT 1 FROM omnix_job_attempts AS attempt JOIN omnix_jobs AS job ON job.id = attempt.job_id
+                WHERE attempt.started_at > clock_timestamp() - (%s * INTERVAL '1 second')
+                  AND attempt.status <> 'deferred'
+                  AND (job.resource_class = 'gpu:tts' OR job.resource_class LIKE 'gpu:tts:%%')
+                LIMIT 1""",
+            (seconds,),
+        ).fetchone() is not None
+
     def job_exists(self, job_id: str) -> bool:
         return self.connection.execute(
             "SELECT EXISTS (SELECT 1 FROM omnix_jobs WHERE id = %s)", (job_id,)

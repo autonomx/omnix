@@ -33,6 +33,8 @@ _POLL_SECONDS = 0.05
 _LEAVE_SECONDS = 10.0
 
 LeaveWhen = Literal["now", "after_take"]
+# What a service answers when music has the card; its client raises ``GpuTaken`` on it.
+MUSIC_HAS_GPU = "music_has_gpu"
 
 
 class GpuTaken(RuntimeError):
@@ -180,6 +182,41 @@ def gpu_together() -> Iterator[None]:
         lock.release()
 
 
+@contextlib.contextmanager
+def gpu_work(by: str, *, ask: bool = True) -> Iterator[None]:
+    """``gpu_together`` that first asks music to leave after its take when music has the card.
+
+    ``ask`` is off for work that can go without an answer, such as a check of a take.
+    """
+    lock = FileLock(lock_path())
+    if not lock.acquire(alone=False):
+        if ask:
+            ask_music_to_leave("after_take", by)
+        raise GpuTaken()
+    try:
+        yield
+    finally:
+        lock.release()
+
+
+@contextlib.contextmanager
+def gpu_job(by: str) -> Iterator[None]:
+    """All the work of a worker's job on the card, so that no step of it has to be repeated.
+
+    New work also waits while the sign "music is next" is up. Whoever gets ``GpuTaken`` puts the job back
+    (``app.jobs.gpu_turns``).
+    """
+    from app.runtime.config import is_cloud_profile
+
+    if is_cloud_profile():  # no model runs beside a cloud worker
+        yield
+        return
+    if music_is_next():
+        raise GpuTaken()
+    with gpu_work(by):
+        yield
+
+
 def music_url() -> str:
     """The music service's address; empty when this installation has none."""
     if env_str("OMNIX_MUSIC_ENABLED", "1").strip().lower() in ("0", "false", "no", "off"):
@@ -213,12 +250,22 @@ def ask_music_to_leave(when: LeaveWhen, by: str, *, timeout: float = _LEAVE_SECO
     return dict(answer) if isinstance(answer, dict) else None
 
 
+def call_music_away(by: str) -> None:
+    """A call has started: music leaves now. Nobody waits for its answer, so the call is not held up."""
+    if music_url():
+        threading.Thread(target=ask_music_to_leave, args=("now", by), name="music-leaves-for-call", daemon=True).start()
+
+
 __all__ = [
     "FileLock",
     "GpuTaken",
     "LeaveWhen",
+    "MUSIC_HAS_GPU",
     "ask_music_to_leave",
+    "call_music_away",
+    "gpu_job",
     "gpu_together",
+    "gpu_work",
     "lock_folder",
     "lock_path",
     "lock_report",

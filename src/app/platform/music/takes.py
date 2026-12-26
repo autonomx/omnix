@@ -12,6 +12,7 @@ from pydantic import BaseModel, TypeAdapter
 from app.jobs.models import CancelJobRequest, CreateJobRequest, JobRecord, JobStatus, ResourceClass
 from app.jobs.store import default_job_store
 from app.persistence.tenant import TenantContext
+from app.persistence.tts_music_turns import make_music_now, music_requests
 
 from . import files, recipes
 from .audio import Waveform
@@ -149,14 +150,14 @@ def _settle(database: Database, context: TenantContext, requests: list[Row], tak
 # -- reading --------------------------------------------------------------------------------------
 
 
-def _take_dto(row: Row, queue: dict[str, int], operation: str) -> MusicTake:
+def _take_dto(row: Row, queue: dict[str, int], operation: str, waits_for: str = "") -> MusicTake:
     result = row["result"] or {}
     copied = ("id", "request_id", "number", "seed", "job_id", "state", "stage", "progress", "error_code", "error_message",
               "length_samples", "version_id", "created_at")
     return MusicTake(
         **{column: row[column] for column in copied}, audio_url=audio_url(row["audio_asset_id"]),
         replaced_start=result.get("replaced_start"), replaced_end=result.get("replaced_end"),
-        queue_place=queue.get(row["id"]) if row["state"] == "waiting" else None,
+        waits_for=waits_for, queue_place=queue.get(row["id"]) if row["state"] == "waiting" else None,
         analysis=Analysis.model_validate(result) if operation == "analyze" and row["state"] == "ready" else None,
     )
 
@@ -165,11 +166,14 @@ def _request_dtos(repository: PostgresMusicRepository, context: TenantContext, r
                   takes: list[Row]) -> list[MusicRequest]:
     queue = {take_id: place for place, take_id in enumerate(repository.queue(context), 1)} \
         if any(take["state"] == "waiting" for take in takes) else {}
+    waiting = [take["job_id"] for take in takes if take["state"] == "waiting" and take["job_id"]]
+    asked = music_requests(waiting) if waiting else {}
     copied = ("id", "operation", "song_id", "source_version_id", "project_id", "title", "created_at")
     return [MusicRequest(
         **{column: row[column] for column in copied},
         inputs={key: value for key, value in row["inputs"].items() if key != "spool"},
-        takes=[_take_dto(take, queue, row["operation"]) for take in takes if take["request_id"] == row["id"]],
+        takes=[_take_dto(take, queue, row["operation"], asked[take["job_id"]].reason if take["job_id"] in asked else "")
+               for take in takes if take["request_id"] == row["id"]],
     ) for row in rows]
 
 
@@ -392,6 +396,14 @@ def drop_take(database: Database, context: TenantContext, request_id: str, numbe
     return get_request(database, context, request_id)
 
 
+def make_now(database: Database, context: TenantContext, request_id: str) -> MusicRequest:
+    """Don't wait for the quiet minutes: the voice engine may go as soon as nobody is speaking."""
+    request = get_request(database, context, request_id)
+    if waiting := [take.job_id for take in request.takes if take.state == "waiting" and take.job_id]:
+        make_music_now(waiting)
+    return get_request(database, context, request_id)
+
+
 def dismiss(database: Database, context: TenantContext, request_id: str) -> None:
     """Put a request away: what isn't finished is cancelled, what wasn't kept is thrown away."""
     with transaction(database) as repository:
@@ -418,5 +430,5 @@ def dismiss(database: Database, context: TenantContext, request_id: str) -> None
 
 __all__ = [
     "ANALYZE_JOB", "GENERATE_JOB", "IMPORT_JOB", "KeptTake", "TakeInput", "cancel_jobs", "dismiss", "drop_take",
-    "get_request", "keep", "list_requests", "stored_input", "submit", "take_waveform", "two_more", "upload",
+    "get_request", "keep", "list_requests", "make_now", "stored_input", "submit", "take_waveform", "two_more", "upload",
 ]

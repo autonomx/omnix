@@ -65,6 +65,7 @@ export const tradingStreamMessageSchema = z.discriminatedUnion('type', [
 export const ttsControlEventSchema = z.looseObject({
   type: z.string(),
   message: z.string().optional(),
+  code: z.string().optional(),
   sample_rate: z.number().optional(),
   stream_id: z.string().optional(),
   diagnostics_log: z.string().optional(),

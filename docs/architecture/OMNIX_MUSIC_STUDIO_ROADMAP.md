@@ -597,7 +597,7 @@ The owner agreed with every recommended answer to Q-M1 to Q-M9 on 2026-12-25. Q-
 
 | ID | Question | Decision |
 | --- | --- | --- |
-| Q-M1 | Are the phase 0 pass marks right (7 of 10 songs, 9 of 12 inaudible joins)? | Yes |
+| Q-M1 | Are the phase 0 pass marks right (7 of 10 songs, 9 of 12 inaudible joins)? | Yes. Q-M11 later replaced the mark for joins. |
 | Q-M2 | May making a song move the voice engine out of the GPU when no call is running, and put it back after? | Yes, if they don't fit together |
 | Q-M3 | Should a live call stop a song that is being made, if the call needs the GPU? | Yes; the song starts again after the call. Every call needs the GPU, for its voice and for understanding speech, so every call stops a song (§7). |
 | Q-M4 | How long are takes you didn't keep stored? | 30 days |
@@ -651,7 +651,7 @@ The reviewer withdrew the first point above and agreed with the 9.3 GiB figure.
 
 What was built, measured and left open, newest last.
 
-**Step 1.1, scaffold, tables, contract and fake engine (2026-12-25).** `src/app/platform/music` with its nine tables (migration 0241), the engine port and an engine of test tones, the lyric lines, joining and level matching, the takes' jobs, uploads and the API for songs, versions, requests, takes and keeping one. `gpu:music` is in the class lists with a pool of one, music is closed on the cloud, and `UNRELEASED_FEATURES` keeps it out of `all`. Checked: 75 tests in `src/tests/music`, the gateway contract, the worker pools, the cloud separation and feature tests, the architecture lint and the web type check. Different from the plan:
+**Step 1.1, scaffold, tables, contract and fake engine (2026-12-25).** `src/app/platform/music` with its nine tables (migration 0242), the engine port and an engine of test tones, the lyric lines, joining and level matching, the takes' jobs, uploads and the API for songs, versions, requests, takes and keeping one. `gpu:music` is in the class lists with a pool of one, music is closed on the cloud, and `UNRELEASED_FEATURES` keeps it out of `all`. Checked: 75 tests in `src/tests/music`, the gateway contract, the worker pools, the cloud separation and feature tests, the architecture lint and the web type check. Different from the plan:
 
 - Two tables more than §8 lists: `exports` and `discards`, the latter so that audio of thrown-away takes is removed even if the program stops in between.
 - After a redo, sections that touch the remade part become "suggested" again instead of being cut (§6).
@@ -664,3 +664,10 @@ What was built, measured and left open, newest last.
 - After a failed, crashed or overlong take the engine's process is ended and loaded anew for the next one.
 - An engine without measured needs is refused (`unmeasured`). ACE-Step stays refused until the trial's numbers are in `needs.py`.
 - ACE-Step's code is installed file by file (132 files, each with its digest) at the pinned commit, not as an archive.
+
+**Step 1.3, sharing the graphics card (2026-12-25).** The swap controller gives music its turn (`src/app/platform/voice/music_turns.py`; its record is `src/app/persistence/tts_music_turns.py`, migration 0243), and everybody else who uses the card asks the lock first: the voice, image, portrait and speech recognition services, the audio tools, and the jobs of Voice Studio, Dubbing, Audiobook and Images. Jobs step back without spending an attempt (`src/app/jobs/gpu_turns.py`). A reply that can't be spoken says so in the chat, the RPG and Storyteller and offers to stop the song. Checked with the fake engine and stand-ins for the services: 220 music tests (63 of them walk the turn through every phase, with a call, a crash, a cancelled song and a second controller in each), the Voice Studio, Audiobook, Dubbing and live-call suites that touch it, and the web tests of the pages that speak. **No real engine has taken a turn yet**; the times of parking and restoring are to be measured in the trial. Different from the plan:
+
+- **The turn's number is the swap lease's fence**, so there is no second counter that could disagree with it. Three columns on `omnix_tts_swap_state` hold when the last turn ended, when the next may begin and whether it has to park the voice.
+- Speech says what it is for (`src/app/providers/speech_purpose.py`): `call`, `reply` or `job`. What says nothing counts as a call, so that a mistake costs a song and never a call.
+- Routes beyond §5. Music service: `POST /room` (would a song fit, and what would have to go). Voice service: `POST /api/tts/engine/park`; it answers 423 `music_has_gpu` while music has the card. Image service: `POST /provider/make-room` ends idle models (the portrait service had `/portrait/unload`). Gateway: `GET /api/tts/song`, `POST /api/tts/song/stop`, `POST /api/music/stop` and `POST /api/music/requests/{id}/now` ("Make it now").
+- A voice job is claimed and put back instead of being left in the queue. A running chapter gives way to waiting voice jobs, and would otherwise wait for one while the song waits for the chapter.

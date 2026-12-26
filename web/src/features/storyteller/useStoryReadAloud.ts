@@ -7,6 +7,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadSettingsProfile, storytellerDefaults } from '../settings';
+import { forgetSpeechWaitingForSong, speechWaitsForSong } from '../voice';
 import type { StoryProject } from './api/storyClient';
 import { readStoryPage, setStoryAutoplay, storyAutoplay, type StoryReader } from './storySpeech';
 import { storyReadSettings } from './storyReadSettings';
@@ -51,6 +52,7 @@ export function useStoryReadAloud(project: StoryProject | null): StoryReadAloud 
     if (!projectId) return;
     const start = (id: string) => {
       reader.current?.stop();
+      forgetSpeechWaitingForSong();
       setSilent(false);
       setPaused(false);
       setSpeaking({ pageId: id, line: null });
@@ -74,6 +76,7 @@ export function useStoryReadAloud(project: StoryProject | null): StoryReadAloud 
         setSpeaking(null);
         setPaused(false);
         setSilent(outcome === 'silent');
+        if (outcome === 'song') speechWaitsForSong(() => play(id, next));
       });
     };
     start(pageId);

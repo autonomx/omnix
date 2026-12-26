@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from app.jobs.handlers import JobFailure, JobResult, JobRun
 from app.jobs.models import CreateJobRequest, JobRecord, ResourceClass
 from app.persistence.database import default_database
+from app.runtime.gpu_lock import GpuTaken
 from app.runtime.tenant_context import current_tenant
 
 from . import service
@@ -91,7 +92,8 @@ def run_dub_step(run: JobRun[DubStepInput]) -> JobResult | JobRecord:
         deferred = wait_for_engine(store, job, exc)
         if deferred is not None:
             service.mark_step(database, tenant, request.project_id, step, "waiting", job_id=job.id,
-                              error="waiting for the TTS engine to be swapped in")
+                              error="waiting for the song that is being made" if isinstance(exc, GpuTaken)
+                              else "waiting for the TTS engine to be swapped in")
             return deferred
         code, retryable = _failure(exc)
         try:

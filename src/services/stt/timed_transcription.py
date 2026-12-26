@@ -32,6 +32,7 @@ from typing import Any, NamedTuple
 import numpy as np
 from fastapi import File, Form, HTTPException, UploadFile
 
+from app.runtime.gpu_lock import MUSIC_HAS_GPU, GpuTaken, gpu_work
 from services.helper_models import HelperModel, HelperUnavailable, free_vram_gb
 
 logger = logging.getLogger(__name__)
@@ -60,6 +61,10 @@ TRANSCRIPT_SCHEMA = "omnix-transcript-v1"
 
 BATCH_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="omnix-stt-batch")
 LIVE_CALL_WARM_MESSAGE = "A live call is streaming; the batch engine loads when push-to-talk is used"
+
+
+def _music_has_gpu(exc: GpuTaken) -> dict[str, Any]:
+    return {"ok": False, "code": MUSIC_HAS_GPU, "message": str(exc)}
 
 
 class TimedTranscriptionUnavailable(HelperUnavailable):
@@ -566,13 +571,16 @@ def install_timed_transcription_routes(app: Any, *, decode: Callable[[bytes, str
         def warm() -> bool:
             if live_active() and not ASR.loaded:  # checked again here: the request may have queued behind a batch
                 return False
-            ASR.get()
+            with gpu_work("transcription"):
+                ASR.get()
             return True
 
         if live_active() and not ASR.loaded:
             return {"ok": False, "code": "live_call_active", "message": LIVE_CALL_WARM_MESSAGE}
         try:
             loaded = await asyncio.get_running_loop().run_in_executor(BATCH_EXECUTOR, warm)
+        except GpuTaken as exc:
+            return _music_has_gpu(exc)
         except TimedTranscriptionUnavailable as exc:
             return {"ok": False, "code": "model_unavailable", "message": str(exc)}
         if not loaded:
@@ -580,18 +588,27 @@ def install_timed_transcription_routes(app: Any, *, decode: Callable[[bytes, str
         return {"ok": True, "loaded": True}
 
     @app.post("/speaker/embedding")
-    async def speaker_embedding_route(file: UploadFile = File(...)) -> dict[str, Any]:  # noqa: B008
-        """A recording's speaker embedding: how live calls tell a take in the wrong voice (not on the batch queue)."""
+    async def speaker_embedding_route(
+        file: UploadFile = File(...),  # noqa: B008 - FastAPI dependency default
+        may_skip: bool = Form(False),  # noqa: B008
+    ) -> dict[str, Any]:
+        """A recording's speaker embedding: how live calls tell a take in the wrong voice (not on the batch queue).
+
+        ``may_skip``: the caller can go without an answer, so a song that has the card isn't asked to leave for it.
+        """
         payload = await file.read()
         if not payload:
             raise HTTPException(status_code=400, detail="empty_audio")
 
         def run() -> np.ndarray:
             pcm16, _duration = decode(payload, file.filename or "audio.wav")
-            return _embedding(SPEAKERS.get(), pcm16_to_float(pcm16))
+            with gpu_work("speaker", ask=not may_skip):
+                return _embedding(SPEAKERS.get(), pcm16_to_float(pcm16))
 
         try:
             embedding = await asyncio.to_thread(run)
+        except GpuTaken as exc:
+            return _music_has_gpu(exc)
         except TimedTranscriptionUnavailable as exc:
             return {"ok": False, "code": "model_unavailable", "message": str(exc)}
         return {"ok": True, "embedding": [round(float(value), 6) for value in embedding]}
@@ -602,6 +619,7 @@ def install_timed_transcription_routes(app: Any, *, decode: Callable[[bytes, str
         language: str = Form(""),  # noqa: B008
         diarize: bool = Form(True),  # noqa: B008
         speakers: int = Form(0),  # noqa: B008
+        may_skip: bool = Form(False),  # noqa: B008 - as for /speaker/embedding
     ) -> dict[str, Any]:
         payload = await file.read()
         if not payload:
@@ -611,7 +629,8 @@ def install_timed_transcription_routes(app: Any, *, decode: Callable[[bytes, str
 
         def run() -> dict[str, Any]:
             pcm16, _duration = decode(payload, file.filename or "audio.wav")
-            with tempfile.TemporaryDirectory(prefix="omnix-timed-") as workdir:
+            with (gpu_work("transcription", ask=not may_skip),
+                  tempfile.TemporaryDirectory(prefix="omnix-timed-") as workdir):
                 return transcribe_timed(pcm16_to_float(pcm16), language=language.strip(), diarize=diarize,
                                         speakers=speakers or None, live_active=live_active, workdir=Path(workdir))
 
@@ -619,6 +638,8 @@ def install_timed_transcription_routes(app: Any, *, decode: Callable[[bytes, str
         # install, VRAM to free, audio it cannot read) travel as 200 envelopes written by this code.
         try:
             return await asyncio.get_running_loop().run_in_executor(BATCH_EXECUTOR, run)
+        except GpuTaken as exc:
+            return _music_has_gpu(exc)
         except TimedTranscriptionUnavailable as exc:
             return {"ok": False, "code": "model_unavailable", "message": str(exc)}
         except RuntimeError:

@@ -208,11 +208,13 @@ def _take_swap_lease(provider_id: str) -> int | None:
     import os
     import socket
 
-    from app.persistence.tts_swap import begin_swap
+    from app.persistence.tts_swap import begin_swap, swap_state
 
     fence = begin_swap(f"{socket.gethostname()}:{os.getpid()}:engine-select", engine=provider_id,
                        restore_engine=provider_id, lease_seconds=SELECT_LEASE_SECONDS)
     if fence is None:
+        if swap_state().for_music:
+            raise RuntimeError("a song is being made; choose an engine when it is finished")
         raise RuntimeError("a voice tool has another engine swapped in; choose an engine when it finishes")
     return fence
 

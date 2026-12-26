@@ -52,7 +52,7 @@ function pcm(first: number, held?: Promise<void>): Response {
   return new Response(stream, { headers: { 'Content-Type': 'application/x-omnix-pcm16', 'X-Omnix-Sample-Rate': '24000' } });
 }
 
-function speechServer({ down = false, hold = null as Promise<void> | null } = {}) {
+function speechServer({ down = false, song = false, hold = null as Promise<void> | null } = {}) {
   const sentences: Asked['body'][] = [];
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const { path, body } = await asked(input, init);
@@ -60,6 +60,7 @@ function speechServer({ down = false, hold = null as Promise<void> | null } = {}
     if (path.endsWith('/speech-audio')) {
       sentences.push(body);
       if (down) return Response.json({ detail: { ok: false, error: 'speech_unavailable' } }, { status: 503 });
+      if (song) return Response.json({ detail: { ok: false, error: 'music_has_gpu' } }, { status: 423 });
       return pcm(sentences.length * 10, sentences.length === 1 ? hold ?? undefined : undefined);
     }
     return new Response('not found', { status: 404 });
@@ -78,6 +79,12 @@ afterEach(() => {
 });
 
 describe('storySpeech', () => {
+  it('says that a song is in the way rather than that the voices are gone', async () => {
+    speechServer({ song: true });
+    const reader = readStoryPage('p1', 'page-1', { pauseMs: 0, pronunciation: {}, onLine: () => undefined });
+    expect(await reader.outcome).toBe('song');
+  });
+
   it('says a noted word as its note, whole words only, in any case', () => {
     const notes = { Aldmere: 'ALD-meer', Ro: 'Row' };
     expect(withPronunciation('Dusk fell over aldmere. Ro rowed, Rory too.', notes)).toBe('Dusk fell over ALD-meer. Row rowed, Rory too.');

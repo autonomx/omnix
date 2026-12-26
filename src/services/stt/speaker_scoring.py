@@ -14,6 +14,7 @@ from typing import Any
 
 import numpy as np
 
+from app.runtime.gpu_lock import gpu_together
 from services.helper_models import HelperModel
 
 logger = logging.getLogger(__name__)
@@ -41,7 +42,7 @@ class SpeakerScorer:
     def warm(self) -> bool:
         """Load the model now (blocking); False when it cannot load, so the call scores nothing."""
         try:
-            with self._lock:
+            with self._lock, gpu_together():
                 self._helper.get()
             return True
         except Exception:  # noqa: BLE001 - no model means no scores, never a failed call
@@ -53,7 +54,7 @@ class SpeakerScorer:
         """Cosine similarity of the segment's voice to ``profile`` (a unit vector); None when there is no answer."""
         try:
             samples = np.frombuffer(pcm16, dtype="<i2").astype(np.float32) / 32768.0
-            with self._lock:
+            with self._lock, gpu_together():
                 vector = np.asarray(self._embed(self._helper.get(), samples), dtype=np.float64).ravel()
             norm = float(np.linalg.norm(vector))
             if norm <= 0 or vector.shape != profile.shape:

@@ -2,6 +2,7 @@ import './StoryManuscript.css';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { isJobSettled } from '../../api/jobs';
 import type { StoryBlock, StoryProject, StoryVersionSummary } from './api/storyClient';
+import { VoiceSongNotice } from '../voice';
 import { StoryPageEditor } from './StoryPageEditor';
 import { ManuscriptLines, StoryWritingIndicator } from './StoryPanels';
 import { StoryProposals } from './StoryProposals';
@@ -110,6 +111,7 @@ export function StoryManuscript({ project, items, chapter, disabled, job, onRewo
           <button disabled={!chapterStart || editing !== null} onClick={() => chapterStart && readFrom(chapterStart)} type="button">
             Read this chapter aloud
           </button>
+          <VoiceSongNotice />
           {aloud.silent ? <p role="status">The speech service is not available; the page stands as text.</p> : null}
         </section>
       )}

@@ -95,15 +95,23 @@ def speech_ready() -> bool:
 
 def _first_piece(text: str, voice: str, generation: dict[str, Any]) -> tuple[Any, bytes, int]:
     """The sentence's stream and its first piece, before the answer starts: a service down is a 503, not a silent
-    stream; a device busy for a moment (live speech or an audiobook on it) is tried once more after it says."""
+    stream; a device busy for a moment (live speech or an audiobook on it) is tried once more after it says. While
+    music has the card a 423 says so (``music_has_gpu``), and the page offers to stop the song."""
     from app.providers import tts_service
     from app.providers.qwen_http_gateway import TtsServiceSaturated
+    from app.providers.speech_purpose import speech_purpose
+    from app.runtime.gpu_lock import MUSIC_HAS_GPU, GpuTaken
 
     for attempt in (1, 2):
         pieces = tts_service.stream_audio_pcm16(text, speaker=voice, generation=generation)
         try:
-            first, rate = next(pieces)
+            with speech_purpose("reply"):  # the request is sent here
+                first, rate = next(pieces)
             return pieces, first, rate
+        except GpuTaken as taken:
+            pieces.close()
+            raise HTTPException(status_code=423, detail={"ok": False, "error": MUSIC_HAS_GPU,
+                                                         "message": str(taken)}) from taken
         except TtsServiceSaturated as busy:
             pieces.close()
             if attempt == 1:

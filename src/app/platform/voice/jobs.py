@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import json
 import logging
@@ -19,9 +20,11 @@ from urllib.parse import quote
 from app.assets import AssetRecord, AssetType, default_asset_store
 from app.providers.tts_service import voice_stem
 from app.persistence.blob_store import default_blob_store
+from app.runtime.gpu_lock import GpuTaken, gpu_job
 from app.runtime.paths import resources_data_root
 
 from app.jobs.errors import JobClaimConflict
+from app.jobs.gpu_turns import step_back_for
 from app.jobs.handlers import JobFailure, JobResult, JobRun
 from app.jobs.models import JobProgress, JobRecord
 from app.jobs.inline_execution import require_execution_authority
@@ -86,8 +89,11 @@ def _defer_for_swap(job_store: Any, job: JobRecord, exc: Exception) -> JobRecord
 
     Only with the TTS service (swaps need it) and a worker that can defer. A
     request the controller already failed (the engine does not fit, or would
-    not load) fails the job with that reason instead of waiting again.
+    not load) fails the job with that reason instead of waiting again. A job
+    that found a song being made only waits for it.
     """
+    if isinstance(exc, GpuTaken):
+        return step_back_for(job_store, job, exc)
     from app.providers.exceptions import TtsEngineNotLoaded
 
     from .swap_controller import swaps_enabled
@@ -372,13 +378,14 @@ def _prepare_sample(audio: bytes, filename: str, payload: dict[str, Any]) -> dic
     from .audio_service import AudioServiceClient
 
     client = AudioServiceClient()
-    if payload.get("isolate_vocals"):
-        stems = client.isolate(audio, filename, model="roformer")
-        audio, filename = stems.vocals, "vocals.wav"
-        steps.append(f"isolated vocals ({stems.model})")
-    if payload.get("enhance_sample"):
-        audio, details = client.enhance(audio, filename)
-        steps.append(f"enhanced ({details.get('model') or 'speech enhancement'})")
+    with gpu_job("separation") if payload.get("isolate_vocals") else contextlib.nullcontext():
+        if payload.get("isolate_vocals"):
+            stems = client.isolate(audio, filename, model="roformer")
+            audio, filename = stems.vocals, "vocals.wav"
+            steps.append(f"isolated vocals ({stems.model})")
+        if payload.get("enhance_sample"):
+            audio, details = client.enhance(audio, filename)
+            steps.append(f"enhanced ({details.get('model') or 'speech enhancement'})")
     return {"audio": audio, "steps": steps}
 
 
@@ -909,7 +916,7 @@ def _generate_audio_bytes(
             "voice_controls": {"sampling": {key: value for key, value in sampling.items() if key != "instruct"},
                                "audio": adjustments},
         }
-    except TtsEngineNotLoaded:
+    except (TtsEngineNotLoaded, GpuTaken):
         raise
     except Exception as exc:
         raise RuntimeError(f"Real TTS generation failed for speaker '{speaker}': {exc}") from exc

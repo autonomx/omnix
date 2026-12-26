@@ -13,6 +13,7 @@ import { Fragment, type RefObject, useEffect, useMemo, useRef, useState } from '
 import { isJobSettled } from '../../api/jobs';
 import type { OmnixModuleDefinition } from '../../app/modules';
 import { OmnixStatusPill } from '../../design/primitives';
+import { VoiceSongNotice } from '../voice';
 import type { StoryPage, StoryProject } from './api/storyClient';
 import type { NarrateInAudiobook } from './useNarrateInAudiobook';
 import { type BlockRange, ContinueFromHere, cutPointOf, selectedBlocks } from './StoryCut';
@@ -348,6 +349,7 @@ function StoryReadAloudControls({ aloud, lastPageId }: { aloud: StoryReadAloud; 
         <input checked={aloud.autoplay} onChange={(event) => aloud.setAutoplay(event.target.checked)} type="checkbox" />
         Read new pages aloud
       </label>
+      <VoiceSongNotice />
       {aloud.silent ? <p role="status">The speech service is not available; the page stands as text.</p> : null}
     </section>
   );

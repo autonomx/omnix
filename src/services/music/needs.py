@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass
+from typing import Any
 
 from app.config.env import env_str
 from app.models.host_memory import available_commit_bytes, available_ram_bytes
@@ -44,6 +45,8 @@ class Needs:
     # What one take adds to the loaded engine, in RAM and commit.
     ram_take: float = 0.0
     commit_take: float = 0.0
+    # Voice engines beside which this one was measured to work. With any other, the voice has to be parked.
+    beside: tuple[str, ...] = ()
 
     def gpu_for(self, seconds: float) -> float:
         """The peak for a song of this length: that of the next longer song that was measured."""
@@ -70,7 +73,8 @@ def needs_of(engine: str) -> Needs | None:
             values = json.loads(raw).get(engine)
             if values is not None:
                 songs = tuple((int(length), float(peak)) for length, peak in values.pop("songs", ()))
-                return Needs(songs=songs, **{name: float(value) for name, value in values.items()})
+                beside = tuple(str(voice) for voice in values.pop("beside", ()))
+                return Needs(songs=songs, beside=beside, **{name: float(value) for name, value in values.items()})
         except (ValueError, TypeError, AttributeError):
             logger.warning("OMNIX_MUSIC_NEEDS can't be read and is ignored")
     return MEASURED.get(engine)
@@ -100,6 +104,25 @@ def missing_to_load(needs: Needs, seconds: float, free: Free) -> str:
     return (_short("graphics memory", needs.gpu_for(seconds), GPU_MARGIN_GB, free.gpu)
             or _short("memory", needs.ram, RAM_MARGIN_GB, free.ram)
             or _short("memory with the page file", needs.commit, COMMIT_MARGIN_GB, free.commit))
+
+
+def room(needs: Needs, seconds: float, free: Free, *, voice: str = "", voice_gpu: float = 0.0,
+         voice_commit: float = 0.0, idle_gpu: float = 0.0, total_gpu: float | None = None) -> dict[str, Any]:
+    """What would have to go for a song of this length: for the swap controller, which moves nothing in vain.
+
+    ``now``: it fits. ``beside``: it fits beside the voice engine, a pair that was measured, once the idle image and
+    portrait models are gone. ``parked``: it fits once the voice engine is gone too. ``never``: not on this card.
+    """
+    def after(gpu: float, commit: float = 0.0) -> str:
+        return missing_to_load(needs, seconds, Free(None if free.gpu is None else free.gpu + gpu, free.ram,
+                                                    None if free.commit is None else free.commit + commit))
+
+    short = after(idle_gpu + voice_gpu, voice_commit)
+    need = needs.gpu_for(seconds) + GPU_MARGIN_GB
+    never = bool(needs.gpu_for(seconds)) and total_gpu is not None and need > total_gpu
+    return {"now": not after(0.0), "beside": voice in needs.beside and not after(idle_gpu), "parked": not short,
+            "never": never, "message": f"A song of this length needs {need:.1f} GB of graphics memory and this card "
+                                       f"has {total_gpu:.1f} GB." if never else short}
 
 
 def missing_to_make(needs: Needs, seconds: float, free: Free, held_gb: float) -> str:

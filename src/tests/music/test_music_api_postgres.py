@@ -144,3 +144,25 @@ def test_the_engine_view_says_when_the_service_is_off(client: TestClient, studio
     monkeypatch.setattr(engine_client, "engine_factory", lambda: MusicServiceEngine(""))
     off = client.get("/api/music/engine").json()["health"]
     assert off["state"] == "off" and "isn't set up" in off["message"]
+
+
+def test_stop_the_song_and_make_it_now(client: TestClient, studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.persistence import tts_music_turns
+
+    told: list[tuple[str, str]] = []
+    monkeypatch.setattr(music_routes, "ask_music_to_leave", lambda when, by: told.append((when, by)))
+    assert client.post("/api/music/stop").json() == {"answered": False}, "there is no music service"
+    monkeypatch.setattr(music_routes, "ask_music_to_leave", lambda when, by: told.append((when, by)) or {"ok": True})
+    assert client.post("/api/music/stop").json() == {"answered": True}
+    assert [when for when, _by in told] == ["now", "now"]
+
+    studio.engine.ready = False
+    request = client.post("/api/music/requests", json=CREATE).json()
+    studio.work()
+    tts_music_turns.say_music_waits("quiet", "Waits for quiet")
+    waiting = client.get(f"/api/music/requests/{request['id']}").json()["takes"]
+    assert waiting[0]["waits_for"] == "quiet"
+    assert client.post(f"/api/music/requests/{request['id']}/now").status_code == 200
+    assert client.post("/api/music/requests/nowhere/now").status_code == 404
+    asked = tts_music_turns.music_requests([take["job_id"] for take in waiting])
+    assert asked and all(row.make_now_seconds is not None for row in asked.values())

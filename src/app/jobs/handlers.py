@@ -13,6 +13,7 @@ from typing import Any, Callable, Generic, Protocol, TypeVar
 
 from pydantic import BaseModel, ConfigDict
 
+from .gpu_turns import held_for_song
 from .models import CompleteJobRequest, CreateJobRequest, FailJobRequest, JobRecord, ResourceClass
 
 
@@ -255,6 +256,9 @@ class JobHandlerRegistry:
 
     def execute(self, context: JobExecutionContext, job: JobRecord) -> JobRecord:
         spec = self.require(job.type)
+        held = held_for_song(context.job_store, job, spec.resource_class.value)
+        if held is not None:
+            return held
         payload = spec.input_model.model_validate(job.input_payload or {})
         if payload.model_dump(mode="python") != (job.input_payload or {}):
             job = job.model_copy(update={"input_payload": payload.model_dump(mode="python")})

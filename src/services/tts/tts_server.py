@@ -32,11 +32,13 @@ from app.persistence.device_permits import (
 )
 from app.runtime.model_executor import ModelExecutor
 from app.runtime.paths import VOICE_CLONES_DIR
+from app.runtime.gpu_lock import music_has_gpu
 from app.runtime.net import bind_host
 from app.security.model_service import ModelServiceMiddleware
 from app.providers.voice_debug import text_fingerprint, voice_debug_log, voice_debug_log_path
 from app.providers.tts_generation_parameters import generation_overrides
 from services.tts.tts_engine_warm import warm_loaded_engine
+from services.tts.tts_gpu import PARKED_STATUS, VoiceOnCard, VoiceParked
 from services.tts.tts_trial_takes import install_trial_takes
 from services.tts.tts_port_preflight import _preflight_tts_port
 from services.tts.tts_requests import (
@@ -44,6 +46,7 @@ from services.tts.tts_requests import (
     TtsGenerateRequest,
     TtsGenerateStreamRequest,
     TtsGenerationParametersRequest,
+    TtsParkRequest,
     TtsProviderSelectRequest,
     TtsVoiceCloneRequest,
     TtsWarmVoiceRequest,
@@ -77,24 +80,32 @@ _IN_FLIGHT = threading.Condition()
 _IN_FLIGHT_COUNT = 0
 _DRAINING = False
 _URGENT_SWITCHES = 0
+# The engine beside a song that is being made: whether it is parked, who asked it to speak, and the lock for loads.
+_ON_CARD = VoiceOnCard()
 
 
 class EngineLoading(RuntimeError):
     """An engine switch is under way; a request that is not live speech waits for it."""
 
 
-def _begin_generation(*, realtime: bool = False) -> None:
-    """Count a generation on the loaded engine; refused while a switch drains, unless it is live speech."""
+def _begin_generation(*, realtime: bool = False, purpose: str | None = None) -> None:
+    """Count a generation on the loaded engine; refused while a switch drains, unless it is live speech.
+
+    ``purpose`` is given for speech that somebody asked for (it keeps a song from parking the engine)."""
     global _IN_FLIGHT_COUNT
     with _IN_FLIGHT:
+        if _ON_CARD.parked:
+            raise VoiceParked()
         if _DRAINING and not realtime:
             raise EngineLoading("an engine switch is waiting for running generations to finish")
         _IN_FLIGHT_COUNT += 1
+        _ON_CARD.begin(purpose)
 
 
-def _end_generation() -> None:
+def _end_generation(purpose: str | None = None) -> None:
     global _IN_FLIGHT_COUNT
     with _IN_FLIGHT:
+        _ON_CARD.end(purpose)
         _IN_FLIGHT_COUNT = max(0, _IN_FLIGHT_COUNT - 1)
         _IN_FLIGHT.notify_all()
 
@@ -166,7 +177,8 @@ def initialize_tts_provider(name: str | None = None) -> Dict[str, Any]:
         provider = _load_provider(_TTS_PROVIDER_NAME)
         startup_result: Dict[str, Any] = {}
         if hasattr(provider, "start"):
-            startup_result = provider.start() or {}
+            with _ON_CARD.loading(_TTS_PROVIDER_NAME):
+                startup_result = provider.start() or {}
             if not startup_result.get("running", False):
                 raise RuntimeError(startup_result.get("error") or startup_result.get("message") or "provider_start_failed")
 
@@ -271,7 +283,11 @@ def _switch_engine(name: str, *, drain_seconds: float) -> dict[str, Any]:
     stop = getattr(previous, "stop", None)
     if callable(stop):
         stop()
+    if _ON_CARD.parked and _TTS_MODEL_OWNER_GUARD is None:
+        _claim_tts_model_owner()  # its place was lost while the engine was parked
     status = initialize_tts_provider(name)
+    if status.get("ok"):
+        _ON_CARD.back()
     guard = _TTS_MODEL_OWNER_GUARD
     if status.get("ok") and guard is not None:
         provider = _TTS_PROVIDER
@@ -297,13 +313,51 @@ def _swap_snapshot() -> dict[str, Any]:
         return dict(_SWAP)
 
 
-def _ensure_provider(name: str, *, realtime: bool = False) -> None:
+def _park_engine(turn: int, quiet_seconds: float) -> dict[str, Any]:
+    """Unload the engine for a song, keeping this service's place as owner. Refused while anything runs on it, when
+    somebody was listening a moment ago, and when no song has the card."""
+    global _TTS_PROVIDER, _TTS_PROVIDER_ERROR
+    with _TTS_SWITCH_LOCK:
+        if _ON_CARD.parked:
+            _ON_CARD.turn = turn
+            return {"ok": True}
+        if not music_has_gpu():
+            return {"ok": False, "code": "no_song"}
+        if _swap_snapshot()["fence"] is not None:
+            return {"ok": False, "code": "swapped"}
+        provider = _TTS_PROVIDER
+        # The voices stay listed while the engine is away.
+        speakers = list(provider.get_speakers() or []) if hasattr(provider, "get_speakers") else []
+        with _IN_FLIGHT:
+            if _IN_FLIGHT_COUNT or not _ON_CARD.park(turn, speakers, quiet_seconds):
+                return {"ok": False, "code": "speaking"}
+        _TTS_PROVIDER, _TTS_PROVIDER_ERROR = None, "the voice engine is unloaded while a song is made"
+        stop = getattr(provider, "stop", None)
+        if callable(stop):
+            stop()
+    voice_debug_log("tts", "tts_engine_parked", provider=_TTS_PROVIDER_NAME, turn=turn)
+    return {"ok": True}
+
+
+def _parked_response(trace_id: str) -> JSONResponse:
+    return JSONResponse({"success": False, "error": "music_has_gpu", "trace_id": trace_id},
+                        status_code=PARKED_STATUS, headers={"X-Omnix-Voice-Trace": trace_id})
+
+
+def _ensure_provider(name: str, *, realtime: bool = False, purpose: str = "call") -> None:
     """Serve the engine a request names; an empty name accepts the current one.
 
     Outside a swap this switches engines as before. During a swap only live
     speech switches (it interrupts the swap and gets the selected engine back);
     any other request for a different engine is refused (409) and waits.
+
+    A parked engine comes back for a call, and for anyone once music has let go of the card; until then a reply or a
+    job gets ``VoiceParked`` and music leaves after its take.
     """
+    if _ON_CARD.asked(purpose):
+        _ON_CARD.may_load(purpose)
+        select_tts_provider(name or _TTS_PROVIDER_NAME, realtime=purpose == "call")
+        return
     if not name or name == _TTS_PROVIDER_NAME:
         return
     with _SWAP_LOCK:
@@ -507,16 +561,22 @@ async def on_shutdown() -> None:
 @app.get("/health")
 def health() -> Dict[str, Any]:
     status = get_tts_service_status()
+    on_card = _ON_CARD.report()
+    # Parked is not a fault while the song has the card: the engine comes back for a call, and by itself after it.
+    away = on_card["parked"] and music_has_gpu()
+    ok = status["ok"] or away
     return {
-        "ok": status["ok"],
+        "ok": ok,
         "provider": status["provider"],
-        "error": "" if status["ok"] else "model_unavailable",
-        "status": "ready" if status["ok"] else "not_ready",
+        "error": "" if ok else "model_unavailable",
+        "status": "parked" if away else "ready" if ok else "not_ready",
+        **on_card,
         "details": {key: status["details"][key] for key in
                     ("provider_class", "provider_name", "configured_model", "configured_device")
                     if key in status["details"]},
         # False while the engine is chosen but its model isn't in memory: the first words would load it.
-        "model_loaded": (status["details"].get("runtime_status") or {}).get("model_loaded"),
+        "model_loaded": False if on_card["parked"]
+        else (status["details"].get("runtime_status") or {}).get("model_loaded"),
         # What the swap controller reads: the engine actually loaded, any swap, VRAM and host memory.
         "swap": _swap_snapshot(),
         "gpu": _gpu_memory(),
@@ -575,6 +635,14 @@ async def swap_engine(request: TtsSwapRequest) -> dict[str, Any]:
     return {**status, "swap": _swap_snapshot(), "gpu": _gpu_memory()}
 
 
+@app.post("/api/tts/engine/park")
+async def park_engine(request: TtsParkRequest) -> dict[str, Any]:
+    """The swap controller, once music has the card: unload the engine for a song. ``/api/tts/engine/restore`` brings
+    it back. A refusal is an answer (``speaking``, ``no_song``, ``swapped``)."""
+    answer = await asyncio.to_thread(_park_engine, request.fence_token, request.quiet_seconds)
+    return {**answer, "gpu": _gpu_memory()}
+
+
 @app.post("/api/tts/engine/restore")
 async def restore_engine(request: TtsSwapRequest) -> dict[str, Any]:
     """End a swap: load ``provider`` (the selected engine) again. A newer fence is never undone."""
@@ -606,6 +674,8 @@ async def speakers() -> Dict[str, Any]:
 
 def _speakers() -> dict[str, Any]:
     trace_id = _request_trace_id("", "tts-speakers")
+    if _ON_CARD.parked:
+        return {"success": True, "provider": _TTS_PROVIDER_NAME, "speakers": _ON_CARD.speakers}
     try:
         provider = _require_provider()
         if hasattr(provider, "get_speakers"):
@@ -656,10 +726,12 @@ async def generate_audio(
 def generation_parameters(request: TtsGenerationParametersRequest) -> dict[str, Any]:
     """The complete settings a synthesis with these overrides would use, for render cache identity."""
     try:
-        _ensure_provider(request.provider)
+        _ensure_provider(request.provider, purpose=request.purpose)
         provider = _require_provider()
     except EngineSwapped as exc:
         raise HTTPException(status_code=409, detail="engine_swapped") from exc
+    except VoiceParked as exc:
+        raise HTTPException(status_code=PARKED_STATUS, detail="music_has_gpu") from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail="model_unavailable") from exc
     overrides = generation_overrides(request.parameters)
@@ -710,7 +782,7 @@ def _generate_audio(request: TtsGenerateRequest, wants_wav: bool = False):
         )
     try:
         try:
-            _ensure_provider(request.provider)
+            _ensure_provider(request.provider, purpose=request.purpose)
         except EngineSwapped as exc:
             return JSONResponse(
                 {"success": False, "error": "engine_swapped", "detail": str(exc),
@@ -722,14 +794,16 @@ def _generate_audio(request: TtsGenerateRequest, wants_wav: bool = False):
             # The engine is still loading (a swap or a switch): a pinned job waits, it does not fail.
             return _engine_loading_response(trace_id)
         try:
-            _begin_generation()
+            _begin_generation(purpose=request.purpose)
         except EngineLoading:
             # A switch is letting running generations finish: this one waits for the next engine.
             return _engine_loading_response(trace_id)
         try:
             return _generate_on_engine(request, wants_wav, trace_id, started_at, snapshot)
         finally:
-            _end_generation()
+            _end_generation(request.purpose)
+    except VoiceParked:
+        return _parked_response(trace_id)
     except Exception as exc:
         voice_debug_log(
             "tts",
@@ -865,7 +939,7 @@ def _generate_stream_audio(request: TtsGenerateStreamRequest):
     provider = None
     try:
         # Streamed speech is someone listening now: it interrupts a voice-tool swap.
-        _ensure_provider(request.provider, realtime=True)
+        _ensure_provider(request.provider, realtime=True, purpose=request.purpose)
         provider = _require_provider()
         if not hasattr(provider, "generate_audio_stream"):
             voice_debug_log(
@@ -887,7 +961,8 @@ def _generate_stream_audio(request: TtsGenerateStreamRequest):
             f"language={request.language!r} text_len={len(request.text)} trace_id={trace_id}"
         )
 
-        _begin_generation(realtime=True)  # counted, so a switch lets it finish; never held back
+        # Counted, so a switch lets it finish; never held back.
+        _begin_generation(realtime=True, purpose=request.purpose)
         try:
             for audio_chunk, sr, timing in provider.generate_audio_stream(
                 text=request.text,
@@ -908,7 +983,7 @@ def _generate_stream_audio(request: TtsGenerateStreamRequest):
                 pcm = (audio_chunk * 32767).astype("int16").tobytes()
                 pcm_chunks.append(pcm)
         finally:
-            _end_generation()
+            _end_generation(request.purpose)
 
         response = _pcm16_chunks_to_wav_response(pcm_chunks, sample_rate)
         voice_debug_log(
@@ -924,6 +999,8 @@ def _generate_stream_audio(request: TtsGenerateStreamRequest):
             resolved_reference_path=snapshot["resolved_reference_path"],
         )
         return _trace_response(response, trace_id)
+    except VoiceParked:
+        return _parked_response(trace_id)
     except Exception as exc:
         print(f"[TTS SERVER] generate_stream_audio error: {exc}")
         print(traceback.format_exc())
@@ -957,6 +1034,12 @@ async def warm_live_call_voice(request: TtsWarmVoiceRequest) -> dict[str, str]:
     It never holds up a reply: live speech is ahead of it in the permit queue, and a busy engine means it is already
     speaking. Its answer is advice, so nothing here is an error for the caller.
     """
+    if _ON_CARD.asked(request.purpose):
+        # A call is about to begin: its voice comes back now, not at its first word.
+        try:
+            await asyncio.to_thread(lambda: _ensure_provider("", purpose=request.purpose))
+        except VoiceParked:
+            return {"status": "parked"}
     provider = _TTS_PROVIDER
     if provider is None or not hasattr(provider, "warm_voice"):
         return {"status": "unsupported"}
@@ -972,7 +1055,7 @@ async def warm_live_call_voice(request: TtsWarmVoiceRequest) -> dict[str, str]:
     try:
         try:
             _begin_generation()
-        except EngineLoading:
+        except (EngineLoading, VoiceParked):
             return {"status": "busy"}
         try:
             await asyncio.to_thread(provider.warm_voice, request.speaker, request.language, device_permit_held=True)
@@ -988,7 +1071,10 @@ async def generate_live_call_stream(request: TtsGenerateStreamRequest):
     """Stream little-endian PCM16 while holding admission through disconnect."""
     trace_id = _request_trace_id(request.trace_id, "tts-live-stream")
     # Live speech always wins: it interrupts a voice-tool swap.
-    await asyncio.to_thread(lambda: _ensure_provider(request.provider, realtime=True))
+    try:
+        await asyncio.to_thread(lambda: _ensure_provider(request.provider, realtime=True, purpose=request.purpose))
+    except VoiceParked:
+        return _parked_response(trace_id)
     provider = _require_provider()
     if not hasattr(provider, "generate_audio_stream"):
         return JSONResponse(
@@ -1014,7 +1100,11 @@ async def generate_live_call_stream(request: TtsGenerateStreamRequest):
         )
 
     # Counted until the stream is finalized, so a switch lets it finish; live speech is never held back.
-    _begin_generation(realtime=True)
+    try:
+        _begin_generation(realtime=True, purpose=request.purpose)
+    except VoiceParked:  # a song parked the engine between the two: the caller asks again
+        await asyncio.to_thread(permit.__exit__, None, None, None)
+        return _parked_response(trace_id)
     decode = {} if request.parity_mode is None else {"parity_mode": request.parity_mode}
     try:
         stream = provider.generate_audio_stream(
@@ -1033,7 +1123,7 @@ async def generate_live_call_stream(request: TtsGenerateStreamRequest):
             **decode,
         )
     except Exception:
-        _end_generation()
+        _end_generation(request.purpose)
         await asyncio.to_thread(permit.__exit__, None, None, None)
         return JSONResponse(
             {"success": False, "error": "tts_provider_unavailable", "trace_id": trace_id},
@@ -1066,7 +1156,7 @@ async def generate_live_call_stream(request: TtsGenerateStreamRequest):
             if callable(close):
                 close()
         finally:
-            _end_generation()
+            _end_generation(request.purpose)
             release_device_permit()
 
     def pcm_chunks():
@@ -1121,9 +1211,12 @@ async def voice_clone(
 def _voice_clone(request: TtsVoiceCloneRequest, audio_data: bytes):
     """Counted as running on the loaded engine, so a switch lets it finish (or it waits for the switch)."""
     try:
+        _ensure_provider("", purpose="job")
         _begin_generation()
     except EngineLoading:
         return _engine_loading_response(_request_trace_id("", "tts-clone"))
+    except VoiceParked:
+        return _parked_response(_request_trace_id("", "tts-clone"))
     try:
         return _voice_clone_on_engine(request, audio_data)
     finally:

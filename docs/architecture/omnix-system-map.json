@@ -94,8 +94,8 @@
     ],
     "counts": {
       "nodes": 60,
-      "edges": 178,
-      "flows": 13
+      "edges": 180,
+      "flows": 14
     }
   },
   "nodes": [
@@ -413,7 +413,7 @@
       "id": "voice",
       "label": "Voice",
       "layer": "platform",
-      "summary": "TTS engines and swap controller, model packs/installs, voice design/clone, transcription, export, TTS PCM websocket, STT proxy (browser speech through the gateway; injects the account voiceprint and call names, and writes a heard call name back as the name; on the cloud profile the same segmented-v1 socket is served by cloud_live_stt.py, each segment the browser finalizes transcribed by OpenRouter with the workspace's key). The shared cast speech the RPG and Storyteller call (Storyteller roadmap ST-4.0/4.1): voice_casting.match_voices casts speakers by description words with a caller's seeded tie-break; speech_service plans tagged lines into sentences (240 characters) and speaks one sentence per POST as streamed PCM16, retrying the first piece once when the TTS is saturated, replacing a near-silent take before it is heard (phrase_speech_check, which live calls use through voice.contracts), caching whole sentences only through the caller's cache port (rpg_speech_audio, story_speech_audio) and never a runaway take or one that lacks its words. A character's own voice (docs/rpg/design/designed-voices.md): character_voices holds the prompt and checks for the two descriptions the caller's model writes (the design engine's, and the casting line; no one named, no likeness), and design.design_castable_voice renders one reference passage on the VoiceDesign engine, saves it to the library and lists it castable in casting.json (voice_casting.list_castable/unlist_castable, written whole under a lock). designed_voices holds what both apps share: the store base (DesignedVoiceStore: queued, describing, described, designing, ready or failed, claimed by job id), the describe and design steps their jobs run, a voice made again with the user's directions (pending until ready, the old one kept as previous), go_back to that previous voice once, and may_design (voice:clone; in a job, the workspace's own person).",
+      "summary": "TTS engines and swap controller, model packs/installs, voice design/clone, transcription, export, TTS PCM websocket, STT proxy (browser speech through the gateway; injects the account voiceprint and call names, and writes a heard call name back as the name; on the cloud profile the same segmented-v1 socket is served by cloud_live_stt.py, each segment the browser finalizes transcribed by OpenRouter with the workspace's key). The shared cast speech the RPG and Storyteller call (Storyteller roadmap ST-4.0/4.1): voice_casting.match_voices casts speakers by description words with a caller's seeded tie-break; speech_service plans tagged lines into sentences (240 characters) and speaks one sentence per POST as streamed PCM16, retrying the first piece once when the TTS is saturated, replacing a near-silent take before it is heard (phrase_speech_check, which live calls use through voice.contracts), caching whole sentences only through the caller's cache port (rpg_speech_audio, story_speech_audio) and never a runaway take or one that lacks its words. A character's own voice (docs/rpg/design/designed-voices.md): character_voices holds the prompt and checks for the two descriptions the caller's model writes (the design engine's, and the casting line; no one named, no likeness), and design.design_castable_voice renders one reference passage on the VoiceDesign engine, saves it to the library and lists it castable in casting.json (voice_casting.list_castable/unlist_castable, written whole under a lock). designed_voices holds what both apps share: the store base (DesignedVoiceStore: queued, describing, described, designing, ready or failed, claimed by job id), the describe and design steps their jobs run, a voice made again with the user's directions (pending until ready, the old one kept as previous), go_back to that previous voice once, and may_design (voice:clone; in a job, the workspace's own person). music_turns lends the voice engine's place to the music service under the swap controller's lease, whose fence is the turn's number; /api/tts/song says that a song keeps a reply from being spoken, and stops it.",
       "paths": [
         "src/app/platform/voice/"
       ],
@@ -427,7 +427,8 @@
         "src/app/platform/voice/voice_casting.py"
       ],
       "invariants": [
-        "Sidecar credentials stay server-side; a browser-sent speaker_profile is dropped."
+        "Sidecar credentials stay server-side; a browser-sent speaker_profile is dropped.",
+        "A call never waits for a song and never loses its voice to one; a spoken reply or a job (providers/speech_purpose.py) waits for the take."
       ],
       "tests": [
         "src/tests/voice/"
@@ -863,6 +864,7 @@
       ],
       "invariants": [
         "Long-running work enters the job system, never a request handler or feature-local queue.",
+        "A job that finds a song being made on the graphics card goes back to its queue without spending an attempt (gpu_turns.py).",
         "The worker's claim starts a job and tells the observers; a feature's run (JobHandlerSpec.run) returns a JobResult or raises a JobFailure, and the registry completes or fails the job."
       ]
     },
@@ -1678,6 +1680,20 @@
       "to": "music_svc",
       "kind": "calls",
       "label": "starts runs and fetches their sound"
+    },
+    {
+      "id": "voice->music_svc:http",
+      "from": "voice",
+      "to": "music_svc",
+      "kind": "http",
+      "label": "the swap controller gives and ends music's turn on the graphics card"
+    },
+    {
+      "id": "live_voice->music_svc:http",
+      "from": "live_voice",
+      "to": "music_svc",
+      "kind": "http",
+      "label": "a call that starts sends music away"
     },
     {
       "id": "image->image_svc:http",
@@ -3361,6 +3377,132 @@
           "n": 13,
           "from": "web_events",
           "edge": "web_events->web_media:calls"
+        }
+      ]
+    },
+    {
+      "id": "music_song",
+      "name": "Make a song",
+      "trigger": "User asks for a song in the Music Studio",
+      "summary": "Every take is a durable gpu:music job. The voice module's swap controller gives music its turn on the graphics card: beside the voice engine where that was measured, otherwise with the voice engine unloaded, and only when nobody is speaking. Until then the job goes back to its queue. A call that starts ends the turn at once; other work asks music to leave after its take.",
+      "steps": [
+        {
+          "node": "web_media",
+          "action": "Music Studio: the form",
+          "files": [
+            "web/src/features/music/MusicWorkspace.tsx"
+          ],
+          "n": 1
+        },
+        {
+          "node": "web_api",
+          "action": "POST /api/music/requests",
+          "n": 2,
+          "from": "web_media",
+          "edge": "web_media->web_api:calls"
+        },
+        {
+          "node": "music",
+          "action": "The request, its takes and a job for each",
+          "files": [
+            "src/app/platform/music/takes.py"
+          ],
+          "n": 3,
+          "from": "gateway",
+          "edge": "gateway->music:mounts"
+        },
+        {
+          "node": "jobs",
+          "action": "music.generate job rows, once per take",
+          "n": 4,
+          "from": "music",
+          "edge": "music->jobs:calls"
+        },
+        {
+          "node": "worker",
+          "action": "The music pool claims the job",
+          "files": [
+            "src/app/composition/worker_runtime/pools.py"
+          ],
+          "n": 5,
+          "from": "jobs",
+          "edge": "worker->jobs:calls"
+        },
+        {
+          "node": "music",
+          "action": "make_take finds no engine ready: it asks for a turn (request_music) and defers itself",
+          "files": [
+            "src/app/platform/music/jobs.py",
+            "src/app/persistence/tts_music_turns.py"
+          ],
+          "n": 6,
+          "from": "worker",
+          "edge": "worker->music:calls"
+        },
+        {
+          "node": "voice",
+          "action": "The swap controller drains the voice jobs, has music take the card's lock, parks the voice engine if it must and loads the music engine",
+          "files": [
+            "src/app/platform/voice/music_turns.py",
+            "src/app/platform/voice/swap_controller.py"
+          ],
+          "n": 7,
+          "from": "music",
+          "edge": "music->voice:calls"
+        },
+        {
+          "node": "music_svc",
+          "action": "Holds the lock alone and starts the engine's process",
+          "files": [
+            "src/services/music/host.py",
+            "src/app/runtime/gpu_lock.py"
+          ],
+          "n": 8,
+          "from": "voice",
+          "edge": "voice->music_svc:http"
+        },
+        {
+          "node": "music",
+          "action": "The job comes back, starts the run under its key and follows it",
+          "files": [
+            "src/app/platform/music/jobs.py",
+            "src/app/platform/music/engine_client.py"
+          ],
+          "n": 9,
+          "from": "worker",
+          "edge": "worker->music:calls"
+        },
+        {
+          "node": "music",
+          "action": "Joins an edit into its original and checks that nothing else changed",
+          "files": [
+            "src/app/platform/music/splice.py"
+          ],
+          "n": 10
+        },
+        {
+          "node": "assets",
+          "action": "Stores the take as FLAC",
+          "n": 11,
+          "from": "music",
+          "edge": "music->assets:calls"
+        },
+        {
+          "node": "voice",
+          "action": "No more songs, or voice work waits: music gives the card back and the voice engine is loaded again",
+          "files": [
+            "src/app/platform/voice/music_turns.py"
+          ],
+          "n": 12,
+          "from": "music",
+          "edge": "music->voice:calls"
+        },
+        {
+          "node": "web_api",
+          "action": "The page reads its takes; a kept one becomes a version of its song",
+          "n": 13,
+          "from": "web_media",
+          "edge": "web_media->web_api:calls"
         }
       ]
     },

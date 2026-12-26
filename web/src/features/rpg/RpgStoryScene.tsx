@@ -17,6 +17,7 @@ import { useRpgLoreLinks } from './rpgLoreLinks';
 import { RpgSceneText } from './RpgSceneText';
 import { speakerLabel } from './rpgUiRecords';
 import { narrationBlocks, speakResponse, stopSpeaking, useRpgSpeaking, voiceAutoplay, type RpgSpeechOutcome } from './rpgVoices';
+import { useSpeechWaitsForSong, VoiceSongNotice } from '../voice';
 import { RpgAutoplaySwitch, RpgSpeakButton } from './RpgSpeakButton';
 import { RpgReading } from './RpgReading';
 import { RpgTakes } from './RpgTakes';
@@ -92,6 +93,7 @@ export function RpgStoryScene({ children, developerTools = false, onRoll, placeS
   // What moves the end of the story: a new message, or the one being written growing as its words arrive.
   const storyEnd = `${visibleStoryMessages.length}:${newest?.text.length ?? 0}`;
   const [speech, setSpeech] = useState<RpgSpeechOutcome | ''>('');
+  const songInTheWay = useSpeechWaitsForSong();
   const speaking = useRpgSpeaking();
   useAutoplayNewLines(selectedSessionSummary.id, visibleStoryMessages, setSpeech);
 
@@ -199,7 +201,8 @@ export function RpgStoryScene({ children, developerTools = false, onRoll, placeS
         )}
       </div>
       <RpgAnnouncer key={selectedSessionSummary.id} loaded={storyLoaded} messages={allStoryMessages} />
-      {speech === 'silent' ? <p className="rpg-speech-status" role="status">The voices are unavailable just now; the text stands.</p> : null}
+      <VoiceSongNotice className="rpg-speech-status" />
+      {speech === 'silent' && !songInTheWay ? <p className="rpg-speech-status" role="status">The voices are unavailable just now; the text stands.</p> : null}
       {showDiagnostics && diagnostics ? <TurnDiagnostics diagnostics={diagnostics} /> : null}
       {children}
     </section>

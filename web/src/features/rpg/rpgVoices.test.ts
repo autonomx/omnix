@@ -11,6 +11,13 @@ const sink = vi.hoisted(() => ({
   callListeners: new Set<() => void>(),
 }));
 
+const song = vi.hoisted(() => ({ speakAgain: null as (() => void) | null }));
+vi.mock('../voice', () => ({
+  SONG_IN_THE_WAY_STATUS: 423,
+  speechWaitsForSong: (speakAgain: () => void) => { song.speakAgain = speakAgain; },
+  forgetSpeechWaitingForSong: () => { song.speakAgain = null; },
+}));
+
 vi.mock('../assistant', () => ({
   liveCallOpen: () => sink.call,
   onLiveCallChange: (listener: () => void) => { sink.callListeners.add(listener); return () => sink.callListeners.delete(listener); },
@@ -37,6 +44,19 @@ describe('speakResponse', () => {
     stopSpeaking();
     vi.unstubAllGlobals();
     Object.assign(sink, { pushed: [], ended: 0, stopped: 0, heard: null, call: false });
+  });
+
+  it('offers to speak again when a song has the voice, and says nothing of it for chatter', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = await asked(input, init);
+      return request.url.endsWith('/speech-plan')
+        ? Response.json({ ready: true, segments: [{ speaker_id: 'narrator', voice_id: 'default', sentences: ['Dusk.'] }] })
+        : Response.json({ detail: { error: 'music_has_gpu' } }, { status: 423 });
+    }));
+    expect(await speakChatter('campaign:test', { speaker: 'npc:a', text: 'Dusk.' }, () => undefined)).toBe('silent');
+    expect(song.speakAgain).toBeNull();
+    expect(await speakResponse('campaign:test', [{ speakerId: 'narrator', text: 'Dusk.' }], ['line:1'])).toBe('silent');
+    expect(song.speakAgain).not.toBeNull();
   });
 
   it('streams each sentence into one sink as it arrives, asking for the next before the first is heard', async () => {

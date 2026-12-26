@@ -33,6 +33,9 @@ from app.platform.image.lifecycle import (
 )
 from app.platform.image.providers.registry import get_image_provider_definition, list_image_providers
 from app.platform.image.service import generate_image_local
+from app.runtime.gpu_lock import MUSIC_HAS_GPU, GpuTaken, gpu_work, lock_report
+
+from services.helper_models import held_vram_gb
 
 from pydantic import BaseModel as _TypedRequestBaseModel, ConfigDict as _TypedRequestConfigDict, Field as _typed_field
 from typing import Any as _TypedRequestAny
@@ -121,18 +124,19 @@ def _model_status_entry(provider: str, operation: Dict[str, str] | None = None) 
     provider = _provider_name(provider)
     definition = _model_definition(provider)
     loaded = is_image_provider_loaded(provider)
+    away = not loaded and provider == _AWAY_FOR_SONG
     operation = operation or _get_model_operation()
     state = (
         operation.get("kind", "idle")
         if operation.get("kind") != "idle" and operation.get("provider") == provider
-        else ("loaded" if loaded else "unloaded")
+        else ("loaded" if loaded else "away_for_song" if away else "unloaded")
     )
     local_status = _local_model_status(provider)
     return {
         **definition,
         "provider": provider,
         "model": _model_label(provider),
-        "loaded": loaded,
+        "loaded": loaded or away,  # a model that made room for a song comes back with the next picture
         "state": state,
         "local_model": local_status,
         "downloaded": bool(local_status.get("complete", True)),
@@ -175,6 +179,8 @@ def image_model_status(provider: str | None = None) -> Dict[str, Any]:
 # Models a job loaded for itself, and how many such jobs are using each. Pressing Load takes the claim away.
 _JOB_CLAIMS: dict[str, int] = {}
 _LOAD_LOCK = threading.RLock()
+# The model that made room for a song. It is loaded again for the next picture, unless somebody unloads it by hand.
+_AWAY_FOR_SONG = ""
 
 
 class _GenerationRefused(RuntimeError):
@@ -187,7 +193,11 @@ class _GenerationRefused(RuntimeError):
 
 
 def _load_model(provider: str, *, for_job: bool) -> Dict[str, Any]:
-    """Load one image model in place of any other: for whoever pressed Load, or for a job that frees it again."""
+    """Load one image model in place of any other: for whoever pressed Load, or for a job that frees it again.
+
+    The caller holds the graphics card's lock.
+    """
+    global _AWAY_FOR_SONG
     with _LOAD_LOCK:
         if is_image_provider_loaded(provider):
             if not for_job:
@@ -197,6 +207,9 @@ def _load_model(provider: str, *, for_job: bool) -> Dict[str, Any]:
             return {"ok": True, "provider": provider, "loaded": True, "already_loaded": True}
         _JOB_CLAIMS.clear()
         unload_all_image_providers()
+        if not for_job or provider == _AWAY_FOR_SONG:
+            for_job = False
+            _AWAY_FOR_SONG = ""
         _set_model_operation("loading", provider)
         try:
             result = load_image_provider(provider)
@@ -219,10 +232,24 @@ def _free_job_model(provider: str) -> None:
 
 
 def _generate(payload: Dict[str, Any]) -> Any:
-    """Generate one image; a job marked ``load_if_needed`` loads the model first and frees what it loaded."""
-    if not payload.get("load_if_needed"):
-        return generate_image_local(payload)
+    """Generate one image, beside anything on the card but a song (``MUSIC_HAS_GPU``)."""
+    try:
+        with gpu_work("image"):
+            return _generate_on_card(payload)
+    except GpuTaken as exc:
+        raise _GenerationRefused(MUSIC_HAS_GPU, str(exc)) from exc
+
+
+def _generate_on_card(payload: Dict[str, Any]) -> Any:
+    """A job marked ``load_if_needed`` loads the model first and frees what it loaded."""
     provider = _provider_name(payload.get("provider") or get_active_image_provider_name())
+    if not payload.get("load_if_needed"):
+        if provider == _AWAY_FOR_SONG and not is_image_provider_loaded(provider):
+            try:
+                _load_model(provider, for_job=False)
+            except ImageLoadBudgetError as exc:
+                raise _GenerationRefused("image_memory_short", exc.user_message) from exc
+        return generate_image_local(payload)
     if not is_image_generation_enabled():
         raise _GenerationRefused("image_generation_disabled")
     if not _local_model_status(provider).get("complete", True):
@@ -245,6 +272,37 @@ def _generate(payload: Dict[str, Any]) -> Any:
             "Not enough video memory to paint the picture. Close other GPU programs, or end live voice, then try again.",
         )
     return result
+
+
+def _make_room_for_song() -> Dict[str, Any]:
+    """Unload the model on the card while music holds the lock, and remember it for the next picture."""
+    global _AWAY_FOR_SONG
+    with _LOAD_LOCK:
+        loaded = [str(definition.get("key") or "") for definition in list_image_providers()
+                  if is_image_provider_loaded(str(definition.get("key") or ""))]
+        if not loaded:
+            return {"ok": True, "unloaded": ""}
+        if loaded[0] not in _JOB_CLAIMS:
+            _AWAY_FOR_SONG = loaded[0]
+        _JOB_CLAIMS.clear()
+        unload_all_image_providers()
+        return {"ok": True, "unloaded": loaded[0]}
+
+
+def _forget_song(provider: str = "") -> None:
+    global _AWAY_FOR_SONG
+    if not provider or provider == _AWAY_FOR_SONG:
+        _AWAY_FOR_SONG = ""
+
+
+def _preload(provider: str | None) -> Dict[str, Any]:
+    global _AWAY_FOR_SONG
+    try:
+        with gpu_work("image"):
+            return load_image_provider(provider)
+    except GpuTaken:
+        _AWAY_FOR_SONG = _provider_name(provider or get_active_image_provider_name())
+        return {"ok": True, "provider": _AWAY_FOR_SONG, "loaded": False, "waiting_for_song": True}
 
 
 def _ran_out_of_memory(error: str) -> bool:
@@ -345,7 +403,7 @@ async def startup_load_provider():
     provider = environment().get("OMNIX_IMAGE_PROVIDER", "").strip() or None
     try:
         _LOG.info("[IMAGE SERVICE] Preloading image provider...")
-        result = await run_in_threadpool(load_image_provider, provider)
+        result = await run_in_threadpool(_preload, provider)
         _LOG.info('[IMAGE SERVICE] Image provider preload complete: %s', result)
     except Exception as exc:
         _LOG.warning('[IMAGE SERVICE] Image provider preload failed: %s', repr(exc))
@@ -358,6 +416,8 @@ async def startup_load_provider():
         return
 
     try:
+        if _AWAY_FOR_SONG:
+            return
         _LOG.info("[IMAGE SERVICE] Running tiny image-model warmup...")
         warmup = await run_in_threadpool(
             generate_image_local,
@@ -390,6 +450,8 @@ def health():
         "provider_mode": environment().get("OMNIX_IMAGE_SERVICE_MODE", ""),
         "model": model,
         "details": {"model": model},
+        "lock": lock_report(),
+        "gpu_gb": held_vram_gb(),
     }
 
 
@@ -438,7 +500,8 @@ async def generate(request: Request, request_body: GenerateRequestBody):
     provider = _provider_name(payload.get("provider") or get_active_image_provider_name())
     definition = _model_definition(provider)
     explicit_load = _truthy(environment().get("OMNIX_IMAGE_REQUIRE_EXPLICIT_LOAD", "1"))
-    needs_load = explicit_load and definition.get("supports_local_model") and not is_image_provider_loaded(provider)
+    needs_load = (explicit_load and definition.get("supports_local_model") and provider != _AWAY_FOR_SONG
+                  and not is_image_provider_loaded(provider))
     if needs_load and not payload.get("load_if_needed"):
         raise HTTPException(status_code=503, detail="model_unavailable")
     if _NDJSON in request.headers.get("accept", ""):
@@ -492,6 +555,11 @@ def _ndjson_line(event: Dict[str, Any]) -> bytes:
     return (json.dumps(event, default=str) + "\n").encode("utf-8")
 
 
+def _load_by_hand(provider: str) -> Dict[str, Any]:
+    with gpu_work("image"):
+        return _load_model(provider, for_job=False)
+
+
 @app.post("/provider/load")
 async def provider_load(request: Request, request_body: ProviderLoadRequestBody):
     if not is_image_generation_enabled():
@@ -504,7 +572,9 @@ async def provider_load(request: Request, request_body: ProviderLoadRequestBody)
         if not local_status.get("complete", True):
             raise HTTPException(status_code=503, detail="model_unavailable")
         try:
-            result = await run_in_threadpool(lambda: _load_model(provider, for_job=False))
+            result = await run_in_threadpool(_load_by_hand, provider)
+        except GpuTaken as exc:
+            return {"ok": False, "provider": provider, "error": str(exc), "status": image_model_status(provider)}
         except ImageLoadBudgetError as exc:
             # Answered, not failed: error bodies are replaced with codes, and this reason is the user's to act on.
             return {"ok": False, "provider": provider, "error": exc.user_message,
@@ -524,6 +594,7 @@ async def provider_load(request: Request, request_body: ProviderLoadRequestBody)
 async def provider_unload(request: Request, request_body: ProviderUnloadRequestBody):
     payload = request_body.model_dump(exclude_unset=True, by_alias=True)
     provider = _provider_name(payload.get("provider") if isinstance(payload, dict) else None)
+    _forget_song(provider)
     _set_model_operation("unloading", provider)
     try:
         result = await run_in_threadpool(unload_image_provider, provider)
@@ -540,8 +611,15 @@ async def provider_unload(request: Request, request_body: ProviderUnloadRequestB
 
 @app.post("/provider/unload_all")
 async def provider_unload_all():
+    _forget_song()
     _set_model_operation("unloading")
     try:
         return await run_in_threadpool(unload_all_image_providers)
     finally:
         _set_model_operation("idle")
+
+
+@app.post("/provider/make-room")
+async def provider_make_room():
+    """For the swap controller, while music holds the graphics card's lock: nothing is being painted then."""
+    return await run_in_threadpool(_make_room_for_song)

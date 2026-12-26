@@ -21,12 +21,14 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import io
 import logging
 import os
 import shutil
 import tempfile
 import urllib.request
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -37,6 +39,7 @@ import uvicorn
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 
 from app.config.env import env_int
+from app.runtime.gpu_lock import MUSIC_HAS_GPU, FileLock, GpuTaken, gpu_work, lock_path, lock_report
 from app.runtime.net import bind_host
 from app.security.model_service import ModelServiceMiddleware
 from services.helper_models import HelperModel, HelperUnavailable, free_vram_gb
@@ -195,15 +198,34 @@ def _load_watermarker() -> Any:
     except Exception as exc:
         logger.warning("AudioSeal could not be loaded", exc_info=True)
         raise ModelMissing("AudioSeal could not be loaded or downloaded; see the audio service log") from exc
-    device = "cuda" if free_vram_gb() is not None else "cpu"
-    return generator.to(device).eval(), detector.to(device).eval(), device
+    return generator.eval(), detector.eval()
 
 
 SEPARATORS = {name: HelperModel(label, 2.0, lambda name=name: _load_separator(name))
               for name, (_filename, label) in SEPARATION_MODELS.items()}
 DENOISER = HelperModel("GTCRN speech enhancement", 0.0, _load_denoiser)
-WATERMARKER = HelperModel("AudioSeal", 0.5, _load_watermarker)
+# Loaded on the CPU, so it needs no room on the card; ``watermarker`` moves it there while there is some.
+WATERMARKER = HelperModel("AudioSeal", 0.0, _load_watermarker)
+WATERMARK_VRAM_GB = 0.5
 HELPERS = [*SEPARATORS.values(), DENOISER, WATERMARKER]
+
+
+@contextlib.contextmanager
+def watermarker() -> Iterator[tuple[Any, Any, str]]:
+    """The generator, the detector and the device they are on: the CPU while music has the card, or it is full."""
+    lock = FileLock(lock_path())
+    beside = lock.acquire(alone=False)
+    try:
+        free = free_vram_gb() if beside else None
+        device = "cuda" if free is not None and (free >= WATERMARK_VRAM_GB or _on_card(WATERMARKER.model)) else "cpu"
+        generator, detector = WATERMARKER.get()
+        yield generator.to(device), detector.to(device), device
+    finally:
+        lock.release()
+
+
+def _on_card(models: Any) -> bool:
+    return models is not None and next(models[0].parameters()).device.type == "cuda"
 
 
 # --- Tools -----------------------------------------------------------------------------------------
@@ -229,6 +251,11 @@ def separation_source(payload: bytes, suffix: str) -> tuple[bytes, str]:
 
 
 def isolate(payload: bytes, filename: str, model: str) -> dict[str, Any]:
+    with gpu_work("audio"):
+        return _isolate(payload, filename, model)
+
+
+def _isolate(payload: bytes, filename: str, model: str) -> dict[str, Any]:
     separator = SEPARATORS[model].get()
     payload, suffix = separation_source(payload, Path(filename or "audio.wav").suffix or ".wav")
     with tempfile.TemporaryDirectory(prefix="omnix-isolate-") as work:
@@ -265,10 +292,9 @@ def enhance(payload: bytes) -> dict[str, Any]:
 def watermark(payload: bytes, message: int) -> dict[str, Any]:
     import torch
 
-    generator, _detector, device = WATERMARKER.get()
     samples, rate = decode(payload)
     voice = mono(samples)
-    with torch.no_grad():
+    with watermarker() as (generator, _detector, device), torch.no_grad():
         at_16k = torch.from_numpy(resample(voice, rate, WATERMARK_RATE)).to(device)[None, None, :]
         bits = torch.tensor([message_bits(message)], dtype=torch.int32, device=device)
         mark = generator.get_watermark(at_16k, WATERMARK_RATE, message=bits)[0, 0].float().cpu().numpy()
@@ -283,9 +309,8 @@ def watermark(payload: bytes, message: int) -> dict[str, Any]:
 def detect(payload: bytes) -> dict[str, Any]:
     import torch
 
-    _generator, detector, device = WATERMARKER.get()
     samples, rate = decode(payload)
-    with torch.no_grad():
+    with watermarker() as (_generator, detector, device), torch.no_grad():
         at_16k = torch.from_numpy(resample(mono(samples), rate, WATERMARK_RATE)).to(device)[None, None, :]
         probability, message = detector.detect_watermark(at_16k, WATERMARK_RATE)
     probability = float(probability)
@@ -310,10 +335,12 @@ async def _run(function: Any, *args: Any) -> dict[str, Any]:
 
     ModelServiceMiddleware replaces every error body, so outcomes the caller acts on travel as
     200 envelopes written here: ``model_missing`` (set up the model), ``model_busy`` (VRAM is
-    short now) and ``decode_failed`` (unreadable audio).
+    short now), ``music_has_gpu`` (a song is being made) and ``decode_failed`` (unreadable audio).
     """
     try:
         return await asyncio.get_running_loop().run_in_executor(EXECUTOR, function, *args)
+    except GpuTaken as exc:
+        return {"ok": False, "code": MUSIC_HAS_GPU, "message": str(exc)}
     except ModelMissing as exc:
         return {"ok": False, "code": "model_missing", "message": str(exc)}
     except HelperUnavailable as exc:
@@ -333,7 +360,7 @@ def health() -> dict[str, Any]:
         "watermark": {"model": "audioseal_wm_16bits", "loaded": WATERMARKER.loaded},
     }
     free = free_vram_gb()
-    return {"ok": True, "status": "ready", "tools": tools,
+    return {"ok": True, "status": "ready", "tools": tools, "lock": lock_report(),
             "gpu": {"vram_free_bytes": int(free * 1024 ** 3)} if free is not None else {}}
 
 

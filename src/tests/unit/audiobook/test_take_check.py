@@ -94,7 +94,7 @@ def test_the_running_service_is_asked_directly_and_its_failures_are_no_answer(mo
     assert transcription.running_service_timed_transcript(b"take", "take.wav") is None
     assert transcription.running_service_timed_transcript(b"take", "take.wav") is None
     assert posts[0] == ("http://127.0.0.1:5201/transcribe/timed",
-                        {"language": "en", "diarize": "false", "speakers": "0"}, False)
+                        {"language": "en", "diarize": "false", "speakers": "0", "may_skip": "true"}, False)
     monkeypatch.setattr("app.runtime.config.get_runtime_config", lambda: SimpleNamespace(stt=None))
     assert transcription.running_service_timed_transcript(b"take", "take.wav") is None
     assert len(posts) == 4

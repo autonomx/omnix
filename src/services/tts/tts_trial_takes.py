@@ -127,6 +127,10 @@ def install_trial_takes(app: Any, server: Any) -> None:
             lines = parse_lines(phrases, takes)
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+        try:
+            await asyncio.to_thread(lambda: server._ensure_provider("", purpose="job"))
+        except server.VoiceParked as exc:
+            raise HTTPException(status_code=server.PARKED_STATUS, detail="music_has_gpu") from exc
         provider = server._TTS_PROVIDER
         if provider is None or not getattr(provider, "supports_reference_trials", False):
             return {"ok": False, "code": "trial_unsupported", "engine": server._TTS_PROVIDER_NAME}
@@ -148,7 +152,7 @@ def install_trial_takes(app: Any, server: Any) -> None:
                         try:
                             try:
                                 server._begin_generation()
-                            except server.EngineLoading:
+                            except (server.EngineLoading, server.VoiceParked):
                                 return {"ok": False, "code": "busy"}
                             try:
                                 samples, rate = await server._synthesis().run(

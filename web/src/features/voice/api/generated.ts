@@ -290,6 +290,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tts/song": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Song
+         * @description Whether speech waits for a song: read by a page whose reply was refused (``music_has_gpu``).
+         */
+        get: operations["song_api_tts_song_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tts/song/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Song
+         * @description The Stop the song button beside a reply: music leaves the graphics card at once, and its take waits for
+         *     another turn.
+         */
+        post: operations["stop_song_api_tts_song_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/voice-library": {
         parameters: {
             query?: never;
@@ -1979,6 +2020,14 @@ export interface components {
              */
             title?: string;
         };
+        /**
+         * VoiceSong
+         * @description ``away``: a song is being made, so a reply can't be spoken.
+         */
+        VoiceSong: {
+            /** Away */
+            away: boolean;
+        };
         /** VoiceTake */
         VoiceTake: {
             /** Asset Id */
@@ -2523,6 +2572,46 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    song_api_tts_song_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceSong"];
+                };
+            };
+        };
+    };
+    stop_song_api_tts_song_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceSong"];
                 };
             };
         };

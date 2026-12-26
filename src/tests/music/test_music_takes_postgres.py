@@ -70,6 +70,43 @@ def test_a_take_waits_for_the_engine_without_losing_an_attempt(studio: Any) -> N
     assert takes.get_request(*studio.where, request.id).takes[0].state == "ready"
 
 
+def _wait(studio: Any) -> str:
+    """A form whose first take found no engine and asked for the graphics card."""
+    studio.engine.ready = False
+    request = ask(studio)
+    studio.work()
+    return request.id
+
+
+def test_a_waiting_take_says_what_the_voice_waits_for_and_can_be_made_now(studio: Any) -> None:
+    from app.persistence import tts_music_turns
+
+    request_id = _wait(studio)
+    take = takes.get_request(*studio.where, request_id).takes[0]
+    asked = tts_music_turns.music_requests([take.job_id])[take.job_id]
+    assert asked.status == "pending" and asked.seconds == 40
+    tts_music_turns.say_music_waits("quiet", "Waits until nobody has spoken for 3 minutes")
+    studio.work()
+    first, second = takes.get_request(*studio.where, request_id).takes
+    assert (first.waits_for, first.stage) == ("quiet", "Waits until nobody has spoken for 3 minutes")
+    assert asked.make_now_seconds is None
+    takes.make_now(*studio.where, request_id)
+    after = tts_music_turns.music_requests([first.job_id, second.job_id])
+    assert after and all(row.make_now_seconds is not None for row in after.values())
+
+
+def test_a_song_too_big_for_the_card_fails_and_says_so(studio: Any) -> None:
+    from app.persistence import tts_music_turns
+
+    request_id = _wait(studio)
+    take = takes.get_request(*studio.where, request_id).takes[0]
+    tts_music_turns.fail_music_request(take.job_id, "A song of this length needs 30 GB.")
+    studio.work()
+    failed = takes.get_request(*studio.where, request_id).takes[0]
+    assert (failed.state, failed.error_code, failed.error_message) == (
+        "failed", "music_too_big", "A song of this length needs 30 GB.")
+
+
 def test_a_lost_worker_finds_the_finished_run(studio: Any) -> None:
     request = ask(studio)
     stopping = threading.Event()

@@ -8,12 +8,14 @@
  * the text stands, silent.
  */
 import { openPcmSink, type PcmSink } from '../assistant';
+import { SONG_IN_THE_WAY_STATUS } from '../voice';
 import { api } from './api/gateway';
 
 const AUTOPLAY_KEY = 'omnix:story:voice-autoplay';
 const SAMPLE_RATE = 24_000;  // the speech service's
 
-export type StoryReadOutcome = 'played' | 'silent' | 'stopped';
+/** `song`: silent because a song is being made, so the voice is back after it. */
+export type StoryReadOutcome = 'played' | 'silent' | 'song' | 'stopped';
 
 export type StorySpokenLine = {
   /** The page block it reads (blocks with no text are not read). */
@@ -89,6 +91,8 @@ class LineAudio {
   private sink: PcmSink | null = null;
   private readonly requests = new AbortController();
   skipped = false;
+  /** Refused because a song is being made. */
+  waitsForSong = false;
   readonly arrived: Promise<boolean>;
 
   constructor(projectId: string, pageId: string, line: StorySpokenLine, pronunciation: Record<string, string>,
@@ -134,6 +138,7 @@ class LineAudio {
       signal: this.requests.signal,
     });
     const body = data as ReadableStream<Uint8Array> | null | undefined;
+    this.waitsForSong = response.status === SONG_IN_THE_WAY_STATUS;
     if (!response.ok || !body) return false;
     const rate = Number(response.headers.get('X-Omnix-Sample-Rate')) || SAMPLE_RATE;
     const reader = body.getReader();
@@ -201,7 +206,7 @@ export function readStoryPage(projectId: string, pageId: string, options: StoryR
       const whole = await line.arrived;
       if (!whole) sink.stop();
       if (stopped) return 'stopped';
-      if (!whole && !line.skipped) return 'silent';
+      if (!whole && !line.skipped) return line.waitsForSong ? 'song' : 'silent';
       if (whole) await sink.end();
       current = null;
       if (stopped) return 'stopped';

@@ -21,6 +21,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from app.runtime.gpu_lock import MUSIC_HAS_GPU, GpuTaken, gpu_job
+
 _AUDIO_SUFFIXES = {".wav", ".mp3", ".mp4", ".m4a", ".webm", ".ogg", ".flac"}
 _MAX_TRANSCRIBE_BYTES = 500 * 1024 * 1024
 
@@ -64,7 +66,8 @@ def execute_transcribe_job(job: Any, *, job_store: Any = None) -> dict[str, Any]
     if provider is None:
         raise RuntimeError("No speech-to-text provider is configured")
     if payload.get("timed") or payload.get("check_render"):
-        return _execute_timed(job, job_store, asset, audio, suffix, provider)
+        with gpu_job("transcription"):
+            return _execute_timed(job, job_store, asset, audio, suffix, provider)
     with tempfile.TemporaryDirectory(prefix="omnix-stt-") as directory:
         source = Path(directory) / f"source{suffix}"
         source.write_bytes(audio)
@@ -221,7 +224,8 @@ def transcribe_timed_audio(audio: bytes, filename: str, *, language: str = "", d
 
     The recording goes to the STT service as 16 kHz mono (``speech_wav_16k``).
     ``TranscriptionRequestError`` when retrying cannot help (no timed engine, a
-    model to install, unreadable audio); ``RuntimeError`` otherwise.
+    model to install, unreadable audio); ``GpuTaken`` while a song is being made;
+    ``RuntimeError`` otherwise.
     """
     from app.providers.catalog import DIARIZATION, WORD_TIMESTAMPS, provider_supports
 
@@ -248,6 +252,8 @@ def transcribe_timed_audio(audio: bytes, filename: str, *, language: str = "", d
         message = str(result.get("error") or "Timed transcription failed")
         if result.get("code") in _REQUEST_FAILURES:
             raise TranscriptionRequestError(message)
+        if result.get("code") == MUSIC_HAS_GPU:
+            raise GpuTaken(message)
         raise RuntimeError(message)
     return TranscriptDocument.model_validate(result["document"]).normalized()
 
@@ -276,7 +282,7 @@ def running_service_timed_transcript(audio: bytes, filename: str, *, language: s
         response = shared_http_client("stt-service").post(
             endpoint.url.removesuffix("/transcribe") + "/transcribe/timed",
             files={"file": ("speech.wav", speech_wav_16k(audio, filename), "application/octet-stream")},
-            data={"language": language, "diarize": "false", "speakers": "0"},
+            data={"language": language, "diarize": "false", "speakers": "0", "may_skip": "true"},
             headers=service_headers(), timeout=timeout, retry=False,
         )
         if response.status_code != 200:

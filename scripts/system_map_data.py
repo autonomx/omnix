@@ -135,11 +135,14 @@ NODES = [
          "saves it to the library and lists it castable in casting.json (voice_casting.list_castable/unlist_castable, written whole under a lock). "
          "designed_voices holds what both apps share: the store base (DesignedVoiceStore: queued, describing, described, designing, ready or failed, claimed by job id), "
          "the describe and design steps their jobs run, a voice made again with the user's directions (pending until ready, the old one kept as previous), "
-         "go_back to that previous voice once, and may_design (voice:clone; in a job, the workspace's own person).",
+         "go_back to that previous voice once, and may_design (voice:clone; in a job, the workspace's own person). "
+         "music_turns lends the voice engine's place to the music service under the swap controller's lease, whose fence is the turn's number; "
+         "/api/tts/song says that a song keeps a reply from being spoken, and stops it.",
          [A + "platform/voice/"], feature="voice",
          key_files=[A + "platform/voice/stt_proxy_routes.py", A + "platform/voice/tts_engines.py", A + "platform/voice/swap_controller.py", A + "platform/voice/tts_pcm_websocket.py",
                     A + "platform/voice/speech_service.py", A + "platform/voice/voice_casting.py"],
-         invariants=["Sidecar credentials stay server-side; a browser-sent speaker_profile is dropped."], tests=["src/tests/voice/"],
+         invariants=["Sidecar credentials stay server-side; a browser-sent speaker_profile is dropped.",
+                     "A call never waits for a song and never loses its voice to one; a spoken reply or a job (providers/speech_purpose.py) waits for the take."], tests=["src/tests/voice/"],
          docs=["docs/architecture/OMNIX_VOICE_STUDIO_PARITY_ROADMAP.md"]),
     node("characters", "Characters", "platform",
          "Character profiles, avatars (Live2D, visemes, avatar generation), voice consent, live-call profile and rendering. "
@@ -303,6 +306,7 @@ NODES = [
          "Shared job/run model: type, priority, resource class (CPU, GPU-LLM/TTS/STT/image), stages, progress, logs, outputs, cancel/retry.",
          [A + "jobs/"], key_files=[A + "jobs/executor.py", A + "jobs/handlers.py", A + "persistence/job_repository.py", A + "composition/gateway/kernel_routes/core_jobs_routes.py"],
          invariants=["Long-running work enters the job system, never a request handler or feature-local queue.",
+                     "A job that finds a song being made on the graphics card goes back to its queue without spending an attempt (gpu_turns.py).",
                      "The worker's claim starts a job and tells the observers; a feature's run (JobHandlerSpec.run) returns a JobResult or raises a JobFailure, and the registry completes or fails the job."]),
     node("events", "Events & outbox", "kernel",
          "Writers append to omnix_outbox_events in the same transaction; the relay delivers per-aggregate in order. Run streams and the /events SSE stream.",
@@ -447,6 +451,8 @@ EDGE_ROWS += [
     ("music", "assets", "calls", "store songs and takes"),
     ("music", "voice", "calls", "loudness normalising"),
     ("music", "music_svc", "calls", "starts runs and fetches their sound"),
+    ("voice", "music_svc", "http", "the swap controller gives and ends music's turn on the graphics card"),
+    ("live_voice", "music_svc", "http", "a call that starts sends music away"),
     ("image", "image_svc", "http", "generate, load/unload"),
     ("image", "jobs", "calls", "image jobs"),
     ("image", "assets", "calls", "store image"),
@@ -680,6 +686,23 @@ FLOWS = [
          S("web_api", "The page polls its jobs every 1.5 s while one is active", frm="web_media"),
          S("web_events", "Its own EventSource('/events') invalidates the job queries and refetches assets on completion", frm="events"),
          S("web_media", "The image renders"),
+     ]},
+    {"id": "music_song", "name": "Make a song", "trigger": "User asks for a song in the Music Studio",
+     "summary": "Every take is a durable gpu:music job. The voice module's swap controller gives music its turn on the graphics card: beside the voice engine where that was measured, otherwise with the voice engine unloaded, and only when nobody is speaking. Until then the job goes back to its queue. A call that starts ends the turn at once; other work asks music to leave after its take.",
+     "steps": [
+         S("web_media", "Music Studio: the form", files=["web/src/features/music/MusicWorkspace.tsx"]),
+         S("web_api", "POST /api/music/requests"),
+         S("music", "The request, its takes and a job for each", frm="gateway", files=[A + "platform/music/takes.py"]),
+         S("jobs", "music.generate job rows, once per take"),
+         S("worker", "The music pool claims the job", frm="jobs", files=[A + "composition/worker_runtime/pools.py"]),
+         S("music", "make_take finds no engine ready: it asks for a turn (request_music) and defers itself", frm="worker", files=[A + "platform/music/jobs.py", A + "persistence/tts_music_turns.py"]),
+         S("voice", "The swap controller drains the voice jobs, has music take the card's lock, parks the voice engine if it must and loads the music engine", files=[A + "platform/voice/music_turns.py", A + "platform/voice/swap_controller.py"]),
+         S("music_svc", "Holds the lock alone and starts the engine's process", files=["src/services/music/host.py", A + "runtime/gpu_lock.py"]),
+         S("music", "The job comes back, starts the run under its key and follows it", frm="worker", files=[A + "platform/music/jobs.py", A + "platform/music/engine_client.py"]),
+         S("music", "Joins an edit into its original and checks that nothing else changed", files=[A + "platform/music/splice.py"]),
+         S("assets", "Stores the take as FLAC", frm="music"),
+         S("voice", "No more songs, or voice work waits: music gives the card back and the voice engine is loaded again", frm="music", files=[A + "platform/voice/music_turns.py"]),
+         S("web_api", "The page reads its takes; a kept one becomes a version of its song", frm="web_media"),
      ]},
     {"id": "interactive_story", "name": "Interactive story move", "trigger": "Player makes a move in Storyteller's story mode",
      "summary": "A move is a generic story.generate job on the project: free, or made as a cast character the player plays (a line, an action, a note to the narrator, or narrate on), with a reply length. The worker writes one page from the run's latest summary, the pages since it (at least the last two) and the bible with the story's record of the cast and world, checks it, keeps the played character's lines to the player, and commits the page (its parent is the run's tip), the move and any new summary and changes before the job completes; a short reply skips the summary and changes until one is due. The reader follows the job on /events and polls only while that stream is closed.",

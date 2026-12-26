@@ -14,6 +14,7 @@ from fastapi import APIRouter, Body, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from app.persistence.database import default_database
+from app.runtime.gpu_lock import ask_music_to_leave
 from app.runtime.pagination import InvalidCursor, decode_cursor, encode_cursor, page_limit
 from app.runtime.tenant_context import current_tenant
 from app.settings.effective_defaults import module_settings
@@ -88,6 +89,12 @@ class EngineView(BaseModel):
     settings: MusicSettingsProfile
 
 
+class StoppedSong(BaseModel):
+    """``answered`` is false when there is no music service, or it is still giving the card back."""
+
+    answered: bool
+
+
 @contextmanager
 def _refusals() -> Iterator[None]:
     """The module's refusals as HTTP answers; the web shows ``message``."""
@@ -124,6 +131,13 @@ def engine() -> EngineView:
 @router.get("/storage", response_model=service.Storage)
 def storage() -> service.Storage:
     return service.storage(*_where(), module_settings("music", MusicSettingsProfile).warn_at_gigabytes)
+
+
+@router.post("/stop", response_model=StoppedSong)
+def stop_the_song() -> StoppedSong:
+    """The Stop the song button: music gives the graphics card back at once. The take that was being made waits for a new turn."""
+    answer = ask_music_to_leave("now", "stop button")
+    return StoppedSong(answered=answer is not None)
 
 
 # -- projects -------------------------------------------------------------------------------------
@@ -248,6 +262,13 @@ def dismiss_request(request_id: str) -> Response:
 def two_more_takes(request_id: str, body: MoreTakes) -> MusicRequest:
     with _refusals():
         return takes.two_more(*_where(), request_id, body.shown)
+
+
+@router.post("/requests/{request_id}/now", response_model=MusicRequest)
+def make_now(request_id: str) -> MusicRequest:
+    """The Make it now button: the song doesn't wait until nothing has been spoken for three minutes."""
+    with _refusals():
+        return takes.make_now(*_where(), request_id)
 
 
 @router.delete("/requests/{request_id}/takes/{number}", response_model=MusicRequest)
