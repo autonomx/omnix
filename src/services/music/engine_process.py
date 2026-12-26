@@ -8,6 +8,7 @@ import contextlib
 import json
 import logging
 import os
+import queue
 import signal
 import subprocess
 import sys
@@ -128,6 +129,9 @@ class EngineProcess:
         except BaseException:
             self._process.kill()
             raise
+        self._commands: queue.SimpleQueue[str | None] = queue.SimpleQueue()
+        self._writer = threading.Thread(target=self._write, name="music-engine-commands", daemon=True)
+        self._writer.start()
         threading.Thread(target=self._read, name="music-engine-answers", daemon=True).start()
 
     @property
@@ -135,12 +139,17 @@ class EngineProcess:
         return self._process.pid
 
     def send(self, command: dict[str, Any]) -> None:
+        """Returns at once: a long command fills the pipe, and waits there until the child reads it."""
         with self._mutex:
-            if self._ending or self._process.stdin is None:
-                return
-            with contextlib.suppress(OSError):
+            if not self._ending:
+                self._commands.put(json.dumps(command) + "\n")
+
+    def _write(self) -> None:
+        assert self._process.stdin is not None
+        while (line := self._commands.get()) is not None:
+            with contextlib.suppress(OSError, ValueError):
                 # A child that has just died: its exit is reported by the reader.
-                self._process.stdin.write(json.dumps(command) + "\n")
+                self._process.stdin.write(line)
                 self._process.stdin.flush()
 
     def _read(self) -> None:
@@ -161,6 +170,7 @@ class EngineProcess:
         """End the process and everything it started. ``True`` when nothing of it is left."""
         with self._mutex:
             self._ending = True
+        self._commands.put(None)
         self._job.end()
         if sys.platform != "win32":
             with contextlib.suppress(ProcessLookupError, PermissionError):
@@ -174,9 +184,12 @@ class EngineProcess:
             return False
         while self._job.running() and time.monotonic() < deadline:
             time.sleep(0.05)
-        left = self._job.running()
+        if self._job.running():
+            # Asked again, the job must still know what is left of it.
+            return False
         self._job.close()
+        self._writer.join(timeout=2.0)
         with contextlib.suppress(OSError):
             if self._process.stdin is not None:
                 self._process.stdin.close()
-        return left == 0
+        return True

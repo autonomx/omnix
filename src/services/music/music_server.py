@@ -28,7 +28,7 @@ from typing import Any
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from app.config.env import env_int
@@ -121,6 +121,10 @@ def create_app(host: MusicHost | None = None) -> FastAPI:
     app.add_middleware(ModelServiceMiddleware, limit=MOST_BODY_BYTES)
     app.state.host = music
 
+    @app.exception_handler(NotAStyle)
+    def not_a_style(_request: Request, _exc: NotAStyle) -> JSONResponse:
+        return JSONResponse({"detail": "Bad Request"}, status_code=400)
+
     @app.get("/health")
     def health() -> dict[str, Any]:
         return {"ok": True, "status": music.state, "memory": free_now().report(), **music.report()}
@@ -171,10 +175,8 @@ def create_app(host: MusicHost | None = None) -> FastAPI:
             spool = music.styles.spool(style_id)
             with spool.open("wb") as out:
                 async for piece in request.stream():
-                    out.write(piece)
+                    await run_in_threadpool(out.write, piece)
             await run_in_threadpool(music.styles.put, style_id, spool)
-        except NotAStyle as exc:
-            raise HTTPException(status_code=400) from exc
         finally:
             if spool is not None:
                 spool.unlink(missing_ok=True)

@@ -156,6 +156,9 @@ class MusicTurns:
         self._restore_from = float("-inf")
         self._wait_after = 0.0
         self._was_parked = False
+        # The song an engine was last loaded for, and how many loads failed one after the other.
+        self._loaded_for = ""
+        self._failed_loads = 0
 
     # -- before a turn --------------------------------------------------------------------------
 
@@ -408,7 +411,7 @@ class MusicTurns:
             self._short_since = None
             answer = self.music.load(fence, song.seconds, teaching=song.teaching)
             if answer is not None and answer.get("ok"):
-                self._chosen = ""
+                self._chosen, self._loaded_for = "", song.job_id
                 self.store.say_music_waits("loading", "Loading the music engine.")
                 return "music-loading"
             logger.warning("The music engine wasn't loaded: %s", (answer or {}).get("message", "no answer"))
@@ -423,6 +426,16 @@ class MusicTurns:
             # It doesn't fit beside the voice after all: the next turn lets the voice jobs finish and parks it.
             return self._close(fence, "must_park", must_park=True)
         self.store.say_music_waits("memory", str((room or {}).get("message") or "There isn't enough free memory."))
+        return self._go(fence, wait_seconds=self.timing.after_short_memory)
+
+    def _load_failed(self, fence: int, music: dict[str, Any]) -> str:
+        """The voice comes back at once. A song whose engine fails to load twice running fails with what it said."""
+        self._failed_loads += 1
+        message = str(music.get("message") or "The music engine couldn't be loaded.")
+        logger.warning("The music engine failed to load (%s in a row): %s", self._failed_loads, message)
+        if self._failed_loads > 1 and self._loaded_for:
+            self.store.fail_music_request(self._loaded_for, message)
+        self.store.say_music_waits("load_failed", message)
         return self._go(fence, wait_seconds=self.timing.after_short_memory)
 
     def _parked(self, fence: int) -> str:
@@ -444,6 +457,8 @@ class MusicTurns:
             return self._go(fence)
         music = self.music.take(fence, voice_parked=True if parked and voice is not None else None)
         state = str(music["state"]) if music is not None and music.get("ok", True) else "gone"
+        if music is not None and music.get("failed_loads"):
+            return self._load_failed(fence, music)
         if state in ("waiting", "holding") and not parked:
             waits = self._wait_for_card(fence, voice, parks=False)
             return waits or self._load(fence, parked=False)
@@ -451,14 +466,16 @@ class MusicTurns:
             self.music.leave("now", "call")
             return self._go(fence)
         songs = song is not None
-        if state == "holding":
-            # Also after a take that was cancelled: its engine is gone, the card is still music's.
-            return self._load(fence, parked=True) if songs else self._go(fence)
-        if state not in ("loading", "ready", "making"):
+        if music is None or state not in ("holding", "loading", "ready", "making"):
             return self._go(fence)
-        assert music is not None
         wanted = self.swap.store.swap_requests_pending() or (parked and voice is not None and self.store.voice_job_ready(
             within_seconds=self.timing.put_back, chapters=True))
+        if state == "holding":
+            # Also after a take that was cancelled: its engine is gone, the card is still music's.
+            others = music.get("takes") and (wanted or music.get("leave_asked"))
+            return self._load(fence, parked=True) if songs and not others else self._go(fence)
+        if state != "loading":
+            self._failed_loads = 0
         if state == "making":
             if wanted and not music.get("leave_asked"):
                 self.music.leave("after_take", "voice")

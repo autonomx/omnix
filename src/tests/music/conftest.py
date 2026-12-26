@@ -66,7 +66,7 @@ def end_waiting_music(database: Any) -> None:
     from app.persistence.tenant_scope import system_scope
 
     with system_scope("voice.swap"), database.transaction() as connection:
-        connection.execute("UPDATE omnix_jobs SET status = 'cancelled' WHERE resource_class = 'gpu:music' "
+        connection.execute("UPDATE omnix_jobs SET status = 'canceled' WHERE resource_class = 'gpu:music' "
                            "AND status IN ('queued', 'waiting', 'retrying')")
 
 

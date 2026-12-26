@@ -33,6 +33,7 @@ ENDED_FOR = {
 TOO_LONG = "The music engine took far longer than this should need, so it was stopped."
 UNMEASURED = "What this engine needs hasn't been measured on this computer."
 CRASHED = "The music engine stopped by itself. This computer may not have enough memory for the song."
+STUCK = "The music engine's process doesn't end. The graphics card is kept until it does."
 
 
 @dataclass(frozen=True)
@@ -53,6 +54,8 @@ class Timing:
     # An asked-for leave gives a turn that is still getting ready this long to begin its one take.
     begin: float = 60.0
     memory_back: float = 5.0
+    # How long somebody who asks music to leave waits for a leave that is already going on.
+    gone: float = 20.0
     tick: float = 0.25
 
 
@@ -95,6 +98,10 @@ class MusicHost:
         self.leave_after = ""
         # Takes that were made, or begun and stopped, in this turn.
         self.takes = 0
+        # Loads that failed since an engine was last ready in this turn. The controller ends the turn for one.
+        self.failed_loads = 0
+        # An engine that didn't end when it was told to, and what follows once it has.
+        self._stuck: tuple[EngineProcess, Callable[[], None]] | None = None
         self._generation = 0
         self._tries = 0
         self._not_before = 0.0
@@ -129,7 +136,7 @@ class MusicHost:
                     return self._refused("not_installed", self.engine.missing)
                 if now < self._not_before:
                     return self._refused("away", self.message or "Music lets the others go first.")
-                self.leave_after, self.voice_parked, self.takes = "", False, 0
+                self.leave_after, self.voice_parked, self.takes, self.failed_loads = "", False, 0, 0
                 self._generation += 1
                 self._to("waiting")
                 threading.Thread(target=self._wait_for_gpu, args=(self._generation,), name="music-lock",
@@ -192,6 +199,11 @@ class MusicHost:
                 if not self.leave_after:
                     self.leave_after, self._leave_since = by, time.monotonic()
                 return {"gone": False, "after_take": True, **self.report()}
+            if when == "after_take" and self.state == "leaving":
+                # The take has just ended. Should the card stay music's, it goes as soon as the engine is gone.
+                if not self.leave_after:
+                    self.leave_after, self._leave_since = by, float("-inf")
+                return {"gone": False, "after_take": True, **self.report()}
         gone = self._leave(by)
         with self._changed:
             return {"gone": gone, "after_take": False, "kept": self.state == "restoring", **self.report()}
@@ -199,9 +211,9 @@ class MusicHost:
     def _leave(self, by: str) -> bool:
         """End the engine and give the card back, or keep the lock for a parked voice. Answers when it is done."""
         with self._changed:
-            if self.state == "leaving":
-                self._changed.wait_for(lambda: self.state != "leaving", timeout=30.0)
-                return self.state != "leaving"
+            # Not every leave gives the card back: after a cancelled take only the engine goes.
+            if not self._changed.wait_for(lambda: self.state != "leaving", timeout=self.timing.gone):
+                return False
             if self.state in ("empty", "restoring"):
                 return True
             if by != "controller":
@@ -212,15 +224,15 @@ class MusicHost:
                 return True
             child = self._stop_run("ended", "", ENDED_FOR.get(by, ENDED_FOR["voice"]))
             self._to("leaving")
-        gone = self._end(child)
-        with self._changed:
-            if self.voice_parked:
-                self._kept_until = time.monotonic() + self.timing.kept
-                self.leave_after = ""
-                self._to("restoring")
-            else:
-                self._release("asked" if by != "controller" else "")
-            return gone
+        return self._end_then(child, lambda: self._left(by))
+
+    def _left(self, by: str) -> None:
+        if self.voice_parked:
+            self._kept_until = time.monotonic() + self.timing.kept
+            self.leave_after = ""
+            self._to("restoring")
+        else:
+            self._release("asked" if by != "controller" else "")
 
     def _stop_run(self, state: str, code: str, message: str) -> EngineProcess | None:
         """Close the run that is being made, if any, and hand over the child to end."""
@@ -231,6 +243,19 @@ class MusicHost:
             self._made = time.monotonic()
             self.takes += 1
         return child
+
+    def _end_then(self, child: EngineProcess | None, then: Callable[[], None]) -> bool:
+        """End the engine, then ``then``. While its process is still there the card is too, and the watch tries again."""
+        gone = self._end(child)
+        with self._changed:
+            if self.state != "leaving":
+                return gone
+            if gone or child is None:
+                then()
+            else:
+                self._stuck = (child, then)
+                self.reason, self.message = "stuck", STUCK
+            return gone
 
     def _end(self, child: EngineProcess | None) -> bool:
         if child is None:
@@ -266,6 +291,8 @@ class MusicHost:
                 return self._refused("no_turn", "Music doesn't have the graphics card.")
             if self.state != "holding":
                 return {"ok": True, **self.report()}
+            if self.leave_after and self._made > self._leave_since:
+                return self._refused("leaving", "Music is just leaving.")
             needs = self.engine.teaching if teaching else self.engine.needs
             if needs is None:
                 return self._refused("unmeasured", UNMEASURED)
@@ -279,7 +306,13 @@ class MusicHost:
                 self.teaching = True
                 self._to("ready")
                 return {"ok": True, **self.report()}
-            self._child = self._process(self.engine.name, self._on_event)
+            try:
+                self._child = self._process(self.engine.name, self._on_event)
+            except OSError as exc:
+                logger.exception("The music engine's process can't be started")
+                self.failed_loads += 1
+                self.reason, self.message = "load_failed", f"The music engine can't be started ({type(exc).__name__})."
+                return self._refused("load_failed", self.message)
             self._child.send({"do": "load", "options": self._options(needs)})
             self._to("loading")
             return {"ok": True, **self.report()}
@@ -369,10 +402,7 @@ class MusicHost:
 
     def _drop_engine(self, child: EngineProcess | None, reason: str = "", message: str = "") -> None:
         """End the engine but keep the card: it can be loaded again for the next take."""
-        self._end(child)
-        with self._changed:
-            if self.state == "leaving":
-                self._to("holding", reason, message)
+        self._end_then(child, lambda: self._to("holding", reason, message))
 
     def _on_event(self, child: EngineProcess, event: Event) -> None:
         kind = event.get("event")
@@ -387,6 +417,7 @@ class MusicHost:
                 free = self._free()
                 if self._before is not None and self._before.gpu is not None and free.gpu is not None:
                     self._held_gb = max(0.0, self._before.gpu - free.gpu)
+                self.failed_loads = 0
                 self._to("ready")
                 return
             if kind == "done" and self._status is not None:
@@ -405,10 +436,11 @@ class MusicHost:
             elif kind in ("failed", "exit"):
                 code = str(event.get("code", "")) if kind == "failed" else "engine_stopped"
                 message = str(event.get("message", "")) if kind == "failed" else CRASHED
+                self.failed_loads += self.state == "loading"
                 ended = self._stop_run("failed", code, message)
             else:
                 return
-            self._to("leaving")
+            self._to("leaving", code, message)
         # Whatever went wrong, the next take gets a fresh engine.
         self._drop_engine(ended, code, message)
 
@@ -433,6 +465,11 @@ class MusicHost:
         child: EngineProcess | None = None
         overdue = ("", "")
         with self._changed:
+            stuck, self._stuck = self._stuck, None
+        if stuck is not None:
+            self._end_then(*stuck)
+            return
+        with self._changed:
             waited = now - self._since
             alone = now - self._seen > self.timing.controller
             if self.state == "restoring" and now > self._kept_until:
@@ -452,8 +489,9 @@ class MusicHost:
                     or now - max(self._since, self._leave_since) > self.timing.begin):
                 leave = self.leave_after
             if overdue[0]:
+                self.failed_loads += self.state == "loading"
                 child = self._stop_run("failed", *overdue)
-                self._to("leaving")
+                self._to("leaving", *overdue)
         if overdue[0]:
             self._drop_engine(child, *overdue)
         if leave:
@@ -477,7 +515,7 @@ class MusicHost:
                     "gpu": needs.gpu_limit, "ram": needs.ram, "commit": needs.commit,
                     "songs": [list(song) for song in needs.songs], "gpu_load": needs.gpu_load},
                 "voice_parked": self.voice_parked, "leave_asked": self.leave_after,
-                "takes": self.takes, "teaching": self.teaching,
+                "takes": self.takes, "teaching": self.teaching, "failed_loads": self.failed_loads,
                 "next_try_seconds": round(max(0.0, self._not_before - now), 1),
                 "state_seconds": round(now - self._since, 1), "lock": lock_report(),
             }
@@ -488,6 +526,8 @@ class MusicHost:
         with self._changed:
             self._generation += 1
             child = self._stop_run("ended", "", "The music service was stopped.")
+            if self._stuck is not None:
+                (child, _then), self._stuck = self._stuck, None
             self._to("leaving")
         self._end(child)
         with self._changed:

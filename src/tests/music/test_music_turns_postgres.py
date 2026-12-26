@@ -74,12 +74,14 @@ class Music:
         self.installed = True
         self.calls: list[str] = []
         self.teaching = False
+        self.failed_loads, self.message = 0, ""
         self.style_fits: dict[str, Any] = {}
 
     def health(self) -> dict[str, Any] | None:
         return None if self.away else {
             "state": self.state, "teaching": self.teaching, "installed": self.installed, "next_try_seconds": self.next_try,
-            "leave_asked": self.leave_asked, "takes": self.takes, "state_seconds": self.idle, "lock": {"path": LOCK}}
+            "leave_asked": self.leave_asked, "takes": self.takes, "state_seconds": self.idle, "lock": {"path": LOCK},
+            "failed_loads": self.failed_loads, "message": self.message}
 
     def room(self, seconds: float, *, teaching: bool = False, **_others: Any) -> dict[str, Any] | None:
         return None if self.away else {**self.fits, **(self.style_fits if teaching else {})}
@@ -91,6 +93,7 @@ class Music:
             return {"ok": False, "code": "leaving", "message": "", **(self.health() or {})}
         if self.state == "empty":
             self.state, self.takes, self.leave_asked, self.parked = "waiting", 0, "", False
+            self.failed_loads, self.message = 0, ""
         self.turn = turn
         self.parked = self.parked if voice_parked is None else voice_parked
         return {"ok": True, **(self.health() or {})}
@@ -717,6 +720,34 @@ def test_a_cancelled_take_is_followed_by_the_next_song(desk: Desk) -> None:
     desk.cancel(song)
     desk.music.state, desk.music.takes = "holding", 1  # its engine is gone, the card is still music's
     assert desk.tick() == "music-loading" and desk.phase == "music_parked"
+
+
+def test_after_a_cancelled_take_the_voice_goes_before_the_next_song(desk: Desk) -> None:
+    song = desk.song()
+    desk.song()
+    desk.to("making")
+    desk.cancel(song)
+    desk.job()
+    desk.music.state, desk.music.takes = "holding", 1
+    assert desk.tick() == "music-ended"
+    desk.over()
+
+
+@pytest.mark.parametrize("beside", [False, True])
+@pytest.mark.parametrize("state", ["leaving", "holding"])
+def test_an_engine_that_cant_be_loaded_gives_the_voice_back_and_fails_its_song_the_second_time(
+        desk: Desk, state: str, beside: bool) -> None:
+    song = desk.song()
+    for times in (1, 2):
+        desk.to("loading", beside=beside)
+        # ``leaving`` is what a tick sees while the engine that failed is still ending.
+        desk.music.state, desk.music.failed_loads, desk.music.message = state, 1, "A file of the engine is damaged."
+        assert desk.tick() in ("music-ended", "music-leaving")
+        desk.over()
+        says = desk.says(song)
+        assert (says.status, says.message) == ("failed" if times == 2 else "pending", "A file of the engine is damaged.")
+        assert desk.tick() == ("music-later" if times == 1 else "idle")
+        desk.sql("UPDATE omnix_tts_swap_state SET music_not_before = clock_timestamp()")
 
 
 def test_a_cancelled_take_without_another_song_ends_the_turn(desk: Desk) -> None:

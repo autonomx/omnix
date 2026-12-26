@@ -394,6 +394,8 @@ The voice service reports in `/health` whether it is speaking and when a call an
 | The need is larger than the card can ever free | Fails at once and says so |
 | Other work holds the GPU for a long time, or hangs | The song waits, names that work, and can be cancelled. Everything else goes on, because the sign comes down after 2 minutes and the next tries come further apart. |
 | Model not installed, or its licence not accepted | Refused when the song is submitted |
+| The engine can't be loaded | The turn ends and the voice is back at once. The song waits 5 minutes and shows what the engine said. If the next load fails too, the song fails with that message. |
+| The engine's process doesn't end | The card stays music's, because its memory isn't free, and the service keeps trying to end it |
 | Memory runs out during a take | The take fails with a clear message and the engine is ended. It isn't retried. |
 | The music service crashes | Windows ends the engine and releases the lock. The controller restores the voice; the job waits for a new turn. |
 | A picture gets in before the voice after such a crash | The restore asks idle image and portrait models to unload, as music does, and tries again until the voice is back |

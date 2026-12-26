@@ -1,7 +1,9 @@
 """The music service on the fake engine: turns, loading, runs, and leaving when others need the card (sections 5, 7)."""
 from __future__ import annotations
 
+import dataclasses
 import secrets
+import threading
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -19,6 +21,7 @@ from app.platform.music.contracts import (
 )
 from app.platform.music.engine_client import MusicServiceEngine
 from app.security.service_token import service_headers
+from services.music.engine_process import EngineProcess
 from services.music.host import Engine, MusicHost, NotReady, Timing
 from services.music.music_server import create_app
 from services.music.needs import NOTHING, Free, Needs
@@ -238,6 +241,86 @@ def test_leaving_after_the_take_lets_it_finish_and_starts_no_other(new_host: Cal
     child.say("done", result={"length_samples": SAMPLE_RATE})
     until(lambda: host.state == "empty")
     assert child.ended and host.status("request:1").state == "done"
+
+
+class Slow(Child):
+    """An engine's process that ends when the test lets it."""
+
+    lets = True
+
+    def end(self) -> bool:
+        time.sleep(0.3)
+        self.ended = Slow.lets
+        return self.ended
+
+
+def test_who_asks_while_a_cancelled_take_ends_gets_the_card(new_host: Callable[..., MusicHost]) -> None:
+    for when in ("now", "after_take"):
+        host = new_host(process=Slow, timing=dataclasses.replace(FAST, begin=60.0, away=60.0))
+        ready(host)
+        host.start(1, song())
+        threading.Thread(target=host.cancel, args=("request:1",)).start()
+        until(lambda host=host: host.state == "leaving")
+        answer = host.leave(when, "voice")
+        assert answer["gone"] is (when == "now") and answer["after_take"] is (when == "after_take")
+        until(lambda host=host: host.state == "empty")
+        assert not music_has_gpu()
+
+
+def test_the_card_is_kept_until_the_engines_process_is_really_gone(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(process=Slow)
+    Slow.lets = False
+    try:
+        ready(host)
+        answer = host.leave("now", "call")
+        assert answer["gone"] is False and answer["reason"] == "stuck" and music_has_gpu()
+    finally:
+        Slow.lets = True
+    until(lambda: host.state == "empty")
+    assert not music_has_gpu()
+
+
+def test_an_engine_that_fails_to_load_is_counted_until_one_is_ready(new_host: Callable[..., MusicHost]) -> None:
+    host = new_host(engine=Engine("fake", NOTHING, {"fail_load": True}))
+    host.take(1, True)
+    until(lambda: host.state == "holding")
+    host.load(1, 1.0)
+    until(lambda: host.state == "holding", 60)
+    report = host.report()
+    assert (report["failed_loads"], report["message"]) == (1, "The test engine was told not to load.")
+    host.engine.options = {}
+    host.load(1, 1.0)
+    until(lambda: host.state == "ready", 60)
+    assert host.report()["failed_loads"] == 0
+
+
+def test_an_engine_that_cant_even_start_counts_as_a_failed_load(new_host: Callable[..., MusicHost]) -> None:
+    def broken(*_: Any) -> Child:
+        raise OSError("no such program")
+
+    host = new_host(process=broken)
+    host.take(1)
+    until(lambda: host.state == "holding")
+    assert host.load(1, 1.0)["code"] == "load_failed" and host.report()["failed_loads"] == 1
+
+
+def test_a_style_with_an_impossible_name_is_a_bad_request(
+        new_host: Callable[..., MusicHost], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OMNIX_SERVICE_TOKEN", secrets.token_urlsafe(32))
+    client = TestClient(create_app(new_host(process=Child)), headers=service_headers(), base_url="http://127.0.0.1")
+    path = "/styles/not%20a%20style"
+    assert [client.request(way, path).status_code for way in ("GET", "PUT", "DELETE")] == [400, 400, 400]
+
+
+def test_a_long_command_doesnt_wait_for_the_engine_to_read_it() -> None:
+    process = EngineProcess("fake", lambda *_: None)
+    try:
+        process.send({"do": "load", "options": {"load_seconds": 30}})
+        began = time.monotonic()
+        process.send({"do": "make", "words": "la " * 200_000})
+        assert time.monotonic() - began < 2.0
+    finally:
+        assert process.end()
 
 
 def test_a_turn_that_never_starts_its_take_leaves_when_asked(new_host: Callable[..., MusicHost]) -> None:
