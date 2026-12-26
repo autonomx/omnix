@@ -873,4 +873,6 @@ The next round found the first agent still satisfied, with two comments to corre
 - A campaign's song belongs to the person who asked for it, whoever has the page open when it is made (migration 0249).
 - A take that was finished before the engine was changed is kept under the engine that made it.
 
+After that round both agents were satisfied. The second left two small points, fixed after its verdict and covered by tests, so no agent has read those two changes: a take is put off, not failed, while the music service can't say whether its sound is there already, and "cancel" typed by somebody who may not approve ends the run.
+
 A music service on another computer isn't supported: it shares the graphics card's lock with the voice service, so both run on one computer.

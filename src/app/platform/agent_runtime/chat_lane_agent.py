@@ -1180,17 +1180,20 @@ def _continue_agent_run(
                 # The same check, and the same name on the decision, as the approval card.
                 payload = {"approval_id": approval_id, "issued_by": current_approver("agent:approve")}
             except ApproverNotAllowed as exc:
-                _audit_decision(snapshot, approval_id, command_type, outcome="denied")
-                return GeneralizedChatResult(
-                    content="You may not approve or reject what this Agent run asks for.",
-                    metadata={
-                        "generation_status": "completed",
-                        "agent_mode": True,
-                        "omnix_route": decision.model_dump(mode="json"),
-                        "agent_run": _agent_metadata(snapshot),
-                        "agent_command": {"accepted": False, "command_type": command_type, "reason": str(exc)},
-                    },
-                )
+                if not _CANCEL.fullmatch(normalized):
+                    _audit_decision(snapshot, approval_id, command_type, outcome="denied")
+                    return GeneralizedChatResult(
+                        content="You may not approve or reject what this Agent run asks for.",
+                        metadata={
+                            "generation_status": "completed",
+                            "agent_mode": True,
+                            "omnix_route": decision.model_dump(mode="json"),
+                            "agent_run": _agent_metadata(snapshot),
+                            "agent_command": {"accepted": False, "command_type": command_type, "reason": str(exc)},
+                        },
+                    )
+                # "cancel" says no to an approver's question, and from anybody else it ends the run, as "stop" does.
+                command_type, payload = "cancel", {}
     elif _CANCEL.fullmatch(normalized):
         command_type, payload = "cancel", {}
 

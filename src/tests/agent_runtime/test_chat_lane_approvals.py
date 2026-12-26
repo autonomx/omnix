@@ -78,6 +78,15 @@ def test_somebody_who_may_not_approve_is_refused(person: Any, recorded: list[Any
     assert [row[2] for row in recorded] == ["denied"]
 
 
+@pytest.mark.parametrize(("roles", "sent"), [(("owner",), "reject"), (("member",), "cancel")])
+def test_cancel_ends_the_run_of_somebody_who_may_not_decide(person: Any, recorded: list[Any], roles: tuple[str, ...], sent: str) -> None:
+    person("user:ada", *roles)
+    service = Service()
+    _say(service, "cancel")
+    assert [command.command_type for command in service.commands] == [sent]
+    assert [row[2:] for row in recorded] == ([("success", "reject")] if sent == "reject" else [])
+
+
 def test_a_second_yes_is_about_the_next_approval(person: Any, recorded: list[Any]) -> None:
     person("user:ada", "owner")
     service = Service()

@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from app.persistence.tenant import LOCAL_USER_ID
-from app.platform.music import audio, engines, files, jobs, offers, routes, service, takes
+from app.platform.music import audio, engines, files, jobs, offers, recipes, routes, service, takes
 from app.platform.music.carried import carried, carry
 from app.platform.music.contracts import EngineRun, EngineUnavailable, MusicRequest, MusicTake, RunStatus, samples
 from app.platform.music.inputs import ContinueSong, CreateSong, RedoPart, TrimSong
@@ -174,11 +174,30 @@ def test_a_sound_that_was_made_is_kept_whichever_engine_is_selected_since(
     [made] = studio.engine.started
     other = engines.ENGINES[engines.DEFAULT_ENGINE].model_copy(update={"owner_only": True})
     monkeypatch.setattr(takes, "selected_engine", lambda: other)
+    # Both services were restarted, and the music service answers later than the worker asks.
+    with monkeypatch.context() as restarting:
+        restarting.setattr(studio.engine, "run", lambda _key: (_ for _ in ()).throw(EngineUnavailable("not yet")))
+        studio.work()
+        now = {recipes.take_key(request.id, take.number): (take.state, take.stage)
+               for take in takes.get_request(*studio.where, request.id).takes}
+        assert now[made.key] == ("waiting", "not yet")
     studio.work_all()
     kept, refused = sorted(takes.get_request(*studio.where, request.id).takes, key=lambda take: take.state == "failed")
     assert (kept.state, refused.state) == ("ready", "failed"), kept.error_message
     assert "Only the owner" in refused.error_message
     assert studio.engine.started == [made]
+
+
+def test_a_take_that_is_refused_while_it_is_made_frees_the_engine(studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    guest = replace(studio.context, user_id="user:guest")
+    request = takes.submit(studio.database, guest, CreateSong(form_key="form-own-7", style="folk", lyrics="A line",
+                                                              length_seconds=40), count=1)
+    key = recipes.take_key(request.id, 1)
+    studio.engine.runs[key] = RunStatus(key=key, state="running", stage="generating")
+    describe(monkeypatch, owner_only=True)
+    studio.work_all()
+    assert first(studio, request).state == "failed"
+    assert studio.engine.run(key).state == "ended"
 
 
 def test_more_takes_are_refused_when_they_cant_be_made_any_more(studio: Any, monkeypatch: pytest.MonkeyPatch) -> None:

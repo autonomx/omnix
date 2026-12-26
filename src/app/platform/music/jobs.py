@@ -109,6 +109,10 @@ class Work:
             raise self.fail("music_cannot_be_made", asked.message)
         if asked.message and reason in NO_TURN:
             reason = asked.message
+        return self.wait(reason)
+
+    def wait(self, reason: str) -> JobRecord:
+        """Come back to it later, without using up an attempt."""
         self.move(state="waiting", stage=reason, progress=0.0)
         return self.run.store.defer_job(self.run.job.id, delay_seconds=wait_seconds(self.take["created_at"]),
                                         reason=reason) or self.run.job
@@ -246,10 +250,7 @@ def _store_made(work: Work, engine: MusicEngine, request: CreateSong | EditReque
 
 def _made_by(engine: MusicEngine, key: str) -> EngineInfo | None:
     """The engine of a take whose sound waits to be fetched: the worker may have stopped just before."""
-    try:
-        status = engine.run(key)
-    except (EngineUnavailable, EngineNotReady):
-        return None
+    status = engine.run(key)
     return ENGINES.get(str(status.result.engine.get("id", ""))) if status.state == "done" and status.result else None
 
 
@@ -277,9 +278,19 @@ def make_take(run: JobRun[TakeInput]) -> JobResult | JobRecord:
     assert not isinstance(request, UploadInput)
     if work.request["source_version_id"] and (work.parent is None or work.parent.audio_asset_id is None):
         raise work.fail("music_source_gone", "The version this was made from has been deleted.")
+    made_by: EngineInfo | None = None
+    away = ""
     try:
-        recipe = _recipe(work, request, _made_by(engine, key))
+        made_by = _made_by(engine, key)
+    except (EngineUnavailable, EngineNotReady) as exc:
+        away = str(exc) or WAITING_FOR["off"]
+    try:
+        recipe = _recipe(work, request, made_by)
     except (splice.EditError, MusicConflict) as exc:
+        if away:
+            # The sound may be there already, made by an engine that was allowed to: that has to be asked first.
+            return work.wait(away)
+        quietly(lambda: engine.cancel(key))
         raise work.fail("music_take_unusable", str(exc)) from exc
     try:
         started = _begin(work, engine, recipe)
