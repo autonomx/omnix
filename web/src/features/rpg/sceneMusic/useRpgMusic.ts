@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLiveCallOpen } from '../../assistant';
 import { campaignMusicKey, rpgMusicClient, type RpgMusicPiece } from '../api/rpgMusicClient';
 import { useRpgSpeaking } from '../rpgVoices';
-import { createRpgMusicPlayer, type RpgMusicPlayer } from './rpgMusicPlayer';
+import { createMusicPlayer, type MusicPlayer } from '../../../shared/musicPlayer';
 import { useListening } from './listening';
 import { LOUDNESS, useRpgMusicSettings } from './rpgMusicSettings';
 
@@ -14,14 +14,14 @@ const HAND_OVER_MS = 1500;
 const NONE: RpgMusicPiece[] = [];
 
 // One player for the RPG's pages, so the title's theme fades into the story's music.
-let player: RpgMusicPlayer | null = null;
+let player: MusicPlayer | null = null;
 let closing: ReturnType<typeof setTimeout> | undefined;
 let users = 0;
 
-function take(): RpgMusicPlayer {
+function take(): MusicPlayer {
   clearTimeout(closing);
   users += 1;
-  player ??= createRpgMusicPlayer({ audio: () => new Audio() });
+  player ??= createMusicPlayer({ audio: () => new Audio() });
   return player;
 }
 
@@ -66,7 +66,7 @@ export function useRpgMusic(campaignId: string, cues: string[]): boolean {
   const calling = useLiveCallOpen();
   const listening = useListening();
   const away = useAway() || listening;
-  const played = useRef<RpgMusicPlayer | null>(null);
+  const played = useRef<MusicPlayer | null>(null);
   const cueWords = cues.join(' ');
   const loudness = settings.on ? LOUDNESS[settings.loudness] : 0;
   const hasMusic = pieces.some((piece) => cues.includes(piece.cue));

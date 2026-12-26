@@ -21,6 +21,7 @@ import {
   StorytellerFormValues, countWords, llmCapableProviders, providerDisplayName, storyDisplayTitle,
 } from './storyModel';
 import { manuscriptItems, manuscriptText, projectWordCount, visiblePages } from './storyProjectModel';
+import { StoryMusicPanel } from './StoryMusicPanel';
 import { StoryReadPanel } from './StoryReadPanel';
 import { StoryModePanel } from './StoryRunReader';
 import { StoryPlanPanel } from './StoryPlanPanel';
@@ -285,6 +286,7 @@ export function StorytellerWorkspace({ module }: { module: OmnixModuleDefinition
               <>
                 <StoryVoicesPanel project={project} />
                 <StoryReadPanel project={project} onChange={library.updateReadSettings} />
+                {project ? <StoryMusicPanel key={project.id} project={project} onChange={library.updateReadSettings} /> : null}
               </>
             ),
           }}

@@ -1,17 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import type { RpgMusicPiece } from '../api/rpgMusicClient';
-import { createRpgMusicPlayer, REST_MS, type RpgMusicAudio, type RpgMusicSituation } from './rpgMusicPlayer';
+import { createMusicPlayer, REST_MS, type MusicAudio, type MusicPiece, type MusicSituation } from './musicPlayer';
 
-const piece = (cue: string, id = cue): RpgMusicPiece => ({ id, cue, title: id, seconds: 90, made_with: '', url: `/${id}` });
+const piece = (cue: string, id = cue): MusicPiece => ({ id, cue, url: `/${id}` });
 const ALL = ['town', 'inn', 'song', 'night', 'fight', 'title'].map((cue) => piece(cue));
 
-class FakeAudio implements RpgMusicAudio {
+class FakeAudio implements MusicAudio {
   src = '';
   volume = 0;
   currentTime = 0;
   playing = false;
-  onended: RpgMusicAudio['onended'] = null;
-  onerror: RpgMusicAudio['onerror'] = null;
+  onended: MusicAudio['onended'] = null;
+  onerror: MusicAudio['onerror'] = null;
   constructor(private readonly refuse: () => string) {}
   play() {
     const name = this.refuse();
@@ -32,11 +31,11 @@ function page({ refuse = () => '' }: { refuse?: () => string } = {}) {
     return () => { made.off = true; };
   };
   const audios: FakeAudio[] = [];
-  const player = createRpgMusicPlayer({
+  const player = createMusicPlayer({
     audio: () => { const made = new FakeAudio(refuse); audios.push(made); return made; },
     now: () => time, random: () => 0, every: task(true), after: task(false),
   });
-  let situation: RpgMusicSituation = { pieces: ALL, cues: [], loudness: 1, voice: false, away: false };
+  let situation: MusicSituation = { pieces: ALL, cues: [], loudness: 1, voice: false, away: false };
   const pass = async (ms: number) => {
     const end = time + ms;
     for (;;) {
@@ -52,7 +51,7 @@ function page({ refuse = () => '' }: { refuse?: () => string } = {}) {
   };
   return {
     player, pass,
-    set: (next: Partial<RpgMusicSituation>) => { situation = { ...situation, ...next }; player.update(situation); },
+    set: (next: Partial<MusicSituation>) => { situation = { ...situation, ...next }; player.update(situation); },
     heard: () => Object.fromEntries(audios.filter((audio) => audio.playing && audio.volume > 0).map((audio) => [audio.src.slice(1), Number(audio.volume.toFixed(2))])),
     end: () => audios.filter((audio) => audio.playing).sort((a, b) => b.volume - a.volume)[0].onended?.call(window, new Event('ended')),
     audios,

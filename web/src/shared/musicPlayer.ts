@@ -1,9 +1,11 @@
 /**
- * The game's music (docs/rpg/design/music.md, 6): two audio elements that fade into each other. It knows nothing of the
- * page: the hook (useRpgMusic.ts) tells it what is going on, and it plays the piece that fits. Its clock, its timers, its
- * chance and its audio elements are passed in, so its tests need none of them.
+ * Music under a page: two audio elements that fade into each other, lowered while somebody speaks. The game's music
+ * (docs/rpg/design/music.md, 6; features/rpg/sceneMusic/useRpgMusic.ts) and a story's (features/storyteller/useStoryMusic.ts)
+ * use it. It knows nothing of the page: the hook tells it what is going on, and it plays the piece that fits. Its clock,
+ * its timers, its chance and its audio elements are passed in, so its tests need none of them.
  */
-import type { RpgMusicPiece } from '../api/rpgMusicClient';
+/** A piece of music and the moment it is for. The cues `song`, `fight` and `boss` are the game's and have ways of their own. */
+export interface MusicPiece { id: string; cue: string; url: string }
 
 const FADE_MS = 2000;
 /** To and from a fight. */
@@ -15,8 +17,8 @@ const STEP_MS = 50;
 /** After a song, the inn's own music plays this long before the next one. */
 export const REST_MS = 4 * 60_000;
 
-export interface RpgMusicSituation {
-  pieces: RpgMusicPiece[];
+export interface MusicSituation {
+  pieces: MusicPiece[];
   /** The moment's cues, the best first (`rules/places/music.py`). */
   cues: string[];
   /** 0 to 1; 0 while music is off. */
@@ -27,7 +29,7 @@ export interface RpgMusicSituation {
   away: boolean;
 }
 
-export interface RpgMusicAudio {
+export interface MusicAudio {
   src: string;
   volume: number;
   currentTime: number;
@@ -37,24 +39,24 @@ export interface RpgMusicAudio {
   onerror: OnErrorEventHandler;
 }
 
-export interface RpgMusicPlayerOptions {
-  audio: () => RpgMusicAudio;
+export interface MusicPlayerOptions {
+  audio: () => MusicAudio;
   now?: () => number;
   random?: () => number;
   every?: (run: () => void, ms: number) => () => void;
   after?: (run: () => void, ms: number) => () => void;
 }
 
-export interface RpgMusicPlayer {
-  update: (next: RpgMusicSituation) => void;
+export interface MusicPlayer {
+  update: (next: MusicSituation) => void;
   /** The player clicked or pressed a key: from then on a page may make sound. */
   touched: () => void;
   close: () => void;
 }
 
 interface Deck {
-  audio: RpgMusicAudio;
-  piece: RpgMusicPiece | null;
+  audio: MusicAudio;
+  piece: MusicPiece | null;
   level: number;
   target: number;
   fadeMs: number;
@@ -62,7 +64,7 @@ interface Deck {
   blocked: boolean;
 }
 
-const SILENCE: RpgMusicSituation = { pieces: [], cues: [], loudness: 0, voice: false, away: false };
+const SILENCE: MusicSituation = { pieces: [], cues: [], loudness: 0, voice: false, away: false };
 const isFight = (cue: string | undefined) => cue === 'fight' || cue === 'boss';
 
 const everyWindow = (run: () => void, ms: number) => {
@@ -81,16 +83,16 @@ function towards(from: number, to: number, ms: number, fullMs: number): number {
 }
 
 /** The next piece of a cue: a song in the order given, the one heard longest ago; else by chance, never the last again. */
-function nextOf(cue: string, of: RpgMusicPiece[], heard: Map<string, number>, random: () => number): RpgMusicPiece {
+function nextOf(cue: string, of: MusicPiece[], heard: Map<string, number>, random: () => number): MusicPiece {
   const last = [...of].sort((a, b) => (heard.get(a.id) ?? 0) - (heard.get(b.id) ?? 0));
   if (cue === 'song' || of.length < 2) return last[0];
   const fresh = heard.has(last[last.length - 1].id) ? last.slice(0, -1) : last;
   return fresh[Math.min(fresh.length - 1, Math.floor(random() * fresh.length))];
 }
 
-export function createRpgMusicPlayer({
+export function createMusicPlayer({
   audio, now = () => performance.now(), random = Math.random, every = everyWindow, after = afterWindow,
-}: RpgMusicPlayerOptions): RpgMusicPlayer {
+}: MusicPlayerOptions): MusicPlayer {
   let situation = SILENCE;
   let playing: Deck | null = null;
   let duck = 1;
@@ -110,7 +112,7 @@ export function createRpgMusicPlayer({
   let begun = 0;
 
   /** What fits now; ``over``: what was playing has come to its end. */
-  function fitting(over: boolean): RpgMusicPiece | null {
+  function fitting(over: boolean): MusicPiece | null {
     for (const cue of situation.cues) {
       const of = situation.pieces.filter((piece) => piece.cue === cue && !broken.has(piece.id));
       if (!of.length) continue;
@@ -213,7 +215,7 @@ export function createRpgMusicPlayer({
     move();
   }
 
-  function begin(deck: Deck, piece: RpgMusicPiece, fadeMs: number): void {
+  function begin(deck: Deck, piece: MusicPiece, fadeMs: number): void {
     deck.audio.pause();
     Object.assign(deck, { piece, level: 0, target: 1, fadeMs, blocked: false });
     deck.audio.src = piece.url;

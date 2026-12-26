@@ -11,6 +11,7 @@ import { forgetSpeechWaitingForSong, speechWaitsForSong } from '../../shared/spe
 import type { StoryProject } from './api/storyClient';
 import { readStoryPage, setStoryAutoplay, storyAutoplay, type StoryReader } from './storySpeech';
 import { storyReadSettings } from './storyReadSettings';
+import { useStoryMusic } from './useStoryMusic';
 
 export type StorySpeaking = { pageId: string; line: number | null };
 
@@ -38,6 +39,7 @@ export function useStoryReadAloud(project: StoryProject | null): StoryReadAloud 
   const [paused, setPaused] = useState(false);
   const [silent, setSilent] = useState(false);
   const [autoplay, setAutoplayState] = useState(storyAutoplay);
+  useStoryMusic(project, speaking, paused);
   const reader = useRef<StoryReader | null>(null);
   const projectId = project?.id ?? null;
 
