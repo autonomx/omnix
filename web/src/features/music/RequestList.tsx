@@ -23,10 +23,11 @@ function takeStatus(take: MusicTake): string {
 
 function TakeCard({ request, take, onOpenSong }: { request: MusicRequest; take: MusicTake; onOpenSong?: (songId: string) => void }) {
   const refresh = useRefresh();
-  const keep = useMutation({ mutationFn: () => musicClient.keepTake(request.id, take.number), onSuccess: (kept) => { refresh(); onOpenSong?.(kept.detail.song.id); } });
+  const keep = useMutation({ mutationFn: () => musicClient.keepTake(request.id, take.number), onSettled: refresh });
   const drop = useMutation({ mutationFn: () => musicClient.dropTake(request.id, take.number), onSettled: refresh });
   const name = `Take ${take.number}`;
   const error = keep.error ?? drop.error;
+  const song = request.song_id;
   return (
     <li className={`music-take ${take.state}`} aria-label={name}>
       <div className="music-take-head">
@@ -34,6 +35,7 @@ function TakeCard({ request, take, onOpenSong }: { request: MusicRequest; take: 
         {take.state === 'ready' ? <small>{sampleClock(take.length_samples)}</small> : <small role="status">{takeStatus(take)}</small>}
         <span className="music-take-actions">
           {take.version_id ? <small>Kept</small> : null}
+          {take.version_id && song && onOpenSong ? <Button size="compact-sm" variant="light" onClick={() => onOpenSong(song)}>Open the song</Button> : null}
           {take.state === 'ready' && !take.version_id ? <Button size="compact-sm" loading={keep.isPending} onClick={() => keep.mutate()} aria-label={`Keep take ${take.number}`}>Keep</Button> : null}
           {isUnfinished(take) || (take.state === 'ready' && !take.version_id)
             ? <Button size="compact-sm" variant="subtle" loading={drop.isPending} onClick={() => drop.mutate()} aria-label={`${isUnfinished(take) ? 'Cancel' : 'Throw away'} take ${take.number}`}>{isUnfinished(take) ? 'Cancel' : 'Throw away'}</Button>

@@ -8,6 +8,14 @@ export type EngineView = Schemas['EngineView'];
 export type MusicProject = Schemas['MusicProject'];
 export type MusicRequest = Schemas['MusicRequest'];
 export type MusicTake = Schemas['MusicTake'];
+export type MusicSong = Schemas['MusicSong'];
+export type MusicVersion = Schemas['MusicVersion'];
+export type SongDetail = Schemas['SongDetail'];
+export type SongChange = Schemas['SongChange'];
+export type VersionChange = Schemas['VersionChange'];
+export type MusicExport = Schemas['MusicExport'];
+export type ExportInput = Required<Schemas['ExportInput']>;
+export interface SongFilter { search: string; project_id: string; favourites: boolean; binned: boolean }
 export type CreateSong = Schemas['CreateSong'];
 export type DraftInput = Schemas['DraftInput'];
 export type DraftView = Schemas['DraftView'];
@@ -21,13 +29,36 @@ export const musicKeys = {
   songs: ['feature', 'music', 'songs'] as const,
   song: (id: string) => ['feature', 'music', 'song', id] as const,
   requests: ['feature', 'music', 'requests'] as const,
+  exports: ['feature', 'music', 'exports'] as const,
   draft: (id: string) => ['feature', 'music', 'draft', id] as const,
 };
+
+/** Sends a file as it is: the backend writes it to the disk as it arrives. */
+const rawBody = (file: File) => ({ body: file as unknown as string, bodySerializer: (body: unknown) => body as BodyInit, headers: { 'Content-Type': 'application/octet-stream' } });
+
+export const lyricsUrl = (versionId: string, timed = false): string => `/api/music/versions/${encodeURIComponent(versionId)}/lyrics${timed ? '?timed=true' : ''}`;
 
 export const musicClient = {
   engine: () => unwrap(api.GET('/api/music/engine')),
   stopTheSong: () => unwrap(api.POST('/api/music/stop')),
   projects: async () => (await unwrap(api.GET('/api/music/projects'))).projects,
+  createProject: (name: string) => unwrap(api.POST('/api/music/projects', { body: { name } })),
+  renameProject: (id: string, name: string) => unwrap(api.PATCH('/api/music/projects/{project_id}', { params: { path: { project_id: id } }, body: { name } })),
+  deleteProject: (id: string) => unwrap(api.DELETE('/api/music/projects/{project_id}', { params: { path: { project_id: id } } })),
+  songs: (filter: SongFilter, cursor: string) => unwrap(api.GET('/api/music/songs', { params: { query: { ...filter, cursor: cursor || undefined } } })),
+  song: (id: string) => unwrap(api.GET('/api/music/songs/{song_id}', { params: { path: { song_id: id } } })),
+  changeSong: (id: string, body: SongChange) => unwrap(api.PATCH('/api/music/songs/{song_id}', { params: { path: { song_id: id } }, body })),
+  deleteSong: (id: string) => unwrap(api.DELETE('/api/music/songs/{song_id}', { params: { path: { song_id: id } } })),
+  changeVersion: (id: string, body: VersionChange) => unwrap(api.PATCH('/api/music/versions/{version_id}', { params: { path: { version_id: id } }, body })),
+  deleteVersion: (id: string) => unwrap(api.DELETE('/api/music/versions/{version_id}', { params: { path: { version_id: id } } })),
+  storage: () => unwrap(api.GET('/api/music/storage')),
+  exports: async () => (await unwrap(api.GET('/api/music/exports'))).exports,
+  exportVersion: (body: ExportInput) => unwrap(api.POST('/api/music/exports', { body })),
+  removeExport: (id: string) => unwrap(api.DELETE('/api/music/exports/{export_id}', { params: { path: { export_id: id } } })),
+  backUp: (body: { form_key: string; project_id: string }) => unwrap(api.POST('/api/music/backups', { body })),
+  restore: (file: File, formKey: string) => unwrap(api.POST('/api/music/backups/restore', {
+    params: { query: { form_key: formKey, file_name: file.name } }, ...rawBody(file),
+  })),
   requests: async (songId = '') => (await unwrap(api.GET('/api/music/requests', { params: { query: { song_id: songId } } }))).requests,
   submit: (body: CreateSong) => unwrap(api.POST('/api/music/requests', { body })),
   dismiss: (id: string) => unwrap(api.DELETE('/api/music/requests/{request_id}', { params: { path: { request_id: id } } })),

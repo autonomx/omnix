@@ -1,6 +1,6 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import { musicClient, musicKeys, type MusicRequest, type MusicTake } from './api/musicClient';
+import { musicClient, musicKeys, type MusicRequest, type MusicTake, type SongFilter } from './api/musicClient';
 
 const UNFINISHED_MS = 2_000;
 const ENGINE_MS = 5_000;
@@ -21,6 +21,43 @@ export function useRequests(songId = '') {
 /** The engine and where it stands. */
 export function useEngine(busy = false) {
   return useQuery({ queryKey: musicKeys.engine, queryFn: () => musicClient.engine(), refetchInterval: busy ? ENGINE_MS : 6 * ENGINE_MS });
+}
+
+export function useProjects() {
+  return useQuery({ queryKey: musicKeys.projects, queryFn: () => musicClient.projects() });
+}
+
+export function useStorage() {
+  return useQuery({ queryKey: musicKeys.storage, queryFn: () => musicClient.storage() });
+}
+
+export function useSongs(filter: SongFilter) {
+  return useInfiniteQuery({
+    queryKey: [...musicKeys.songs, filter],
+    queryFn: ({ pageParam }) => musicClient.songs(filter, pageParam),
+    initialPageParam: '',
+    getNextPageParam: (page) => page.next_cursor || undefined,
+  });
+}
+
+export function useSong(songId: string, busy = false) {
+  return useQuery({ queryKey: musicKeys.song(songId), queryFn: () => musicClient.song(songId), refetchInterval: busy ? ENGINE_MS : false });
+}
+
+/** Exports, backups and restores. One that ends changes the space used and, for a restore, the library. */
+export function useExports() {
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: musicKeys.exports,
+    queryFn: async () => {
+      const running = (list: Awaited<ReturnType<typeof musicClient.exports>> | undefined) => (list ?? []).filter((file) => file.state === 'waiting' || file.state === 'making').length;
+      const before = running(queryClient.getQueryData(musicKeys.exports));
+      const files = await musicClient.exports();
+      if (running(files) < before) for (const key of [musicKeys.storage, musicKeys.projects, musicKeys.songs]) void queryClient.invalidateQueries({ queryKey: key });
+      return files;
+    },
+    refetchInterval: (query) => (query.state.data?.some((file) => file.state === 'waiting' || file.state === 'making') ? UNFINISHED_MS : false),
+  });
 }
 
 /** Ask again for everything the studio shows, after something was changed. */

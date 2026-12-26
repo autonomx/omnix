@@ -30,6 +30,17 @@ export const request = (takes: Array<Record<string, unknown>>, values: Record<st
   inputs: { style: 'country' }, takes, created_at: '2026-12-25T10:00:00Z', ...values,
 });
 
+export const song = (values: Record<string, unknown> = {}) => ({
+  id: 'song:1', title: 'Leaving Home', project_id: null, favourite: false, binned: false, current_version_id: 'version:1', versions: 2,
+  style: 'country', length_samples: 48_000 * 60, audio_url: null, audio_bytes: 40_000_000, created_at: '2026-12-25T10:00:00Z',
+  updated_at: '2026-12-25T10:00:00Z', ...values,
+});
+
+export const version = (number: number, values: Record<string, unknown> = {}) => ({
+  id: `version:${number}`, song_id: 'song:1', parent_version_id: null, number, kind: 'create', label: '', style: 'country', lyrics: [], regions: [],
+  length_samples: 48_000 * 60, audio_url: null, audio_bytes: 20_000_000, rights: null, deleted: false, created_at: '2026-12-25T10:00:00Z', ...values,
+});
+
 export interface Call { method: string; path: string; query: URLSearchParams; body: Record<string, unknown> }
 type Answer = (call: Call) => unknown;
 
@@ -42,6 +53,7 @@ export function stubGateway(answers: Record<string, Answer>): Call[] {
     'GET /api/music/requests': () => ({ requests: [] }),
     'GET /api/music/songs': () => ({ items: [], next_cursor: null, has_more: false }),
     'GET /api/music/storage': () => ({ songs: 0, versions: 0, takes: 0, exports: 0, binned: 0, total: 0, warn_at: 50_000_000_000 }),
+    'GET /api/music/exports': () => ({ exports: [] }),
     ...answers,
   };
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

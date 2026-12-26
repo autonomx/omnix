@@ -9,6 +9,12 @@ export function clock(seconds: number): string {
 
 export const sampleClock = (samples: number): string => clock(samples / SAMPLE_RATE);
 
+/** `1.2 GB`; the disk counts in thousands. */
+export function sizeText(bytes: number): string {
+  for (const [unit, size] of [['GB', 1e9], ['MB', 1e6]] as const) if (bytes >= size) return `${(bytes / size).toFixed(bytes < 10 * size ? 1 : 0)} ${unit}`;
+  return `${Math.ceil(bytes / 1000)} KB`;
+}
+
 /** Seconds from `3:24` or `204`; null when it is neither. */
 export function secondsFrom(text: string): number | null {
   const match = /^\s*(?:(\d{1,2}):)?(\d{1,3})\s*$/.exec(text);

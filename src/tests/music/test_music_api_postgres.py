@@ -179,3 +179,9 @@ def test_a_draft_through_the_api(client: TestClient, studio: Any, monkeypatch: p
     assert done["state"] == "ready" and done["draft"]["style"] == "folk"
     taken = client.post("/api/music/requests", json=CREATE).json()["takes"][0]["job_id"]
     assert client.get(f"/api/music/lyrics/{taken}").status_code == 404
+
+
+def test_a_wrong_request_is_told_about_its_own_operation(client: TestClient, studio: Any) -> None:
+    answer = client.post("/api/music/requests", json={"operation": "redo", "form_key": "form-0001", "start": 0, "end": 5})
+    assert answer.status_code == 422
+    assert [each["loc"] for each in answer.json()["detail"]] == [["body", "redo", "source_version_id"]]

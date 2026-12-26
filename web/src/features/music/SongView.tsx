@@ -1,0 +1,85 @@
+import { Button, Text } from '@mantine/core';
+import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
+import { errorText, musicClient, type EngineView, type MusicVersion, type SongDetail } from './api/musicClient';
+import { ExportMenu } from './ExportMenu';
+import { FileList } from './FileList';
+import { RequestList } from './RequestList';
+import { sampleClock, sizeText } from './musicText';
+import { isUnfinished, useProjects, useRefresh, useRequests, useSong } from './useMusic';
+import { versionName, versionTree } from './versions';
+
+function VersionRow({ version, depth, current, number, engine }: { version: MusicVersion; depth: number; current: boolean; number: number | null; engine: EngineView | undefined }) {
+  const refresh = useRefresh();
+  const [exporting, setExporting] = useState(false);
+  const makeCurrent = useMutation({ mutationFn: () => musicClient.changeSong(version.song_id, { current_version_id: version.id }), onSettled: refresh });
+  const label = useMutation({ mutationFn: (text: string) => musicClient.changeVersion(version.id, { label: text }), onSettled: refresh });
+  const remove = useMutation({ mutationFn: () => musicClient.deleteVersion(version.id), onSettled: refresh });
+  const name = `Version ${version.number}`;
+  const error = makeCurrent.error ?? label.error ?? remove.error;
+  const made = new Date(version.created_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return (
+    <li className={current ? 'music-version current' : 'music-version'} aria-label={name} style={{ marginInlineStart: `${Math.min(depth, 6) * 1.1}rem` }}>
+      <div className="music-take-head">
+        <b>{name}</b>
+        <small>{[versionName(version, number), made, version.deleted ? 'deleted' : `${sampleClock(version.length_samples)}, ${sizeText(version.audio_bytes)}`].join(' · ')}</small>
+        {current ? <small className="music-current">Current</small> : null}
+      </div>
+      {version.deleted ? null : (
+        <>
+          {version.audio_url ? <audio controls preload="none" src={version.audio_url} aria-label={`Listen to version ${version.number}`} /> : null}
+          <div className="music-actions">
+            <input key={version.label} aria-label={`Note for version ${version.number}`} placeholder="Note" defaultValue={version.label} maxLength={200} onBlur={(event) => { const text = event.currentTarget.value.trim(); if (text !== version.label) label.mutate(text); }} />
+            {current ? null : <Button size="compact-sm" variant="light" loading={makeCurrent.isPending} onClick={() => makeCurrent.mutate()}>Make current</Button>}
+            <Button size="compact-sm" variant="light" aria-expanded={exporting} disabled={!engine} onClick={() => setExporting(!exporting)}>Export</Button>
+            {current ? null : <Button size="compact-sm" variant="subtle" color="red" loading={remove.isPending} onClick={() => { if (window.confirm(`Delete version ${version.number} forever? This frees ${sizeText(version.audio_bytes)}. Versions made from it stay.`)) remove.mutate(); }}>Delete</Button>}
+          </div>
+          {exporting && engine ? <ExportMenu version={version} engine={engine} /> : null}
+          {version.rights ? <Text size="xs" className="music-quiet">Uploaded as {version.rights.file_name}. The rights were confirmed on {new Date(version.rights.confirmed_at).toLocaleDateString()}.</Text> : null}
+        </>
+      )}
+      {error ? <Text size="xs" role="alert">{errorText(error)}</Text> : null}
+    </li>
+  );
+}
+
+function SongHead({ song }: { song: SongDetail['song'] }) {
+  const refresh = useRefresh();
+  const projects = useProjects();
+  const change = useMutation({ mutationFn: (values: Parameters<typeof musicClient.changeSong>[1]) => musicClient.changeSong(song.id, values), onSettled: refresh });
+  const rename = (text: string) => { if (text.trim() && text.trim() !== song.title) change.mutate({ title: text.trim() }); };
+  return (
+    <div className="music-song-bar">
+      <label>Title<input key={song.title} defaultValue={song.title} maxLength={200} onBlur={(event) => rename(event.currentTarget.value)} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} /></label>
+      <label>Project<select value={song.project_id ?? ''} onChange={(event) => change.mutate({ project_id: event.currentTarget.value || null })}><option value="">None</option>{(projects.data ?? []).map((each) => <option key={each.id} value={each.id}>{each.name}</option>)}</select></label>
+      <Button size="compact-sm" variant="light" aria-pressed={song.favourite} onClick={() => change.mutate({ favourite: !song.favourite })}>{song.favourite ? '★ Favourite' : '☆ Favourite'}</Button>
+      <Button size="compact-sm" variant="subtle" onClick={() => change.mutate({ binned: !song.binned })}>{song.binned ? 'Take out of the bin' : 'Move to the bin'}</Button>
+      {change.error ? <Text size="xs" role="alert">{errorText(change.error)}</Text> : null}
+    </div>
+  );
+}
+
+/** One song: its versions as a tree, and the takes being made of it. */
+export function SongView({ songId, engine, onClose }: { songId: string; engine: EngineView | undefined; onClose: () => void }) {
+  const requests = useRequests(songId);
+  const detail = useSong(songId, Boolean(requests.data?.some((request) => request.takes.some(isUnfinished))));
+  const back = <Button size="compact-sm" variant="subtle" onClick={onClose}>← Library</Button>;
+  if (detail.error) return <div>{back}<Text size="sm" role="alert">{errorText(detail.error)}</Text></div>;
+  if (!detail.data) return <div>{back}</div>;
+  const { song, versions } = detail.data;
+  const current = versions.find((version) => version.id === song.current_version_id);
+  const numbers = new Map(versions.map((version) => [version.id, version.number]));
+  return (
+    <article className="music-open-song" aria-label={song.title}>
+      <div>{back}</div>
+      <SongHead song={song} />
+      {current?.lyrics.length ? <details className="music-words"><summary>Lyrics</summary>{current.lyrics.map((line, index) => <p key={line.id}>{line.section && line.section !== current.lyrics[index - 1]?.section ? <b>{line.section}</b> : null}{line.text}</p>)}</details> : null}
+      {requests.data?.length ? <RequestList requests={requests} empty="" /> : null}
+      <section aria-label="Versions">
+        <h3>Versions</h3>
+        <ul className="music-versions">{versionTree(versions).map(({ version, depth }) => <VersionRow key={version.id} version={version} depth={depth} current={version.id === song.current_version_id} number={version.parent_version_id ? numbers.get(version.parent_version_id) ?? null : null} engine={engine} />)}</ul>
+      </section>
+      <FileList versionIds={versions.map((version) => version.id)} />
+    </article>
+  );
+}

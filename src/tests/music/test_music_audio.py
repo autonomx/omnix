@@ -98,3 +98,10 @@ def test_the_fake_engine_makes_a_take_once_and_refuses_an_old_turn(tmp_path: Pat
     assert len(engine.started) == 1
     assert done.result is not None and done.result.length_samples == SAMPLE_RATE
     assert [time.index for time in done.result.line_times] == [0, 1]
+
+
+def test_a_long_mp3_is_written_in_pieces(tmp_path: Path) -> None:
+    long = tones(SAMPLE_RATE * 240, 1)
+    audio.encode(long, tmp_path / "long.mp3", "mp3")
+    with sf.SoundFile(str(tmp_path / "long.mp3")) as sound:
+        assert abs(sound.frames - len(long)) < SAMPLE_RATE // 5

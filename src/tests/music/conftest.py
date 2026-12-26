@@ -70,6 +70,7 @@ def studio(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Studio]:
     from app.persistence.shared_asset_store import production_asset_store
     from app.persistence.tenant_scope import system_scope
     from app.platform.music import engine_client
+    from app.platform.music import exports as music_exports
     from app.platform.music import jobs as music_jobs
     from app.platform.music import routes as music_routes
     from app.runtime.tenant_context import pop_tenant, push_tenant
@@ -98,6 +99,7 @@ def studio(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Studio]:
     original = database_module.default_database
     monkeypatch.setattr(database_module, "default_database", lambda: database)
     monkeypatch.setattr(music_jobs, "default_database", lambda: database)
+    monkeypatch.setattr(music_exports, "default_database", lambda: database)
     monkeypatch.setattr(music_routes, "default_database", lambda: database)
     from app.jobs.store import install_default_job_store_factory, reset_default_job_store_factory_for_tests
 

@@ -241,10 +241,13 @@ def _corrected_lines(version: MusicVersion, change: VersionChange) -> list[Lyric
             continue
         if given.timed and not 0 <= (given.start_sample or 0) < (given.end_sample or 0) <= version.length_samples:
             raise MusicConflict("music_time_outside", "A line's time lies outside the song.")
+        # A suggestion that a person moved is theirs; one sent back as it was stays a suggestion.
+        moved = (given.start_sample, given.end_sample) != (line.start_sample, line.end_sample)
+        source = "hand" if moved and given.time_source == "suggested" else given.time_source or "hand"
         lines.append(line.model_copy(update={
             "start_sample": given.start_sample if given.timed else None,
             "end_sample": given.end_sample if given.timed else None,
-            "time_source": (given.time_source or "hand") if given.timed else "",
+            "time_source": source if given.timed else "",
         }))
     return lines
 

@@ -20,6 +20,7 @@ UPLOAD_SUFFIXES = (".wav", ".mp3", ".flac", ".ogg", ".opus", ".m4a", ".aac", ".a
 # FFmpeg's own names. Playlists and other formats that point at further files are not among them.
 _FORMATS = "wav,w64,mp3,flac,ogg,mov,mp4,m4a,aac,aiff"
 _DECODE_SECONDS = 300
+_ENCODE_SAMPLES = 10 * SAMPLE_RATE
 _SOUND_DB = -50.0
 EXPORT_FORMATS: dict[str, dict[str, str]] = {
     "wav": {"format": "WAV", "subtype": "PCM_24", "extension": ".wav", "mime": "audio/wav"},
@@ -106,14 +107,14 @@ def fade_starts(audio: Audio) -> int:
     return min(len(audio), (int(last[-1]) + 1) * window)
 
 
-def decode(source: Path, target: Path, *, longest_seconds: int) -> None:
+def decode(source: Path, target: Path, *, longest_seconds: int, formats: str = _FORMATS) -> None:
     """Turn an uploaded recording into 48 kHz stereo 24-bit FLAC, within the limits. The file is untrusted."""
     from app.runtime.ffmpeg import ffmpeg_binary
 
     target.parent.mkdir(parents=True, exist_ok=True)
     result = subprocess.run(
         [ffmpeg_binary("music uploads"), "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
-         "-protocol_whitelist", "file", "-format_whitelist", _FORMATS, "-i", str(source),
+         "-protocol_whitelist", "file", "-format_whitelist", formats, "-i", str(source),
          "-map", "0:a:0", "-vn", "-sn", "-dn", "-map_metadata", "-1", "-t", str(longest_seconds + 1),
          "-ar", str(SAMPLE_RATE), "-ac", str(CHANNELS), "-sample_fmt", "s32", "-bits_per_raw_sample", "24",
          "-f", "flac", str(target)],
@@ -143,4 +144,6 @@ def encode(audio: Audio, target: Path, fmt: str, *, loudness: str = "none", comm
                       **options) as out:
         if comment:
             out.comment = comment
-        out.write(values)
+        # In pieces: libsndfile's MP3 encoder can crash when it gets minutes at once.
+        for start in range(0, len(values), _ENCODE_SAMPLES):
+            out.write(values[start:start + _ENCODE_SAMPLES])

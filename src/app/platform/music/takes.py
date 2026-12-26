@@ -114,7 +114,7 @@ def cancel_jobs(job_ids: Iterable[str]) -> None:
             logger.warning("Music couldn't cancel the job %s; it ends when it finds its take gone", job_id, exc_info=True)
 
 
-def _job_outcome(job: JobRecord | None) -> tuple[str, str, str] | None:
+def job_outcome(job: JobRecord | None) -> tuple[str, str, str] | None:
     """The state, code and message of a take whose job ended without saying so."""
     if job is None or job.status in (JobStatus.CANCELED, JobStatus.CANCEL_REQUESTED):
         return "cancelled", "", ""
@@ -139,7 +139,7 @@ def _settle(database: Database, context: TenantContext, requests: list[Row], tak
             if (now - take["created_at"]).total_seconds() > _JOB_MISSING_SECONDS:
                 _start_jobs(database, context, operations[take["request_id"]], [take])
             continue
-        outcome = _job_outcome(default_job_store().get_job(take["job_id"]))
+        outcome = job_outcome(default_job_store().get_job(take["job_id"]))
         if outcome is not None:
             state, code, message = outcome
             with transaction(database) as repository:

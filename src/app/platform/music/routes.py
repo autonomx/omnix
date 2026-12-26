@@ -3,14 +3,17 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import shutil
 import time
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Annotated, Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, Body, HTTPException, Query, Request, Response
+from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 from app.persistence.database import default_database
@@ -19,8 +22,9 @@ from app.runtime.pagination import InvalidCursor, decode_cursor, encode_cursor, 
 from app.runtime.tenant_context import current_tenant
 from app.settings.effective_defaults import module_settings
 
-from . import draft, files, service, takes
+from . import draft, exports, files, service, takes
 from .audio import EXPORT_FORMATS, LOUDNESS_LEVELS, UPLOAD_SUFFIXES, AudioProblem, Waveform
+from .backup import MOST_BACKUP_BYTES
 from .contracts import (
     EngineHealth,
     EngineInfo,
@@ -40,6 +44,7 @@ from .splice import EditError
 
 router = APIRouter(prefix="/api/music")
 _SPOOL_KEPT_SECONDS = 24 * 3600
+_SPACE_LEFT_BYTES = 1_000_000_000
 _FORM_KEY = r"^[A-Za-z0-9_-]{8,80}$"
 
 
@@ -74,6 +79,10 @@ class RequestList(BaseModel):
 class MoreTakes(BaseModel):
     # The highest take number on the screen, so that a double click adds two and not four.
     shown: int = Field(ge=0, le=100)
+
+
+class ExportList(BaseModel):
+    exports: list[exports.MusicExport]
 
 
 class EngineView(BaseModel):
@@ -238,7 +247,7 @@ def list_requests(song_id: str = Query(default="", max_length=120), limit: int =
 
 
 @router.post("/requests", response_model=MusicRequest, status_code=202)
-def submit(body: Annotated[MusicRequestInput, Body()]) -> MusicRequest:
+def submit(body: Annotated[MusicRequestInput, Body(discriminator="operation")]) -> MusicRequest:
     """Ask for a new song, or for a change to a version. The same ``form_key`` sent again is the same request."""
     with _refusals():
         return takes.submit(*_where(), body)
@@ -315,9 +324,9 @@ def cancel_draft(draft_id: str) -> Response:
 # -- uploads --------------------------------------------------------------------------------------
 
 
-def _sound_body() -> dict[str, Any]:
+def _file_body(title: str) -> dict[str, Any]:
     return {"requestBody": {"required": True, "content": {"application/octet-stream": {
-        "schema": {"contentMediaType": "application/octet-stream", "title": "Recording", "type": "string"},
+        "schema": {"contentMediaType": "application/octet-stream", "title": title, "type": "string"},
     }}}}
 
 
@@ -334,20 +343,28 @@ def _spool_path(suffix: str) -> Path:
     return folder / f"{uuid.uuid4().hex}{suffix}"
 
 
-async def _receive(request: Request, path: Path) -> str:
+async def _receive(request: Request, path: Path, most: int) -> str:
     """Write the body to ``path`` and return its SHA-256; refused once it passes the limit, chunked bodies too."""
     too_large = HTTPException(status_code=413, detail={
-        "code": "music_upload_too_large", "message": f"The file is over {MOST_UPLOAD_BYTES // 1_000_000} MB."})
+        "code": "music_upload_too_large", "message": f"The file is over {most // 1_000_000} MB."})
     declared = request.headers.get("content-length", "")
-    if declared.isdigit() and int(declared) > MOST_UPLOAD_BYTES:
+    if declared.isdigit() and int(declared) > most:
         raise too_large
+    # The space a file may use here: what is free, less what the rest of the computer needs.
+    room = (await asyncio.to_thread(shutil.disk_usage, path.parent)).free - _SPACE_LEFT_BYTES
+    no_room = HTTPException(status_code=507, detail={
+        "code": "music_disk_full", "message": "There isn't enough free space on the disk for this file."})
+    if declared.isdigit() and int(declared) > room:
+        raise no_room
     digest, size = hashlib.sha256(), 0
     try:
         with path.open("wb") as target:
             async for chunk in request.stream():
                 size += len(chunk)
-                if size > MOST_UPLOAD_BYTES:
+                if size > most:
                     raise too_large
+                if size > room:
+                    raise no_room
                 digest.update(chunk)
                 await asyncio.to_thread(target.write, chunk)
         if not size:
@@ -358,7 +375,7 @@ async def _receive(request: Request, path: Path) -> str:
     return digest.hexdigest()
 
 
-@router.post("/uploads", response_model=MusicRequest, status_code=202, openapi_extra=_sound_body())
+@router.post("/uploads", response_model=MusicRequest, status_code=202, openapi_extra=_file_body("Recording"))
 async def upload(
     request: Request,
     form_key: str = Query(pattern=_FORM_KEY),
@@ -377,9 +394,75 @@ async def upload(
         raise HTTPException(status_code=422, detail={
             "code": "music_not_possible", "message": f"Use one of these: {', '.join(UPLOAD_SUFFIXES)}."})
     path = await asyncio.to_thread(_spool_path, suffix)
-    sha256 = await _receive(request, path)
+    sha256 = await _receive(request, path, MOST_UPLOAD_BYTES)
     with _refusals():
         return await asyncio.to_thread(
             takes.upload, *_where(), form_key=form_key, title=title.strip() or Path(name).stem, file_name=name,
             spool=path, sha256=sha256, project_id=project_id or None,
         )
+
+
+# -- exports and backups --------------------------------------------------------------------------
+
+
+@router.get("/exports", response_model=ExportList)
+def list_exports(limit: int = Query(default=30, ge=1, le=100)) -> ExportList:
+    """The newest files asked for. They are removed after a week."""
+    return ExportList(exports=exports.list_exports(*_where(), limit))
+
+
+@router.post("/exports", response_model=exports.MusicExport, status_code=202)
+def export_version(body: exports.ExportInput) -> exports.MusicExport:
+    """Write a version as WAV, FLAC or MP3."""
+    with _refusals():
+        return exports.export_version(*_where(), body)
+
+
+@router.get("/exports/{export_id}", response_model=exports.MusicExport)
+def get_export(export_id: str) -> exports.MusicExport:
+    with _refusals():
+        return exports.get_export(*_where(), export_id)
+
+
+@router.delete("/exports/{export_id}", status_code=204)
+def delete_export(export_id: str) -> Response:
+    """Stop it, or remove its file. The song and a restored project stay."""
+    with _refusals():
+        exports.delete_export(*_where(), export_id)
+    return Response(status_code=204)
+
+
+@router.get("/exports/{export_id}/file", response_class=FileResponse)
+def export_file(export_id: str) -> FileResponse:
+    with _refusals():
+        path, name = exports.export_file(*_where(), export_id)
+    return FileResponse(path, filename=name, headers={"X-Content-Type-Options": "nosniff"})
+
+
+@router.get("/versions/{version_id}/lyrics", response_class=PlainTextResponse)
+def version_lyrics(version_id: str, timed: bool = False) -> PlainTextResponse:
+    """The words as text, or as timed lines with the times that a person marked or confirmed."""
+    with _refusals():
+        text, name = exports.lyrics_text(*_where(), version_id, timed=timed)
+    return PlainTextResponse(text, headers={
+        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}", "X-Content-Type-Options": "nosniff"})
+
+
+@router.post("/backups", response_model=exports.MusicExport, status_code=202)
+def back_up_project(body: exports.BackupInput) -> exports.MusicExport:
+    """Pack a project into one file: its songs, all their versions, lyrics, prompts and rights records."""
+    with _refusals():
+        return exports.back_up(*_where(), body)
+
+
+@router.post("/backups/restore", response_model=exports.MusicExport, status_code=202,
+             openapi_extra=_file_body("Backup"))
+async def restore_backup(
+    request: Request, form_key: str = Query(pattern=_FORM_KEY), file_name: str = Query(min_length=1, max_length=200),
+) -> exports.MusicExport:
+    """Put a backup back as a new project. The file is checked by the job before anything of it is kept."""
+    path = await asyncio.to_thread(_spool_path, ".zip")
+    await _receive(request, path, MOST_BACKUP_BYTES)
+    with _refusals():
+        return await asyncio.to_thread(exports.restore, *_where(), form_key, path,
+                                       Path(file_name.replace("\\", "/")).name)

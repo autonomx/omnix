@@ -190,9 +190,12 @@ NODES = [
          "fake one for tests; Omnix joins an edit into its original itself (splice.py), so everything outside the "
          "chosen part stays bit-identical. Positions are samples at 48 kHz. Uploads are imported by music.import and "
          "need the person's confirmation of their rights, which is kept. music.lyrics has the chat model draft a style and "
-         "lyrics (draft.py), which go into the form and never straight into a song.",
+         "lyrics (draft.py), which go into the form and never straight into a song. "
+         "music.export writes a version to a file, and a project to a backup or back from one (exports.py, backup.py); "
+         "the Library page (web/src/features/music/Library.tsx) shows songs, versions and the space they use, and the "
+         "defaults are the music section of the settings profile.",
          [A + "platform/music/"], feature="music",
-         key_files=[A + "platform/music/takes.py", A + "platform/music/service.py", A + "platform/music/repository.py", A + "platform/music/splice.py", A + "platform/music/engines.py"],
+         key_files=[A + "platform/music/takes.py", A + "platform/music/service.py", A + "platform/music/repository.py", A + "platform/music/splice.py", A + "platform/music/engines.py", A + "platform/music/exports.py", A + "platform/music/backup.py"],
          invariants=["A take's row says what was submitted; its job never decides what to make", "Only a kept take becomes a version", "An upload is not used before its rights are confirmed"],
          tests=["src/tests/music/"], docs=["docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md"]),
     node("image", "Image", "platform",

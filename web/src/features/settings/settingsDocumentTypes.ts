@@ -82,6 +82,7 @@ export type SettingsDocument = {
   storyteller: { providerId: string; modelId: string; tone: string; writingStyle: string; readSpeed: number; pauseParagraphMs: number; pauseChapterMs: number; readChapterTitles: boolean; readStylePreset: string; pronunciation: Record<string, string> };
   podcast: { providerId: string; modelId: string; format: string; durationMinutes: number; tone: string; language: string; generationStyle: string; autoplay: boolean; playbackRate: number; stability: number; similarity: number; effects: string[] };
   rpg: { difficulty: 'story' | 'normal' | 'harsh'; worldActivity: 'quiet' | 'standard' | 'living_world'; economyPressure: 'relaxed' | 'normal' | 'strict'; combatLethality: 'safe' | 'normal' | 'deadly'; companions: boolean; permadeath: boolean; autosave: boolean; validator: boolean; backgroundSoftAudit: boolean; llmNarration: boolean; imageGeneration: boolean; tts: boolean; stt: boolean; campaignDefaults: Record<string, unknown>; hermesAssistMode: string };
+  music: { language: string; writer: string; export_format: string; export_loudness: string; warn_at_gigabytes: number };
   image: { width: number; height: number; aspectRatio: string; portraitPreset: string; scenePreset: string; unloadAfterGeneration: boolean };
   stt: { language: string; alignment: boolean; saveTranscript: boolean; microphoneDeviceId: string; noiseSuppression: boolean; echoCancellation: boolean };
   storage: { saveOutputByDefault: boolean; retentionDays: number; temporaryAssetCleanup: boolean };

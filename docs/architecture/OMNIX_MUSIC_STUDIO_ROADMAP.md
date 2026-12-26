@@ -677,3 +677,11 @@ What was built, measured and left open, newest last.
 - An unusable or too long draft is asked for once more with the reason; the second answer is cut at a whole line if it is still too long.
 - The form stays in the browser when the page is left.
 - Sending an unchanged form again gives the same request, as planned; the page then says so and lets a further press make the song once more.
+
+**Step 1.5, Library (2026-12-25).** The Library page: songs with search over titles, styles and lyrics, favourites, projects, the bin, deleting forever, and the space music uses with its warning. An opened song shows its versions as a tree; each can be made current, noted, exported or deleted. Exports (WAV, FLAC, MP3, three loudness levels, lyrics as text or with times) and project backups are the job `music.export`. The defaults are a Music section in Settings, Voice & Audio. Checked: the music tests against PostgreSQL, and 7 web tests for the Library and the settings.
+
+- Exported files and backups are removed after 7 days; the page says so.
+- A backup leaves songs in the bin out. A restore always makes a new project, so it can't overwrite one.
+- "Lyrics with times" holds only lines whose times a person marked or confirmed, never suggested ones.
+- A project that is removed leaves its songs in the library.
+- Keeping a take stays on the page and offers "Open the song", so the other take can still be heard.

@@ -1,15 +1,21 @@
 import { Text, Title } from '@mantine/core';
 import type { OmnixModuleDefinition } from '../../app/modules';
 import { WorkspacePanel } from '../../design/primitives';
+import { useSearchParam } from '../../shared/useSearchParam';
 import { CreateSongForm } from './CreateSongForm';
 import { EngineStrip } from './EngineStrip';
+import { Library } from './Library';
 import { RequestList } from './RequestList';
+import { SongView } from './SongView';
 import { isUnfinished, useEngine, useRequests } from './useMusic';
 import './MusicWorkspace.css';
 
 export function MusicWorkspace({ module }: { module: OmnixModuleDefinition }) {
   const requests = useRequests();
   const engine = useEngine(Boolean(requests.data?.some((request) => request.takes.some(isUnfinished))));
+  // Nothing: the Create page. `library`: the Library. Anything else is the open song's id.
+  const [open, setOpen] = useSearchParam('open');
+  const openLibrary = () => setOpen('library');
   return (
     <WorkspacePanel label={module.label}>
       <div className="music-app">
@@ -17,10 +23,18 @@ export function MusicWorkspace({ module }: { module: OmnixModuleDefinition }) {
           <div><Title order={2}>{module.label}</Title><Text size="sm">{module.summary}</Text></div>
           <EngineStrip engine={engine.data} />
         </header>
-        <div className="music-create">
-          <CreateSongForm engine={engine.data} error={engine.error} />
-          <RequestList requests={requests} empty="The takes of your new songs appear here." />
-        </div>
+        <nav className="music-tabs" aria-label="Music pages">
+          <button type="button" aria-current={open ? undefined : 'page'} onClick={() => setOpen(null)}>Create</button>
+          <button type="button" aria-current={open ? 'page' : undefined} onClick={openLibrary}>Library</button>
+        </nav>
+        {open === 'library' ? <Library onOpen={setOpen} />
+          : open ? <SongView key={open} songId={open} engine={engine.data} onClose={openLibrary} />
+            : (
+              <div className="music-create">
+                <CreateSongForm engine={engine.data} error={engine.error} />
+                <RequestList requests={requests} empty="The takes of your new songs appear here." onOpenSong={setOpen} />
+              </div>
+            )}
       </div>
     </WorkspacePanel>
   );

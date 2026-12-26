@@ -8,12 +8,15 @@ from app.jobs.models import ResourceClass
 from app.runtime.features import FeatureContext, FeatureModule
 
 from .draft import DRAFT_JOB, DraftInput, draft_song
+from .exports import EXPORT_JOB, ExportTask, run_export
 from .jobs import import_take, make_take
 from .routes import router
 from .takes import ANALYZE_JOB, GENERATE_JOB, IMPORT_JOB, TakeInput
 
 # Longer than the longest song takes to make; the music service ends a run that hangs.
 _ENGINE_SECONDS = 5_400
+# A large project is tens of gigabytes to pack, or to unpack and check.
+_BACKUP_SECONDS = 10_800
 
 
 def _router(_context: FeatureContext) -> APIRouter:
@@ -35,5 +38,7 @@ FEATURE = FeatureModule(
                        resource_class=ResourceClass.CPU, timeout_seconds=900),
         JobHandlerSpec(type=DRAFT_JOB, run=draft_song, failure_code="music_draft_failed", input_model=DraftInput,
                        resource_class=ResourceClass.GPU_LLM, timeout_seconds=900),
+        JobHandlerSpec(type=EXPORT_JOB, run=run_export, failure_code="music_export_failed", input_model=ExportTask,
+                       resource_class=ResourceClass.CPU, timeout_seconds=_BACKUP_SECONDS),
     ),
 )

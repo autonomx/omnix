@@ -196,6 +196,11 @@ class PostgresMusicRepository:
         return self._insert(context, "omnix_music_versions",
                             {column: values[column] for column in _VERSION_INPUTS if column in values}, unless_there=True)
 
+    def restore_version(self, context: TenantContext, version: Row) -> None:
+        """Put back a version of a backup, with the number and the dates it had."""
+        columns = (*_VERSION_INPUTS, "created_at", "deleted_at")
+        self._insert(context, "omnix_music_versions", {column: version[column] for column in columns if column in version})
+
     def version(self, context: TenantContext, version_id: str) -> Row | None:
         return self._one(
             _VERSION_COLUMNS,
@@ -459,6 +464,11 @@ class PostgresMusicRepository:
 
     def update_export(self, context: TenantContext, export_id: str, **values: Any) -> bool:
         return self._update(context, "omnix_music_exports", export_id, values)
+
+    def delete_export(self, context: TenantContext, export_id: str) -> None:
+        self.connection.execute(
+            "DELETE FROM omnix_music_exports WHERE workspace_id = %s AND id = %s", (context.workspace_id, export_id),
+        )
 
     # -- audio nothing refers to any more ---------------------------------------------------------
 

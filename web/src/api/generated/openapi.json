@@ -7361,6 +7361,27 @@
         "title": "BacktestTrade",
         "type": "object"
       },
+      "BackupInput": {
+        "properties": {
+          "form_key": {
+            "pattern": "^[A-Za-z0-9_-]{8,80}$",
+            "title": "Form Key",
+            "type": "string"
+          },
+          "project_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "form_key",
+          "project_id"
+        ],
+        "title": "BackupInput",
+        "type": "object"
+      },
       "Band": {
         "additionalProperties": false,
         "properties": {
@@ -28362,6 +28383,65 @@
           }
         },
         "title": "ExportDefinitionRequestBody",
+        "type": "object"
+      },
+      "ExportInput": {
+        "description": "What to write a version out as.",
+        "properties": {
+          "form_key": {
+            "pattern": "^[A-Za-z0-9_-]{8,80}$",
+            "title": "Form Key",
+            "type": "string"
+          },
+          "format": {
+            "default": "flac",
+            "enum": [
+              "wav",
+              "flac",
+              "mp3"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "loudness": {
+            "default": "none",
+            "enum": [
+              "none",
+              "streaming",
+              "podcast",
+              "broadcast"
+            ],
+            "title": "Loudness",
+            "type": "string"
+          },
+          "version_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "form_key",
+          "version_id"
+        ],
+        "title": "ExportInput",
+        "type": "object"
+      },
+      "ExportList": {
+        "properties": {
+          "exports": {
+            "items": {
+              "$ref": "#/components/schemas/MusicExport"
+            },
+            "title": "Exports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "exports"
+        ],
+        "title": "ExportList",
         "type": "object"
       },
       "FactClaimed": {
@@ -49768,6 +49848,107 @@
           }
         },
         "title": "MovingAverageCrossStrategy",
+        "type": "object"
+      },
+      "MusicExport": {
+        "description": "A file being made, or a backup being put back; for a finished restore ``project_id`` is the new project.",
+        "properties": {
+          "byte_size": {
+            "default": 0,
+            "title": "Byte Size",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "download_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download Url"
+          },
+          "file_name": {
+            "default": "",
+            "title": "File Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "export",
+              "backup",
+              "restore"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "message": {
+            "default": "",
+            "title": "Message",
+            "type": "string"
+          },
+          "progress": {
+            "default": 0,
+            "title": "Progress",
+            "type": "number"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "state": {
+            "enum": [
+              "waiting",
+              "making",
+              "ready",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Id"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "state",
+          "created_at",
+          "version_id",
+          "project_id",
+          "progress",
+          "message",
+          "file_name",
+          "byte_size",
+          "download_url"
+        ],
+        "title": "MusicExport",
         "type": "object"
       },
       "MusicProject": {
@@ -131275,6 +131456,109 @@
         ]
       }
     },
+    "/api/music/backups": {
+      "post": {
+        "description": "Pack a project into one file: its songs, all their versions, lyrics, prompts and rights records.",
+        "operationId": "back_up_project_api_music_backups_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MusicExport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Back Up Project"
+      }
+    },
+    "/api/music/backups/restore": {
+      "post": {
+        "description": "Put a backup back as a new project. The file is checked by the job before anything of it is kept.",
+        "operationId": "restore_backup_api_music_backups_restore_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "form_key",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{8,80}$",
+              "title": "Form Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "file_name",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "File Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "contentMediaType": "application/octet-stream",
+                "title": "Backup",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MusicExport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restore Backup"
+      }
+    },
     "/api/music/engine": {
       "get": {
         "operationId": "engine_api_music_engine_get",
@@ -131291,6 +131575,188 @@
           }
         },
         "summary": "Engine"
+      }
+    },
+    "/api/music/exports": {
+      "get": {
+        "description": "The newest files asked for. They are removed after a week.",
+        "operationId": "list_exports_api_music_exports_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Exports"
+      },
+      "post": {
+        "description": "Write a version as WAV, FLAC or MP3.",
+        "operationId": "export_version_api_music_exports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MusicExport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Version"
+      }
+    },
+    "/api/music/exports/{export_id}": {
+      "delete": {
+        "description": "Stop it, or remove its file. The song and a restored project stay.",
+        "operationId": "delete_export_api_music_exports__export_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Export"
+      },
+      "get": {
+        "operationId": "get_export_api_music_exports__export_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MusicExport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Export"
+      }
+    },
+    "/api/music/exports/{export_id}/file": {
+      "get": {
+        "operationId": "export_file_api_music_exports__export_id__file_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export File"
       }
     },
     "/api/music/lyrics": {
@@ -131595,7 +132061,19 @@
           "content": {
             "application/json": {
               "schema": {
-                "anyOf": [
+                "discriminator": {
+                  "mapping": {
+                    "analyze": "#/components/schemas/AnalyzeSong",
+                    "continue": "#/components/schemas/ContinueSong",
+                    "cover": "#/components/schemas/CoverSong",
+                    "create": "#/components/schemas/CreateSong",
+                    "intro": "#/components/schemas/AddIntro",
+                    "redo": "#/components/schemas/RedoPart",
+                    "trim": "#/components/schemas/TrimSong"
+                  },
+                  "propertyName": "operation"
+                },
+                "oneOf": [
                   {
                     "$ref": "#/components/schemas/CreateSong"
                   },
@@ -132398,6 +132876,56 @@
           }
         },
         "summary": "Change Version"
+      }
+    },
+    "/api/music/versions/{version_id}/lyrics": {
+      "get": {
+        "description": "The words as text, or as timed lines with the times that a person marked or confirmed.",
+        "operationId": "version_lyrics_api_music_versions__version_id__lyrics_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "timed",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Timed",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Version Lyrics"
       }
     },
     "/api/music/versions/{version_id}/waveform": {

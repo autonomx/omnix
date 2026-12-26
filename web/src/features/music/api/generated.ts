@@ -4,6 +4,46 @@
 import type { components as core } from '../../../api/generated/core';
 
 export interface paths {
+    "/api/music/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Back Up Project
+         * @description Pack a project into one file: its songs, all their versions, lyrics, prompts and rights records.
+         */
+        post: operations["back_up_project_api_music_backups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/music/backups/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Backup
+         * @description Put a backup back as a new project. The file is checked by the job before anything of it is kept.
+         */
+        post: operations["restore_backup_api_music_backups_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/music/engine": {
         parameters: {
             query?: never;
@@ -13,6 +53,68 @@ export interface paths {
         };
         /** Engine */
         get: operations["engine_api_music_engine_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/music/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Exports
+         * @description The newest files asked for. They are removed after a week.
+         */
+        get: operations["list_exports_api_music_exports_get"];
+        put?: never;
+        /**
+         * Export Version
+         * @description Write a version as WAV, FLAC or MP3.
+         */
+        post: operations["export_version_api_music_exports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/music/exports/{export_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Export */
+        get: operations["get_export_api_music_exports__export_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Export
+         * @description Stop it, or remove its file. The song and a restored project stay.
+         */
+        delete: operations["delete_export_api_music_exports__export_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/music/exports/{export_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export File */
+        get: operations["export_file_api_music_exports__export_id__file_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -348,6 +450,26 @@ export interface paths {
         patch: operations["change_version_api_music_versions__version_id__patch"];
         trace?: never;
     };
+    "/api/music/versions/{version_id}/lyrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Version Lyrics
+         * @description The words as text, or as timed lines with the times that a person marked or confirmed.
+         */
+        get: operations["version_lyrics_api_music_versions__version_id__lyrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/music/versions/{version_id}/waveform": {
         parameters: {
             query?: never;
@@ -385,8 +507,8 @@ export interface components {
              */
             lyrics?: string;
             /**
-             * Operation
-             * @constant
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
              */
             operation: "intro";
             /** Source Version Id */
@@ -434,8 +556,8 @@ export interface components {
             /** Form Key */
             form_key: string;
             /**
-             * Operation
-             * @constant
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
              */
             operation: "analyze";
             /** Source Version Id */
@@ -483,6 +605,13 @@ export interface components {
         AuthSessionResponse: core["schemas"]["AuthSessionResponse"];
         /** AuthSessionSummary */
         AuthSessionSummary: core["schemas"]["AuthSessionSummary"];
+        /** BackupInput */
+        BackupInput: {
+            /** Form Key */
+            form_key: string;
+            /** Project Id */
+            project_id: string;
+        };
         /** CancelJobRequest */
         CancelJobRequest: core["schemas"]["CancelJobRequest"];
         /** CancelState */
@@ -568,8 +697,8 @@ export interface components {
              */
             lyrics?: string;
             /**
-             * Operation
-             * @constant
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
              */
             operation: "continue";
             /** Source Version Id */
@@ -600,8 +729,8 @@ export interface components {
              */
             lyrics?: string;
             /**
-             * Operation
-             * @constant
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
              */
             operation: "cover";
             /** Source Version Id */
@@ -648,11 +777,10 @@ export interface components {
              */
             musical_key?: string;
             /**
-             * Operation
-             * @default create
-             * @constant
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
              */
-            operation?: "create";
+            operation: "create";
             /** Project Id */
             project_id?: string | null;
             /**
@@ -860,6 +988,33 @@ export interface components {
          * @description Live job events in this process (WP-5.4).
          */
         EventReaderDiagnostics: core["schemas"]["EventReaderDiagnostics"];
+        /**
+         * ExportInput
+         * @description What to write a version out as.
+         */
+        ExportInput: {
+            /** Form Key */
+            form_key: string;
+            /**
+             * Format
+             * @default flac
+             * @enum {string}
+             */
+            format?: "wav" | "flac" | "mp3";
+            /**
+             * Loudness
+             * @default none
+             * @enum {string}
+             */
+            loudness?: "none" | "streaming" | "podcast" | "broadcast";
+            /** Version Id */
+            version_id: string;
+        };
+        /** ExportList */
+        ExportList: {
+            /** Exports */
+            exports: components["schemas"]["MusicExport"][];
+        };
         /** FailJobRequest */
         FailJobRequest: core["schemas"]["FailJobRequest"];
         /** Freed */
@@ -1062,6 +1217,55 @@ export interface components {
         MoreTakes: {
             /** Shown */
             shown: number;
+        };
+        /**
+         * MusicExport
+         * @description A file being made, or a backup being put back; for a finished restore ``project_id`` is the new project.
+         */
+        MusicExport: {
+            /**
+             * Byte Size
+             * @default 0
+             */
+            byte_size: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Download Url */
+            download_url: string | null;
+            /**
+             * File Name
+             * @default
+             */
+            file_name: string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "export" | "backup" | "restore";
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /**
+             * Progress
+             * @default 0
+             */
+            progress: number;
+            /** Project Id */
+            project_id: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "making" | "ready" | "failed";
+            /** Version Id */
+            version_id: string | null;
         };
         /** MusicProject */
         MusicProject: {
@@ -1469,8 +1673,8 @@ export interface components {
              */
             lyrics?: string;
             /**
-             * Operation
-             * @constant
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
              */
             operation: "redo";
             /** Source Version Id */
@@ -1767,8 +1971,8 @@ export interface components {
             /** Form Key */
             form_key: string;
             /**
-             * Operation
-             * @constant
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
              */
             operation: "trim";
             /** Source Version Id */
@@ -1845,6 +2049,75 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    back_up_project_api_music_backups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicExport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_backup_api_music_backups_restore_post: {
+        parameters: {
+            query: {
+                form_key: string;
+                file_name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicExport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     engine_api_music_engine_get: {
         parameters: {
             query?: never;
@@ -1861,6 +2134,159 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EngineView"];
+                };
+            };
+        };
+    };
+    list_exports_api_music_exports_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_version_api_music_exports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicExport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_export_api_music_exports__export_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicExport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_export_api_music_exports__export_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_file_api_music_exports__export_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2627,6 +3053,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MusicVersion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    version_lyrics_api_music_versions__version_id__lyrics_get: {
+        parameters: {
+            query?: {
+                timed?: boolean;
+            };
+            header?: never;
+            path: {
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
             /** @description Validation Error */
