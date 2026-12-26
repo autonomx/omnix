@@ -1911,7 +1911,7 @@
     "type": "integer"
   },
   {
-    "default": null,
+    "default": "",
     "description": "Controls music url for gpu, launcher.",
     "feature": "gpu, launcher",
     "name": "OMNIX_MUSIC_URL",
