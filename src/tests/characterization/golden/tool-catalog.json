@@ -1235,7 +1235,7 @@
       "audited": true,
       "category": "music",
       "credential_required": false,
-      "definition_hash": "871ba6d2270ffc9c5de2455cd29e0c3dd07e11b701f699b042c4ad4a4311ee8b",
+      "definition_hash": "1e01756f80defc761293fbf8f50bca372b4f38efad7ba73bdc2e6079624df433",
       "destructive": false,
       "effect": "create",
       "enabled": true,
