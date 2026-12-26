@@ -46,6 +46,7 @@ from .service import (
     read_version,
     transaction,
 )
+from .stages import waiting_text
 
 logger = logging.getLogger(__name__)
 
@@ -159,14 +160,14 @@ def _settle(database: Database, context: TenantContext, requests: list[Row], tak
 # -- reading --------------------------------------------------------------------------------------
 
 
-def _take_dto(row: Row, queue: dict[str, int], operation: str, waits_for: str = "") -> MusicTake:
+def _take_dto(row: Row, queue: dict[str, int], operation: str, waits_for: str = "", why: str = "") -> MusicTake:
     result = row["result"] or {}
-    copied = ("id", "request_id", "number", "seed", "job_id", "state", "stage", "progress", "error_code", "error_message",
+    copied = ("id", "request_id", "number", "seed", "job_id", "state", "progress", "error_code", "error_message",
               "length_samples", "version_id", "created_at")
     return MusicTake(
         **{column: row[column] for column in copied}, audio_url=audio_url(row["audio_asset_id"]),
         replaced_start=result.get("replaced_start"), replaced_end=result.get("replaced_end"),
-        waits_for=waits_for, queue_place=queue.get(row["id"]) if row["state"] == "waiting" else None,
+        stage=waiting_text(row["stage"], why) if row["state"] == "waiting" else row["stage"], waits_for=waits_for, queue_place=queue.get(row["id"]) if row["state"] == "waiting" else None,
         analysis=Analysis.model_validate(result) if operation == "analyze" and row["state"] == "ready" else None,
     )
 
@@ -181,7 +182,8 @@ def _request_dtos(repository: PostgresMusicRepository, context: TenantContext, r
     return [MusicRequest(
         **{column: row[column] for column in copied},
         inputs={key: value for key, value in row["inputs"].items() if key != "spool"},
-        takes=[_take_dto(take, queue, row["operation"], asked[take["job_id"]].reason if take["job_id"] in asked else "")
+        takes=[_take_dto(take, queue, row["operation"], asked[take["job_id"]].reason, asked[take["job_id"]].message)
+               if take["job_id"] in asked else _take_dto(take, queue, row["operation"])
                for take in takes if take["request_id"] == row["id"]],
     ) for row in rows]
 

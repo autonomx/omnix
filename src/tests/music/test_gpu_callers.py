@@ -136,12 +136,13 @@ def test_the_page_sees_the_song_and_stops_it(gateway: TestClient, monkeypatch: p
     song = {"away": True}
     told: list[tuple[str, str]] = []
     monkeypatch.setattr(routes, "music_has_gpu", lambda: song["away"])
+    monkeypatch.setattr(routes, "song_was_stopped", lambda: told.append(("stopped", "")))
     monkeypatch.setattr(routes, "ask_music_to_leave",
                         lambda when, by: told.append((when, by)) or song.update(away=False))
     assert gateway.get("/api/tts/song").json() == {"away": True}
     assert not told, "looking stops nothing"
     assert gateway.post("/api/tts/song/stop", headers={"X-Omnix-Client": "test"}).json() == {"away": False}
-    assert told == [("now", "a spoken reply")]
+    assert told == [("stopped", ""), ("now", "a spoken reply")]
 
 
 # --- Jobs that find the voice lent to a song ------------------------------------------------------------------------

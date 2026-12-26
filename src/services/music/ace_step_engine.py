@@ -225,12 +225,18 @@ class AceStepEngine:
         if self.planner.llm_initialized:
             return
         with straight_to_the_card(self.torch), held_to(LOAD_RAM_GB):
-            status, ok = self.planner.initialize(self.core, PLANNER, backend="pt", device="cuda")
+            if self.planner.llm_tokenizer is not None and self.planner.constrained_processor is not None:
+                ok, status = self.planner._load_pytorch_model(os.path.join(self.core, PLANNER), "cuda")
+            else:
+                status, ok = self.planner.initialize(self.core, PLANNER, backend="pt", device="cuda")
         if not ok or not self.planner.llm_initialized:
             raise failed(str(status), "load_failed")
 
     def _make_room(self) -> None:
-        """Let the planner go before the sound is made, when both don't fit. It is read again for the next new song."""
+        """Let the planner's weights go before the sound is made, when both don't fit. The next new song reads them again.
+
+        ACE-Step's own ``unload`` also drops the planner's word list, and that takes 25 of the 28 seconds to read.
+        """
         gib = 1024 ** 3
         free, _total = self.torch.cuda.mem_get_info(0)
         held = self.torch.cuda.memory_reserved(0)
@@ -239,7 +245,9 @@ class AceStepEngine:
         if self.limit:
             room = min(room, self.limit - held / gib)
         if room + unused / gib < WORK_GB:
-            self.planner.unload()
+            self.planner.llm, self.planner.llm_initialized = None, False
+            gc.collect()
+            self.torch.cuda.empty_cache()
 
     def make(self, run: EngineRun, source: Path | None, target: Path, progress: Progress) -> RunResult:
         try:

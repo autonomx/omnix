@@ -15,7 +15,7 @@ const MADE_ONCE: ReadonlyArray<MusicRequest['operation']> = ['analyze', 'upload'
 function takeStatus(take: MusicTake): string {
   if (take.state === 'waiting') {
     const place = take.queue_place && take.queue_place > 1 ? ` Place ${take.queue_place} in the queue.` : '';
-    return `${take.waits_for || take.stage || 'Waiting'}${place}`;
+    return `${(take.stage || 'Waiting').replace(/\.$/, '')}.${place}`;
   }
   if (take.state === 'making') return take.stage || 'Being made';
   if (take.state === 'failed') return take.error_message || 'This take couldn’t be made.';
@@ -63,7 +63,7 @@ function RequestCard({ request, source, onOpenSong }: { request: MusicRequest; s
   const more = useMutation({ mutationFn: () => musicClient.twoMore(request.id, shown), onSettled: refresh });
   const now = useMutation({ mutationFn: () => musicClient.makeNow(request.id), onSettled: refresh });
   const dismiss = useMutation({ mutationFn: () => musicClient.dismiss(request.id), onSettled: refresh });
-  const waits = request.takes.some((take) => take.state === 'waiting' && take.waits_for);
+  const waits = request.takes.some((take) => take.state === 'waiting' && take.waits_for === 'quiet');
   const title = request.title || OPERATION_LABELS[request.operation];
   const style = typeof request.inputs.style === 'string' ? request.inputs.style : '';
   const error = more.error ?? now.error ?? dismiss.error;

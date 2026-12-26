@@ -182,6 +182,8 @@ class MusicTurns:
         voice = self._voice()
         if self._call_on(voice):
             return self._wait("call", "Waiting for the call to end.")
+        if self._stopped(songs[0]):
+            return self._wait("quiet", "The song was stopped. It begins again after three minutes.")
         neighbours = self.neighbours.look()
         stranger = self._stranger(_lock_of(music), voice, neighbours)
         if stranger:
@@ -241,6 +243,11 @@ class MusicTurns:
         """Three minutes; since "Make it now" was pressed, only the time since then."""
         pressed = song.make_now_seconds if song is not None else None
         return self.timing.quiet if pressed is None else min(self.timing.quiet, pressed)
+
+    def _stopped(self, song: tts_music_turns.MusicRequest) -> bool:
+        """Whether somebody stopped a song so lately that none begins, unless "Make it now" was pressed after that."""
+        ago = self.store.between_turns().stopped_seconds
+        return ago is not None and ago < self._quiet_needed(song)
 
     @staticmethod
     def _stranger(lock: str, voice: ServiceHealth | None, neighbours: list[Neighbour]) -> str:
@@ -321,6 +328,8 @@ class MusicTurns:
             return "no_song"
         if self._call_on(voice):
             return "call"
+        if self._stopped(song):
+            return "stopped"
         if self.swap.store.swap_requests_pending():
             return "voice_engine"
         if parks and voice is not None and not self._quiet(voice, song):
@@ -412,6 +421,11 @@ class MusicTurns:
         if call and parked:
             self.music.leave("now", "call")
             return self._go(fence)
+        song = self._song()
+        if song is not None and self._stopped(song):
+            # Before the card is asked for again: the turn of the song that was stopped is over.
+            self.music.leave("now", "stop button")
+            return self._go(fence)
         music = self.music.take(fence, voice_parked=True if parked and voice is not None else None)
         state = str(music["state"]) if music is not None and music.get("ok", True) else "gone"
         if state in ("waiting", "holding") and not parked:
@@ -420,7 +434,7 @@ class MusicTurns:
         if call:
             self.music.leave("now", "call")
             return self._go(fence)
-        songs = bool(self.store.pending_music_requests())
+        songs = song is not None
         if state == "holding":
             # Also after a take that was cancelled: its engine is gone, the card is still music's.
             return self._load(fence, parked=True) if songs else self._go(fence)
@@ -432,6 +446,7 @@ class MusicTurns:
         if state == "making":
             if wanted and not music.get("leave_asked"):
                 self.music.leave("after_take", "voice")
+            self.store.say_music_waits("making", "Waiting for the take before it")
             return "music-making"
         if state == "ready":
             idle = float(music.get("state_seconds") or 0.0)

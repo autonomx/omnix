@@ -232,7 +232,7 @@ def _reset(database: Any) -> None:
     with database.transaction() as connection:
         connection.execute("DELETE FROM omnix_tts_music_requests")
         connection.execute("""UPDATE omnix_tts_swap_state SET music_ended_at = NULL, music_not_before = NULL,
-                                     music_must_park = FALSE""")
+                                     music_stopped_at = NULL, music_must_park = FALSE""")
 
 
 @pytest.fixture
@@ -450,6 +450,7 @@ def test_voice_jobs_finish_before_the_voice_is_parked_and_no_chapter_begins(desk
 def test_songs_and_chapters_take_turns(desk: Desk) -> None:
     first, second = desk.song(), desk.song()
     desk.to("making")
+    assert desk.says(second).reason == "making"
     chapter = desk.job("audiobook", "audiobook.chapter", "gpu:tts:offline")
     desk.sql("UPDATE omnix_jobs SET created_at = clock_timestamp() - INTERVAL '1 hour' WHERE id = '" + chapter.id + "'")
     assert desk.tick() == "music-making" and desk.music.leave_asked == "voice"
@@ -557,6 +558,35 @@ def test_memory_that_ran_short_after_parking_brings_the_voice_back_and_waits(des
     assert desk.says(song).reason == "memory" and desk.tick() == "music-later"
     desk.sql("UPDATE omnix_tts_swap_state SET music_not_before = clock_timestamp()")
     desk.music.fits["now"] = True
+    assert desk.tick() == "music-waits-for-card"
+
+
+@pytest.mark.parametrize("beside", [False, True])
+def test_a_stopped_song_doesnt_take_the_voice_away_again_at_once(desk: Desk, beside: bool) -> None:
+    from app.persistence import tts_music_turns
+
+    song = desk.song()
+    tts_music_turns.make_music_now([song])
+    desk.to("making", beside=beside)
+    tts_music_turns.song_was_stopped()
+    desk.music.leave("now", "stop button")
+    assert desk.tick() == "music-ended"
+    desk.over()
+    assert desk.tick() == "music-waits:quiet" and desk.says(song).make_now_seconds is None
+    tts_music_turns.make_music_now([song])
+    assert desk.tick() == "music-waits-for-card", "pressed after it was stopped"
+
+
+def test_a_stopped_song_begins_again_after_the_quiet_minutes(desk: Desk) -> None:
+    from app.persistence import tts_music_turns
+
+    desk.song()
+    desk.to("making")
+    tts_music_turns.song_was_stopped()
+    desk.music.leave("now", "stop button")
+    assert desk.tick() == "music-ended"
+    desk.over()
+    desk.sql("UPDATE omnix_tts_swap_state SET music_stopped_at = clock_timestamp() - INTERVAL '181 seconds'")
     assert desk.tick() == "music-waits-for-card"
 
 

@@ -15,6 +15,7 @@ from .tts_runtime_actions import unload_tts_runtime, warm_tts_runtime
 from .tts_runtime_state import STATE, STATE_LOCK, WARMUP_STREAM_ID, snapshot, startup_warmup_enabled
 from app.gpu.lock import ask_music_to_leave, music_has_gpu
 from app.observability.tts_stream_diagnostics import stream_log
+from app.persistence.tts_music_turns import song_was_stopped
 
 _ROUTE_SENTINEL = "_omnix_tts_runtime_routes_registered"
 
@@ -121,6 +122,7 @@ def register_tts_runtime_routes(router: APIRouter, state: Any) -> None:
     def stop_song() -> VoiceSong:
         """The Stop the song button beside a reply: music leaves the graphics card at once, and its take waits for
         another turn."""
+        song_was_stopped()
         ask_music_to_leave("now", "a spoken reply")
         return VoiceSong(away=music_has_gpu())
 

@@ -5,6 +5,7 @@ import inspect
 import os
 import runpy
 import time
+from contextlib import nullcontext
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -229,13 +230,41 @@ def test_aces_answers_become_a_take_or_our_words(tmp_path: Path) -> None:
 def test_the_planner_goes_when_the_sound_has_no_room_beside_it(free: float, limit: float, stays: bool) -> None:
     gib = 1024 ** 3
     engine = ace_step_engine.AceStepEngine("ace-step-1.5-xl-turbo")
-    engine.limit, gone = limit, []
+    engine.limit, engine.core = limit, "core"
     engine.torch = SimpleNamespace(cuda=SimpleNamespace(
         mem_get_info=lambda _card: (free * gib, 24 * gib), memory_reserved=lambda _card: 14.6 * gib,
-        memory_allocated=lambda _card: 14.5 * gib))
-    engine.planner = SimpleNamespace(unload=lambda: gone.append("planner"))
+        memory_allocated=lambda _card: 14.5 * gib, empty_cache=lambda: None))
+    engine.planner = SimpleNamespace(llm="weights", llm_initialized=True, llm_tokenizer="words", constrained_processor="rules")
     engine._make_room()
-    assert (not gone) is stays
+    assert engine.planner.llm_initialized is stays and (engine.planner.llm is not None) is stays
+
+
+def test_a_planner_that_left_reads_only_its_weights_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Its word list takes 25 seconds to read, and two takes of one song would each wait for it."""
+    read: list[str] = []
+
+    def weights(path: str, _device: str) -> tuple[bool, str]:
+        read.append(Path(path).name)
+        engine.planner.llm_initialized = True
+        return True, "read"
+
+    def everything(*_args: object, **_options: object) -> tuple[str, bool]:
+        read.append("everything")
+        engine.planner.llm_initialized = True
+        return "read", True
+
+    monkeypatch.setattr(ace_step_engine, "straight_to_the_card", lambda _torch: nullcontext())
+    monkeypatch.setattr(ace_step_engine, "held_to", lambda _gb: nullcontext())
+    engine = ace_step_engine.AceStepEngine("ace-step-1.5-xl-turbo")
+    engine.torch, engine.core = None, "core"
+    engine.planner = SimpleNamespace(
+        llm_initialized=False, llm_tokenizer=None, constrained_processor=None, initialize=everything,
+        _load_pytorch_model=weights)
+    engine._load_planner()
+    engine._load_planner()
+    engine.planner.llm_initialized, engine.planner.llm_tokenizer, engine.planner.constrained_processor = False, "words", "rules"
+    engine._load_planner()
+    assert read == ["everything", ace_step_engine.PLANNER]
 
 
 def test_the_child_fails_a_run_by_the_reason_its_engine_gave(monkeypatch: pytest.MonkeyPatch) -> None:

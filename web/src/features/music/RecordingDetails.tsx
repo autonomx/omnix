@@ -31,7 +31,7 @@ function Reading({ request, onUse, onSettled }: { request: MusicRequest; onUse: 
   const { lyrics, ...rest } = known;
   return (
     <div className="music-heard" role="group" aria-label="What the engine heard">
-      {isUnfinished(take) ? <Text size="sm" role="status">{take.waits_for || take.stage || 'The engine reads the recording.'}</Text>
+      {isUnfinished(take) ? <Text size="sm" role="status">{take.stage || 'The engine reads the recording.'}</Text>
         : take.state !== 'ready' ? <Text size="sm" role="alert">{take.error_message || 'The recording couldn’t be read.'}</Text>
           : !Object.keys(known).length ? <Text size="sm">The engine couldn’t make out anything.</Text>
             : (

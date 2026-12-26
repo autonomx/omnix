@@ -13,7 +13,7 @@ describe('Create a song', () => {
     const sent = stubGateway({
       'GET /api/music/requests': () => ({ requests: asked }),
       'POST /api/music/requests': () => {
-        const made = request([take(1, { waits_for: 'Waiting until nothing has been spoken for three minutes.' }), take(2)]);
+        const made = request([take(1, { waits_for: 'quiet', stage: 'Waiting until nothing has been spoken for three minutes.' }), take(2)]);
         asked = [made];
         return Response.json(made, { status: 202 });
       },

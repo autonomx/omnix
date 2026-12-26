@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 from app.gpu.lock import ask_music_to_leave
 from app.persistence.database import default_database
+from app.persistence.tts_music_turns import song_was_stopped
 from app.runtime.pagination import (
     InvalidCursor,
     decode_cursor,
@@ -155,7 +156,9 @@ def storage() -> service.Storage:
 
 @router.post("/stop", response_model=StoppedSong)
 def stop_the_song() -> StoppedSong:
-    """The Stop the song button: music gives the graphics card back at once. The take that was being made waits for a new turn."""
+    """The Stop the song button: music gives the graphics card back at once. The take that was being made waits for a new turn,
+    for three minutes or until "Make it now"."""
+    song_was_stopped()
     answer = ask_music_to_leave("now", "stop button")
     return StoppedSong(answered=answer is not None)
 

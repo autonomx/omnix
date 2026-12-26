@@ -35,6 +35,7 @@ class BetweenTurns:
     ended_seconds: float | None
     wait_seconds: float
     must_park: bool
+    stopped_seconds: float | None = None
 
 
 # --- Requests --------------------------------------------------------------------------------
@@ -134,11 +135,24 @@ def between_turns() -> BetweenTurns:
     with unit_of_work() as work:
         row = work.connection.execute(
             """SELECT EXTRACT(EPOCH FROM clock_timestamp() - music_ended_at),
-                      EXTRACT(EPOCH FROM music_not_before - clock_timestamp()), music_must_park
+                      EXTRACT(EPOCH FROM music_not_before - clock_timestamp()), music_must_park,
+                      EXTRACT(EPOCH FROM clock_timestamp() - music_stopped_at)
                  FROM omnix_tts_swap_state WHERE model_class = 'tts'""").fetchone()
     if row is None:
         return BetweenTurns(None, 0.0, False)
-    return BetweenTurns(None if row[0] is None else float(row[0]), max(0.0, float(row[1] or 0.0)), bool(row[2]))
+    return BetweenTurns(None if row[0] is None else float(row[0]), max(0.0, float(row[1] or 0.0)), bool(row[2]),
+                        None if row[3] is None else float(row[3]))
+
+
+def song_was_stopped() -> None:
+    """Somebody pressed "Stop the song": the quiet minutes begin now, also for songs that were to skip them."""
+    with unit_of_work() as work:
+        work.connection.execute(
+            "UPDATE omnix_tts_swap_state SET music_stopped_at = clock_timestamp() WHERE model_class = 'tts'")
+        work.connection.execute(
+            """UPDATE omnix_tts_music_requests SET make_now_at = NULL, updated_at = clock_timestamp()
+                WHERE status = 'pending' AND make_now_at IS NOT NULL""")
+        work.commit()
 
 
 def remember_turn(fence_token: int, *, voice_was_parked: bool, wait_seconds: float, must_park: bool) -> None:
@@ -207,6 +221,6 @@ __all__ = [
     "BetweenTurns", "MUSIC_PHASES", "MusicRequest", "between_turns", "card_job_running",
     "chapters_held_for_music", "close_ended_music_requests", "fail_music_request", "live_call_active",
     "make_music_now", "music_requests",
-    "pending_music_requests", "remember_turn", "request_music", "say_music_waits", "voice_held_for_music",
-    "voice_job_ready", "voice_jobs_had_their_go",
+    "pending_music_requests", "remember_turn", "request_music", "say_music_waits", "song_was_stopped",
+    "voice_held_for_music", "voice_job_ready", "voice_jobs_had_their_go",
 ]

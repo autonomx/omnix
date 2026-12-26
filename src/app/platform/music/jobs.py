@@ -35,6 +35,7 @@ from .inputs import AnalyzeSong, CreateSong, EditRequest, MixSong, TrimSong, Upl
 from .layers import mixed_version
 from .repository import Row
 from .service import Database, MusicConflict, MusicNotFound, read_version, transaction
+from .stages import NO_TURN, STAGES, WAITING_FOR
 from .takes import TakeInput
 
 logger = logging.getLogger(__name__)
@@ -45,24 +46,6 @@ WAIT_SECONDS = 10.0
 LONG_WAIT_SECONDS = 20.0
 _LONG_AFTER_SECONDS = 300
 MOST_UPLOAD_BYTES = 200_000_000
-STAGES = {
-    "loading": "Loading the music engine", "planning": "Planning the song", "generating": "Making the music",
-    "decoding": "Finishing the sound", "listening": "Listening to the recording", "joining": "Joining the parts",
-    "storing": "Saving the take",
-}
-_WAITING_FOR = {
-    "off": "Waiting for the music service",
-    "empty": "Waiting for the graphics card",
-    "waiting": "Waiting for the graphics card",
-    "holding": "Getting the graphics card ready",
-    "loading": STAGES["loading"],
-    "making": "Waiting for the take before it",
-    "leaving": "Waiting for the graphics card",
-    "restoring": "Waiting for the graphics card",
-}
-
-# Reasons that say no more than that there is no turn yet; the swap controller knows why there is none.
-_NO_TURN = (_WAITING_FOR["off"], _WAITING_FOR["empty"])
 
 
 @dataclass(frozen=True)
@@ -106,7 +89,7 @@ class Work:
         asked = request_music(self.run.job.id, recipe.run.length_samples / SAMPLE_RATE)
         if asked.status == "failed":
             raise self.fail("music_too_big", asked.message)
-        if asked.message and reason in _NO_TURN:
+        if asked.message and reason in NO_TURN:
             reason = asked.message
         self.move(state="waiting", stage=reason, progress=0.0)
         waited = (time.time() - self.take["created_at"].timestamp())
@@ -183,7 +166,7 @@ def _begin(work: Work, engine: MusicEngine, recipe: recipes.Recipe) -> RunStatus
         return status
     health = engine.health()
     if health.state != "ready":
-        return health.message or _WAITING_FOR.get(health.state, _WAITING_FOR["empty"])
+        return health.message or WAITING_FOR.get(health.state, WAITING_FOR["empty"])
     with files.work_folder() as folder:
         return engine.start(recipe.run, _source_file(work, recipe, folder), turn=health.turn)
 
@@ -269,12 +252,12 @@ def make_take(run: JobRun[TakeInput]) -> JobResult | JobRecord:
             raise work.fail(status.code or "music_engine_failed",
                             status.message or "The music engine couldn't make this take.")
         if status.state != "done":
-            return work.step_back(status.message or _WAITING_FOR["empty"], recipe)
+            return work.step_back(status.message or WAITING_FOR["empty"], recipe)
         result = _store_made(work, engine, request, recipe, status)
     except EngineNotReady:
-        return work.step_back(_WAITING_FOR["empty"], recipe)
+        return work.step_back(WAITING_FOR["empty"], recipe)
     except EngineUnavailable as exc:
-        return work.step_back(str(exc) or _WAITING_FOR["off"], recipe)
+        return work.step_back(str(exc) or WAITING_FOR["off"], recipe)
     except (splice.EditError, splice.EngineCameUpShort, audio.AudioProblem) as exc:
         raise work.fail("music_take_unusable", str(exc)) from exc
     except FileNotFoundError as exc:

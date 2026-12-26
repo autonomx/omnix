@@ -85,6 +85,9 @@ def test_a_waiting_take_says_what_the_voice_waits_for_and_can_be_made_now(studio
     take = takes.get_request(*studio.where, request_id).takes[0]
     asked = tts_music_turns.music_requests([take.job_id])[take.job_id]
     assert asked.status == "pending" and asked.seconds == 40
+    tts_music_turns.say_music_waits("making", "Waiting for the take before it")
+    before_its_job_looks = takes.get_request(*studio.where, request_id).takes[0]
+    assert (before_its_job_looks.waits_for, before_its_job_looks.stage) == ("making", "Waiting for the take before it")
     tts_music_turns.say_music_waits("quiet", "Waits until nobody has spoken for 3 minutes")
     studio.work()
     first, second = takes.get_request(*studio.where, request_id).takes
