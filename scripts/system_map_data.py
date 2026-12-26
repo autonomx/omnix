@@ -195,10 +195,12 @@ NODES = [
          "the Library page (web/src/features/music/Library.tsx) shows songs, versions and the space they use. An "
          "opened song has the editor (SongEditor.tsx): its waveform, the selected part, its sections, and one form for each tool; an upload also has the form for what is in it (RecordingDetails.tsx). music.separate (GPU_AUDIO) has the audio "
          "service split a version into vocals, drums, bass and other (layer_jobs.py), which add up to the song exactly; the "
-         "mixer (LayersTool.tsx) makes a new version of them (layers.py). The "
+         "mixer (LayersTool.tsx) makes a new version of them (layers.py). Other modules lay songs under speech through its "
+         "contract (under_speech.py lowers a song while somebody speaks). The assistant makes songs with music.make_song "
+         "(assistant_tool.py), only from the personal-assistant profile and only after approval. The "
          "defaults are the music section of the settings profile.",
          [A + "platform/music/"], feature="music",
-         key_files=[A + "platform/music/takes.py", A + "platform/music/service.py", A + "platform/music/repository.py", A + "platform/music/splice.py", A + "platform/music/layers.py", A + "platform/music/engines.py", A + "platform/music/exports.py", A + "platform/music/backup.py"],
+         key_files=[A + "platform/music/takes.py", A + "platform/music/service.py", A + "platform/music/repository.py", A + "platform/music/splice.py", A + "platform/music/layers.py", A + "platform/music/under_speech.py", A + "platform/music/assistant_tool.py", A + "platform/music/engines.py", A + "platform/music/exports.py", A + "platform/music/backup.py"],
          invariants=["A take's row says what was submitted; its job never decides what to make", "Only a kept take becomes a version", "An upload is not used before its rights are confirmed"],
          tests=["src/tests/music/"], docs=["docs/architecture/OMNIX_MUSIC_STUDIO_ROADMAP.md"]),
     node("image", "Image", "platform",
@@ -241,7 +243,9 @@ NODES = [
          "Document structure and classification, speech plan, performance direction, render planner/cache, render, assembly and export. "
          "Its ingest, render and preview loops are a BackgroundWorker that runs only in the job-worker process; one leased job per chapter, checkpointed per span. "
          "A story handed over from Storyteller (POST /api/audiobook/projects/import-story, story_import.py) becomes a project whose source is the story's Markdown and whose "
-         "spoken lines are stored by its source asset (omnix_audiobook_story_sources); Find speakers gives a line to a cast speaker the story named without a model, and sends the rest to the classifier when one is configured, to review otherwise.",
+         "spoken lines are stored by its source asset (omnix_audiobook_story_sources); Find speakers gives a line to a cast speaker the story named without a model, and sends the rest to the classifier when one is configured, to review otherwise. "
+         "Songs from the music library lie under chapters when a book is exported (chapter_music.py); the mastered "
+         "chapters stay as they were.",
          [A + "apps/audiobook/"], feature="audiobook",
          key_files=[A + "apps/audiobook/render_planner.py", A + "apps/audiobook/render_service.py", A + "apps/audiobook/assembly_service.py"],
          tests=["src/tests/audiobook/"], docs=["docs/architecture/OMNIX_AUDIOBOOK_V1_OPERATIONS.md"]),
@@ -290,7 +294,9 @@ NODES = [
          "as an EPUB, Word or PDF book (story/export.py). Also the podcast script job (podcast.generate: plan with "
          "beats -> parts that carry the points already made -> a checking pass that rewrites flagged repeats -> pacing "
          "and a quality report). Podcast research (/api/podcast/research, research:run) is one quick web search on "
-         "the episode's topic, returned as source notes the producer edits before the script is written.",
+         "the episode's topic, returned as source notes the producer edits before the script is written. "
+         "Songs from the music library open, end and lie under a finished episode (podcast_music.py, a job), and play in "
+         "the browser under a story read aloud (web/src/features/storyteller/useStoryMusic.ts, saved in read_settings.music).",
          [A + "apps/story/"], feature="story",
          key_files=[A + "apps/story/service.py", A + "apps/story/repository.py", A + "apps/story/jobs.py", A + "apps/story/prompts.py", A + "apps/story/outline.py", A + "apps/story/page_contract.py", A + "apps/story/export.py", A + "apps/story/podcast_script.py", A + "apps/story/podcast_research.py"],
          tests=["src/tests/story/", "src/tests/unit/test_podcast_script.py", "src/tests/unit/test_podcast_research.py"]),

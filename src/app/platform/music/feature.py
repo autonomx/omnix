@@ -3,9 +3,11 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
+from app.capabilities.registry import TOOL_DECLARATIONS
 from app.jobs.handlers import JobHandlerSpec
 from app.jobs.models import ResourceClass
 from app.runtime.features import FeatureContext, FeatureModule
+from app.runtime.ports import ContributionSpec
 
 from .draft import DRAFT_JOB, DraftInput, draft_song
 from .exports import EXPORT_JOB, ExportTask, run_export
@@ -24,11 +26,19 @@ def _router(_context: FeatureContext) -> APIRouter:
     return router
 
 
+def _song_tool(_context: FeatureContext):
+    from .assistant_tool import MusicTool
+
+    return MusicTool()
+
+
 FEATURE = FeatureModule(
     id="music",
     title="Music Studio",
     tier="platform",
-    uses=("voice",),
+    # Its tool for making a song is contributed only when assistant tools can run it.
+    uses=("voice", "assistant-tools"),
+    contributions=(ContributionSpec(TOOL_DECLARATIONS, _song_tool),),
     routers=(_router,),
     job_handlers=(
         JobHandlerSpec(type=GENERATE_JOB, run=make_take, failure_code="music_take_failed", input_model=TakeInput,

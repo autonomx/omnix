@@ -726,3 +726,11 @@ What was built, measured and left open, newest last.
 - **"Add an instrument" is not built.** The turbo models only write, redo and cover; adding a track needs the base model (4.5 GiB more, about 50 steps instead of 8). Its short trial is part of what is left of phase 0.
 
 **Phase 0, line times (2026-12-25).** Five songs by the XL model with the engine's own times, compared with what a speech recogniser heard on the separated vocals. No line was missing. Within half a second: 21, 59, 73, 73 and 83 of 100 lines; within two seconds: 93, 76, 93, 87 and 94. The mark was 80 of 100 within half a second, so lyrics are not timed automatically and times are set by hand (`EngineInfo.timing` is off for ACE-Step).
+
+**Phase 4, music in the rest of Omnix (2026-12-25).** Checked: the backend tests of each part, the web tests of each page, and a real export of an audiobook with FFmpeg.
+
+- *The mixer.* `platform/music/under_speech.py` lays songs under speech and lowers them while somebody speaks. Podcast and Audiobook use it through Music's contract.
+- *Podcast.* A finished episode can have a song before it, after it and under it (`apps/story/podcast_music.py`). The spoken episode itself stays as it was.
+- *Audiobook.* A song can lie under the chapters (`apps/audiobook/chapter_music.py`). It is mixed in when the book is exported, so the mastered chapters stay as they are.
+- *Storyteller.* A song plays in the browser under a story read aloud. It isn't in the story's exported files. The player is the one the RPG uses, now in `web/src/shared/musicPlayer.ts`.
+- *The assistant.* The tool `music.make_song` queues a new song whose lyrics the assistant writes, in the project "From the assistant". It always asks first. Only the personal-assistant profile may have it, and only when the message asks for a song. Where Music isn't installed, the text sent to the model that reads requests is unchanged. That model hasn't been tried on requests for songs yet, and a live call doesn't offer the tool.

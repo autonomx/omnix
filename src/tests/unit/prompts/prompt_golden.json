@@ -63,6 +63,10 @@
     "sha256": "f0cae437ce81fe491ee483d52f09616a05be51c1096e4b33a55167c60c25c925",
     "version": "1"
   },
+  "agent_runtime.semantic_task_parser.music": {
+    "sha256": "51d1bc282add116c5b0c7f41ecb5bb67727fde4901c1429533c02e686e959a60",
+    "version": "1"
+  },
   "agent_runtime.semantic_task_parser.system_prompt": {
     "sha256": "33567a78683fb08869474094464dc72438542808728dd4e8d15ffa8070a9a5b3",
     "version": "1"

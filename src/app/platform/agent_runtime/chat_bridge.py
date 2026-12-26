@@ -166,6 +166,7 @@ _RESEARCH_EXEMPT_ACTIONS = frozenset({
     "email_read", "email_draft", "email_send",
     "calendar_read", "calendar_create",
     "contacts_read",
+    "music_create",
 })
 
 

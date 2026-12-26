@@ -129,7 +129,8 @@ exported from the Music Studio.
 
 ## 6. Playing it
 
-`web/src/features/rpg/sceneMusic/`: one player for the RPG's pages, two audio elements that fade into each other. Its clock and
+`web/src/features/rpg/sceneMusic/`, with the player itself in `web/src/shared/musicPlayer.ts` because the Storyteller uses it
+too: one player for the RPG's pages, two audio elements that fade into each other. Its clock and
 its audio elements are injected, so that its tests need neither.
 
 - The browser lets a page make sound only after a click or key. Until then the player waits, without an error.

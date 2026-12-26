@@ -7,6 +7,7 @@ are excluded because they come from the local MCP policy file.
 from __future__ import annotations
 
 from app.capabilities.registry import TOOL_DECLARATIONS, _definition_hash, default_capability_registry
+from app.platform.music.assistant_tool import MusicTool
 from app.platform.research.assistant_tool import ResearchTool
 from app.runtime.ports import PortBinding, PortBindings, install_port_bindings, installed_port_bindings
 from app.apps.trading.assistant_tool import TradingMarketDataTool
@@ -32,7 +33,7 @@ def test_tool_catalog_with_all_features_and_without_trading():
     previous = installed_port_bindings()
     try:
         capture("tool-catalog", lambda: {
-            "all_features": _catalog(ResearchTool(), TradingMarketDataTool()),
+            "all_features": _catalog(ResearchTool(), TradingMarketDataTool(), MusicTool()),
             "trading_disabled": [row["id"] for row in _catalog(ResearchTool())],
         })
     finally:
