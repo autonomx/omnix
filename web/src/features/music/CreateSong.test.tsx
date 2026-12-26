@@ -168,6 +168,16 @@ describe('Create a song', () => {
     expect(await screen.findByRole('article', { name: 'Cover: Kitchen Light' })).toBeInTheDocument();
   });
 
+  it('says that a song may end earlier than asked, for an engine that ends songs itself', async () => {
+    const own = engine();
+    stubGateway({ 'GET /api/music/engine': () => ({ ...own, info: { ...own.info, label: 'Early', may_end_early: true } }) });
+    renderMusic();
+    await screen.findByLabelText('Length');
+    expect(screen.queryByText(/ends a song where its music ends/)).not.toBeInTheDocument();
+    type('Length', '3:20');
+    expect(await screen.findByText(/^Early ends a song where its music ends/)).toBeInTheDocument();
+  });
+
   it('offers to stop the song while music has the graphics card', async () => {
     const sent = stubGateway({ 'GET /api/music/engine': () => engine('making'), 'POST /api/music/stop': () => ({ answered: true }) });
     renderMusic();

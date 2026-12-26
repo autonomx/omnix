@@ -1,10 +1,10 @@
 # Omnix Music Studio — Plan & Roadmap
 
-**Status:** Plan, revision 10. Phases 1 to 4 are built and switched on, and of phase 5 the learnt styles and "make it sound like this recording"; Flash waits for the owner to accept its licence. All of it is on the branch `music-studio`, which isn't merged yet: the owner's listening marks of phase 0 come first. Two outside reviews are worked in (§14). A Claude agent reviewed it against the code in six rounds and is satisfied; Codex wasn't used ([review record](OMNIX_MUSIC_STUDIO_ROADMAP-reviews.md)). The code was reviewed by four agents, which are satisfied. Every owner question is answered (§13). What is built and measured is in §15.
+**Status:** Plan, revision 10. All five phases are built. Phases 1 to 4, the learnt styles and "make it sound like this recording" are switched on; ACE Music v1 Flash is built and can be chosen instead of ACE-Step. All of it is on the branch `music-studio`, which isn't merged yet: the owner's listening marks of phase 0 come first. Two outside reviews are worked in (§14). A Claude agent reviewed it against the code in six rounds and is satisfied; Codex wasn't used ([review record](OMNIX_MUSIC_STUDIO_ROADMAP-reviews.md)). The code was reviewed by four agents, which are satisfied. Every owner question is answered (§13). What is built and measured is in §15.
 **Date:** 2026-12-25
 **Route:** `/music` (web), module `music` (`src/app/platform/music`)
 **First model:** ACE-Step 1.5: [paper](https://arxiv.org/abs/2602.00744), [code](https://github.com/ACE-Music/ACE-Step-1.5), [weights](https://huggingface.co/ACE-Step/Ace-Step1.5)
-**Possible second model:** [ACE Music v1 Flash](https://github.com/ACE-Music/ACE-Music-V1-Flash), phase 5
+**Second model:** [ACE Music v1 Flash](https://github.com/ACE-Music/ACE-Music-V1-Flash), phase 5
 
 ## Summary
 
@@ -498,7 +498,7 @@ Under `/api/music`, with `music:read` and `music:write`: `projects`, `songs`, `s
 - Ten songs from the same ten briefs across styles (pop, rock, country, hip-hop, electronic, folk ballad, metal, jazz, orchestral with choir, and a tavern song for the RPG), two seeds each, with the small and the XL model.
 - On three of the best: redo a chorus, change one lyric line, continue the end by 30 seconds, add an intro, and cover in another style. These use the model the studio would use: XL if it passes, otherwise the small one.
 - One upload of the owner's choice, with a singer on it, analysed and then covered twice: once close to the original and once far from it. The owner notes whether the original singer can still be recognised. This has no pass mark; it decides how strongly the Cover screen warns.
-- Last, once the owner has accepted its licence (Q-M5): the same ten briefs with ACE Music v1 Flash 0.4.1, about 13 GB more. By its own authors' index Flash scores 83.3 and ACE-Step 1.5 scores 66.9, so it's worth hearing. That ACE-Step score is for the smaller model, not XL.
+- Last (Q-M5; the owner accepted its licence on 2026-12-26): the same ten briefs with ACE Music v1 Flash 0.4.1, about 11 GB more. By its own authors' index Flash scores 83.3 and ACE-Step 1.5 scores 66.9, so it's worth hearing. That ACE-Step score is for the smaller model, not XL.
 
 **How it is judged.** The owner listens to files with random names in a random order, all played at the same loudness, because louder tends to sound better. Each take is marked "keep", "usable" or "no". The list of which model made what is opened only afterwards. The small model, XL and Flash are each scored on their own; a pass for one is not a pass for another.
 
@@ -562,12 +562,12 @@ Intro and outro music for podcasts, and background music for audiobook chapters 
 
 ### Phase 5: second engine and training
 
-- **ACE Music v1 Flash** as a second engine, pinned to version 0.4.1 (commit `abb4b7d1`) or a later one that is tested first. That version can also replace part of a song and continue an upload.
-  - *Licence.* The owner accepts it before installing. An application built mainly for making music needs a separate written licence, whatever its revenue. Music made inside a product with another main purpose, such as an assistant, doesn't.
+- **ACE Music v1 Flash** as a second engine, pinned to version 0.4.1 (commit `abb4b7d1`) or a later one that is tested first. That version can also replace part of a song it made and continue it. Doing so with an upload needs weights for research and personal use only, so uploads stay on ACE-Step.
+  - *Licence.* The owner accepts it before installing (done on 2026-12-26). An application built mainly for making music needs a separate written licence, whatever its revenue. Music made inside a product with another main purpose, such as an assistant, doesn't.
   - *Revenue.* Commercial use is free until total gross revenue passes USD 500,000 over the last twelve months. That counts all income of the user and their affiliated companies, not only income from music. After passing it they must tell the authors within 30 days, and may go on for 90 days before they need a separate licence.
   - *Before anyone but the owner uses it,* Omnix needs three things: the authors' written answer on which kind of product it is, terms that bind the other users to the licence's restrictions, and the credit "ACE Music" linked to acemusic.ai. The credit goes on every screen where music is made or played, on the About or credits page, and on Omnix's download or project page. Until then it is for the owner only.
   - *Outputs may not train other models,* so songs made with Flash are kept out of the training feature below.
-  - *Still to check:* vocal artefacts on Windows ([#111](https://github.com/ACE-Music/ACE-Music-V1-Flash/issues/111), open). Its cover feature needs weights that don't allow commercial use, so covers stay on ACE-Step.
+  - *Vocal artefacts* ([#111](https://github.com/ACE-Music/ACE-Music-V1-Flash/issues/111), open) are measured and filtered; see §15. Its cover feature needs weights that don't allow commercial use, so covers stay on ACE-Step.
 - **Training a style on the owner's own songs.** This has its own confirmation for each recording, off by default and stored separately. The right to cover a recording is not the right to train on it.
 
 ## 12. Tests and risks
@@ -611,7 +611,7 @@ The owner agreed with every recommended answer to Q-M1 to Q-M9 on 2026-12-25. Q-
 | Q-M2 | May making a song move the voice engine out of the GPU when no call is running, and put it back after? | Yes, if they don't fit together |
 | Q-M3 | Should a live call stop a song that is being made, if the call needs the GPU? | Yes; the song starts again after the call. Every call needs the GPU, for its voice and for understanding speech, so every call stops a song (§7). |
 | Q-M4 | How long are takes you didn't keep stored? | 30 days |
-| Q-M5 | Should Flash be part of the phase 0 trial? | Yes, last. The owner still accepts its licence themselves before it is downloaded |
+| Q-M5 | Should Flash be part of the phase 0 trial? | Yes, last. The owner accepted its licence on 2026-12-26 |
 | Q-M6 | Should you be able to copy the sound of a recording ("make it sound like this file")? | Not in the first release; it comes close to imitating a singer. **On 2026-12-26 the owner asked for it.** It works with recordings in the library, so an upload needs the same confirmation of rights as for a cover, and the form warns that the singer may sound like the one in the recording. |
 | Q-M7 | Should exports be tagged as made with AI? | Yes, in the file's details, not in the sound |
 | Q-M8 | Does the RPG come before Layers? | Yes |
@@ -770,7 +770,7 @@ What was built, measured and left open, newest last.
 - *Words as written.* A speech recogniser found at least one of two takes without a missing or wrong line in 10 of 10 briefs with XL and 9 of 10 with the small model.
 - *Add an instrument.* Eight tries with the base model on three-quarter-minute pieces: four were good, one was doubtful, and three failed (out of key, half silent, or too quiet to hear). It isn't built.
 
-**Phase 0, what is the owner's.** The trial decides nothing about taste. Forty takes of the ten briefs and fifteen edits wait in a listening page with random names at the same loudness (`F:/LLM/omnix-music-trial/listening/index.html`; the key is beside that folder). The marks in §10 for songs, redos, Continue and Add an intro are theirs to give. A recording of their choice to cover, and Flash's licence, also wait for them.
+**Phase 0, what is the owner's.** The trial decides nothing about taste. Forty takes of the ten briefs and fifteen edits wait in a listening page with random names at the same loudness (`F:/LLM/omnix-music-trial/listening/index.html`; the key is beside that folder). The marks in §10 for songs, redos, Continue and Add an intro are theirs to give. A recording of their choice to cover also waits for them.
 
 **Step 1.8, real-model checks (2026-12-25).** The finished studio ran as a separate copy of Omnix with its own database, the XL model, the real voice engine and a real chat model, and was used in the browser.
 
@@ -831,7 +831,25 @@ What these runs changed:
 
 Not checked: a style taught from real recordings of one singer or band, a style from more than four songs, and whether anybody hears a style as theirs. That needs the owner's own recordings.
 
-**Phase 5, ACE Music v1 Flash: not begun.** The plan has the owner accept its licence before it is installed, and nobody else can do that for them. Nothing of it was downloaded, and there is no code for it. Once the licence is accepted: a short trial like phase 0's with the vocal artefacts of #111 in mind, the engine's adapter, the credit "ACE Music" linked to acemusic.ai wherever its songs are made or played, a limit to the owner alone, and a refusal to teach a style with a song that Flash made or that descends from one. Covers stay on ACE-Step.
+**Phase 5, ACE Music v1 Flash (2026-12-26).** The owner accepted its licence. Version 0.4.1 (commit `abb4b7d1`, weights `24af681c`, 10.6 GB) was tried in a folder of its own, then built as a second engine. An installation uses one engine, set with `OMNIX_MUSIC_ENGINE=ace-music-v1-flash`; ACE-Step 1.5 stays the default.
+
+| What | Result |
+| --- | --- |
+| Lengths | 20 takes of the ten briefs, 103 to 146 s to make each. Asked for 5 minutes it made 299 s in 282 s; asked for 8, it ended the song itself at 284 s. So the studio offers at most 5 minutes. |
+| Words | Share a speech recogniser found right: all ten briefs have a take with at least 0.91 |
+| Redo a part | Eight of its own songs, 6 to 18 s to make each: the new words were sung, and every sample outside the part was unchanged. By the spectrum check the joins lie within what the songs do anyway, but three of the sixteen are among their strongest changes (97th to 99th place of 100). |
+| Continue | Three of four songs went on for 27 to 40 s. The fourth, a pop song, ended after a few seconds in all three tries; the studio then says so. |
+| Memory | Loaded 9.4 GB on the graphics card, 5 GB RAM, 21 GB commit; at most 12.7 GB on the card while making 5 minutes. All of it was given back afterwards. |
+| In the studio | A separate copy of Omnix made two takes of 89 s (82 s each), redid 14 s of the kept one (16 s) and made it 26 s longer (29 s), with the real voice engine moved out. A cover and an intro were refused in words the owner can act on. |
+
+- *The buzz of [#111](https://github.com/ACE-Music/ACE-Music-V1-Flash/issues/111) has a cause.* The decoder adds nearly the same small waveform to each frame, 25 times a second, which sounds like a metallic sizzle. Omnix measures that waveform in each song and takes it out (`src/services/music/frame_noise.py`). The lines at multiples of 25 Hz fall to a median of 1.5 to 4 times their surroundings, the strongest to 4 to 21 times. Edits and joins measure the same as the songs. Whether anybody still hears it is for the owner's ears.
+- *Its own edits only.* The encoder that would let Flash edit an upload or an ACE-Step song may be used for research, learning and personal use only, and so may the authors' own noise filter. Neither is installed. Flash redoes and continues its own songs, from data that Omnix stores inside each song's file. Uploads and ACE-Step songs are edited with ACE-Step. Its cover feature needs weights that don't allow commercial use, so covers and intros stay there too.
+- *Plain PyTorch.* The authors' faster backend for Windows is a build of vLLM by somebody else. It isn't used.
+- *A weakness:* in the 5-minute song the verses were understood and the choruses weren't (0.40 of the words). The song of 284 s had 0.91.
+- *The licence in the studio.* It works for the owner alone, the credit "ACE Music" with its link stands where music is made and played and in the settings, and no style can be taught with a song Flash made or that descends from one.
+- *For the owner:* the ten briefs and the edits wait in a second blind listening page (`F:/LLM/omnix-music-trial/listening-flash/index.html`). Flash's marks count for Flash alone.
+
+**YuE2, looked at and not taken (2026-12-26).** Its code is free to use, but its weights are for non-commercial use, it makes a whole new recording for each edit, and by the Flash authors' own table it is no better than Flash. An editable score, its best idea, could later come from Flash, which can take one.
 
 **Code review (2026-12-26).** After the phases were built, four Claude agents each read one part of the branch against the code: the backend, the service with the sharing of the graphics card, the web pages, and what connects music to the RPG, voice, Storyteller and agents. The first round found 34 points; all four were satisfied after the second. What mattered most, all fixed:
 

@@ -116,6 +116,7 @@ export function CreateSongForm({ engine, error }: { engine: EngineView | undefin
             </select></label>
           ) : null}
         </div>
+        {engine?.info.may_end_early && form.length.trim() ? <Text size="xs">{engine.info.label} ends a song where its music ends, so it can be shorter than you ask.</Text> : null}
         <SoundFields value={form} onChange={change} engine={engine} />
       </fieldset>
 
